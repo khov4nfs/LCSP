@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { ConfirmAccessDialog } from "@/components/organisms/confirm-access-dialog";
 import { CONFIRM_ACCESS_METHODS } from "@/components/types/confirm-access-dialog.types";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   CHAT_FONTS,
@@ -24,6 +25,11 @@ import {
   subscribeToAssessmentCompletionNotification,
   subscribeToChatFont,
 } from "@/lib/general-preferences";
+import {
+  useNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
+} from "@/lib/api/notification-queries";
+import { requestDesktopNotificationPermission } from "@/features/notifications/utils/service-worker-notifications";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -577,6 +583,76 @@ function GeneralSettingsPanel({
           </div>
           <SettingsNotificationToggle />
         </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.humanInputAlerts",
+                )}
+              </span>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.humanInputAlertsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsHumanInputNotificationToggle />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.emailNotifications",
+                )}
+              </span>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.emailNotificationsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsEmailNotificationToggle />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.desktopNotifications",
+                )}
+              </span>
+              <SettingsDesktopPermissionBadge />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.desktopNotificationsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsDesktopNotificationToggle />
+        </div>
       </section>
     </section>
   );
@@ -679,6 +755,316 @@ function SettingsNotificationToggle() {
         "pages.workspace.settingsHub.general.assessmentCompletions",
       )}
     />
+  );
+}
+
+function SettingsHumanInputNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const enabled = preferencesQuery.data?.inAppEnabled ?? true;
+
+  /**
+   * Business purpose: Persist the user's in-app HITL notification toggle to the backend.
+   *
+   * Business rules:
+   * - Disables toggle while loading/error or saving so stale state cannot submit.
+   *
+   * Execution flow:
+   * 1. Call `updateMutation.mutateAsync({ inAppEnabled: checked })`.
+   * 2. Show localized success or error toast.
+   *
+   * Failure cases:
+   * - Network/API failures display `notificationsSaveError` toast without mutating cache.
+   *
+   * Side effects:
+   * - Issues `PATCH /api/notifications/preferences`.
+   */
+  async function handleToggle(checked: boolean) {
+    try {
+      await updateMutation.mutateAsync({ inAppEnabled: checked });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <Switch
+      checked={enabled}
+      disabled={preferencesQuery.isPending || updateMutation.isPending}
+      onCheckedChange={(checked) => {
+        void handleToggle(checked);
+      }}
+      aria-label={resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.humanInputAlerts",
+      )}
+    />
+  );
+}
+
+function SettingsEmailNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const enabled = preferencesQuery.data?.emailEnabled ?? true;
+
+  /**
+   * Business purpose: Persist the user's HITL email notification preference to the backend.
+   *
+   * Business rules:
+   * - Enabled by default; disabling suppresses future HITL email outbox jobs for this owner.
+   *
+   * Execution flow:
+   * 1. Call `updateMutation.mutateAsync({ emailEnabled: checked, locale: appLocale })`.
+   * 2. Show localized success or error toast.
+   *
+   * Failure cases:
+   * - Network/API failures surface `notificationsSaveError` toast cleanly.
+   *
+   * Side effects:
+   * - Issues `PATCH /api/notifications/preferences`.
+   */
+  async function handleToggle(checked: boolean) {
+    try {
+      await updateMutation.mutateAsync({
+        emailEnabled: checked,
+        locale: appLocale,
+      });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <Switch
+      checked={enabled}
+      disabled={preferencesQuery.isPending || updateMutation.isPending}
+      onCheckedChange={(checked) => {
+        void handleToggle(checked);
+      }}
+      aria-label={resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.emailNotifications",
+      )}
+    />
+  );
+}
+
+const DESKTOP_PERMISSION_UNSUPPORTED = "unsupported" as const;
+
+type DesktopNotificationPermissionState =
+  | NotificationPermission
+  | typeof DESKTOP_PERMISSION_UNSUPPORTED;
+
+function readDesktopPermission(): DesktopNotificationPermissionState {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return DESKTOP_PERMISSION_UNSUPPORTED;
+  }
+  return window.Notification.permission;
+}
+
+function getServerDesktopPermission(): DesktopNotificationPermissionState {
+  return "default";
+}
+
+function subscribeDesktopPermission(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("focus", onStoreChange);
+  window.addEventListener(
+    "lcsp:desktop-notification-permission-change",
+    onStoreChange,
+  );
+  return () => {
+    window.removeEventListener("focus", onStoreChange);
+    window.removeEventListener(
+      "lcsp:desktop-notification-permission-change",
+      onStoreChange,
+    );
+  };
+}
+
+function SettingsDesktopPermissionBadge() {
+  const permission = useSyncExternalStore(
+    subscribeDesktopPermission,
+    readDesktopPermission,
+    getServerDesktopPermission,
+  );
+
+  const labelKey =
+    permission === "granted"
+      ? "pages.workspace.settingsHub.general.desktopPermissionGranted"
+      : permission === "denied"
+        ? "pages.workspace.settingsHub.general.desktopPermissionDenied"
+        : permission === DESKTOP_PERMISSION_UNSUPPORTED
+          ? "pages.workspace.settingsHub.general.desktopPermissionUnsupported"
+          : "pages.workspace.settingsHub.general.desktopPermissionDefault";
+
+  return (
+    <Badge
+      variant={permission === "granted" ? "secondary" : "outline"}
+      className="text-xs"
+    >
+      {resolveMessage(appLocale, labelKey)}
+    </Badge>
+  );
+}
+
+function SettingsDesktopNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const permission = useSyncExternalStore(
+    subscribeDesktopPermission,
+    readDesktopPermission,
+    getServerDesktopPermission,
+  );
+  const enabled = preferencesQuery.data?.desktopEnabled ?? false;
+
+  /**
+   * Business purpose: Enable or disable native desktop notifications with explicit user-gesture permission handling and backend persistence.
+   *
+   * Business rules:
+   * - Disabling persists `desktopEnabled = false` without requesting permissions.
+   * - Enabling invokes `requestDesktopNotificationPermission()` directly inside the user click gesture and persists `desktopEnabled = true` only when `"granted"`.
+   * - Denied or unsupported browsers display an explanatory toast and keep `desktopEnabled = false`.
+   *
+   * Execution flow:
+   * 1. Handle disable path via `PATCH /api/notifications/preferences`.
+   * 2. Request browser Notification permission when needed and register `/sw.js`.
+   * 3. Persist `desktopEnabled: true` when granted and show localized feedback.
+   *
+   * Failure cases:
+   * - Permission rejection or API failures display localized toast warnings/errors without corrupting saved preferences.
+   *
+   * Side effects:
+   * - May trigger browser permission prompt, register Service Worker `/sw.js`, and persist `NotificationPreference`.
+   */
+  async function handleEnableOrToggle(checked: boolean) {
+    if (!checked) {
+      try {
+        await updateMutation.mutateAsync({ desktopEnabled: false });
+        toast.success(
+          resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.notificationsSaved",
+          ),
+        );
+      } catch {
+        toast.error(
+          resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.notificationsSaveError",
+          ),
+        );
+      }
+      return;
+    }
+
+    const nextPermission = await requestDesktopNotificationPermission();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new Event("lcsp:desktop-notification-permission-change"),
+      );
+    }
+
+    if (nextPermission === DESKTOP_PERMISSION_UNSUPPORTED) {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionUnsupported",
+        ),
+      );
+      return;
+    }
+
+    if (nextPermission === "denied") {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionDeniedNotice",
+        ),
+      );
+      return;
+    }
+
+    if (nextPermission !== "granted") {
+      toast.warning(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionNotGrantedNotice",
+        ),
+      );
+      return;
+    }
+
+    try {
+      await updateMutation.mutateAsync({ desktopEnabled: true });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {permission === "default" ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={preferencesQuery.isPending || updateMutation.isPending}
+          onClick={() => {
+            void handleEnableOrToggle(true);
+          }}
+        >
+          {resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.enableDesktopButton",
+          )}
+        </Button>
+      ) : null}
+      <Switch
+        checked={enabled && permission === "granted"}
+        disabled={preferencesQuery.isPending || updateMutation.isPending}
+        onCheckedChange={(checked) => {
+          void handleEnableOrToggle(checked);
+        }}
+        aria-label={resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopNotifications",
+        )}
+      />
+    </div>
   );
 }
 

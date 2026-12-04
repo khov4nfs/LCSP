@@ -3033,6 +3033,35 @@ export const enPages = {
           "Security settings could not be updated right now. Please try again.",
       },
     },
+    notifications: {
+      inputNeededTitle: "Input needed for assessment",
+      inputNeededSingle: "{assessmentName} is waiting for your answer to continue.",
+      inputNeededMultiple:
+        "{assessmentName} has {count} new questions waiting for your answer.",
+      openAssessmentAction: "View request",
+      tabAlertSingle: "(1) LCSP",
+      tabAlertMultiple: "({count}) LCSP",
+      tabUnreadTitle: "({count}) LCSP",
+      fallbackAssessmentName: "Assessment",
+      bellAriaLabel: "Notifications",
+      centerTitle: "Notifications",
+      markAllRead: "Mark all as read",
+      markRead: "Mark as read",
+      emptyTitle: "All caught up",
+      emptyDescription:
+        "You will see alerts here whenever an assessment needs your input.",
+      loadError: "Unable to load notifications.",
+      retry: "Retry",
+      statusOpen: "Action needed",
+      statusResolved: "Resolved",
+      statusSuperseded: "Superseded",
+      statusCancelled: "Cancelled",
+      unreadDotLabel: "Unread notification",
+      justNow: "Just now",
+      minutesAgo: "{count}m ago",
+      hoursAgo: "{count}h ago",
+      daysAgo: "{count}d ago",
+    },
     settingsHub: {
       description:
         "Manage account identity, MFA, recovery, sessions, and linked repositories with the current LCSP security flow.",
@@ -3248,6 +3277,26 @@ export const enPages = {
         assessmentCompletions: "Assessment completions",
         assessmentCompletionsDescription:
           "Notify in-app when long-running assessments finish.",
+        humanInputAlerts: "Human-in-the-loop alerts",
+        humanInputAlertsDescription:
+          "Show top-right popups and browser tab notifications when an assessment needs your input.",
+        desktopNotifications: "Windows / desktop popups",
+        desktopNotificationsDescription:
+          "Show native bottom-right desktop notifications when LCSP is open while you work in another window.",
+        desktopPermissionGranted: "Browser permission granted",
+        desktopPermissionDenied: "Blocked in browser settings",
+        desktopPermissionDefault: "Permission required",
+        desktopPermissionUnsupported: "Not supported in this browser",
+        desktopPermissionDeniedNotice:
+          "Desktop notifications are blocked by your browser. Allow notifications in site settings to enable them.",
+        desktopPermissionNotGrantedNotice:
+          "Browser permission was not granted for desktop notifications.",
+        emailNotifications: "HITL email notifications",
+        emailNotificationsDescription:
+          "Send an email with a direct assessment link whenever an assessment needs your input.",
+        enableDesktopButton: "Enable desktop notifications",
+        notificationsLoadError: "Unable to load notification preferences.",
+        notificationsSaveError: "Unable to update notification preferences.",
       },
       privacy: {
         title: "Privacy",

@@ -10,6 +10,37 @@ const templateDirPaths = [
 ];
 
 const templateCache = new Map<string, string>();
+const assetBufferCache = new Map<string, Buffer>();
+
+/**
+ * Business purpose: Load and cache binary mail assets (such as the official LCSP PNG logo lockup) for inline email attachments.
+ *
+ * Business rules:
+ * - Resolves assets exclusively inside the verified `platform/mail/templates` directory list.
+ * - Caches loaded binary buffers in memory so repeated notification deliveries avoid disk I/O.
+ *
+ * Execution flow:
+ * 1. Check in-memory buffer cache by asset filename.
+ * 2. Resolve asset path via `resolveTemplatePath` and read binary contents from disk.
+ * 3. Cache and return the buffer.
+ *
+ * Failure cases:
+ * - Missing or unreadable asset files propagate filesystem read errors to callers.
+ *
+ * Side effects:
+ * - Reads binary asset from disk once and stores it in `assetBufferCache`.
+ */
+export function loadMailAssetBuffer(assetName: string): Buffer {
+  const cached = assetBufferCache.get(assetName);
+  if (cached) {
+    return cached;
+  }
+
+  const assetPath = resolveTemplatePath(assetName);
+  const buffer = readFileSync(assetPath);
+  assetBufferCache.set(assetName, buffer);
+  return buffer;
+}
 
 /**
  * Renders an HTML mail template by replacing escaped `{{variable}}` placeholders.

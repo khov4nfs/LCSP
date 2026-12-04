@@ -20,6 +20,8 @@ import {
   LegalSourceLifecycleStatus as PrismaLegalSourceLifecycleStatus,
   ModelPricingScope as PrismaModelPricingScope,
   ModelUsageDebitMode as PrismaModelUsageDebitMode,
+  NotificationResolutionState as PrismaNotificationResolutionState,
+  NotificationType as PrismaNotificationType,
   OutboxAggregateType as PrismaOutboxAggregateType,
   OutboxStatus as PrismaOutboxStatus,
   OutputEvaluationState as PrismaOutputEvaluationState,
@@ -101,6 +103,12 @@ import {
   OUTBOX_STATUSES,
   type OutboxStatus,
 } from "@lcsp/contracts/outbox";
+import {
+  NOTIFICATION_RESOLUTION_STATES,
+  NOTIFICATION_TYPES,
+  type NotificationResolutionState,
+  type NotificationType,
+} from "@lcsp/contracts/notifications";
 
 const AUTH_BACKUP_EMAIL_POLICY_TO_PRISMA = {
   [AUTH_BACKUP_EMAIL_POLICIES.allVerified]:
@@ -216,6 +224,7 @@ const OUTBOX_AGGREGATE_TYPE_TO_PRISMA = {
     PrismaOutboxAggregateType.REPOSITORY_SCAN_JOB,
   [OUTBOX_AGGREGATE_TYPES.repositorySnapshot]:
     PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT,
+  [OUTBOX_AGGREGATE_TYPES.notification]: PrismaOutboxAggregateType.NOTIFICATION,
 } as const satisfies Record<OutboxAggregateType, PrismaOutboxAggregateType>;
 
 const PRISMA_OUTBOX_AGGREGATE_TYPE_TO_CONTRACT = {
@@ -236,6 +245,7 @@ const PRISMA_OUTBOX_AGGREGATE_TYPE_TO_CONTRACT = {
     OUTBOX_AGGREGATE_TYPES.repositoryScanJob,
   [PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT]:
     OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
+  [PrismaOutboxAggregateType.NOTIFICATION]: OUTBOX_AGGREGATE_TYPES.notification,
 } as const satisfies Record<PrismaOutboxAggregateType, OutboxAggregateType>;
 
 const OUTBOX_STATUS_TO_PRISMA = {
@@ -1170,5 +1180,85 @@ export function fromPrismaBillingReconciliationState(
     PRISMA_RECONCILIATION_STATE_TO_CONTRACT,
     state,
     "Unsupported Prisma billing reconciliation state",
+  );
+}
+
+const NOTIFICATION_TYPE_TO_PRISMA = {
+  [NOTIFICATION_TYPES.humanInputRequired]:
+    PrismaNotificationType.HUMAN_INPUT_REQUIRED,
+} as const satisfies Record<NotificationType, PrismaNotificationType>;
+
+const PRISMA_NOTIFICATION_TYPE_TO_CONTRACT = {
+  [PrismaNotificationType.HUMAN_INPUT_REQUIRED]:
+    NOTIFICATION_TYPES.humanInputRequired,
+} as const satisfies Record<PrismaNotificationType, NotificationType>;
+
+/** Maps notification type from `@lcsp/contracts/notifications` to Prisma. */
+export function toPrismaNotificationType(
+  type: NotificationType,
+): PrismaNotificationType {
+  return mapEnumValue(
+    NOTIFICATION_TYPE_TO_PRISMA,
+    type,
+    "Unsupported notification type",
+  );
+}
+
+/** Maps notification type from Prisma to `@lcsp/contracts/notifications`. */
+export function fromPrismaNotificationType(
+  type: PrismaNotificationType,
+): NotificationType {
+  return mapEnumValue(
+    PRISMA_NOTIFICATION_TYPE_TO_CONTRACT,
+    type,
+    "Unsupported Prisma notification type",
+  );
+}
+
+const NOTIFICATION_RESOLUTION_STATE_TO_PRISMA = {
+  [NOTIFICATION_RESOLUTION_STATES.open]: PrismaNotificationResolutionState.OPEN,
+  [NOTIFICATION_RESOLUTION_STATES.resolved]:
+    PrismaNotificationResolutionState.RESOLVED,
+  [NOTIFICATION_RESOLUTION_STATES.superseded]:
+    PrismaNotificationResolutionState.SUPERSEDED,
+  [NOTIFICATION_RESOLUTION_STATES.cancelled]:
+    PrismaNotificationResolutionState.CANCELLED,
+} as const satisfies Record<
+  NotificationResolutionState,
+  PrismaNotificationResolutionState
+>;
+
+const PRISMA_NOTIFICATION_RESOLUTION_STATE_TO_CONTRACT = {
+  [PrismaNotificationResolutionState.OPEN]: NOTIFICATION_RESOLUTION_STATES.open,
+  [PrismaNotificationResolutionState.RESOLVED]:
+    NOTIFICATION_RESOLUTION_STATES.resolved,
+  [PrismaNotificationResolutionState.SUPERSEDED]:
+    NOTIFICATION_RESOLUTION_STATES.superseded,
+  [PrismaNotificationResolutionState.CANCELLED]:
+    NOTIFICATION_RESOLUTION_STATES.cancelled,
+} as const satisfies Record<
+  PrismaNotificationResolutionState,
+  NotificationResolutionState
+>;
+
+/** Maps notification resolution state from `@lcsp/contracts/notifications` to Prisma. */
+export function toPrismaNotificationResolutionState(
+  state: NotificationResolutionState,
+): PrismaNotificationResolutionState {
+  return mapEnumValue(
+    NOTIFICATION_RESOLUTION_STATE_TO_PRISMA,
+    state,
+    "Unsupported notification resolution state",
+  );
+}
+
+/** Maps notification resolution state from Prisma to `@lcsp/contracts/notifications`. */
+export function fromPrismaNotificationResolutionState(
+  state: PrismaNotificationResolutionState,
+): NotificationResolutionState {
+  return mapEnumValue(
+    PRISMA_NOTIFICATION_RESOLUTION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma notification resolution state",
   );
 }

@@ -8,6 +8,7 @@ import {
   type OutboxStatus,
 } from "@lcsp/contracts/outbox";
 import { RBAC_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/rbac";
+import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 
 import {
   fromPrismaOutboxAggregateType,
@@ -157,6 +158,7 @@ export class OutboxRepository {
           )
         )
           AND "eventType" <> ${RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback}
+          AND "eventType" <> ${NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail}
         ORDER BY "createdAt" ASC
         LIMIT ${batchSize}
         FOR UPDATE SKIP LOCKED

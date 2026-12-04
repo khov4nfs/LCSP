@@ -8,6 +8,8 @@ import { OutboxDlqService } from "./outbox-dlq.service.js";
 import { OutboxPublisherService } from "./outbox-publisher.service.js";
 import { OutboxRepository } from "./outbox.repository.js";
 import { RabbitMqClient } from "./rabbitmq.client.js";
+import { NOTIFICATION_OUTBOX_DELIVERER } from "./notification-outbox-deliverer.port.js";
+import { HumanRequestEmailDeliveryService } from "../../modules/notifications/infrastructure/delivery/human-request-email-delivery.service.js";
 
 /**
  * Registers transactional-outbox persistence, publishing, DLQ recovery, and RabbitMQ infrastructure globally.
@@ -45,6 +47,11 @@ import { RabbitMqClient } from "./rabbitmq.client.js";
       },
     },
     OutboxPublisherService,
+    HumanRequestEmailDeliveryService,
+    {
+      provide: NOTIFICATION_OUTBOX_DELIVERER,
+      useExisting: HumanRequestEmailDeliveryService,
+    },
   ],
   exports: [OutboxRepository, RabbitMqClient],
 })

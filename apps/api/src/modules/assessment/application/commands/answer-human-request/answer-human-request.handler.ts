@@ -34,8 +34,9 @@ import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
+import { NOTIFICATION_RESOLUTION_STATES } from "@lcsp/contracts/notifications";
 import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
-import { HttpStatus } from "@nestjs/common";
+import { HttpStatus, Optional } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { AssessmentFactNeedStatus } from "@prisma/client";
 import { z } from "zod";
@@ -58,6 +59,7 @@ import { AssessmentLifecycleCoordinator } from "../../services/assessment-lifecy
 import { AnswerHumanRequestCommand } from "./answer-human-request.command.js";
 import { inspectHumanFactAnswer, topicOf } from "./human-fact-integrity.js";
 import { normalizeFactNeedAnswer } from "./normalize-fact-need-answer.js";
+import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 
 /** Facts only. Owner/request/case CAS, answer history, evidence/fact and conditional same-thread
  * resume commit atomically. Unknown answers remain unresolved and may schedule a review-only Root continuation. */
@@ -72,6 +74,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
     private readonly coordinator: AssessmentLifecycleCoordinator,
     private readonly outbox: OutboxRepository,
     private readonly audit: AuditWriterService,
+    @Optional()
+    private readonly notificationLifecycle?: NotificationLifecycleService,
   ) {}
 
   /**
@@ -469,7 +473,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           }
         }
       }
-      if (factId)
+      if (factId) {
         await this.events.appendInTx(tx, {
           assessmentId: input.assessmentId,
           correlationId: input.correlationId,
@@ -483,6 +487,16 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           },
           auditActor: actor,
         });
+        // Why: Close the associated HITL notification only when an accepted fact actually resolves the HumanRequest.
+        // How: Leaves `doesNotKnow` and pending-proposal answers OPEN while keeping `readAt` independent.
+        // Invariant: Notification resolution participates atomically in the answer transaction.
+        await this.notificationLifecycle?.syncHumanRequestResolutionInTx(tx, {
+          assessmentId: input.assessmentId,
+          humanRequestIds: [row.requestId],
+          toResolutionState: NOTIFICATION_RESOLUTION_STATES.resolved,
+          resolvedAt: new Date(),
+        });
+      }
       await this.audit.writeInTx(
         {
           eventType: ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES.HUMAN_ANSWER_RECORDED,
