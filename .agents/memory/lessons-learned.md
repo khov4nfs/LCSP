@@ -345,3 +345,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: The M19 browser test timed out on a disabled import menu after syncing develop.
 - **Root Cause**: Document-scoped catalog queries wait for the pinned legal source, but the old test mocked only the catalog and rules. The i18n scanner also interpreted a namespace as a leaf.
 - **Resolution & Invariant**: Mock the source document explicitly using the shared fixture and preserve disabled-until-loaded behavior. Namespace constants include their trailing separator; existing translation and browser tests remain regression gates.
+
+### [2026-12-04] [CAPACITY/DURABLE-POLICY] Ignore malformed later seeds on durable reads
+- **Context / Symptom**: Capacity integration failed when a later API process had malformed seed JSON despite an existing policy.
+- **Root Cause**: Legacy-memory normalization parsed bootstrap environment settings unconditionally after locking the durable row.
+- **Resolution & Invariant**: Keep initial seeding strict, but skip optional normalization if later override settings cannot be read. Never mutate the durable policy in that case; retain unit and PostgreSQL regression coverage.

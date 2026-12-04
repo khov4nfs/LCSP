@@ -177,3 +177,5 @@ const doc = await prisma.document.findFirst({
 - For Admin AI configuration, verify public reads never return keys, internal reads bypass unsafe tracing, and model allowlisting uses the same managed settings as workers.
 - For usage monitoring settings, verify the fixed policy key and version CAS cannot overwrite AI credentials; daily warnings use DB UTC day totals, preserve Admin RBAC, and never enable runtime enforcement.
 - For historical usage enrichment, require physical settlement invocation ID plus run/assessment agreement for runtime timing; conflicting measurements remain unknown. Feature inference must expose provenance and must never alter settlement charges or pinned financial operation authority.
+
+- Capacity policy verification: a malformed later bootstrap seed must not block reads or mutate a persisted policy; invalid first-use seeds must still fail closed.
