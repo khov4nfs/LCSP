@@ -7,7 +7,7 @@ import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { LEGAL_RELATION_I18N_ROOT } from "../../config/legal-relation-display.config";
 import type { LegalRelationEffectSummary } from "../../types/legal-relation-effect-summary.types";
 
-const SUMMARY_ROOT = `${LEGAL_RELATION_I18N_ROOT}.activationSummary`;
+const SUMMARY_ROOT = `${LEGAL_RELATION_I18N_ROOT}activationSummary`;
 
 /**
  * Business purpose: Show an Administrator, at the moment of activation, which auto-confirmed relations will repeal

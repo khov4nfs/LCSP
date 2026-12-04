@@ -27,7 +27,8 @@ for (const { locale, heading, reason, investigationUnavailable } of [
   {
     locale: "vi",
     heading: "Kết quả cần kiểm tra",
-    reason: "Assessment chưa có phiên bản bộ quy tắc tuân thủ được cố định.",
+    // The approved Vietnamese copy translates the assessment noun as well.
+    reason: "Đánh giá chưa có phiên bản bộ quy tắc tuân thủ được cố định.",
     investigationUnavailable: "Chưa thể mở chi tiết điều tra từ trang này.",
   },
 ] as const) {

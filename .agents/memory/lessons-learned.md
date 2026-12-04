@@ -340,3 +340,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: The contract-literal gate rejected valid SVG fill and preserveAspectRatio values equal to the domain string none.
 - **Root Cause**: The scanner compared every string value without distinguishing standard SVG attributes from business values.
 - **Resolution & Invariant**: Exempt only exact none attribute initializers on the supported SVG tag/attribute pairs. Business properties, unrelated SVG attributes, HTML nodes and custom components remain checked. Preserve the canonical value set and verify the four context regression cases.
+
+### [2026-12-04] [WEB/CI-CATALOG-FIXTURES] Include pinned document dependencies
+- **Context / Symptom**: The M19 browser test timed out on a disabled import menu after syncing develop.
+- **Root Cause**: Document-scoped catalog queries wait for the pinned legal source, but the old test mocked only the catalog and rules. The i18n scanner also interpreted a namespace as a leaf.
+- **Resolution & Invariant**: Mock the source document explicitly using the shared fixture and preserve disabled-until-loaded behavior. Namespace constants include their trailing separator; existing translation and browser tests remain regression gates.
