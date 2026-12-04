@@ -3646,11 +3646,56 @@ export type PagesMessages = {
     contentLabel: string;
     chunkHashLabel: string;
     emptyChunks: string;
+    relations: {
+      title: string;
+      description: string;
+      empty: string;
+      loadFailed: string;
+      evidenceLabel: string;
+      fromLabel: string;
+      toLabel: string;
+      unresolvedTarget: string;
+      // Every locale provides names for all three relation tabs.
+      tabs: {
+        references: string;
+        amendments: string;
+        repeals: string;
+      };
+      // Require the rejection warning in every locale.
+      changedSinceRejection: string;
+      effectiveDateLabel: string;
+      confirm: string;
+      reject: string;
+      activationSummary: {
+        title: string;
+        acting: string;
+        waitingForDate: string;
+        blocked: string;
+      };
+      kind: {
+        LEGAL_BASIS: string;
+        IMPLEMENTS: string;
+        AMENDS: string;
+        REPEALS: string;
+        REPLACES: string;
+        CITES: string;
+      };
+      granularity: { PROVISION: string; PHRASE: string };
+      reviewState: { SUGGESTED: string; CONFIRMED: string; REJECTED: string };
+      effect: {
+        NOT_APPLICABLE: string;
+        PENDING_EFFECTIVE_DATE: string;
+        ACTIVE: string;
+        BLOCKED_BY_MANUAL_STATUS: string;
+      };
+    };
     errors: {
       requestFailed: string;
       requestInvalid: string;
       sourceNotFound: string;
       versionImmutable: string;
+      relationNotFound: string;
+      relationNotReviewable: string;
       versionNotReady: string;
       versionInUse: string;
       documentUnsupportedMediaType: string;

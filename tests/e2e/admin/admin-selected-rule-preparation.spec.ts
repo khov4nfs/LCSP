@@ -25,6 +25,31 @@ const preparedActivationPage = JSON.parse(
 const en = enPages.legalRuleCatalog,
   vi = viPages.legalRuleCatalog;
 const pagePath = "/admin/compliance-rule-sets";
+const { versionDraft: sourceVersion } = JSON.parse(
+  await readFile(
+    new URL("../../../apps/web/src/public/assets/mocks/legal-source-management.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+test.beforeEach(async ({ page }) => {
+  // Match the default pinned source to the instrument cited by the catalog fixture.
+  await page.route(/\/api\/admin\/legal-source-versions\/[^/?]+$/, (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          ...sourceVersion,
+          id: new URL(route.request().url()).pathname.split("/").at(-1),
+          documents: [{
+            ...sourceVersion.documents[2],
+            documentId: fixture.rules[0].citationLocatorRefs[0].documentId,
+          }],
+        },
+      },
+    }),
+  );
+});
 
 async function openWorkflow(page: Page, locale = "en") {
   await page.context().addCookies([
@@ -141,9 +166,22 @@ test("catalog creation pins the chosen source and displays its rules without a s
   );
 
   await openWorkflow(page);
-  await page
-    .getByRole("button", { name: en.createCatalog, exact: true })
-    .click();
+  const workflow = page.getByTestId("rule-set-preparation-entry-point");
+  const heading = workflow.getByRole("heading", { name: en.title, exact: true });
+  const version = workflow.getByRole("combobox", { name: en.catalog, exact: true });
+  const create = workflow.getByRole("button", { name: en.createCatalog, exact: true });
+  // The version chooser and creation button share the desktop heading row.
+  await expect(workflow.getByText(/Choose canonical Legal Rules from the indexed source/)).toHaveCount(0);
+  await expect(create).toBeVisible();
+  const [headingBox, versionBox, createBox] = await Promise.all([
+    heading.boundingBox(),
+    version.boundingBox(),
+    create.boundingBox(),
+  ]);
+  const headingCenter = headingBox!.y + headingBox!.height / 2;
+  expect(Math.abs(versionBox!.y + versionBox!.height / 2 - headingCenter)).toBeLessThan(2);
+  expect(Math.abs(createBox!.y + createBox!.height / 2 - headingCenter)).toBeLessThan(2);
+  await create.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox", { name: en.sourceSelectLabel }).click();
   await page.getByRole("option", { name: "v1", exact: true }).click();
@@ -176,9 +214,20 @@ test("source file filters keep checked rules and scope Select all", async ({
       "utf8",
     ),
   );
-  const documents = versionDraft.documents.slice(2, 4);
+  // Exercise both a full-uppercase law and a mixed-case circular with an official number.
+  const documents = versionDraft.documents.slice(2, 4).map((document, index) => ({
+    ...document,
+    title: [
+      "LUẬT CÔNG NGHIỆP CÔNG NGHỆ SỐ",
+      "THÔNG TƯ Ban hành Khung đạo đức AI số 05/2026/TT-BKHCN",
+    ][index],
+  }));
+  const lawLabel = "Luật Công nghiệp công nghệ số";
+  const circularLabel = "Thông tư ban hành Khung đạo đức AI số 05/2026/TT-BKHCN";
   const rules = fixture.rules.slice(0, 2).map((rule, index) => ({
     ...rule,
+    // Mirror chunk-generated titles so the test catches a repeated instrument header.
+    title: `${documents[index].title} - ${rule.citationLocatorRefs[0].locator}`,
     citationLocatorRefs: [
       {
         ...rule.citationLocatorRefs[0],
@@ -187,6 +236,7 @@ test("source file filters keep checked rules and scope Select all", async ({
     ],
   }));
   const catalog = fixture.catalog;
+  const queriedDocuments: (string | null)[] = [];
   // Pin the fixture file list to the catalog and expose only matching rows from the rule endpoint.
   await page.route(
     `**/api/admin/legal-source-versions/${catalog.legalSourceVersionId}`,
@@ -207,6 +257,7 @@ test("source file filters keep checked rules and scope Select all", async ({
     (route) => {
       const params = new URL(route.request().url()).searchParams;
       const documentId = params.get("documentId");
+      queriedDocuments.push(documentId);
       const items = rules.filter(
         (rule) =>
           !documentId || rule.citationLocatorRefs[0].documentId === documentId,
@@ -229,54 +280,83 @@ test("source file filters keep checked rules and scope Select all", async ({
       });
     },
   );
-  await page.route("**/api/admin/legal-rule-catalog/selections", (route) =>
-    route.fulfill({
+  const selectionScopes: {mode: string; filters: {documentId?: string}; ruleIds: string[]}[] = [];
+  await page.route("**/api/admin/legal-rule-catalog/selections", (route) => {
+    const scope = route.request().postDataJSON();
+    selectionScopes.push(scope);
+    const ruleIds = scope.mode === LEGAL_RULE_SELECTION_MODES.EXPLICIT
+      ? scope.ruleIds
+      : rules.filter((rule) =>
+          !scope.filters.documentId || rule.citationLocatorRefs[0].documentId === scope.filters.documentId,
+        ).map((rule) => rule.id);
+    return route.fulfill({
       json: {
         ok: true,
         data: {
           selectionId: randomUUID(),
-          selectedCount: 1,
-          ruleIds: [rules[1].id],
+          selectedCount: ruleIds.length,
+          ruleIds,
           catalogRevision: catalog.revision,
-          scope: route.request().postDataJSON(),
+          scope,
           fingerprint: fixture.inputFingerprint,
         },
       },
-    }),
-  );
+    });
+  });
 
   await openWorkflow(page);
-  const files = page.getByRole("group", { name: en.filterBySourceFile });
-  const first = page.getByRole("checkbox", {
-    name: ruleCheckboxName(rules[0]),
-    exact: true,
-  });
-  const second = page.getByRole("checkbox", {
-    name: ruleCheckboxName(rules[1]),
-    exact: true,
-  });
-  await expect(
-    files.getByRole("button", { name: en.allSourceFiles }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await files
-    .getByRole("button", { name: documents[0].originalFileName })
-    .click();
+  const files = page.getByRole("tablist", { name: en.filterBySourceFile });
+  const firstTab = files.getByRole("tab", { name: lawLabel, exact: true });
+  const secondTab = files.getByRole("tab", { name: circularLabel, exact: true });
+  const firstPanel = page.getByRole("tabpanel", { name: lawLabel });
+  const secondPanel = page.getByRole("tabpanel", { name: circularLabel });
+  const first = firstPanel.getByRole("checkbox", { name: `${en.selectRule} Điều 1`, exact: true });
+  const second = secondPanel.getByRole("checkbox", { name: `${en.selectRule} Điều 1`, exact: true });
+  await expect(files.getByRole("tab")).toHaveCount(2);
+  await expect(firstTab).toHaveAttribute("aria-selected", "true");
+  // On desktop the document list and rule panel sit side by side.
+  await expect(files).toHaveAttribute("aria-orientation", "vertical");
+  await expect(files).toHaveCSS("overflow-y", "visible");
+  await expect(files).toHaveCSS("max-height", "none");
+  const sidebarBounds = await files.boundingBox();
+  const panelBounds = await firstPanel.boundingBox();
+  expect(sidebarBounds!.x + sidebarBounds!.width).toBeLessThan(panelBounds!.x);
+  await expect(firstPanel.getByText(documents[0].title, { exact: false })).toHaveCount(0);
+  await expect(firstPanel.getByText(`${en.total}: 1`, { exact: true })).toBeVisible();
   await first.check();
   await expect(second).toHaveCount(0);
-  await files
-    .getByRole("button", { name: documents[1].originalFileName })
-    .click();
+  await secondTab.click();
   await expect(second).toBeVisible();
   await expect(first).toHaveCount(0);
-  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("1");
-  await files.getByRole("button", { name: en.allSourceFiles }).click();
+  // The second file must not prepare rules checked in the first file.
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("0");
+  await expect(secondPanel.getByRole("button", { name: en.prepare, exact: true })).toBeDisabled();
+  const wholeCatalog = page.getByRole("region", { name: en.catalogWideActions });
+  await expect(wholeCatalog.getByRole("button", { name: en.prepareCatalogSelection })).toBeEnabled();
+  await second.check();
+  await secondPanel.getByRole("button", { name: en.prepare, exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(selectionScopes.at(-1)).toMatchObject({
+    mode: LEGAL_RULE_SELECTION_MODES.EXPLICIT,
+    filters: { documentId: documents[1].documentId },
+    ruleIds: [rules[1].id],
+  });
+  await page.getByRole("dialog").getByRole("button", { name: en.cancel, exact: true }).click();
+  await wholeCatalog.getByRole("button", { name: en.prepareCatalogSelection }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const combined = selectionScopes.at(-1)!;
+  expect(combined.filters.documentId).toBeUndefined();
+  expect(combined.ruleIds).toEqual(rules.map((rule) => rule.id));
+  await page.getByRole("dialog").getByRole("button", { name: en.cancel, exact: true }).click();
+  // The vertical tablist uses Up/Down navigation and keeps the checked rule.
+  await secondTab.press("ArrowUp");
+  await expect(firstTab).toBeFocused();
+  await firstTab.press("Enter");
   await expect(first).toBeChecked();
   // Clear selection is an action button even when only one file was selected.
   await page.getByRole("button", { name: en.clear, exact: true }).click();
 
-  await files
-    .getByRole("button", { name: documents[1].originalFileName })
-    .click();
+  await secondTab.click();
   await expect(first).toHaveCount(0);
   const selectionRequest = page.waitForRequest(
     (request) =>
@@ -292,8 +372,28 @@ test("source file filters keep checked rules and scope Select all", async ({
   await expect(second).toBeChecked();
   await page.getByRole("button", { name: en.prepare, exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText(
-    documents[1].originalFileName,
+    circularLabel,
   );
+  await page.getByRole("dialog").getByRole("button", { name: en.cancel, exact: true }).click();
+  // One checkbox above the document list selects every document of the catalog.
+  await page.getByRole("checkbox", { name: en.selectAllDocuments, exact: true }).click();
+  await expect(wholeCatalog.getByRole("button", { name: en.clearCatalogRules })).toBeVisible();
+  expect(selectionScopes.at(-1)).toMatchObject({
+    mode: LEGAL_RULE_SELECTION_MODES.ALL_MATCHING,
+    filters: { search: "" },
+  });
+  expect(selectionScopes.at(-1)!.filters.documentId).toBeUndefined();
+  // The document view mirrors the whole-catalog selection: rows are checked and locked, with no per-document number.
+  await expect(page.getByTestId("legal-rule-all-documents-selected")).toHaveText(en.allDocumentsSelected);
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveCount(0);
+  await expect(second).toBeChecked();
+  await expect(second).toBeDisabled();
+  await expect(page.getByRole("button", { name: en.prepare, exact: true })).toBeDisabled();
+  // Clearing the box only removes the whole-catalog choice and unlocks the document view.
+  await page.getByRole("checkbox", { name: en.selectAllDocuments, exact: true }).click();
+  await expect(page.getByTestId("legal-rule-all-documents-selected")).toHaveCount(0);
+  await expect(second).toBeEnabled();
+  expect(queriedDocuments).not.toContain(null);
 });
 
 test("activation Select all includes later pages in one confirmed request", async ({
@@ -307,7 +407,30 @@ test("activation Select all includes later pages in one confirmed request", asyn
     title: rule.title,
     lastResultId: rule.id,
   }));
+  const firstDocumentId = fixture.rules[0].citationLocatorRefs[0].documentId;
+  const secondDocument = sourceVersion.documents[4];
+  const extraPrepared = {
+    ...preparedRules[0],
+    id: fixture.rules[51].id,
+    lastResultId: fixture.rules[51].id,
+    citationLocatorRefs: [{ documentId: secondDocument.documentId, locator: "art-1" }],
+  };
+  await page.route(`**/api/admin/legal-source-versions/${fixture.catalog.legalSourceVersionId}`, (route) =>
+    route.fulfill({ json: {
+      ok: true,
+      data: {
+        ...sourceVersion,
+        id: fixture.catalog.legalSourceVersionId,
+        documents: [
+          { ...sourceVersion.documents[2], documentId: firstDocumentId },
+          secondDocument,
+        ],
+      },
+    } }),
+  );
   const activations: unknown[] = [];
+  const previews: {results: {ruleId: string}[]}[] = [];
+  const activationPages: (string | null)[] = [];
   let staleSecondPage = true;
   await page.route(
     /\/api\/admin\/legal-rule-catalog\/[^/]+\/rules(?:\?.*)?$/u,
@@ -315,6 +438,11 @@ test("activation Select all includes later pages in one confirmed request", asyn
       const params = new URL(route.request().url()).searchParams;
       const pageNumber = Number(params.get("page"));
       const limit = Number(params.get("limit"));
+      const documentId = params.get("documentId");
+      if (params.has("withAssessmentRules")) activationPages.push(documentId);
+      const matching = !documentId
+        ? [...preparedRules, extraPrepared]
+        : documentId === firstDocumentId ? preparedRules : [extraPrepared];
       return route.fulfill({
         status: 200,
         json: {
@@ -327,9 +455,9 @@ test("activation Select all includes later pages in one confirmed request", asyn
                   Number(staleSecondPage && pageNumber === 2),
                 page: pageNumber,
                 limit,
-                total: preparedRules.length,
-                eligibleTotal: preparedRules.length,
-                items: preparedRules.slice(
+                total: matching.length,
+                eligibleTotal: matching.length,
+                items: matching.slice(
                   (pageNumber - 1) * limit,
                   pageNumber * limit,
                 ),
@@ -340,8 +468,9 @@ test("activation Select all includes later pages in one confirmed request", asyn
     },
   );
   // Confirmation stays disabled until the pinned selection's preview is ready.
-  await page.route("**/assessment-rules/activation-preview", (route) =>
-    route.fulfill({
+  await page.route("**/assessment-rules/activation-preview", (route) => {
+    previews.push(route.request().postDataJSON());
+    return route.fulfill({
       json: {
         ok: true,
         data: {
@@ -360,8 +489,8 @@ test("activation Select all includes later pages in one confirmed request", asyn
           },
         },
       },
-    }),
-  );
+    });
+  });
   await page.route("**/assessment-rules/activate", (route) => {
     activations.push(route.request().postDataJSON());
     return route.fulfill({
@@ -381,12 +510,10 @@ test("activation Select all includes later pages in one confirmed request", asyn
   });
   await openWorkflow(page);
   await chooseCatalog(page);
-  // Activation must be discoverable from the default view without opening the status filter.
+  // Activation must be discoverable from the default view through the explicit mode switch.
   await page
-    .getByRole("button", {
-      name: en.choosePreparedRulesToActivate,
-      exact: true,
-    })
+    .getByRole("group", { name: en.workflowMode })
+    .getByRole("button", { name: en.catalogActivationHeading, exact: true })
     .click();
 
   const row = page
@@ -420,6 +547,13 @@ test("activation Select all includes later pages in one confirmed request", asyn
 
   staleSecondPage = false;
   await selectAllButton.click();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("51");
+  expect(activationPages).not.toContain(null);
+  const documentTabs = page.getByRole("tablist", { name: en.filterBySourceFile });
+  await documentTabs.getByRole("tab", { name: secondDocument.title }).click();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("0");
+  await expect(activateButton).toBeDisabled();
+  await documentTabs.getByRole("tab", { name: sourceVersion.documents[2].title }).click();
   await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("51");
   expect(activations).toHaveLength(0);
   await page
@@ -470,6 +604,23 @@ test("activation Select all includes later pages in one confirmed request", asyn
     ),
   ).toBeVisible();
   expect(activations).toHaveLength(1);
+  await page.setViewportSize({ width: 360, height: 844 });
+  const wholeCatalog = page.getByRole("region", { name: en.catalogWideActions });
+  // The checkbox above the document list selects every prepared result of every document.
+  const allDocuments = page.getByRole("checkbox", { name: en.selectAllDocuments, exact: true });
+  // The box reflects the server read, so it ticks asynchronously after the click.
+  await allDocuments.click();
+  await expect(allDocuments).toBeChecked();
+  await expect(wholeCatalog.getByRole("button", { name: en.clearCatalogPreparedRules })).toBeVisible();
+  await expect(wholeCatalog.getByRole("status")).toContainText(String(preparedRules.length + 1));
+  expect(await wholeCatalog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  expect(activationPages).toContain(null);
+  await wholeCatalog.getByRole("button", { name: en.activateCatalogSelection }).click();
+  await expect(dialog).toContainText(en.catalogWideActions);
+  await expect.poll(() => previews.at(-1)?.results.map((rule) => rule.ruleId)).toEqual([
+    ...preparedRules.map((rule) => rule.id),
+    extraPrepared.id,
+  ]);
 });
 
 test("cross-page explicit selection, changed filters and server Select all retain exact scope with no implicit preparation", async ({
@@ -692,9 +843,43 @@ test("stale confirmation fails visibly, retains selection and dispatches nothing
 test("Vietnamese controls remain keyboard-accessible at mobile width", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 360, height: 844 });
+  // Match a large bulk selection without generating a large rules page.
+  const ruleIds = Array.from(
+    { length: 1024 },
+    (_, index) => `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+  );
+  await page.route("**/api/admin/legal-rule-catalog/selections", (route) =>
+    route.fulfill({ json: {
+      ok: true,
+      data: {
+        selectionId: randomUUID(),
+        selectedCount: ruleIds.length,
+        ruleIds,
+        catalogRevision: fixture.catalog.revision,
+        scope: route.request().postDataJSON(),
+        fingerprint: fixture.inputFingerprint,
+      },
+    } }),
+  );
   await openWorkflow(page, "vi");
   await chooseCatalog(page, "vi");
+  // On a narrow viewport the document list moves above the panel and stays inside the page width.
+  const files = page.getByRole("tablist", { name: vi.filterBySourceFile });
+  await expect(files).toHaveCSS("overflow-y", "visible");
+  await expect(files).toHaveCSS("max-height", "none");
+  const sidebarBounds = await files.boundingBox();
+  const panelBounds = await page
+    .getByRole("tabpanel", { name: sourceVersion.documents[2].title })
+    .boundingBox();
+  expect(sidebarBounds!.y + sidebarBounds!.height).toBeLessThan(panelBounds!.y);
+  const catalog = page.getByRole("region", { name: vi.catalogWideActions });
+  // The catalog-wide summary only exists once something is selected.
+  await expect(catalog).toHaveCount(0);
+  // The across-documents select-all stays discoverable before anything is checked.
+  await expect(
+    page.getByRole("checkbox", { name: vi.selectAllDocuments, exact: true }),
+  ).toBeVisible();
   const checkbox = page.getByRole("checkbox", {
     name: ruleCheckboxName(fixture.rules[0], "vi"),
     exact: true,
@@ -706,6 +891,12 @@ test("Vietnamese controls remain keyboard-accessible at mobile width", async ({
   await expect(
     page.getByRole("button", { name: vi.prepare, exact: true }),
   ).toBeEnabled();
+  // Selecting every document shows the full count in the sticky summary.
+  await page.getByRole("checkbox", { name: vi.selectAllDocuments, exact: true }).click();
+  await expect(catalog.getByRole("button", { name: vi.clearCatalogRules })).toBeVisible();
+  await expect(catalog.getByRole("status")).toContainText(/1[.,]?024/u);
+  await expect(catalog.getByRole("button", { name: vi.prepareCatalogSelection })).not.toContainText(/1[.,]?024/u);
+  expect(await catalog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,

@@ -33,7 +33,9 @@ import {
   chooseDefaultBaseVersionId,
   nextLibraryVersionLabel,
 } from "../../domain/legal-library-version-policy.js";
+import { countRelationEffectStates } from "../../domain/legal-relation-effects.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { LegalRelationEffectsService } from "./legal-relation-effects.service.js";
 import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import {
@@ -54,6 +56,9 @@ const VERSION_INCLUDE = {
   _count: { select: { chunks: true } },
 } as const;
 
+/** Finalisation re-applies legal-relation effects, which rebuilds the draft graph and outlasts Prisma's 5 s default. */
+const ACTIVATION_TRANSACTION = { maxWait: 10000, timeout: 120000 } as const;
+
 const BASE_VERSION_INCLUDE = {
   documents: { include: { chunks: true } },
 } as const;
@@ -70,6 +75,7 @@ export class LegalSourceManagementService {
     private readonly documents: LegalSourceDocumentService,
     private readonly legalSource: LegalSourceService,
     @Optional() private readonly graphs?: LegalDocumentGraphService,
+    @Optional() private readonly effects?: LegalRelationEffectsService,
   ) {}
 
   /**
@@ -374,7 +380,8 @@ export class LegalSourceManagementService {
    *
    * Execution flow:
    * 1. Lock the requested version; return immediately from validation when it is already ACTIVE.
-   * 2. Count READY documents, ensure the structural index, and reject any activation blockers.
+   * 2. Apply auto-confirmed relation effects and audit how many act, wait for a date or are blocked, then count READY
+   *    documents, ensure the structural index, and reject any activation blockers.
    * 3. Pass the index integrity and retrieval validation references to the governed activation lifecycle.
    * 4. Reload and return the version detail after activation.
    *
@@ -384,7 +391,7 @@ export class LegalSourceManagementService {
    * - Index, activation lifecycle, and reload failures propagate without substituting a successful state.
    *
    * Side effects:
-   * - May create a structural index and invokes the audited activation lifecycle, which changes active-version state and emits its governed preparation work.
+   * - May update draft chunk effect statuses, write one relation-effects audit event, create a structural index and invokes the audited activation lifecycle, which changes active-version state and emits its governed preparation work.
    */
   async activate(input: {
     versionId: string;
@@ -415,6 +422,33 @@ export class LegalSourceManagementService {
           document.ingestionState ===
           toPrismaLegalSourceDocumentIngestionState(States.READY),
       ).length;
+      // Finalisation moment: auto-confirmed repeals whose acting document is now in force take effect on the draft.
+      const appliedEffects = await this.effects?.apply(tx, {
+        legalSourceVersionId: version.id,
+        evaluatedAt: new Date(),
+      });
+      // Repeals now act without an administrator click, so the outcome is audited with the draft's finalisation.
+      const effectCounts = countRelationEffectStates(
+        appliedEffects?.states ?? new Map(),
+      );
+      if (
+        effectCounts.active +
+          effectCounts.pendingEffectiveDate +
+          effectCounts.blockedByManualStatus >
+        0
+      )
+        await this.audit.writeInTx(
+          {
+            eventType: AUDIT_EVENT_TYPES.legalSourceRelationEffectsApplied,
+            actorId: input.actorId,
+            resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
+            resourceId: version.id,
+            decision: AUDIT_DECISIONS.allow,
+            correlationId: input.correlationId,
+            payload: { ...effectCounts },
+          },
+          tx,
+        );
       const index = await this.documents.ensureStructuralIndex(tx, version);
       const blockers = versionBlockers({
         status: Lifecycle.draft,
@@ -434,7 +468,7 @@ export class LegalSourceManagementService {
         });
       }
       return { alreadyActive: false as const, index };
-    });
+    }, ACTIVATION_TRANSACTION);
 
     if (!prepared.alreadyActive) {
       await this.legalSource.activateValidatedLegalSourceVersion({
@@ -622,19 +656,20 @@ export class LegalSourceManagementService {
    *
    * Business rules:
    * - Only READY base documents are copied, with their chunks under new version-qualified chunk ids; the base version is never changed.
+   * - Copied relation decisions keep exact keys and optional loose keys for rejection warnings in the new draft.
    * - The structural index is ensured only when a base exists; an empty draft has nothing to index.
    * - Every draft creation writes one `LEGAL_SOURCE_VERSION_CREATED` audit event naming the actor, label and base; no parent legal source is recorded because the library has none.
    *
    * Execution flow:
    * 1. Copy each READY base document onto the draft, then copy that document's chunks.
-   * 2. Ensure the draft's structural index when a base was used.
+   * 2. Carry relation decisions and their keys into the draft, then ensure its structural index when a base was used.
    * 3. Write the version-created audit event in the same transaction.
    *
    * Failure cases:
    * - Any copy, index, or audit failure propagates and rolls back the caller's transaction, so no partially seeded draft remains.
    *
    * Side effects:
-   * - Inserts document, chunk, retrieval-index, and audit rows inside the caller's transaction.
+   * - Inserts document, chunk, relation decision, retrieval-index, and audit rows inside the caller's transaction.
    */
   private async seedDraftFromBase(
     tx: Prisma.TransactionClient,
@@ -689,6 +724,9 @@ export class LegalSourceManagementService {
           hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
           legalStatus: chunk.legalStatus,
           legalEffectStatus: chunk.legalEffectStatus,
+          recordedLegalEffectStatus: chunk.recordedLegalEffectStatus,
+          legalEffectRelationId: chunk.legalEffectRelationId,
+          recordedLegalStatusSourceRef: chunk.recordedLegalStatusSourceRef,
           legalStatusSourceRef: chunk.legalStatusSourceRef,
           pageStart: chunk.pageStart,
           pageEnd: chunk.pageEnd,
@@ -696,6 +734,23 @@ export class LegalSourceManagementService {
       });
     }
     if (base) {
+      // Reviewer decisions about legal relations carry forward; a relation whose statement changed no longer matches
+      // its key and is shown for review again.
+      const decisions = await tx.legalDocumentRelationDecision.findMany({
+        where: { legalSourceVersionId: base.id },
+      });
+      if (decisions.length > 0)
+        await tx.legalDocumentRelationDecision.createMany({
+          data: decisions.map((decision) => ({
+            legalSourceVersionId: draft.id,
+            matchKey: decision.matchKey,
+            // A prior rejection must stay discoverable across drafts even if the evidence changes.
+            looseKey: decision.looseKey,
+            decision: decision.decision,
+            decidedBy: decision.decidedBy,
+            decidedAt: decision.decidedAt,
+          })),
+        });
       await this.documents.ensureStructuralIndex(tx, {
         id: draft.id,
         version: draft.version,

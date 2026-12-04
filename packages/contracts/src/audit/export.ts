@@ -29,6 +29,10 @@ export const AUDIT_EVENT_TYPES = {
   legalSourceVersionCreated: "LEGAL_SOURCE_VERSION_CREATED",
   // A discard audit is keyed by the version resource after its row is removed.
   legalSourceVersionDiscarded: "LEGAL_SOURCE_VERSION_DISCARDED",
+  // A confirm or reject decision on a derived legal relation changes legal effect and is always audited.
+  legalSourceRelationReviewed: "LEGAL_SOURCE_RELATION_REVIEWED",
+  // Finalising a draft applies auto-confirmed repeals without any administrator click, so the outcome is audited.
+  legalSourceRelationEffectsApplied: "LEGAL_SOURCE_RELATION_EFFECTS_APPLIED",
 } as const;
 
 /** Published audit export formats recorded in the audit ledger. */

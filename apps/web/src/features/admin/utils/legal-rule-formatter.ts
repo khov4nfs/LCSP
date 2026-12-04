@@ -1,6 +1,7 @@
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts";
 import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
 import type { MessageKey } from "@lcsp/i18n";
+import { LEGAL_DOCUMENT_TITLE_ABBREVIATIONS } from "../config/legal-rule-catalog.config";
 import { reflowSourceText } from "./legal-source-text-reflow";
 
 /**
@@ -61,6 +62,77 @@ export function formatLocator(locator: string | null | undefined): string {
     .replace(/(?<![a-zA-Z0-9])cl-(\d+)(?![a-zA-Z0-9])/g, "Khoản $1")
     .replace(/(?<![a-zA-Z0-9])pt-([a-zđA-ZĐ0-9]+)(?![a-zA-Z0-9])/gu, "Điểm $1")
     .replace(/::/g, ", ");
+}
+
+/**
+ * Business purpose: Display Vietnamese instrument titles in a consistent reading case in the catalog.
+ *
+ * Business rules:
+ * - Correct recognized Vietnamese instrument headings while preserving unidentified titles.
+ * - Preserve known abbreviations and coded identifiers when lowering all-uppercase text.
+ * - Keep existing mixed-case wording except for a leading action phrase such as Ban hành.
+ *
+ * Execution flow:
+ * 1. Separate the instrument type from the rest of the title.
+ * 2. Sentence-case the instrument type and apply the appropriate casing to the remainder.
+ *
+ * Failure cases:
+ * - A title without a recognized instrument type is displayed as provided, so file names and authored catalog labels remain readable.
+ *
+ * Side effects:
+ * - Display only. Source title data, citations and chunk hashes are never modified.
+ */
+export function formatLegalDocumentTitle(title: string): string {
+  const match = /^(Luật|Bộ luật|Nghị định|Thông tư|Quyết định|Nghị quyết|Pháp lệnh|Chỉ thị)(?=\s|$)/iu.exec(title);
+  if (!match) return title;
+
+  const type = match[0].toLocaleLowerCase("vi");
+  const heading = type[0].toLocaleUpperCase("vi") + type.slice(1);
+  const remainder = title.slice(match[0].length);
+  if (remainder !== remainder.toLocaleUpperCase("vi")) {
+    return heading + remainder.replace(
+      /^(\s+)(Ban hành|Quy định|Hướng dẫn|Sửa đổi|Bãi bỏ)(?=\s|$)/iu,
+      (_, space: string, verb: string) => space + verb.toLocaleLowerCase("vi"),
+    );
+  }
+
+  // An all-uppercase heading needs lexical casing, but instrument codes such as 05/2026/TT-BKHCN are identifiers.
+  const body = remainder.replace(/[\p{L}\p{N}]+(?:[/-][\p{L}\p{N}]+)*/gu, (word) =>
+    /\d/u.test(word) || LEGAL_DOCUMENT_TITLE_ABBREVIATIONS.has(word)
+      ? word
+      : word.toLocaleLowerCase("vi"),
+  );
+  const isLaw = type === "luật" || type === "bộ luật";
+  return heading + (isLaw
+    ? body.replace(/^(\s+)(\p{L})/u, (start) => start.toLocaleUpperCase("vi"))
+    : body);
+}
+
+/**
+ * Business purpose: Keep the provision heading visible without repeating the instrument already selected in the catalog's document tabs.
+ * Business rules:
+ * - A title prefixed by the active document name or generated from a source chunk can use its locator heading.
+ * - Keep authored titles that do not use the generated document-and-locator format.
+ * Execution flow:
+ * 1. Check whether the catalog is showing a document tab.
+ * 2. Remove the generated document prefix when followed by an article locator, then format the remaining heading.
+ * Failure cases:
+ * - If the title lacks a recognized locator suffix, retain its original wording so the row always has a useful label.
+ * Side effects:
+ * - Presentation only. Stored rule inputs, citations and identifiers are untouched.
+ */
+export function formatCatalogProvisionTitle(
+  title: string,
+  legalRuleId: string,
+  sourceDocumentTitle?: string,
+): string {
+  const prefix = `${sourceDocumentTitle} - `;
+  const canOmitDocument =
+    sourceDocumentTitle &&
+    (title.startsWith(prefix) || legalRuleId.startsWith("src-"));
+  // Chunk-generated titles may still carry the name recorded before the document title was corrected.
+  const locator = canOmitDocument ? / - (art-\d.*)$/u.exec(title)?.[1] : undefined;
+  return formatLocator(locator ?? title);
 }
 
 /**

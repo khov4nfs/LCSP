@@ -44,6 +44,7 @@ import {
   verifiedOfficialPublicationMetadata,
 } from "../../domain/official-legal-authority.js";
 import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
+import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
 
 import {
   toPrismaLegalSourceDocumentCorpusRole,
@@ -61,6 +62,7 @@ import {
   documentIdFrom,
 } from "./document-media-type.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { LegalRelationEffectsService } from "./legal-relation-effects.service.js";
 import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   managedChunkId,
@@ -80,6 +82,8 @@ import {
 const NOT_STATED = "NOT_STATED";
 const MAX_CHUNK_CONTENT = 200_000;
 const PERSISTED_CHUNK_BATCH = 500;
+/** Re-applying legal-relation effects rebuilds the draft graph, which outlasts Prisma's 5 s default. */
+const LONG_DRAFT_TRANSACTION = { maxWait: 10000, timeout: 120000 } as const;
 
 type Tx = Prisma.TransactionClient;
 interface LockedVersion {
@@ -119,6 +123,7 @@ export class LegalSourceDocumentService {
     private readonly audit: AuditWriterService,
     private readonly fetcher: SafeUrlFetcherService,
     @Optional() private readonly graphs?: LegalDocumentGraphService,
+    @Optional() private readonly effects?: LegalRelationEffectsService,
   ) {}
 
   /**
@@ -473,6 +478,8 @@ export class LegalSourceDocumentService {
       );
       await this.dropStructuralIndex(tx, version);
       await tx.legalSourceDocument.delete({ where: { id: document.id } });
+      // A repeal whose acting document is gone must stop acting; its targets return to their recorded status.
+      await this.applyRelationEffects(tx, version.id);
       await this.deleteOrphanBlobs(tx, document.blobSha256);
       await this.record(
         tx,
@@ -485,7 +492,7 @@ export class LegalSourceDocumentService {
           sourceSha256: document.sourceSha256,
         },
       );
-    });
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -544,6 +551,7 @@ export class LegalSourceDocumentService {
           where: { id: document.id },
           data: { corpusRole: role },
         });
+        await this.applyRelationEffects(tx, version.id);
         await discardDraftDocumentGraphs(tx, version.id);
         await this.record(
           tx,
@@ -573,7 +581,7 @@ export class LegalSourceDocumentService {
    *
    * Execution flow:
    * 1. Validate target document and override locators.
-   * 2. Apply the document default effect to all chunks and then grouped provision overrides.
+   * 2. Apply the document default effect to all chunks, then grouped provision overrides, then confirmed legal-relation effects.
    * 3. Update provenance/effective date, invalidate derived graphs, rebuild structural index and audit the change.
    *
    * Failure cases:
@@ -646,9 +654,13 @@ export class LegalSourceDocumentService {
 
       await tx.legalDocumentChunk.updateMany({
         where: { legalSourceDocumentId: document.id },
+        // The document default is a base status: it clears any recorded override and relation effect.
         data: {
           legalEffectStatus: input.request.status,
           legalStatusSourceRef: input.request.sourceRef ?? null,
+          recordedLegalEffectStatus: null,
+          legalEffectRelationId: null,
+          recordedLegalStatusSourceRef: null,
         },
       });
       const overrideGroups = new Map<
@@ -679,13 +691,16 @@ export class LegalSourceDocumentService {
             legalSourceDocumentId: document.id,
             locator: { in: group.locators },
           },
+          // A provision override is an administrator's explicit ruling: it is recorded so relations never override it.
           data: {
             legalEffectStatus: group.status,
             legalStatusSourceRef: group.sourceRef,
+            recordedLegalEffectStatus: group.status,
+            legalEffectRelationId: null,
+            recordedLegalStatusSourceRef: null,
           },
         });
       }
-
       const previous =
         document.provenance &&
         typeof document.provenance === "object" &&
@@ -713,6 +728,8 @@ export class LegalSourceDocumentService {
           },
         },
       });
+      // Re-apply confirmed relation effects on top of the new base statuses and the new effective date.
+      await this.applyRelationEffects(tx, version.id);
       await discardDraftDocumentGraphs(tx, version.id);
       await this.ensureStructuralIndex(tx, version);
       await this.record(
@@ -729,7 +746,7 @@ export class LegalSourceDocumentService {
         },
       );
       return this.view(tx, document.id, true);
-    });
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -1033,17 +1050,18 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Ignore stale attempts, non-draft versions and already READY documents; failed outcomes cannot become successful extraction.
    * - Accepted pages/chunks require matching hashes, unique locators, bounded content and valid status-override locators.
+   * - A usable official heading replaces a file-name title or a legacy masthead in an accepted extraction.
    *
    * Execution flow:
    * 1. Lock and recheck document/attempt eligibility.
    * 2. Persist failure state or validate extracted text and all chunks before replacing derived data.
-   * 3. Write chunks in bounded batches, mark the document READY and rebuild a valid structural index when possible.
+   * 3. Write chunks in bounded batches, save the display title, mark the document READY and rebuild a valid structural index when possible.
    *
    * Failure cases:
    * - Missing document returns 404; invalid text/chunk hash, duplicate locator, oversized/NUL content or unknown status locator returns ingestionResultInvalid 422; transaction errors roll back writes.
    *
    * Side effects:
-   * - Updates ingestion state/extraction, replaces chunks and draft graph/index authority; stale callbacks return applied:false without those mutations.
+   * - Updates ingestion state, extraction and eligible titles, replaces chunks and draft graph/index authority; stale callbacks return applied:false without those mutations.
    */
   async recordIngestionResult(input: {
     documentRowId: string;
@@ -1211,9 +1229,11 @@ export class LegalSourceDocumentService {
             : {}),
         },
       });
+      // New chunks arrive with base statuses; confirmed relation effects are re-applied before the index is rebuilt.
+      await this.applyRelationEffects(tx, version.id);
       await this.ensureStructuralIndex(tx, version);
       return { applied: true, state: States.READY, versionId: version.id };
-    });
+    }, LONG_DRAFT_TRANSACTION);
     // Eagerly rebuild the draft version graph in the background once ingestion commits so
     // chunk inspection and missing-document banners respond immediately without blocking GET requests.
     if (
@@ -1525,6 +1545,31 @@ export class LegalSourceDocumentService {
   }
 
   /**
+   * Business purpose: Keep the legal effect stored on a draft's chunks in step with the administrator's confirmed
+   * relation decisions after a draft document, status, date or role changes.
+   *
+   * Business rules:
+   * - Only a DRAFT version is touched, and only when it holds at least two documents or a relation-set chunk.
+   * - Repeals, replacements and amendments are auto-confirmed unless an administrator rejected them.
+   * - Effect is evaluated at the moment of the change, using the transaction's own uncommitted rows.
+   *
+   * Execution flow:
+   * 1. Delegate to the legal-relation effects service with the current time.
+   *
+   * Failure cases:
+   * - Database errors propagate and roll back the mutation that called this; without the service nothing happens.
+   *
+   * Side effects:
+   * - May update chunk effect columns and discard the derived graph through the supplied transaction.
+   */
+  private async applyRelationEffects(tx: Tx, versionId: string) {
+    await this.effects?.apply(tx, {
+      legalSourceVersionId: versionId,
+      evaluatedAt: new Date(),
+    });
+  }
+
+  /**
    * Business purpose: Invalidate derived draft source authority after document content or membership changes.
    *
    * Business rules:
@@ -1770,54 +1815,4 @@ export class LegalSourceDocumentService {
     }
     return version;
   }
-}
-
-/**
- * Business purpose: Extract the real Vietnamese legal document title from page-1 header text during ingestion when the stored title is only a filename slug.
- *
- * Business rules:
- * - Preserves already-authored or official publication titles that contain whitespace.
- * - Only extracts from extracted page-1 text starting at a Vietnamese legal instrument heading (LUẬT, NGHỊ ĐỊNH, etc.) up to the body lead-in.
- *
- * Execution flow:
- * 1. Return currentTitle immediately if it already contains whitespace or pages[0] is missing.
- * 2. Scan the first 30 non-empty lines of page 1 for a legal instrument heading and collect following title lines until Căn cứ/Chương/Điều/Phần/Mục.
- * 3. Return the joined title or fall back to currentTitle.
- *
- * Failure cases:
- * - Unrecognized headers or non-array pages return currentTitle unchanged without throwing.
- *
- * Side effects:
- * - None: pure string helper.
- */
-function extractDocumentHeaderTitle(
-  currentTitle: string,
-  pages: unknown,
-): string {
-  if (/\s/u.test(currentTitle.trim())) return currentTitle;
-  if (!Array.isArray(pages) || typeof pages[0] !== "string") {
-    return currentTitle;
-  }
-  const lines = pages[0]
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 30);
-  const typeIndex = lines.findIndex((line) =>
-    /^(LUẬT|NGHỊ ĐỊNH|THÔNG TƯ|QUYẾT ĐỊNH|NGHỊ QUYẾT|PHÁP LỆNH|CHỈ THỊ)\b/iu.test(
-      line,
-    ),
-  );
-  if (typeIndex < 0) return currentTitle;
-  const parts: string[] = [lines[typeIndex]];
-  for (
-    let i = typeIndex + 1;
-    i < Math.min(lines.length, typeIndex + 5);
-    i += 1
-  ) {
-    const line = lines[i];
-    if (/^(Căn cứ|Chương\s+|Điều\s+|Phần\s+|Mục\s+)/iu.test(line)) break;
-    parts.push(line);
-  }
-  return parts.join(" ") || currentTitle;
 }

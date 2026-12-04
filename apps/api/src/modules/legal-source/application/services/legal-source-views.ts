@@ -1,4 +1,5 @@
 import { isOfficialCorpusAdmitted } from "../../domain/official-legal-authority.js";
+import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
 import type {
   LegalRetrievalIndex,
   LegalSourceDocument,
@@ -76,9 +77,10 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
  * - Persisted Prisma status, origin, and corpus-role values are translated through the shared contract mappers.
  * - Retry is available only for a draft document that is not READY; removal is available only while its version is a draft.
  * - A source blob is reported as present only when the document has a blob digest.
+ * - An eligible legacy title is resolved from retained page-one text without rewriting the document or its chunks.
  *
  * Execution flow:
- * 1. Map persisted lifecycle and provenance fields into the legal-source document contract.
+ * 1. Resolve the display title and map persisted lifecycle and provenance fields into the legal-source document contract.
  * 2. Derive chunk count, original availability, and draft-only retry/removal capabilities.
  *
  * Failure cases:
@@ -92,10 +94,12 @@ export function toDocumentView(
   versionIsDraft: boolean,
 ): LegalSourceDocumentView {
   const state = fromPrismaLegalSourceDocumentIngestionState(row.ingestionState);
+  const extraction = asRecord(row.extraction);
   return {
     id: row.id,
     documentId: row.documentId,
-    title: row.title,
+    // Existing versions can display the corrected title without changing pinned source data.
+    title: extractDocumentHeaderTitle(row.title, extraction?.pages),
     origin: fromPrismaLegalSourceDocumentOrigin(row.origin),
     ingestionState: state,
     failureCode: row.ingestionFailureCode,
@@ -111,7 +115,7 @@ export function toDocumentView(
     structureProfile: row.structureProfile,
     chunkCount: row._count.chunks,
     provenance: asRecord(row.provenance),
-    extraction: asRecord(row.extraction),
+    extraction,
     createdAt: row.createdAt.toISOString(),
     ingestedAt: iso(row.ingestedAt),
     hasOriginal: row.blobSha256 !== null,
