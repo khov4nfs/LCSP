@@ -5,6 +5,7 @@ import {
   useFieldArray,
   useForm,
   useWatch,
+  type FieldErrors,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -26,13 +27,25 @@ import { AdminAiConnectionCheck } from "../molecules/admin-ai-connection-check";
 import {
   NEW_AI_MODEL_OPTIONS,
   AI_SETTINGS_TABS,
+  AI_SETTINGS_FORM_ID,
   AI_ROLE_LABEL_KEYS,
 } from "../../config/admin-ai-configuration.config";
 import { AdminAiSelect } from "../molecules/admin-ai-fields";
 import { AdminAiConnectionFields } from "../molecules/admin-ai-connection-fields";
 import { AdminAiModelFields } from "../molecules/admin-ai-model-fields";
 import type { MessageKey } from "@lcsp/i18n";
-import { AdminAiSaveBar, AdminAiSaveButton } from "../molecules/admin-ai-save-bar";
+import {
+  AdminAiSaveBar,
+  AdminAiSaveButton,
+} from "../molecules/admin-ai-save-bar";
+import { AdminAiRecordList } from "../molecules/admin-ai-record-list";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogBody,
+} from "@/components/ui/dialog";
 import { AdminAiModelProbe } from "../molecules/admin-ai-model-probe";
 
 /**
@@ -79,6 +92,10 @@ export function AdminAiConfigurationForm({
   const [activeTab, setActiveTab] = useState<string>(
     AI_SETTINGS_TABS.connections,
   );
+  const [selectedConnection, setSelectedConnection] = useState<number | null>(
+    null,
+  );
+  const [selectedModel, setSelectedModel] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
   const t = (key: string) =>
@@ -101,10 +118,36 @@ export function AdminAiConfigurationForm({
       setFailed(true);
     }
   }
+  /**
+   * Business purpose: Reveal the first invalid configuration item when its editor is closed.
+   * Business rules: Validation covers the whole versioned form, including off-page records.
+   * Execution flow: 1. Find a connection error. 2. Otherwise find a model error. 3. Select its tab and editor.
+   * Failure cases: Role-only errors select the assignment tab; invalid values remain untouched.
+   * Side effects: Changes local navigation only; never persists an invalid configuration.
+   */
+  function revealErrors(errors: FieldErrors<AiConfigurationWrite>) {
+    // Only one portal can own focus, including validation across hidden tabs.
+    setSelectedConnection(null);
+    setSelectedModel(null);
+    const connection = Object.keys(errors.connections ?? {}).find((key) =>
+      /^\d+$/.test(key),
+    );
+    const model = Object.keys(errors.models ?? {}).find((key) =>
+      /^\d+$/.test(key),
+    );
+    if (connection !== undefined) {
+      setActiveTab(AI_SETTINGS_TABS.connections);
+      setSelectedConnection(Number(connection));
+    } else if (model !== undefined) {
+      setActiveTab(AI_SETTINGS_TABS.models);
+      setSelectedModel(Number(model));
+    } else if (errors.roles) setActiveTab(AI_SETTINGS_TABS.roles);
+  }
   return (
     <FormProvider {...form}>
       <form
-        onSubmit={form.handleSubmit(submit)}
+        id={AI_SETTINGS_FORM_ID}
+        onSubmit={form.handleSubmit(submit, revealErrors)}
         className="min-w-0 space-y-5"
         data-testid="ai-configuration-form"
       >
@@ -154,51 +197,85 @@ export function AdminAiConfigurationForm({
                   className="min-h-11 shrink-0 rounded-md sm:min-h-9"
                   type="button"
                   variant="outline"
-                  onClick={() =>
+                  onClick={() => {
+                    setSelectedConnection(connections.fields.length);
                     connections.append({
                       id: crypto.randomUUID(),
                       name: "",
                       protocol: AI_PROTOCOLS.anthropic,
                       baseUrl: "",
                       enabled: true,
-                    })
-                  }
+                    });
+                  }}
                 >
                   {t("addConnection")}
                 </ActionButton>
               </header>
-              {connections.fields.map((field, index) => (
-                <fieldset
-                  key={field.fieldKey}
-                  className="min-w-0 space-y-4 rounded-lg border border-border bg-card px-4 pb-4 sm:px-5 sm:pb-5"
-                >
-                  <legend className="max-w-full break-words px-2 text-base font-semibold text-foreground">
-                    {selectedConnections[index]?.name ||
-                      t("settingsUi.newConnection")}
-                  </legend>
-                  <AdminAiConnectionFields
-                    index={index}
-                    hasApiKey={
-                      !!initial.connections.find((c) => c.id === field.id)
-                        ?.hasApiKey
-                    }
-                  />
-                  <AdminAiConnectionCheck index={index} />
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                    <AdminAiSaveButton pending={pending} saved={saved} />
-                    <ActionButton
-                      icon={Trash2Icon}
-                      className="min-h-11 rounded-md text-destructive sm:min-h-9"
-                      type="button"
-                      variant="ghost"
-                      aria-label={`${t("remove")}: ${selectedConnections[index]?.name || t("settingsUi.newConnection")}`}
-                      onClick={() => connections.remove(index)}
+              <AdminAiRecordList
+                records={selectedConnections.map((connection, index) => ({
+                  key: String(index),
+                  name: connection.name || t("settingsUi.newConnection"),
+                  detail: connection.baseUrl,
+                  enabled: connection.enabled,
+                }))}
+                onEdit={(key) => setSelectedConnection(Number(key))}
+              />
+              {connections.fields.map((field, index) =>
+                selectedConnection === index ? (
+                  <Dialog
+                    key={field.fieldKey}
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) setSelectedConnection(null);
+                    }}
+                  >
+                    <DialogContent
+                      className="max-h-[90dvh] sm:max-w-2xl"
+                      closeLabel={t("collection.close")}
                     >
-                      {t("remove")}
-                    </ActionButton>
-                  </div>
-                </fieldset>
-              ))}
+                      <DialogHeader>
+                        <DialogTitle>
+                          {selectedConnections[index]?.name ||
+                            t("settingsUi.newConnection")}
+                        </DialogTitle>
+                      </DialogHeader>
+                      <DialogBody className="min-h-0 overflow-y-auto">
+                        <fieldset className="min-w-0 space-y-4">
+                          <AdminAiConnectionFields
+                            index={index}
+                            hasApiKey={
+                              !!initial.connections.find(
+                                (c) => c.id === field.id,
+                              )?.hasApiKey
+                            }
+                          />
+                          <AdminAiConnectionCheck index={index} />
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                            <AdminAiSaveButton
+                              pending={pending}
+                              saved={saved}
+                              formId={AI_SETTINGS_FORM_ID}
+                            />
+                            <ActionButton
+                              icon={Trash2Icon}
+                              className="min-h-11 rounded-md text-destructive sm:min-h-9"
+                              type="button"
+                              variant="ghost"
+                              aria-label={`${t("remove")}: ${selectedConnections[index]?.name || t("settingsUi.newConnection")}`}
+                              onClick={() => {
+                                connections.remove(index);
+                                setSelectedConnection(null);
+                              }}
+                            >
+                              {t("remove")}
+                            </ActionButton>
+                          </div>
+                        </fieldset>
+                      </DialogBody>
+                    </DialogContent>
+                  </Dialog>
+                ) : null,
+              )}
             </section>
           </TabsContent>
           <TabsContent value={AI_SETTINGS_TABS.models}>
@@ -212,7 +289,8 @@ export function AdminAiConfigurationForm({
                   className="min-h-11 shrink-0 rounded-md sm:min-h-9"
                   type="button"
                   variant="outline"
-                  onClick={() =>
+                  onClick={() => {
+                    setSelectedModel(models.fields.length);
                     models.append({
                       id: crypto.randomUUID(),
                       name: "",
@@ -220,54 +298,88 @@ export function AdminAiConfigurationForm({
                       model: "",
                       enabled: true,
                       ...NEW_AI_MODEL_OPTIONS,
-                    })
-                  }
+                    });
+                  }}
                 >
                   {t("addModel")}
                 </ActionButton>
               </header>
-              {models.fields.map((field, index) => (
-                <fieldset
-                  key={field.fieldKey}
-                  className="min-w-0 space-y-4 rounded-lg border border-border bg-card px-4 pb-4 sm:px-5 sm:pb-5"
-                >
-                  <legend className="max-w-full break-words px-2 text-base font-semibold text-foreground">
-                    {selectedModels[index]?.name || t("settingsUi.newModel")}
-                  </legend>
-                  <AdminAiModelFields
-                    index={index}
-                    connections={selectedConnections}
-                  />
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3">
-                    {/* Test persisted identities only; local edits must be saved before any credentialed provider call. */}
-                    <AdminAiSaveButton pending={pending} saved={saved} />
-                    <AdminAiModelProbe
-                      id={field.id}
-                      disabled={
-                        pending ||
-                        !initial.models.some(
-                          (m) =>
-                            m.id === field.id &&
-                            m.enabled &&
-                            initial.connections.some(
-                              (c) => c.id === m.connectionId && c.enabled,
-                            ),
-                        )
-                      }
-                    />
-                    <ActionButton
-                      icon={Trash2Icon}
-                      className="min-h-11 rounded-md text-destructive sm:min-h-9"
-                      type="button"
-                      variant="ghost"
-                      aria-label={`${t("remove")}: ${selectedModels[index]?.name || t("settingsUi.newModel")}`}
-                      onClick={() => models.remove(index)}
+              <AdminAiRecordList
+                records={selectedModels.map((model, index) => ({
+                  key: String(index),
+                  name: model.name || model.model || t("settingsUi.newModel"),
+                  detail: `${selectedConnections.find((connection) => connection.id === model.connectionId)?.name || ""} · ${model.model}`,
+                  enabled: model.enabled,
+                }))}
+                onEdit={(key) => setSelectedModel(Number(key))}
+              />
+              {models.fields.map((field, index) =>
+                selectedModel === index ? (
+                  <Dialog
+                    key={field.fieldKey}
+                    open
+                    onOpenChange={(open) => {
+                      if (!open) setSelectedModel(null);
+                    }}
+                  >
+                    <DialogContent
+                      className="max-h-[90dvh] sm:max-w-2xl"
+                      closeLabel={t("collection.close")}
                     >
-                      {t("remove")}
-                    </ActionButton>
-                  </div>
-                </fieldset>
-              ))}
+                      <DialogHeader>
+                        <DialogTitle>
+                          {selectedModels[index]?.name ||
+                            t("settingsUi.newModel")}
+                        </DialogTitle>
+                      </DialogHeader>
+                      <DialogBody className="min-h-0 overflow-y-auto">
+                        <fieldset className="min-w-0 space-y-4">
+                          <AdminAiModelFields
+                            index={index}
+                            connections={selectedConnections}
+                          />
+                          <div className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3">
+                            {/* Test persisted identities only; local edits must be saved before any credentialed provider call. */}
+                            <AdminAiSaveButton
+                              pending={pending}
+                              saved={saved}
+                              formId={AI_SETTINGS_FORM_ID}
+                            />
+                            <AdminAiModelProbe
+                              id={field.id}
+                              disabled={
+                                pending ||
+                                !initial.models.some(
+                                  (m) =>
+                                    m.id === field.id &&
+                                    m.enabled &&
+                                    initial.connections.some(
+                                      (c) =>
+                                        c.id === m.connectionId && c.enabled,
+                                    ),
+                                )
+                              }
+                            />
+                            <ActionButton
+                              icon={Trash2Icon}
+                              className="min-h-11 rounded-md text-destructive sm:min-h-9"
+                              type="button"
+                              variant="ghost"
+                              aria-label={`${t("remove")}: ${selectedModels[index]?.name || t("settingsUi.newModel")}`}
+                              onClick={() => {
+                                models.remove(index);
+                                setSelectedModel(null);
+                              }}
+                            >
+                              {t("remove")}
+                            </ActionButton>
+                          </div>
+                        </fieldset>
+                      </DialogBody>
+                    </DialogContent>
+                  </Dialog>
+                ) : null,
+              )}
             </section>
           </TabsContent>
           <TabsContent value={AI_SETTINGS_TABS.roles}>

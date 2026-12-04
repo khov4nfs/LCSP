@@ -9,7 +9,9 @@ import {
   rankUsage,
   usageTimeline,
 } from "../src/features/admin/utils/admin-usage-charts.ts";
-import { USAGE_CHART_METRICS } from "../src/features/admin/config/admin-usage.config.ts";
+import { USAGE_MODEL_GROUPS, USAGE_CHART_METRICS } from "../src/features/admin/config/admin-usage.config.ts";
+import { usageAgentLabel, usageGroupLabel } from "../src/features/admin/utils/admin-usage-labels.ts";
+import { setAppLocale } from "../src/lib/locale.ts";
 const report = adminUsageAnalyticsSchema.parse(
   JSON.parse(
     readFileSync(
@@ -63,4 +65,18 @@ test("time series fills quiet hours as zero and leaves missing evidence as a gap
     usageTimeline(data).map((p) => p.value),
     [BigInt(0), null, BigInt(0)],
   );
+});
+
+test("usage analysis exposes agent roles independently from features", () => {
+  assert.ok(USAGE_MODEL_GROUPS.some((group) => String(group) === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE));
+});
+
+test("agent display labels match configuration while features remain a different axis", () => {
+  setAppLocale("en");
+  assert.equal(usageAgentLabel("assessment-root"), "Assessment orchestration");
+  assert.equal(usageGroupLabel({dimension: USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE, key: "repository-researcher"}), "Repository research");
+  assert.equal(usageGroupLabel({dimension: USAGE_ANALYTICS_DIMENSIONS.FEATURE, key: "ASSESSMENT"}), "Compliance assessment");
+  assert.equal(usageAgentLabel("UNKNOWN"), "Unknown");
+  assert.equal(usageAgentLabel("custom-worker"), "custom-worker");
+  assert.equal(usageAgentLabel("__proto__"), "__proto__");
 });

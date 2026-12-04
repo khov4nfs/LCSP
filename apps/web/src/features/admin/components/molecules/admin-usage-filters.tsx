@@ -12,6 +12,7 @@ import {
   toUsageFilterDefaults,
   type AdminUsageFilters,
 } from "../../schemas/admin-usage.schema";
+import { AI_ROLE_LABEL_KEYS } from "../../config/admin-ai-configuration.config";
 import { USAGE_FILTER_FIELDS } from "../../config/admin-usage.config";
 import type { UsageFiltersProps } from "../../types/admin-usage.types";
 export function AdminUsageFiltersForm({
@@ -34,7 +35,13 @@ export function AdminUsageFiltersForm({
       {USAGE_FILTER_FIELDS.map((field) => (
         <label key={field} className="space-y-1 text-sm">
           <span>{m(field)}</span>
-          {field === "assessmentId" ? (
+          {field === "agentRole" ? (
+            <select aria-label={m(field)} className="min-h-11 w-full rounded-md border border-input bg-background px-3 sm:min-h-10" {...form.register(field)}>
+              <option value="">{m("all")}</option>
+              {Object.entries(AI_ROLE_LABEL_KEYS).map(([role, label]) => <option key={role} value={role}>{resolveAppMessage(label)}</option>)}
+              {query?.agentRole && !(query.agentRole in AI_ROLE_LABEL_KEYS) ? <option value={query.agentRole}>{query.agentRole}</option> : null}
+            </select>
+          ) : field === "assessmentId" ? (
             <select
               aria-label={m(field)}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 sm:min-h-10"

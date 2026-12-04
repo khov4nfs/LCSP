@@ -4542,6 +4542,7 @@ export const viPages = {
       minDurationMs: "Độ trễ tối thiểu (ms)",
       maxDurationMs: "Độ trễ tối đa (ms)",
       topProviders: "Mức sử dụng theo provider",
+      topAgents: "Mức sử dụng theo agent",
       topFeatures: "Mức sử dụng theo tính năng",
       FEATURE: "Tính năng",
       groupBy: "Phân bổ theo",
@@ -4571,7 +4572,7 @@ export const viPages = {
 
       taboverview: "Tổng quan",
       tabusers: "Người dùng",
-      tabmodels: "Model",
+      tabmodels: "Phân tích",
       tabhistory: "Lịch sử",
       trend: "Token sử dụng theo thời gian",
       topUsers: "Người dùng sử dụng nhiều nhất",
@@ -5130,6 +5131,7 @@ export const viPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      collection: {"search": "Tìm tên, model hoặc endpoint", "edit": "Chỉnh sửa", "status": "Trạng thái", "enabled": "Đang bật", "disabled": "Đã tắt", "empty": "Không tìm thấy mục phù hợp.", "previous": "Trang trước", "next": "Trang sau", "close": "Đóng chỉnh sửa", "page": "Trang {page}/{pages} · {count} mục"},
       probe: "Gọi thử model",
       probeHint: "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
       probeOk: "Model đã trả lời thành công",

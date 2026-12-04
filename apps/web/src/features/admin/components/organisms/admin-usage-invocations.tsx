@@ -1,4 +1,5 @@
 "use client";
+import { usageAgentLabel } from "../../utils/admin-usage-labels";
 import { USAGE_METADATA_SOURCES } from "@lcsp/contracts/billing";
 import { USAGE_FEATURE_LABEL_KEYS } from "../../config/admin-usage.config";
 import { useState } from "react";
@@ -62,7 +63,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
             <div>
               <p className="break-all font-medium">{item.model}</p>
               <p className="break-all text-sm text-muted-foreground">
-                {item.provider} · {item.agentRole}
+                {item.provider} · {usageAgentLabel(item.agentRole)}
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -128,7 +129,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
                 <td className="max-w-64 break-words p-3">
                   <span className="font-medium">{item.model}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {item.agentRole}
+                    {usageAgentLabel(item.agentRole)}
                   </span>
                 </td>
                 <td className="p-3">

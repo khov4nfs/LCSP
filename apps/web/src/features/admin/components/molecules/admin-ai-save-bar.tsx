@@ -59,18 +59,27 @@ export function AdminAiSaveBar({
 }
 
 // Inline actions submit the same complete form, so edits are never saved as partial configurations.
-export function AdminAiSaveButton({ pending, saved }: { pending: boolean; saved: boolean }) {
+export function AdminAiSaveButton({
+  pending,
+  saved,
+  formId,
+}: {
+  pending: boolean;
+  saved: boolean;
+  formId?: string;
+}) {
   const { formState } = useFormContext<AiConfigurationWrite>();
   return (
-        <ActionButton
-          className="max-w-full whitespace-normal"
-          icon={SaveIcon}
-          busy={pending}
-          complete={saved && !formState.isDirty}
-          busyLabel={resolveAppMessage("pages.admin.actions.saving")}
-          type="submit"
-        >
-          {resolveAppMessage("pages.admin.aiConfiguration.save")}
-        </ActionButton>
+    <ActionButton
+      className="max-w-full whitespace-normal"
+      icon={SaveIcon}
+      busy={pending}
+      complete={saved && !formState.isDirty}
+      busyLabel={resolveAppMessage("pages.admin.actions.saving")}
+      form={formId}
+      type="submit"
+    >
+      {resolveAppMessage("pages.admin.aiConfiguration.save")}
+    </ActionButton>
   );
 }

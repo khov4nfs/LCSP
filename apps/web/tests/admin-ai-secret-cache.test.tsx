@@ -71,6 +71,7 @@ test("Admin page keeps the save confirmation after a new configuration version r
   const root=render(<QueryClientProvider client={client}><AdminAiConfigurationPage/></QueryClientProvider>);
   await settle();click([...root.querySelectorAll('button')].find(button=>button.textContent==='Save configuration')!);await settle(20);
   assert.match(root.textContent??'',/Configuration saved/);
-  assert.equal(root.querySelector<HTMLInputElement>('[name="connections.0.apiKey"]')?.value,'');
+  // A successful version remount closes the editor; no credential field remains mounted.
+  assert.equal(root.querySelector('[name="connections.0.apiKey"]'),null);
  }finally{restore();client.clear();}
 });

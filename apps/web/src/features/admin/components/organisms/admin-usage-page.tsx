@@ -58,7 +58,7 @@ export function AdminUsagePage() {
     USAGE_CHART_METRICS.tokens,
   );
   const [modelGroup, setModelGroup] = useState<string>(
-    USAGE_ANALYTICS_DIMENSIONS.MODEL,
+    USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE,
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [period, setPeriod] = useState<number | null>(7);
@@ -93,9 +93,9 @@ export function AdminUsagePage() {
   }
 
   /**
-   * Business purpose: Drill from provider, feature or assessment aggregates to matching request history.
+   * Business purpose: Drill from agent, provider, feature or assessment aggregates to matching request history.
    * Business rules:
-   * - Only canonical aggregate dimensions select allowlisted query fields; unknown groups do not create invented scopes.
+   * - Recorded agent roles map only to agentRole; other canonical dimensions select their own allowlisted query fields; unknown groups do not create invented scopes.
    * Execution flow: 1. Map dimension to a query field. 2. Preserve date/user filters. 3. Reset page and open history.
    * Failure cases:
    * - Unattributed groups cannot be scoped through a fabricated identifier.
@@ -104,7 +104,9 @@ export function AdminUsagePage() {
    */
   function drillGroup(key: string, dimension: string) {
     const field =
-      dimension === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
+      dimension === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE
+        ? "agentRole"
+        : dimension === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
         ? "provider"
         : dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE
           ? "operationType"
@@ -209,6 +211,7 @@ export function AdminUsagePage() {
           query.model ||
           query.provider ||
           query.operationType ||
+          query.agentRole ||
           query.assessmentId ? (
             <Button
               variant="ghost"
@@ -222,6 +225,7 @@ export function AdminUsagePage() {
                   model: undefined,
                   provider: undefined,
                   operationType: undefined,
+                  agentRole: undefined,
                   assessmentId: undefined,
                   page: 1,
                 }))
@@ -319,7 +323,9 @@ export function AdminUsagePage() {
                 dimension={modelGroup}
                 metric={metric}
                 title={m(
-                  modelGroup === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
+                  modelGroup === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE
+                    ? "topAgents"
+                    : modelGroup === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
                     ? "topProviders"
                     : modelGroup === USAGE_ANALYTICS_DIMENSIONS.FEATURE
                       ? "topFeatures"

@@ -1,6 +1,6 @@
 "use client";
 import { USAGE_ANALYTICS_DIMENSIONS } from "@lcsp/contracts/billing";
-import { USAGE_FEATURE_LABEL_KEYS } from "../../config/admin-usage.config";
+import { usageGroupLabel } from "../../utils/admin-usage-labels";
 import { useState } from "react";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import {
@@ -68,8 +68,9 @@ export function AdminUsageRanking({
         title={title}
         onSelect={onSelect}
       />
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
+      {/* Keep human-readable agent names intact; narrow screens scroll the table, not the page. */}
+      <div role="region" aria-label={title} tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <table className="w-full min-w-160 text-left text-sm">
           <caption className="sr-only">{title}</caption>
           <thead className="bg-muted/30">
             <tr>
@@ -96,15 +97,7 @@ export function AdminUsageRanking({
                     className="h-auto max-w-full whitespace-normal p-0 text-left"
                     onClick={() => onSelect(row.key)}
                   >
-                    {dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE &&
-                    USAGE_FEATURE_LABEL_KEYS[row.key]
-                      ? usageMessage(USAGE_FEATURE_LABEL_KEYS[row.key])
-                      : (row.label ??
-                        (row.key === "PLATFORM"
-                          ? usageMessage("platform")
-                          : dimension === USAGE_ANALYTICS_DIMENSIONS.USER
-                            ? usageMessage("userUnavailable")
-                            : row.key))}
+                    {usageGroupLabel(row)}
                   </Button>
                 </td>
                 <td className="p-3 tabular-nums">

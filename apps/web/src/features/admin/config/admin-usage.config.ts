@@ -99,7 +99,9 @@ export const USAGE_CHART_METRICS = {
 export const USAGE_PERIODS = [1, 7, 30] as const;
 
 export const USAGE_TIME_GRAINS = { auto: "AUTO", month: "MONTH" } as const;
+// Agent and feature are separate observed dimensions, never inferred from model assignments.
 export const USAGE_MODEL_GROUPS = [
+  USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE,
   USAGE_ANALYTICS_DIMENSIONS.MODEL,
   USAGE_ANALYTICS_DIMENSIONS.PROVIDER,
   USAGE_ANALYTICS_DIMENSIONS.FEATURE,

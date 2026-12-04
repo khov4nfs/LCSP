@@ -4522,6 +4522,7 @@ export const enPages = {
       minDurationMs: "Min latency (ms)",
       maxDurationMs: "Max latency (ms)",
       topProviders: "Provider consumption",
+      topAgents: "Agent consumption",
       topFeatures: "Feature consumption",
       FEATURE: "Feature",
       groupBy: "Group by",
@@ -4551,7 +4552,7 @@ export const enPages = {
 
       taboverview: "Overview",
       tabusers: "Users",
-      tabmodels: "Models",
+      tabmodels: "Analysis",
       tabhistory: "History",
       trend: "Token usage over time",
       topUsers: "Top users",
@@ -5110,6 +5111,7 @@ export const enPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      collection: {"search": "Search name, model or endpoint", "edit": "Edit", "status": "Status", "enabled": "Enabled", "disabled": "Disabled", "empty": "No matching entries.", "previous": "Previous page", "next": "Next page", "close": "Close editor", "page": "Page {page} of {pages} · {count} entries"},
       probe: "Test model call",
       probeHint: "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
       probeOk: "Model responded successfully",

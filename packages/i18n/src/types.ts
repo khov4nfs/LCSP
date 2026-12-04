@@ -3975,6 +3975,7 @@ export type PagesMessages = {
       minDurationMs: string;
       maxDurationMs: string;
       topProviders: string;
+      topAgents: string;
       topFeatures: string;
       FEATURE: string;
       groupBy: string;
@@ -4522,6 +4523,19 @@ export type PagesMessages = {
       };
     };
     aiConfiguration: {
+      // Shared collection controls keep both locales complete for compact Admin inventories.
+      collection: {
+        search: string;
+        edit: string;
+        status: string;
+        enabled: string;
+        disabled: string;
+        empty: string;
+        previous: string;
+        next: string;
+        close: string;
+        page: string;
+      };
       probe: string;
       probeHint: string;
       probeOk: string;

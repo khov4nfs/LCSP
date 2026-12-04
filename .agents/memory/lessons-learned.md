@@ -350,3 +350,13 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: Capacity integration failed when a later API process had malformed seed JSON despite an existing policy.
 - **Root Cause**: Legacy-memory normalization parsed bootstrap environment settings unconditionally after locking the durable row.
 - **Resolution & Invariant**: Keep initial seeding strict, but skip optional normalization if later override settings cannot be read. Never mutate the durable policy in that case; retain unit and PostgreSQL regression coverage.
+
+### [2026-12-04] [WEB/CONFIGURATION-COLLECTIONS] Keep editors separate from inventories
+- **Context / Symptom**: Each configured model and connection rendered a complete form, making Admin settings grow by hundreds of pixels per entry.
+- **Root Cause**: Inventory browsing and field editing shared one permanently expanded surface.
+- **Resolution & Invariant**: Paginate summaries and open one RHF-backed modal editor; closing preserves drafts, successful version reset clears secrets, and validation reveals the first invalid off-page record. Modal save controls explicitly target the parent form across the portal.
+
+### [2026-12-04] [USAGE/ANALYTICS-DIMENSIONS] Keep execution agent separate from task
+- **Context / Symptom**: Admin could configure several agent roles but usage exposed only model/provider/feature grouping.
+- **Root Cause**: The API already returned AGENT_ROLE aggregates, but the UI omitted this dimension and drilldown defaulted to a model filter.
+- **Resolution & Invariant**: Expose recorded agent aggregates with the assignment screen's labels, drill only through agentRole, and keep feature grouping independent. Missing or unrecognized roles never inherit current model configuration.

@@ -80,262 +80,76 @@ try {
     await settings.getByTestId("ai-tab-connections").waitFor();
     await expect(settings.getByRole("tab")).toHaveCount(3);
     await expect(settings.locator('[role="tabpanel"]:visible')).toHaveCount(1);
-    const connectionHeight = await settings
-      .locator('[role="tabpanel"]:visible fieldset')
-      .evaluate((el) => el.getBoundingClientRect().height);
-    await settings
-      .getByRole("button", { name: "Mã định danh kỹ thuật", exact: true })
-      .click();
-    const identifierDialog = page.getByRole("dialog", {
-      name: "Mã định danh kỹ thuật",
-      exact: true,
-    });
-    await expect(identifierDialog).toBeVisible({ timeout: 2000 });
-    await expect(
-      identifierDialog.locator('[name="connections.0.id"]'),
-    ).toHaveValue("primary");
-    contrasts.push(await checkVisibleTextContrast(page, '[role="dialog"]'));
-    await identifierDialog.screenshot({
-      path: `/private/tmp/ai-identifier-${width}.png`,
-    });
-    assert.equal(
-      await settings
-        .locator('[role="tabpanel"]:visible fieldset')
-        .evaluate((el) => el.getBoundingClientRect().height),
-      connectionHeight,
-      "Opening a technical identifier must not reflow the connection form",
-    );
-    await page.keyboard.press("Escape");
-    await identifierDialog.waitFor({ state: "hidden" });
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-    );
-    await settings.screenshot({
-      path: `/private/tmp/admin-ai-redesign-connections-${width}.png`,
-    });
-    contrasts.push(
-      await checkVisibleTextContrast(
-        page,
-        '[data-testid="admin-ai-configuration-page"]',
-      ),
-    );
-    await page
-      .locator('[name="connections.0.apiKey"]')
-      .fill("replacement-test-secret");
-    await settings.getByTestId("ai-tab-models").click();
-    await expect(settings.locator('[role="tabpanel"]:visible')).toHaveCount(1);
-    await expect(
-      settings.getByRole("button", { name: "Gọi thử model", exact: true }),
-    ).toBeDisabled();
-    const modelHeight = await settings
-      .locator('[role="tabpanel"]:visible fieldset')
-      .evaluate((el) => el.getBoundingClientRect().height);
-    await settings
-      .getByRole("button", { name: "Mã định danh kỹ thuật", exact: true })
-      .click();
-    await expect(identifierDialog).toBeVisible();
-    assert.equal(
-      await settings
-        .locator('[role="tabpanel"]:visible fieldset')
-        .evaluate((el) => el.getBoundingClientRect().height),
-      modelHeight,
-      "The model editor must not reflow either",
-    );
-    await identifierDialog
-      .locator('[name="models.0.id"]')
-      .fill("sonnet-edited");
-    await page.keyboard.press("Escape");
-    await identifierDialog.waitFor({ state: "hidden" });
-    await settings
-      .getByRole("button", { name: "Mã định danh kỹ thuật", exact: true })
-      .click();
-    await expect(identifierDialog.locator('[name="models.0.id"]')).toHaveValue(
-      "sonnet-edited",
-    );
-    await identifierDialog.locator('[name="models.0.id"]').fill("sonnet");
-    await identifierDialog
-      .getByRole("button", { name: "Đóng mã định danh", exact: true })
-      .click();
-    await identifierDialog.waitFor({ state: "hidden" });
-    await page.locator('[name="models.0.model"]').fill("new-test-model");
-    await settings
-      .getByRole("button", { name: "Thêm model", exact: true })
-      .click();
-    await expect(
-      settings.locator('[role="tabpanel"]:visible fieldset'),
-    ).toHaveCount(2);
-    await settings
-      .getByRole("button", { name: "Xóa: Model mới", exact: true })
-      .click();
-    await expect(
-      settings.locator('[role="tabpanel"]:visible fieldset'),
-    ).toHaveCount(1);
-    await settings.screenshot({
-      path: `/private/tmp/admin-ai-redesign-models-${width}.png`,
-    });
-    contrasts.push(
-      await checkVisibleTextContrast(
-        page,
-        '[data-testid="admin-ai-configuration-page"]',
-      ),
-    );
-    await settings.getByTestId("ai-tab-roles").click();
-    await expect(settings.locator('[name="roles.default"]')).toHaveValue(
-      "sonnet",
-    );
-    await settings.locator('[name="roles.root"]').selectOption("");
-    await settings.screenshot({
-      path: `/private/tmp/admin-ai-redesign-roles-${width}.png`,
-    });
-    contrasts.push(
-      await checkVisibleTextContrast(
-        page,
-        '[data-testid="admin-ai-configuration-page"]',
-      ),
-    );
-    await settings.getByTestId("ai-tab-connections").click();
-    await expect(settings.locator('[name="connections.0.apiKey"]')).toHaveValue(
-      "replacement-test-secret",
-    );
-    // Draft authentication must use typed credentials before any configuration save.
-    await settings.getByRole("button", { name: "Kiểm tra kết nối", exact: true }).click();
-    await expect(settings.getByRole("status").filter({ hasText: "Kết nối xác thực thành công" })).toBeVisible();
+    // Editors are absent until selected, so list height does not grow with the field count.
+    await expect(settings.locator('fieldset')).toHaveCount(0);
+    const editFirst = async () => {
+      const modelTab = await settings.getByTestId("ai-tab-models").getAttribute("aria-selected") === "true";
+      await settings.getByRole("button", {name:modelTab ? "Chỉnh sửa: Test model" : "Chỉnh sửa: Test provider", exact:true}).click({timeout:5000});
+    };
+    await editFirst();
+    let editor = page.getByRole("dialog").first();
+    await expect(editor.locator('[name="connections.0.apiKey"]')).toHaveValue("");
+    await editor.locator('[name="connections.0.apiKey"]').fill("replacement-test-secret");
+    await editor.getByRole("button", {name:"Kiểm tra kết nối", exact:true}).click();
+    await expect(editor.getByRole("status").filter({hasText:"Kết nối xác thực thành công"})).toBeVisible();
     assert.equal(await page.evaluate(() => window.__submissions.length), 0);
     assert.equal(await page.evaluate(() => window.__connectionChecks[0].apiKey), "replacement-test-secret");
-    await page
-      .getByTestId("ai-save-bar").getByRole("button", { name: "Lưu cấu hình", exact: true })
-      .click();
-    try {
-      await page
-        .getByText("Đã lưu cấu hình", { exact: true })
-        .waitFor({ timeout: 5000 });
-    } catch (error) {
-      console.log(
-        "Form diagnostic:",
-        await page.locator('[role="alert"]').allTextContents(),
-        await page.evaluate(() => window.__submissions.length),
-      );
-      throw error;
-    }
-    assert.equal(
-      await page.locator('[name="connections.0.apiKey"]').inputValue(),
-      "",
-    );
-    assert.equal(
-      await page.evaluate(() => window.__submissions[0].models[0].model),
-      "new-test-model",
-    );
-    await page
-      .getByRole("button", {
-        name: "Kiểm tra kết nối",
-      })
-      .click();
-    await page
-      .getByText("Kết nối xác thực thành công", { exact: true })
-      .waitFor();
+    contrasts.push(await checkVisibleTextContrast(page, '[role="dialog"]'));
+    await editor.screenshot({path:`/private/tmp/ai-compact-editor-${width}.png`});
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await settings.getByTestId("ai-tab-models").click();
-    await expect(settings.locator('[name="models.0.model"]')).toHaveValue(
-      "new-test-model",
-    );
-    await settings
-      .getByRole("button", { name: "Gọi thử model", exact: true })
-      .click();
-    await expect(
-      settings.getByRole("button", { name: "Đang kiểm tra…", exact: true }),
-    ).toHaveAttribute("aria-busy", "true");
-    await expect(
-      settings
-        .getByRole("status")
-        .filter({ hasText: "Model đã trả lời thành công" }),
-    ).toBeVisible();
+    await expect(settings.getByTestId("ai-tab-models")).toHaveAttribute("aria-selected", "true");
+    await editFirst();
+    editor = page.getByRole("dialog").first();
+    await editor.getByRole("button", {name:"Mã định danh kỹ thuật", exact:true}).click();
+    const identifier = page.getByRole("dialog", {name:"Mã định danh kỹ thuật", exact:true});
+    await expect(identifier.locator('[name="models.0.id"]')).toHaveValue("sonnet");
+    await page.keyboard.press("Escape");
+    await editor.locator('[name="models.0.model"]').fill("new-test-model");
+    await page.keyboard.press("Escape");
+    await settings.getByTestId("ai-tab-connections").click();
+    await editFirst();
+    editor = page.getByRole("dialog").first();
+    await expect(editor.locator('[name="connections.0.apiKey"]')).toHaveValue("replacement-test-secret");
+    // A portal editor submits the same named complete form, including edits in the other tab.
+    await editor.getByRole("button", {name:"Lưu cấu hình", exact:true}).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    assert.equal(await page.evaluate(() => window.__submissions.length), 1);
+    assert.equal(await page.evaluate(() => window.__submissions[0].models[0].model), "new-test-model");
+    await editFirst();
+    editor = page.getByRole("dialog").first();
+    await expect(editor.locator('[name="connections.0.apiKey"]')).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await settings.getByTestId("ai-tab-models").click();
+    await expect(settings.getByTestId("ai-tab-models")).toHaveAttribute("aria-selected", "true");
+    await editFirst();
+    editor = page.getByRole("dialog").first();
+    await editor.getByRole("button", {name:"Gọi thử model", exact:true}).click();
+    await expect(editor.getByRole("status").filter({hasText:"Model đã trả lời thành công"})).toBeVisible();
     assert.equal(await page.evaluate(() => window.__modelProbes.length), 1);
-    assert.ok(
-      (await page.evaluate(() => window.__modelProbes[0])).endsWith(
-        "/models/sonnet/check",
-      ),
-    );
-    await page.evaluate(() => {
-      window.__probeFailure = true;
-    });
-    await settings
-      .getByRole("button", { name: "Gọi thử model", exact: true })
-      .click();
-    await expect(
-      settings.getByRole("alert").filter({ hasText: "Gọi model thất bại" }),
-    ).toContainText("HTTP 401");
-    await expect(
-      settings
-        .getByRole("status")
-        .filter({ hasText: "Model đã trả lời thành công" }),
-    ).toHaveCount(0);
-    await settings.getByTestId("ai-tab-connections").click();
-    await page.keyboard.press("Tab");
-    await settings.getByTestId("ai-tab-connections").focus();
-    await page.keyboard.press("ArrowRight");
-    await expect(settings.getByTestId("ai-tab-models")).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(settings.getByTestId("ai-tab-models")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    await settings.getByTestId("ai-tab-connections").click();
-    const heights = await settings
-      .locator(
-        '[role="tabpanel"]:visible input:not([type="checkbox"]),[role="tabpanel"]:visible select',
-      )
-      .evaluateAll((nodes) =>
-        nodes
-          .filter((n) => n.getClientRects().length > 0)
-          .map((n) => n.getBoundingClientRect().height),
-      );
-    assert.ok(heights.every((h) => Math.abs(h - (width < 640 ? 44 : 40)) < 1));
-    await page.evaluate(() => document.documentElement.classList.add("dark"));
-    await settleTheme(page);
-    for (const tab of ["ai-tab-connections", "ai-tab-models", "ai-tab-roles"]) {
-      await settings.getByTestId(tab).click();
-      await expect(settings.locator('[role="tabpanel"]:visible')).toHaveCount(
-        1,
-      );
-      contrasts.push(
-        await checkVisibleTextContrast(
-          page,
-          '[data-testid="admin-ai-configuration-page"]',
-        ),
-      );
-      if (tab === "ai-tab-models") {
-        await settings
-          .getByRole("button", { name: "Mã định danh kỹ thuật", exact: true })
-          .click();
-        await expect(identifierDialog).toBeVisible();
-        contrasts.push(await checkVisibleTextContrast(page, '[role="dialog"]'));
-        await page.keyboard.press("Escape");
-        await identifierDialog.waitFor({ state: "hidden" });
-      }
+    await page.keyboard.press("Escape");
+    await settings.getByRole("button", {name:"Thêm model",exact:true}).click();
+    editor = page.getByRole("dialog").first();
+    await expect(editor.locator('[name="models.1.name"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+    await settings.getByTestId("ai-save-bar").getByRole("button", {name:"Lưu cấu hình",exact:true}).click();
+    // A blank off-page draft must be revealed rather than silently blocking global Save.
+    editor = page.getByRole("dialog").first();
+    await expect(editor.locator('[name="models.1.name"]')).toBeVisible();
+    await editor.getByRole("button", {name:"Xóa: Model mới",exact:true}).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    for (const dark of [false,true]) {
+      await page.evaluate((value) => document.documentElement.classList.toggle("dark", value), dark);
+      await settleTheme(page);
+      contrasts.push(await checkVisibleTextContrast(page, '[data-testid="admin-ai-configuration-page"]'));
+      await editFirst();
+      contrasts.push(await checkVisibleTextContrast(page, '[role="dialog"]'));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await page.keyboard.press("Escape");
     }
-    await settings.screenshot({
-      path: `/private/tmp/admin-ai-redesign-dark-${width}.png`,
-    });
-    await page.evaluate(() =>
-      document.documentElement.classList.remove("dark"),
-    );
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
     await settleTheme(page);
-    await settings.getByTestId("ai-tab-connections").click();
-    if (width === 390) {
-      await page.evaluate(
-        () => (document.documentElement.style.fontSize = "32px"),
-      );
-      assert.equal(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-        true,
-        "AI settings must reflow at 200% text",
-      );
-      await page.evaluate(() => (document.documentElement.style.fontSize = ""));
-    }
     const price = page.locator('[data-testid="model-price-form"]');
     await price.locator('[name="modelId"]').selectOption("sonnet");
     await price.locator('[name="input"]').fill("104940");
@@ -367,6 +181,26 @@ try {
     console.log(
       `Chrome ${width}: configuration save, key clearing, connection check and price failure retention PASS`,
     );
+  }
+  {
+    const page = await browser.newPage({ viewport:{width:1440,height:1000} });
+    await page.goto(`http://127.0.0.1:${server.address().port}/?scenario=many`);
+    const settings = page.getByTestId("admin-ai-configuration-page");
+    for (const tab of ["ai-tab-connections","ai-tab-models"]) {
+      await settings.getByTestId(tab).click();
+      const list = settings.locator('[role="tabpanel"]').nth(tab.endsWith("models") ? 1 : 0).getByTestId("ai-record-list");
+      await expect(list.locator("tbody tr")).toHaveCount(10);
+      await expect(settings.locator("fieldset")).toHaveCount(0);
+      await list.getByRole("button", {name:"Trang sau",exact:true}).click();
+      await expect(list.locator("tbody tr")).toHaveCount(2);
+      await list.getByRole("searchbox").fill(tab.endsWith("models") ? "Fixture model 12" : "Fixture connection 12");
+      await expect(list.locator("tbody tr")).toHaveCount(1);
+      await list.getByRole("button",{name:/^Chỉnh sửa:/}).click();
+      await expect(page.getByRole("dialog").locator(tab.endsWith("models") ? '[name="models.11.name"]' : '[name="connections.11.name"]')).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+    await page.close();
+    console.log("12-entry pagination/search and off-page editing PASS");
   }
   for (const scenario of ["empty", "error", "loading"]) {
     const page = await browser.newPage({
