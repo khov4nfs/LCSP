@@ -62,6 +62,7 @@ import { orderLegalRuleIdsBySource } from "../../domain/legal-rule-source-order.
 import {
   catalogFailure,
   IMPORTED_RULE_RUN_KEY_PREFIX,
+  isCompatibleReferenceContext,
   isEligibleLegalChunkStatus,
   preparationInputFingerprint,
   matchesCurrentPreparationInput,
@@ -1798,13 +1799,18 @@ export class LegalRuleCatalogService {
           a.referenceId.localeCompare(b.referenceId),
         ),
       };
+      // Why: Earlier prepared results on the same materialization may have pinned 1-hop references before
+      // transitive multi-hop expansion; accept them whenever the materializationId matches and every
+      // previously pinned reference is still identically present in the current referenceContext.
       if (
         input.referenceContext &&
-        canonicalJson(input.referenceContext) !==
-          canonicalJson(referenceContext)
+        !isCompatibleReferenceContext(input.referenceContext, referenceContext)
       )
         catalogFailure(E.STALE, cid);
-      return preparationRuleInputSchema.parse({ ...input, referenceContext });
+      return preparationRuleInputSchema.parse({
+        ...input,
+        referenceContext: input.referenceContext ?? referenceContext,
+      });
     });
     // Never silently trim a provision to fit an authoring request.
     if (Buffer.byteLength(JSON.stringify(enriched), "utf8") > 16 * 1024 * 1024)

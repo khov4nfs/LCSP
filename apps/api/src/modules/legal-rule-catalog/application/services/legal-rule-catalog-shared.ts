@@ -115,3 +115,28 @@ export function catalogFailure(
 ): never {
   throw problemException(code, correlationId, { status });
 }
+
+/**
+ * Business purpose: Verify that a previously pinned referenceContext remains valid when graph traversal expands to additional transitive hops.
+ * Business rules:
+ * - Both snapshots must share the exact `materializationId` of the pinned source graph.
+ * - Every reference recorded in `pinned.references` must still exist identically in `current.references`.
+ * Execution flow:
+ * 1. Compare `materializationId`; return false immediately on mismatch.
+ * 2. Index `current.references` by canonical JSON serialization.
+ * 3. Verify every entry in `pinned.references` exists in the current index.
+ * Failure cases:
+ * - Different materialization IDs or modified/removed pinned references return false.
+ * Side effects:
+ * - Pure read-only comparison.
+ */
+export function isCompatibleReferenceContext(
+  pinned: { materializationId: string; references: readonly unknown[] },
+  current: { materializationId: string; references: readonly unknown[] },
+): boolean {
+  if (pinned.materializationId !== current.materializationId) return false;
+  const currentSet = new Set(
+    current.references.map((ref) => canonicalJson(ref)),
+  );
+  return pinned.references.every((ref) => currentSet.has(canonicalJson(ref)));
+}

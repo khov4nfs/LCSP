@@ -798,18 +798,18 @@ export const viPages = {
       loading: "Đang tải bản so sánh…",
       error: "Không thể tải bản so sánh.",
       kind: { ADDED: "Thêm mới", REMOVED: "Bị gỡ", CHANGED: "Thay đổi" },
-      previewLoading: "Đang đối chiếu với Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại…",
+      previewLoading: "Đang đối chiếu với bộ quy tắc đang hoạt động hiện tại…",
       previewError:
         "Không thể tải bản xem trước thay đổi. Hãy mở lại phần rà soát để thử lại.",
       removalTitle: "Lần phát hành này sẽ gỡ một số quy tắc",
       removalDescription:
-        "{count} Quy tắc đánh giá trong Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
+        "{count} quy tắc đánh giá trong bộ quy tắc đang hoạt động hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
       acknowledgeLabel: "Tôi hiểu các quy tắc này sẽ bị gỡ",
-      baselineAction: "Bắt đầu từ các quy tắc ĐANG HOẠT ĐỘNG hiện tại",
+      baselineAction: "Bắt đầu từ các quy tắc đang hoạt động hiện tại",
       baselineApplied:
-        "Đã chọn {selected} quy tắc từ Bộ quy tắc ĐANG HOẠT ĐỘNG. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
+        "Đã chọn {selected} quy tắc từ bộ quy tắc đang hoạt động. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
       baselineUnavailable:
-        "Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
+        "Bộ quy tắc đang hoạt động hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
       baselineNoneCarried:
         "Không có kết quả nào của Bộ quy tắc ĐANG HOẠT ĐỘNG có thể giữ nguyên để mang sang. Các quy tắc này cần được rà soát hoặc chuẩn bị lại.",
       removalRejected:

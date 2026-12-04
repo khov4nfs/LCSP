@@ -81,8 +81,8 @@ import {
 } from "../../utils/m19-import-activation-state";
 import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import { LegalRuleCatalogCreateForm } from "../molecules/legal-rule-catalog-forms";
-import { LegalRuleDocumentFilter } from "../molecules/legal-rule-document-filter";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
+import { LegalRuleDocumentFilter } from "../molecules/legal-rule-document-filter";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
@@ -236,10 +236,6 @@ export function LegalRuleCatalogWorkflow({
     activate.isPending ||
     selectingAllForActivation;
   const selectingForActivation = filters.withAssessmentRules === true;
-  const selectedAssessmentRuleCount = [...activationSelection.values()].reduce(
-    (total, item) => total + item.assessmentRuleCount,
-    0,
-  );
 
   /**
    * Business purpose: Keep the acknowledged Preparation Rule Set reopenable after a page refresh.
@@ -1151,7 +1147,9 @@ export function LegalRuleCatalogWorkflow({
           {/* Tell the Admin that creation imports all eligible rules from the chosen version. */}
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("createCatalog")}</DialogTitle>
-            <DialogDescription>{t("createCatalogDescription")}</DialogDescription>
+            <DialogDescription>
+              {t("createCatalogDescription")}
+            </DialogDescription>
           </DialogHeader>
           <div className="p-6">
             <LegalRuleCatalogCreateForm
@@ -1290,32 +1288,12 @@ export function LegalRuleCatalogWorkflow({
           setActivationConfirming(open);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader className="border-b px-6 py-4">
             <DialogTitle>{t("activateConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("activateConfirmDescription")}
-            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 p-6">
-            <p>
-              {t("activationSelectedCount")}:{" "}
-              <strong>{activationSelection.size}</strong>
-            </p>
-            <p>
-              {t("assessmentRuleCount")}:{" "}
-              <strong>{selectedAssessmentRuleCount}</strong>
-            </p>
-            <p>
-              {t("currentActiveRuleCount")}:{" "}
-              <strong>{currentActiveRuleSet?.assessmentRuleCount ?? 0}</strong>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t("activateConfirmImpact")}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {currentActiveRuleSet?.version ?? t("noActiveRuleSet")}
-            </p>
+          {/* Why: Show only the server change preview and removal warning inside the confirmation dialog to avoid duplicate count strips. */}
+          <div className="max-h-96 space-y-4 overflow-y-auto p-6">
             <ActivationChangePreview
               isPending={removalGuard.preview.isPending}
               isError={removalGuard.preview.isError}
@@ -1343,7 +1321,7 @@ export function LegalRuleCatalogWorkflow({
               </Alert>
             ) : null}
           </div>
-          <DialogFooter className="px-6 pb-6">
+          <DialogFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
             <Button
               variant="outline"
               disabled={activate.isPending}

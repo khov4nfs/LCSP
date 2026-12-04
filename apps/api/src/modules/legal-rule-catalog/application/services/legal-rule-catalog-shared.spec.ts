@@ -2,6 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   preparationInputFingerprint,
   matchesCurrentPreparationInput,
+  isCompatibleReferenceContext,
 } from "./legal-rule-catalog-shared.js";
 import { preparationRuleInputSchema } from "@lcsp/contracts/legal-rule-catalog";
 
@@ -98,4 +99,28 @@ it("binds complete hierarchy metadata without altering legacy fingerprints", () 
   );
   expect(matchesCurrentPreparationInput(stored, input)).toBe(true);
   expect(matchesCurrentPreparationInput(stored, withMetadata)).toBe(false);
+});
+
+it("accepts previously pinned referenceContext when current transitive graph is a superset on the same materialization", () => {
+  const ref1 = {
+    referenceId: "ref-1",
+    resolutionState: "RESOLVED",
+    target: { locator: "/doc/art-17/cl-1", content: "Clause 1" },
+  };
+  const ref2 = {
+    referenceId: "ref-2",
+    resolutionState: "RESOLVED",
+    target: { locator: "/law/art-11/cl-2", content: "Clause 2" },
+  };
+  const pinned = { materializationId: "mat-1", references: [ref1] };
+  const expanded = { materializationId: "mat-1", references: [ref1, ref2] };
+  const changedMat = { materializationId: "mat-2", references: [ref1, ref2] };
+  const changedRef = {
+    materializationId: "mat-1",
+    references: [{ ...ref1, target: { ...ref1.target, content: "Edited" } }, ref2],
+  };
+
+  expect(isCompatibleReferenceContext(pinned, expanded)).toBe(true);
+  expect(isCompatibleReferenceContext(pinned, changedMat)).toBe(false);
+  expect(isCompatibleReferenceContext(pinned, changedRef)).toBe(false);
 });

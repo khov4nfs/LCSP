@@ -3,11 +3,6 @@
 import { useId } from "react";
 import type { MessageKey } from "@lcsp/i18n";
 import { RULE_SET_DIFF_CHANGE_KINDS } from "@lcsp/contracts/compliance-rule-set";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
@@ -48,35 +43,35 @@ export function ActivationRemovalWarning({
 
   return (
     <div
-      className="flex flex-col gap-3"
+      className="space-y-2.5 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
       data-testid="activation-removal-warning"
     >
-      <Alert variant="destructive">
-        <AlertTitle>
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-destructive">
           {t("pages.complianceRuleSets.diff.removalTitle")}
-        </AlertTitle>
-        <AlertDescription>
+        </p>
+        <p className="text-xs text-destructive/90">
           {formatAppMessage("pages.complianceRuleSets.diff.removalDescription", {
             count: preview.removedCount,
           })}
-        </AlertDescription>
-      </Alert>
+        </p>
+      </div>
       {removedEntries.length > 0 ? (
         // Scrollable rather than truncated so no removed rule is hidden from the Admin.
-        <ul className="max-h-48 list-disc overflow-y-auto pl-5 text-sm">
+        <ul className="max-h-36 list-disc space-y-1 overflow-y-auto rounded-md border border-destructive/20 bg-background/80 py-2 pr-3 pl-6 text-xs text-foreground">
           {removedEntries.map((entry) => (
             <li key={entry.assessmentRuleId}>{entry.concept}</li>
           ))}
         </ul>
       ) : null}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 pt-0.5">
         <Checkbox
           id={checkboxId}
           checked={acknowledged}
           onCheckedChange={(checked) => onAcknowledgedChange(checked === true)}
           data-testid="activation-ack-removals"
         />
-        <Label htmlFor={checkboxId}>
+        <Label htmlFor={checkboxId} className="text-sm font-medium">
           {t("pages.complianceRuleSets.diff.acknowledgeLabel")}
         </Label>
       </div>
