@@ -1,0 +1,73 @@
+{
+  "versionId": "00000000-0000-4000-8000-000000000001",
+  "relations": [
+    {
+      "id": "1111111111111111111111111111111111111111111111111111111111111111",
+      "kind": "REPEALS",
+      "granularity": null,
+      "reviewState": "SUGGESTED",
+      "fromDocumentId": "law-134",
+      "fromNodeId": "node-from-1",
+      "fromLocator": "/chapter/viii/article/33",
+      "toDocumentId": "law-71",
+      "toNodeId": "node-to-1",
+      "toLocator": "/chapter/iv",
+      "targetText": "Chương IV",
+      "evidenceText": "Bãi bỏ khoản 9 Điều 3 và Chương IV",
+      "effectiveDate": "2026-03-01",
+      "effectEligibility": "NOT_APPLICABLE",
+      "conflict": false
+    },
+    {
+      "id": "2222222222222222222222222222222222222222222222222222222222222222",
+      "kind": "REPEALS",
+      "granularity": null,
+      "reviewState": "CONFIRMED",
+      "fromDocumentId": "law-134",
+      "fromNodeId": "node-from-2",
+      "fromLocator": "/chapter/viii/article/33",
+      "toDocumentId": "law-71",
+      "toNodeId": "node-to-2",
+      "toLocator": "/article/3/clause/9",
+      "targetText": "khoản 9 Điều 3",
+      "evidenceText": "Bãi bỏ khoản 9 Điều 3",
+      "effectiveDate": null,
+      "effectEligibility": "PENDING_EFFECTIVE_DATE",
+      "conflict": false
+    },
+    {
+      "id": "3333333333333333333333333333333333333333333333333333333333333333",
+      "kind": "AMENDS",
+      "granularity": "PHRASE",
+      "reviewState": "CONFIRMED",
+      "fromDocumentId": "law-116",
+      "fromNodeId": "node-from-3",
+      "fromLocator": "/chapter/viii/article/43/clause/4/point/b",
+      "toDocumentId": "law-71",
+      "toNodeId": "node-to-3",
+      "toLocator": "/article/10",
+      "targetText": "Điều 10",
+      "evidenceText": "Bãi bỏ cụm từ tại Điều 10",
+      "effectiveDate": "2026-07-01",
+      "effectEligibility": "BLOCKED_BY_MANUAL_STATUS",
+      "conflict": true
+    },
+    {
+      "id": "4444444444444444444444444444444444444444444444444444444444444444",
+      "kind": "LEGAL_BASIS",
+      "granularity": null,
+      "reviewState": "SUGGESTED",
+      "fromDocumentId": "decree-142",
+      "fromNodeId": "node-from-4",
+      "fromLocator": "/",
+      "toDocumentId": null,
+      "toNodeId": null,
+      "toLocator": null,
+      "targetText": "Luật Tổ chức Chính phủ số 63/2025/QH15",
+      "evidenceText": "Căn cứ Luật Tổ chức Chính phủ số 63/2025/QH15",
+      "effectiveDate": null,
+      "effectEligibility": "NOT_APPLICABLE",
+      "conflict": false
+    }
+  ]
+}

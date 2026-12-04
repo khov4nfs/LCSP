@@ -6,6 +6,8 @@ import { LegalDocumentGraphController } from "./presentation/http/legal-document
 import { OutboxModule } from "../../platform/outbox/outbox.module.js";
 import { GetActiveLegalSourceHandler } from "./application/queries/get-active-legal-source/get-active-legal-source.handler.js";
 import { CitationLocatorValidatorService } from "./application/services/citation-locator-validator.service.js";
+import { LegalRelationEffectsService } from "./application/services/legal-relation-effects.service.js";
+import { LegalRelationService } from "./application/services/legal-relation.service.js";
 import { LegalSourceAuthorityService } from "./application/services/legal-source-authority.service.js";
 import { LegalSourceDocumentService } from "./application/services/legal-source-document.service.js";
 import { LegalSourceManagementService } from "./application/services/legal-source-management.service.js";
@@ -16,6 +18,7 @@ import {
   SafeUrlFetcherService,
 } from "./application/services/safe-url-fetcher.service.js";
 import { LegalLibraryController } from "./presentation/http/legal-library.controller.js";
+import { LegalRelationController } from "./presentation/http/legal-relation.controller.js";
 import { LegalSourceAdminController } from "./presentation/http/legal-source-admin.controller.js";
 import { LegalSourceIngestionController } from "./presentation/http/legal-source-ingestion.controller.js";
 import { LegalSourceController } from "./presentation/http/legal-source.controller.js";
@@ -29,10 +32,13 @@ const Handlers = [GetActiveLegalSourceHandler];
     LegalSourceController,
     LegalSourceAdminController,
     LegalLibraryController,
+    LegalRelationController,
     LegalSourceIngestionController,
   ],
   providers: [
     LegalDocumentGraphService,
+    LegalRelationEffectsService,
+    LegalRelationService,
     ...Handlers,
     CitationLocatorValidatorService,
     LegalSourceService,

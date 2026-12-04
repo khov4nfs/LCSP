@@ -9,11 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLegalSourceChunkPageQuery } from "@/lib/api/legal-source-queries";
+import {
+  useLegalSourceChunkPageQuery,
+  useLegalSourceVersionQuery,
+} from "@/lib/api/legal-source-queries";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import { LEGAL_SOURCE_CHUNK_PAGE_SIZES } from "../../config/legal-source-display.config";
 import { LegalProvisionHeading } from "../molecules/legal-provision-heading";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
+import { LegalRelationsPanel } from "./legal-relations-panel";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -32,6 +37,11 @@ export function LegalSourceChunkInspectorPage({
     page,
     pageSize,
   });
+  // The version detail names this document's stable id, which scopes the relations shown below the provisions.
+  const version = useLegalSourceVersionQuery(versionId);
+  const document = version.data?.documents.find(
+    (item) => item.id === documentRowId,
+  );
 
   if (query.isPending) return <Skeleton className="h-72 w-full" />;
   if (query.isError) {
@@ -156,6 +166,15 @@ export function LegalSourceChunkInspectorPage({
           {t("pages.legalSources.nextPage")}
         </Button>
       </nav>
+      {document && version.data ? (
+        <LegalRelationsPanel
+          versionId={versionId}
+          documentId={document.documentId}
+          canReview={
+            version.data.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft
+          }
+        />
+      ) : null}
     </div>
   );
 }

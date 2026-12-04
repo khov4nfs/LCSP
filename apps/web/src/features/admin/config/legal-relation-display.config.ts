@@ -1,0 +1,42 @@
+import {
+  LEGAL_RELATION_EFFECT_STATES,
+  LEGAL_RELATION_GRANULARITIES,
+  LEGAL_RELATION_KINDS,
+  LEGAL_RELATION_REVIEW_STATES,
+  LEGAL_RELATION_REVIEWABLE_KINDS,
+  type LegalRelationEffectState,
+  type LegalRelationGranularity,
+  type LegalRelationKind,
+  type LegalRelationReviewState,
+} from "@lcsp/contracts/legal-source";
+
+const ROOT = "pages.legalSources.relations";
+
+/** i18n keys of every relation kind; the record type forces a label for each contract value. */
+export const LEGAL_RELATION_KIND_LABEL_KEYS = Object.fromEntries(
+  Object.values(LEGAL_RELATION_KINDS).map((kind) => [kind, `${ROOT}.kind.${kind}`]),
+) as Record<LegalRelationKind, string>;
+
+export const LEGAL_RELATION_GRANULARITY_LABEL_KEYS = Object.fromEntries(
+  Object.values(LEGAL_RELATION_GRANULARITIES).map((value) => [value, `${ROOT}.granularity.${value}`]),
+) as Record<LegalRelationGranularity, string>;
+
+export const LEGAL_RELATION_REVIEW_STATE_LABEL_KEYS = Object.fromEntries(
+  Object.values(LEGAL_RELATION_REVIEW_STATES).map((value) => [value, `${ROOT}.reviewState.${value}`]),
+) as Record<LegalRelationReviewState, string>;
+
+export const LEGAL_RELATION_EFFECT_LABEL_KEYS = Object.fromEntries(
+  Object.values(LEGAL_RELATION_EFFECT_STATES).map((value) => [value, `${ROOT}.effect.${value}`]),
+) as Record<LegalRelationEffectState, string>;
+
+/** Effect states an administrator must notice; the others are informational. */
+export const LEGAL_RELATION_WARNING_EFFECT_STATES: ReadonlySet<LegalRelationEffectState> =
+  new Set([
+    LEGAL_RELATION_EFFECT_STATES.PENDING_EFFECTIVE_DATE,
+    LEGAL_RELATION_EFFECT_STATES.BLOCKED_BY_MANUAL_STATUS,
+  ]);
+
+/** Kinds that expose confirm and reject actions. */
+export const LEGAL_RELATION_REVIEWABLE_DISPLAY_KINDS = LEGAL_RELATION_REVIEWABLE_KINDS;
+
+export const LEGAL_RELATION_I18N_ROOT = ROOT;

@@ -34,6 +34,7 @@ import {
   nextLibraryVersionLabel,
 } from "../../domain/legal-library-version-policy.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { LegalRelationEffectsService } from "./legal-relation-effects.service.js";
 import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import {
@@ -54,6 +55,9 @@ const VERSION_INCLUDE = {
   _count: { select: { chunks: true } },
 } as const;
 
+/** Finalisation re-applies legal-relation effects, which rebuilds the draft graph and outlasts Prisma's 5 s default. */
+const ACTIVATION_TRANSACTION = { maxWait: 10000, timeout: 120000 } as const;
+
 const BASE_VERSION_INCLUDE = {
   documents: { include: { chunks: true } },
 } as const;
@@ -70,6 +74,7 @@ export class LegalSourceManagementService {
     private readonly documents: LegalSourceDocumentService,
     private readonly legalSource: LegalSourceService,
     @Optional() private readonly graphs?: LegalDocumentGraphService,
+    @Optional() private readonly effects?: LegalRelationEffectsService,
   ) {}
 
   /**
@@ -415,6 +420,11 @@ export class LegalSourceManagementService {
           document.ingestionState ===
           toPrismaLegalSourceDocumentIngestionState(States.READY),
       ).length;
+      // Finalisation moment: confirmed repeals whose acting document is now in force take effect on the draft.
+      await this.effects?.apply(tx, {
+        legalSourceVersionId: version.id,
+        evaluatedAt: new Date(),
+      });
       const index = await this.documents.ensureStructuralIndex(tx, version);
       const blockers = versionBlockers({
         status: Lifecycle.draft,
@@ -434,7 +444,7 @@ export class LegalSourceManagementService {
         });
       }
       return { alreadyActive: false as const, index };
-    });
+    }, ACTIVATION_TRANSACTION);
 
     if (!prepared.alreadyActive) {
       await this.legalSource.activateValidatedLegalSourceVersion({
@@ -689,6 +699,9 @@ export class LegalSourceManagementService {
           hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
           legalStatus: chunk.legalStatus,
           legalEffectStatus: chunk.legalEffectStatus,
+          recordedLegalEffectStatus: chunk.recordedLegalEffectStatus,
+          legalEffectRelationId: chunk.legalEffectRelationId,
+          recordedLegalStatusSourceRef: chunk.recordedLegalStatusSourceRef,
           legalStatusSourceRef: chunk.legalStatusSourceRef,
           pageStart: chunk.pageStart,
           pageEnd: chunk.pageEnd,
@@ -696,6 +709,21 @@ export class LegalSourceManagementService {
       });
     }
     if (base) {
+      // Reviewer decisions about legal relations carry forward; a relation whose statement changed no longer matches
+      // its key and is shown for review again.
+      const decisions = await tx.legalDocumentRelationDecision.findMany({
+        where: { legalSourceVersionId: base.id },
+      });
+      if (decisions.length > 0)
+        await tx.legalDocumentRelationDecision.createMany({
+          data: decisions.map((decision) => ({
+            legalSourceVersionId: draft.id,
+            matchKey: decision.matchKey,
+            decision: decision.decision,
+            decidedBy: decision.decidedBy,
+            decidedAt: decision.decidedAt,
+          })),
+        });
       await this.documents.ensureStructuralIndex(tx, {
         id: draft.id,
         version: draft.version,

@@ -35,6 +35,7 @@ import { LegalSourceConfirmDialog } from "../molecules/legal-source-confirm-dial
 import { LegalSourceDocumentDialog } from "../molecules/legal-source-document-dialog";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { LegalSourceActiveRules } from "./legal-source-active-rules";
+import { LegalRelationsPanel } from "./legal-relations-panel";
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
@@ -330,6 +331,11 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             onError={setErrorKey}
           />
         </section>
+        {/* Relations are derived from the documents above; decisions are possible only on a draft. */}
+        <LegalRelationsPanel
+          versionId={version.id}
+          canReview={version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft}
+        />
       </section>
       {/* Dedicated top-level tab for Active rules on active versions. */}
       {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active ? (

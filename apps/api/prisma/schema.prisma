@@ -1026,6 +1026,7 @@ model LegalSourceVersion {
   ruleSetPreparationRuns RuleSetPreparationRun[]
   ruleSetVersions        ComplianceRuleSetVersion[]
   documentMaterializations LegalDocumentMaterialization[]
+  relationDecisions      LegalDocumentRelationDecision[]
 
   @@index([status, createdAt])
 }
@@ -1133,6 +1134,12 @@ model LegalDocumentChunk {
   legalStatus             String
   legalEffectStatus       LegalEffectStatus                 @default(UNKNOWN)
   legalStatusSourceRef    String?
+  /// Status before a confirmed legal relation (or an administrator) changed it; null while untouched.
+  recordedLegalEffectStatus LegalEffectStatus?
+  /// The legal relation that set the current status; null when no relation acts on this chunk.
+  legalEffectRelationId   String?
+  /// Status source reference before a relation replaced it with its own; restored when the relation stops acting.
+  recordedLegalStatusSourceRef String?
   pageStart               Int?
   pageEnd                 Int?
   createdAt               DateTime                          @default(now())
@@ -1192,6 +1199,7 @@ model LegalDocumentMaterialization {
   retrievalUnits         LegalDocumentRetrievalUnit[]
   semanticGraphs         LegalSemanticGraph[]
   reviewFrontiers        RuleSetPreparationReviewFrontier[]
+  relations              LegalDocumentRelation[]
 
   @@unique([id, legalSourceVersionId])
   @@unique([legalSourceVersionId, parserRevision, materializationRevision, sourceDigest], map: "LegalMaterialization_revision_key")
@@ -1255,6 +1263,67 @@ model LegalDocumentReference {
   @@index([materializationId, fromNodeId], map: "LegalReference_outbound_idx")
   @@index([materializationId, toNodeId], map: "LegalReference_inbound_idx")
   @@index([materializationId, resolutionState], map: "LegalReference_resolution_idx")
+}
+
+enum LegalRelationKind {
+  LEGAL_BASIS
+  IMPLEMENTS
+  AMENDS
+  REPEALS
+  REPLACES
+  CITES
+}
+
+enum LegalRelationGranularity {
+  PROVISION
+  PHRASE
+}
+
+enum LegalRelationReviewState {
+  SUGGESTED
+  CONFIRMED
+  REJECTED
+}
+
+/// Derived data of one materialization: how one document relates to another. Never edited by hand;
+/// reviewer decisions live in LegalDocumentRelationDecision so they survive graph rebuilds.
+/// `referenceId` points at the syntactic reference the relation was read from and is null for preamble
+/// and whole-instrument relations, so it carries no foreign key.
+model LegalDocumentRelation {
+  id                   String
+  materializationId    String
+  legalSourceVersionId String
+  referenceId          String?
+  kind                 LegalRelationKind
+  granularity          LegalRelationGranularity?
+  fromNodeId           String
+  toNodeId             String?
+  fromDocumentId       String
+  toDocumentId         String?
+  targetText           String
+  evidenceText         String
+  evidenceSha256       String
+  matchKey             String
+  createdAt            DateTime @default(now())
+  materialization      LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  /// Ids hash node identity, which does not include the graph revision, so the key is scoped by materialization.
+  @@id([id, materializationId])
+  @@index([legalSourceVersionId, matchKey], map: "LegalRelation_match_idx")
+  @@index([materializationId, fromDocumentId], map: "LegalRelation_from_idx")
+  @@index([materializationId, toDocumentId], map: "LegalRelation_to_idx")
+}
+
+/// An administrator's confirm or reject decision, keyed by the relation's match key (not by materialization).
+model LegalDocumentRelationDecision {
+  legalSourceVersionId String
+  matchKey             String
+  decision             LegalRelationReviewState
+  decidedBy            String
+  decidedAt            DateTime @default(now())
+  legalSourceVersion   LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade)
+
+  @@id([legalSourceVersionId, matchKey])
 }
 
 /// Additive mapping preserves historical immutable chunk IDs and existing provenance FKs.

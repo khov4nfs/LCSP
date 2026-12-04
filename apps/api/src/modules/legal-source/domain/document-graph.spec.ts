@@ -517,4 +517,48 @@ describe("Legal Document AST: structural interpretation only", () => {
       "law",
     );
   });
+  it("resolves an instrument named on the line after a wrapped locator", () => {
+    const decree = {
+      ...document([
+        "Chương II\nĐiều 8. Loại trừ\n1. Tiêu chí thứ nhất.\n2. Tiêu chí thứ hai.",
+      ]),
+      documentId: "decree-142",
+      title: "Nghị định số 142/2026/NĐ-CP",
+    };
+    const decision = {
+      ...document([
+        "Căn cứ Nghị định số 142/2026/NĐ-CP của Chính phủ quy định chi tiết một\nsố điều và biện pháp thi hành Luật Trí tuệ nhân tạo;\nĐiều 2. Tiêu chí\n1. Hệ thống rủi ro cao theo quy định tại khoản 1 Điều 8 \ncủa Nghị định số 142/2026/NĐ-CP quy định chi tiết một số điều và biện pháp \nthi hành Luật Trí tuệ nhân tạo.\n2. Hệ thống không được loại trừ theo quy định tại khoản 2 Điều 8 của Nghị \nđịnh số 142/2026/NĐ-CP quy định chi tiết.",
+      ]),
+      documentId: "decision-33",
+      title: "Quyết định số 33/2026/QĐ-TTg",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, decision]);
+    const nodes = new Map(graph.nodes.map((n) => [n.nodeId, n]));
+    const wrapped = graph.references.find((r) =>
+      r.text.startsWith("khoản 1 Điều 8"),
+    )!;
+    expect(wrapped.resolutionState).toBe(R.RESOLVED);
+    expect(nodes.get(wrapped.toNodeId!)?.documentId).toBe("decree-142");
+    expect(nodes.get(wrapped.toNodeId!)?.structuralPath).toMatch(
+      /article\/8\/clause\/1$/,
+    );
+  });
+  it("keeps an article heading's own label out of the references", () => {
+    const law71 = {
+      ...document([
+        "Chương III\nĐiều 33. Quản lý nhà nước\n1. Chính phủ thống nhất quản lý.",
+      ]),
+      documentId: "law-71",
+      title: "Luật số 71/2025/QH15 Luật Công nghiệp công nghệ số",
+    };
+    const law134 = {
+      ...document([
+        "Chương VIII\nĐiều 33. Bãi bỏ một số chương, điều của Luật Công nghiệp\ncông nghệ số số 71/2025/QH15\nBãi bỏ khoản 9 Điều 3 của Luật Công nghiệp công nghệ số.",
+      ]),
+      documentId: "law-134",
+      title: "Luật số 134/2025/QH15 Luật Trí tuệ nhân tạo",
+    };
+    const graph = buildLegalDocumentGraph(version, [law71, law134]);
+    expect(graph.references.some((r) => r.text === "Điều 33")).toBe(false);
+  });
 });

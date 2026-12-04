@@ -1,6 +1,17 @@
-import { LegalSourceDocumentCorpusRole as PrismaCorpusRole } from "@prisma/client";
 import {
+  LegalRelationGranularity as PrismaLegalRelationGranularity,
+  LegalRelationKind as PrismaLegalRelationKind,
+  LegalRelationReviewState as PrismaLegalRelationReviewState,
+  LegalSourceDocumentCorpusRole as PrismaCorpusRole,
+} from "@prisma/client";
+import {
+  LEGAL_RELATION_GRANULARITIES,
+  LEGAL_RELATION_KINDS,
+  LEGAL_RELATION_REVIEW_STATES,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES as CorpusRoles,
+  type LegalRelationGranularity,
+  type LegalRelationKind,
+  type LegalRelationReviewState,
   type LegalSourceDocumentCorpusRole,
 } from "@lcsp/contracts/legal-source";
 import {
@@ -397,6 +408,78 @@ export function fromPrismaLegalSourceLifecycleStatus(
   status: PrismaLegalSourceLifecycleStatus,
 ): LegalSourceLifecycleStatus {
   return PRISMA_LEGAL_SOURCE_LIFECYCLE_STATUS_TO_CONTRACT[status];
+}
+
+const LEGAL_RELATION_KIND_TO_PRISMA = {
+  [LEGAL_RELATION_KINDS.LEGAL_BASIS]: PrismaLegalRelationKind.LEGAL_BASIS,
+  [LEGAL_RELATION_KINDS.IMPLEMENTS]: PrismaLegalRelationKind.IMPLEMENTS,
+  [LEGAL_RELATION_KINDS.AMENDS]: PrismaLegalRelationKind.AMENDS,
+  [LEGAL_RELATION_KINDS.REPEALS]: PrismaLegalRelationKind.REPEALS,
+  [LEGAL_RELATION_KINDS.REPLACES]: PrismaLegalRelationKind.REPLACES,
+  [LEGAL_RELATION_KINDS.CITES]: PrismaLegalRelationKind.CITES,
+} as const satisfies Record<LegalRelationKind, PrismaLegalRelationKind>;
+
+const LEGAL_RELATION_GRANULARITY_TO_PRISMA = {
+  [LEGAL_RELATION_GRANULARITIES.PROVISION]:
+    PrismaLegalRelationGranularity.PROVISION,
+  [LEGAL_RELATION_GRANULARITIES.PHRASE]: PrismaLegalRelationGranularity.PHRASE,
+} as const satisfies Record<
+  LegalRelationGranularity,
+  PrismaLegalRelationGranularity
+>;
+
+const LEGAL_RELATION_REVIEW_STATE_TO_PRISMA = {
+  [LEGAL_RELATION_REVIEW_STATES.SUGGESTED]:
+    PrismaLegalRelationReviewState.SUGGESTED,
+  [LEGAL_RELATION_REVIEW_STATES.CONFIRMED]:
+    PrismaLegalRelationReviewState.CONFIRMED,
+  [LEGAL_RELATION_REVIEW_STATES.REJECTED]:
+    PrismaLegalRelationReviewState.REJECTED,
+} as const satisfies Record<
+  LegalRelationReviewState,
+  PrismaLegalRelationReviewState
+>;
+
+/** Maps a legal relation kind from the contract layer to Prisma. @param kind - Contract relation kind. @returns Prisma relation kind. */
+export function toPrismaLegalRelationKind(
+  kind: LegalRelationKind,
+): PrismaLegalRelationKind {
+  return LEGAL_RELATION_KIND_TO_PRISMA[kind];
+}
+
+/** Maps a legal relation kind from Prisma to the contract layer. @param kind - Prisma relation kind. @returns Contract relation kind. */
+export function fromPrismaLegalRelationKind(
+  kind: PrismaLegalRelationKind,
+): LegalRelationKind {
+  return LEGAL_RELATION_KINDS[kind];
+}
+
+/** Maps a legal relation granularity from the contract layer to Prisma. @param granularity - Contract granularity. @returns Prisma granularity. */
+export function toPrismaLegalRelationGranularity(
+  granularity: LegalRelationGranularity,
+): PrismaLegalRelationGranularity {
+  return LEGAL_RELATION_GRANULARITY_TO_PRISMA[granularity];
+}
+
+/** Maps a legal relation granularity from Prisma to the contract layer. @param granularity - Prisma granularity. @returns Contract granularity. */
+export function fromPrismaLegalRelationGranularity(
+  granularity: PrismaLegalRelationGranularity,
+): LegalRelationGranularity {
+  return LEGAL_RELATION_GRANULARITIES[granularity];
+}
+
+/** Maps a legal relation review state from the contract layer to Prisma. @param state - Contract review state. @returns Prisma review state. */
+export function toPrismaLegalRelationReviewState(
+  state: LegalRelationReviewState,
+): PrismaLegalRelationReviewState {
+  return LEGAL_RELATION_REVIEW_STATE_TO_PRISMA[state];
+}
+
+/** Maps a legal relation review state from Prisma to the contract layer. @param state - Prisma review state. @returns Contract review state. */
+export function fromPrismaLegalRelationReviewState(
+  state: PrismaLegalRelationReviewState,
+): LegalRelationReviewState {
+  return LEGAL_RELATION_REVIEW_STATES[state];
 }
 
 /** Maps audit-export status from the contract layer to Prisma. @param status - Contract audit-export status. @returns Prisma audit-export status. */

@@ -61,6 +61,7 @@ import {
   documentIdFrom,
 } from "./document-media-type.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { LegalRelationEffectsService } from "./legal-relation-effects.service.js";
 import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   managedChunkId,
@@ -80,6 +81,8 @@ import {
 const NOT_STATED = "NOT_STATED";
 const MAX_CHUNK_CONTENT = 200_000;
 const PERSISTED_CHUNK_BATCH = 500;
+/** Re-applying legal-relation effects rebuilds the draft graph, which outlasts Prisma's 5 s default. */
+const LONG_DRAFT_TRANSACTION = { maxWait: 10000, timeout: 120000 } as const;
 
 type Tx = Prisma.TransactionClient;
 interface LockedVersion {
@@ -119,6 +122,7 @@ export class LegalSourceDocumentService {
     private readonly audit: AuditWriterService,
     private readonly fetcher: SafeUrlFetcherService,
     @Optional() private readonly graphs?: LegalDocumentGraphService,
+    @Optional() private readonly effects?: LegalRelationEffectsService,
   ) {}
 
   /**
@@ -473,6 +477,8 @@ export class LegalSourceDocumentService {
       );
       await this.dropStructuralIndex(tx, version);
       await tx.legalSourceDocument.delete({ where: { id: document.id } });
+      // A repeal whose acting document is gone must stop acting; its targets return to their recorded status.
+      await this.applyRelationEffects(tx, version.id);
       await this.deleteOrphanBlobs(tx, document.blobSha256);
       await this.record(
         tx,
@@ -485,7 +491,7 @@ export class LegalSourceDocumentService {
           sourceSha256: document.sourceSha256,
         },
       );
-    });
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -544,6 +550,7 @@ export class LegalSourceDocumentService {
           where: { id: document.id },
           data: { corpusRole: role },
         });
+        await this.applyRelationEffects(tx, version.id);
         await discardDraftDocumentGraphs(tx, version.id);
         await this.record(
           tx,
@@ -573,7 +580,7 @@ export class LegalSourceDocumentService {
    *
    * Execution flow:
    * 1. Validate target document and override locators.
-   * 2. Apply the document default effect to all chunks and then grouped provision overrides.
+   * 2. Apply the document default effect to all chunks, then grouped provision overrides, then confirmed legal-relation effects.
    * 3. Update provenance/effective date, invalidate derived graphs, rebuild structural index and audit the change.
    *
    * Failure cases:
@@ -646,9 +653,13 @@ export class LegalSourceDocumentService {
 
       await tx.legalDocumentChunk.updateMany({
         where: { legalSourceDocumentId: document.id },
+        // The document default is a base status: it clears any recorded override and relation effect.
         data: {
           legalEffectStatus: input.request.status,
           legalStatusSourceRef: input.request.sourceRef ?? null,
+          recordedLegalEffectStatus: null,
+          legalEffectRelationId: null,
+          recordedLegalStatusSourceRef: null,
         },
       });
       const overrideGroups = new Map<
@@ -679,13 +690,16 @@ export class LegalSourceDocumentService {
             legalSourceDocumentId: document.id,
             locator: { in: group.locators },
           },
+          // A provision override is an administrator's explicit ruling: it is recorded so relations never override it.
           data: {
             legalEffectStatus: group.status,
             legalStatusSourceRef: group.sourceRef,
+            recordedLegalEffectStatus: group.status,
+            legalEffectRelationId: null,
+            recordedLegalStatusSourceRef: null,
           },
         });
       }
-
       const previous =
         document.provenance &&
         typeof document.provenance === "object" &&
@@ -713,6 +727,8 @@ export class LegalSourceDocumentService {
           },
         },
       });
+      // Re-apply confirmed relation effects on top of the new base statuses and the new effective date.
+      await this.applyRelationEffects(tx, version.id);
       await discardDraftDocumentGraphs(tx, version.id);
       await this.ensureStructuralIndex(tx, version);
       await this.record(
@@ -729,7 +745,7 @@ export class LegalSourceDocumentService {
         },
       );
       return this.view(tx, document.id, true);
-    });
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -1211,9 +1227,11 @@ export class LegalSourceDocumentService {
             : {}),
         },
       });
+      // New chunks arrive with base statuses; confirmed relation effects are re-applied before the index is rebuilt.
+      await this.applyRelationEffects(tx, version.id);
       await this.ensureStructuralIndex(tx, version);
       return { applied: true, state: States.READY, versionId: version.id };
-    });
+    }, LONG_DRAFT_TRANSACTION);
     // Eagerly rebuild the draft version graph in the background once ingestion commits so
     // chunk inspection and missing-document banners respond immediately without blocking GET requests.
     if (
@@ -1522,6 +1540,30 @@ export class LegalSourceDocumentService {
       }),
       tx,
     );
+  }
+
+  /**
+   * Business purpose: Keep the legal effect stored on a draft's chunks in step with the administrator's confirmed
+   * relation decisions after a draft document, status, date or role changes.
+   *
+   * Business rules:
+   * - Only a DRAFT version is touched and only when a decision or a relation-set chunk exists.
+   * - Effect is evaluated at the moment of the change, using the transaction's own uncommitted rows.
+   *
+   * Execution flow:
+   * 1. Delegate to the legal-relation effects service with the current time.
+   *
+   * Failure cases:
+   * - Database errors propagate and roll back the mutation that called this; without the service nothing happens.
+   *
+   * Side effects:
+   * - May update chunk effect columns and discard the derived graph through the supplied transaction.
+   */
+  private async applyRelationEffects(tx: Tx, versionId: string) {
+    await this.effects?.apply(tx, {
+      legalSourceVersionId: versionId,
+      evaluatedAt: new Date(),
+    });
   }
 
   /**

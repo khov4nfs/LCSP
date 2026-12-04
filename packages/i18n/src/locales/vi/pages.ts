@@ -4403,11 +4403,52 @@ export const viPages = {
     contentLabel: "Nội dung",
     chunkHashLabel: "Mã băm điều khoản",
     emptyChunks: "Không có điều khoản.",
+    relations: {
+      title: "Quan hệ pháp lý",
+      description:
+        "Cách các văn bản trong phiên bản này bãi bỏ, sửa đổi, hướng dẫn hoặc dẫn chiếu lẫn nhau. Hãy xác nhận hoặc từ chối các đề xuất bãi bỏ và sửa đổi.",
+      empty: "Không tìm thấy quan hệ nào.",
+      loadFailed: "Không thể tải các quan hệ.",
+      evidenceLabel: "Căn cứ",
+      fromLabel: "Dẫn từ",
+      toLabel: "Tác động tới",
+      unresolvedTarget: "Không có trong thư viện này",
+      effectiveDateLabel: "Có hiệu lực từ {date}",
+      confirm: "Xác nhận",
+      reject: "Từ chối",
+      kind: {
+        LEGAL_BASIS: "Căn cứ pháp lý",
+        IMPLEMENTS: "Hướng dẫn thi hành",
+        AMENDS: "Sửa đổi",
+        REPEALS: "Bãi bỏ",
+        REPLACES: "Thay thế",
+        CITES: "Dẫn chiếu",
+      },
+      granularity: {
+        PROVISION: "quy định",
+        PHRASE: "cụm từ",
+      },
+      reviewState: {
+        SUGGESTED: "Đề xuất",
+        CONFIRMED: "Đã xác nhận",
+        REJECTED: "Đã từ chối",
+      },
+      effect: {
+        NOT_APPLICABLE: "Không ảnh hưởng đến hiệu lực",
+        PENDING_EFFECTIVE_DATE:
+          "Chờ ngày có hiệu lực của văn bản dẫn",
+        ACTIVE: "Các quy định đích được đánh dấu hết hiệu lực",
+        BLOCKED_BY_MANUAL_STATUS:
+          "Bị chặn bởi trạng thái do quản trị viên đặt cho quy định",
+      },
+    },
     errors: {
       requestFailed: "Không thể hoàn tất yêu cầu. Vui lòng thử lại.",
       requestInvalid: "Hãy kiểm tra thông tin và thử lại.",
       sourceNotFound: "Không tìm thấy Nguồn pháp lý này.",
       versionImmutable: "Phiên bản này chỉ đọc.",
+      relationNotFound: "Không tìm thấy quan hệ này.",
+      relationNotReviewable: "Loại quan hệ này không cần quyết định.",
       versionNotReady:
         "Phiên bản chưa sẵn sàng. Hãy kiểm tra các điều kiện kích hoạt.",
       versionInUse:

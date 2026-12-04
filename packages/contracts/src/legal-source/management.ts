@@ -154,6 +154,8 @@ export const LEGAL_SOURCE_MANAGEMENT_ERROR_CODES = {
   ingestionResultInvalid: "LEGAL_SOURCE_INGESTION_RESULT_INVALID",
   importUrlRejected: "LEGAL_SOURCE_IMPORT_URL_REJECTED",
   importFetchFailed: "LEGAL_SOURCE_IMPORT_FETCH_FAILED",
+  relationNotFound: "LEGAL_SOURCE_RELATION_NOT_FOUND",
+  relationNotReviewable: "LEGAL_SOURCE_RELATION_NOT_REVIEWABLE",
 } as const;
 export type LegalSourceManagementErrorCode =
   (typeof LEGAL_SOURCE_MANAGEMENT_ERROR_CODES)[keyof typeof LEGAL_SOURCE_MANAGEMENT_ERROR_CODES];
