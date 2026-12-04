@@ -3396,8 +3396,11 @@ export const enPages = {
       },
       usage: {
         title: "AI token usage",
+        // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Your account's persisted model usage and reference estimates in USD at official standard pricing. Estimates exclude taxes and non-token fees. Model usage does not debit your LCSP wallet.",
+          "Review model calls, token usage and confirmed wallet charges in VND.",
+        actualChargeVnd: "Charged (VND)",
+        noRecordedCharge: "No recorded debit",
         creditUsage: "Credit usage",
         balance: "Current balance",
         spendingLimit: "Spending limit",
@@ -3438,7 +3441,7 @@ export const enPages = {
         retry: "Retry",
         empty: "No recorded model calls match this period and these filters.",
         utcNotice:
-          "Date filters and daily groups use UTC. Call times use your browser timezone. Late reports may appear after refresh; unknown token buckets are not counted as zero or reconstructed.",
+          "Date filters use UTC. Call times use your local timezone.",
         sellingPrice: "LCSP selling estimate (USD)",
         sellingPriceNotice:
           "Reference cost × {multiplier}. Estimate only; no wallet debit. This policy applies to the selected report, not historical charges.",
@@ -4400,6 +4403,7 @@ export const enPages = {
     },
   },
   admin: {
+    actions: { saving: "Saving…", checking: "Checking…", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing…", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filter usage", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
     usage: {
       title: "AI token usage",
       description:
@@ -4875,11 +4879,10 @@ export const enPages = {
         maintainExposure: "Maintain exposure",
         flagIntegrityReview: "Flag integrity review",
         escalate: "Escalate",
-        confirmNoUsage:
-          "Confirm no usage (verified provider evidence required)",
+        confirmNoUsage: "Confirm no usage (manual decision)",
         auditRationale: "Audit rationale (at least 10 characters)",
         artifactId: "Verified provider artifact ID",
-        submit: "Submit audited decision",
+        submit: "Submit manual decision",
         success:
           "Decision recorded. Refresh the case to inspect its new state.",
         error: "The decision was not recorded. Review the case and retry.",
@@ -4943,24 +4946,94 @@ export const enPages = {
         CLOSED: "Closed",
       },
     },
+    // AI management copy is shared by the settings and pricing forms.
+    aiConfiguration: {
+      probe: "Test model call",
+      probeHint: "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
+      probeOk: "Model responded successfully",
+      probeFailed: "Model call failed or returned no usable text",
+      probeSave: "Save your changes before testing this model.",
+      connectionsTab: "Connections",
+      rolesTab: "Assignments",
+      identifierHint: "This internal ID links connections, models and agent assignments. It is not the provider's model ID. Usually no change is needed; update related references if you rename it.",
+      closeIdentifier: "Close identifier",
+      settingsUi: { connectionsHint: "Manage provider endpoints and keys. Connection checks use the saved settings and do not call a model.", modelsHint: "Bind each exact model ID to a provider connection. Pricing is managed separately.", identifier: "Technical identifier", newConnection: "New connection", newModel: "New model", inheritDefault: "Use the default model", saveHint: "Save once to apply connections, models and agent assignments together.", loadError: "Unable to load AI settings", loadErrorHint: "Reload to try again. No default provider credentials have been substituted.", roleLabels: { root: "Root orchestration", assessmentRoot: "Assessment orchestration", repositoryResearcher: "Repository research", ruleSetPreparation: "Rule set preparation", responseTransform: "Response formatting", claimAuthor: "Assessment claims" } },
+      applyNow: "Apply immediately (database time)",
+      check: "Check saved connection (no model call)",
+      checkOk: "Connection authenticated",
+      checkFailed: "Check failed or models-list endpoint unsupported",
+
+      title: "AI configuration",
+      description:
+        "Manage provider connections, models and agent assignments. Keys are stored encrypted and are not shown again in the Admin interface.",
+      connections: "Provider connections",
+      models: "Models",
+      roles: "Agent models",
+      addConnection: "Add connection",
+      addModel: "Add model",
+      save: "Save configuration",
+      saved: "Configuration saved",
+      error:
+        "Unable to save. Check required fields, current version and server encryption setup.",
+      loading: "Loading configuration…",
+      reload: "Reload",
+      name: "Name",
+      id: "Identifier",
+      protocol: "API protocol",
+      baseUrl: "HTTPS endpoint",
+      apiKey: "API key (leave empty to keep existing key)",
+      keyPresent: "Key configured",
+      enabled: "Enabled",
+      connection: "Provider connection",
+      model: "Exact model ID",
+      context: "Context window tokens",
+      output: "Maximum output tokens",
+      streaming: "Streaming",
+      remove: "Remove",
+      choose: "Select…",
+      priceTitle: "Create or replace model price",
+      priceHint:
+        "Rates below are credits per 1 million tokens. Use no thousands separators and a dot for decimals (104940 or 0.5). Saving creates a new immutable price; it does not change the model used by agents.",
+      inputPrice: "Input price",
+      outputPrice: "Output price",
+      cachePrice: "Cache read price (blank = unsupported)",
+      cacheWritePrice: "Cache write price (blank = unsupported)",
+      reasoningPrice: "Separate reasoning price (blank = included in output)",
+      effectiveFrom: "Effective from (local time)",
+      replaces: "Assignment to replace (optional ID)",
+      reason: "Reason",
+      savePrice: "Save new price",
+      prices: "View price history",
+      settings: "Manage AI models and keys",
+      priceSaved: "New price saved",
+      priceError:
+        "Unable to save price. Check the effective time and overlapping assignments.",
+      defaultRole: "Default model",
+      roleHint:
+        "Unselected roles use the default model. Disabled connections/models cannot be selected.",
+      validation: "Please check the required fields and model references.",
+    },
     pricing: {
+      workbench: { models: "model routes", gaps: "without a price", assignments: "effective periods", snapshots: "price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
+      navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
       description:
-        "Read-only inspection of effective customer tariff coverage, scheduled and superseded assignments, mutable drafts, and immutable published snapshots.",
+        "Manage model prices and inspect active coverage, scheduled assignments and immutable history.",
       loading: "Loading model pricing policies…",
       errorTitle: "Unable to load model pricing",
       errorDescription:
         "Model pricing policies could not be loaded from the billing service. No fallback rates are synthesized.",
       retry: "Retry",
       refresh: "Refresh",
-      readOnlyBadge: "Read-only",
+      readOnlyBadge: "Immutable price history",
       readOnlyNotice:
-        "Phase B2 Admin Web UI is strictly read-only. Tariff creation, draft updates, publishing, and assignment superseding are executed through the Admin API.",
+        "Create or replace prices using the form. Existing snapshot values are never overwritten.",
       postureBannerAria: "Model usage debit posture and UTC reference",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
-        OFF: "OFF — Live wallet deduction disabled",
-        SHADOW: "SHADOW — Shadow calculation only",
+        ON: "ON: Wallet deduction enabled",
+        OFF: "OFF: Live wallet deduction disabled",
+        SHADOW: "SHADOW: Shadow calculation only",
       },
       dbUtcNowLabel: "Database UTC now",
       statusAnnouncement: {
@@ -4977,9 +5050,8 @@ export const enPages = {
         coverageGapsSubtitle: "Allowlisted models missing an active tariff",
         activeAssignments: "Active & scheduled",
         assignmentsSubtitle: "Effective or upcoming UTC assignment intervals",
-        draftsAndSnapshots: "Drafts & snapshots",
-        draftsAndSnapshotsSubtitle:
-          "Mutable drafts vs immutable tariff history",
+        snapshots: "Price snapshots",
+        snapshotsSubtitle: "Immutable tariff history",
       },
       filters: {
         title: "Filter pricing policies",

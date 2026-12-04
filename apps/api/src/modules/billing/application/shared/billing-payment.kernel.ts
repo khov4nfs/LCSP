@@ -100,6 +100,16 @@ export class BillingPaymentKernel {
       "Unable to allocate payment code",
     );
   }
+  /**
+   * Business purpose: Match a transfer to an order and credit its owner exactly once.
+   * Business rules:
+   * - Pending receipt existence never bypasses processing; completed provider identities are idempotent.
+   * Execution flow: 1. Lock payment identity. 2. Reuse receipt. 3. Match order. 4. Atomically persist decision and credit.
+   * Failure cases:
+   * - Invalid matches retain review decisions; persistence or wallet conflicts roll back all financial writes.
+   * Side effects:
+   * - Persists the payment decision and applicable order, wallet, ledger and audit updates in one transaction.
+   */
   reconcilePayment(i: {
     provider: string;
     providerTransactionId: string;
@@ -118,6 +128,7 @@ export class BillingPaymentKernel {
         const webhook = await repos.webhook.recordReceived({
           provider: i.provider,
           providerTransactionId: i.providerTransactionId,
+          amountMinorUnits: i.amountMinorUnits,
           sanitizedPayload: i.sanitizedPayload,
         });
         const prior = await repos.payment.findByProviderTransaction(
@@ -322,6 +333,16 @@ export class BillingPaymentKernel {
   }
 
   /** Processes an accepted SePay work item. The caller is an asynchronous outbox consumer. */
+  /**
+   * Business purpose: Reconcile a verified callback once using its durable payment receipt.
+   * Business rules:
+   * - Only security-accepted receipts qualify; replay returns the completed decision without another credit.
+   * Execution flow: 1. Load accepted metadata. 2. Reconcile under the payment lock. 3. Mark processing complete.
+   * Failure cases:
+   * - Missing or unverified receipts are rejected; financial failure leaves the pending receipt available for retry.
+   * Side effects:
+   * - Updates payment, wallet, order and ledger through the existing atomic transaction, then marks receipt processed.
+   */
   async reconcileAcceptedWebhook(eventId: string) {
     const event = await this.transactions.runForUser(
       `sepay-event:${eventId}`,

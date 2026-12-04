@@ -1,3 +1,4 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {
@@ -12,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { LLM_USAGE_STATUSES } from "@lcsp/contracts/billing";
 import {
   TEST_DATABASE_URL,
-  pushPrismaSchema,
+  ensureMigratedSchema,
 } from "./support/auth-workspace-test-helpers.js";
 import { BillingUsageKernel } from "../src/modules/billing/application/shared/billing-usage.kernel.js";
 import { PrismaBillingTransaction } from "../src/modules/billing/infrastructure/persistence/prisma-billing-transaction.js";
@@ -28,7 +29,8 @@ describe("LLM usage recording is telemetry only", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    // Exercise deployed migrations, including retirement guards, without resetting schema.
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
     kernel = new BillingUsageKernel(
@@ -37,12 +39,12 @@ describe("LLM usage recording is telemetry only", () => {
   }, 30_000);
 
   beforeEach(async () => {
-    await prisma.llmUsageEvent.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.assessment.deleteMany({ where: { id: assessmentId } });
     await prisma.creditLedgerEntry.deleteMany();
-    await prisma.billingReservation.deleteMany();
     await prisma.billingWallet.deleteMany();
-    await prisma.modelPricingSnapshot.deleteMany();
     await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.user.create({
       data: {
@@ -81,13 +83,17 @@ describe("LLM usage recording is telemetry only", () => {
   });
 
   it("stores provider tokens with no pricing row, no wallet and no reservation", async () => {
-    expect(await prisma.modelPricingSnapshot.count()).toBe(0);
+    // Telemetry does not need a tariff or the retired legacy pricing table.
+    expect(await prisma.customerModelTariffSnapshot.count()).toBe(0);
     expect(await prisma.billingWallet.count()).toBe(0);
 
     await kernel.recordUsage(report());
 
-    const row = await prisma.llmUsageEvent.findFirstOrThrow({
-      where: { invocationId: "inv-1" },
+    const row = await prisma.modelUsageReceipt.findFirstOrThrow({
+      where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+        observedInvocationId: "inv-1",
+      },
     });
     expect(row).toMatchObject({
       status: LLM_USAGE_STATUSES.SETTLED,
@@ -101,7 +107,8 @@ describe("LLM usage recording is telemetry only", () => {
       chargedCredits: null,
       reservationId: null,
     });
-    expect(row.runtimePolicySnapshotId).not.toBeNull();
+    // Routing identity travels with usage after policy-table retirement.
+    expect(row.effectiveRuntimeModel).toEqual(report().effectiveRuntimeModel);
     // No wallet is created and nothing is ever written to the ledger.
     expect(await prisma.billingWallet.count()).toBe(0);
     expect(await prisma.creditLedgerEntry.count()).toBe(0);
@@ -127,9 +134,43 @@ describe("LLM usage recording is telemetry only", () => {
     const first = await kernel.recordUsage(report());
     const replay = await kernel.recordUsage(report());
     expect((replay as { id: string }).id).toBe((first as { id: string }).id);
-    expect(await prisma.llmUsageEvent.count()).toBe(1);
+    expect(await prisma.modelUsageReceipt.count()).toBe(1);
     await expect(
       kernel.recordUsage(report({ inputTokens: 1201n })),
     ).rejects.toBeInstanceOf(BillingIdempotencyConflictError);
+  });
+
+  it("serializes routing identity across independent runs without creating a policy table", async () => {
+    // Different run locks exercise the shared role/version lock after removal of
+    // the old table's unique constraint. No wallet or paid admission is fabricated.
+    const policyVersion = `cfg-${randomUUID()}`;
+    const attempt = (model: string) =>
+      kernel.recordUsage(
+        report({
+          userId: null,
+          assessmentId: undefined,
+          runId: `run-${model}`,
+          invocationId: `inv-${model}`,
+          model,
+          effectiveRuntimeModel: {
+            ...report().effectiveRuntimeModel,
+            model,
+            policyVersion,
+          },
+        }),
+      );
+    const outcomes = await Promise.allSettled([
+      attempt("route-a"),
+      attempt("route-b"),
+    ]);
+    expect(outcomes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.filter((r) => r.status === "rejected")).toHaveLength(1);
+    expect(await prisma.modelUsageReceipt.count()).toBe(1);
+    const [{ retired }] = await prisma.$queryRaw<
+      Array<{ retired: string | null }>
+    >`
+      SELECT to_regclass('public."RuntimeModelPolicySnapshot"')::text AS retired`;
+    expect(retired).toBeNull();
+    expect(await prisma.creditLedgerEntry.count()).toBe(0);
   });
 });

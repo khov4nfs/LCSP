@@ -49,7 +49,10 @@ function createSubject(
   const create = jest.fn(
     overrides.create ?? (() => Promise.resolve({ id: "event-1" })),
   );
-  const tx = { sePayWebhookEvent: { findUnique, create } };
+  const tx = {
+    $executeRaw: jest.fn(() => Promise.resolve(1)),
+    paymentTransaction: { findUnique, create },
+  };
   const transaction = jest.fn(
     (callback: (client: typeof tx) => Promise<unknown>) => callback(tx),
   );
@@ -91,6 +94,9 @@ describe("SePayWebhookIngressService", () => {
         providerTransactionId: "TX-1",
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         integrityHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        // Ingress persists one pending payment, not an already reconciled transaction.
+        processingComplete: false,
+        amountMinorUnits: 100000n,
         securityAcceptedAt: now,
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         sanitizedPayload: expect.objectContaining({

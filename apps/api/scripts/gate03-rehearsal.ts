@@ -167,18 +167,7 @@ async function main(): Promise<void> {
       ],
     });
 
-    // 1.3 Create Reservation on Wallet 2
-    await prisma.billingReservation.create({
-      data: {
-        id: `${PREFIX}res_active_1`,
-        userId: userReservedId,
-        walletId: walletReservedId,
-        amountCredits: 20n,
-        remainingCredits: 20n,
-        status: "RESERVED",
-      },
-    });
-
+    // A residual held balance simulates incomplete migration; cutover must reject it.
     // 1.4 Seed 600 unmigrated entries on Wallet 1 (exceeds 500 batch size)
     const validEntries = Array.from({ length: 600 }, (_, i) => ({
       id: `${PREFIX}entry_v_${i + 1}`,
@@ -594,15 +583,6 @@ async function main(): Promise<void> {
 async function cleanupDrillData(
   prisma: PrismaClient,
 ): Promise<Record<string, number>> {
-  const deletedReservations = await prisma.billingReservation.deleteMany({
-    where: {
-      OR: [
-        { id: { startsWith: PREFIX } },
-        { walletId: { startsWith: PREFIX } },
-        { userId: { startsWith: PREFIX } },
-      ],
-    },
-  });
   const deletedLedger = await prisma.creditLedgerEntry.deleteMany({
     where: {
       OR: [
@@ -626,7 +606,6 @@ async function cleanupDrillData(
     where: { id: { startsWith: PREFIX } },
   });
   return {
-    deletedReservations: deletedReservations.count,
     deletedLedgerEntries: deletedLedger.count,
     deletedOrders: deletedOrders.count,
     deletedWallets: deletedWallets.count,

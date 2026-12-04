@@ -362,6 +362,11 @@ class TokenFallbackMiddleware(AgentMiddleware):
         Side effects:
         - Invokes the downstream inference handler, may rotate credentials and update in-process slot health/cooldowns, and emits metering/fallback telemetry.
         """
+        # A managed model owns its pinned key; legacy env pools must never replace it after an error.
+        from model_policy import model_route_config
+        managed = model_route_config(request.model)
+        if managed is not None and managed.managed_transport is not None:
+            return handler(request)
         provider = model_provider(request.model)
         source = provider_token_source(provider) if provider else None
         if source is None:
@@ -400,6 +405,11 @@ class TokenFallbackMiddleware(AgentMiddleware):
         Side effects:
         - Awaits the downstream inference handler, may rotate credentials and update in-process slot health/cooldowns, and emits metering/fallback telemetry.
         """
+        # Managed credentials cannot silently rotate back to an environment-defined provider key.
+        from model_policy import model_route_config
+        managed = model_route_config(request.model)
+        if managed is not None and managed.managed_transport is not None:
+            return await handler(request)
         provider = model_provider(request.model)
         source = provider_token_source(provider) if provider else None
         if source is None:

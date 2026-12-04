@@ -41,34 +41,40 @@ export function CustomerUsageBreakdown({
       className="min-w-0 space-y-3"
       aria-labelledby="customer-usage-breakdown-heading"
     >
-      <h3 id="customer-usage-breakdown-heading" className="font-semibold">
-        {resolveMessage(locale, "pages.workspace.settingsHub.usage.breakdown")}
-      </h3>
-      <Select<CustomerUsageDimension>
-        value={dimension}
-        onValueChange={(value) => {
-          if (value) setDimension(value);
-        }}
-      >
-        <SelectTrigger
-          aria-label={resolveMessage(
+      {/* Grouping is an inline report control, not a separate full-width section. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="customer-usage-breakdown-heading" className="font-semibold">
+          {resolveMessage(
             locale,
             "pages.workspace.settingsHub.usage.breakdown",
           )}
-          className="w-full sm:w-48"
+        </h3>
+        <Select<CustomerUsageDimension>
+          value={dimension}
+          onValueChange={(value) => {
+            if (value) setDimension(value);
+          }}
         >
-          <SelectValue>
-            {resolveMessage(locale, CUSTOMER_USAGE_LABELS[dimension])}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {Object.values(CUSTOMER_USAGE_DIMENSIONS).map((value) => (
-            <SelectItem key={value} value={value}>
-              {resolveMessage(locale, CUSTOMER_USAGE_LABELS[value])}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+          <SelectTrigger
+            aria-label={resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.breakdown",
+            )}
+            className="w-full sm:w-48"
+          >
+            <SelectValue>
+              {resolveMessage(locale, CUSTOMER_USAGE_LABELS[dimension])}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {Object.values(CUSTOMER_USAGE_DIMENSIONS).map((value) => (
+              <SelectItem key={value} value={value}>
+                {resolveMessage(locale, CUSTOMER_USAGE_LABELS[value])}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       <div
         className="max-h-80 overflow-auto rounded-xl border"
         tabIndex={0}
@@ -85,7 +91,7 @@ export function CustomerUsageBreakdown({
               "pages.workspace.settingsHub.usage.breakdown",
             )}
           </TableCaption>
-          <TableHeader>
+          <TableHeader className="sticky top-0 bg-card">
             <TableRow>
               <TableHead scope="col">
                 {resolveMessage(

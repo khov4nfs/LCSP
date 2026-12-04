@@ -7,7 +7,7 @@ import type {
 } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/molecules/action-button";
 import {
   Dialog,
   DialogBody,
@@ -36,6 +36,9 @@ type AdminPricingDetailDialogProps = {
   locale: Locale;
   onClose: () => void;
   onCopyId: (id: string) => void;
+  copiedId?: string | null;
+  copyFailed?: boolean;
+  copyNotice?: string | null;
 };
 
 function renderRateValue(rate: string | null, locale: Locale): string {
@@ -67,7 +70,9 @@ function RateScheduleRows({
         }
       />
       <AdminDetailRow
-        label={resolveAppMessage("pages.admin.pricing.dialog.fields.outputRate")}
+        label={resolveAppMessage(
+          "pages.admin.pricing.dialog.fields.outputRate",
+        )}
         value={
           <span className="font-mono tabular-nums">
             {renderRateValue(rates.outputMicrocreditsPerMillion, locale)}
@@ -169,7 +174,9 @@ function OperationalAssumptionsRows({
           className="rounded-sm border-admin-warning-border bg-admin-warning-surface text-admin-warning-foreground"
         >
           <span>
-            {resolveAppMessage("pages.admin.pricing.labels.nonAuthoritativeTag")}
+            {resolveAppMessage(
+              "pages.admin.pricing.labels.nonAuthoritativeTag",
+            )}
           </span>
         </Badge>
       </div>
@@ -239,6 +246,9 @@ export function AdminPricingDetailDialog({
   locale,
   onClose,
   onCopyId,
+  copiedId,
+  copyFailed,
+  copyNotice,
 }: AdminPricingDetailDialogProps) {
   const closeLabel = resolveAppMessage("pages.admin.pricing.dialog.close");
   const none = resolveAppMessage("pages.admin.pricing.labels.none");
@@ -256,7 +266,7 @@ export function AdminPricingDetailDialog({
   const copyableId =
     target?.kind === PRICING_DETAIL_KINDS.coverage
       ? (target.item.snapshotId ?? target.item.assignmentId)
-      : target?.item.id ?? null;
+      : (target?.item.id ?? null);
 
   const rates: ModelTariffRateScheduleView | null =
     target?.kind === PRICING_DETAIL_KINDS.coverage
@@ -321,20 +331,30 @@ export function AdminPricingDetailDialog({
               </div>
 
               {copyableId ? (
-                <Button
+                <ActionButton
+                  icon={CopyIcon}
+                  complete={copiedId === copyableId}
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => onCopyId(copyableId)}
                 >
-                  <CopyIcon aria-hidden="true" />
                   <span>
                     {resolveAppMessage("pages.admin.pricing.labels.copyId")}
                   </span>
-                </Button>
+                </ActionButton>
               ) : null}
             </div>
 
+            {copyFailed ? (
+              <p role="alert" className="text-sm text-destructive">
+                {resolveAppMessage("pages.admin.actions.copyFailed")}
+              </p>
+            ) : copyNotice ? (
+              <p role="status" className="break-all text-sm text-foreground">
+                {copyNotice}
+              </p>
+            ) : null}
             {rates ? (
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">

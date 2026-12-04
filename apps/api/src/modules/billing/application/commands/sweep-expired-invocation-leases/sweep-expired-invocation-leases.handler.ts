@@ -1,3 +1,4 @@
+import { upsertReconciliation } from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Why: Sweeper handler for transitioning expired in-flight invocation leases to DISPATCH_UNKNOWN
  * and opening reconciliation cases (ADR-028 Line 92, Line 155).
@@ -138,7 +139,7 @@ export class SweepExpiredInvocationLeasesHandler implements ICommandHandler<
 
           // 2. Open BillingReconciliationCase
           const caseId = `recon-${candidate.invocationId}`;
-          await tx.billingReconciliationCase.upsert({
+          await upsertReconciliation(tx, {
             where: { invocationId: candidate.invocationId },
             create: {
               id: crypto.randomUUID(),

@@ -387,7 +387,7 @@ const hash = (value: string) =>
               _count: { rules: 2, assessmentRules: 2 },
             }),
         },
-        llmUsageEvent: {
+        modelUsageReceipt: {
           aggregate: () =>
             Promise.resolve({
               _sum: {

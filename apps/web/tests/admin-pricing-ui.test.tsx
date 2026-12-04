@@ -1,9 +1,4 @@
-import {
-  click,
-  installFetch,
-  render,
-  settle,
-} from "./support/dom.ts";
+import { click, installFetch, render, settle } from "./support/dom.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -153,10 +148,13 @@ test("toAdminPricingQuery omits blank values and passes adminModelPricingOvervie
     provider: "anthropic",
     scope: MODEL_PRICING_SCOPES.exactModel,
   });
-  assert.equal(adminModelPricingOverviewQuerySchema.safeParse(query).success, true);
+  assert.equal(
+    adminModelPricingOverviewQuerySchema.safeParse(query).success,
+    true,
+  );
 });
 
-test("AdminPricingPage renders posture banner, precedence coverage, assignments, drafts, snapshots, and zero mutation controls", async (t) => {
+test("AdminPricingPage renders posture banner, precedence coverage, assignments, snapshots, and a price creation form", async (t) => {
   setAppLocale("en");
   const mockOverview = await loadMockOverview();
   const { calls, restore } = installFetch({
@@ -173,7 +171,15 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     await settle();
 
     const text = root.textContent ?? "";
-    assert.equal(calls.length, 1);
+    assert.equal(
+      calls.length,
+      1,
+      "Creation metadata is fetched only when the form opens",
+    );
+    assert.ok(
+      calls.every((call) => call.method === "GET"),
+      "Rendering must never mutate settings or prices",
+    );
     assert.equal(calls[0]?.method, "GET");
 
     // Posture banner + zero alert on healthy load
@@ -197,7 +203,8 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     assert.match(text, /Superseded/i);
 
     // Drafts & Snapshots
-    assert.match(text, /Draft/i);
+    // Retired draft records must not be offered even if an older cached payload contains them.
+    assert.equal(root.querySelector('[data-pricing-inspect="DRAFT"]'), null);
     assert.match(text, /Immutable/i);
 
     // Microcredits formatted as grouped integers + decimal credits
@@ -212,26 +219,27 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
       const headers = table.querySelectorAll("th[scope='col']");
       assert.ok(headers.length > 0, "Every table needs scope='col' headers");
     }
-    const scrollRegions = root.querySelectorAll('[role="region"][tabindex="0"]');
+    const scrollRegions = root.querySelectorAll(
+      '[role="region"][tabindex="0"]',
+    );
     assert.ok(scrollRegions.length >= 4);
 
-    // Strictly read-only: zero mutation controls
-    const actionControls = [
-      ...root.querySelectorAll("button, a"),
-    ].map((el) => el.textContent?.trim() ?? "");
-    for (const label of actionControls) {
-      assert.doesNotMatch(
-        label,
-        /^(create|new tariff|edit|publish|supersede|delete|save|remove|tạo|chỉnh sửa|xuất bản|thay thế|xóa)/i,
-        `Unexpected mutation control found: ${label}`,
-      );
-    }
+    // The new form creates immutable snapshots; historical records still expose inspection only.
+    assert.equal(root.querySelector('[data-testid="model-price-form"]'), null);
+    click(root.querySelector('[data-testid="open-model-price-form"]'));
+    await settle();
+    assert.ok(
+      document.body.querySelector(
+        '[role="dialog"] [data-testid="model-price-form"]',
+      ),
+    );
+    assert.equal(root.querySelector('[data-pricing-inspect="DRAFT"]'), null);
   } finally {
     restore();
   }
 });
 
-test("AdminPricingPage opens read-only inspection Dialog for drafts with operationalAssumptions and immutable snapshots", async (t) => {
+test("AdminPricingPage opens read-only inspection Dialog for immutable snapshots without draft controls", async (t) => {
   setAppLocale("en");
   const mockOverview = await loadMockOverview();
   const { restore } = installFetch({
@@ -248,40 +256,12 @@ test("AdminPricingPage opens read-only inspection Dialog for drafts with operati
     await settle();
 
     const inspectButtons = Array.from(
-      root.querySelectorAll('button[data-pricing-inspect]'),
+      root.querySelectorAll("button[data-pricing-inspect]"),
     );
     assert.ok(
       inspectButtons.length >= 2,
       "Expected inspect buttons for pricing records",
     );
-
-    const draftInspect = inspectButtons.find(
-      (btn) => btn.getAttribute("data-pricing-inspect") === "DRAFT",
-    );
-    assert.ok(draftInspect, "Expected DRAFT inspect button");
-    click(draftInspect);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    await settle();
-
-    let dialog = document.body.querySelector('[role="dialog"]');
-    assert.ok(dialog, "Expected Dialog to open for draft");
-    assert.match(dialog.textContent ?? "", /Non-authoritative/i);
-    assert.match(
-      dialog.textContent ?? "",
-      new RegExp(
-        mockOverview.drafts[0]?.operationalAssumptions?.providerPriceSource ??
-          "Anthropic",
-      ),
-    );
-
-    const closeBtn = dialog.querySelector('[data-slot="dialog-close"]');
-    click(closeBtn);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    await settle();
 
     const snapshotInspect = inspectButtons.find(
       (btn) => btn.getAttribute("data-pricing-inspect") === "SNAPSHOT",
@@ -293,7 +273,7 @@ test("AdminPricingPage opens read-only inspection Dialog for drafts with operati
     });
     await settle();
 
-    dialog = document.body.querySelector('[role="dialog"]');
+    const dialog = document.body.querySelector('[role="dialog"]');
     assert.ok(dialog, "Expected Dialog to open for snapshot");
     assert.match(
       dialog.textContent ?? "",
@@ -346,9 +326,9 @@ test("AdminPricingPage distinguishes filter-empty with Reset, empty system state
       setter?.call(providerInput, "nonexistent-provider");
       providerInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    const applyButton = root.querySelector(
-      'button[type="submit"]',
-    ) as HTMLButtonElement | null;
+    const applyButton = providerInput
+      .closest("form")
+      ?.querySelector('button[type="submit"]') as HTMLButtonElement | null;
     click(applyButton);
     await settle();
 
@@ -440,7 +420,11 @@ test("AdminPricingPage renders localized Vietnamese copy when locale is vi", asy
     await settle();
     const text = root.textContent ?? "";
     assert.match(text, /Bảng giá mô hình/);
-    assert.match(text, /Chỉ đọc/);
+    assert.match(text, /Lịch sử giá bất biến/);
+    assert.match(text, /Thêm giá mới/);
+    click(root.querySelector('[data-testid="open-model-price-form"]'));
+    await settle();
+    assert.match(document.body.textContent ?? "", /Tạo hoặc thay giá model/);
   } finally {
     act(() => {
       setAppLocale("en");

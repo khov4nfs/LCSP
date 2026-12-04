@@ -258,7 +258,8 @@ def resolve_working_context_policy(
     Business rules:
     - Enforce explicit role-tailored compaction thresholds, retention policies, and output headroom.
     - Ensure output headroom is preserved so model generations never trigger context-overflow errors.
-    - If a model profile exposes max_input_tokens, fraction-based compaction is calibrated against that capacity.
+    - Assessment Root compacts by the smaller of its cost-control ceiling and 80% of a declared input window.
+    - Other roles with model profiles use fraction-based compaction calibrated against that capacity.
     - If a model lacks profile metadata, safe fixed-token thresholds bound the working context.
     - Dynamic max_output_tokens in model options expands headroom to prevent truncated responses.
 
@@ -308,10 +309,18 @@ def resolve_working_context_policy(
         base_trim = 8192
         base_keep = (KEEP_MODE_MESSAGES, 10)
         base_truncate = {"trigger": ("messages", 20), "keep": ("messages", 10)}
-        if has_profile:
-            base_trigger = (TRIGGER_MODE_FRACTION, 0.80)
-        else:
-            base_trigger = (TRIGGER_MODE_TOKENS, 140000)
+        # Why: The one-million-token route made the former 80% trigger effectively unreachable
+        # during a normal Assessment Root run, while a 40k trigger could summarize too often.
+        # How: Start at a conservative 100k cost ceiling, or 80% of a smaller declared input
+        # window; retain the token override for tuning after measuring actual usage.
+        # Pinned legal facts still use governed summary preservation.
+        # Invariants: This bounds replayed context, not per-call output or cumulative run usage.
+        base_trigger = (
+            TRIGGER_MODE_TOKENS,
+            min(100_000, int(effective_context_window * 0.80))
+            if effective_context_window is not None
+            else 100_000,
+        )
 
     elif canonical_role == ROLE_REPOSITORY_RESEARCHER:
         base_headroom = 4096

@@ -61,7 +61,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    * - Assessment requests must possess a valid, unexpired execution lease token belonging to the target assessment.
    * - Platform-sponsored requests are strictly restricted to approved system policies (e.g. system preparation runs); arbitrary unlinked calls are rejected.
    * - Active administrators attributed by the persisted work owner may run metered invocations without a wallet, a wallet slot, or a published tariff.
-   * - Both customer-funded and platform-sponsored admissions must calculate real provider cost exposure (> 0n) and pin authoritative policy.
+   * - Customer-funded and platform-sponsored admissions pin published prices and calculate bounded reference exposure; funding principal independently controls customer debit.
    * - Token bounds (inputTokensUpperBound > 0, outputTokensUpperBound > 0) are strictly mandatory; no synthetic numeric defaults are permitted.
    * - Enforces exactly 1 active invocation slot per wallet during pilot (includes ADMITTED, IN_FLIGHT, OUTCOME_UNKNOWN, DISPATCH_UNKNOWN, BILLING_INTEGRITY_REVIEW).
    * - Row-level locking on BillingWallet ensures concurrent requests serialize deterministically.
@@ -89,7 +89,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    * 8. Verify logical operation attempt history inside transaction lock: reject unresolved attempts (including BILLING_INTEGRITY_REVIEW) and non-monotonic attemptOrdinal.
    * 9. Verify wallet concurrency slot limit against unresolved admission states (including BILLING_INTEGRITY_REVIEW).
    * 10. Enforce mandatory token upper bounds (> 0).
-   * 11. Pin the applicable tariff or sponsorship snapshot. An administrator may proceed with unpriced usage when no tariff covers the model.
+   * 11. Pin the published tariff for customer/system calls; legacy sponsorship history stays on existing admissions. An administrator may proceed with unpriced usage when no tariff covers the model.
    * 12. Derive HMAC capability secret and digest.
    * 13. Insert BillableInvocationAdmission record with state ADMITTED, handling unique constraint collisions as concurrency conflict.
    * 14. Return admission response with 201 Created semantics.
@@ -585,80 +585,36 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           );
         }
 
-        // Why: ADR-028 & Root Cause 2: Separate authority and exposure calculation for customer vs platform work.
-        // Customer calls use CustomerModelTariffSnapshot; platform calls MUST use immutable PlatformSponsorshipPolicySnapshot.
-        // Mechanism: For PLATFORM_SPONSORED, query active PlatformSponsorshipPolicySnapshot and fail closed (403) if absent.
-        // Invariants: Platform calls never resolve customer tariffs or debit customer wallets; customer calls never use platform sponsorship.
+        // One published price catalog serves cost calculation for every principal; the persisted
+        // SYSTEM run above authorizes sponsorship, while fundingPrincipal independently prevents customer debit.
         let tariffSnapshotId: string | null = null;
         let tariffAssignmentId: string | null = null;
         let pricingResolution: ModelPricingScope | null = null;
-        let sponsorshipPolicySnapshotId: string | null = null;
-        let runtimePolicyVersion: string;
+        // Legacy alias remains readable for replay only; new calls have no separate sponsorship record.
+        const sponsorshipPolicySnapshotId: string | null = null;
+        const runtimePolicyVersion = "WP8_PILOT_V1";
         let maximumExposureMicrocredits = 0n;
-
-        if (
-          fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED
-        ) {
-          const policy = await tx.platformSponsorshipPolicySnapshot.findFirst({
-            where: {
-              policyName: "RULE_SET_PREPARATION_SYSTEM",
-              provider: payload.requestedProvider.trim().toLowerCase(),
-              resolvedModel: payload.requestedModel.trim(),
-              effectiveFrom: { lte: dbUtcNow },
-              OR: [{ effectiveTo: null }, { effectiveTo: { gt: dbUtcNow } }],
-            },
-            orderBy: { effectiveFrom: "desc" },
+        const candidates =
+          await this.modelPricingRepo.listActiveAssignmentsAt(dbUtcNow);
+        try {
+          const tariff = this.modelPricingCalculator.resolveEffectiveTariff({
+            provider: payload.requestedProvider,
+            resolvedModel: payload.requestedModel,
+            candidates,
           });
-
-          if (!policy) {
-            throw problemException(
-              BILLING_ERROR_CODES.admissionContextMismatch,
-              correlationId,
-              { status: HttpStatus.FORBIDDEN },
-            );
-          }
-
-          const inputExposure =
-            BigInt(payload.inputTokensUpperBound) *
-            policy.inputMicrocreditsPerMillion;
-          const outputExposure =
-            BigInt(payload.outputTokensUpperBound) *
-            policy.outputMicrocreditsPerMillion;
           maximumExposureMicrocredits =
-            (inputExposure + outputExposure + 999_999n) / 1_000_000n;
-
-          sponsorshipPolicySnapshotId = policy.id;
-          runtimePolicyVersion = `${policy.policyName}@${policy.policyVersion}`;
-        } else {
-          const candidates =
-            await this.modelPricingRepo.listActiveAssignmentsAt(dbUtcNow);
-          runtimePolicyVersion = "WP8_PILOT_V1";
-          try {
-            const tariff = this.modelPricingCalculator.resolveEffectiveTariff({
-              provider: payload.requestedProvider,
-              resolvedModel: payload.requestedModel,
-              candidates,
+            this.modelPricingCalculator.calculateMaximumExposure({
+              inputTokensUpperBound: BigInt(payload.inputTokensUpperBound),
+              outputTokensUpperBound: BigInt(payload.outputTokensUpperBound),
+              ratesMicrocreditsPerMillion: tariff.ratesMicrocreditsPerMillion,
             });
-
-            // A published cache or reasoning bucket may cost more than ordinary input/output tokens.
-            maximumExposureMicrocredits =
-              this.modelPricingCalculator.calculateMaximumExposure({
-                inputTokensUpperBound: BigInt(payload.inputTokensUpperBound),
-                outputTokensUpperBound: BigInt(payload.outputTokensUpperBound),
-                ratesMicrocreditsPerMillion: tariff.ratesMicrocreditsPerMillion,
-              });
-            tariffSnapshotId = tariff.snapshotId;
-            tariffAssignmentId = tariff.assignmentId;
-            pricingResolution = tariff.scope;
-          } catch (error: unknown) {
-            // Only missing tariff coverage is optional for admin metering. Real pricing failures propagate.
-            if (
-              !adminMetered ||
-              !(error instanceof ModelPricingNoCoverageError)
-            ) {
-              throw error;
-            }
-          }
+          tariffSnapshotId = tariff.snapshotId;
+          tariffAssignmentId = tariff.assignmentId;
+          pricingResolution = tariff.scope;
+        } catch (error: unknown) {
+          // Only Admin metering permits missing prices. Sponsored/customer work must have real published coverage.
+          if (!adminMetered || !(error instanceof ModelPricingNoCoverageError))
+            throw error;
         }
 
         // 5. Derive capability secret & digest

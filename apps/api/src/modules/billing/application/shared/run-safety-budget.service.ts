@@ -1,6 +1,6 @@
+import { PrismaRunSafetyState } from "../../infrastructure/persistence/prisma-run-safety-state.js";
 import { createHash } from "node:crypto";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
 import {
   ADMISSION_STATES,
   BILLING_ERROR_CODES,
@@ -14,7 +14,6 @@ import {
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 
-type TokenBudget = NonNullable<RunSafetyOperation["budget"]>;
 type AttemptIdentity = NonNullable<RunSafetyOperation["identity"]>;
 
 /**
@@ -80,7 +79,7 @@ export class RunSafetyBudgetService {
    * Failure cases:
    * - Missing authority, changed budget, exhausted ceilings or invalid evidence returns a problem without provider dispatch.
    * Side effects:
-   * - Reads and writes PostgreSQL run safety rows in one transaction; never touches wallet balance.
+   * - Reads and writes the preparation run safety journal in one transaction; never touches wallet balance.
    */
   async operate(
     input: RunSafetyOperation,
@@ -117,9 +116,9 @@ export class RunSafetyBudgetService {
       // How: PostgreSQL advisory transaction lock serializes all operations by run ID.
       // Invariant: No provider dispatch is authorized by this lock alone.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${input.runId}, 0))`;
-      let budgetRow = await tx.runSafetyBudget.findUnique({
-        where: { runId: input.runId },
-      });
+      // The existing per-run lock now protects one JSON journal on the preparation run.
+      const journal = new PrismaRunSafetyState(tx, input.runId);
+      let budgetRow = await journal.read();
       if (input.operation === RUN_SAFETY_OPERATIONS.init && !budgetRow) {
         const preparation = await tx.ruleSetPreparationRun.findUnique({
           where: { id: input.runId },
@@ -153,12 +152,9 @@ export class RunSafetyBudgetService {
         // Why: First-writer budget identity must be stable across process restarts.
         // How: Create once under the same per-run lock used by subsequent operations.
         // Invariant: The server never accepts a second envelope for this run.
-        budgetRow = await tx.runSafetyBudget.create({
-          data: {
-            runId: input.runId,
-            fingerprint: input.budgetFingerprint,
-            envelope: input.budget,
-          },
+        budgetRow = await journal.initialize({
+          fingerprint: input.budgetFingerprint,
+          envelope: input.budget,
         });
       }
       if (!budgetRow)
@@ -172,14 +168,12 @@ export class RunSafetyBudgetService {
       ) {
         reject(RUN_SAFETY_ERROR_CODES.budgetChanged, HttpStatus.CONFLICT);
       }
-      const envelope = budgetRow.envelope as TokenBudget;
+      const envelope = budgetRow.envelope;
       if (canonicalFingerprint(envelope) !== budgetRow.fingerprint) {
         reject(RUN_SAFETY_ERROR_CODES.budgetChanged, HttpStatus.CONFLICT);
       }
       let pinnedBudget = budgetRow;
-      const attempts = await tx.runSafetyAttempt.findMany({
-        where: { runId: input.runId },
-      });
+      const attempts = await journal.attempts();
       const selected = attempts.find(
         (attempt) => attempt.attemptId === input.attemptId,
       );
@@ -202,10 +196,7 @@ export class RunSafetyBudgetService {
        * - Read-only PostgreSQL query inside the caller's transaction.
        */
       const snapshot = async (): Promise<Record<string, unknown>> => {
-        const current = await tx.runSafetyAttempt.findMany({
-          where: { runId: input.runId },
-          orderBy: { attemptId: "asc" },
-        });
+        const current = await journal.attempts();
         return {
           runId: input.runId,
           budgetFingerprint: pinnedBudget.fingerprint,
@@ -355,16 +346,14 @@ export class RunSafetyBudgetService {
         )
           reason ??= RUN_SAFETY_ERROR_CODES.tokenLimit;
         if (reason) reject(reason, HttpStatus.CONFLICT);
-        await tx.runSafetyAttempt.create({
-          data: {
-            runId: input.runId,
-            attemptId: input.attemptId!,
-            state: RUN_SAFETY_ATTEMPT_STATES.admitted,
-            identity,
-            inputExposure: inputBound,
-            outputExposure: outputBound,
-            history: [{ state: RUN_SAFETY_ATTEMPT_STATES.admitted, at: now }],
-          },
+        await journal.writeAttempt(input.attemptId!, {
+          runId: input.runId,
+          attemptId: input.attemptId!,
+          state: RUN_SAFETY_ATTEMPT_STATES.admitted,
+          identity,
+          inputExposure: inputBound,
+          outputExposure: outputBound,
+          history: [{ state: RUN_SAFETY_ATTEMPT_STATES.admitted, at: now }],
         });
         return snapshot();
       }
@@ -392,15 +381,7 @@ export class RunSafetyBudgetService {
           ) {
             reject(RUN_SAFETY_ERROR_CODES.budgetExpired, HttpStatus.CONFLICT);
           }
-          await tx.runSafetyAttempt.update({
-            where: {
-              runId_attemptId: {
-                runId: input.runId,
-                attemptId: input.attemptId!,
-              },
-            },
-            data: { state: target },
-          });
+          await journal.writeAttempt(input.attemptId!, { state: target });
         }
         return snapshot();
       }
@@ -419,18 +400,10 @@ export class RunSafetyBudgetService {
         ) {
           reject(RUN_SAFETY_ERROR_CODES.attemptIdentity, HttpStatus.CONFLICT);
         }
-        await tx.runSafetyAttempt.update({
-          where: {
-            runId_attemptId: {
-              runId: input.runId,
-              attemptId: input.attemptId!,
-            },
-          },
-          data: {
-            state: RUN_SAFETY_ATTEMPT_STATES.denied,
-            inputExposure: 0n,
-            outputExposure: 0n,
-          },
+        await journal.writeAttempt(input.attemptId!, {
+          state: RUN_SAFETY_ATTEMPT_STATES.denied,
+          inputExposure: 0n,
+          outputExposure: 0n,
         });
         return snapshot();
       }
@@ -495,34 +468,25 @@ export class RunSafetyBudgetService {
           valid && !breach
             ? RUN_SAFETY_ATTEMPT_STATES.settled
             : RUN_SAFETY_ATTEMPT_STATES.outcomeUnknown;
-        await tx.runSafetyAttempt.update({
-          where: {
-            runId_attemptId: {
-              runId: input.runId,
-              attemptId: input.attemptId!,
-            },
-          },
-          data: {
-            state,
-            usage: (raw as Prisma.InputJsonValue) ?? Prisma.JsonNull,
-            inputExposure:
-              state === RUN_SAFETY_ATTEMPT_STATES.settled
-                ? inputs
-                : currentAttempt.inputExposure,
-            outputExposure:
-              state === RUN_SAFETY_ATTEMPT_STATES.settled
-                ? outputs
-                : currentAttempt.outputExposure,
-          },
+        await journal.writeAttempt(input.attemptId!, {
+          state,
+          usage: raw,
+          inputExposure:
+            state === RUN_SAFETY_ATTEMPT_STATES.settled
+              ? inputs
+              : currentAttempt.inputExposure,
+          outputExposure:
+            state === RUN_SAFETY_ATTEMPT_STATES.settled
+              ? outputs
+              : currentAttempt.outputExposure,
         });
         // Why: A provider-bound breach must retain its unknown exposure in PostgreSQL.
         // How: Return a nonterminal projection after the update commits; throwing here would roll it back.
         // Invariant: The response never claims this attempt was settled or released.
         if (breach) {
-          pinnedBudget = await tx.runSafetyBudget.update({
-            where: { runId: input.runId },
-            data: { stopped: RUN_SAFETY_ERROR_CODES.providerBoundBreach },
-          });
+          pinnedBudget = await journal.stop(
+            RUN_SAFETY_ERROR_CODES.providerBoundBreach,
+          );
           return { ...(await snapshot()), providerBoundBreach: true };
         }
         return snapshot();

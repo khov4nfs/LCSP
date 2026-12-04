@@ -99,11 +99,11 @@ function makeSummary(
 }
 
 describe("Admin AI Usage UI components (Frame 56)", () => {
-  it("renders AdminUsageMetrics with NextMetricCard embedded cards and token composition bar", () => {
+  it("renders exact token totals, unknown counts and token composition without clipping", () => {
     const el = renderNode(
       createElement(AdminUsageMetrics, { summary: makeSummary() }),
     );
-    assert.equal(el.querySelectorAll(".bg-bento-card").length, 3);
+    assert.equal(el.querySelectorAll("[data-usage-total]").length, 3);
     assert.match(el.textContent ?? "", /1240000/);
     assert.match(el.textContent ?? "", /77\.4%/);
     assert.match(el.textContent ?? "", /22\.6%/);
@@ -113,8 +113,21 @@ describe("Admin AI Usage UI components (Frame 56)", () => {
     const el = renderNode(
       createElement(AdminUsageMetrics, { summary: makeSummary("0", "0") }),
     );
-    assert.equal(el.querySelectorAll(".bg-bento-card").length, 3);
+    assert.equal(el.querySelectorAll("[data-usage-total]").length, 3);
     assert.doesNotMatch(el.textContent ?? "", /%/);
+  });
+
+  it("keeps detailed token buckets in an initially collapsed disclosure", () => {
+    const el = renderNode(
+      createElement(AdminUsageMetrics, { summary: makeSummary() }),
+    );
+    const details = el.querySelector("details");
+    assert.ok(
+      details,
+      "Detailed buckets should not extend the initial viewport",
+    );
+    assert.equal(details.open, false);
+    assert.ok(details.querySelector("summary"));
   });
 
   it("renders AdminUsageInvocations empty state", () => {

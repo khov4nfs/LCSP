@@ -9,7 +9,7 @@ import { BILLING_RECONCILIATION_ERROR_CODES } from "@lcsp/contracts/billing";
 import { httpBodyParser } from "../src/platform/http/index.js";
 import { httpRequest, problemCode } from "./support/http.js";
 import {
-  pushPrismaSchema,
+  ensureMigratedSchema,
   TEST_DATABASE_URL,
 } from "./support/auth-workspace-test-helpers.js";
 
@@ -20,7 +20,7 @@ describe("SePay webhook HTTP ingress (e2e)", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     process.env.SEPAY_WEBHOOK_SECRET = secret;
-    pushPrismaSchema();
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
     const module = await Test.createTestingModule({
@@ -33,7 +33,6 @@ describe("SePay webhook HTTP ingress (e2e)", () => {
   beforeEach(async () => {
     await prisma.outboxMessage.deleteMany();
     await prisma.paymentTransaction.deleteMany();
-    await prisma.sePayWebhookEvent.deleteMany();
   });
   afterAll(async () => {
     await app?.close();
@@ -63,17 +62,29 @@ describe("SePay webhook HTTP ingress (e2e)", () => {
     assert.doesNotMatch(JSON.stringify(first.body), /sepay-e2e-webhook-secret/);
     const duplicate = await send().expect(201);
     assert.deepEqual(duplicate.body, { success: true });
-    assert.equal(await prisma.sePayWebhookEvent.count(), 1);
+    assert.equal(await prisma.paymentTransaction.count(), 1);
     assert.equal(await prisma.outboxMessage.count(), 1);
     const invalid = await send("bad").expect(400);
     assert.equal(problemCode(invalid), "BILLING_WEBHOOK_SIGNATURE_INVALID");
     const stale = await send(signature, "0").expect(400);
     assert.equal(problemCode(stale), "BILLING_WEBHOOK_TIMESTAMP_STALE");
-    assert.equal(await prisma.sePayWebhookEvent.count(), 1);
-    assert.equal(await prisma.paymentTransaction.count(), 0);
+    assert.equal(await prisma.paymentTransaction.count(), 1);
+    // Receiving a callback does not complete reconciliation or credit a wallet.
+    assert.equal(
+      await prisma.paymentTransaction.count({
+        where: { processingComplete: true },
+      }),
+      0,
+    );
 
     const persisted = JSON.stringify([
-      await prisma.sePayWebhookEvent.findMany(),
+      await prisma.paymentTransaction.findMany({
+        select: {
+          sanitizedPayload: true,
+          integrityHash: true,
+          webhookEventId: true,
+        },
+      }),
       await prisma.outboxMessage.findMany(),
     ]);
     assert.equal(persisted.includes(body), false);
@@ -113,7 +124,7 @@ describe("SePay webhook HTTP ingress (e2e)", () => {
       assert.doesNotMatch(responseBody, /sepay-e2e-webhook-secret/);
       assert.doesNotMatch(responseBody, /rawBody|signature|transferAmount/);
     }
-    assert.equal(await prisma.sePayWebhookEvent.count(), 0);
+    assert.equal(await prisma.paymentTransaction.count(), 0);
     assert.equal(await prisma.outboxMessage.count(), 0);
   });
 });

@@ -1,6 +1,7 @@
+import { findReconciliation } from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Rationale ("Why"): Enables Admin investigation of a disputed or unknown model invocation case.
- * Mechanism ("How"): Queries BillingReconciliationCase, linked BillableInvocationAdmission, and linked ProviderLogArtifact.
+ * Mechanism ("How"): Reads invocation-owned reconciliation metadata and any archived provider-log metadata from AuditEvent.
  * Invariants & Constraints: Read-only query; fails with 404 BILLING_NOT_FOUND if caseId does not exist.
  */
 
@@ -26,7 +27,7 @@ export class GetBillingReconciliationCaseDetailHandler implements IQueryHandler<
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Business purpose: Retrieve full case details and linked cryptographic provider log evidence for a reconciliation case.
+   * Business purpose: Retrieve invocation-owned case details, historical evidence metadata and a server-computed compensation preview.
    *
    * Business rules:
    * - Caller must be an authenticated administrator.
@@ -35,9 +36,9 @@ export class GetBillingReconciliationCaseDetailHandler implements IQueryHandler<
    * - A compensation preview is available only for one verified debit belonging to this admission and wallet.
    *
    * Execution flow:
-   * 1. Query BillingReconciliationCase by unique caseId, including linked admission.
+   * 1. Query admission by its unique reconciliationCaseId and restore the existing case view.
    * 2. If record is missing, throw 404 BILLING_NOT_FOUND.
-   * 3. If providerLogArtifactId is present, query ProviderLogArtifact record.
+   * 3. If a historical artifact is linked, read its archived metadata from AuditEvent without treating it as new release authority.
    * 4. Verify any original debit against its receipt and sum prior compensations.
    * 5. Map entities to canonical BillingReconciliationCaseDetailResponse contract.
    *
@@ -52,12 +53,7 @@ export class GetBillingReconciliationCaseDetailHandler implements IQueryHandler<
   ): Promise<BillingReconciliationCaseDetailResponse> {
     const { caseId } = query;
 
-    const r = await this.prisma.billingReconciliationCase.findUnique({
-      where: { caseId },
-      include: {
-        admission: true,
-      },
-    });
+    const r = await findReconciliation(this.prisma, { caseId });
 
     if (!r) {
       throw problemException(BILLING_ERROR_CODES.notFound, caseId, {
@@ -67,20 +63,37 @@ export class GetBillingReconciliationCaseDetailHandler implements IQueryHandler<
 
     let evidenceArtifact: BillingReconciliationCaseDetailResponse["evidenceArtifact"] =
       null;
+    // Old signed evidence is archived during retirement, never required for a new manual decision.
     if (r.providerLogArtifactId) {
-      const art = await this.prisma.providerLogArtifact.findUnique({
-        where: { artifactId: r.providerLogArtifactId },
+      const archive = await this.prisma.auditEvent.findUnique({
+        where: { id: `legacy-provider-log:${r.providerLogArtifactId}` },
       });
-      if (art) {
-        evidenceArtifact = {
-          artifactId: art.artifactId,
-          provider: art.provider,
-          sha256: art.sha256,
-          coverageStart: art.coverageStart.toISOString(),
-          coverageEnd: art.coverageEnd.toISOString(),
-          verified: art.verified,
-          ingestedAt: art.ingestedAt.toISOString(),
-        };
+      const artifact = (archive?.payload as Record<string, unknown> | undefined)
+        ?.legacyProviderLogArtifact;
+      if (
+        artifact &&
+        typeof artifact === "object" &&
+        !Array.isArray(artifact)
+      ) {
+        const item = artifact as Record<string, unknown>;
+        if (
+          item.artifactId === r.providerLogArtifactId &&
+          typeof item.provider === "string" &&
+          typeof item.sha256 === "string" &&
+          typeof item.coverageStart === "string" &&
+          typeof item.coverageEnd === "string" &&
+          typeof item.ingestedAt === "string"
+        ) {
+          evidenceArtifact = {
+            artifactId: r.providerLogArtifactId,
+            provider: item.provider,
+            sha256: item.sha256,
+            coverageStart: new Date(item.coverageStart).toISOString(),
+            coverageEnd: new Date(item.coverageEnd).toISOString(),
+            verified: item.verified === true,
+            ingestedAt: new Date(item.ingestedAt).toISOString(),
+          };
+        }
       }
     }
 

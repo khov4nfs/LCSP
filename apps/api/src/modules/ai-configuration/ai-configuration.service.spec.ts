@@ -1,0 +1,206 @@
+import { describe, expect, it, jest } from "@jest/globals";
+import { ConfigService } from "@nestjs/config";
+import {
+  AI_PROTOCOLS,
+  aiConfigurationWriteSchema,
+} from "@lcsp/contracts/shared";
+import type {
+  AiConfigurationRepository,
+  AiConfigurationRow,
+} from "./ai-configuration.repository.js";
+
+jest.unstable_mockModule("./ai-endpoint.js", () => ({
+  resolvePublicAiEndpoint: jest.fn(() =>
+    Promise.resolve({
+      url: new URL("https://api.example.com"),
+      address: "8.8.8.8",
+      family: 4,
+    }),
+  ),
+}));
+const modelProbe = jest.fn((input: unknown) => {
+  void input;
+  return Promise.resolve({ connected: true, status: 200, latencyMs: 12 });
+});
+jest.unstable_mockModule("./ai-model-probe.js", () => ({
+  probeAiModel: modelProbe,
+}));
+const { AiConfigurationService } =
+  await import("./ai-configuration.service.js");
+const input = {
+  version: 0,
+  connections: [
+    {
+      id: "primary",
+      name: "Primary",
+      protocol: AI_PROTOCOLS.anthropic,
+      baseUrl: "https://api.example.com",
+      enabled: true,
+      apiKey: "private-provider-secret",
+    },
+  ],
+  models: [
+    {
+      id: "sonnet",
+      name: "Sonnet",
+      connectionId: "primary",
+      model: "sample-model",
+      enabled: true,
+      contextWindowTokens: 1000000,
+      maxOutputTokens: 65536,
+      streaming: true,
+    },
+  ],
+  roles: { default: "sonnet" },
+};
+
+describe("Admin AI configuration", () => {
+  it("probes only an enabled saved model with its decrypted saved key", async () => {
+    let row: AiConfigurationRow | null = null;
+    const repo = {
+      read: () => Promise.resolve(row),
+      save: (_version: number, data: unknown) => {
+        row = { version: 1, data };
+        return Promise.resolve(true);
+      },
+    };
+    const service = new AiConfigurationService(
+      repo as AiConfigurationRepository,
+      new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "a".repeat(64) }),
+    );
+    await service.save(input, "save");
+    modelProbe.mockClear();
+    await expect(
+      service.checkModel("sonnet", "probe-correlation"),
+    ).resolves.toMatchObject({ connected: true });
+    expect(modelProbe).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: "sample-model",
+        correlationId: "probe-correlation",
+        connection: expect.objectContaining({
+          apiKey: "private-provider-secret",
+        }),
+      }),
+    );
+    await expect(
+      service.checkModel("not-saved", "probe-correlation"),
+    ).rejects.toThrow();
+    expect(modelProbe).toHaveBeenCalledTimes(1);
+  });
+  it("rejects broken roles, duplicate identities and credential-bearing URLs", () => {
+    expect(
+      aiConfigurationWriteSchema.safeParse({
+        ...input,
+        roles: { default: "missing" },
+      }).success,
+    ).toBe(false);
+    expect(
+      aiConfigurationWriteSchema.safeParse({
+        ...input,
+        models: [...input.models, { ...input.models[0], id: "another" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      aiConfigurationWriteSchema.safeParse({
+        ...input,
+        connections: [
+          {
+            ...input.connections[0],
+            baseUrl: "https://user:key@api.example.com",
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+  it("persists ciphertext, returns key presence only, preserves omitted keys and rejects stale writes", async () => {
+    let row: AiConfigurationRow | null = null;
+    const repo = {
+      read: () => Promise.resolve(row),
+      save: (version: number, data: unknown) => {
+        if (version !== (row?.version ?? 0)) return Promise.resolve(false);
+        row = { version: version + 1, data };
+        return Promise.resolve(true);
+      },
+    };
+    const service = new AiConfigurationService(
+      repo as AiConfigurationRepository,
+      new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "a".repeat(64) }),
+    );
+    const view = await service.save(input, "test");
+    expect(JSON.stringify(row)).not.toContain("private-provider-secret");
+    expect(JSON.stringify(view)).not.toContain("private-provider-secret");
+    expect(view.connections[0].hasApiKey).toBe(true);
+    expect(service.runtime("test").connections[0].apiKey).toBe(
+      "private-provider-secret",
+    );
+    expect(service.routes()?.routes.sonnet.model).toBe("sample-model");
+    await expect(service.save(input, "test")).rejects.toThrow();
+    await service.save(
+      {
+        ...input,
+        version: 1,
+        connections: input.connections.map(({ apiKey, ...rest }) => {
+          void apiKey;
+          return rest;
+        }),
+      },
+      "test",
+    );
+    expect(service.runtime("test").connections[0].apiKey).toBe(
+      "private-provider-secret",
+    );
+  });
+  it("fails closed when a connection endpoint changes without re-entering its key", async () => {
+    let row: AiConfigurationRow | null = null;
+    const repo = {
+      read: () => Promise.resolve(row),
+      save: (version: number, data: unknown) => {
+        row = { version: version + 1, data };
+        return Promise.resolve(true);
+      },
+    };
+    const service = new AiConfigurationService(
+      repo as AiConfigurationRepository,
+      new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "b".repeat(64) }),
+    );
+    await service.save(input, "test");
+    await expect(
+      service.save(
+        {
+          ...input,
+          version: 1,
+          connections: input.connections.map(
+            ({ apiKey, ...rest }) => (
+              void apiKey,
+              {
+                ...rest,
+                baseUrl: "https://other.example.com",
+              }
+            ),
+          ),
+        },
+        "test",
+      ),
+    ).rejects.toThrow();
+  });
+});
+
+it("clears a deleted configuration instead of continuing to expose its cached provider credential", async () => {
+  let row: AiConfigurationRow | null = null;
+  const repo = {
+    read: () => Promise.resolve(row),
+    save: (version: number, data: unknown) => {
+      row = { version: version + 1, data };
+      return Promise.resolve(true);
+    },
+  };
+  const service = new AiConfigurationService(
+    repo as AiConfigurationRepository,
+    new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "d".repeat(64) }),
+  );
+  await service.save(input, "test");
+  row = null;
+  await service.refresh();
+  expect(service.view().version).toBe(0);
+  expect(() => service.runtime("test")).toThrow();
+});

@@ -236,6 +236,7 @@
   "items": [
     {
       "id": "receipt-a",
+      "debitedMicrocredits": "123456789",
       "provider": "provider-a",
       "model": "model-a",
       "attemptStatus": "COMPLETED",

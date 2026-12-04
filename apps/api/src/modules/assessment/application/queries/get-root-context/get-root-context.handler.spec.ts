@@ -125,7 +125,7 @@ describe("GetRootContextHandler locale authority", () => {
               : null,
           ),
       },
-      llmUsageEvent: {
+      modelUsageReceipt: {
         aggregate: jest.fn<() => Promise<any>>().mockResolvedValue(null),
       },
       assessment: {
@@ -425,7 +425,7 @@ describe("GetRootContextHandler locale authority", () => {
         f.tx.assessment.findUnique.mockResolvedValue({
           owner: { role, accessStatus: AUTH_ACCOUNT_STATUSES.active },
         });
-        f.tx.llmUsageEvent.aggregate.mockResolvedValue({
+        f.tx.modelUsageReceipt.aggregate.mockResolvedValue({
           _count: { id: 5 },
           _sum: { inputTokens: 500n, outputTokens: 50n, totalTokens: 550n },
         });
@@ -446,9 +446,9 @@ describe("GetRootContextHandler locale authority", () => {
     },
   );
 
-  it("computes durable cumulative budget state from llmUsageEvent", async () => {
+  it("computes durable cumulative budget state from modelUsageReceipt", async () => {
     const f = createFixture();
-    f.tx.llmUsageEvent = {
+    f.tx.modelUsageReceipt = {
       aggregate: jest.fn<() => Promise<any>>().mockResolvedValue({
         _count: { id: 5 },
         _sum: {
@@ -648,7 +648,7 @@ describe("GetRootContextHandler locale authority", () => {
       });
 
       // 1. Initial fetch at usage 100: limit is fixed at base 100 + legacy 50 = 150
-      f.tx.llmUsageEvent.aggregate = jest
+      f.tx.modelUsageReceipt.aggregate = jest
         .fn<() => Promise<any>>()
         .mockResolvedValue({
           _count: { id: 100 },
@@ -666,7 +666,7 @@ describe("GetRootContextHandler locale authority", () => {
       expect(result1.budgetState?.status).toBe("ADMITTED");
 
       // 2. Second fetch at usage 140: limit remains fixed at 150 (not 140 + 50 = 190)
-      f.tx.llmUsageEvent.aggregate = jest
+      f.tx.modelUsageReceipt.aggregate = jest
         .fn<() => Promise<any>>()
         .mockResolvedValue({
           _count: { id: 140 },
@@ -684,7 +684,7 @@ describe("GetRootContextHandler locale authority", () => {
       expect(result2.budgetState?.status).toBe("ADMITTED");
 
       // 3. Third fetch at usage 150: limit remains fixed at 150, hard ceiling enforced -> EXHAUSTED
-      f.tx.llmUsageEvent.aggregate = jest
+      f.tx.modelUsageReceipt.aggregate = jest
         .fn<() => Promise<any>>()
         .mockResolvedValue({
           _count: { id: 150 },

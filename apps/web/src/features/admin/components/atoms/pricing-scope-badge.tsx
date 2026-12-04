@@ -19,8 +19,11 @@ type PricingScopeBadgeProps = {
 };
 
 /**
- * Displays the resolved tariff scope (`EXACT_MODEL`, `PROVIDER_DEFAULT`, `GLOBAL_DEFAULT`)
- * or an explicit coverage-gap indicator with semantic color, border, and icon.
+ * Business purpose: Identify the tariff authority behind a displayed price or explicitly report missing coverage.
+ * Business rules: Labels use canonical scopes; a null scope is always a coverage gap.
+ * Execution flow: 1. Resolve the scope label. 2. Pair it with a recognizable state treatment.
+ * Failure cases: Missing coverage remains an explicit warning instead of an invented fallback.
+ * Side effects: Pure presentation of the supplied scope.
  */
 export function PricingScopeBadge({
   scope,
@@ -36,7 +39,9 @@ export function PricingScopeBadge({
         )}
       >
         <AlertTriangleIcon aria-hidden="true" />
-        <span>{resolveAppMessage("pages.admin.pricing.labels.coverageGap")}</span>
+        <span>
+          {resolveAppMessage("pages.admin.pricing.labels.coverageGap")}
+        </span>
       </Badge>
     );
   }
@@ -44,11 +49,12 @@ export function PricingScopeBadge({
   const label = resolveAppMessage(PRICING_SCOPE_LABEL_KEYS[scope]);
 
   if (scope === MODEL_PRICING_SCOPES.exactModel) {
+    // Small green text failed AA against the success tint; use theme ink while retaining the scope label and target glyph.
     return (
       <Badge
         variant="outline"
         className={cn(
-          "rounded-sm border-admin-status-active-border bg-admin-status-active-surface text-admin-status-active-foreground",
+          "rounded-sm border-admin-status-active-border bg-admin-status-active-surface text-foreground",
           className,
         )}
       >

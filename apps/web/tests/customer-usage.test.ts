@@ -1,3 +1,4 @@
+import { resolveMessage } from "@lcsp/i18n";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -15,6 +16,7 @@ import { GET } from "../src/app/api/billing/usage/route.ts";
 import {
   customerUsagePeriod,
   formatUsageCount,
+  formatUsageChargeVnd,
 } from "../src/features/billing/utils/customer-usage.ts";
 import {
   customerUsageFiltersSchema,
@@ -217,5 +219,30 @@ test("browser loader retains API errors and separates filter/page cache keys", a
   assert.notDeepEqual(
     apiQueryKeys.billing.usage(period),
     apiQueryKeys.billing.usage({ ...period, provider: "other" }),
+  );
+});
+
+// Usage estimates are informational; the customer must not be promised that ON-mode calls cannot debit their wallet.
+test("usage description separates reference estimates from actual wallet charges", () => {
+  assert.doesNotMatch(
+    resolveMessage("en", "pages.workspace.settingsHub.usage.description"),
+    /does not debit/i,
+  );
+  assert.doesNotMatch(
+    resolveMessage("vi", "pages.workspace.settingsHub.usage.description"),
+    /không trừ/i,
+  );
+});
+
+test("confirmed VND charges preserve fractional amounts, zero and integers beyond Number precision", () => {
+  assert.equal(formatUsageChargeVnd("1", "vi").replace(/\s/g, ""), "0,000001₫");
+  assert.equal(
+    formatUsageChargeVnd("123456789", "vi").replace(/\s/g, ""),
+    "123,456789₫",
+  );
+  assert.equal(formatUsageChargeVnd("0", "vi").replace(/\s/g, ""), "0₫");
+  assert.equal(
+    formatUsageChargeVnd("9007199254740993123456", "en").replace(/\s/g, ""),
+    "₫9,007,199,254,740,993.123456",
   );
 });

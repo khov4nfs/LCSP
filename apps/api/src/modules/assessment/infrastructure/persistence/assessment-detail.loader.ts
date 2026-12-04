@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import {
   AUTHORED_LOCALIZATION_ENTITIES,
   AUTHORED_LOCALIZATION_CODES,
@@ -335,8 +337,12 @@ export class AssessmentDetailLoader {
                 ]),
               );
         // Event history is bounded; assessment totals come from every persisted invocation.
-        const usage = await tx.llmUsageEvent.aggregate({
-          where: { assessmentId: row.id, userId: input.sessionUserId },
+        const usage = await tx.modelUsageReceipt.aggregate({
+          where: {
+            recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+            assessmentId: row.id,
+            userId: input.sessionUserId,
+          },
           _sum: { inputTokens: true, outputTokens: true, totalTokens: true },
           _count: {
             id: true,

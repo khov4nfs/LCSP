@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
 import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -189,9 +191,12 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
         humanRequestHasRuleInScope(request, ruleScope),
       );
 
-      const usageAggregate = tx.llmUsageEvent?.aggregate
-        ? await tx.llmUsageEvent.aggregate({
-            where: { assessmentId: input.assessmentId },
+      const usageAggregate = tx.modelUsageReceipt?.aggregate
+        ? await tx.modelUsageReceipt.aggregate({
+            where: {
+              recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+              assessmentId: input.assessmentId,
+            },
             _sum: {
               inputTokens: true,
               outputTokens: true,

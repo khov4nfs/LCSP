@@ -9,6 +9,17 @@ import { ListBillingReconciliationQuery } from "./list-billing-reconciliation.qu
 export class ListBillingReconciliationHandler implements IQueryHandler<ListBillingReconciliationQuery> {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Business purpose: Lists completed payment decisions requiring Admin reconciliation.
+   * Business rules:
+   * - Pending callback ingress is excluded until worker reconciliation completes; existing Admin authorization remains required.
+   * Execution flow:
+   * 1. Build the completed-payment predicate. 2. Read matching records. 3. Return the existing reporting contract.
+   * Failure cases:
+   * - Missing detail records and persistence failures retain the existing failure behavior.
+   * Side effects:
+   * - Read-only; no wallet balance, ledger entry or payment state is changed.
+   */
   async execute(query: ListBillingReconciliationQuery) {
     const page = Math.max(query.page ?? 1, 1);
     const take = Math.min(Math.max(query.take ?? 50, 1), 100);
@@ -23,6 +34,8 @@ export class ListBillingReconciliationHandler implements IQueryHandler<ListBilli
             ],
           },
         };
+    // Only completed reconciliation decisions can be listed or manually resolved.
+    where.processingComplete = true;
     const [rows, total] = await Promise.all([
       this.prisma.paymentTransaction.findMany({
         where,

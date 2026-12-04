@@ -1,18 +1,48 @@
 "use client";
 
+import Link from "next/link";
+import { AdminModelPriceForm } from "./admin-model-price-form";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { AlertCircleIcon, RefreshCwIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  RefreshCwIcon,
+  PlusIcon,
+  Settings2Icon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
 import { PRICING_ASSIGNMENT_STATUSES } from "@lcsp/contracts/billing";
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/molecules/action-button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogBody,
+} from "@/components/ui/dialog";
+import {
+  PRICING_VIEW_IDS,
+  PRICING_VIEW_OPTIONS,
+} from "../../config/admin-pricing.config";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminModelPricingOverviewQuery } from "@/lib/api/admin-pricing-queries";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import {
-  getAppLocaleSnapshot,
-  subscribeToAppLocale,
-} from "@/lib/locale";
-import { AdminOverviewMetricCard } from "../atoms/admin-overview-metric-card";
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsiblePanel,
+} from "@/components/ui/collapsible";
+import { AdminPricingOperationalSummary } from "../molecules/admin-pricing-operational-summary";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { AdminPricingDetailDialog } from "../molecules/admin-pricing-detail-dialog";
 import { AdminPricingFiltersForm } from "../molecules/admin-pricing-filters";
@@ -20,7 +50,6 @@ import { AdminPricingPostureBanner } from "../molecules/admin-pricing-posture-ba
 import { AdminPricingAllowlistTable } from "./admin-pricing-allowlist-table";
 import { AdminPricingAssignmentsTable } from "./admin-pricing-assignments-table";
 import { AdminPricingCoverageTable } from "./admin-pricing-coverage-table";
-import { AdminPricingDraftsTable } from "./admin-pricing-drafts-table";
 import { AdminPricingSnapshotsTable } from "./admin-pricing-snapshots-table";
 import { DEFAULT_ADMIN_PRICING_FILTERS } from "../../config/admin-pricing.config";
 import {
@@ -34,9 +63,14 @@ import {
 import { filterAdminPricingOverview } from "../../utils/admin-pricing-format";
 
 /**
- * Read-only Admin Model Pricing workbench orchestrating posture banner, KPIs,
- * RHF filter bar, precedence-ordered coverage, versioned assignments, drafts,
- * immutable snapshots, runtime allowlist, and detail inspection dialog.
+ * Business purpose: Let Admin create effective model prices and inspect immutable history without a draft workflow.
+ * Business rules:
+ * - The creation form uses the existing snapshot API; historical tables stay read-only and legacy drafts remain hidden.
+ * Execution flow: 1. Load overview and metrics. 2. Filter and switch the visible table. 3. Inspect history or explicitly open the price form.
+ * Failure cases:
+ * - Failed reads render an error instead of fabricated rates; empty filters can be reset.
+ * Side effects:
+ * - Reads through BFF/query cache and updates filters; the composed price form performs explicit Admin writes.
  */
 export function AdminPricingPage() {
   const locale = useSyncExternalStore(
@@ -51,6 +85,13 @@ export function AdminPricingPage() {
   const [inspectTarget, setInspectTarget] =
     useState<PricingDetailTarget | null>(null);
   const [copiedNotice, setCopiedNotice] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  // Filter requests briefly replace the data subtree; retain the user's workbench location across that reload.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [activeView, setActiveView] = useState<string>(
+    PRICING_VIEW_IDS.coverage,
+  );
 
   const apiQuery = useMemo(() => toAdminPricingQuery(filters), [filters]);
   const { data, isLoading, isFetching, isError, refetch } =
@@ -62,7 +103,10 @@ export function AdminPricingPage() {
   }, [data, filters, isError]);
 
   const snapshotById = useMemo(() => {
-    const map = new Map<string, NonNullable<typeof data>["snapshots"][number]>();
+    const map = new Map<
+      string,
+      NonNullable<typeof data>["snapshots"][number]
+    >();
     if (!data) return map;
     for (const snapshot of data.snapshots) {
       map.set(snapshot.id, snapshot);
@@ -80,15 +124,30 @@ export function AdminPricingPage() {
     setFilters(DEFAULT_ADMIN_PRICING_FILTERS);
   }
 
-  function handleCopyId(id: string) {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(id).catch(() => undefined);
+  /**
+   * Business purpose: Confirm that a pricing reference actually reached the clipboard.
+   * Business rules: Success appears only after the browser resolves the write; unavailable/denied clipboard access is an explicit failure.
+   * Execution flow: 1. Clear old feedback. 2. Await the clipboard write. 3. Announce completion or failure.
+   * Failure cases: Denied/missing Clipboard API shows translated error without claiming a successful copy.
+   * Side effects: Writes one public reference to the local clipboard; no network or pricing mutations.
+   */
+  async function handleCopyId(id: string) {
+    setCopiedId(null);
+    setCopiedNotice(null);
+    setCopyFailed(false);
+    try {
+      if (!navigator.clipboard?.writeText)
+        throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(id);
+      setCopiedId(id);
+      setCopiedNotice(
+        formatAppMessage("pages.admin.pricing.statusAnnouncement.copiedId", {
+          id,
+        }),
+      );
+    } catch {
+      setCopyFailed(true);
     }
-    setCopiedNotice(
-      formatAppMessage("pages.admin.pricing.statusAnnouncement.copiedId", {
-        id,
-      }),
-    );
   }
 
   const coverageGapCount =
@@ -117,21 +176,78 @@ export function AdminPricingPage() {
       : "";
 
   return (
-    <div className="space-y-6" data-testid="admin-pricing-page">
+    <div className="min-w-0 space-y-6" data-testid="admin-pricing-page">
       <AdminPageHeader
+        className="items-start gap-4 [&>div]:max-w-full [&_h1]:text-2xl [&_h1]:tracking-tight [&_p]:max-w-2xl"
         title={resolveAppMessage("pages.admin.pricing.title")}
         description={resolveAppMessage("pages.admin.pricing.description")}
         actionSlot={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isFetching}
-            onClick={() => void refetch()}
-          >
-            <RefreshCwIcon aria-hidden="true" />
-            <span>{resolveAppMessage("pages.admin.pricing.refresh")}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <ActionButton
+              icon={Settings2Icon}
+              variant="outline"
+              size="sm"
+              className="min-h-11 max-w-full whitespace-normal rounded-md sm:min-h-9"
+              nativeButton={false}
+              render={<Link href="/admin/ai-configuration" />}
+            >
+              {resolveAppMessage("pages.admin.aiConfiguration.settings")}
+            </ActionButton>
+            <ActionButton
+              icon={RefreshCwIcon}
+              busy={isFetching}
+              busyLabel={resolveAppMessage("pages.admin.actions.refreshing")}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11 max-w-full whitespace-normal rounded-md sm:min-h-9"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+            >
+              {resolveAppMessage("pages.admin.pricing.refresh")}
+            </ActionButton>
+            {/* Creation is an explicit, focus-managed dialog so the overview stays visible on arrival. */}
+            <Dialog>
+              <DialogTrigger
+                render={
+                  <Button
+                    className="min-h-11 max-w-full whitespace-normal rounded-md sm:min-h-9"
+                    size="sm"
+                    data-testid="open-model-price-form"
+                  />
+                }
+              >
+                <PlusIcon aria-hidden="true" />
+                {resolveAppMessage(
+                  "pages.admin.pricing.navigation.createPrice",
+                )}
+              </DialogTrigger>
+              <DialogContent
+                className="max-h-[min(90dvh,56rem)] rounded-xl motion-reduce:transition-none sm:max-w-3xl"
+                closeLabel={resolveAppMessage(
+                  "pages.admin.pricing.dialog.close",
+                )}
+              >
+                <DialogHeader className="shrink-0 bg-card">
+                  <div className="space-y-1">
+                    <DialogTitle className="text-lg">
+                      {resolveAppMessage(
+                        "pages.admin.aiConfiguration.priceTitle",
+                      )}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {resolveAppMessage(
+                        "pages.admin.aiConfiguration.priceHint",
+                      )}
+                    </DialogDescription>
+                  </div>
+                </DialogHeader>
+                <DialogBody className="min-h-0 overflow-y-auto">
+                  <AdminModelPriceForm />
+                </DialogBody>
+              </DialogContent>
+            </Dialog>
+          </div>
         }
       />
 
@@ -139,12 +255,16 @@ export function AdminPricingPage() {
       <div className="sr-only" aria-live="polite">
         {liveAnnouncement}
       </div>
-
-      <AdminPricingFiltersForm
-        filters={filters}
-        onApply={handleApplyFilters}
-        onReset={handleResetFilters}
-      />
+      {!inspectTarget && copyFailed ? (
+        <p role="alert" className="text-sm text-destructive">
+          {resolveAppMessage("pages.admin.actions.copyFailed")}
+        </p>
+      ) : null}
+      {!inspectTarget && copiedNotice ? (
+        <p className="break-all rounded-md border border-border bg-card px-3 py-2 text-sm">
+          {copiedNotice}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <div
@@ -154,13 +274,8 @@ export function AdminPricingPage() {
           data-testid="admin-pricing-loading"
         >
           <Skeleton className="h-20 w-full rounded-md" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-28 w-full rounded-xl" />
-            <Skeleton className="h-28 w-full rounded-xl" />
-            <Skeleton className="h-28 w-full rounded-xl" />
-            <Skeleton className="h-28 w-full rounded-xl" />
-          </div>
-          <Skeleton className="h-64 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-md" />
+          <Skeleton className="h-80 w-full rounded-lg" />
         </div>
       ) : null}
 
@@ -187,101 +302,127 @@ export function AdminPricingPage() {
       ) : null}
 
       {data && filtered && !isError ? (
-        <div className="space-y-8">
+        <div className="space-y-5">
           <AdminPricingPostureBanner
             debitMode={data.debitMode}
             dbUtcNow={data.dbUtcNow}
             locale={locale}
           />
 
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <AdminOverviewMetricCard
-              label={resolveAppMessage(
-                "pages.admin.pricing.metrics.allowlistedModels",
-              )}
-              value={data.allowlistedModels.length}
-              subtitle={resolveAppMessage(
-                "pages.admin.pricing.metrics.allowlistedSubtitle",
-              )}
-            />
-            <AdminOverviewMetricCard
-              label={resolveAppMessage(
-                "pages.admin.pricing.metrics.coverageGaps",
-              )}
-              value={coverageGapCount}
-              subtitle={resolveAppMessage(
-                "pages.admin.pricing.metrics.coverageGapsSubtitle",
-              )}
-            />
-            <AdminOverviewMetricCard
-              label={resolveAppMessage(
-                "pages.admin.pricing.metrics.activeAssignments",
-              )}
-              value={activeOrScheduledCount}
-              subtitle={resolveAppMessage(
-                "pages.admin.pricing.metrics.assignmentsSubtitle",
-              )}
-            />
-            <AdminOverviewMetricCard
-              label={resolveAppMessage(
-                "pages.admin.pricing.metrics.draftsAndSnapshots",
-              )}
-              value={`${data.drafts.length} / ${data.snapshots.length}`}
-              subtitle={resolveAppMessage(
-                "pages.admin.pricing.metrics.draftsAndSnapshotsSubtitle",
-              )}
-            />
-          </section>
-
-          <AdminPricingCoverageTable
-            rows={filtered.coverage}
-            hasActiveFilters={filtered.hasActiveFilters}
-            locale={locale}
-            onResetFilters={handleResetFilters}
-            onInspect={(item) =>
-              setInspectTarget({ kind: PRICING_DETAIL_KINDS.coverage, item })
-            }
-            onCopyId={handleCopyId}
+          <AdminPricingOperationalSummary
+            models={data.allowlistedModels.length}
+            gaps={coverageGapCount}
+            assignments={activeOrScheduledCount}
+            snapshots={data.snapshots.length}
           />
-
-          <AdminPricingAssignmentsTable
-            assignments={filtered.assignments}
-            hasActiveFilters={filtered.hasActiveFilters}
-            locale={locale}
-            onResetFilters={handleResetFilters}
-            onInspect={(item) =>
-              setInspectTarget({
-                kind: PRICING_DETAIL_KINDS.assignment,
-                item,
-                snapshot: snapshotById.get(item.tariffSnapshotId) ?? null,
-              })
-            }
-            onCopyId={handleCopyId}
-          />
-
-          <AdminPricingDraftsTable
-            drafts={filtered.drafts}
-            hasActiveFilters={filtered.hasActiveFilters}
-            locale={locale}
-            onResetFilters={handleResetFilters}
-            onInspect={(item) =>
-              setInspectTarget({ kind: PRICING_DETAIL_KINDS.draft, item })
-            }
-            onCopyId={handleCopyId}
-          />
-
-          <AdminPricingSnapshotsTable
-            snapshots={filtered.snapshots}
-            hasActiveFilters={filtered.hasActiveFilters}
-            locale={locale}
-            onResetFilters={handleResetFilters}
-            onInspect={(item) =>
-              setInspectTarget({ kind: PRICING_DETAIL_KINDS.snapshot, item })
-            }
-            onCopyId={handleCopyId}
-          />
-
-          <AdminPricingAllowlistTable models={data.allowlistedModels} />
+          {/* One visible table at a time reduces scrolling; mounted panels preserve inspection/filter state. */}
+          <Tabs
+            className="min-w-0"
+            value={activeView}
+            onValueChange={setActiveView}
+          >
+            <TabsList
+              className="grid grid-cols-2 overflow-visible sm:flex sm:overflow-x-auto"
+              aria-label={resolveAppMessage("pages.admin.pricing.title")}
+            >
+              {PRICING_VIEW_OPTIONS.map((view) => (
+                <TabsTrigger
+                  className="min-h-11 justify-center whitespace-normal sm:whitespace-nowrap"
+                  key={view.value}
+                  value={view.value}
+                >
+                  <view.icon
+                    className="mr-2 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {resolveAppMessage(view.label)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {/* Filters are an optional task; opening them never clears applied filters or price inputs. */}
+            <Collapsible
+              open={filtersOpen}
+              onOpenChange={setFiltersOpen}
+              className="border-b border-border py-3"
+            >
+              <CollapsibleTrigger
+                data-testid="pricing-toggle-filters"
+                className="min-h-11 gap-2 rounded-md px-2 text-sm text-foreground hover:bg-muted sm:min-h-9"
+              >
+                <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
+                {resolveAppMessage("pages.admin.pricing.filters.title")}
+                {filtered.hasActiveFilters ? (
+                  <span className="text-primary">
+                    {resolveAppMessage(
+                      "pages.admin.pricing.workbench.filtersApplied",
+                    )}
+                  </span>
+                ) : null}
+              </CollapsibleTrigger>
+              <CollapsiblePanel keepMounted>
+                <div className="pt-3">
+                  <AdminPricingFiltersForm
+                    filters={filters}
+                    onApply={handleApplyFilters}
+                    onReset={handleResetFilters}
+                  />
+                </div>
+              </CollapsiblePanel>
+            </Collapsible>
+            <TabsContent value={PRICING_VIEW_IDS.coverage}>
+              <AdminPricingCoverageTable
+                rows={filtered.coverage}
+                hasActiveFilters={filtered.hasActiveFilters}
+                locale={locale}
+                onResetFilters={handleResetFilters}
+                onInspect={(item) =>
+                  setInspectTarget({
+                    kind: PRICING_DETAIL_KINDS.coverage,
+                    item,
+                  })
+                }
+                onCopyId={handleCopyId}
+                copiedId={copiedId}
+              />
+            </TabsContent>
+            <TabsContent value={PRICING_VIEW_IDS.assignments}>
+              <AdminPricingAssignmentsTable
+                assignments={filtered.assignments}
+                hasActiveFilters={filtered.hasActiveFilters}
+                locale={locale}
+                onResetFilters={handleResetFilters}
+                onInspect={(item) =>
+                  setInspectTarget({
+                    kind: PRICING_DETAIL_KINDS.assignment,
+                    item,
+                    snapshot: snapshotById.get(item.tariffSnapshotId) ?? null,
+                  })
+                }
+                onCopyId={handleCopyId}
+                copiedId={copiedId}
+              />
+            </TabsContent>
+            <TabsContent value={PRICING_VIEW_IDS.snapshots}>
+              {/* Pricing now uses immutable snapshots; retired drafts are not an actionable surface. */}
+              <AdminPricingSnapshotsTable
+                snapshots={filtered.snapshots}
+                hasActiveFilters={filtered.hasActiveFilters}
+                locale={locale}
+                onResetFilters={handleResetFilters}
+                onInspect={(item) =>
+                  setInspectTarget({
+                    kind: PRICING_DETAIL_KINDS.snapshot,
+                    item,
+                  })
+                }
+                onCopyId={handleCopyId}
+                copiedId={copiedId}
+              />
+            </TabsContent>
+            <TabsContent value={PRICING_VIEW_IDS.models}>
+              <AdminPricingAllowlistTable models={data.allowlistedModels} />
+            </TabsContent>
+          </Tabs>
         </div>
       ) : null}
 
@@ -290,6 +431,9 @@ export function AdminPricingPage() {
         locale={locale}
         onClose={() => setInspectTarget(null)}
         onCopyId={handleCopyId}
+        copiedId={copiedId}
+        copyFailed={copyFailed}
+        copyNotice={copiedNotice}
       />
     </div>
   );

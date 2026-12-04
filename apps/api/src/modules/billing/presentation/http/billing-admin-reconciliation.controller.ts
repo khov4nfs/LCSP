@@ -22,13 +22,11 @@ import {
   billingAdminResolveSchema,
   billingResourceIdSchema,
   reconciliationCaseDecisionRequestSchema,
-  reconciliationNoUsageResolutionRequestSchema,
   type BillingAdminReconciliationCaseListQuery,
   type BillingAdminReconciliationListQuery,
   type BillingAdminRejectRequest,
   type BillingAdminResolveRequest,
   type ReconciliationCaseDecisionRequest,
-  type ReconciliationNoUsageResolutionRequest,
 } from "@lcsp/contracts/billing";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.ts";
@@ -38,8 +36,6 @@ import { RequireActions } from "../../../../platform/rbac/decorators/require-act
 import { resultEnvelope } from "../../../../platform/http/filters/error.factory.js";
 import { RejectBillingPaymentCommand } from "../../application/commands/reject-billing-payment/reject-billing-payment.command.js";
 import { ResolveBillingPaymentCommand } from "../../application/commands/resolve-billing-payment/resolve-billing-payment.command.js";
-import { ResolveBillableInvocationNoUsageCommand } from "../../application/commands/resolve-billable-invocation-no-usage/resolve-billable-invocation-no-usage.command.js";
-import type { ResolveNoUsageExecutionResult } from "../../application/commands/resolve-billable-invocation-no-usage/resolve-billable-invocation-no-usage.handler.js";
 import { DecideBillingReconciliationCaseCommand } from "../../application/commands/decide-billing-reconciliation-case/decide-billing-reconciliation-case.command.js";
 import { GetBillingReconciliationQuery } from "../../application/queries/get-billing-reconciliation/get-billing-reconciliation.query.js";
 import { ListBillingReconciliationQuery } from "../../application/queries/list-billing-reconciliation/list-billing-reconciliation.query.js";
@@ -132,7 +128,7 @@ export class BillingAdminReconciliationController {
    * Side effects: Read-only database query.
    */
   // Rationale ("Why"): Admins must inspect full case telemetry and cryptographic provider log artifact before deciding.
-  // Mechanism ("How"): Queries case by caseId, joins admission, and loads ProviderLogArtifact.
+  // Mechanism ("How"): Reads the invocation-owned case and optional archived evidence metadata.
   // Invariants & Constraints: Fails with 404 BILLING_NOT_FOUND if caseId does not exist.
   @Get("cases/:caseId")
   async getCaseDetail(
@@ -163,7 +159,7 @@ export class BillingAdminReconciliationController {
   /**
    * Business purpose: Audited Admin decision on an open or in-review BillingReconciliationCase.
    */
-  // Rationale ("Why"): Closing or altering financial exposure requires verified provider logs and explicit authority.
+  // Rationale ("Why"): Closing or altering unresolved exposure requires an authorized Admin decision and a reason.
   // Mechanism ("How"): Validates request body, checks action permission, dispatches command.
   // Invariants & Constraints: Requires explicit billing:reconciliation:decision action permission.
   @Post("cases/:caseId/decide")
@@ -306,48 +302,5 @@ export class BillingAdminReconciliationController {
         request.correlationId ?? "billing-admin",
       );
     }
-  }
-
-  /**
-   * Business purpose: Admin command to resolve an unknown/disputed model invocation to CONFIRMED_NO_USAGE.
-   * Business rules: The caller must be an Admin with explicit reconciliation decision permission; provider evidence is verified by the command handler.
-   * Execution flow: 1. Validate the request. 2. Delegate the decision to the handler. 3. Return the standard result envelope.
-   * Failure cases: RBAC denies missing action authority; validation or evidence failure prevents slot release.
-   * Side effects: The handler may close the reconciliation case and release the admission slot in one transaction.
-   */
-  // Rationale ("Why"): ADR-028 Line 155 specifies that only audited provider evidence can close exposure.
-  // Mechanism ("How"): Validates request body, checks provider capability and log coverage, delegates to command.
-  // Invariants & Constraints: Protected by RbacGuard and @RequireRoles(admin).
-  @Post("resolve-no-usage")
-  @HttpCode(HttpStatus.OK)
-  // Why: This older route can release financial exposure just like the case decision route.
-  // How: RbacGuard enforces the same action permission before the handler is invoked.
-  // Invariant: ADMIN role membership alone cannot close a billable reconciliation case.
-  @RequireActions(BILLING_ACTIONS.reconciliationDecision)
-  async resolveNoUsage(
-    @Body(
-      new ZodValidationPipe(
-        reconciliationNoUsageResolutionRequestSchema,
-        BILLING_ERROR_CODES.validationFailed,
-      ),
-    )
-    body: ReconciliationNoUsageResolutionRequest,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    // Why: The command bus defaults to any, which can conceal a broken settlement response contract.
-    // How: Bind the handler result type at the transport edge before enveloping it.
-    // Invariant: The no-usage route returns only the typed slot-release decision.
-    const result = await this.commandBus.execute<
-      ResolveBillableInvocationNoUsageCommand,
-      ResolveNoUsageExecutionResult
-    >(
-      new ResolveBillableInvocationNoUsageCommand(
-        body,
-        request.correlationId ?? "billing-admin",
-        request.rbacContext.userId,
-      ),
-    );
-
-    return resultEnvelope(result);
   }
 }

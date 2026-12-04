@@ -2,6 +2,7 @@ import type { ConfigService } from "@nestjs/config";
 import {
   MODEL_USAGE_DEBIT_MODES,
   PRICING_ASSIGNMENT_STATUSES,
+  type ModelUsageDebitMode,
   type MicrocreditTariffRates,
   type ModelTariffAssignmentView,
   type ModelTariffDraftView,
@@ -21,8 +22,7 @@ import type {
   ModelTariffSnapshotRecord,
 } from "../../domain/repositories/model-pricing.port.js";
 
-export type SafeModelUsageDebitMode =
-  typeof MODEL_USAGE_DEBIT_MODES.OFF | typeof MODEL_USAGE_DEBIT_MODES.SHADOW;
+export type SafeModelUsageDebitMode = ModelUsageDebitMode;
 
 type RateRecordFields = {
   inputMicrocreditsPerMillion: bigint;
@@ -38,37 +38,25 @@ type RateRecordFields = {
 };
 
 /**
- * Business purpose: Read and enforce the `MODEL_USAGE_DEBIT` safety posture across Admin pricing read and preview endpoints.
- *
+ * Business purpose: Report the active model-debit mode on Admin pricing reads and previews.
  * Business rules:
- * - Defaults to `MODEL_USAGE_DEBIT_MODES.OFF` when configuration is absent.
- * - Fails closed with `BillingDomainError` if `MODEL_USAGE_DEBIT` is ever `ON` during WP8 Phase B2.
- *
+ * - Reading or previewing rates is allowed in OFF, SHADOW and ON; this function never authorizes settlement.
  * Execution flow:
- * 1. Read `modelUsageDebit.mode` from `ConfigService` when injected.
- * 2. Reject `MODEL_USAGE_DEBIT_MODES.ON` fail-closed.
- * 3. Return `OFF` or `SHADOW`.
- *
+ * 1. Read configured mode. 2. Default to OFF only when absent. 3. Reject unrecognized values.
  * Failure cases:
- * - Throws `BillingDomainError` when configured mode is `ON`.
- *
+ * - An invalid configured mode throws a domain error rather than reporting a fabricated posture.
  * Side effects:
- * - None: pure configuration read.
+ * - Pure configuration read; no wallet, admission or ledger mutation.
  */
 export function readSafeModelUsageDebitMode(
   configService?: ConfigService<AppConfig, true>,
 ): SafeModelUsageDebitMode {
-  // Why: WP8 Phase B2 must strictly preserve MODEL_USAGE_DEBIT=OFF without live wallet cutover or debit.
-  // How: Mirrors `BillingUsageKernel` config resolution, defaulting to OFF and failing closed if ON.
-  // Invariants: Return type excludes `MODEL_USAGE_DEBIT_MODES.ON`.
+  // Admin pricing visibility must not disappear when debit is enabled; startup/admission still own debit authorization.
   const mode =
     configService?.get<ModelUsageDebitConfig>("modelUsageDebit")?.mode ??
     MODEL_USAGE_DEBIT_MODES.OFF;
-  if (mode === MODEL_USAGE_DEBIT_MODES.ON) {
-    throw new BillingDomainError(
-      "MODEL_USAGE_DEBIT is disabled (OFF) until all WP8 enablement gates are closed",
-    );
-  }
+  if (!Object.values(MODEL_USAGE_DEBIT_MODES).includes(mode))
+    throw new BillingDomainError("Invalid model usage debit mode");
   return mode;
 }
 

@@ -48,11 +48,9 @@ describe("devReleaseUnresolvedAttempts", () => {
         .fn<(args: unknown) => Promise<unknown>>()
         .mockResolvedValue({}),
     },
-    billingReconciliationCase: {
-      updateMany: jest
-        .fn<(args: unknown) => Promise<unknown>>()
-        .mockResolvedValue({}),
-    },
+    $executeRaw: jest
+      .fn<(...args: unknown[]) => Promise<unknown>>()
+      .mockResolvedValue(1),
   });
   const attempts = [
     { id: "a3", state: "DISPATCH_UNKNOWN" },
@@ -83,6 +81,6 @@ describe("devReleaseUnresolvedAttempts", () => {
     expect(tx.billableInvocationAdmission.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: ["a3"] } } }),
     );
-    expect(tx.billingReconciliationCase.updateMany).toHaveBeenCalledTimes(1);
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
   });
 });

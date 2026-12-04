@@ -761,7 +761,7 @@ function buildLoader(fixtures: FixtureTypes) {
       findMany: () => Promise.resolve(fixtures.runtimes ?? []),
       count: () => Promise.resolve(fixtures.counts?.anomalies ?? 0),
     },
-    llmUsageEvent: {
+    modelUsageReceipt: {
       findMany: () => Promise.resolve(fixtures.usageEvents ?? []),
       count: () => Promise.resolve(fixtures.counts?.unreconciled ?? 0),
     },
@@ -3517,7 +3517,7 @@ describe("AssessmentTrackingLoader", () => {
 
       const mockUsageEvents = [
         {
-          id: eventId,
+          telemetryEventId: eventId,
           assessmentId,
           model: "claude-3-5-sonnet",
           inputTokens: null, // Null tokens must be preserved as null!

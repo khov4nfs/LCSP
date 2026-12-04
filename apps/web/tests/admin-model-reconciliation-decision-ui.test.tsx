@@ -10,7 +10,7 @@ const detail = {
   evidenceArtifact: null,
 } as BillingReconciliationCaseDetailResponse;
 
-test("Admin decision form keeps no-usage action unavailable without verified provider evidence", () => {
+test("Admin decision form permits manual no-usage with rationale without a provider artifact", () => {
   const html = renderToStaticMarkup(
     <AdminModelReconciliationDecisionForm
       detail={detail}
@@ -19,11 +19,11 @@ test("Admin decision form keeps no-usage action unavailable without verified pro
     />,
   );
   assert.match(html, /CONFIRM_NO_USAGE/);
-  assert.match(html, /value="CONFIRM_NO_USAGE"[^>]*disabled/);
+  assert.doesNotMatch(html, /value="CONFIRM_NO_USAGE"[^>]*disabled/);
   assert.match(html, /name="auditRationale"/);
 });
 
-test("Admin decision form enables no-usage only for a verified provider artifact", () => {
+test("Admin manual decision form does not submit or claim provider evidence even when historical metadata exists", () => {
   const verified = {
     ...detail,
     evidenceArtifact: {
@@ -45,5 +45,5 @@ test("Admin decision form enables no-usage only for a verified provider artifact
   );
   assert.match(html, /value="CONFIRM_NO_USAGE"/);
   assert.doesNotMatch(html, /value="CONFIRM_NO_USAGE"[^>]*disabled/);
-  assert.match(html, /value="artifact-1"/);
+  assert.doesNotMatch(html, /name="providerLogArtifactId"/);
 });

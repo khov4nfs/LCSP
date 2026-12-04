@@ -28,7 +28,10 @@ const mockFixturePath = new URL(
   import.meta.url,
 );
 
-function createAuthedRequest(url: string, headers: Record<string, string> = {}) {
+function createAuthedRequest(
+  url: string,
+  headers: Record<string, string> = {},
+) {
   return new NextRequest(url, {
     headers: {
       cookie: `${SESSION_COOKIE_NAME}=e2e-admin-session-token`,
@@ -101,8 +104,14 @@ test("model pricing BFF rejects invalid query params with 400 BILLING_VALIDATION
 });
 
 test("model pricing BFF forwards x-correlation-id, bearer token, normalized query params, and validates response", async (t) => {
-  const fixtureRaw = JSON.parse(await readFile(mockFixturePath, "utf8")) as unknown;
-  const captured: { url: string; auth: string | null; correlationId: string | null }[] = [];
+  const fixtureRaw = JSON.parse(
+    await readFile(mockFixturePath, "utf8"),
+  ) as unknown;
+  const captured: {
+    url: string;
+    auth: string | null;
+    correlationId: string | null;
+  }[] = [];
 
   t.mock.method(
     globalThis,
@@ -150,11 +159,10 @@ test("model pricing BFF forwards x-correlation-id, bearer token, normalized quer
   );
 });
 
-test("model pricing BFF returns 502 when upstream emits debitMode ON or extra uncontracted fields", async (t) => {
-  const fixtureRaw = JSON.parse(await readFile(mockFixturePath, "utf8")) as Record<
-    string,
-    unknown
-  >;
+test("model pricing BFF accepts ON reporting and still rejects extra uncontracted fields", async (t) => {
+  const fixtureRaw = JSON.parse(
+    await readFile(mockFixturePath, "utf8"),
+  ) as Record<string, unknown>;
 
   t.mock.method(globalThis, "fetch", async () => {
     return Response.json(
@@ -173,12 +181,8 @@ test("model pricing BFF returns 502 when upstream emits debitMode ON or extra un
     ok: boolean;
     problem?: { code: string; status: number };
   };
-  assert.equal(debitOnResponse.status, 502);
-  assert.equal(debitOnBody.ok, false);
-  assert.equal(
-    debitOnBody.problem?.code,
-    SHARED_ERROR_CODES.upstreamResponseInvalid,
-  );
+  assert.equal(debitOnResponse.status, 200);
+  assert.equal(debitOnBody.ok, true);
 
   t.mock.method(globalThis, "fetch", async () => {
     return Response.json(
@@ -214,7 +218,10 @@ test("model pricing BFF supports MOCK_MODE=true with schema-valid admin-model-pr
     process.chdir(originalCwd);
   });
 
-  const webRoot = path.resolve(path.dirname(mockFixturePath.pathname), "../../../..");
+  const webRoot = path.resolve(
+    path.dirname(mockFixturePath.pathname),
+    "../../../..",
+  );
   process.chdir(webRoot);
   process.env.MOCK_MODE = "true";
 
@@ -332,5 +339,10 @@ test("apiQueryKeys.admin.modelPricing produces filter-scoped cache key tuple", (
   ).modelPricing;
   assert.equal(typeof fn, "function");
   const key = fn!({ provider: "anthropic" });
-  assert.deepEqual(key, ["admin", "billing", "model-pricing", { provider: "anthropic" }]);
+  assert.deepEqual(key, [
+    "admin",
+    "billing",
+    "model-pricing",
+    { provider: "anthropic" },
+  ]);
 });

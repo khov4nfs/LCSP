@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { config, createConfigValidationSchema } from "./config/config.js";
+import { AiConfigurationModule } from "./modules/ai-configuration/ai-configuration.module.js";
 import { AdminModule } from "./modules/admin/admin.module.js";
 import { AppFeatureModule } from "./modules/app/app.module.js";
 import { AssessmentModule } from "./modules/assessment/assessment.module.js";
@@ -100,6 +101,8 @@ function findUpwards(
     OutboxModule,
     RbacModule,
     StorageModule,
+    // System AI settings are shared by Billing allowlisting and internal worker configuration.
+    AiConfigurationModule,
     AdminModule,
     BillingModule,
     AppFeatureModule,

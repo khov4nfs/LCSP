@@ -1,6 +1,7 @@
+import { reconciliationFromAdmission } from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Rationale ("Why"): Enables Admin queue visualization of unresolved or in-review reconciliation cases.
- * Mechanism ("How"): Reads BillingReconciliationCase rows with linked BillableInvocationAdmission details.
+ * Mechanism ("How"): Reads indexed reconciliation state and metadata directly from BillableInvocationAdmission.
  * Invariants & Constraints: Read-only query; strictly maps Prisma rows to canonical contract schemas.
  */
 
@@ -30,12 +31,12 @@ export class ListBillingReconciliationCasesHandler implements IQueryHandler<
    * - Caller must be an authenticated administrator.
    * - Supports filtering by reconciliation state and provider.
    * - Default page is 1, default pageSize is 20 (max 100).
-   * - Results are ordered by createdAt descending (most recent first).
+   * - Results are ordered by reconciliation update time descending with admission ID as a stable tie-breaker.
    *
    * Execution flow:
    * 1. Build Prisma where clause based on optional state and provider filters.
    * 2. Query total count matching filter.
-   * 3. Query paginated records including linked BillableInvocationAdmission.
+   * 3. Query bounded admission rows and project their stored reconciliation metadata.
    * 4. Map records to canonical BillingReconciliationCaseItem contracts.
    * 5. Return paginated result envelope.
    *
@@ -53,41 +54,33 @@ export class ListBillingReconciliationCasesHandler implements IQueryHandler<
   }> {
     const { state, provider, page = 1, pageSize = 20 } = query.query;
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      reconciliationCaseId: { not: null },
+    };
     if (state) {
-      where.state = state;
+      where.reconciliationState = state;
     }
     if (provider) {
-      where.provider = provider;
+      where.resolvedProvider = provider;
     }
 
     const skip = (page - 1) * pageSize;
     const take = pageSize;
 
     const [total, records] = await Promise.all([
-      this.prisma.billingReconciliationCase.count({ where }),
-      this.prisma.billingReconciliationCase.findMany({
+      this.prisma.billableInvocationAdmission.count({ where }),
+      this.prisma.billableInvocationAdmission.findMany({
         where,
         skip,
         take,
-        orderBy: { createdAt: "desc" },
-        include: {
-          admission: {
-            select: {
-              walletId: true,
-              userId: true,
-              maximumExposureMicrocredits: true,
-              state: true,
-              admittedAt: true,
-              consumedAt: true,
-              expiresAt: true,
-            },
-          },
-        },
+        orderBy: [{ reconciliationUpdatedAt: "desc" }, { id: "asc" }],
       }),
     ]);
 
-    const items: BillingReconciliationCaseItem[] = records.map((r) => ({
+    const cases = records
+      .map(reconciliationFromAdmission)
+      .filter((r) => r !== null);
+    const items: BillingReconciliationCaseItem[] = cases.map((r) => ({
       caseId: r.caseId,
       invocationId: r.invocationId,
       admissionId: r.admissionId,

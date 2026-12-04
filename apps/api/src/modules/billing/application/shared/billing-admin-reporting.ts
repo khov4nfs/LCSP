@@ -52,20 +52,37 @@ export function parseBillingAdminPeriod(
   return { from, to };
 }
 
+/**
+ * Business purpose: Summarizes completed payment revenue without counting pending callback ingress.
+ * Business rules:
+ * - Pending callback ingress is excluded until worker reconciliation completes; existing Admin authorization remains required.
+ * Execution flow:
+ * 1. Build the completed-payment predicate. 2. Read matching records. 3. Return the existing reporting contract.
+ * Failure cases:
+ * - Missing detail records and persistence failures retain the existing failure behavior.
+ * Side effects:
+ * - Read-only; no wallet balance, ledger entry or payment state is changed.
+ */
 export async function getRevenueSummary(
   prisma: PrismaService,
   input: BillingAdminPeriodInput,
 ): Promise<BillingAdminRevenueSummary> {
   const period = parseBillingAdminPeriod(input);
   const paymentWhere: Prisma.PaymentTransactionWhereInput = {
+    // Pending callbacks belong to worker processing, not completed payment reports.
+    processingComplete: true,
     reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
     reconciledAt: { gte: period.from, lt: period.to },
   };
   const pendingWhere: Prisma.PaymentTransactionWhereInput = {
+    // Pending callbacks belong to worker processing, not completed payment reports.
+    processingComplete: true,
     reconciliationStatus: { in: [...BILLING_PENDING_RECONCILIATION_STATUSES] },
     receivedAt: { gte: period.from, lt: period.to },
   };
   const duplicateWhere: Prisma.PaymentTransactionWhereInput = {
+    // Pending callbacks belong to worker processing, not completed payment reports.
+    processingComplete: true,
     reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.DUPLICATE,
     receivedAt: { gte: period.from, lt: period.to },
   };
@@ -106,6 +123,17 @@ export async function getRevenueSummary(
   };
 }
 
+/**
+ * Business purpose: Lists completed payments while preserving stable cursor pagination.
+ * Business rules:
+ * - Pending callback ingress is excluded until worker reconciliation completes; existing Admin authorization remains required.
+ * Execution flow:
+ * 1. Build the completed-payment predicate. 2. Read matching records. 3. Return the existing reporting contract.
+ * Failure cases:
+ * - Missing detail records and persistence failures retain the existing failure behavior.
+ * Side effects:
+ * - Read-only; no wallet balance, ledger entry or payment state is changed.
+ */
 export async function listAdminTransactions(
   prisma: PrismaService,
   input: BillingAdminTransactionInput,
@@ -119,6 +147,8 @@ export async function listAdminTransactions(
     BILLING_ADMIN_REPORTING.maxPageSize,
   );
   const where: Prisma.PaymentTransactionWhereInput = {
+    // Pending callbacks belong to worker processing, not completed payment reports.
+    processingComplete: true,
     receivedAt: { gte: period.from, lt: period.to },
     ...(input.status
       ? { reconciliationStatus: parseBillingAdminStatus(input.status) }

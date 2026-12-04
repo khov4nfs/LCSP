@@ -3056,6 +3056,9 @@ export type PagesMessages = {
         utcNotice: string;
         sellingPrice: string;
         sellingPriceNotice: string;
+        // Customer usage displays confirmed settlement amounts, independent of USD reference pricing.
+        actualChargeVnd: string;
+        noRecordedCharge: string;
         estimatedCost: string;
         knownSubtotal: string;
         incompleteCostInvocations: string;
@@ -3869,6 +3872,7 @@ export type PagesMessages = {
     setupDisclaimer: string;
   };
   admin: {
+    actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
       title: string;
       description: string;
@@ -4371,7 +4375,69 @@ export type PagesMessages = {
         CLOSED: string;
       };
     };
+    aiConfiguration: {
+      probe: string;
+      probeHint: string;
+      probeOk: string;
+      probeFailed: string;
+      probeSave: string;
+      connectionsTab: string;
+      rolesTab: string;
+      identifierHint: string;
+      closeIdentifier: string;
+      settingsUi: { connectionsHint: string; modelsHint: string; identifier: string; newConnection: string; newModel: string; inheritDefault: string; saveHint: string; loadError: string; loadErrorHint: string; roleLabels: { root: string; assessmentRoot: string; repositoryResearcher: string; ruleSetPreparation: string; responseTransform: string; claimAuthor: string; }; };
+      applyNow: string;
+      check: string;
+      checkOk: string;
+      checkFailed: string;
+      title: string;
+      description: string;
+      connections: string;
+      models: string;
+      roles: string;
+      addConnection: string;
+      addModel: string;
+      save: string;
+      saved: string;
+      error: string;
+      loading: string;
+      reload: string;
+      name: string;
+      id: string;
+      protocol: string;
+      baseUrl: string;
+      apiKey: string;
+      keyPresent: string;
+      enabled: string;
+      connection: string;
+      model: string;
+      context: string;
+      output: string;
+      streaming: string;
+      remove: string;
+      choose: string;
+      priceTitle: string;
+      priceHint: string;
+      inputPrice: string;
+      outputPrice: string;
+      cachePrice: string;
+      cacheWritePrice: string;
+      reasoningPrice: string;
+      effectiveFrom: string;
+      replaces: string;
+      reason: string;
+      savePrice: string;
+      prices: string;
+      settings: string;
+      priceSaved: string;
+      priceError: string;
+      defaultRole: string;
+      roleHint: string;
+      validation: string;
+    };
     pricing: {
+      workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
+      navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
       title: string;
       description: string;
       loading: string;
@@ -4384,6 +4450,7 @@ export type PagesMessages = {
       postureBannerAria: string;
       debitModeLabel: string;
       debitModeValues: {
+        ON: string;
         OFF: string;
         SHADOW: string;
       };
@@ -4400,8 +4467,8 @@ export type PagesMessages = {
         coverageGapsSubtitle: string;
         activeAssignments: string;
         assignmentsSubtitle: string;
-        draftsAndSnapshots: string;
-        draftsAndSnapshotsSubtitle: string;
+        snapshots: string;
+        snapshotsSubtitle: string;
       };
       filters: {
         title: string;

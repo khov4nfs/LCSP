@@ -5,7 +5,7 @@ import { RBAC_ACTIONS_METADATA_KEY } from "../../../../platform/rbac/decorators/
 import { BillingAdminReconciliationController } from "./billing-admin-reconciliation.controller.js";
 
 describe("Billing Admin reconciliation mutation authority", () => {
-  it("requires the reconciliation decision action for both no-usage resolution routes", () => {
+  it("requires the reconciliation decision action for the manual decision route and removes the obsolete provider-log route", () => {
     // Why: Either route can close an unresolved billable invocation and release its wallet slot.
     // How: Inspect the action metadata consumed by RbacGuard for each mutation endpoint.
     // Invariant: An ADMIN role alone never grants financial reconciliation authority.
@@ -13,21 +13,18 @@ describe("Billing Admin reconciliation mutation authority", () => {
       BillingAdminReconciliationController.prototype,
       "decideCase",
     )?.value;
-    const legacyMethod: unknown = Object.getOwnPropertyDescriptor(
-      BillingAdminReconciliationController.prototype,
-      "resolveNoUsage",
-    )?.value;
     const decision = Reflect.getMetadata(
       RBAC_ACTIONS_METADATA_KEY,
       decisionMethod as object,
     ) as readonly string[] | undefined;
-    const legacyResolution = Reflect.getMetadata(
-      RBAC_ACTIONS_METADATA_KEY,
-      legacyMethod as object,
-    ) as readonly string[] | undefined;
 
     expect(decision).toContain(BILLING_ACTIONS.reconciliationDecision);
-    expect(legacyResolution).toContain(BILLING_ACTIONS.reconciliationDecision);
+    expect(
+      Object.getOwnPropertyDescriptor(
+        BillingAdminReconciliationController.prototype,
+        "resolveNoUsage",
+      ),
+    ).toBeUndefined();
   });
 
   it("preserves the request correlation ID when a case-list query fails", async () => {
@@ -74,7 +71,8 @@ describe("Billing Admin reconciliation mutation authority", () => {
       {} as never,
     );
 
-    await controller.resolveNoUsage(
+    await controller.decideCase(
+      "case-id",
       {} as never,
       {
         correlationId: "corr-admin-actor",
@@ -82,6 +80,8 @@ describe("Billing Admin reconciliation mutation authority", () => {
       } as never,
     );
 
-    expect(dispatched[0]).toMatchObject({ actorId: "admin-user-123" });
+    expect(dispatched[0]).toMatchObject({
+      rbacContext: { userId: "admin-user-123" },
+    });
   });
 });

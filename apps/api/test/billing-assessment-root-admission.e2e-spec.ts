@@ -88,10 +88,9 @@ describe("G-06 Assessment Root boundary billing trace (test PostgreSQL)", () => 
     // Invariant: The root control client and repository hydration are fixtures; this test is not proof of a complete production Root run.
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
-        "ModelOutputEvaluation", "ModelUsageReceipt", "BillableInvocationAdmission",
+        "ModelUsageReceipt", "BillableInvocationAdmission",
         "CustomerModelTariffAssignment", "CustomerModelTariffSnapshot",
-        "CustomerModelTariffDraft", "BillingReservationInvocationClaim",
-        "BillingReservation", "CreditLedgerEntry", "BillingWallet"
+        "CreditLedgerEntry", "BillingWallet"
       CASCADE;
     `);
     await prisma.auditEvent.deleteMany();

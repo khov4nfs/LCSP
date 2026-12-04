@@ -45,7 +45,8 @@ export function isSensitiveHttpTraceRoute(routePath: string): boolean {
     return false;
   }
   const cleanPath = routePath.split(/[?#]/)[0].toLowerCase().trim();
-  return /^\/(?:billing\/sepay(?:\/.*)?|provider-credentials(?:\/.*)?|auth(?:\/.*)?)$/i.test(
+  // Admin writes and worker runtime reads carry provider secrets and are always excluded.
+  return /^\/(?:(?:admin|internal)\/ai-configuration(?:\/.*)?|billing\/sepay(?:\/.*)?|provider-credentials(?:\/.*)?|auth(?:\/.*)?)$/i.test(
     cleanPath,
   );
 }

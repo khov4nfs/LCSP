@@ -22,3 +22,7 @@ process.env.BILLING_SEPAY_BANK_ACCOUNT_NUMBER ??= "1234567890";
 process.env.BILLING_SEPAY_ACCOUNT_HOLDER ??= "LCSP TEST";
 process.env.BILLING_SEPAY_QR_URL_TEMPLATE ??=
   "https://payments.test/qr?amount={amountVnd}&content={paymentCode}";
+
+// Legacy route fixtures are explicit FILE-mode tests, independent of the operator's Admin settings.
+// Server-issued admission remains mandatory; managed-routing tests explicitly opt into SERVER.
+process.env.AI_CONFIGURATION_SOURCE = "FILE";

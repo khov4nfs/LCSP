@@ -1,3 +1,5 @@
+// Read the physical invocation from observation identity, never a settlement storage key.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   AGENT_EXECUTION_STATES,
@@ -68,7 +70,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   const findUsage = jest
     .fn<(args: unknown) => Promise<unknown>>()
     .mockResolvedValue({ inputTokens: 5n, outputTokens: 2n, totalTokens: 7n });
-  Object.assign(tx, { llmUsageEvent: { findFirst: findUsage } });
+  Object.assign(tx, { modelUsageReceipt: { findFirst: findUsage } });
   const handler = new PublishAgentStreamEventHandler(
     {
       publishAgentStreamEvent: publish,
@@ -156,7 +158,8 @@ describe("Root stream execution authorization", () => {
         where: {
           assessmentId: payload.assessment_id,
           runId: payload.run_id,
-          invocationId: "invocation-a",
+          observedInvocationId: "invocation-a",
+          recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
         },
       }),
     );

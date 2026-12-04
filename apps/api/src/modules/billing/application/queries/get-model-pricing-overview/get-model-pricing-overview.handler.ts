@@ -117,7 +117,7 @@ export class GetModelPricingOverviewHandler implements IQueryHandler<GetModelPri
    * Business purpose: Assemble the read-only Admin Model Pricing overview including allowlisted models, coverage resolution, active/scheduled/superseded assignments, drafts, and immutable snapshots.
    *
    * Business rules:
-   * - Reads `debitMode` from `ConfigService` (`OFF` default; fails closed if `ON`).
+   * - Reads `debitMode` from `ConfigService` (`OFF` default; reports the configured mode without authorizing debit).
    * - Derives assignment statuses (`SCHEDULED`, `ACTIVE`, `SUPERSEDED`) deterministically at DB UTC `NOW()` (or `activeAt`).
    * - Resolves coverage for every allowlisted `(provider, resolvedModel)` using `EXACT_MODEL` -> `PROVIDER_DEFAULT` -> `GLOBAL_DEFAULT`, surfacing uncovered gaps with `hasCoverage: false`.
    * - Orders coverage rows by scope precedence (`EXACT_MODEL` -> `PROVIDER_DEFAULT` -> `GLOBAL_DEFAULT` -> uncovered).
@@ -129,7 +129,7 @@ export class GetModelPricingOverviewHandler implements IQueryHandler<GetModelPri
    * 4. Apply optional query filters (`provider`, `resolvedModel`, `scope`, `status`), sort coverage, and return DTO response.
    *
    * Failure cases:
-   * - Throws `BillingDomainError` if `MODEL_USAGE_DEBIT=ON`.
+   * - Throws `BillingDomainError` for an invalid configured debit mode.
    * - Throws `ModelPricingInvalidIntervalError` if `activeAt` is invalid.
    *
    * Side effects:
@@ -140,7 +140,7 @@ export class GetModelPricingOverviewHandler implements IQueryHandler<GetModelPri
   ): Promise<AdminModelPricingOverviewResponse> {
     // Why: Admins need one authoritative read-only view showing active coverage, fallback precedence, drafts, and immutable history.
     // How: Combines runtime allowlist routes with DB UTC-evaluated assignments and shared `ModelPricingCalculatorService` precedence resolution.
-    // Invariants: Never synthesizes `1.8x` defaults for uncovered models and never allows `MODEL_USAGE_DEBIT=ON`.
+    // Invariants: Never synthesizes `1.8x` defaults for uncovered models and never grants debit authority from a read or preview.
     const debitMode = readSafeModelUsageDebitMode(this.configService);
     const filter = query.input;
 

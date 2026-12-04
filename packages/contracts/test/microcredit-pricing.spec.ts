@@ -444,9 +444,11 @@ describe("microcredit pricing and usage settlement contracts", () => {
         "GOODWILL_CREDIT",
       ]);
 
+      // ADMIN_METERED was already added to the canonical contract and exercised by Admin metering tests.
       expect(Object.values(ADMISSION_FUNDING_PRINCIPALS)).toEqual([
         "CUSTOMER_WALLET",
         "PLATFORM_SPONSORED",
+        "ADMIN_METERED",
       ]);
 
       expect(Object.values(ADMISSION_STATES)).toEqual([

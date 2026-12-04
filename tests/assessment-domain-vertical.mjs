@@ -2036,8 +2036,9 @@ try {
     eq(openRequest.status, 200, JSON.stringify(openRequest.body));
     const usageId = randomUUID();
     await q(
-      `INSERT INTO "LlmUsageEvent"(id,"userId","assessmentId",provider,model,"invocationId","totalTokens","chargedCredits")
-     VALUES ($1,$2,$3,'synthetic','synthetic',$1,12,3)`,
+      // Telemetry moved into receipts; preserve the observed identity and credits without fabricating a settlement or debit.
+      `INSERT INTO "ModelUsageReceipt"(id,"recordKind","telemetryEventId","userId","assessmentId",provider,model,"invocationId","observedInvocationId","totalTokens","chargedCredits",status,"calculatedMicrocredits","chargedMicrocredits")
+     VALUES ('telemetry:' || $1,'TELEMETRY',$1,$2,$3,'synthetic','synthetic','telemetry:' || $1,$1,12,3,'SETTLED',NULL,0)`,
       [usageId, owner.id, A.id],
     );
     const deletionInput = path.join(seedDir, "deletion.json");
