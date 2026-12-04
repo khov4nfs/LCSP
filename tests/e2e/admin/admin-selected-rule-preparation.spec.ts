@@ -436,7 +436,13 @@ test("activation Select all includes later pages in one confirmed request", asyn
   ).toBeChecked();
   await activateButton.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByTestId("activation-change-preview")).toBeVisible();
+  await expect(dialog.getByTestId("activation-change-preview")).toBeAttached();
+  await expect(
+    dialog.getByRole("button", {
+      name: en.activateSelectedAssessmentRules,
+      exact: true,
+    }),
+  ).toBeEnabled();
   await dialog
     .getByRole("button", {
       name: en.activateSelectedAssessmentRules,

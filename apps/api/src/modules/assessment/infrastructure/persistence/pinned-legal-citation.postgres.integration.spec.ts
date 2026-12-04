@@ -303,7 +303,7 @@ describePostgres(
       const v1Materialization =
         await prisma.legalDocumentMaterialization.create({
           data: {
-            id: randomUUID(),
+            id: createHash("sha256").update(randomUUID()).digest("hex"),
             legalSourceVersionId: v1Source.id,
             parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
             materializationRevision:
