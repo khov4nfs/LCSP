@@ -16,6 +16,7 @@ import type { NotificationOutboxDeliverer } from "../../../../platform/outbox/no
 import type { OutboxMessageEntity } from "../../../../platform/outbox/outbox-message.entity.js";
 import {
   buildHumanRequestEmailSubject,
+  renderHumanRequestEmailAttachments,
   renderHumanRequestEmailHtml,
   renderHumanRequestEmailText,
 } from "./human-request-email.template.js";
@@ -166,6 +167,7 @@ export class HumanRequestEmailDeliveryService implements NotificationOutboxDeliv
       ),
       text: renderHumanRequestEmailText(templateInput),
       html: renderHumanRequestEmailHtml(templateInput),
+      attachments: renderHumanRequestEmailAttachments(),
     });
 
     this.logger.log(

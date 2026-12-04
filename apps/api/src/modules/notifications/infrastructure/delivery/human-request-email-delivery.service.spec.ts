@@ -132,6 +132,14 @@ describe("HumanRequestEmailDeliveryService", () => {
     expect(payload?.html).toContain("Payments Compliance &lt;Prod&gt;");
     expect(payload?.html).toContain("Trả lời ngay");
     expect(payload?.html).not.toContain("Hoặc sao chép đường dẫn");
+    expect(payload?.html).toContain('src="cid:lcsp-logo-lockup"');
+    expect(payload?.attachments?.[0]).toEqual(
+      expect.objectContaining({
+        filename: "lcsp-lockup-light.png",
+        cid: "lcsp-logo-lockup",
+        contentType: "image/png",
+      }),
+    );
     expect(payload?.html).toContain(
       `href="https://lcsp.example.com/assessments/${assessmentId}?requestId=${requestId}"`,
     );

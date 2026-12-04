@@ -5,6 +5,10 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "assets": ["**/*.json", "platform/mail/templates/**/*.html"]
+    "assets": [
+      "**/*.json",
+      "platform/mail/templates/**/*.html",
+      "platform/mail/templates/**/*.png"
+    ]
   }
 }

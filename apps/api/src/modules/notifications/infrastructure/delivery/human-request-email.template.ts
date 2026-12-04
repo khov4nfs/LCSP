@@ -2,7 +2,41 @@ import {
   RESPONSE_LANGUAGES,
   resolveResponseLanguage,
 } from "@lcsp/contracts/shared";
-import { renderMailTemplate } from "../../../../platform/mail/mail-template.renderer.js";
+import {
+  loadMailAssetBuffer,
+  renderMailTemplate,
+} from "../../../../platform/mail/mail-template.renderer.js";
+import type { MailAttachment } from "../../../../platform/mail/mail.service.js";
+
+export const LCSP_EMAIL_LOGO_CID = "lcsp-logo-lockup";
+const LCSP_EMAIL_LOGO_FILENAME = "lcsp-lockup-light.png";
+
+/**
+ * Business purpose: Build inline MIME attachments embedding the approved LCSP Figma logo lockup in notification emails.
+ *
+ * Business rules:
+ * - Attaches the light-theme `lcsp-lockup-light.png` rasterized from the official Figma SVG lockup via Content-ID so email clients (including Gmail) render it without external CDN dependencies.
+ *
+ * Execution flow:
+ * 1. Read the cached `lcsp-lockup-light.png` binary buffer from disk via `loadMailAssetBuffer`.
+ * 2. Return a single inline attachment entry bound to `LCSP_EMAIL_LOGO_CID`.
+ *
+ * Failure cases:
+ * - Missing PNG asset files propagate filesystem read errors so mispackaged deployments fail visibly.
+ *
+ * Side effects:
+ * - Reads cached PNG asset into memory on first invocation.
+ */
+export function renderHumanRequestEmailAttachments(): MailAttachment[] {
+  return [
+    {
+      filename: LCSP_EMAIL_LOGO_FILENAME,
+      content: loadMailAssetBuffer(LCSP_EMAIL_LOGO_FILENAME),
+      cid: LCSP_EMAIL_LOGO_CID,
+      contentType: "image/png",
+    },
+  ];
+}
 
 export type HumanRequestEmailTemplateInput = {
   locale: string;
@@ -136,6 +170,7 @@ export function renderHumanRequestEmailHtml(
     return renderMailTemplate("human-request-email.html", {
       lang: "en",
       subject,
+      logoCid: LCSP_EMAIL_LOGO_CID,
       brandTag: "Human-in-the-loop",
       heading: "Your assessment needs additional information",
       intro:
@@ -156,6 +191,7 @@ export function renderHumanRequestEmailHtml(
   return renderMailTemplate("human-request-email.html", {
     lang: "vi",
     subject,
+    logoCid: LCSP_EMAIL_LOGO_CID,
     brandTag: "Human-in-the-loop",
     heading: "Assessment đang cần thêm thông tin từ bạn",
     intro:

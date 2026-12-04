@@ -11,6 +11,7 @@ import { config } from "../src/config/config.js";
 import type { AppConfig } from "../src/config/config.types.js";
 import {
   buildHumanRequestEmailSubject,
+  renderHumanRequestEmailAttachments,
   renderHumanRequestEmailHtml,
   renderHumanRequestEmailText,
 } from "../src/modules/notifications/infrastructure/delivery/human-request-email.template.js";
@@ -183,6 +184,7 @@ async function main(): Promise<void> {
     subject,
     html,
     text,
+    attachments: renderHumanRequestEmailAttachments(),
   });
 
   console.log(
