@@ -505,7 +505,29 @@ describe("config()", () => {
     });
   });
 
-  describe("WP8 MODEL_USAGE_DEBIT = OFF Config Gate (RED Tests)", () => {
+  describe("MODEL_USAGE_DEBIT configuration", () => {
+    it("accepts explicit ON on a production PostgreSQL datasource through both configuration entry points", () => {
+      const production = {
+        ...VALID_ENV,
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/lcsp_prod",
+        MODEL_USAGE_DEBIT: " ON ",
+      };
+      expect(validate(production).error).toBeUndefined();
+      Object.assign(process.env, production);
+      expect(config().modelUsageDebit.mode).toBe(MODEL_USAGE_DEBIT_MODES.ON);
+      for (const url of [
+        "postgresql://user:pass@remote.example:5432/lcsp_prod",
+        "postgresql://user:pass@127.0.0.1:5432/other_prod",
+        "postgresql://user:pass@127.0.0.1:55432/lcsp_prod",
+      ]) {
+        expect(
+          validate({ ...production, DATABASE_URL: url }).error,
+        ).toBeDefined();
+        process.env.DATABASE_URL = url;
+        expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+      }
+    });
     it("permits ON only for development on the exact local billing database", () => {
       // Local debit is an explicit test operation; neither production nor a remote
       // datasource may inherit this permission from MODEL_USAGE_DEBIT alone.

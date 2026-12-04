@@ -3444,8 +3444,11 @@ export const viPages = {
       },
       usage: {
         title: "Mức sử dụng token AI",
+        // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Mức sử dụng model đã ghi nhận của tài khoản và chi phí tham chiếu bằng USD theo giá tiêu chuẩn chính thức. Ước tính chưa gồm thuế và phí ngoài token. Mức sử dụng model không trừ số dư ví LCSP.",
+          "Theo dõi lượt gọi model, token và khoản thực trừ bằng VND.",
+        actualChargeVnd: "Đã trừ (VND)",
+        noRecordedCharge: "Chưa ghi nhận khoản trừ",
         creditUsage: "Credits đã dùng",
         balance: "Số dư hiện tại",
         spendingLimit: "Giới hạn chi tiêu",
@@ -3487,7 +3490,7 @@ export const viPages = {
         empty:
           "Chưa ghi nhận lượt gọi model phù hợp khoảng thời gian và bộ lọc này.",
         utcNotice:
-          "Bộ lọc ngày và nhóm theo ngày dùng UTC. Thời điểm lượt gọi dùng múi giờ trình duyệt. Báo cáo đến muộn có thể xuất hiện sau khi làm mới; token chưa xác định không được tính là 0 hoặc tự suy ra.",
+          "Bộ lọc ngày dùng UTC. Giờ gọi theo múi giờ của bạn.",
         sellingPrice: "Giá bán LCSP ước tính (USD)",
         sellingPriceNotice:
           "Chi phí tham chiếu × {multiplier}. Chỉ là ước tính, chưa trừ ví. Chính sách áp dụng cho báo cáo đang xem, không phải khoản thu trong quá khứ.",

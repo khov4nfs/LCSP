@@ -3421,8 +3421,11 @@ export const enPages = {
       },
       usage: {
         title: "AI token usage",
+        // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Your account's persisted model usage and reference estimates in USD at official standard pricing. Estimates exclude taxes and non-token fees. Model usage does not debit your LCSP wallet.",
+          "Review model calls, token usage and confirmed wallet charges in VND.",
+        actualChargeVnd: "Charged (VND)",
+        noRecordedCharge: "No recorded debit",
         creditUsage: "Credit usage",
         balance: "Current balance",
         spendingLimit: "Spending limit",
@@ -3463,7 +3466,7 @@ export const enPages = {
         retry: "Retry",
         empty: "No recorded model calls match this period and these filters.",
         utcNotice:
-          "Date filters and daily groups use UTC. Call times use your browser timezone. Late reports may appear after refresh; unknown token buckets are not counted as zero or reconstructed.",
+          "Date filters use UTC. Call times use your local timezone.",
         sellingPrice: "LCSP selling estimate (USD)",
         sellingPriceNotice:
           "Reference cost × {multiplier}. Estimate only; no wallet debit. This policy applies to the selected report, not historical charges.",

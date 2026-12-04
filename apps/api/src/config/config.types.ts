@@ -92,7 +92,7 @@ export interface BillingConfig {
 /**
  * WP8 model-usage microcredit debit rollout gate configuration.
  * Rationale: Isolated from customer-payment BillingConfig so SePay config invariants stay intact
- * while keeping MODEL_USAGE_DEBIT=OFF enforced until Phase B+ gates are closed.
+ * while defaulting to OFF and permitting explicit ON only on the authorized environment/database pairs.
  */
 export interface ModelUsageDebitConfig {
   mode: ModelUsageDebitMode;

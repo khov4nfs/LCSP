@@ -254,3 +254,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Provider credential discovery was presented as the primary operational check, although inference access and model identity are separate capabilities.
 - **Resolution & Invariant**: Provide an explicit per-model generation probe using persisted identity and key, small output, timeout, no retry and masked results. Success requires generated text. Clearly disclose provider charges and prevent probing unsaved edits; never confuse connection discovery with model-call success.
 - **Verification**: Native protocol request tests, empty-200/error-body rejection, response-size/deadline tests, saved-key authority test, BFF/session contract tests and Chrome pending/success/failure/dirty-state checks. Automated verification uses fixtures and does not spend provider tokens.
+
+### [2026-12-04] [BILLING/CUSTOMER-USAGE] Display Settled Debits Rather Than Reference Prices
+- **Context / Symptom**: Customer usage showed USD Price unavailable for custom models even though ON-mode calls had settled and debited the wallet.
+- **Root Cause**: History displayed the informational referenceCostSnapshot rather than the immutable settlement attached to the physical invocation.
+- **Resolution & Invariant**: Read settlement amounts by invocation and authenticated admission owner in the same report transaction. Never use observedChargeMicrocredits as debit authority. Missing settlement stays null; a confirmed zero remains zero. Format the current one-credit-per-VND equivalent exactly with bigint, including sub-VND amounts; do not convert provider USD estimates using a guessed FX rate.
+- **Verification**: Focused reader tests cover charged, zero and missing settlement with owner-scoped query assertions; VND precision tests and responsive browser flows pass. A read-only local API check returned 44 settled rows totalling 317691966438 microcredits, matching the prior wallet reconciliation.
+
+### [2026-12-04] [BILLING/PRODUCTION-ON] Keep Startup and Runtime Target Authority Aligned
+- **Context / Symptom**: The team deployment could not explicitly select ON because both boot validation and runtime rollout authority only accepted development/lcsp_local.
+- **Root Cause**: The local-only target policy was enforced at both entry points; changing only the environment variable could not issue debit authority.
+- **Resolution & Invariant**: Permit the requested production/lcsp_prod pair only on PostgreSQL at 127.0.0.1:5432, alongside the existing development/lcsp_local pair. Reuse the same target validator for schema, direct config and rollout authority. Preserve OFF by default, invalid-mode rejection, pinned admission authority and the production test-override ban. This code change does not enable a deployment, migrate wallets or alter the CLI target policy.
+- **Verification**: RED tests reproduced both blocks before the change; scoped configuration/Billing regressions pass for the approved production pair and reject wrong hosts, ports, databases and environment pairs without opening production connections.

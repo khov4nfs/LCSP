@@ -2,6 +2,7 @@
 
 import { resolveMessage } from "@lcsp/i18n";
 import { useState } from "react";
+import { RefreshCwIcon, WalletIcon } from "lucide-react";
 
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -36,44 +37,77 @@ export function CustomerUsageSettingsPanel({
       aria-labelledby="customer-usage-heading"
       aria-busy={result.isFetching}
     >
-      <header className="space-y-2">
-        <h2 id="customer-usage-heading" className="text-lg font-semibold">
-          {resolveMessage(locale, "pages.workspace.settingsHub.usage.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.usage.description",
-          )}
-        </p>
+      {/* The heading and wallet action share one visual row so the report's purpose stays clear above the filters. */}
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5 pr-6">
+        <div className="min-w-0 flex-1 basis-72 space-y-2">
+          <h2
+            id="customer-usage-heading"
+            className="text-xl font-semibold tracking-tight"
+          >
+            {resolveMessage(locale, "pages.workspace.settingsHub.usage.title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.description",
+            )}
+          </p>
+        </div>
         <Button
           type="button"
-          variant="link"
-          className="h-auto whitespace-normal p-0 text-left"
+          variant="outline"
+          className="shrink-0"
           onClick={onOpenBilling}
         >
+          <WalletIcon aria-hidden="true" className="size-4" />
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.usage.billingLink",
           )}
         </Button>
       </header>
-      <p className="text-xs text-muted-foreground">
-        {resolveMessage(locale, "pages.workspace.settingsHub.usage.utcNotice")}
-      </p>
-      <CustomerUsageFiltersForm
-        locale={locale}
-        query={query}
-        onApply={setQuery}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!hydrated || result.isFetching || forbidden}
-        onClick={() => void result.refetch()}
-      >
-        {resolveMessage(locale, "pages.workspace.settingsHub.usage.refresh")}
-      </Button>
+      {/* Keep reporting caveats next to the controls they explain, instead of interrupting the page heading. */}
+      <div className="space-y-3">
+        <CustomerUsageFiltersForm
+          locale={locale}
+          query={query}
+          onApply={setQuery}
+        />
+        {/* Timestamp and refresh belong to the same report toolbar; refreshing never submits a draft filter. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-72 space-y-1 text-xs leading-relaxed text-muted-foreground">
+            <p>
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.usage.utcNotice",
+              )}
+            </p>
+            {report ? (
+              <p>
+                {resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.usage.reportedAt",
+                ).replace(
+                  "{time}",
+                  formatUsageDateTime(result.dataUpdatedAt, locale),
+                )}
+              </p>
+            ) : null}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!hydrated || result.isFetching || forbidden}
+            onClick={() => void result.refetch()}
+          >
+            <RefreshCwIcon aria-hidden="true" className="size-4" />
+            {resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.refresh",
+            )}
+          </Button>
+        </div>
+      </div>
       {!hydrated || result.isPending ? (
         <p role="status">
           {resolveMessage(locale, "pages.workspace.settingsHub.usage.loading")}
@@ -115,15 +149,6 @@ export function CustomerUsageSettingsPanel({
       ) : null}
       {report ? (
         <>
-          <p className="text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.usage.reportedAt",
-            ).replace(
-              "{time}",
-              formatUsageDateTime(result.dataUpdatedAt, locale),
-            )}
-          </p>
           {report.totalCount === 0 ? (
             <Empty role="status" className="border">
               <EmptyHeader>
@@ -137,15 +162,22 @@ export function CustomerUsageSettingsPanel({
             </Empty>
           ) : (
             <>
-              <CustomerUsageSummary
-                locale={locale}
-                summary={report.summary}
-                sellingPrice={report.sellingPrice}
-              />
-              <CustomerUsageBreakdown
-                locale={locale}
-                rows={report.breakdowns}
-              />
+              <CustomerUsageSummary locale={locale} summary={report.summary} />
+              {/* Aggregated grouping is secondary to actual call history; keep it available without filling the default view. */}
+              <details className="group rounded-xl border p-4">
+                <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">
+                  {resolveMessage(
+                    locale,
+                    "pages.workspace.settingsHub.usage.breakdown",
+                  )}
+                </summary>
+                <div className="pt-4">
+                  <CustomerUsageBreakdown
+                    locale={locale}
+                    rows={report.breakdowns}
+                  />
+                </div>
+              </details>
             </>
           )}
           <CustomerUsageHistory

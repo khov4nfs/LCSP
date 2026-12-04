@@ -26,12 +26,12 @@ export class BillingRolloutAuthorityService {
    *
    * Business rules:
    * - Production authority is derived strictly from validated ConfigService (`modelUsageDebit.mode`), never raw process.env.
-   * - ON is permitted only for development on the exact local billing datasource; production remains blocked.
+   * - ON is permitted only for development/lcsp_local or the authorized production/lcsp_prod database on 127.0.0.1:5432.
    * - Test overrides are strictly forbidden in production (`process.env.NODE_ENV === 'production'`).
    * - Rollout authority progression is monotonic: TELEMETRY_ONLY -> SHADOW_PRICING -> ADMISSION_REQUIRED -> SHADOW_SETTLEMENT -> DEBIT_ENABLED.
    * - When debit mode is OFF, rollout mode is ADMISSION_REQUIRED.
    * - When debit mode is SHADOW, rollout mode is SHADOW_SETTLEMENT.
-   * - When debit mode is ON, rollout mode is DEBIT_ENABLED (only possible with approved gate enablement or isolated test authority).
+   * - When debit mode is ON, rollout mode is DEBIT_ENABLED only after the configured deployment passes the target fence.
    *
    * Execution flow:
    * 1. Inspect whether an isolated test override is active in non-production environment; if so, return it.
@@ -40,14 +40,14 @@ export class BillingRolloutAuthorityService {
    * 4. Return immutable BillingRolloutAuthority object.
    *
    * Failure cases:
-   * - Throws Error for an ON target outside local development or a production test override.
+   * - Throws Error for an unapproved ON target or a production test override.
    *
    * Side effects:
    * - Pure accessor; zero database or stateful side effects.
    */
   // Rationale ("Why"): Enforces the startup boot gate and prevents unvalidated runtime environment bypasses.
   // Mechanism ("How"): Reads ConfigService by default, with an isolated test-only setter restricted to non-production.
-  // Invariants: Configured ON never grants authority outside the verified local test datasource.
+  // Invariants: Configured ON stays restricted to the named development or production database; test overrides remain forbidden in production.
   getActiveRolloutAuthority(): BillingRolloutAuthority {
     if (this.testOverride) {
       if (process.env.NODE_ENV === "production") {
@@ -64,7 +64,7 @@ export class BillingRolloutAuthorityService {
 
     if (mode === MODEL_USAGE_DEBIT_MODES.ON) {
       // Revalidate even for injected config: a mock or direct consumer must not
-      // accidentally issue production debit authority by skipping boot validation.
+      // accidentally issue debit authority for an unapproved target by skipping boot validation.
       assertLocalModelUsageDebitTarget(
         this.configService.get("nodeEnv", { infer: true }),
         this.configService.get("database", { infer: true }).url,

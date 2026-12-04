@@ -20,6 +20,12 @@ type Aggregate = {
   key: string;
   summary: UsageAnalyticsSummary & { costAttodollars: string };
 };
+// Customer presentation reads confirmed debits only; the original analytics fields retain their existing meaning.
+type UsageReportWithCharges = Omit<AdminUsageAnalytics, "items"> & {
+  items: (AdminUsageAnalytics["items"][number] & {
+    debitedMicrocredits: string | null;
+  })[];
+};
 @Injectable()
 export class UsageAnalyticsReader {
   constructor(private readonly prisma: PrismaService) {}
@@ -38,7 +44,8 @@ export class UsageAnalyticsReader {
    * Execution flow:
    * 1. Build parameter-bound filters and the predefined token/dimension aggregations.
    * 2. Read all aggregates and the requested receipt page in one repeatable-read transaction.
-   * 3. Project known token sums, unknown counts, reference estimates and pagination metadata.
+   * 3. For customer reads, attach owner-scoped settlement debits by physical invocation; observations never authorize money amounts.
+   * 4. Project known token sums, unknown counts, reference estimates and pagination metadata.
    *
    * Failure cases:
    * - Database failures, invalid stored reference-cost snapshots and unsupported date/number
@@ -47,7 +54,7 @@ export class UsageAnalyticsReader {
    * Side effects:
    * - Read-only database transaction; no invocation, wallet, reservation or charge is changed.
    */
-  async read(f: AdminUsageQuery): Promise<AdminUsageAnalytics> {
+  async read(f: AdminUsageQuery): Promise<UsageReportWithCharges> {
     const to = new Date(f.to ?? Date.now());
     const from = new Date(f.from ?? to.getTime() - 30 * 86400000);
     // Count observations once, excluding financial receipts for the same physical invocation.
@@ -109,7 +116,25 @@ export class UsageAnalyticsReader {
           skip: (f.page - 1) * f.pageSize,
           take: f.pageSize,
         });
-        return { aggregates, items };
+        // Bound the financial read to this page and its authenticated owner. Missing settlement stays unknown, not zero.
+        const settlements =
+          f.userId && items.length
+            ? await tx.modelUsageReceipt.findMany({
+                where: {
+                  recordKind: MODEL_USAGE_RECORD_KINDS.SETTLEMENT,
+                  admission: { userId: f.userId },
+                  invocationId: {
+                    in: items.flatMap((item) =>
+                      item.observedInvocationId
+                        ? [item.observedInvocationId]
+                        : [],
+                    ),
+                  },
+                },
+                select: { invocationId: true, debitedMicrocredits: true },
+              })
+            : [];
+        return { aggregates, items, settlements };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
@@ -176,6 +201,13 @@ export class UsageAnalyticsReader {
           summary: convert(x),
         })),
       items: result.items.map((x) => ({
+        debitedMicrocredits:
+          result.settlements
+            .find(
+              (settlement) =>
+                settlement.invocationId === x.observedInvocationId,
+            )
+            ?.debitedMicrocredits.toString() ?? null,
         id: x.telemetryEventId!,
         invocationId: x.observedInvocationId!,
         runId: x.runId,

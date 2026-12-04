@@ -284,7 +284,7 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
     // Local debit trials require ON; the object validator below also checks the
-    // exact development datasource so this does not enable production debit.
+    // exact environment/database pair: development lcsp_local or the authorized production lcsp_prod deployment.
     MODEL_USAGE_DEBIT: Joi.string()
       .trim()
       .empty("")
@@ -295,8 +295,7 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       )
       .default(MODEL_USAGE_DEBIT_MODES.OFF)
       .messages({
-        "any.only":
-          '"MODEL_USAGE_DEBIT" must be OFF or SHADOW (ON is blocked until WP8 enablement gates are closed)',
+        "any.only": '"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON',
       }),
   })
     .unknown(true)
@@ -311,7 +310,7 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
         } catch {
           return helpers.message({
             custom:
-              '"MODEL_USAGE_DEBIT=ON" requires development on 127.0.0.1:5432/lcsp_local',
+              '"MODEL_USAGE_DEBIT=ON" requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod',
           });
         }
       }
@@ -484,11 +483,14 @@ function parseBoolean(
 }
 
 /**
- * Business purpose: Restrict debit trials to the named local development database.
- * Business rules: ON requires development, PostgreSQL, IPv4 loopback, port 5432 and lcsp_local.
- * Execution flow: 1. Parse the target. 2. Compare every allowed component. 3. Reject mismatches.
- * Failure cases: Throws a sanitized error for malformed or unauthorized targets.
- * Side effects: Pure validation; opens no connection and changes no configuration.
+ * Business purpose: Permit explicit debit on the authorized local test and server production databases.
+ * Business rules:
+ * - ON requires PostgreSQL on IPv4 loopback port 5432, paired as development/lcsp_local or production/lcsp_prod.
+ * Execution flow: 1. Parse the target. 2. Match the environment and database pair. 3. Reject all other targets.
+ * Failure cases:
+ * - Throws a sanitized error for malformed URLs, remote hosts, other ports or unapproved environment/database pairs.
+ * Side effects:
+ * - Pure validation; opens no connection and changes no configuration.
  */
 export function assertLocalModelUsageDebitTarget(
   nodeEnv: string,
@@ -499,27 +501,36 @@ export function assertLocalModelUsageDebitTarget(
   try {
     target = new URL(databaseUrl);
   } catch {
-    throw new Error("MODEL_USAGE_DEBIT=ON requires a valid local datasource");
+    throw new Error(
+      "MODEL_USAGE_DEBIT=ON requires a valid authorized datasource",
+    );
   }
+  // Production opt-in is scoped to the user's named server database, not a blanket relaxation for arbitrary deployments.
+  // Both startup and runtime reuse this exact fence; explicit ON does not grant permission to any remote or differently named DB.
+  const permittedPair =
+    (nodeEnv === NODE_ENVS.development && target.pathname === "/lcsp_local") ||
+    (nodeEnv === NODE_ENVS.production && target.pathname === "/lcsp_prod");
   if (
-    nodeEnv !== NODE_ENVS.development ||
+    !permittedPair ||
     !["postgres:", "postgresql:"].includes(target.protocol) ||
     target.hostname !== "127.0.0.1" ||
-    target.port !== "5432" ||
-    target.pathname !== "/lcsp_local"
+    target.port !== "5432"
   ) {
     throw new Error(
-      "MODEL_USAGE_DEBIT=ON requires development on 127.0.0.1:5432/lcsp_local",
+      "MODEL_USAGE_DEBIT=ON requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod",
     );
   }
 }
 
 /**
  * Business purpose: Resolve the requested debit posture for application startup.
- * Business rules: Default to OFF; ON is restricted by the local development target fence.
+ * Business rules:
+ * - Default to OFF; explicit ON is restricted to the authorized environment/database pair.
  * Execution flow: 1. Trim the value. 2. Validate ON target. 3. Return a canonical mode.
- * Failure cases: Rejects unknown modes and unauthorized ON targets before startup.
- * Side effects: Reads process configuration only; performs no wallet operations.
+ * Failure cases:
+ * - Rejects unknown modes and unauthorized ON targets before startup.
+ * Side effects:
+ * - Reads process configuration only; performs no wallet operations.
  */
 function parseModelUsageDebitMode(
   value: string | undefined,
@@ -545,9 +556,7 @@ function parseModelUsageDebitMode(
   ) {
     return trimmed;
   }
-  throw new Error(
-    '"MODEL_USAGE_DEBIT" must be OFF or SHADOW (ON is blocked until WP8 enablement gates are closed)',
-  );
+  throw new Error('"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON');
 }
 
 /**

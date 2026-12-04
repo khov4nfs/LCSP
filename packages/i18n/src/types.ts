@@ -3090,6 +3090,9 @@ export type PagesMessages = {
         utcNotice: string;
         sellingPrice: string;
         sellingPriceNotice: string;
+        // Customer usage displays confirmed settlement amounts, independent of USD reference pricing.
+        actualChargeVnd: string;
+        noRecordedCharge: string;
         estimatedCost: string;
         knownSubtotal: string;
         incompleteCostInvocations: string;

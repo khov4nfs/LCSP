@@ -114,6 +114,9 @@ const doc = await prisma.document.findFirst({
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- [ ] Customer usage charge displays must read owner-bound SETTLEMENT debits, never telemetry observations or USD reference estimates; retain null for missing settlement and zero only for a confirmed zero debit.
+- [ ] Debit ON target-policy changes must keep schema, direct config and runtime rollout authority aligned; test wrong host/port/environment/database rejection, default OFF and the production test-override ban.
+
 - [ ] Version-2 top-ups retain fractional model debits by projecting from microcredits, never legacy deltaCredits. Reservation retirement preserves history, releases holds without adding ledger credit, and rolls back on inconsistent wallet/hold/ledger data.
 - [ ] For assessment technical targets, verify the publish handler drops credential-like values before generic stream redaction and that both the journal input and canonical activity omit the target while preserving duration and result counts.
 - [ ] When an additive migration backfills an existing canonical table, update historical migration proofs to compare pre-existing fields across deploy and verify the new fields through dedicated constraints or integration tests.

@@ -79,7 +79,7 @@ async function setup(page: Page) {
   return state;
 }
 
-test("Usage shows precise tokens and partial costs, paginates and resets pages when filtering", async ({
+test("Usage shows precise tokens without USD summary estimates, paginates and resets pages when filtering", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -87,22 +87,24 @@ test("Usage shows precise tokens and partial costs, paginates and resets pages w
   const state = await setup(page);
   await page.goto("/workspace/settings?section=usage");
   const panel = page.locator('[data-component="CustomerUsageSettingsPanel"]');
-  const sellingPrice = panel.locator(
-    '[data-component="CustomerUsageSellingPrice"]',
-  );
-  await expect(
-    sellingPrice.getByText("LCSP selling estimate (USD)"),
-  ).toBeVisible();
-  await expect(sellingPrice.getByText("0.0018", { exact: true })).toBeVisible();
-  await expect(sellingPrice.getByText(/Reference cost × 1.8/)).toBeVisible();
+  // Customer totals show recorded activity only; reference USD estimates must not look like wallet charges.
+  const summary = panel.locator('[data-component="CustomerUsageSummary"]');
+  await expect(summary).not.toContainText("LCSP selling estimate (USD)");
+  await expect(summary).not.toContainText("Reference estimate (USD)");
+  await expect(summary).not.toContainText("Known subtotal (USD)");
+  await expect(summary).not.toContainText("Reference cost ×");
   await expect(
     panel.getByRole("heading", { name: "AI token usage" }),
   ).toBeVisible();
   await expect(
     panel.getByText("9,007,199,254,740,993", { exact: true }).first(),
   ).toBeVisible();
+  await expect(panel).not.toContainText("USD");
+  await expect(panel).not.toContainText("Price unavailable");
+  await expect(panel.getByText("Charged (VND)").first()).toBeVisible();
+  await expect(panel.getByText("₫123.456789", { exact: true })).toBeVisible();
   await expect(
-    panel.getByText("Partial estimate", { exact: true }).first(),
+    panel.getByText("No recorded debit", { exact: true }),
   ).toBeVisible();
   await expect(
     panel.locator("dd").getByText("Unknown", { exact: true }).first(),
@@ -137,6 +139,7 @@ test("Usage shows precise tokens and partial costs, paginates and resets pages w
       .getByRole("combobox", { name: "Call status", exact: true })
       .locator('[data-slot="select-value"]'),
   ).toHaveText("All statuses");
+  await panel.locator("summary").click();
   await panel
     .getByRole("combobox", { name: "Usage breakdown", exact: true })
     .click();
@@ -225,6 +228,34 @@ test("invalid custom date range does not replace the applied report", async ({
     .click();
   await expect(panel.getByRole("alert")).toContainText("at most 90 days");
   expect(state.requests).toHaveLength(reads);
+});
+
+// The application currently forces the light theme; verify its real layout instead of injecting an unsupported dark mode.
+test("usage report preserves readable records across viewport sizes", async ({
+  page,
+}, testInfo) => {
+  await setup(page);
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/workspace/settings?section=usage");
+    const panel = page.locator('[data-component="CustomerUsageSettingsPanel"]');
+    const summary = panel.locator('[data-component="CustomerUsageSummary"]');
+    await expect(summary).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(panel).not.toContainText("does not debit");
+    await expect(panel.getByLabel("Model", { exact: true })).toBeVisible();
+    const history = panel.locator("ul");
+    await history.scrollIntoViewIfNeeded();
+    await expect(history.locator("li").first()).toBeVisible();
+    const bounds = await panel.evaluate((element) => ({
+      width: element.clientWidth,
+      scroll: element.scrollWidth,
+    }));
+    expect(bounds.scroll).toBeLessThanOrEqual(bounds.width + 1);
+    await page.screenshot({
+      path: testInfo.outputPath(`usage-records-light-${width}.png`),
+    });
+  }
 });
 
 test("mobile Vietnamese modal scrolls without clipping and opens Billing in the same modal", async ({
