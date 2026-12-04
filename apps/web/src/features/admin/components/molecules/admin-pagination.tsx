@@ -7,12 +7,24 @@ import { Button } from "@/components/ui/button";
 import type { AdminPaginationProps } from "@/features/admin/types/admin.types";
 import { resolveAppMessage } from "@/lib/i18n";
 
+/**
+ * Business purpose: Navigate multi-page Admin tables without adding inactive controls to a complete one-page result.
+ * Business rules:
+ * - Zero or one page needs no navigation; pending requests still disable both controls on multi-page reports.
+ * Execution flow: 1. Skip single-page controls. 2. Resolve labels. 3. Enable only valid previous/next actions.
+ * Failure cases:
+ * - Boundary pages cannot navigate beyond the available range.
+ * Side effects:
+ * - Delegates explicit page changes; no data fetch or mutation occurs here.
+ */
 export function AdminPagination({
   page,
   totalPages,
   onPageChange,
   disabled = false,
 }: AdminPaginationProps) {
+  // A completed single-page result has no navigation action to offer.
+  if (totalPages <= 1) return null;
   const previousLabel = resolveAppMessage(
     "pages.admin.usersList.pagination.previous" as MessageKey,
   );

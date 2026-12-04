@@ -18,3 +18,16 @@ export type UsageInvocationsProps = { items: UsageInvocation[] };
 export type UsageChartRow = AdminUsageAnalytics["breakdowns"][number];
 export type UsageChartMetric =
   (typeof import("../config/admin-usage.config").USAGE_CHART_METRICS)[keyof typeof import("../config/admin-usage.config").USAGE_CHART_METRICS];
+
+export interface UsageComparisonChartProps {
+  rows: UsageChartRow[];
+  metric: UsageChartMetric;
+  title: string;
+  onSelect: (key: string) => void;
+}
+
+export interface UsageNavigationState {
+  tab: string;
+  metric: UsageChartMetric;
+  modelGroup: string;
+}

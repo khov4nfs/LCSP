@@ -4497,6 +4497,8 @@ export const enPages = {
   admin: {
     actions: { saving: "Saving…", checking: "Checking…", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing…", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filters", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
     usage: {
+      context: "User / Assessment",
+      peakUsage: "Peak",
       featureAssessment: "Compliance assessment",
       featurePreparation: "Rule-set preparation",
       featureSummary: "Context summarization",
@@ -4514,14 +4516,15 @@ export const enPages = {
       assessmentUnavailable: "Assessment information unavailable",
       userUnavailable: "Account information unavailable",
 
-      averageDurationMs: "Average latency",
+      averageDurationMs: "Average response time",
       p95DurationMs: "P95 latency",
       errorRate: "Error rate",
-      durationMs: "Latency",
+      durationMs: "Response time",
       operationType: "Feature",
       minDurationMs: "Min latency (ms)",
       maxDurationMs: "Max latency (ms)",
       topProviders: "Provider consumption",
+      topAgents: "Agent consumption",
       topFeatures: "Feature consumption",
       FEATURE: "Feature",
       groupBy: "Group by",
@@ -4551,7 +4554,7 @@ export const enPages = {
 
       taboverview: "Overview",
       tabusers: "Users",
-      tabmodels: "Models",
+      tabmodels: "Analysis",
       tabhistory: "History",
       trend: "Token usage over time",
       topUsers: "Top users",
@@ -4564,7 +4567,7 @@ export const enPages = {
       needsAttention: "Failed / unresolved",
       missingTokens: "Token data unavailable",
 
-      creditsUsed: "Credits used",
+      creditsUsed: "Credits debited",
       notSettled: "Not settled",
       technicalDetails: "Reference IDs",
       title: "AI token usage",
@@ -4620,6 +4623,7 @@ export const enPages = {
       group: "Group",
       PROVIDER: "Provider / gateway",
       MODEL: "Underlying model",
+      USER: "User",
       AGENT_ROLE: "Agent role",
       WORKFLOW: "Assessment / workflow",
       DAY: "Day (UTC)",
@@ -5110,6 +5114,7 @@ export const enPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      collection: {"search": "Search name, model or endpoint", "edit": "Edit", "status": "Status", "enabled": "Enabled", "disabled": "Disabled", "empty": "No matching entries.", "previous": "Previous page", "next": "Next page", "close": "Close editor", "page": "Page {page} of {pages} · {count} entries"},
       probe: "Test model call",
       probeHint: "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
       probeOk: "Model responded successfully",

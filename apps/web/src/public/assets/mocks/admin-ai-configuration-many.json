@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "connections": [
+    {
+      "id": "primary",
+      "name": "Fixture connection 1",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-1",
+      "name": "Fixture connection 2",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-2",
+      "name": "Fixture connection 3",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-3",
+      "name": "Fixture connection 4",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-4",
+      "name": "Fixture connection 5",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-5",
+      "name": "Fixture connection 6",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-6",
+      "name": "Fixture connection 7",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-7",
+      "name": "Fixture connection 8",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-8",
+      "name": "Fixture connection 9",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-9",
+      "name": "Fixture connection 10",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-10",
+      "name": "Fixture connection 11",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "fixture-connection-11",
+      "name": "Fixture connection 12",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    }
+  ],
+  "models": [
+    {
+      "id": "sonnet",
+      "name": "Fixture model 1",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-1",
+      "name": "Fixture model 2",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-2",
+      "name": "Fixture model 3",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-3",
+      "name": "Fixture model 4",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-4",
+      "name": "Fixture model 5",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-5",
+      "name": "Fixture model 6",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-6",
+      "name": "Fixture model 7",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-7",
+      "name": "Fixture model 8",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-8",
+      "name": "Fixture model 9",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-9",
+      "name": "Fixture model 10",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-10",
+      "name": "Fixture model 11",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "fixture-model-11",
+      "name": "Fixture model 12",
+      "connectionId": "primary",
+      "model": "test-model",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    }
+  ],
+  "roles": {
+    "default": "sonnet"
+  }
+}

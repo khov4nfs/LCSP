@@ -350,3 +350,38 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: Capacity integration failed when a later API process had malformed seed JSON despite an existing policy.
 - **Root Cause**: Legacy-memory normalization parsed bootstrap environment settings unconditionally after locking the durable row.
 - **Resolution & Invariant**: Keep initial seeding strict, but skip optional normalization if later override settings cannot be read. Never mutate the durable policy in that case; retain unit and PostgreSQL regression coverage.
+
+### [2026-12-04] [WEB/CONFIGURATION-COLLECTIONS] Keep editors separate from inventories
+- **Context / Symptom**: Each configured model and connection rendered a complete form, making Admin settings grow by hundreds of pixels per entry.
+- **Root Cause**: Inventory browsing and field editing shared one permanently expanded surface.
+- **Resolution & Invariant**: Paginate summaries and open one RHF-backed modal editor; closing preserves drafts, successful version reset clears secrets, and validation reveals the first invalid off-page record. Modal save controls explicitly target the parent form across the portal.
+
+### [2026-12-04] [USAGE/ANALYTICS-DIMENSIONS] Keep execution agent separate from task
+- **Context / Symptom**: Admin could configure several agent roles but usage exposed only model/provider/feature grouping.
+- **Root Cause**: The API already returned AGENT_ROLE aggregates, but the UI omitted this dimension and drilldown defaulted to a model filter.
+- **Resolution & Invariant**: Expose recorded agent aggregates with the assignment screen's labels, drill only through agentRole, and keep feature grouping independent. Missing or unrecognized roles never inherit current model configuration.
+
+### [2026-12-04] [USAGE/OPERATOR-OVERVIEW] Separate monitoring from token inspection
+- **Context / Symptom**: Admin could see many token fields but could not tell who consumed credits or which stage needed investigation.
+- **Root Cause**: Overview, rankings and history exposed token composition and runtime metadata at the same level as operational outcomes.
+- **Resolution & Invariant**: Prioritize debited credits, calls, failure rate and response time; keep user/agent drilldowns and move token buckets into invocation inspection. Empty rates and absent timings remain unavailable, and unreceived settlements remain explicit beside credits.
+
+### [2026-12-04] [USAGE/DECLARED-GROUP-INVENTORY] Show unused declared groups
+- **Context / Symptom**: Admin saw one agent and a few features and could not tell whether other configured categories existed.
+- **Root Cause**: Ranking tables contained only groups with observed API aggregates.
+- **Resolution & Invariant**: Union declared agent/feature categories with observed groups in the table, adding zero-call rows only for absent groups in the complete filtered report. Preserve custom observed identities and missing financial evidence; declared zero-use groups remain visible in the comparison legend and table.
+
+### [2026-12-04] [USAGE/CHART-PREFERENCE-I18N] Separate user comparison from category share
+- **Context / Symptom**: Admin preferred donut shares for category analysis, and the USER selector displayed an untranslated key.
+- **Root Cause**: Agent/model/provider/features reused the user comparison chart, while USER had been added as a dimension without locale labels.
+- **Resolution & Invariant**: Use full-scope donut shares for non-user dimensions, preserve user comparisons, keep zero categories in the legend, and verify every dimension label in EN/VI plus the User table header in real Chrome.
+
+### [2026-12-04] [ADMIN/PAGINATION-DENSITY] Hide navigation without another page
+- **Context / Symptom**: One-page usage/configuration tables displayed disabled Previous/Next controls and unnecessary footer space.
+- **Root Cause**: Shared Admin pagination and local AI collection footers rendered regardless of page count.
+- **Resolution & Invariant**: Hide navigation for zero/one page, retain multi-page actions and bounds, and keep user comparisons vertical while compact category donuts use a side-by-side legend where space permits.
+
+### [2026-12-04] [USAGE/NAVIGATION-SPACE] Preserve the task and use page space
+- **Context / Symptom**: Reload reset the selected usage tab; compact side-by-side tables and capped legends forced internal scroll despite available page width.
+- **Root Cause**: Navigation existed only in component state and chart/table layout constrained their content independently.
+- **Resolution & Invariant**: Restore validated tab/group/metric from URL before writing URL state, preserving native router history state. Keep large donuts, unrestricted legends and full-width responsive tables; mobile records wrap instead of creating internal scrollbars.

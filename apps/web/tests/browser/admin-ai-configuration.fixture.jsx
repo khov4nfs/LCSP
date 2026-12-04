@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminAiConfigurationPage } from "../../src/features/admin/components/organisms/admin-ai-configuration-page";
 import { AdminModelPriceForm } from "../../src/features/admin/components/organisms/admin-model-price-form";
 import { setAppLocale } from "../../src/lib/locale";
+import many from "../../src/public/assets/mocks/admin-ai-configuration-many.json";
 import initial from "../../src/public/assets/mocks/admin-ai-configuration.json";
 import overview from "../../src/public/assets/mocks/admin-model-pricing.json";
 import responses from "../../src/public/assets/mocks/admin-ai-browser-responses.json";
@@ -14,6 +15,7 @@ window.__prices = [];
 window.__modelProbes = [];
 let saved = structuredClone(initial);
 const scenario = new URLSearchParams(location.search).get("scenario");
+if (scenario === "many") saved = structuredClone(many);
 window.__connectionChecks = [];
 window.fetch = async (url, options) => {
   if (String(url).includes("/models/") && String(url).endsWith("/check")) {

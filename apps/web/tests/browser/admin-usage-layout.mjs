@@ -78,6 +78,11 @@ try {
       );
       await settleTheme(page);
       await checkVisibleTextContrast(page);
+      await page.getByRole("tab", {name:"Tổng quan",exact:true}).click();
+      await page.getByRole("button", {name:"Credit đã trừ",exact:true}).click();
+      await expect(page.getByRole("tab")).toHaveCount(3);
+      await expect(page.getByRole("heading", {name:"Credit đã trừ theo thời gian",exact:true})).toBeVisible();
+      await page.screenshot({path:`/private/tmp/usage-clear-overview-${width}-${theme}.png`,fullPage:true});
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -134,26 +139,56 @@ try {
         assert.ok(Math.abs(trend.y - users.y) <= 1, "Token trend and top users must share one desktop row");
       }
 
-      await page.getByRole("button", { name: "Credits đã dùng", exact: true }).click();
+      await page.getByRole("button", { name: "Credit đã trừ", exact: true }).click();
       await page.getByRole("button", { name: "Tổng token", exact: true }).click();
-      await page.getByRole("tab", { name: "Người dùng", exact: true }).click();
+      await page.getByRole("tab", { name: "Phân tích", exact: true }).click();
+      await page.getByLabel("Phân bổ theo", {exact:true}).selectOption("USER");
+      await page.getByRole("tabpanel",{name:"Phân tích",exact:true}).getByTestId("usage-column-chart").screenshot({path:`/private/tmp/usage-user-columns-${width}-${theme}.png`});
       await expect(page.getByRole("table", { name: "Người dùng sử dụng nhiều nhất", exact: true })).toBeVisible();
-      await page.getByRole("tabpanel", { name: "Người dùng", exact: true }).getByRole("button", { name: /qa-1@example.com:/ }).first().click();
+      await expect(page.getByRole("table", {name:"Người dùng sử dụng nhiều nhất",exact:true}).locator("thead th").first()).toHaveText("Người dùng");
+      await page.getByRole("tabpanel", { name: "Phân tích", exact: true }).getByRole("button", { name: /qa-1@example.com:/ }).first().click();
       await expect(page.getByRole("tab", { name: "Lịch sử", exact: true })).toHaveAttribute("aria-selected", "true");
       assert.ok(await page.evaluate(() => window.__usageRequests.some((url) => url.includes("userEmail=qa-1%40example.com"))));
       await filterButton.click();
       await expect(filters.getByLabel("Email người dùng", { exact: true })).toHaveValue("qa-1@example.com");
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Bỏ bộ lọc phạm vi", exact: true }).click();
-      await page.getByRole("tab", { name: "Model", exact: true }).click();
+      await page.getByRole("tab", { name: "Phân tích", exact: true }).click();
+      await page.getByLabel("Phân bổ theo", { exact: true }).selectOption("AGENT_ROLE");
+      // Reload must preserve the analysis task and selected dimension, not reset to overview.
+      await page.reload();
+      await page.evaluate(t=>document.documentElement.classList.toggle("dark",t==="dark"),theme);
+      await settleTheme(page);
+      await checkVisibleTextContrast(page);
+      await expect(page.getByRole("tab",{name:"Phân tích",exact:true})).toHaveAttribute("aria-selected","true");
+      await expect(page.getByLabel("Phân bổ theo",{exact:true})).toHaveValue("AGENT_ROLE");
+      const agentTable = page.getByRole("table", { name: "Mức sử dụng theo agent", exact: true });
+      await expect(agentTable).toBeVisible();
+      await page.screenshot({path:`/private/tmp/usage-wide-analysis-${width}-${theme}.png`,fullPage:true});
+      assert.equal(await agentTable.locator("..").evaluate(el => el.scrollWidth > el.clientWidth + 1), false, "Rankings must fit without an internal horizontal scrollbar");
+      const agentChart=page.getByTestId("usage-donut-chart").filter({visible:true});
+      await expect(agentChart.getByRole("button", {name:/^Lập luận đánh giá: 0/})).toBeVisible();
+      assert.equal(await agentChart.getByRole("group").evaluate(el => el.scrollHeight > el.clientHeight + 1),false,"Category legends must not be height-capped");
+      await agentChart.screenshot({path:`/private/tmp/usage-donut-${width}-${theme}.png`});
+      await expect(agentTable.getByRole("button", {name:"Lập luận đánh giá",exact:true})).toBeVisible();
+      await agentTable.locator("..").screenshot({path:`/private/tmp/admin-usage-agents-${width}-${theme}.png`});
+      await expect(agentTable.getByRole("button", {name:"Điều phối đánh giá",exact:true})).toBeVisible();
+      await agentTable.getByRole("button", {name:"Điều phối đánh giá",exact:true}).click();
+      await expect(page.getByRole("tab", {name:"Lịch sử",exact:true})).toHaveAttribute("aria-selected","true");
+      assert.ok(await page.evaluate(() => window.__usageRequests.some(url => url.includes("agentRole=assessment-root") && !url.includes("model=assessment-root"))));
+      await filterButton.click();
+      await expect(filters.getByLabel("Vai trò tác nhân",{exact:true})).toHaveValue("assessment-root");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", {name:"Bỏ bộ lọc phạm vi",exact:true}).click();
+      await page.getByRole("tab", {name:"Phân tích",exact:true}).click();
       await page.getByLabel("Phân bổ theo", { exact: true }).selectOption("PROVIDER");
       await expect(page.getByRole("table", { name: "Mức sử dụng theo provider", exact: true })).toBeVisible();
       await page.getByLabel("Phân bổ theo", { exact: true }).selectOption("FEATURE");
       await expect(page.getByRole("table", { name: "Mức sử dụng theo tính năng", exact: true })).toBeVisible();
       await page.getByRole("tab", { name: "Tổng quan", exact: true }).click();
       await page.getByLabel("Nhóm thời gian", { exact: true }).selectOption("MONTH");
-      await page.getByRole("button", { name: "Credits đã dùng", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Credits sử dụng theo thời gian", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Credit đã trừ", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Credit đã trừ theo thời gian", exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Tổng token", exact: true }).click();
       await page.getByRole("tab", { name: "Lịch sử", exact: true }).click();
       await page.getByLabel("Assessment", { exact: true }).selectOption("assessment-a");
@@ -177,8 +212,22 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      `Chrome ${width}: usage charts, four tabs, user drilldown, detail dialog, light/dark and overflow PASS`,
+      `Chrome ${width}: usage charts, three tabs, user drilldown, detail dialog, light/dark and overflow PASS`,
     );
+  }
+  {
+    const page=await browser.newPage({viewport:{width:1440,height:1000}});
+    await page.goto(`http://127.0.0.1:${server.address().port}/?locale=en`);
+    await page.getByRole("tab",{name:"Analysis",exact:true}).click();
+    await page.getByLabel("Group by",{exact:true}).selectOption("USER");
+    await expect(page.getByLabel("Group by",{exact:true}).locator('option[value="USER"]')).toHaveText("User");
+    await expect(page.getByRole("table",{name:"Top users",exact:true}).locator("thead th").first()).toHaveText("User");
+    await expect(page.getByRole("tabpanel",{name:"Analysis",exact:true}).getByTestId("usage-column-chart")).toBeVisible();
+    await page.getByRole("tab",{name:"History",exact:true}).click();
+    await page.reload();
+    await expect(page.getByRole("tab",{name:"History",exact:true})).toHaveAttribute("aria-selected","true");
+    await page.close();
+    console.log("Chrome: English User selector/header and user chart exception PASS");
   }
   {
     const page=await browser.newPage({viewport:{width:390,height:1000}});

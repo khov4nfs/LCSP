@@ -1,3 +1,4 @@
+import { formatUsageLatency, formatUsageErrorRate } from "../../utils/admin-usage-display";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import {
   formatUsageCount,
@@ -12,7 +13,7 @@ import type { UsageMetricsProps } from "../../types/admin-usage.types";
  * Business rules:
  * - Totals cover the full filtered window, use exact localized numbers, and never infer charges from reference costs.
  * - Missing settlements are counted beside recorded credits instead of silently presented as complete billing.
- * Execution flow: 1. Format tokens, calls, settled credits and failures. 2. Render four responsive indicators.
+ * Execution flow: 1. Format settled credits, calls, failure rate and response time. 2. Render four responsive indicators.
  * Failure cases:
  * - Absent financial aggregates display a dash; invalid integer strings reject through the shared formatter.
  * Side effects:
@@ -24,25 +25,10 @@ export function AdminUsageMetrics({ summary }: UsageMetricsProps) {
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
   // Overview indicators share one source with charts; detailed token buckets belong in invocation inspection.
   const cards = [
-    {
-      key: "totalTokens",
-      value: formatUsageCount(summary.tokens.totalTokens.known, locale),
-    },
+    { key: "creditsUsed", value: summary.debitedMicrocredits === undefined ? "—" : formatUsageCredits(summary.debitedMicrocredits, locale) },
     { key: "calls", value: formatUsageCount(summary.calls, locale) },
-    {
-      key: "creditsUsed",
-      value:
-        summary.debitedMicrocredits === undefined
-          ? "—"
-          : formatUsageCredits(summary.debitedMicrocredits, locale),
-    },
-    {
-      key: "errorRate",
-      value: new Intl.NumberFormat(locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-      }).format(summary.calls ? summary.failedAttempts / summary.calls : 0),
-    },
+    { key: "errorRate", value: formatUsageErrorRate(summary.calls, summary.failedAttempts, locale) },
+    { key: "averageDurationMs", value: formatUsageLatency(summary.averageDurationMs, locale) },
   ];
   return (
     <section
@@ -54,10 +40,10 @@ export function AdminUsageMetrics({ summary }: UsageMetricsProps) {
         <dl
           data-usage-total
           key={item.key}
-          className="min-w-0 rounded-lg border border-border bg-card p-4"
+          className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5"
         >
           <dt className="text-sm text-muted-foreground">{m(item.key)}</dt>
-          <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">
+          <dd className="mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">
             {item.value}
           </dd>
           {item.key === "creditsUsed" &&
@@ -69,42 +55,6 @@ export function AdminUsageMetrics({ summary }: UsageMetricsProps) {
           ) : null}
         </dl>
       ))}
-      {(summary.recoveredLatencyInvocations ?? 0) > 0 ? (
-        <p className="col-span-2 text-xs text-muted-foreground lg:col-span-4">
-          {m("recoveredLatencyInvocations")}:{" "}
-          {formatUsageCount(summary.recoveredLatencyInvocations!, locale)}
-        </p>
-      ) : null}
-      <dl className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground lg:col-span-4">
-        {(
-          [
-            "inputTokensIncludingCache",
-            "outputTokens",
-            "cachedInputTokens",
-          ] as const
-        ).map((key) => (
-          <div key={key} className="flex gap-1">
-            <dt>{m(key)}:</dt>
-            <dd className="tabular-nums">
-              {formatUsageCount(summary.tokens[key].known, locale)}
-            </dd>
-          </div>
-        ))}
-        {(["averageDurationMs", "p95DurationMs"] as const).map((key) => (
-          <div key={key} className="flex gap-1">
-            <dt>{m(key)}:</dt>
-            <dd>
-              {summary[key] == null
-                ? "—"
-                : new Intl.NumberFormat(locale, {
-                    style: "unit",
-                    unit: "millisecond",
-                    maximumFractionDigits: 0,
-                  }).format(summary[key])}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }

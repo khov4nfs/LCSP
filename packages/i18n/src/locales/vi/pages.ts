@@ -4517,6 +4517,8 @@ export const viPages = {
   admin: {
     actions: { saving: "Đang lưu…", checking: "Đang kiểm tra…", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại…", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Bộ lọc", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
     usage: {
+      context: "Người dùng / Đánh giá",
+      peakUsage: "Cao nhất",
       featureAssessment: "Đánh giá tuân thủ",
       featurePreparation: "Chuẩn bị bộ quy tắc",
       featureSummary: "Tóm tắt ngữ cảnh",
@@ -4534,19 +4536,20 @@ export const viPages = {
       assessmentUnavailable: "Không còn thông tin assessment",
       userUnavailable: "Không còn thông tin tài khoản",
 
-      averageDurationMs: "Độ trễ trung bình",
+      averageDurationMs: "Phản hồi trung bình",
       p95DurationMs: "Độ trễ P95",
       errorRate: "Tỷ lệ lỗi",
-      durationMs: "Độ trễ",
+      durationMs: "Thời gian xử lý",
       operationType: "Tính năng",
       minDurationMs: "Độ trễ tối thiểu (ms)",
       maxDurationMs: "Độ trễ tối đa (ms)",
       topProviders: "Mức sử dụng theo provider",
+      topAgents: "Mức sử dụng theo agent",
       topFeatures: "Mức sử dụng theo tính năng",
       FEATURE: "Tính năng",
       groupBy: "Phân bổ theo",
       allAssessments: "Tất cả assessment",
-      trendCredits: "Credits sử dụng theo thời gian",
+      trendCredits: "Credit đã trừ theo thời gian",
       timeGrain: "Nhóm thời gian",
       monthly: "Theo tháng",
       automaticGrain: "Theo giờ / ngày (tự động)",
@@ -4571,7 +4574,7 @@ export const viPages = {
 
       taboverview: "Tổng quan",
       tabusers: "Người dùng",
-      tabmodels: "Model",
+      tabmodels: "Phân tích",
       tabhistory: "Lịch sử",
       trend: "Token sử dụng theo thời gian",
       topUsers: "Người dùng sử dụng nhiều nhất",
@@ -4584,7 +4587,7 @@ export const viPages = {
       needsAttention: "Lỗi / chưa xác định",
       missingTokens: "Thiếu dữ liệu token",
 
-      creditsUsed: "Credits đã dùng",
+      creditsUsed: "Credit đã trừ",
       notSettled: "Chưa quyết toán",
       technicalDetails: "Mã tham chiếu",
       title: "Sử dụng token AI",
@@ -4640,6 +4643,7 @@ export const viPages = {
       group: "Nhóm",
       PROVIDER: "Nhà cung cấp / cổng AI",
       MODEL: "Mô hình gốc",
+      USER: "Người dùng",
       AGENT_ROLE: "Vai trò tác nhân",
       WORKFLOW: "Đánh giá / quy trình",
       DAY: "Ngày (UTC)",
@@ -5130,6 +5134,7 @@ export const viPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      collection: {"search": "Tìm tên, model hoặc endpoint", "edit": "Chỉnh sửa", "status": "Trạng thái", "enabled": "Đang bật", "disabled": "Đã tắt", "empty": "Không tìm thấy mục phù hợp.", "previous": "Trang trước", "next": "Trang sau", "close": "Đóng chỉnh sửa", "page": "Trang {page}/{pages} · {count} mục"},
       probe: "Gọi thử model",
       probeHint: "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
       probeOk: "Model đã trả lời thành công",

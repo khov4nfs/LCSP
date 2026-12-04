@@ -43,3 +43,7 @@ export const AI_ROLE_LABEL_KEYS = {
   "claim-author":
     "pages.admin.aiConfiguration.settingsUi.roleLabels.claimAuthor",
 } as const;
+
+// Bound list height independently from how many routes are configured.
+export const AI_SETTINGS_PAGE_SIZE = 10;
+export const AI_SETTINGS_FORM_ID = "admin-ai-settings-form";

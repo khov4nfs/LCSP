@@ -1,8 +1,7 @@
 "use client";
-import { USAGE_FEATURE_LABEL_KEYS } from "../../config/admin-usage.config";
+import { usageGroupLabel } from "../../utils/admin-usage-labels";
 import { useState } from "react";
 import { USAGE_TIME_GRAINS } from "../../config/admin-usage.config";
-import { USAGE_ANALYTICS_DIMENSIONS } from "@lcsp/contracts/billing";
 import type { AdminUsageAnalytics } from "@lcsp/contracts/billing";
 import {
   Tooltip,
@@ -57,7 +56,7 @@ export function AdminUsageBarChart({
     maximumFractionDigits: 1,
   });
   return (
-    <section className="min-w-0 rounded-lg border border-border bg-card p-4">
+    <section data-testid="usage-column-chart" className="min-w-0 rounded-lg border border-border bg-card p-4">
       <h2 className="mb-3 text-sm font-semibold">{title}</h2>
       {!rows.length ? (
         <p className="flex h-48 items-center justify-center text-sm text-muted-foreground">
@@ -66,16 +65,7 @@ export function AdminUsageBarChart({
       ) : (
         <div className="flex h-48 gap-2" role="group" aria-label={title}>
           {rows.map((row) => {
-            const label =
-              row.dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE &&
-              USAGE_FEATURE_LABEL_KEYS[row.key]
-                ? usageMessage(USAGE_FEATURE_LABEL_KEYS[row.key])
-                : (row.label ??
-                  (row.key === "PLATFORM"
-                    ? usageMessage("platform")
-                    : row.dimension === USAGE_ANALYTICS_DIMENSIONS.USER
-                      ? usageMessage("userUnavailable")
-                      : row.key));
+            const label = usageGroupLabel(row);
             const value =
               metric === USAGE_CHART_METRICS.credits
                 ? row.summary.debitedMicrocredits === undefined
@@ -228,7 +218,7 @@ export function AdminUsageTrend({
           ))}
         </select>
         <span className="text-xs text-muted-foreground">
-          {formatValue(
+          {usageMessage("peakUsage")}: {formatValue(
             max === BigInt(1) && !points.some((p) => p.value) ? BigInt(0) : max,
           )}{" "}
           {usageMessage(

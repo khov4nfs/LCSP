@@ -1,5 +1,10 @@
 "use client";
 
+import { useId, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { ActionButton } from "@/components/molecules/action-button";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { AI_SETTINGS_PAGE_SIZE } from "../../config/admin-ai-configuration.config";
 import type { ModelPricingAllowlistedModelView } from "@lcsp/contracts/billing";
 import {
   Card,
@@ -23,18 +28,37 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 
 type AdminPricingAllowlistTableProps = {
   models: readonly ModelPricingAllowlistedModelView[];
 };
 
 /**
- * Displays runtime-allowlisted model routes eligible for tariff resolution.
+ * Business purpose: Show allowlisted pricing routes without growing the page for every configured model.
+ * Business rules: Search and pagination only change the visible inventory; tariff resolution remains server-owned.
+ * Execution flow: 1. Match route identities. 2. Clamp the selected page. 3. Show at most ten routes.
+ * Failure cases: Empty inventory keeps its existing state; a search without matches renders an empty table.
+ * Side effects: Local search and page state only; no provider calls or writes.
  */
 export function AdminPricingAllowlistTable({
   models,
 }: AdminPricingAllowlistTableProps) {
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const id = useId();
+  // Bound the list independently from the number of configured model routes.
+  const filtered = models.filter((entry) =>
+    `${entry.role} ${entry.routeKey} ${entry.provider} ${entry.resolvedModel}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / AI_SETTINGS_PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const visible = filtered.slice(
+    current * AI_SETTINGS_PAGE_SIZE,
+    (current + 1) * AI_SETTINGS_PAGE_SIZE,
+  );
   return (
     <Card className="rounded-lg border border-border bg-card shadow-none">
       <CardHeader>
@@ -47,7 +71,24 @@ export function AdminPricingAllowlistTable({
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-3">
+        <div className="max-w-md space-y-1.5">
+          <label htmlFor={id} className="text-sm font-medium">
+            {resolveAppMessage("pages.admin.aiConfiguration.collection.search")}
+          </label>
+          <Input
+            id={id}
+            type="search"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(0);
+            }}
+          />
+        </div>
         {models.length === 0 ? (
           <Empty
             className="border border-dashed border-border py-8"
@@ -98,7 +139,7 @@ export function AdminPricingAllowlistTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {models.map((entry) => (
+                {visible.map((entry) => (
                   <TableRow key={`${entry.role}:${entry.routeKey}`}>
                     <TableCell className="font-mono text-xs text-foreground">
                       {entry.role}
@@ -114,10 +155,63 @@ export function AdminPricingAllowlistTable({
                     </TableCell>
                   </TableRow>
                 ))}
+                {!visible.length ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="py-8 text-center text-muted-foreground"
+                    >
+                      {resolveAppMessage(
+                        "pages.admin.aiConfiguration.collection.empty",
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
               </TableBody>
             </Table>
           </div>
         )}
+        {/* Single-page results have no navigation action to display. */}
+      {pages > 1 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p
+              className="text-xs tabular-nums text-muted-foreground"
+              role="status"
+            >
+              {formatAppMessage("pages.admin.aiConfiguration.collection.page", {
+                page: current + 1,
+                pages,
+                count: filtered.length,
+              })}
+            </p>
+            <div className="flex gap-1">
+              <ActionButton
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                icon={ChevronLeftIcon}
+                disabled={current === 0}
+                aria-label={resolveAppMessage(
+                  "pages.admin.aiConfiguration.collection.previous",
+                )}
+                onClick={() => setPage(current - 1)}
+              />
+              <ActionButton
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-11"
+                icon={ChevronRightIcon}
+                disabled={current + 1 >= pages}
+                aria-label={resolveAppMessage(
+                  "pages.admin.aiConfiguration.collection.next",
+                )}
+                onClick={() => setPage(current + 1)}
+              />
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
