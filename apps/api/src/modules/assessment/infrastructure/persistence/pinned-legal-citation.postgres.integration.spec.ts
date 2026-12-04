@@ -513,7 +513,12 @@ describePostgres(
           ],
         },
         assessmentRules: importItem.assessmentRules.map((rule) => ({
-          investigationGoals: [],
+          // Why: selected_rule._drop_rules_without_investigation_goals drops any AssessmentRule
+          // with empty investigationGoals and marks its LegalRequirement NON_ASSESSABLE, which
+          // would mismatch the approved scope key and fail with LEGAL_RULE_SCOPE_REVIEW_REQUIRED.
+          investigationGoals: [
+            "Inspect cross-border personal data transfer flows and clause 6 exemption evidence",
+          ],
           startingNodeTypes: [],
           targetNodeTypes: [],
           edgeStrategies: [],
