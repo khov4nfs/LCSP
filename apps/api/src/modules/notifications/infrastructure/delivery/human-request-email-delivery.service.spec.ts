@@ -130,7 +130,11 @@ describe("HumanRequestEmailDeliveryService", () => {
       `https://lcsp.example.com/assessments/${assessmentId}?requestId=${requestId}`,
     );
     expect(payload?.html).toContain("Payments Compliance &lt;Prod&gt;");
-    expect(payload?.html).toContain("Mở assessment và trả lời ngay");
+    expect(payload?.html).toContain("Trả lời ngay");
+    expect(payload?.html).not.toContain("Hoặc sao chép đường dẫn");
+    expect(payload?.html).toContain(
+      `href="https://lcsp.example.com/assessments/${assessmentId}?requestId=${requestId}"`,
+    );
   });
 
   it("delivers localized English email to recovery email when policy is RECOVERY_EMAIL", async () => {
@@ -145,7 +149,8 @@ describe("HumanRequestEmailDeliveryService", () => {
     const payload = send.mock.calls[0]?.[0];
     expect(payload?.to).toBe("alerts@example.com");
     expect(payload?.subject).toContain("Input needed (2 questions)");
-    expect(payload?.html).toContain("Open assessment and respond");
+    expect(payload?.html).toContain("Respond now");
+    expect(payload?.html).not.toContain("Or copy and paste this direct link");
   });
 
   it("skips sending when batch notifications are already resolved (openCount === 0)", async () => {

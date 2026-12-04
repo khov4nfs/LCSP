@@ -147,9 +147,7 @@ export function renderHumanRequestEmailHtml(
           ? `Outstanding requests awaiting your response: ${input.questionCount}`
           : "1 request is currently awaiting your response.",
       assessmentLink: input.assessmentLink,
-      ctaLabel: "Open assessment and respond",
-      fallbackLinkLabel:
-        "Or copy and paste this direct link into your browser:",
+      ctaLabel: "Respond now",
       footer:
         "LCSP Notification · Sent automatically when an assessment requires customer input.",
     });
@@ -169,9 +167,7 @@ export function renderHumanRequestEmailHtml(
         ? `Số yêu cầu đang chờ phản hồi: ${input.questionCount}`
         : "Hiện có 1 yêu cầu đang chờ bạn phản hồi.",
     assessmentLink: input.assessmentLink,
-    ctaLabel: "Mở assessment và trả lời ngay",
-    fallbackLinkLabel:
-      "Hoặc sao chép đường dẫn sau vào trình duyệt để truy cập trực tiếp:",
+    ctaLabel: "Trả lời ngay",
     footer:
       "LCSP Notification · Email tự động được gửi khi assessment cần khách hàng bổ sung thông tin.",
   });
