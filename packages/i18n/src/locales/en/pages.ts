@@ -157,51 +157,6 @@ export const enPages = {
     invalid:
       "Complete required review evidence and confirmations before submitting.",
   },
-  ruleGrouping: {
-    localizationReady: "Localized fields READY",
-    localizationPending: "Localized fields PENDING / review required",
-    localizationFailed: "Localized fields FAILED",
-    submitter: "Submitted by",
-    reviewer: "Approved by",
-    groupDescriptions: {
-      ARCHITECTURE_SAFETY_BY_DESIGN:
-        "Reviewed architecture and pre-release safety responsibilities.",
-      DATA_MODEL_LIFECYCLE:
-        "Reviewed technical responsibilities across data and model development.",
-      CYBERSECURITY_TECHNICAL_CONTROLS:
-        "Reviewed implementation of security safeguards and technical controls.",
-      TESTING_CHANGE_ASSURANCE:
-        "Reviewed testing and assurance responsibilities for development changes.",
-      USER_FACING_TRANSPARENCY:
-        "Reviewed development of user-facing disclosures and transparency.",
-      HUMAN_OVERSIGHT_INTERVENTION:
-        "Reviewed technical support for human oversight and intervention.",
-    },
-    title: "Review rule grouping",
-    description:
-      "Review each assignment before requesting independent approval.",
-    loading: "Loading proposal",
-    unavailable: "Grouping requires an active Development-only Rule Set.",
-    unassigned: "Select primary group",
-    rationaleEn: "English rationale",
-    rationaleVi: "Vietnamese rationale",
-    submit: "Submit complete grouping",
-    approve: "Approve displayed digest independently",
-    previous: "Previous",
-    next: "Next",
-    invalid:
-      "Resolve incomplete entries, stale pins or self-approval before continuing.",
-    digest: "Membership digest",
-    status: "Review status",
-    groups: {
-      ARCHITECTURE_SAFETY_BY_DESIGN: "Architecture and Safety by Design",
-      DATA_MODEL_LIFECYCLE: "Data and Model Lifecycle",
-      CYBERSECURITY_TECHNICAL_CONTROLS: "Cybersecurity and Technical Controls",
-      TESTING_CHANGE_ASSURANCE: "Testing and Change Assurance",
-      USER_FACING_TRANSPARENCY: "User-facing Transparency",
-      HUMAN_OVERSIGHT_INTERVENTION: "Human Oversight and Intervention",
-    },
-  },
   complianceRuleSets: {
     resume: "Resume preparation",
     resuming: "Resuming…",
@@ -305,6 +260,8 @@ export const enPages = {
       runStatus: "Preparation status",
       observedModelCalls: "Model calls observed in loaded history",
       observedTokenUsage: "Token usage observed",
+      // Fallback label when run-level activity history has no recorded token usage.
+      notReported: "Not reported",
       activityHistoryMayBeIncomplete:
         "Historical events may be incomplete. Figures shown cover the loaded run-level event history only.",
       openRunActivity: "Open Run Activity",
@@ -550,6 +507,7 @@ export const enPages = {
     confirmPrepare: "Prepare",
     prepareNewVersion: "Prepare new version",
     viewResult: "View result",
+    viewByGroup: "View by group",
     confirmReplaceTitle: "Prepare a new rule set version?",
     confirmReplaceDescription:
       "Create a new rule set version from the current Legal Source Version. The current active version stays in use until the new version validates and activates, then it is superseded. This may consume model quota.",
@@ -706,6 +664,18 @@ export const enPages = {
       RUNTIME_ERROR: "Runtime error",
       NO_OPERATIVE_OBLIGATIONS:
         "The completed source review identifies no operative obligation, so no rule set was created",
+    },
+    groups: {
+      title: "Rules by group",
+      description:
+        "Assessment rules of this rule set, arranged by the main group declared when they were imported.",
+      backToResult: "Back to rule set result",
+      summary: "Rules per group",
+      ruleCount: "Rules: {count}",
+      ungrouped: "Ungrouped",
+      ungroupedHelp:
+        "These rules declare no main group, for example because the rule set was activated before groups were supported. Import the rules again with a grouped file and activate them to assign groups.",
+      empty: "This rule set has no assessment rules.",
     },
     result: {
       title: "Rule set result",
@@ -2091,6 +2061,9 @@ export const enPages = {
       bentoCard2Description:
         "Prompt system operators and compliance reviewers solely when source code cannot resolve business intent.",
       bentoCard2Badge: "Bounded Context",
+      // Supporting detail shown inside the second home-page bento card.
+      bentoCard2Detail:
+        "Structured clarification requests capture operator decisions with full audit attribution.",
       bentoCard3Title: "Deterministic Rule Engines",
       bentoCard3Description:
         "Evaluate compliance against validated statutory criteria, EU AI Act risk tiers, and custom corporate policies.",
@@ -4220,6 +4193,9 @@ export const enPages = {
     immutableDescription: "Only a draft Legal Source Version can be changed.",
     documentsTitle: "Documents",
     documentsEmpty: "No documents have been added to this version.",
+    missingReferencedInstrumentsTitle: "Missing referenced documents",
+    missingReferencedInstrumentsDescription:
+      "Provisions in this version reference documents not yet included below. Upload or add these documents so cross-references resolve:",
     titleLabel: "Title",
     originLabel: "Origin",
     mediaTypeLabel: "Media type",
@@ -4230,6 +4206,12 @@ export const enPages = {
     downloadOriginal: "Download original",
     retryDocument: "Retry ingestion",
     retryingDocument: "Retrying…",
+    rechunkDocument: "Re-chunk",
+    rechunkingDocument: "Re-chunking…",
+    rechunkTitle: "Re-chunk this document?",
+    rechunkDescription:
+      "The document's extracted provisions will be deleted and the document will be reprocessed from its original file. It returns to processing until it finishes.",
+    confirmRechunk: "Re-chunk",
     removeDocument: "Remove document",
     removeTitle: "Remove this document?",
     removeDescription: "The document will be removed from this draft version.",

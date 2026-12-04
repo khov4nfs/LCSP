@@ -43,7 +43,9 @@ REVIEW_SCHEMA = {
                         "GROUNDED", "UNGROUNDED", "CONTRADICTORY", "UNCERTAIN",
                     ]},
                     "rationale": {"type": "string", "minLength": 1, "maxLength": 4000},
-                    "sourceRefs": {"type": "array", "minItems": 1, "maxItems": 64, "items": _REF_SCHEMA},
+                    "sourceRefs": {
+                        "type": "array", "minItems": 1, "maxItems": 64, "items": _REF_SCHEMA,
+                    },
                 },
                 "required": ["assessmentRuleId", "legalRequirementId", "verdict", "rationale", "sourceRefs"],
                 "additionalProperties": False,
@@ -93,7 +95,7 @@ def verified_checks(pinned_input: dict[str, Any], draft: dict[str, Any], review:
 
     Business rules:
     - Every requirement needs exactly one matching independent coverage decision citing its full pinned source set.
-    - Every rule/requirement pair needs exactly one grounded check with pinned parent sources.
+    - Every rule/requirement pair needs exactly one grounded check citing every distinct pinned requirement source.
     - Review-required, incomplete, duplicate, foreign or malformed evidence never passes.
     Execution flow:
     1. Derive expected requirement and pair identities from the draft.
@@ -148,7 +150,10 @@ def verified_checks(pinned_input: dict[str, Any], draft: dict[str, Any], review:
                 return None
             refs = {_source_key(ref) for ref in check["sourceRefs"]}
             parents = {_source_key(ref) for ref in requirements[pair[1]]["sourceRefs"]}
-            if not refs or not refs <= pinned or not refs <= parents:
+            # A pair must independently retain the complete legal context; a subset
+            # can omit a condition or exception even when coverage was approved.
+            # Reject duplicate citations rather than silently collapsing them into a set.
+            if not refs or refs != parents or not refs <= pinned or len(refs) != len(check["sourceRefs"]):
                 return None
             seen_pairs.add(pair)
             checks.append({key: check[key] for key in ("assessmentRuleId", "legalRequirementId", "verdict", "rationale", "sourceRefs")})

@@ -1,5 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { LegalEffectStatus, LegalSourceLifecycleStatus } from "@prisma/client";
+import {
+  LegalEffectStatus,
+  LegalSourceDocumentIngestionState,
+  LegalSourceLifecycleStatus,
+} from "@prisma/client";
 import {
   LEGAL_RULE_CATALOG_ERRORS,
   legalRuleSourceProvisionBatchImportResultSchema,
@@ -30,7 +34,11 @@ const chunks = [
   chunk("art-1::cl-2", "2. Hoạt động phục vụ quốc phòng không thuộc phạm vi."),
 ];
 
-function createService(existingRuleIds: string[] = []) {
+function createService(
+  existingRuleIds: string[] = [],
+  status: LegalSourceLifecycleStatus = LegalSourceLifecycleStatus.ACTIVE,
+  ingestionState: LegalSourceDocumentIngestionState = LegalSourceDocumentIngestionState.READY,
+) {
   // Mirror Prisma's `legalRuleId in [...]` filter against the rules already in the catalog.
   const legalRuleFindMany = jest.fn(
     (args: { where: { legalRuleId: { in: string[] } } }) =>
@@ -54,8 +62,8 @@ function createService(existingRuleIds: string[] = []) {
   });
   const source = {
     id: sourceVersionId,
-    status: LegalSourceLifecycleStatus.ACTIVE,
-    retrievalIndexes: [{}],
+    status,
+    retrievalIndexes: status === LegalSourceLifecycleStatus.DRAFT ? [] : [{}],
   };
   const tx = {
     $queryRaw: jest.fn(() => Promise.resolve([{ revision: 7 }])),
@@ -97,7 +105,12 @@ function createService(existingRuleIds: string[] = []) {
     legalSourceVersion: { findUnique: jest.fn(() => Promise.resolve(source)) },
     legalSourceDocument: {
       findUnique: jest.fn(() =>
-        Promise.resolve({ id: "doc-row", documentId, title: "Luật AI" }),
+        Promise.resolve({
+          id: "doc-row",
+          documentId,
+          title: "Luật AI",
+          ingestionState,
+        }),
       ),
     },
     legalDocumentChunk: { findMany: chunkFindMany },
@@ -110,7 +123,7 @@ function createService(existingRuleIds: string[] = []) {
   const service = Reflect.construct(LegalRuleCatalogService, [
     prisma,
     audit,
-    {},
+    { referenceEvidence: jest.fn(() => Promise.resolve(null)) },
   ]) as LegalRuleCatalogService;
   return {
     service,
@@ -197,6 +210,48 @@ describe("source provision identities and batch import", () => {
     );
     expect(result.alreadyInCatalogCount).toBe(0);
     expect(legalRuleFindMany).not.toHaveBeenCalled();
+  });
+
+  it("lists, selects and imports ready draft provisions without a retrieval index", async () => {
+    const { service } = createService([], LegalSourceLifecycleStatus.DRAFT);
+    const page = await service.sourceProvisions(
+      { sourceVersionId, documentId, catalogId, page: 1, pageSize: 1 },
+      "cid",
+    );
+    expect(page.total).toBe(2);
+    const selection = await service.sourceProvisionIdentities(
+      { sourceVersionId, documentId, catalogId },
+      "cid",
+    );
+    expect(selection.items).toHaveLength(2);
+    await expect(
+      service.importSourceProvisions(
+        catalogId,
+        {
+          expectedRevision: 7,
+          items: [{ documentId, locator: page.items[0].locator }],
+        },
+        "admin",
+        "cid",
+      ),
+    ).resolves.toMatchObject({ catalogRevision: 8 });
+  });
+
+  it("rejects draft documents whose ingestion is still running", async () => {
+    const { service, chunkFindMany } = createService(
+      [],
+      LegalSourceLifecycleStatus.DRAFT,
+      LegalSourceDocumentIngestionState.PROCESSING,
+    );
+    await expect(
+      service.sourceProvisionIdentities(
+        { sourceVersionId, documentId, catalogId },
+        "cid",
+      ),
+    ).rejects.toMatchObject({
+      response: { problem: { code: LEGAL_RULE_CATALOG_ERRORS.INELIGIBLE } },
+    });
+    expect(chunkFindMany).not.toHaveBeenCalled();
   });
 
   it("imports many leaves with one projection, one transaction and one revision bump", async () => {

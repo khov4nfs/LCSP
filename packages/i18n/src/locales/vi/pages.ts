@@ -18,7 +18,7 @@ export const viPages = {
     currentStage: "Giai đoạn Preparation đã lưu",
     blockers: "Đơn vị nguồn bị chặn",
     requirements: "Legal Requirements đã lưu",
-    rules: "Assessment Rules đã lưu",
+    rules: "Quy tắc đánh giá đã lưu",
     retryPermitted: "Được retry",
     resumePermitted: "Được resume",
     yes: "Có",
@@ -154,51 +154,6 @@ export const viPages = {
     invalid:
       "Vui lòng điền đầy đủ bằng chứng rà soát và xác nhận trước khi gửi.",
   },
-  ruleGrouping: {
-    localizationReady: "Trường bản địa hóa READY",
-    localizationPending: "Trường bản địa hóa PENDING / cần rà soát",
-    localizationFailed: "Trường bản địa hóa FAILED",
-    submitter: "Người gửi",
-    reviewer: "Người phê duyệt",
-    groupDescriptions: {
-      ARCHITECTURE_SAFETY_BY_DESIGN:
-        "Trách nhiệm kiến trúc và an toàn trước phát hành đã được rà soát.",
-      DATA_MODEL_LIFECYCLE:
-        "Trách nhiệm kỹ thuật trong phát triển dữ liệu và mô hình đã được rà soát.",
-      CYBERSECURITY_TECHNICAL_CONTROLS:
-        "Việc triển khai biện pháp an ninh và kiểm soát kỹ thuật đã được rà soát.",
-      TESTING_CHANGE_ASSURANCE:
-        "Trách nhiệm kiểm thử và bảo đảm thay đổi phát triển đã được rà soát.",
-      USER_FACING_TRANSPARENCY:
-        "Việc phát triển công bố và minh bạch với người dùng đã được rà soát.",
-      HUMAN_OVERSIGHT_INTERVENTION:
-        "Hỗ trợ kỹ thuật cho giám sát và can thiệp của con người đã được rà soát.",
-    },
-    title: "Duyệt phân nhóm quy tắc",
-    description:
-      "Rà soát từng phân nhóm trước khi yêu cầu người khác phê duyệt.",
-    loading: "Đang tải đề xuất",
-    unavailable: "Phân nhóm cần bộ quy tắc chỉ cho phát triển đang hoạt động.",
-    unassigned: "Chọn nhóm chính",
-    rationaleEn: "Lý do tiếng Anh",
-    rationaleVi: "Lý do tiếng Việt",
-    submit: "Gửi toàn bộ phân nhóm",
-    approve: "Phê duyệt độc lập mã băm hiển thị",
-    previous: "Trước",
-    next: "Tiếp",
-    invalid:
-      "Xử lý mục thiếu, phiên bản cũ hoặc tự phê duyệt trước khi tiếp tục.",
-    digest: "Mã băm phân nhóm",
-    status: "Trạng thái duyệt",
-    groups: {
-      ARCHITECTURE_SAFETY_BY_DESIGN: "Kiến trúc và an toàn từ thiết kế",
-      DATA_MODEL_LIFECYCLE: "Vòng đời dữ liệu và mô hình",
-      CYBERSECURITY_TECHNICAL_CONTROLS: "An ninh mạng và kiểm soát kỹ thuật",
-      TESTING_CHANGE_ASSURANCE: "Kiểm thử và bảo đảm thay đổi",
-      USER_FACING_TRANSPARENCY: "Minh bạch với người dùng",
-      HUMAN_OVERSIGHT_INTERVENTION: "Giám sát và can thiệp của con người",
-    },
-  },
   complianceRuleSets: {
     resume: "Tiếp tục chuẩn bị",
     resuming: "Đang tiếp tục…",
@@ -230,7 +185,7 @@ export const viPages = {
     },
     title: "Bộ quy tắc tuân thủ",
     description:
-      "Tạo Preparation Rule Set bằng cách chọn LegalRule từ nguồn đã chunk. Xem kết quả riêng từng rule, phân tích lại khi cập nhật instruction và quản lý các phiên bản bộ quy tắc dùng chung hiện có.",
+      "Tạo Preparation Rule Set bằng cách chọn quy tắc pháp lý từ nguồn đã chunk. Xem kết quả riêng từng quy tắc, phân tích lại khi cập nhật instruction và quản lý các phiên bản bộ quy tắc dùng chung hiện có.",
     active: "Bộ quy tắc đang hoạt động",
     unavailable: "Chưa có bộ quy tắc đang hoạt động",
     sourceVersion: "Phiên bản nguồn pháp lý",
@@ -304,6 +259,8 @@ export const viPages = {
       runStatus: "Trạng thái lượt chuẩn bị",
       observedModelCalls: "Lượt gọi mô hình trong lịch sử đã tải",
       observedTokenUsage: "Lượng token được ghi nhận",
+      // Nhãn dự phòng khi lịch sử hoạt động cấp lượt chạy chưa ghi nhận lượng token.
+      notReported: "Chưa được báo cáo",
       activityHistoryMayBeIncomplete:
         "Lịch sử sự kiện có thể chưa đầy đủ. Số liệu chỉ tính các sự kiện cấp lượt chạy đã tải.",
       openRunActivity: "Mở Hoạt động lượt chạy",
@@ -416,7 +373,7 @@ export const viPages = {
       claimIdsTruncated:
         "Chỉ hiển thị danh sách mã Claim trong giới hạn truy vấn.",
       relationshipsUnavailable:
-        "API đọc đơn vị nguồn hiện tại chưa cung cấp liên kết tới Requirement và Assessment Rule.",
+        "API đọc đơn vị nguồn hiện tại chưa cung cấp liên kết tới Yêu cầu pháp lý và Quy tắc đánh giá.",
       workerOutputIntro:
         "Tab này hiển thị kết quả Source Review có cấu trúc đã được xác thực và lưu cho đơn vị đang chọn khi dữ liệu sẵn có. Đây không phải bản ghi thô của worker.",
       persistedClaimIdentifiers:
@@ -427,7 +384,7 @@ export const viPages = {
         "Hoạt động bên dưới thuộc về Preparation Run. Không gán sự kiện cho đơn vị nguồn này trừ khi dữ liệu sự kiện đã lưu nêu rõ liên kết.",
       runActivity: "Hoạt động và chẩn đoán ở cấp lượt chạy",
       draftPreviewNote:
-        "Requirements và Assessment Rules bên dưới là bản xem trước giới hạn của cùng draft đã lưu trong danh mục phía trên; tại đây chỉ hiển thị 20 mục đầu.",
+        "Yêu cầu pháp lý và Quy tắc đánh giá bên dưới là bản xem trước giới hạn của cùng bản nháp đã lưu trong danh mục phía trên; tại đây chỉ hiển thị 20 mục đầu.",
       reviewStates: {
         PENDING: "Đang chờ",
         IN_REVIEW: "Đang rà soát",
@@ -447,10 +404,10 @@ export const viPages = {
       title: "Danh mục Bộ quy tắc đã tạo",
       identifierDetails: "Định danh kỹ thuật",
       description:
-        "Xem Legal Requirements và Assessment Rules đã lưu của lượt Chuẩn bị được chọn.",
+        "Xem Yêu cầu pháp lý và Quy tắc đánh giá đã lưu của lượt Chuẩn bị được chọn.",
       collectionLabel: "Bộ sưu tập danh mục",
-      requirements: "Legal Requirements",
-      assessmentRules: "Assessment Rules",
+      requirements: "Yêu cầu pháp lý",
+      assessmentRules: "Quy tắc đánh giá",
       search: "Tìm trong bộ sưu tập này",
       searchPlaceholder: "Tìm mã định danh và nội dung đã lưu",
       revisionUnavailable: "Lượt chạy này chưa có revision kiểm kê đã lưu.",
@@ -481,7 +438,7 @@ export const viPages = {
       exceptions: "Ngoại lệ",
       coverage: "Trạng thái bao phủ đánh giá đã lưu",
       nonAssessable: "Không thể đánh giá bằng bằng chứng kho mã",
-      coveredByRules: "Được bao phủ bởi Assessment Rules đã lưu",
+      coveredByRules: "Được bao phủ bởi Quy tắc đánh giá đã lưu",
       claimIds: "Mã Claim đã lưu",
       claimLinkAuthority: "Nguồn của liên kết Claim",
       draftClaimLinks: "Liên kết Claim được khai báo trong draft",
@@ -548,6 +505,7 @@ export const viPages = {
     confirmPrepare: "Chuẩn bị",
     prepareNewVersion: "Chuẩn bị phiên bản mới",
     viewResult: "Xem kết quả",
+    viewByGroup: "Xem theo nhóm",
     confirmReplaceTitle: "Chuẩn bị phiên bản bộ quy tắc mới?",
     confirmReplaceDescription:
       "Tạo phiên bản bộ quy tắc mới từ Phiên bản nguồn pháp lý hiện tại. Phiên bản đang hoạt động tiếp tục được sử dụng cho đến khi phiên bản mới vượt qua kiểm tra và được kích hoạt; sau đó phiên bản cũ sẽ được thay thế. Thao tác này có thể tiêu thụ hạn mức mô hình.",
@@ -712,6 +670,18 @@ export const viPages = {
       NO_OPERATIVE_OBLIGATIONS:
         "Quá trình rà soát nguồn hoàn tất không xác định nghĩa vụ có tính thi hành nên không tạo bộ quy tắc",
     },
+    groups: {
+      title: "Quy tắc theo nhóm",
+      description:
+        "Các quy tắc đánh giá của bộ quy tắc này, xếp theo nhóm chính được khai báo khi import.",
+      backToResult: "Quay lại kết quả bộ quy tắc",
+      summary: "Số quy tắc theo nhóm",
+      ruleCount: "Số quy tắc: {count}",
+      ungrouped: "Chưa gán nhóm",
+      ungroupedHelp:
+        "Các quy tắc này không khai báo nhóm chính, ví dụ do bộ quy tắc được kích hoạt trước khi hỗ trợ nhóm. Hãy import lại bằng file có nhóm rồi kích hoạt để gán nhóm.",
+      empty: "Bộ quy tắc này chưa có quy tắc đánh giá nào.",
+    },
     result: {
       title: "Kết quả bộ quy tắc",
       backToHistory: "Quay lại danh sách bộ quy tắc",
@@ -762,7 +732,7 @@ export const viPages = {
       },
       backToPreparationCatalog: "Chuẩn bị & tạo lại quy tắc",
       regenerationHint:
-        "Mở một Legal Rule trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
+        "Mở một quy tắc pháp lý trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
       reviewLegalExcerpts: "So sánh trích dẫn pháp lý & quy tắc đã chuẩn bị",
       groupingSummaryTitle: "Tóm tắt phân nhóm quy tắc",
       originalTextUnavailableInline:
@@ -828,18 +798,18 @@ export const viPages = {
       loading: "Đang tải bản so sánh…",
       error: "Không thể tải bản so sánh.",
       kind: { ADDED: "Thêm mới", REMOVED: "Bị gỡ", CHANGED: "Thay đổi" },
-      previewLoading: "Đang đối chiếu với Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại…",
+      previewLoading: "Đang đối chiếu với bộ quy tắc đang hoạt động hiện tại…",
       previewError:
         "Không thể tải bản xem trước thay đổi. Hãy mở lại phần rà soát để thử lại.",
       removalTitle: "Lần phát hành này sẽ gỡ một số quy tắc",
       removalDescription:
-        "{count} Quy tắc đánh giá trong Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
+        "{count} quy tắc đánh giá trong bộ quy tắc đang hoạt động hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
       acknowledgeLabel: "Tôi hiểu các quy tắc này sẽ bị gỡ",
-      baselineAction: "Bắt đầu từ các quy tắc ĐANG HOẠT ĐỘNG hiện tại",
+      baselineAction: "Bắt đầu từ các quy tắc đang hoạt động hiện tại",
       baselineApplied:
-        "Đã chọn {selected} quy tắc từ Bộ quy tắc ĐANG HOẠT ĐỘNG. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
+        "Đã chọn {selected} quy tắc từ bộ quy tắc đang hoạt động. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
       baselineUnavailable:
-        "Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
+        "Bộ quy tắc đang hoạt động hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
       baselineNoneCarried:
         "Không có kết quả nào của Bộ quy tắc ĐANG HOẠT ĐỘNG có thể giữ nguyên để mang sang. Các quy tắc này cần được rà soát hoặc chuẩn bị lại.",
       removalRejected:
@@ -2094,6 +2064,9 @@ export const viPages = {
       bentoCard2Description:
         "Chỉ đặt câu hỏi cho người vận hành và chuyên viên tuân thủ khi mã nguồn không thể giải quyết mục đích nghiệp vụ.",
       bentoCard2Badge: "Bối cảnh có giới hạn",
+      // Chi tiết bổ sung hiển thị trong thẻ bento thứ hai trên trang chủ.
+      bentoCard2Detail:
+        "Yêu cầu làm rõ có cấu trúc ghi nhận quyết định của người vận hành kèm đầy đủ dấu vết kiểm toán.",
       bentoCard3Title: "Công cụ quy tắc tất định",
       bentoCard3Description:
         "Đánh giá sự tuân thủ dựa trên các tiêu chí luật định, phân cấp rủi ro Đạo luật AI của EU và chính sách nội bộ doanh nghiệp.",
@@ -4240,6 +4213,9 @@ export const viPages = {
       "Chỉ có thể chỉnh sửa bản nháp Phiên bản nguồn pháp lý.",
     documentsTitle: "Tài liệu",
     documentsEmpty: "Chưa có tài liệu nào trong phiên bản này.",
+    missingReferencedInstrumentsTitle: "Thiếu văn bản được dẫn chiếu",
+    missingReferencedInstrumentsDescription:
+      "Các điều khoản trong phiên bản này đang dẫn chiếu tới văn bản chưa có trong danh sách tài liệu. Hãy tải lên hoặc thêm văn bản sau để hệ thống liên kết đầy đủ:",
     titleLabel: "Tiêu đề",
     originLabel: "Nguồn thêm",
     mediaTypeLabel: "Loại nội dung",
@@ -4250,6 +4226,12 @@ export const viPages = {
     downloadOriginal: "Tải tài liệu gốc",
     retryDocument: "Xử lý lại tài liệu",
     retryingDocument: "Đang xử lý lại…",
+    rechunkDocument: "Chunk lại",
+    rechunkingDocument: "Đang chunk lại…",
+    rechunkTitle: "Chunk lại tài liệu này?",
+    rechunkDescription:
+      "Các điều khoản đã tách của tài liệu sẽ bị xóa và tài liệu được xử lý lại từ tệp gốc. Tài liệu chuyển về trạng thái đang xử lý cho đến khi hoàn tất.",
+    confirmRechunk: "Chunk lại",
     removeDocument: "Xóa tài liệu",
     removeTitle: "Xóa tài liệu này?",
     removeDescription: "Tài liệu sẽ bị xóa khỏi bản nháp này.",

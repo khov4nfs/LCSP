@@ -103,7 +103,6 @@ const server = createServer(async (request, response) => {
     (token.startsWith(catalogFixtureAdminPrefix) &&
       ([
         "/admin/localization",
-        "/admin/compliance-rule-sets/groups/pending",
         "/workspace/runtime-events",
       ].includes(url.pathname) ||
         /^\/admin\/compliance-rule-sets\/preparations\/[^/]+\/activity$/.test(

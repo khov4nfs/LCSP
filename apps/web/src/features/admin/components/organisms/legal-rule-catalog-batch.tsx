@@ -1,8 +1,5 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
-import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import {
   COLLECTION_METRIC_TONES,
@@ -19,15 +16,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
 import {
   useCancelSelectedRulePreparationRun,
   useLegalRuleCommand,
   usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
-import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
+import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
+import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
+import { useRef, useState } from "react";
 import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
-import { formatLocator } from "../../utils/legal-rule-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+import { formatLocator } from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, and confirmed live run cancellation (Figma Frames 112 & 113).
@@ -58,7 +58,7 @@ export function LegalRuleCatalogBatch({
 }: {
   batchId: string;
   expectedCatalogId?: string;
-  onInspect: (id: string) => void;
+  onInspect: (ruleId: string, resultId: string) => void;
   onBatch: (id: string) => void;
 }) {
   const query = usePreparationRuleBatch(batchId);
@@ -67,6 +67,8 @@ export function LegalRuleCatalogBatch({
     preparationRuleBatchSchema,
   );
   const retryKey = useRef(crypto.randomUUID());
+  const [page, setPage] = useState(1);
+  const batchPageSize = 10;
 
   if (query.isPending) return <p role="status">{t("loading")}</p>;
   if (query.isError)
@@ -78,8 +80,18 @@ export function LegalRuleCatalogBatch({
 
   const batch = query.data;
   if (expectedCatalogId && batch.scope.catalogVersionId !== expectedCatalogId) {
-    return <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>;
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{t("error")}</AlertDescription>
+      </Alert>
+    );
   }
+  const totalPages = Math.max(1, Math.ceil(batch.items.length / batchPageSize));
+  const safePage = Math.min(page, totalPages);
+  const visibleItems = batch.items.slice(
+    (safePage - 1) * batchPageSize,
+    safePage * batchPageSize,
+  );
   return (
     <section
       className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs"
@@ -88,7 +100,9 @@ export function LegalRuleCatalogBatch({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-foreground">{t("batch")}</h3>
+          <h3 className="text-lg font-semibold text-foreground">
+            {t("batch")}
+          </h3>
           <p role="status" className="text-xs text-muted-foreground">
             {batch.complete ? t("complete") : t("partial")}
           </p>
@@ -146,7 +160,7 @@ export function LegalRuleCatalogBatch({
       <p className="text-sm text-muted-foreground">{t("outcomeNotice")}</p>
 
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-        {batch.items.map((item) => {
+        {visibleItems.map((item) => {
           const live =
             item.executionState === A.RUNNING ||
             item.executionState === A.QUEUED;
@@ -175,7 +189,8 @@ export function LegalRuleCatalogBatch({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onInspect(item.ruleId)}
+                  // The batch row links to its exact attempt, including failed and cancelled revisions.
+                  onClick={() => onInspect(item.ruleId, item.resultId)}
                 >
                   {t("viewResult")}
                 </Button>
@@ -188,14 +203,29 @@ export function LegalRuleCatalogBatch({
         })}
       </ul>
 
-      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-        <span>
-          {t("requirements")}: {batch.ruleSet.legalRequirements.length}
-        </span>
-        <span>
-          {t("assessmentRules")}: {batch.ruleSet.assessmentRules.length}
-        </span>
-      </div>
+      {totalPages > 1 ? (
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={safePage === 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
+          >
+            {t("previous")}
+          </Button>
+          <span className="text-muted-foreground">
+            {t("page")} {safePage}/{totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={safePage >= totalPages}
+            onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
+          >
+            {t("next")}
+          </Button>
+        </div>
+      ) : null}
 
       {retry.isError ? (
         <Alert variant="destructive">

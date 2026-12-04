@@ -650,7 +650,7 @@ def test_independent_review_overrides_author_self_attestation(runtime_assets, mo
         "analysis": "AUTHOR_ANALYSIS",
         "legalRequirements": [{"legalRequirementId": "req", "sourceRefs": [ref],
                                "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES", "nonAssessableReason": None}}],
-        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"]}],
+        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"], "investigationGoals": ["Inspect compliance"]}],
         "semanticValidation": {"status": "PASSED", "verifier": "AUTHOR_SELF_ATTESTATION"},
     }
     check = {"assessmentRuleId": "rule", "legalRequirementId": "req", "verdict": "GROUNDED",
@@ -678,3 +678,149 @@ def test_independent_review_overrides_author_self_attestation(runtime_assets, mo
         assert not api.validations
         assert api.completions[-1][3] == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
         assert "semanticValidation" not in api.completions[-1][2]
+
+
+def test_selected_draft_full_text_parts_and_exact_source_positions(monkeypatch):
+    from orchestration.agent_stream import _sanitize_payload
+
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
+    a = {"documentId": "doc-a", "locator": "art-17::cl-2::pt-c", "contentSha256": "sha256:" + "a" * 64}
+    b = {"documentId": "doc-b", "locator": "art-18::cl-1", "contentSha256": "sha256:" + "b" * 64}
+    text = "Nội dung pháp lý đầy đủ. " * 100
+    points = [f"Điều kiện {index}" for index in range(64)]
+    selected_rule._publish_selected_draft({
+        "analysis": text,
+        "legalRequirements": [
+            {"title": f"Duty {i}", "proposition": text, "applicabilityConditions": points,
+             "sourceRefs": [b if i % 2 else a]} for i in range(9)
+        ],
+        "assessmentRules": [],
+    }, 1, [a, b])
+    assert len(events) == 2
+    previews = [_sanitize_payload({"event_type": "CUSTOM_PROGRESS", "preparation_run_id": "run", "data": data})["data"]["draft_preview"] for data in events]
+    assert previews[0]["summary"] == text.strip()
+    assert [part["part_index"] for part in previews] == [0, 1]
+    rows = [row for part in previews for row in part["requirements"]]
+    assert len(rows) == 9
+    assert rows[-1]["description"] == text.strip()
+    assert rows[0]["points"] == points
+    assert rows[1]["citation_indexes"] == [1]
+    assert rows[0]["citation_indexes"] == [0]
+    assert "sha256:" not in str(previews)
+
+
+def test_drop_rules_without_investigation_goals():
+    from rule_set_preparation.selected_rule import _drop_rules_without_investigation_goals
+
+    output = {
+        "legalRequirements": [
+            {"legalRequirementId": "req-1", "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES"}},
+            {"legalRequirementId": "req-2", "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES"}},
+        ],
+        "assessmentRules": [
+            {"assessmentRuleId": "rule-empty", "legalRequirementIds": ["req-1"], "investigationGoals": []},
+            {"assessmentRuleId": "rule-valid", "legalRequirementIds": ["req-2"], "investigationGoals": ["Inspect logging"]},
+        ],
+    }
+    _drop_rules_without_investigation_goals(output)
+    assert [r["assessmentRuleId"] for r in output["assessmentRules"]] == ["rule-valid"]
+    assert output["legalRequirements"][0]["coverage"]["state"] == "NON_ASSESSABLE"
+    assert output["legalRequirements"][0]["coverage"]["nonAssessableReason"].startswith("NO_INVESTIGATION_GOALS:")
+    assert output["legalRequirements"][1]["coverage"]["state"] == "COVERED_BY_ASSESSMENT_RULES"
+
+
+def test_normalize_assessment_rule_hints_strips_abstract_graph_noise_and_deduplicates():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-1",
+                "mainGroup": "INCIDENT_AND_BREACH_RESPONSE",
+                "keywords": ["circuit_breaker", "circuit_breaker", "fallback"],
+                "investigationGoals": ["Check handler", "Check handler"],
+                "requiredEvidence": [
+                    "Source code and tests for incident mitigation",
+                    "Bằng chứng vận hành thực tế khi có sự cố",
+                ],
+                "supportingEvidence": ["Tài liệu hướng dẫn vận hành"],
+                "graphQueries": [{"name": "abstract"}],
+                "startingNodeTypes": ["AI_SYSTEM", "SERVICE"],
+                "targetNodeTypes": ["MITIGATION_CONTROL"],
+                "edgeStrategies": ["IMPLEMENTS"],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    rule = output["assessmentRules"][0]
+    assert rule["keywords"] == ["circuit_breaker", "fallback"]
+    assert rule["investigationGoals"] == ["Check handler"]
+    assert rule["requiredEvidence"] == ["Source code and tests for incident mitigation"]
+    for removed_key in (
+        "supportingEvidence",
+        "graphQueries",
+        "startingNodeTypes",
+        "targetNodeTypes",
+        "edgeStrategies",
+    ):
+        assert removed_key not in rule
+
+
+def test_normalize_assessment_rule_hints_strips_extended_non_repo_evidence_categories():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-ext-non-repo",
+                "requiredEvidence": [
+                    "Source code implementing machine-readable watermark embedding",
+                    "Hợp đồng SLA và thỏa thuận thương mại với đối tác",
+                    "Biên bản đào tạo nhân sự và quyết định thành lập hội đồng đạo đức",
+                    "Chứng từ bảo hiểm trách nhiệm dân sự và bồi thường thiệt hại",
+                    "Hồ sơ đăng ký cơ chế thử nghiệm có kiểm soát (sandbox) và chứng nhận hợp quy",
+                    "Báo cáo sự cố gửi Bộ Khoa học và Công nghệ",
+                    "Quy chế nội bộ tổ chức và quy trình quản trị ngoài hệ thống",
+                    "Biên bản kiểm định hạ tầng vật lý trung tâm dữ liệu",
+                    "Third-party vendor contract and SLA agreement",
+                    "HR training records and ethics committee charter",
+                    "Insurance policy and tax incentive approval",
+                    "Regulatory filing and conformity certificate",
+                    "Physical facility inspection report",
+                    "Configuration, schema, and tests for risk classification",
+                ],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    assert output["assessmentRules"][0]["requiredEvidence"] == [
+        "Source code implementing machine-readable watermark embedding",
+        "Configuration, schema, and tests for risk classification",
+    ]
+
+
+def test_normalize_assessment_rule_hints_sanitizes_non_repo_phrases_in_investigation_goals():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-goals-clean",
+                "investigationGoals": [
+                    "Kiểm tra việc duy trì cơ chế qua mã nguồn, cấu hình, kiểm thử và bằng chứng vận hành",
+                    "Thu thập hồ sơ pháp lý và biên bản đào tạo nhân sự ngoài hệ thống",
+                    "Verify watermark configuration and unit tests",
+                ],
+                "requiredEvidence": [
+                    "Source code and tests",
+                ],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    assert output["assessmentRules"][0]["investigationGoals"] == [
+        "Kiểm tra việc duy trì cơ chế qua mã nguồn, cấu hình, kiểm thử",
+        "Verify watermark configuration and unit tests",
+    ]
+

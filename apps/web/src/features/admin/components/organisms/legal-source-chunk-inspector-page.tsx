@@ -11,10 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLegalSourceChunkPageQuery } from "@/lib/api/legal-source-queries";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
-import {
-  LEGAL_SOURCE_CHUNK_PAGE_SIZES,
-  LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS,
-} from "../../config/legal-source-display.config";
+import { LEGAL_SOURCE_CHUNK_PAGE_SIZES } from "../../config/legal-source-display.config";
+import { LegalProvisionHeading } from "../molecules/legal-provision-heading";
+import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -97,68 +96,27 @@ export function LegalSourceChunkInspectorPage({
         <div className="flex flex-col gap-4">
           {chunks.items.map((chunk) => (
             <Card key={chunk.id}>
-              <CardContent className="flex flex-col gap-4">
-                <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">
-                      {t("pages.legalSources.locatorLabel")}
-                    </p>
-                    <code className="font-mono">{chunk.locator}</code>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">
-                      {t("pages.legalSources.legalEffectStatusLabel")}
-                    </p>
-                    <span>
-                      {t(
-                        LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS[
-                          chunk.legalEffectStatus
-                        ] as MessageKey,
-                      )}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">
-                      {t("pages.legalSources.legalStatusSourceRefLabel")}
-                    </p>
-                    <span>{chunk.legalStatusSourceRef ?? "—"}</span>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">
-                      {t("pages.legalSources.pageRangeLabel")}
-                    </p>
-                    <span>
-                      {formatPageRange(chunk.pageStart, chunk.pageEnd)}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">
-                      {t("pages.legalSources.chunkHashLabel")}
-                    </p>
-                    <code className="break-all font-mono text-xs">
-                      {chunk.contentSha256}
-                    </code>
-                  </div>
+              {/* Split each provision card into a 2-column grid: hierarchical provision text on the left and resolved cross-references on the right. */}
+              <CardContent className="grid min-w-0 gap-4 md:grid-cols-2">
+                <div className="min-w-0">
+                  <LegalProvisionHeading
+                    versionId={versionId}
+                    documentRowId={documentRowId}
+                    locator={chunk.locator}
+                    digest={chunk.contentSha256}
+                    hierarchy={chunk.hierarchy}
+                    content={chunk.content}
+                  />
                 </div>
-                {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      {t("pages.legalSources.hierarchyLabel")}
-                    </p>
-                    <p className="text-sm">
-                      {Object.values(chunk.hierarchy)
-                        .filter(isDisplayValue)
-                        .join(" › ")}
-                    </p>
-                  </div>
-                ) : null}
-                <div>
-                  <p className="text-sm text-muted-foreground">
-                    {t("pages.legalSources.contentLabel")}
-                  </p>
-                  <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-muted/50 p-4 font-sans text-sm leading-6">
-                    {chunk.content}
-                  </pre>
+                <div className="min-w-0">
+                  <LegalRuleReferencePreview
+                    defaultOpen
+                    provision={{
+                      documentTitle: "",
+                      description: chunk.content,
+                      referenceContext: chunk.referenceContext,
+                    }}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -200,15 +158,4 @@ export function LegalSourceChunkInspectorPage({
       </nav>
     </div>
   );
-}
-
-function isDisplayValue(value: unknown): value is string | number {
-  return typeof value === "string" || typeof value === "number";
-}
-
-function formatPageRange(start: number | null, end: number | null) {
-  if (start === null && end === null) return "—";
-  if (start === end || end === null) return String(start ?? end);
-  if (start === null) return String(end);
-  return `${start}–${end}`;
 }

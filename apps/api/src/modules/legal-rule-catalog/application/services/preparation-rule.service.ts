@@ -117,9 +117,10 @@ export class PreparationRuleService {
   ) {}
 
   /**
-   * Business purpose: Atomically accept an exact Admin selection and dispatch only its unprepared items.
+   * Business purpose: Atomically accept an exact Admin selection and build a new revision for each selected rule that has no in-flight run.
    * Business rules:
    * - The selection belongs to this actor; stale catalog/source pins reject. Replays return the same batch and charges cannot be redispatched.
+   * - Completed revisions remain in history. Identical in-flight work is shared, and conflicting in-flight work is rejected.
    * Execution flow:
    * 1. Lock request identity
    * 2. Replay or revalidate selection
@@ -177,8 +178,14 @@ export class PreparationRuleService {
           const now = byId.get(input.ruleId)?.input;
           if (
             !now ||
-            preparationInputFingerprint(now) !==
-              preparationInputFingerprint(input)
+            now.catalogRevision !== input.catalogRevision ||
+            !matchesCurrentPreparationInput(
+              {
+                inputSnapshot: input,
+                inputFingerprint: preparationInputFingerprint(input),
+              },
+              now,
+            )
           )
             catalogFailure(E.STALE, cid);
         }
@@ -219,19 +226,12 @@ export class PreparationRuleService {
             orderBy: { revision: "desc" },
             include: { preparationRun: true },
           });
-          const same = !!last && matchesCurrentPreparationInput(last, input);
-          if (
-            last &&
-            !same &&
-            unresolvedPreparationStates.has(last.preparationRun.executionState)
-          )
-            catalogFailure(E.CONFLICT, cid);
+          // A confirmed new batch appends revisions; only identical work already in flight is shared.
           const skipped =
             !!last &&
-            (unresolvedPreparationStates.has(
-              last.preparationRun.executionState,
-            ) ||
-              (same && last.preparationRun.executionState === A.SUCCEEDED));
+            unresolvedPreparationStates.has(last.preparationRun.executionState);
+          if (skipped && !matchesCurrentPreparationInput(last, input))
+            catalogFailure(E.CONFLICT, cid);
           const result = skipped
             ? last
             : await this.createResult(
@@ -1003,7 +1003,7 @@ export class PreparationRuleService {
         );
         const latest = items.find((item) => item.id === ruleId)?.input;
         if (!latest) catalogFailure(E.INELIGIBLE, cid);
-        input = (await this.catalogs.hydrate(tx, [latest], cid))[0];
+        input = (await this.catalogs.hydrate(tx, [latest], cid, true))[0];
       } else await this.catalogs.hydrate(tx, [input], cid);
       const selection = await tx.preparationRuleSelection.create({
         data: {

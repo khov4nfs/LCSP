@@ -1,0 +1,110 @@
+{
+  "provenanceKind": "PRODUCTION_DERIVED_NORMALIZED_EXPORT",
+  "sourceDeployment": "production-vps",
+  "sourceDatabase": "lcsp_prod",
+  "sourceTable": "PreparationRuleResult",
+  "historicalDeploymentCommit": "5aa44d4992d2ea60394c0c642dac7080acbde2f7",
+  "normalizationCommit": "7f05cbfea99bd41194295cf41a91c998387b7e07",
+  "retrievedRecordsCount": 7,
+  "productionRecordIds": [
+    "5320857b-3541-46b1-97bf-0070ff9a1b86",
+    "68603287-a900-4b39-8edc-2163bca48ee9",
+    "9912a814-6f07-42f3-8187-59a04c184986",
+    "a1ab1a0a-d2c7-4b9e-85de-fc01c02cee72",
+    "fbe10d38-783b-4266-9330-0ef574364090",
+    "fb1fcac6-4eb1-4537-b8c0-54ffd879ae05",
+    "b10fc556-ca81-45c8-8cde-31a86aff5532"
+  ],
+  "preparationRunIds": [
+    "1e6ea211-3b9a-4a40-94cd-41032f695f8a",
+    "595c70af-45ee-4fc4-9ff7-02ffe958b072",
+    "77a3c651-d909-4055-908d-541a57ac94ec",
+    "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+    "eed35f59-442f-4210-885d-471da7ecf155",
+    "a34323b0-a25a-4224-ad11-82a74356c5c4",
+    "48d62c38-3106-4d4a-bc97-ca79d70a2130"
+  ],
+  "recordToClaimMappings": [
+    {
+      "productionRecordId": "5320857b-3541-46b1-97bf-0070ff9a1b86",
+      "preparationRunId": "1e6ea211-3b9a-4a40-94cd-41032f695f8a",
+      "normalizedClaimId": "prep-actual-claim-001",
+      "normalizedRuleId": "prep-actual-rule-001",
+      "sourceNodeId": "c1-12-2222222222222222222222222222222222222222222222222222222222",
+      "locator": "Điều 12 khoản 1",
+      "targetObligation": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng"
+    },
+    {
+      "productionRecordId": "68603287-a900-4b39-8edc-2163bca48ee9",
+      "preparationRunId": "595c70af-45ee-4fc4-9ff7-02ffe958b072",
+      "normalizedClaimId": "prep-actual-claim-002",
+      "normalizedRuleId": "prep-actual-rule-002",
+      "sourceNodeId": "p2a-12-444444444444444444444444444444444444444444444444444444444",
+      "locator": "Điều 12 khoản 2 điểm a",
+      "targetObligation": "Thông tin nhận diện hệ thống trong hồ sơ phân loại"
+    },
+    {
+      "productionRecordId": "9912a814-6f07-42f3-8187-59a04c184986",
+      "preparationRunId": "77a3c651-d909-4055-908d-541a57ac94ec",
+      "normalizedClaimId": "prep-actual-claim-003",
+      "normalizedRuleId": "prep-actual-rule-003",
+      "sourceNodeId": "p2d-12-555555555555555555555555555555555555555555555555555555555",
+      "locator": "Điều 12 khoản 2 điểm d",
+      "targetObligation": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro"
+    },
+    {
+      "productionRecordId": "a1ab1a0a-d2c7-4b9e-85de-fc01c02cee72",
+      "preparationRunId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+      "normalizedClaimId": "prep-actual-claim-004",
+      "normalizedRuleId": "prep-actual-rule-004",
+      "sourceNodeId": "p2a-16-888888888888888888888888888888888888888888888888888888888",
+      "locator": "Điều 16 khoản 1, khoản 2 điểm a",
+      "targetObligation": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị"
+    },
+    {
+      "productionRecordId": "fbe10d38-783b-4266-9330-0ef574364090",
+      "preparationRunId": "eed35f59-442f-4210-885d-471da7ecf155",
+      "normalizedClaimId": "prep-actual-claim-005",
+      "normalizedRuleId": "prep-actual-rule-005",
+      "sourceNodeId": "p2b-16-999999999999999999999999999999999999999999999999999999999",
+      "locator": "Điều 16 khoản 2 điểm b",
+      "targetObligation": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống"
+    },
+    {
+      "productionRecordId": "fb1fcac6-4eb1-4537-b8c0-54ffd879ae05",
+      "preparationRunId": "a34323b0-a25a-4224-ad11-82a74356c5c4",
+      "normalizedClaimId": "prep-actual-claim-006",
+      "normalizedRuleId": "prep-actual-rule-006",
+      "sourceNodeId": "p2a-17-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "locator": "Điều 17 khoản 2 điểm a",
+      "targetObligation": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung"
+    },
+    {
+      "productionRecordId": "b10fc556-ca81-45c8-8cde-31a86aff5532",
+      "preparationRunId": "48d62c38-3106-4d4a-bc97-ca79d70a2130",
+      "normalizedClaimId": "prep-actual-claim-007",
+      "normalizedRuleId": "prep-actual-rule-007",
+      "sourceNodeId": "c4-17-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "locator": "Điều 17 khoản 4",
+      "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra"
+    }
+  ],
+  "normalizationTimestamp": null,
+  "normalizationTimestampStatus": "UNRECORDED_FIXED_METADATA_REMOVED",
+  "normalizationTimestampNote": "The prior 2026-11-29T12:00:00+00:00 value was a rounded metadata placeholder rather than an authoritative wall-clock normalization timestamp (R10 delivery occurred at 11:19:31Z). Replaced with null rather than fabricating a historical event time.",
+  "normalizationMethod": "Verified normalized export of persisted production PreparationRuleResult records into LCSP-400 evaluation target schema.",
+  "telemetryAvailability": {
+    "instructionReceipt": null,
+    "inputTokens": null,
+    "outputTokens": null,
+    "cachedTokens": null,
+    "providerCost": null,
+    "statement": "Production PreparationRuleResult schema stores NULL for instructionReceipt in historical Decree 142 records; telemetry values are honestly classified as null (unrecorded) rather than synthesized."
+  },
+  "integrity": {
+    "rawExportSha256": "b7892888446852e795f0e7bd6415d29bbf83de62026a9508f8cc6f898873595d",
+    "sourceGraphSha256": "876679cdac3947144b618faf00f3ec6f28a38822acb3e60e00e5167ac7a905dd",
+    "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+    "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb"
+  }
+}

@@ -30,7 +30,7 @@ from orchestration.agent_stream import (
     activate_agent_stream, publish_agent_stream_event,
 )
 from orchestration.graph_execution import agent_graph_config
-from runtime_instruction_bundle import root_research_bundle_pin
+from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle, root_research_bundle_pin
 from tools.common.capabilities.platform.logging import get_logger
 
 logger = get_logger(__name__)
@@ -83,7 +83,28 @@ class TaskLineage(BaseCallbackHandler):
             logger.warning("ASSESSMENT_TASK_ACTIVITY_REJECTED", code=error.code)
 
     def on_tool_start(self, serialized, input_str, *, run_id, **kwargs):  # noqa: ANN001
-        if (serialized or {}).get("name") != "task":
+        """Business purpose: Observe native planning and delegated Root work without exposing tool inputs.
+
+        Business rules:
+        - Record planning invocation metadata only; never publish todo contents.
+        - Associate each delegated task with a child execution under the claimed Root.
+        Execution flow:
+        1. Identify the native tool from its serialized metadata.
+        2. Publish bounded planning telemetry for the planning tool.
+        3. For a task delegation, allocate child lineage and emit its start activity.
+        Failure cases:
+        - Ignore unrelated or unnamed tools; rejected task activity is logged by the best-effort emitter.
+        Side effects:
+        - Publishes planning telemetry or records child lineage and sends start activity.
+        """
+        name = (serialized or {}).get("name")
+        # Planning is observed at the native tool callback; never export todo text.
+        if name == "write_todos":
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "HARNESS_PLANNING_INVOCATION", "durability": "DURABLE",
+                "callback_id": str(run_id),
+            })
+        if name != "task":
             return
         child = str(uuid.uuid4())
         task_id = str(kwargs.get("tool_call_id") or run_id)[:200]
@@ -599,6 +620,9 @@ def run_assessment_root(
             # Preserve the evaluation arm across construction/recovery; no customer-facing toggle.
             delegation_enabled=delegation_enabled,
         )
+        # Checkpoint metadata is a historical observation, not an authorization pin.
+        # Root construction and inference use this same cached/context-scoped bundle.
+        harness_bundle = production_runtime_bundle()
         graph_config = agent_graph_config({
             # Selected requests use their immutable request UUID as an isolated native root thread.
             # The root namespace stays empty; checkpoint_ns is reserved for LangGraph subgraphs.
@@ -614,6 +638,8 @@ def run_assessment_root(
                          "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
                          **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {}),
                          "case_revision": run.case_revision,
+                         "runtime_instruction_bundle_id": harness_bundle.bundle_id,
+                         "runtime_instruction_bundle_sha256": instruction_content_digest(harness_bundle),
                          **({"root_research_bundle_sha256": research_pin} if research_pin is not None else {})},
             "callbacks": [run.trace, TaskLineage(client, run.execution_id), *(extra_callbacks or [])],
         })

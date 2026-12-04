@@ -83,6 +83,38 @@ const devSandboxMemory = "1g";
 const dockerModelRoutesTarget =
   "/app/deepagents/config/model_routes.override.yaml";
 
+// Why: Local dev (both `./scripts/dev-full-local.sh` and `pnpm dev`) should auto-reload edited
+// instructions/skills AND restart the Python worker on `.py` changes without manual restarts.
+const isDevRuntime =
+  (process.env.NODE_ENV ?? rootEnv.NODE_ENV ?? "development") !== "production";
+const reloadInstructions =
+  process.env.LCSP_DEV_RELOAD_INSTRUCTIONS ??
+  rootEnv.LCSP_DEV_RELOAD_INSTRUCTIONS ??
+  (isDevRuntime ? "true" : "false");
+const reloadPythonWorker =
+  (process.env.LCSP_DEV_RELOAD_PYTHON ??
+    rootEnv.LCSP_DEV_RELOAD_PYTHON ??
+    (isDevRuntime ? "true" : "false")) === "true";
+const workerEntryCommand = existsSync(workerPython)
+  ? `${JSON.stringify(workerPython)} entrypoint.py`
+  : "python entrypoint.py";
+const watchfilesArgs = [
+  "-m",
+  "watchfiles",
+  "--filter",
+  "python",
+  "--ignore-paths",
+  ".venv,tmp,__pycache__,.pytest_cache,evals,tests,sandbox",
+  "--sigint-timeout",
+  "10",
+  "--sigkill-timeout",
+  "5",
+  "--target-type",
+  "command",
+  workerEntryCommand,
+  ".",
+];
+
 const targets = {
   proxy: {
     cwd: repoRoot,
@@ -221,10 +253,15 @@ const targets = {
   agent_runtime: {
     cwd: workerRoot,
     // The combined runtime registers Root capacity before its bridge consumes work.
+    // In local dev, wrap `entrypoint.py` with `watchfiles` so `.py` edits auto-reload the worker.
     cmd: existsSync(workerPython) ? workerPython : "uv",
-    args: existsSync(workerPython)
-      ? ["entrypoint.py"]
-      : ["run", "--extra", "dev", "python", "entrypoint.py"],
+    args: reloadPythonWorker
+      ? existsSync(workerPython)
+        ? watchfilesArgs
+        : ["run", "--extra", "dev", "python", ...watchfilesArgs]
+      : existsSync(workerPython)
+        ? ["entrypoint.py"]
+        : ["run", "--extra", "dev", "python", "entrypoint.py"],
     env: {
       ...rootEnv,
       PYTHONPATH: agentRuntimePythonPath,
@@ -235,6 +272,7 @@ const targets = {
       LCSP_AGENT_RUNTIME_ROLE: "combined",
       LCSP_AGENT_RUNTIME_HOST: "127.0.0.1",
       PORT: "2024",
+      LCSP_DEV_RELOAD_INSTRUCTIONS: reloadInstructions,
       LANGGRAPH_CHECKPOINT_DATABASE_URL:
         process.env.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
         rootEnv.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
@@ -417,6 +455,7 @@ function stopDevProcesses() {
     `uv run python -m ${agentRuntimeEventsModule}`,
     "langgraph dev --no-browser --no-reload --allow-blocking",
     "langgraph dev",
+    "-m watchfiles",
     "python entrypoint.py",
     "uv run --with langgraph-cli[inmem]",
     "pnpm --dir apps/api start:dev",

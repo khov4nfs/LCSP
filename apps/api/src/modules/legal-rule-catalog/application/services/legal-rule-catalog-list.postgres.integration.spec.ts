@@ -109,6 +109,17 @@ const disposableDatabase = (() => {
       expect(first.items[0]?.legalRuleId).toBe("rule-00000");
       expect(last.total).toBe(10000);
       expect(last.items[0]?.legalRuleId).toBe("rule-09980");
+      // Exercise the file-only count path against real JSON citations and its final ordered page.
+      const filePage = await catalogService.list(
+        catalogId,
+        { page: 500, limit: 20, search: "", documentId: FIXTURE_DOCUMENT_ID },
+        "cid",
+      );
+      expect(filePage.total).toBe(10000);
+      expect(filePage.eligibleTotal).toBe(10000);
+      expect(filePage.items.map(({ id }) => id)).toEqual(
+        last.items.map(({ id }) => id),
+      );
       const prepared = await catalogService.list(
         catalogId,
         {

@@ -39,7 +39,16 @@ def test_summary_boundary_verifies_system_template_history_and_actual_receipt():
             receipt_sink=receipts.append)
         request = SimpleNamespace(system_message=SystemMessage(content=system), tools=[],
             messages=[HumanMessage(content=template.format(messages="Pinned actor distinctions remain data."))], model=RootScriptedModel(responses=[]))
-        assert guard.wrap_model_call(request, lambda value: value) is request
+        from orchestration.agent_stream import AgentStreamSession, activate_agent_stream
+        events = []
+        session = AgentStreamSession(assessment_id="assessment-test", run_id=EXECUTION,
+            correlation_id="correlation-test", boundary_name="assessment-root", emit_payload=events.append)
+        with activate_agent_stream(session):
+            assert guard.wrap_model_call(request, lambda value: value) is request
+        assert len(events) == 1
+        assert events[0]["data"]["activity_kind"] == "HARNESS_SUMMARY_REQUEST"
+        assert events[0]["data"]["manifest_sha256"] == receipts[0]["manifestSha256"]
+        assert "Pinned actor distinctions" not in json.dumps(events)
         assert receipts[0]["promptsSha256"]["resolved_system_message"] == sha256(system.encode()).hexdigest()
         assert receipts[0]["summaryTemplateSha256"] == sha256(template.encode()).hexdigest()
         request.messages = [HumanMessage(content="Unreviewed replacement summary instructions")]

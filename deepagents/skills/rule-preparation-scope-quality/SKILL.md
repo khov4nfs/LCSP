@@ -17,6 +17,7 @@ A fully pinned and source-accounted LegalSourceVersion; frozen or validated clai
 6. Limit technical criteria to the law's actual predicate; neither a named library, API nor file is mandatory without a legal basis.
 7. Keep repository evidence separate from true external performance; do not fabricate customer context.
 8. Verify semantic correspondence between each AssessmentRule criterion, its parent LegalRequirement, and the pinned legal source before marking `semanticValidation` as PASSED.
+9. Assign `mainGroup` on every AssessmentRule using one of the 11 canonical taxonomy values (`CONSENT_AND_NOTICE`, `DATA_SUBJECT_RIGHTS`, `DATA_SHARING_AND_TRANSFER`, `DATA_MODEL_LIFECYCLE`, `CYBERSECURITY_TECHNICAL_CONTROLS`, `INCIDENT_AND_BREACH_RESPONSE`, `AI_RISK_MANAGEMENT_ASSURANCE`, `USER_FACING_TRANSPARENCY`, `HUMAN_OVERSIGHT_INTERVENTION`, `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`, `AUDIT_TRACEABILITY_ACCOUNTABILITY`) matching its primary obligation.
 
 ## Negative control corpus
 Use source-independent controls: a lead-in that governs several points versus a standalone obligation; a mixed developer/operator clause; a statutory permission versus a duty; a public-authority power versus a private obligation; Vietnamese Unicode point đ; a section heading accidentally joined to the preceding clause; and unresolved, expired or stale references. Named-law examples belong exclusively to source-pinned evaluation cases.
@@ -30,7 +31,20 @@ A positive candidate is not approved merely because its topic is security or dat
 
 **Must keep:** all system-relevant obligations across development, deployment, and operation (design-time safety, training/data governance, deployment configuration, logging, monitoring, operational controls), along with the scope/risk threshold in a parent lead-in.
 
-**Must exclude from AssessmentRules:** an administrative power held solely by a public authority, an optional sandbox permission, a voluntary recommendation, or a purely external/physical act with no system-verifiable aspect (preserve as `NON_ASSESSABLE` with factual `nonAssessableReason`).
+**Must exclude from AssessmentRules (`NON_ASSESSABLE`, `nonRepositoryDuty=true`):**
+- Real-world production operations outside the repository (live human oversight, incident drills, runtime operational logs).
+- Legal paperwork, administrative procedures, licensing/registration, risk-classification or conformity dossiers, controlled sandbox applications, and one-stop portal filings.
+- External regulatory filings or incident reports to ministries/authorities and inspection/audit submissions.
+- Organizational governance, HR, staffing/training, ethics committees, and internal organizational policies/SOPs outside the repo.
+- Commercial contracts, SLA agreements, procurement/tendering, and third-party vendor terms.
+- Financial/tax/fee matters, AI development funds, support vouchers/incentives, liability insurance, civil compensation, and administrative penalties.
+- Physical infrastructure, hardware facilities, data-center/equipment inspections, and AI clusters outside code/IaC.
+- Public-authority powers, national strategies, statutory list issuance, rulemaking delegations (`"Chính phủ quy định chi tiết"`), international cooperation, optional sandbox permissions, or voluntary/encouragement clauses (`"khuyến khích"`).
+- **Optional illustrative techniques & low-value non-code obligations:** non-mandatory alternative measures (`"có thể được thực hiện bằng một trong các biện pháp sau đây"`, `"hoặc hình thức phù hợp khác"`, e.g. optional digital/electronic signatures, metadata, or generic `"other technical solutions"` when the parent duty is already captured elsewhere), as well as ongoing maintenance (`bảo trì`), periodic/manual testing (`kiểm thử`), or operational drills—never force an `AssessmentRule`; keep `NON_ASSESSABLE` with `assessmentRules: []`.
+- **Definitions, scope/effective-date/transitional clauses, end-user rights & civil liability:** glossary/definition clauses, defense/security scope exclusions, effective-date or grace-period transitions (`18 months`), film/artistic-work editorial rules, broad end-user usage rights, and civil/tort liability exemptions—keep `NON_ASSESSABLE` (`assessmentRules: []`).
+- **Business licensing, DPO staffing, DPIA/CTIA dossiers, tech parks, static data-category lists & state cyber-defense:** DPO qualification/staffing rules, business-eligibility certificates for data processing services, DPIA/cross-border impact dossier filing procedures, concentrated digital tech-park setup/incentives, talent-attraction/HR recruitment policies, standalone basic/sensitive data-category lists without software duties, and state cyber-espionage/counter-terrorism/active cyber-defense operations—keep `NON_ASSESSABLE` (`assessmentRules: []`).
+
+Never put any of these non-repository categories in `investigationGoals` or `requiredEvidence`—limit repository evidence strictly to source code, configuration, schemas, prompts, models, tests, CI/CD, and IaC.
 
 **Must split:** a mixed clause with separately regulated technical and external/administrative duties. Keep every operative source claim in the full ledger and attach the correct context.
 

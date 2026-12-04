@@ -84,6 +84,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * - Typed choice answers snapshot their canonical value and label in immutable evidence while preserving raw answer value.
    * - Typed FactNeed answers are normalized against their declared value schema before proposal creation.
    * - Clear proposals are accepted with their evidence/fact atomically; ambiguous or conflicting proposals remain pending without case mutation.
+   * - Pending-review historical answers are audit history, not conflicting accepted facts; legacy resolved responses without proposal metadata retain their existing conservative guard.
    * - Unknown answers keep the request open and create no accepted fact or case revision.
    * - Once every open dependency has an unknown response at the current checkpoint, enqueue one review-only continuation while preserving WAITING_FOR_HUMAN.
    * - A shared request resolves one fact; only dependencies in the current audit return to investigation after their other open requests resolve, while unrelated dependency-complete decisions remain accepted.
@@ -270,7 +271,14 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             );
           }
           for (const entry of parsed.data) {
-            if (entry.answer !== null && !entry.doesNotKnow) {
+            // A pending proposal remains in immutable history but must not
+            // contradict the accepted correction on a resolved request.
+            if (
+              entry.answer !== null &&
+              !entry.doesNotKnow &&
+              entry.proposalStatus !==
+                HUMAN_FACT_PROPOSAL_STATUSES.pendingReview
+            ) {
               priorAnswers.push({
                 question: prior.question,
                 answer: entry.answer,

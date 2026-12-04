@@ -74,9 +74,10 @@ export async function selectedPreparationVertical({ q, base, sourceId }) {
     ids.push(saved.rule.id);
     revision = saved.catalogRevision;
   }
+  // Catalog creation also seeds source-derived rules; page only the three authored fixtures.
   const page = await request(
     "GET",
-    `/${catalog.id}/rules?limit=1&page=2`,
+    `/${catalog.id}/rules?limit=1&page=2&search=SELECTED-`,
     undefined,
     legalRulePageSchema,
   );

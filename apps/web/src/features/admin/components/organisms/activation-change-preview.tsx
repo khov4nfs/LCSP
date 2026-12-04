@@ -4,9 +4,7 @@ import type { LegalRuleActivationPreview } from "@lcsp/contracts/legal-rule-cata
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { resolveAppMessage } from "@/lib/i18n";
-import { shouldShowZeroOverlapNote } from "../../utils/rule-set-diff-state";
 import { ActivationRemovalWarning } from "./activation-removal-warning";
-import { RuleSetDiffSummary } from "../molecules/rule-set-diff-summary";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -64,19 +62,7 @@ export function ActivationChangePreview({
   }
   return (
     <div className="space-y-3" data-testid="activation-change-preview">
-      <RuleSetDiffSummary
-        added={data.diff.added}
-        removed={data.diff.removed}
-        changed={data.diff.changed}
-        unchanged={data.diff.unchanged}
-      />
-      {shouldShowZeroOverlapNote(data.diff) ? (
-        <Alert data-testid="diff-zero-overlap">
-          <AlertDescription>
-            {t("pages.complianceRuleSets.diff.zeroOverlapNote")}
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      {/* Why: Omit RuleSetDiffSummary counters inside the confirmation dialog; show only the removal warning when applicable. */}
       <ActivationRemovalWarning
         preview={data}
         acknowledged={acknowledged}

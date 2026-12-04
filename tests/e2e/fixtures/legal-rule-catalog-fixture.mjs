@@ -49,13 +49,6 @@ export async function handleLegalRuleCatalog(
     }
     return true;
   }
-  if (
-    request.method === "GET" &&
-    url.pathname === "/admin/compliance-rule-sets/groups/pending"
-  ) {
-    success(response, fixture.emptyGroupingBacklog);
-    return true;
-  }
   if (request.method === "GET" && url.pathname === "/admin/localization") {
     success(response, fixture.emptyLocalizationBacklog);
     return true;

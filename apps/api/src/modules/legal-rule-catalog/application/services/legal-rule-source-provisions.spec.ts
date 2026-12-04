@@ -1,11 +1,16 @@
 import { describe, expect, it } from "@jest/globals";
 import { LegalEffectStatus, LegalSourceLifecycleStatus } from "@prisma/client";
-import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_DOCUMENT_NODE_TYPES as N,
+  LEGAL_REFERENCE_RESOLUTION_STATES as R,
+  LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates,
+} from "@lcsp/contracts/legal-source";
 import {
   LEGAL_RULE_REFERENCE_PREVIEW_LIMITS as ReferenceLimits,
   legalRuleSourceProvisionPageSchema,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { buildLegalDocumentGraph } from "../../../legal-source/domain/document-graph.js";
+import { fullPreparationReferences } from "./legal-rule-reference-context.js";
 import {
   composeLegalSourceProvisions,
   LegalRuleCatalogService,
@@ -98,6 +103,19 @@ describe("source provisions for selected preparation", () => {
         chunks: [],
       },
     ]);
+    const full = fullPreparationReferences(graph, [sourcePoint.id]);
+    const clauseRef = full.find((ref) => ref.text.includes("khoản 1 Điều 18"));
+    expect(
+      clauseRef?.target?.nodes.map((node) => node.content).join("\n"),
+    ).toContain("Điều 18. Giám sát");
+    expect(
+      clauseRef?.target?.nodes.map((node) => node.content).join("\n"),
+    ).toContain("a) Lưu hồ sơ giám sát.");
+    const longRef = full.find((ref) => ref.target?.documentId === foreignId);
+    expect(
+      longRef?.target?.nodes.map((node) => node.content).join("\n").length,
+    ).toBeGreaterThan(ReferenceLimits.excerptCharacters);
+    expect(full.find((ref) => ref.text.includes("Điều 99"))?.target).toBeNull();
     // Resolve the fixtures as promises to match the Prisma query contract.
     const prisma = {
       legalSourceVersion: {
@@ -210,6 +228,54 @@ describe("source provisions for selected preparation", () => {
     ).toEqual([{ documentId, locator: principle.locator }]);
   });
 
+  it("offers only the deepest provisions even when the parent is substantive", () => {
+    const parentArticle = {
+      ...article,
+      content: article.content + "\nQuy định chung phải được áp dụng.",
+      hierarchy: { ...hierarchy, independentlySubstantive: true },
+    };
+    const parentClause = {
+      ...chunk("art-14::cl-1", "1. Điều kiện chung phải được đáp ứng."),
+      hierarchy: { ...hierarchy, independentlySubstantive: true },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Luật Trí tuệ nhân tạo",
+      chunks: [parentArticle, parentClause, point, sibling, principle],
+    });
+    expect(items.map((item) => item.locator)).toEqual([
+      principle.locator,
+      point.locator,
+      sibling.locator,
+    ]);
+    expect(items[1].description).toContain(parentArticle.content);
+    expect(items[1].description).toContain(parentClause.content);
+    expect(items[1].citationLocatorRefs.map((ref) => ref.locator)).toEqual([
+      point.locator,
+      parentClause.locator,
+      parentArticle.locator,
+    ]);
+  });
+
+  it("pins a retained setup-only parent without offering it as an independent rule", () => {
+    const parent = {
+      ...chunk("art-14::cl-1", `1. ${clauseLeadIn}`),
+      hierarchy: { ...hierarchy, independentlySubstantive: false },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Luật Trí tuệ nhân tạo",
+      chunks: [parent, point],
+    });
+    expect(items.map((item) => item.locator)).toEqual([point.locator]);
+    expect(items[0]?.citationLocatorRefs).toEqual([
+      { documentId, locator: point.locator },
+      { documentId, locator: parent.locator },
+    ]);
+  });
+
   it("does not use an absent or non-effective lead-in as a pinned citation", () => {
     for (const chunks of [
       [point],
@@ -229,5 +295,170 @@ describe("source provisions for selected preparation", () => {
           ?.citationLocatorRefs,
       ).toEqual([{ documentId, locator: point.locator }]);
     }
+  });
+
+  it("ignores an unrelated ancestor chunk whose articleTitle conflicts with the provision", () => {
+    const unrelatedArticle = {
+      ...chunk(
+        "art-1",
+        "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\nTên tổ chức: ...",
+      ),
+      hierarchy: {
+        ...hierarchy,
+        articleNumber: "1",
+        articleTitle: "Thông tin tổ chức và hệ thống thử nghiệm",
+        articleHeading: "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm",
+        articleLeadIn: "",
+        clauseNumber: undefined,
+        clauseHeading: undefined,
+        clauseNumbering: undefined,
+        clauseLeadIn: undefined,
+      },
+    };
+    const decreePoint = {
+      ...chunk("art-1::cl-1::pt-a", "a) Khoản 4 Điều 8."),
+      hierarchy: {
+        articleNumber: "1",
+        articleTitle: "Phạm vi điều chỉnh",
+        articleHeading: "Điều 1. Phạm vi điều chỉnh",
+        articleLeadIn: "",
+        clauseNumber: "1",
+        clauseHeading: "1. Nghị định này quy định chi tiết:",
+        clauseNumbering: "1.",
+        clauseLeadIn: "Nghị định này quy định chi tiết:",
+      },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Nghị định",
+      chunks: [unrelatedArticle, decreePoint],
+    });
+    const composed = items.find((item) => item.locator === decreePoint.locator);
+    expect(composed?.description).toBeDefined();
+    expect(composed?.description).not.toContain("Thông tin tổ chức");
+    expect(composed?.citationLocatorRefs).toEqual([
+      { documentId, locator: decreePoint.locator },
+    ]);
+  });
+
+  it("includes transitive 2-hop deep references in fullPreparationReferences", () => {
+    const graph = {
+      materializationId: "mat-deep",
+      legalSourceVersionId: "source",
+      version: 1,
+      contentHash: "hash-deep",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      limitations: [],
+      nodes: [
+        {
+          nodeId: "doc-1",
+          documentId,
+          nodeType: N.DOCUMENT,
+          parentNodeId: null,
+          ordinal: 0,
+          label: "doc",
+          title: "Nghị định 142",
+          structuralPath: "/document/doc",
+          content: "",
+          contentHash: "h0",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 0,
+          charEnd: 0,
+        },
+        {
+          nodeId: "node-pt-a",
+          documentId,
+          nodeType: N.POINT,
+          parentNodeId: "doc-1",
+          ordinal: 1,
+          label: "a",
+          title: "",
+          structuralPath: "art-17::cl-5::pt-a",
+          content: "a) Nghĩa vụ theo khoản 1 Điều này;",
+          contentHash: "h1",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 0,
+          charEnd: 34,
+        },
+        {
+          nodeId: "node-cl-1",
+          documentId,
+          nodeType: N.CLAUSE,
+          parentNodeId: "doc-1",
+          ordinal: 2,
+          label: "1",
+          title: "",
+          structuralPath: "art-17::cl-1",
+          content: "1. Áp dụng theo khoản 2 Điều 11.",
+          contentHash: "h2",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 35,
+          charEnd: 67,
+        },
+        {
+          nodeId: "node-cl-2",
+          documentId,
+          nodeType: N.CLAUSE,
+          parentNodeId: "doc-1",
+          ordinal: 3,
+          label: "2",
+          title: "",
+          structuralPath: "art-11::cl-2",
+          content: "2. Nội dung Điều 11 Khoản 2.",
+          contentHash: "h3",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 68,
+          charEnd: 96,
+        },
+      ],
+      chunkMappings: [
+        {
+          chunkId: "chunk-pt-a",
+          documentId,
+          locator: "art-17::cl-5::pt-a",
+          legalDocumentNodeId: "node-pt-a",
+        },
+      ],
+      references: [
+        {
+          referenceId: "ref-hop-1",
+          fromNodeId: "node-pt-a",
+          toNodeId: "node-cl-1",
+          text: "khoản 1",
+          charStart: 16,
+          charEnd: 23,
+          resolutionState: R.RESOLVED,
+          candidateNodeIds: ["node-cl-1"],
+        },
+        {
+          referenceId: "ref-hop-2",
+          fromNodeId: "node-cl-1",
+          toNodeId: "node-cl-2",
+          text: "khoản 2 Điều 11",
+          charStart: 16,
+          charEnd: 31,
+          resolutionState: R.RESOLVED,
+          candidateNodeIds: ["node-cl-2"],
+        },
+      ],
+    };
+
+    const full = fullPreparationReferences(graph, ["chunk-pt-a"]);
+    expect(new Set(full.map((r) => r.referenceId))).toEqual(
+      new Set(["ref-hop-1", "ref-hop-2"]),
+    );
   });
 });

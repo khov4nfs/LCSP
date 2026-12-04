@@ -1,4 +1,5 @@
 import {
+  ADMIN_OVERVIEW_ACTION_KEYS,
   AUTH_ACCOUNT_STATUSES,
   AUTH_AUDIT_EVENT_TYPES,
 } from "@lcsp/contracts/auth";
@@ -105,7 +106,8 @@ export async function getMockUpstreamResponse(
         {
           id: "evt-1",
           eventType: AUTH_AUDIT_EVENT_TYPES.authAdminUserSuspended,
-          actionKey: "pages.admin.overview.recentActivity.suspendedAccount",
+          // Use canonical ADMIN_OVERVIEW_ACTION_KEYS expected by AdminRecentActivityCard.
+          actionKey: ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount,
           occurredAt: "2026-09-11T10:24:00.000Z",
           adminEmail: "admin@example.com",
           adminName: "Admin",
@@ -114,7 +116,7 @@ export async function getMockUpstreamResponse(
         {
           id: "evt-2",
           eventType: "LEGAL_SOURCE_VERSION_ACTIVATED",
-          actionKey: "pages.admin.overview.recentActivity.activatedLegalSource",
+          actionKey: ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource,
           occurredAt: "2026-09-11T09:05:00.000Z",
           adminEmail: "admin@example.com",
           adminName: "Admin",
@@ -454,27 +456,6 @@ export async function getMockUpstreamResponse(
       "admin/m19-preparation-lifecycle.json",
     );
     return okResult(m19.reactivationReceipt);
-  }
-
-  if (pathname === "/admin/compliance-rule-sets/groups/pending") {
-    return okResult({ versions: [] });
-  }
-
-  if (pathname.includes("/groups/proposal")) {
-    return okResult({
-      ruleSetVersionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      ruleSetDigest: "a".repeat(64),
-      state: "REVIEW_REQUIRED",
-      entries: [],
-    });
-  }
-
-  if (pathname.includes("/groups")) {
-    return okResult({
-      localization: { ready: 5, pending: 0, failed: 0 },
-      memberships: [],
-      membershipDigest: "a".repeat(64),
-    });
   }
 
   if (pathname.endsWith("/source-units")) {

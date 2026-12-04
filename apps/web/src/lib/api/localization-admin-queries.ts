@@ -83,21 +83,18 @@ export function useLocalizationScopeReview(
   const client = useQueryClient();
   const root = `/api/admin/localization/${encodeURIComponent(scopeId)}`;
   /**
-   * Business purpose: Refresh localization backlog, scope queue and rule-grouping caches after an acknowledged review mutation.
+   * Business purpose: Refresh localization backlog and scope queue caches after an acknowledged review mutation.
    * Business rules:
-   * - Invalidate both admin-localization and admin-rule-grouping prefixes for the scope.
+   * - Invalidate the admin-localization prefix, which covers every scope queue and backlog.
    * Execution flow:
-   * 1. Trigger parallel React Query invalidations.
+   * 1. Trigger the React Query invalidation.
    * Failure cases:
    * - Invalidation errors propagate through React Query.
    * Side effects:
    * - Marks matching queries stale and triggers active refetches.
    */
   const invalidate = () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: ["admin-localization"] }),
-      client.invalidateQueries({ queryKey: ["admin-rule-grouping", scopeId] }),
-    ]);
+    client.invalidateQueries({ queryKey: ["admin-localization"] });
 
   const queue = useQuery({
     queryKey: [

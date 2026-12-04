@@ -51,6 +51,7 @@ import { toSubmitResult } from "./compliance-rule-set.mappers.js";
 import { writeSemanticGraph } from "./semantic-graph.persistence.js";
 import { LegalSourceAuthorityService } from "../../../legal-source/application/services/legal-source-authority.service.js";
 import { requireSelectedScopeAuthorization } from "./selected-scope-authority.js";
+import { preparationInputFingerprint } from "../../../legal-rule-catalog/application/services/legal-rule-catalog-shared.js";
 
 const RULE_SET_SERVICE = "compliance-rule-set-service";
 
@@ -178,7 +179,7 @@ export class ComplianceRuleSetActivation {
    * - Database, outbox, child-write, and audit failures abort the transaction so lifecycle and evidence records cannot partially commit.
    *
    * Side effects:
-   * - Writes the Rule Set version, Preparation lifecycle, activation record, outbox and audit transactionally. Child records and the active-pointer change occur only for a passing submission.
+   * - Writes the Rule Set version, Preparation lifecycle, activation record, outbox and audit transactionally. Child records and the active-pointer change occur only for a passing submission. Writes APPROVED group memberships for rules whose import declared a main group.
    */
   async commit(
     tx: Prisma.TransactionClient,
@@ -322,9 +323,9 @@ export class ComplianceRuleSetActivation {
     if (valid) {
       await this.writeChildren(tx, ruleSet.id, ctx);
       await this.enqueueAuthoredDocuments(tx, ruleSet.id);
-      const { materializeGroupingProposal } =
+      const { materializeApprovedGroupMemberships } =
         await import("./rule-catalog-groups.service.js");
-      await materializeGroupingProposal(tx, ruleSet.id, ruleSet.ruleSetDigest);
+      await materializeApprovedGroupMemberships(tx, ruleSet.id, actorId);
     }
 
     await tx.ruleSetPreparationRun.update({
@@ -496,19 +497,7 @@ export class ComplianceRuleSetActivation {
       if (
         input.legalSourceVersionId !== ctx.legalSource.id ||
         input.ruleId !== manifest.ruleId ||
-        sha256Hex(
-          selectedCanonicalJson({
-            ...input,
-            citations: input.citations.map(
-              ({ chunkId, documentId, locator, contentSha256 }) => ({
-                chunkId,
-                documentId,
-                locator,
-                contentSha256,
-              }),
-            ),
-          }),
-        ) !== manifest.inputFingerprint ||
+        preparationInputFingerprint(input) !== manifest.inputFingerprint ||
         sha256Hex(selectedCanonicalJson(output)) !== manifest.outputDigest ||
         !output.assessmentRules.length
       )
@@ -554,7 +543,7 @@ export class ComplianceRuleSetActivation {
    * - A reused key with a different digest conflicts; any child, audit, outbox, or database failure aborts the caller transaction and retains the prior ACTIVE version.
    *
    * Side effects:
-   * - Creates one ACTIVE ComplianceRuleSetVersion and activation record; does not mutate any selected PreparationRun or rerun AI.
+   * - Creates one ACTIVE ComplianceRuleSetVersion and activation record, plus APPROVED group memberships for rules whose import declared a main group; does not mutate any selected PreparationRun or rerun AI.
    */
   async commitSelected(
     tx: Prisma.TransactionClient,
@@ -627,10 +616,10 @@ export class ComplianceRuleSetActivation {
 
     await this.writeChildren(tx, ruleSet.id, ctx, false);
     await this.enqueueAuthoredDocuments(tx, ruleSet.id);
-    // Selected and full-source publications share the same grouping readiness boundary.
-    const { materializeGroupingProposal } =
+    // Selected and full-source publications share the same self-approved grouping boundary.
+    const { materializeApprovedGroupMemberships } =
       await import("./rule-catalog-groups.service.js");
-    await materializeGroupingProposal(tx, ruleSet.id, ruleSet.ruleSetDigest);
+    await materializeApprovedGroupMemberships(tx, ruleSet.id, actorId);
 
     const outboxEventId = await this.outboxRepository.enqueue(
       buildOutboxMessageInput({

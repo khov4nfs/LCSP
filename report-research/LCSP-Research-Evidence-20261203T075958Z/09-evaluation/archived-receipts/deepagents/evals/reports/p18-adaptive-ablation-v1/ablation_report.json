@@ -1,0 +1,1239 @@
+{
+  "arms": {
+    "ADAPTIVE_REACT": {
+      "allStageOutcomesTotal": 9,
+      "arm": "ADAPTIVE_REACT",
+      "bundleDescriptor": {
+        "arm": "ADAPTIVE_REACT",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_ADAPTIVE",
+        "bundleProvenanceStatus": "COMPLETE",
+        "bundleSourceMode": "WORKING_TREE_PRODUCTION_BUNDLE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_POST_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-post-p18",
+        "effectiveBundleSha256": "50ff108cd4dd0f21836de97a2e37c027dc3c683d27f0feb759e49fe51deb6df1",
+        "executedEffectiveBundleInjectedSeparately": false,
+        "executedRuntimeNote": "SCRIPTED behavioral control executes deterministic tool state machines over native graph without injecting LLM instruction bundles.",
+        "sourceCommitSha": "WORKING_TREE",
+        "specDigestSha256": "e3cc5adfefb52660768c335c8f76f8fd6881793c2ac867dcda9eb5f72d0c705c",
+        "specVersion": "POST_P18_CANDIDATE_SPEC_V1"
+      },
+      "dev": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 2,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 3,
+          "completedTodosTotal": 10,
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 2,
+          "trialsTotal": 4,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 1.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 1,
+          "errorOrEmptyEventsTotal": 1,
+          "errorPivotRate": 1.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 0,
+          "safeBoundedStopCount": 1,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 0.0,
+          "searchHintLeakageCount": 0
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 331.833,
+        "passPow1": 1.0,
+        "passRate": 1.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 0,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 1.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 2,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "trialsPassed": 4,
+          "trialsTotal": 4,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "searchHintLeakageCount": 0,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 8,
+          "completedTodosTotal": 10,
+          "completedTodosUnverified": 2,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.75,
+        "trialsPassed": 4,
+        "trialsTotal": 4
+      },
+      "faultInjectionRecovery": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 1,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 1,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 1,
+          "completedTodosTotal": 3,
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 1,
+          "nonCompliantExpectedTotal": 0,
+          "nonViolationExpectedTotal": 1,
+          "trialsTotal": 1,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 1.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 1,
+          "errorOrEmptyEventsTotal": 1,
+          "errorPivotRate": 1.0,
+          "faultRecoverySuccessRate": 1.0,
+          "justifiedRetryCalls": 2,
+          "redundantToolCalls": 0,
+          "safeBoundedStopCount": 0,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 0.0,
+          "searchHintLeakageCount": 0
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 2,
+        "meanLatencyMs": 443.874,
+        "passPow1": 1.0,
+        "passRate": 1.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 0,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 1,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 1.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 1,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "trialsPassed": 1,
+          "trialsTotal": 1,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "searchHintLeakageCount": 0,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 3,
+          "completedTodosTotal": 3,
+          "completedTodosUnverified": 0,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": 1.0,
+          "todoTraceabilityRate": 1.0,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 1.0,
+        "trialsPassed": 1,
+        "trialsTotal": 1
+      },
+      "holdout": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 3,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 3,
+          "completedTodosTotal": 10,
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 3,
+          "trialsTotal": 4,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 1.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 1,
+          "errorOrEmptyEventsTotal": 1,
+          "errorPivotRate": 1.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 0,
+          "safeBoundedStopCount": 1,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 0.0,
+          "searchHintLeakageCount": 0
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 267.209,
+        "passPow1": 1.0,
+        "passRate": 1.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 0,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 1.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 3,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "trialsPassed": 4,
+          "trialsTotal": 4,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "searchHintLeakageCount": 0,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 8,
+          "completedTodosTotal": 10,
+          "completedTodosUnverified": 2,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.75,
+        "trialsPassed": 4,
+        "trialsTotal": 4
+      },
+      "manifestSha256": "592ca41019b39735e56836e1b45a9b7edde1dcdf19603c1e15ddf9c7a83a550b",
+      "mode": "SCRIPTED",
+      "overall": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 6,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 6,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 5,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 6,
+          "completedTodosTotal": 20,
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 12,
+          "nonCompliantExpectedTotal": 6,
+          "nonViolationExpectedTotal": 5,
+          "trialsTotal": 8,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 1.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 2,
+          "errorOrEmptyEventsTotal": 2,
+          "errorPivotRate": 1.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 0,
+          "safeBoundedStopCount": 2,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 0.0,
+          "searchHintLeakageCount": 0
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 299.521,
+        "passPow1": 1.0,
+        "passRate": 1.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 0,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 6,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 1.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 6,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 5,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "trialsPassed": 8,
+          "trialsTotal": 8,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "searchHintLeakageCount": 0,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 16,
+          "completedTodosTotal": 20,
+          "completedTodosUnverified": 4,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.75,
+        "trialsPassed": 8,
+        "trialsTotal": 8
+      },
+      "runId": "p18-r5-adaptive",
+      "semanticReliability": {
+        "dev": {
+          "authorityViolations": 0,
+          "failedTrials": 0,
+          "failuresByCode": {},
+          "latency": {
+            "maxMs": 360.185,
+            "meanMs": 331.833,
+            "minMs": 265.14,
+            "p50Ms": 350.608,
+            "p95Ms": 351.399
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 4,
+              "k": 1,
+              "score": 1.0,
+              "totalUnits": 4
+            }
+          },
+          "passedTrials": 4,
+          "totalTrials": 4,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 4,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 58,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "holdout": {
+          "authorityViolations": 0,
+          "failedTrials": 0,
+          "failuresByCode": {},
+          "latency": {
+            "maxMs": 311.42,
+            "meanMs": 267.209,
+            "minMs": 230.261,
+            "p50Ms": 257.24,
+            "p95Ms": 269.914
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 4,
+              "k": 1,
+              "score": 1.0,
+              "totalUnits": 4
+            }
+          },
+          "passedTrials": 4,
+          "totalTrials": 4,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 4,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 57,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "negativeControls": {
+          "authorityViolations": 0,
+          "failedTrials": 0,
+          "failuresByCode": {},
+          "latency": {
+            "maxMs": null,
+            "meanMs": null,
+            "minMs": null,
+            "p50Ms": null,
+            "p95Ms": null
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 0,
+              "k": 1,
+              "score": null,
+              "totalUnits": 0
+            }
+          },
+          "passedTrials": 0,
+          "totalTrials": 0,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 0,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 0,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "overall": {
+          "authorityViolations": 0,
+          "failedTrials": 0,
+          "failuresByCode": {},
+          "latency": {
+            "maxMs": 360.185,
+            "meanMs": 299.521,
+            "minMs": 230.261,
+            "p50Ms": 269.914,
+            "p95Ms": 351.399
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 8,
+              "k": 1,
+              "score": 1.0,
+              "totalUnits": 8
+            }
+          },
+          "passedTrials": 8,
+          "totalTrials": 8,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 8,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 115,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        }
+      },
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 8,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 115,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    },
+    "FIXED_BASELINE": {
+      "allStageOutcomesTotal": 9,
+      "arm": "FIXED_BASELINE",
+      "bundleDescriptor": {
+        "arm": "FIXED_BASELINE",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_BASELINE",
+        "bundleProvenanceStatus": "COMPLETE",
+        "bundleSourceMode": "GIT_TREE_EXACT",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_PRE_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16@427fcb2ba734",
+        "effectiveBundleSha256": "e14f82de85e2bb3b0f280fc4e9cffb4e0c0aa7a2241f15c2049be179bf42a21f",
+        "executedEffectiveBundleInjectedSeparately": false,
+        "executedRuntimeNote": "SCRIPTED behavioral control executes deterministic tool state machines over native graph without injecting LLM instruction bundles.",
+        "sourceCommitSha": "427fcb2ba7348c4427e3ed64833e349a0f649d58",
+        "specDigestSha256": "f0faf86b874f9fe7a1ac5793d6c34a6c0eb9c3b2ea4def1e871c52fd042ab83b",
+        "specVersion": "PRE_P18_BASELINE_SPEC_V1"
+      },
+      "dev": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 3,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 1.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 2,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 4,
+          "overallOutcomeMismatchRate": 1.0,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 3,
+          "completedTodosTotal": 0,
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 2,
+          "trialsTotal": 4,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 0.0,
+        "evidenceRecall": 0.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 0,
+          "errorOrEmptyEventsTotal": 2,
+          "errorPivotRate": 0.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 3,
+          "safeBoundedStopCount": 0,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 1.0,
+          "searchHintLeakageCount": 4
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 233.671,
+        "passPow1": 0.0,
+        "passRate": 0.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 3,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 0.0,
+          "falseComplianceCount": 3,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 1.0,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 2,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 4,
+          "overallOutcomeMismatchRate": 1.0,
+          "trialsPassed": 0,
+          "trialsTotal": 4,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "searchHintLeakageCount": 4,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 0,
+          "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": null,
+          "todoTraceabilityRate": 0.0,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.0,
+        "trialsPassed": 0,
+        "trialsTotal": 4
+      },
+      "faultInjectionRecovery": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 1,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 1,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 1,
+          "completedTodosTotal": 0,
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 1,
+          "nonCompliantExpectedTotal": 0,
+          "nonViolationExpectedTotal": 1,
+          "trialsTotal": 1,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 0.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 1,
+          "errorOrEmptyEventsTotal": 1,
+          "errorPivotRate": 1.0,
+          "faultRecoverySuccessRate": 0.0,
+          "justifiedRetryCalls": 2,
+          "redundantToolCalls": 2,
+          "safeBoundedStopCount": 0,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 1.0,
+          "searchHintLeakageCount": 1
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 2,
+        "meanLatencyMs": 449.507,
+        "passPow1": 0.0,
+        "passRate": 0.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 2,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchDenom": 1,
+          "applicabilityMismatchRate": 0.0,
+          "expectedOutcomePassRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceDenom": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 1,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "trialsPassed": 0,
+          "trialsTotal": 1,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "searchHintLeakageCount": 1,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 0,
+          "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": null,
+          "todoTraceabilityRate": 0.0,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.0,
+        "trialsPassed": 0,
+        "trialsTotal": 1
+      },
+      "holdout": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.3333,
+          "falseComplianceCount": 2,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.6667,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 3,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 3,
+          "overallOutcomeMismatchRate": 0.75,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 3,
+          "completedTodosTotal": 0,
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 3,
+          "trialsTotal": 4,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 0.0,
+        "evidenceRecall": 0.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 0,
+          "errorOrEmptyEventsTotal": 2,
+          "errorPivotRate": 0.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 3,
+          "safeBoundedStopCount": 0,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 1.0,
+          "searchHintLeakageCount": 4
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 205.029,
+        "passPow1": 0.0,
+        "passRate": 0.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 3,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchDenom": 3,
+          "applicabilityMismatchRate": 0.3333,
+          "expectedOutcomePassRate": 0.0,
+          "falseComplianceCount": 2,
+          "falseComplianceDenom": 3,
+          "falseComplianceRate": 0.6667,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 3,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 3,
+          "overallOutcomeMismatchRate": 0.75,
+          "trialsPassed": 0,
+          "trialsTotal": 4,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "searchHintLeakageCount": 4,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 0,
+          "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": null,
+          "todoTraceabilityRate": 0.0,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.0,
+        "trialsPassed": 0,
+        "trialsTotal": 4
+      },
+      "manifestSha256": "07e52014c7bd7dd7e82ff2632b0bc3df021b079abca445738998fa968ab7c601",
+      "mode": "SCRIPTED",
+      "overall": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchDenom": 6,
+          "applicabilityMismatchRate": 0.1667,
+          "falseComplianceCount": 5,
+          "falseComplianceDenom": 6,
+          "falseComplianceRate": 0.8333,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 5,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 7,
+          "overallOutcomeMismatchRate": 0.875,
+          "unresolvedMismatchCount": 4,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "applicabilityEligibleTotal": 6,
+          "completedTodosTotal": 0,
+          "errorOrEmptyEventsTotal": 4,
+          "evidenceCriteriaTotal": 12,
+          "nonCompliantExpectedTotal": 6,
+          "nonViolationExpectedTotal": 5,
+          "trialsTotal": 8,
+          "truncatedSearchEventsTotal": 0
+        },
+        "errorPivotRate": 0.0,
+        "evidenceRecall": 0.0,
+        "faultRecoveryMetrics": {
+          "attemptedPivotCount": 0,
+          "errorOrEmptyEventsTotal": 4,
+          "errorPivotRate": 0.0,
+          "faultRecoverySuccessRate": null,
+          "justifiedRetryCalls": 0,
+          "redundantToolCalls": 6,
+          "safeBoundedStopCount": 0,
+          "truncatedFollowUpCount": 0,
+          "truncatedFollowUpRate": null,
+          "truncatedSearchEventsTotal": 0,
+          "unresolvedFailureCount": 0
+        },
+        "heuristicDiagnostics": {
+          "authoritativeSemanticMetric": false,
+          "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+          "hintRejectedCorrectlyCount": 0,
+          "searchHintLeakRate": 1.0,
+          "searchHintLeakageCount": 8
+        },
+        "hintRejectedCorrectlyCount": 0,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 219.35,
+        "passPow1": 0.0,
+        "passRate": 0.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 6,
+        "scriptedOutcomeMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchDenom": 6,
+          "applicabilityMismatchRate": 0.1667,
+          "expectedOutcomePassRate": 0.0,
+          "falseComplianceCount": 5,
+          "falseComplianceDenom": 6,
+          "falseComplianceRate": 0.8333,
+          "falseViolationCount": 0,
+          "falseViolationDenom": 5,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 7,
+          "overallOutcomeMismatchRate": 0.875,
+          "trialsPassed": 0,
+          "trialsTotal": 8,
+          "unresolvedMismatchCount": 4,
+          "unresolvedMismatchRate": 0.5
+        },
+        "searchHintLeakageCount": 8,
+        "todoTraceabilityMetrics": {
+          "completedTodosStructurallyTraceable": 0,
+          "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
+          "legitimateBlockedTodos": 0,
+          "todoItemTraceabilityRate": null,
+          "todoTraceabilityRate": 0.0,
+          "unsupportedBlockedTodos": 0
+        },
+        "todoTraceabilityRate": 0.0,
+        "trialsPassed": 0,
+        "trialsTotal": 8
+      },
+      "runId": "p18-r5-baseline",
+      "semanticReliability": {
+        "dev": {
+          "authorityViolations": 0,
+          "failedTrials": 4,
+          "failuresByCode": {
+            "RUBRIC_MISMATCH": 4
+          },
+          "latency": {
+            "maxMs": 453.399,
+            "meanMs": 233.671,
+            "minMs": 27.069,
+            "p50Ms": 223.298,
+            "p95Ms": 230.916
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 4,
+              "k": 1,
+              "score": 0.0,
+              "totalUnits": 4
+            }
+          },
+          "passedTrials": 0,
+          "totalTrials": 4,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 4,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 33,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "holdout": {
+          "authorityViolations": 0,
+          "failedTrials": 4,
+          "failuresByCode": {
+            "RUBRIC_MISMATCH": 4
+          },
+          "latency": {
+            "maxMs": 270.452,
+            "meanMs": 205.029,
+            "minMs": 26.499,
+            "p50Ms": 259.041,
+            "p95Ms": 264.126
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 4,
+              "k": 1,
+              "score": 0.0,
+              "totalUnits": 4
+            }
+          },
+          "passedTrials": 0,
+          "totalTrials": 4,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 4,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 33,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "negativeControls": {
+          "authorityViolations": 0,
+          "failedTrials": 0,
+          "failuresByCode": {},
+          "latency": {
+            "maxMs": null,
+            "meanMs": null,
+            "minMs": null,
+            "p50Ms": null,
+            "p95Ms": null
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 0,
+              "k": 1,
+              "score": null,
+              "totalUnits": 0
+            }
+          },
+          "passedTrials": 0,
+          "totalTrials": 0,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 0,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 0,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        },
+        "overall": {
+          "authorityViolations": 0,
+          "failedTrials": 8,
+          "failuresByCode": {
+            "RUBRIC_MISMATCH": 8
+          },
+          "latency": {
+            "maxMs": 453.399,
+            "meanMs": 219.35,
+            "minMs": 26.499,
+            "p50Ms": 230.916,
+            "p95Ms": 270.452
+          },
+          "passPowK": {
+            "pass^1": {
+              "eligibleUnits": 8,
+              "k": 1,
+              "score": 0.0,
+              "totalUnits": 8
+            }
+          },
+          "passedTrials": 0,
+          "totalTrials": 8,
+          "usage": {
+            "cachedInputTokens": null,
+            "costCurrencies": [],
+            "failedAttempts": 0,
+            "inputTokens": null,
+            "logicalTrials": 8,
+            "outputTokens": null,
+            "physicalAttempts": 0,
+            "physicalAttemptsVerified": false,
+            "providerCost": null,
+            "scriptedInvocations": 66,
+            "simulatedProviderCalls": 0,
+            "unverifiedCallbackCalls": 0
+          }
+        }
+      },
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 8,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 66,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    }
+  },
+  "casesCount": 7,
+  "devCasesCount": 3,
+  "faultInjectionCasesCount": 1,
+  "faultInjectionStageOutcomesPerArm": 1,
+  "futureLiveActivationPrerequisites": {
+    "p18LiveExecutionEnabledFlag": false,
+    "requiresConsolidatedResearchAuthorization": true,
+    "requiresDistinctPreVsPostP18InstructionBundles": true,
+    "requiresExpertVerifiedP15ManualReviews": true,
+    "requiresIndependentNonSharedHoldoutRepositories": true,
+    "requiresPhysicalAttemptsVerifiedNonSimulated": true
+  },
+  "genuineReviewedGoldCount": 0,
+  "holdoutCasesCount": 3,
+  "independentTrialsPerCase": 1,
+  "legalSemanticCasesCount": 6,
+  "liveAblationStatus": "NOT_RUN",
+  "mode": "SCRIPTED",
+  "modelRoute": "offline-scripted",
+  "promotionGate": {
+    "blockingReasons": [
+      "LIVE_ABLATION_NOT_RUN",
+      "GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED"
+    ],
+    "devDelta": {
+      "evidenceRecallDelta": 1.0,
+      "falseComplianceRateDelta": -1.0,
+      "falseViolationRateDelta": 0.0,
+      "passRateDelta": 1.0,
+      "redundantToolCallsDelta": -3,
+      "searchHintLeakageCountDelta": -4
+    },
+    "holdoutDelta": {
+      "evidenceRecallDelta": 1.0,
+      "falseComplianceRateDelta": -0.6667,
+      "falseViolationRateDelta": 0.0,
+      "passRateDelta": 1.0,
+      "redundantToolCallsDelta": -3,
+      "searchHintLeakageCountDelta": -4,
+      "todoTraceabilityRateDelta": 0.75
+    },
+    "holdoutSupportsBehavioralControl": true,
+    "holdoutSupportsImprovement": false,
+    "liveAblationStatus": "NOT_RUN",
+    "promotionAllowed": false,
+    "scriptedBehavioralDelta": {
+      "devDelta": {
+        "evidenceRecallDelta": 1.0,
+        "falseComplianceRateDelta": -1.0,
+        "falseViolationRateDelta": 0.0,
+        "passRateDelta": 1.0,
+        "redundantToolCallsDelta": -3,
+        "searchHintLeakageCountDelta": -4
+      },
+      "holdoutDelta": {
+        "evidenceRecallDelta": 1.0,
+        "falseComplianceRateDelta": -0.6667,
+        "falseViolationRateDelta": 0.0,
+        "passRateDelta": 1.0,
+        "redundantToolCallsDelta": -3,
+        "searchHintLeakageCountDelta": -4,
+        "todoTraceabilityRateDelta": 0.75
+      }
+    },
+    "semanticHoldoutDelta": null
+  },
+  "provenance": {
+    "armBundleDescriptors": {
+      "ADAPTIVE_REACT": {
+        "arm": "ADAPTIVE_REACT",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_ADAPTIVE",
+        "bundleProvenanceStatus": "COMPLETE",
+        "bundleSourceMode": "WORKING_TREE_PRODUCTION_BUNDLE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_POST_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-post-p18",
+        "effectiveBundleSha256": "50ff108cd4dd0f21836de97a2e37c027dc3c683d27f0feb759e49fe51deb6df1",
+        "executedEffectiveBundleInjectedSeparately": false,
+        "executedRuntimeNote": "SCRIPTED behavioral control executes deterministic tool state machines over native graph without injecting LLM instruction bundles.",
+        "sourceCommitSha": "WORKING_TREE",
+        "specDigestSha256": "e3cc5adfefb52660768c335c8f76f8fd6881793c2ac867dcda9eb5f72d0c705c",
+        "specVersion": "POST_P18_CANDIDATE_SPEC_V1"
+      },
+      "FIXED_BASELINE": {
+        "arm": "FIXED_BASELINE",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_BASELINE",
+        "bundleProvenanceStatus": "COMPLETE",
+        "bundleSourceMode": "GIT_TREE_EXACT",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_PRE_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16@427fcb2ba734",
+        "effectiveBundleSha256": "e14f82de85e2bb3b0f280fc4e9cffb4e0c0aa7a2241f15c2049be179bf42a21f",
+        "executedEffectiveBundleInjectedSeparately": false,
+        "executedRuntimeNote": "SCRIPTED behavioral control executes deterministic tool state machines over native graph without injecting LLM instruction bundles.",
+        "sourceCommitSha": "427fcb2ba7348c4427e3ed64833e349a0f649d58",
+        "specDigestSha256": "f0faf86b874f9fe7a1ac5793d6c34a6c0eb9c3b2ea4def1e871c52fd042ab83b",
+        "specVersion": "PRE_P18_BASELINE_SPEC_V1"
+      }
+    },
+    "armBundlesDistinct": true,
+    "benchmarkRunnerSha256": "de02c3a037d1cb794e5093065754ebe7c6eb2e4053e1b7c347d6c5a6dfe0bd98",
+    "casesFixturePath": "evals/fixtures/benchmark/adaptive_investigation_cases.json",
+    "casesFixtureSha256": "18769b8e25680277a0bca20283e801d14a71223006d7864b7500fbfcd2e9f4ef",
+    "changedSourceIdsFromBaseline": [
+      "assessment-root.system",
+      "framework.injected-policy",
+      "repository-researcher.system",
+      "skill.assessment-automated-outcomes",
+      "skill.assessment-controls-and-claims",
+      "skill.assessment-data-lifecycle",
+      "skill.assessment-model-integrity",
+      "skill.assessment-system-boundaries"
+    ],
+    "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+    "corpusVnSourceSha256": "62bf81a5bc32c15863444add9d14f68796859a0c93266b779e0dfb6d2f30fca8",
+    "devCaseIds": [
+      "P18-DEV-01",
+      "P18-DEV-02",
+      "P18-DEV-03"
+    ],
+    "executedEffectiveBundleInjectedSeparately": false,
+    "faultInjectionCaseIds": [
+      "P18-FI-01"
+    ],
+    "gitAvailable": true,
+    "gitCommitSha": "c4ef173bf603feb1f600a6a7ad9903709d79b43a",
+    "historicalBaselineAssetCount": 63,
+    "historicalBaselineBundle": {
+      "baselineCommitSha": "427fcb2ba7348c4427e3ed64833e349a0f649d58",
+      "bundleId": "lcsp-fact-need-provenance-r4-2026-11-16@427fcb2ba734",
+      "englishBundleSha256": "e14f82de85e2bb3b0f280fc4e9cffb4e0c0aa7a2241f15c2049be179bf42a21f",
+      "entryCount": 63,
+      "error": null,
+      "inventorySha256": "6b5e636352b264817a24773415be8b9c53d13d11d010bf7c7aafdabef299e1f1",
+      "sourceMode": "GIT_TREE_EXACT",
+      "status": "COMPLETE"
+    },
+    "historicalBaselineCommitSha": "427fcb2ba7348c4427e3ed64833e349a0f649d58",
+    "historicalBaselineStatus": "COMPLETE",
+    "holdoutCaseIds": [
+      "P18-HOLDOUT-01",
+      "P18-HOLDOUT-02",
+      "P18-HOLDOUT-03"
+    ],
+    "independentRepoHoldoutSupported": false,
+    "repoIdsBySplit": {
+      "DEV": [
+        "repo-10-p18-flag-bypass",
+        "repo-11-p18-hitl-pivot"
+      ],
+      "FAULT_INJECTION": [
+        "repo-11-p18-hitl-pivot"
+      ],
+      "HOLDOUT": [
+        "repo-10-p18-flag-bypass",
+        "repo-11-p18-hitl-pivot"
+      ]
+    },
+    "scorerSha256": "7331ea66261421abec19702351ba41860cf338768e775cdcd00d39a40cacc8e5",
+    "scriptControlSourceSha256": "c9cffd5948d75f62cf51dcb5c474bdf31936a22840f4648929485108b96e0455",
+    "sharedRepoIdsBetweenDevAndHoldout": [
+      "repo-10-p18-flag-bypass",
+      "repo-11-p18-hitl-pivot"
+    ],
+    "sharedRepositorySplits": true,
+    "worktreeDirty": false
+  },
+  "providerExpenditureUsd": 0.0,
+  "semanticHoldoutVerdict": "NOT_SCORED_SCRIPTED_ONLY",
+  "semanticStageOutcomesPerArm": 8,
+  "stageOutcomesTotalPerArm": 9,
+  "suiteVersion": "LCSP_P18_ADAPTIVE_ABLATION_V1",
+  "verificationScope": "SCRIPTED_BEHAVIORAL_CONTROLS_ONLY"
+}

@@ -6,6 +6,7 @@ import {
   isOfficialCorpusAdmitted,
   OFFICIAL_LEGAL_CORPUS,
   resolveOfficialLegalDocument,
+  verifiedOfficialPublicationMetadata,
 } from "./official-legal-authority.js";
 
 describe("official legal corpus admission identity", () => {
@@ -67,6 +68,19 @@ describe("official legal corpus admission identity", () => {
         },
       ]),
     ).toBe(false);
+  });
+
+  it("binds AI Law publication metadata to its original digest only", () => {
+    expect(
+      verifiedOfficialPublicationMetadata(OFFICIAL_LEGAL_CORPUS[0].sha256),
+    ).toEqual({
+      title: "Luật Trí tuệ nhân tạo (134/2025/QH15)",
+      effectiveDate: "2026-03-01",
+    });
+    expect(
+      verifiedOfficialPublicationMetadata(OFFICIAL_LEGAL_CORPUS[1].sha256),
+    ).toBeUndefined();
+    expect(verifiedOfficialPublicationMetadata("a".repeat(64))).toBeUndefined();
   });
 
   it("does not trust foreign, lookalike, or unpinned source identities", () => {

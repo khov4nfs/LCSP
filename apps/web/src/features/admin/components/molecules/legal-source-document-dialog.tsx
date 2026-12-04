@@ -2,18 +2,17 @@
 
 import type { LegalSourceDocumentDialogProps } from "../../types/legal-source-lifecycle.types";
 
-import { useState } from "react";
-import { resolveAppMessage as t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { resolveAppMessage as t } from "@/lib/i18n";
+import { useState } from "react";
 import { LegalSourceImportForm } from "./legal-source-import-form";
 import { LegalSourceUploadForm } from "./legal-source-upload-form";
 
@@ -35,7 +34,9 @@ export function LegalSourceDocumentDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant={importFromUrl ? "outline" : "default"} />}
+        render={
+          <Button size="sm" variant={importFromUrl ? "outline" : "default"} />
+        }
       >
         {label}
       </DialogTrigger>
@@ -43,16 +44,11 @@ export function LegalSourceDocumentDialog({
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         closeLabel={t("pages.legalSources.cancel")}
       >
+        {/* Omit purposeHelp description and versionId line because metadata is extracted from the file header and version context is already shown on the parent page. */}
         <DialogHeader className="flex-col">
           <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>
-            {t("pages.legalLifecycle.purposeHelp")}
-          </DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <p className="break-all text-xs text-muted-foreground">
-            {t("pages.legalLifecycle.versionId")}: {versionId}
-          </p>
           {importFromUrl ? (
             <LegalSourceImportForm
               versionId={versionId}

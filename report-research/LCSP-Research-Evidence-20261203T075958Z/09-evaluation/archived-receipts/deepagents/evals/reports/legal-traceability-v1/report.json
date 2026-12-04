@@ -1,0 +1,305 @@
+{
+  "schemaVersion": "LCSP_P06_TRACEABILITY_REPORT_V1",
+  "executionMode": "OFFLINE_DIAGNOSTIC",
+  "executionKind": "OFFLINE_DIAGNOSTIC",
+  "isDiagnosticOnly": true,
+  "isSimulated": false,
+  "modelRoute": "offline-diagnostic",
+  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusVersion": "2026-11-28.vn-cong-bao-v1",
+  "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
+  "perPairResultsSha256": "c9315031ee1bbd2fc07621aca08bc10f287b6d969990473e6d4cb8163c9074f0",
+  "strategyImplementationSha256": "290f277379b8bc907ed221da4fa1ddcd15fae78cca337e2c5ec1198778fd82f2",
+  "productionInstructionsSha256": "628cca08ccbdfd9b3f5e79783a833bcd16a13e7d77a1352194389191eebd27ae",
+  "promptEvidenceKind": "PLANNED_PROMPT_FINGERPRINT",
+  "effectivePromptHashes": {
+    "SIMPLE_LEXICAL_MATCHER": null,
+    "PROMPT_BASELINE_V1": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
+    "PROMPT_TRACEABILITY_V2": "ed7eb5b36d8af12b4844ce5f011d7912aff95375179e3b0e8a778317828ddabe"
+  },
+  "baselineScopeNote": "Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); actual production-baseline vs candidate LIVE comparison remains deferred.",
+  "approvalAuthorityLimitation": "Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; independent human legal reviewer authentication remains out-of-band.",
+  "goldApprovalStatus": "SEEDED_UNREVIEWED",
+  "goldReviewPassed": false,
+  "holdoutPolicyPassed": false,
+  "simulatedAcceptanceGatePassed": false,
+  "semanticAcceptancePassed": false,
+  "promotionAllowed": false,
+  "acceptanceStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY",
+  "pairCounts": {
+    "total": 36,
+    "DEV": 18,
+    "HOLDOUT": 18
+  },
+  "holdoutSelectionPolicy": "Strategies must be compared on frozen HOLDOUT split in governed PHYSICAL_LIVE mode with zero confirmed hard negatives and zero unflagged ambiguity loss.",
+  "results": {
+    "SIMPLE_LEXICAL_MATCHER": {
+      "role": "EXPERIMENTAL_COMPARATOR",
+      "promptVersion": null,
+      "effectivePromptSha256": null,
+      "DEV": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.4444,
+        "macroF1": 0.3152,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.375,
+            "recall": 1.0,
+            "f1": 0.5455,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 1.0,
+            "recall": 0.25,
+            "f1": 0.4,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 4,
+          "falselyNotLinked": 0,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 4,
+        "technicalGuidanceLeakageCount": 2,
+        "ambiguousConfirmedAsBasisCount": 4,
+        "ac3Passed": false
+      },
+      "HOLDOUT": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.3333,
+        "macroF1": 0.1667,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.3333,
+            "recall": 1.0,
+            "f1": 0.5,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 4,
+          "falselyNotLinked": 0,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 4,
+        "technicalGuidanceLeakageCount": 4,
+        "ambiguousConfirmedAsBasisCount": 4,
+        "ac3Passed": false
+      }
+    },
+    "PROMPT_BASELINE_V1": {
+      "role": "REDUCED_GUIDANCE_ABLATION_BASELINE",
+      "promptVersion": "PROMPT_BASELINE_V1",
+      "effectivePromptSha256": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
+      "DEV": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.5,
+        "macroF1": 0.3806,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.3846,
+            "recall": 0.8333,
+            "f1": 0.5263,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 0.8,
+            "recall": 0.5,
+            "f1": 0.6154,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 4,
+          "falselyNotLinked": 0,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 2,
+        "technicalGuidanceLeakageCount": 2,
+        "ambiguousConfirmedAsBasisCount": 4,
+        "ac3Passed": false
+      },
+      "HOLDOUT": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.2778,
+        "macroF1": 0.1876,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.2667,
+            "recall": 0.6667,
+            "f1": 0.381,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 0.3333,
+            "recall": 0.125,
+            "f1": 0.1818,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 4,
+          "falselyNotLinked": 0,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 4,
+        "technicalGuidanceLeakageCount": 3,
+        "ambiguousConfirmedAsBasisCount": 4,
+        "ac3Passed": false
+      }
+    },
+    "PROMPT_TRACEABILITY_V2": {
+      "role": "REDUCED_GUIDANCE_ABLATION_CANDIDATE",
+      "promptVersion": "PROMPT_TRACEABILITY_V2",
+      "effectivePromptSha256": "ed7eb5b36d8af12b4844ce5f011d7912aff95375179e3b0e8a778317828ddabe",
+      "DEV": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.6111,
+        "macroF1": 0.4583,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.5,
+            "recall": 0.8333,
+            "f1": 0.625,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 3,
+          "falselyNotLinked": 1,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 2,
+        "technicalGuidanceLeakageCount": 0,
+        "ambiguousConfirmedAsBasisCount": 3,
+        "ac3Passed": false
+      },
+      "HOLDOUT": {
+        "pairCount": 18,
+        "citationValidCount": 18,
+        "invalidCitationCount": 0,
+        "identityMismatchCount": 0,
+        "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
+        "citationValidityRate": 1.0,
+        "accuracy": 0.5,
+        "macroF1": 0.3791,
+        "perClass": {
+          "LINKED": {
+            "precision": 0.3636,
+            "recall": 0.6667,
+            "f1": 0.4706,
+            "support": 6
+          },
+          "NOT_LINKED": {
+            "precision": 0.7143,
+            "recall": 0.625,
+            "f1": 0.6667,
+            "support": 8
+          },
+          "AMBIGUOUS": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          }
+        },
+        "ambiguousAnalysis": {
+          "goldCount": 4,
+          "predictedAmbiguous": 0,
+          "falselyLinked": 4,
+          "falselyNotLinked": 0,
+          "rejectedOrMissing": 0
+        },
+        "confirmedHardNegativeCount": 3,
+        "technicalGuidanceLeakageCount": 0,
+        "ambiguousConfirmedAsBasisCount": 4,
+        "ac3Passed": false
+      }
+    }
+  }
+}

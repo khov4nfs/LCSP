@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
@@ -172,5 +173,116 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     expect(state.updateArguments[0]?.data?.sourceEffectStatus).toBe(
       LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
     );
+  });
+
+  it("preserves document-level legalEffectMetadata on chunks during rechunk/completeIngestion", async () => {
+    const createChunks = jest.fn(
+      (_args: { data: Array<Record<string, unknown>> }) =>
+        Promise.resolve({ count: 1 }),
+    );
+    const documentRow = {
+      id: documentId,
+      legalSourceVersionId: versionId,
+      documentId: "decree-142",
+      title: "03-142-2026-ND-CP",
+      ingestionAttempt: 2,
+      ingestionState: "PROCESSING",
+      provenance: {
+        legalEffectMetadata: {
+          status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+          sourceRef: "https://vanban.chinhphu.vn/?docid=216334",
+        },
+        provisionStatuses: {},
+      },
+    };
+    const tx = {
+      $queryRaw: jest.fn(() =>
+        Promise.resolve([
+          {
+            id: versionId,
+            version: "source.v5",
+            status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+          },
+        ]),
+      ),
+      legalSourceDocument: {
+        findUnique: jest.fn(() => Promise.resolve(documentRow)),
+        findUniqueOrThrow: jest.fn(() => Promise.resolve(documentRow)),
+        findFirst: jest.fn(() => Promise.resolve(documentRow)),
+        update: jest.fn(() => Promise.resolve(documentRow)),
+      },
+      legalDocumentChunk: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 1 })),
+        createMany: createChunks,
+      },
+      legalDocumentMaterialization: {
+        findFirst: jest.fn(() => Promise.resolve(null)),
+      },
+      legalDocumentRetrievalUnit: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentReference: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentChunkNode: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentNode: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
+    } as unknown as PrismaService;
+    const service = new LegalSourceDocumentService(
+      prisma,
+      {} as OutboxRepository,
+      {} as AuditWriterService,
+      {} as SafeUrlFetcherService,
+    );
+    jest.spyOn(service, "ensureStructuralIndex").mockResolvedValue(null);
+
+    const pageText = "NGHỊ ĐỊNH\nQuy định chi tiết\nĐiều 1. Phạm vi";
+    const chunkText = "Điều 1. Phạm vi";
+    const sha256 = (value: string) =>
+      `sha256:${createHash("sha256").update(value, "utf8").digest("hex")}`;
+
+    await service.recordIngestionResult({
+      documentRowId: documentId,
+      correlationId: "corr-rechunk",
+      result: {
+        outcome: "READY",
+        attempt: 2,
+        extraction: {
+          tool: "test",
+          toolVersion: "1",
+          structureProfile: "ARTICLES",
+          pageCount: 1,
+          textSha256: sha256(pageText),
+          characterCount: pageText.length,
+          frontMatterCharacters: 0,
+          pages: [pageText],
+          gaps: [],
+        },
+        chunks: [
+          {
+            locator: "art-1",
+            content: chunkText,
+            contentSha256: sha256(chunkText),
+            hierarchy: { articleTitle: "Phạm vi" },
+            pageStart: 1,
+            pageEnd: 1,
+          },
+        ],
+      },
+    });
+
+    expect(createChunks).toHaveBeenCalledTimes(1);
+    const createdRows = createChunks.mock.calls[0]?.[0]?.data ?? [];
+    expect(createdRows[0]).toMatchObject({
+      locator: "art-1",
+      legalEffectStatus: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+      legalStatusSourceRef: "https://vanban.chinhphu.vn/?docid=216334",
+    });
   });
 });

@@ -1,7 +1,8 @@
-import { readFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { LEGAL_RULE_SELECTION_MODES } from "@lcsp/contracts/legal-rule-catalog";
 import { enPages, viPages } from "@lcsp/i18n";
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 const fixture = JSON.parse(
   await readFile(
@@ -51,7 +52,10 @@ async function openWorkflow(page: Page, locale = "en") {
   ).toBeVisible();
 }
 
-function ruleCheckboxName(rule: { legalRuleId: string; title: string }, locale = "en") {
+function ruleCheckboxName(
+  rule: { legalRuleId: string; title: string },
+  locale = "en",
+) {
   return `${locale === "vi" ? vi.selectRule : en.selectRule} ${rule.title}`;
 }
 
@@ -64,7 +68,7 @@ async function chooseCatalog(page: Page, locale = "en") {
     .click();
   await page
     .getByRole("option", {
-      name: `${fixture.catalog.version} · 1`,
+      name: `${fixture.catalog.version} (v1)`,
       exact: true,
     })
     .click();
@@ -76,125 +80,220 @@ async function chooseCatalog(page: Page, locale = "en") {
   ).toBeVisible();
 }
 
-test("source picker shows original evidence for a missing reference and imports the exact selected provision", async ({
+test("catalog creation pins the chosen source and displays its rules without a second import", async ({
   page,
 }) => {
-  // Stub only fixture API boundaries so real browser events exercise the dialog and import client.
-  const asset = (name: string) =>
-    readFile(
+  const { versionList } = JSON.parse(
+    await readFile(
       new URL(
-        `../../../apps/web/src/public/assets/mocks/${name}.json`,
+        "../../../apps/web/src/public/assets/mocks/legal-source-management.json",
         import.meta.url,
       ),
       "utf8",
-    ).then(JSON.parse);
-  const [source, reference] = await Promise.all([
-    asset("legal-source-management"),
-    asset("legal-rule-reference-preview"),
-  ]);
-  const sourceVersionId = fixture.catalog.legalSourceVersionId;
-  const doc = source.versionActive.documents[0];
+    ),
+  );
+  const chosen = versionList.items[2];
+  const catalog = {
+    ...fixture.catalog,
+    id: randomUUID(),
+    version: fixture.authoring.version,
+    legalSourceVersionId: chosen.id,
+    revision: 1,
+  };
+  let created = false;
+  const requests: unknown[] = [];
   await page.route("**/api/admin/legal-source-versions", (route) =>
-    route.fulfill({ json: { ok: true, data: source.versionList } }),
+    route.fulfill({ json: { ok: true, data: versionList } }),
   );
+  // Simulate the API's atomic create response and the subsequent reads of the seeded catalog.
+  await page.route("**/api/admin/legal-rule-catalog", (route) => {
+    if (route.request().method() === "POST") {
+      requests.push(route.request().postDataJSON());
+      created = true;
+      return route.fulfill({ status: 201, json: { ok: true, data: catalog } });
+    }
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: created ? [fixture.catalog, catalog] : [fixture.catalog],
+      },
+    });
+  });
   await page.route(
-    `**/api/admin/legal-source-versions/${sourceVersionId}`,
+    (url) => url.pathname.endsWith(`/legal-rule-catalog/${catalog.id}/rules`),
     (route) =>
       route.fulfill({
         json: {
           ok: true,
           data: {
-            ...source.versionActive,
-            id: sourceVersionId,
-            documents: [{ ...doc, hasOriginal: true }],
-          },
-        },
-      }),
-  );
-  await page.route(
-    "**/api/admin/legal-rule-catalog/source-provisions?*",
-    (route) =>
-      route.fulfill({
-        json: {
-          ok: true,
-          data: {
-            sourceVersionId,
-            documentId: doc.documentId,
-            total: 1,
+            catalogVersionId: catalog.id,
+            catalogVersion: catalog.version,
+            catalogRevision: catalog.revision,
+            legalSourceVersionId: catalog.legalSourceVersionId,
             page: 1,
-            pageSize: 50,
-            items: [
-              {
-                ...reference,
-                sourceVersionId,
-                documentId: doc.documentId,
-                documentTitle: doc.title,
-                citationLocatorRefs: [
-                  { documentId: doc.documentId, locator: reference.locator },
-                ],
-              },
-            ],
-            limitations: [],
+            limit: 50,
+            total: 2,
+            eligibleTotal: 2,
+            items: fixture.rules.slice(0, 2),
           },
         },
       }),
   );
-  await page.route("**/source-provisions/import-batch", (route) =>
+
+  await openWorkflow(page);
+  await page
+    .getByRole("button", { name: en.createCatalog, exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox", { name: en.sourceSelectLabel }).click();
+  await page.getByRole("option", { name: "v1", exact: true }).click();
+  await dialog.getByLabel(en.version, { exact: true }).fill(catalog.version);
+  await dialog.getByRole("button", { name: en.create, exact: true }).click();
+
+  await expect(dialog).not.toBeVisible();
+  expect(requests).toEqual([
+    { version: catalog.version, legalSourceVersionId: chosen.id },
+  ]);
+  for (const rule of fixture.rules.slice(0, 2)) {
+    await expect(
+      page.getByRole("checkbox", { name: ruleCheckboxName(rule), exact: true }),
+    ).toBeVisible();
+  }
+  await expect(
+    page.getByRole("button", { name: en.browseSourceDocuments }),
+  ).toHaveCount(0);
+});
+
+test("source file filters keep checked rules and scope Select all", async ({
+  page,
+}) => {
+  const { versionDraft } = JSON.parse(
+    await readFile(
+      new URL(
+        "../../../apps/web/src/public/assets/mocks/legal-source-management.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const documents = versionDraft.documents.slice(2, 4);
+  const rules = fixture.rules.slice(0, 2).map((rule, index) => ({
+    ...rule,
+    citationLocatorRefs: [
+      {
+        ...rule.citationLocatorRefs[0],
+        documentId: documents[index].documentId,
+      },
+    ],
+  }));
+  const catalog = fixture.catalog;
+  // Pin the fixture file list to the catalog and expose only matching rows from the rule endpoint.
+  await page.route(
+    `**/api/admin/legal-source-versions/${catalog.legalSourceVersionId}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            ...versionDraft,
+            id: catalog.legalSourceVersionId,
+            documents,
+          },
+        },
+      }),
+  );
+  await page.route(
+    (url) => url.pathname.endsWith(`/legal-rule-catalog/${catalog.id}/rules`),
+    (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const documentId = params.get("documentId");
+      const items = rules.filter(
+        (rule) =>
+          !documentId || rule.citationLocatorRefs[0].documentId === documentId,
+      );
+      return route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            catalogVersionId: catalog.id,
+            catalogVersion: catalog.version,
+            catalogRevision: catalog.revision,
+            legalSourceVersionId: catalog.legalSourceVersionId,
+            page: Number(params.get("page")),
+            limit: Number(params.get("limit")),
+            total: items.length,
+            eligibleTotal: items.length,
+            items,
+          },
+        },
+      });
+    },
+  );
+  await page.route("**/api/admin/legal-rule-catalog/selections", (route) =>
     route.fulfill({
       json: {
         ok: true,
         data: {
-          importedCount: 1,
-          catalogRevision: fixture.catalog.revision + 1,
+          selectionId: randomUUID(),
+          selectedCount: 1,
+          ruleIds: [rules[1].id],
+          catalogRevision: catalog.revision,
+          scope: route.request().postDataJSON(),
+          fingerprint: fixture.inputFingerprint,
         },
       },
     }),
   );
+
   await openWorkflow(page);
-  await chooseCatalog(page);
-  await page
-    .getByRole("button", { name: en.browseSourceDocuments, exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  const checkbox = dialog.getByRole("checkbox");
-  await dialog.getByText(en.referenceContext, { exact: true }).click();
-  await expect(
-    dialog.getByText(reference.referenceContext[0].target.excerpt),
-  ).toBeVisible();
-  await expect(
-    dialog.getByText(reference.referenceContext[0].target.locator, {
-      exact: false,
-    }),
-  ).toBeVisible();
-  const references = dialog
-    .locator("details")
-    .filter({ hasText: en.referenceContext });
-  await expect(references.getByText(en.referenceUnresolved)).toBeVisible();
-  await expect(references.getByText(doc.title, { exact: true })).toBeVisible();
-  await expect(
-    references.getByText(reference.description, { exact: true }),
-  ).toBeVisible();
-  // The source stays readable even when a stored original is available.
-  await expect(
-    references.getByRole("link", {
-      name: enPages.legalSources.downloadOriginal,
-    }),
-  ).toHaveCount(0);
-  await expect(checkbox).not.toBeChecked();
-  await checkbox.check();
-  const request = page.waitForRequest(
-    (req) =>
-      req.url().endsWith("/source-provisions/import-batch") &&
-      req.method() === "POST",
-  );
-  await dialog
-    .getByRole("button", { name: `${en.addSelectedRulesToCatalog} (1)` })
-    .click();
-  expect((await request).postDataJSON()).toEqual({
-    items: [{ documentId: doc.documentId, locator: reference.locator }],
-    expectedRevision: fixture.catalog.revision,
+  const files = page.getByRole("group", { name: en.filterBySourceFile });
+  const first = page.getByRole("checkbox", {
+    name: ruleCheckboxName(rules[0]),
+    exact: true,
   });
-  await expect(dialog).not.toBeVisible();
+  const second = page.getByRole("checkbox", {
+    name: ruleCheckboxName(rules[1]),
+    exact: true,
+  });
+  await expect(
+    files.getByRole("button", { name: en.allSourceFiles }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await files
+    .getByRole("button", { name: documents[0].originalFileName })
+    .click();
+  await first.check();
+  await expect(second).toHaveCount(0);
+  await files
+    .getByRole("button", { name: documents[1].originalFileName })
+    .click();
+  await expect(second).toBeVisible();
+  await expect(first).toHaveCount(0);
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("1");
+  await files.getByRole("button", { name: en.allSourceFiles }).click();
+  await expect(first).toBeChecked();
+  // Clear selection is an action button even when only one file was selected.
+  await page.getByRole("button", { name: en.clear, exact: true }).click();
+
+  await files
+    .getByRole("button", { name: documents[1].originalFileName })
+    .click();
+  await expect(first).toHaveCount(0);
+  const selectionRequest = page.waitForRequest(
+    (request) =>
+      request.url().endsWith("/legal-rule-catalog/selections") &&
+      request.method() === "POST",
+  );
+  // The bulk checkbox reflects the server acknowledgement, so allow its update to arrive asynchronously.
+  await page.getByRole("checkbox", { name: en.selectAll, exact: true }).click();
+  expect((await selectionRequest).postDataJSON()).toMatchObject({
+    mode: LEGAL_RULE_SELECTION_MODES.ALL_MATCHING,
+    filters: { documentId: documents[1].documentId },
+  });
+  await expect(second).toBeChecked();
+  await page.getByRole("button", { name: en.prepare, exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    documents[1].originalFileName,
+  );
 });
 
 test("activation Select all includes later pages in one confirmed request", async ({
@@ -305,7 +404,7 @@ test("activation Select all includes later pages in one confirmed request", asyn
   await expect(activateButton).toBeDisabled();
   await checkbox.check();
   await expect(checkbox).toBeChecked();
-  const selectAllButton = page.getByRole("button", {
+  const selectAllButton = page.getByRole("checkbox", {
     name: en.selectAll,
     exact: true,
   });
@@ -315,31 +414,35 @@ test("activation Select all includes later pages in one confirmed request", asyn
   await expect(
     page.getByRole("alert").filter({ hasText: en.error }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`${en.activationSelectedCount}: 1 ·`, { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("1");
   await expect(checkbox).toBeChecked();
   expect(activations).toHaveLength(0);
 
   staleSecondPage = false;
   await selectAllButton.click();
-  await expect(
-    page.getByText(`${en.activationSelectedCount}: 51`, { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("51");
   expect(activations).toHaveLength(0);
   await page
     .getByTestId("rule-set-preparation-entry-point")
     .getByRole("button", { name: en.next, exact: true })
+    .first()
     .click();
   await expect(
     page.getByRole("checkbox", {
-      name: `${en.selectForActivation} ${preparedRules[50].title}`,
+      // The second UI page begins at rule 11.
+      name: `${en.selectForActivation} ${preparedRules[10].title}`,
       exact: true,
     }),
   ).toBeChecked();
   await activateButton.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText(`${en.assessmentRuleCount}: 102`);
+  await expect(dialog.getByTestId("activation-change-preview")).toBeAttached();
+  await expect(
+    dialog.getByRole("button", {
+      name: en.activateSelectedAssessmentRules,
+      exact: true,
+    }),
+  ).toBeEnabled();
   await dialog
     .getByRole("button", {
       name: en.activateSelectedAssessmentRules,
@@ -393,10 +496,20 @@ test("cross-page explicit selection, changed filters and server Select all retai
       exact: true,
     })
     .check();
-  await page
+  // The ineligible rule is on page six with ten rules per UI page.
+  const nextPage = page
     .getByTestId("rule-set-preparation-entry-point")
     .getByRole("button", { name: en.next, exact: true })
-    .click();
+    .first();
+  for (const firstIndex of [10, 20, 30, 40, 50]) {
+    await nextPage.click();
+    await expect(
+      page.getByRole("checkbox", {
+        name: ruleCheckboxName(fixture.rules[firstIndex]),
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
   await page
     .getByRole("checkbox", {
       name: ruleCheckboxName(fixture.rules[50]),
@@ -426,7 +539,7 @@ test("cross-page explicit selection, changed filters and server Select all retai
         "/api/admin/legal-rule-catalog/selections" &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: en.selectAll, exact: true }).click();
+  await page.getByRole("checkbox", { name: en.selectAll, exact: true }).click();
   const selectionResponse = await selected;
   expect(selectionResponse.request().postDataJSON()).toMatchObject({
     mode: "ALL_MATCHING",
@@ -442,7 +555,9 @@ test("cross-page explicit selection, changed filters and server Select all retai
   await page.getByRole("button", { name: en.prepare, exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`${en.confirmCount}: 51`);
-  await expect(dialog.getByText(en.confirmScope, { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByText(en.confirmScope, { exact: true }),
+  ).toBeVisible();
   await expect(dialog.getByText(en.selectAll, { exact: true })).toBeVisible();
   await expect(dialog).not.toContainText("ALL_MATCHING");
   await dialog.getByRole("button", { name: en.cancel, exact: true }).click();
@@ -456,7 +571,7 @@ test("bulk build shows partial results, retries only failure, and regenerates on
   page.on("pageerror", (error) => errors.push(error.message));
   await openWorkflow(page);
   await chooseCatalog(page);
-  await page.getByRole("button", { name: en.selectAll, exact: true }).click();
+  await page.getByRole("checkbox", { name: en.selectAll, exact: true }).click();
   await page.getByRole("button", { name: en.prepare, exact: true }).click();
   await page
     .getByRole("dialog")
@@ -488,7 +603,9 @@ test("bulk build shows partial results, retries only failure, and regenerates on
       new URL(response.url()).pathname ===
       `/api/admin/compliance-rule-sets/preparations/${retried.items[0].preparationRunId}/activity`,
   );
-  const first = batch.getByRole("listitem").filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
+  const first = batch
+    .getByRole("listitem")
+    .filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
   await first.getByRole("button", { name: en.viewResult, exact: true }).click();
   const resultPage = page.getByTestId("preparation-result-page");
   await expect(resultPage).toBeVisible();
@@ -496,28 +613,47 @@ test("bulk build shows partial results, retries only failure, and regenerates on
   expect((await activityResponse).status()).toBe(200);
   await expect(resultPage.getByRole("alert")).toHaveCount(0);
   await expect(resultPage).not.toContainText(fixture.output1.analysis);
-  await resultPage.getByRole("button", { name: en.regenerate, exact: true }).click();
+  await resultPage
+    .getByRole("button", { name: en.regenerate, exact: true })
+    .click();
   const regenerateResponse = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith(
       `/rules/${fixture.rules[0].id}/regenerate`,
     ),
   );
-  await page.getByRole("dialog").getByRole("button", { name: en.regenerate, exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: en.regenerate, exact: true })
+    .click();
   const regenerated = await regenerateResponse;
   expect(regenerated.request().postDataJSON().useLatestInputs).toBe(false);
   expect((await regenerated.json()).data.selected).toBe(1);
   await resultPage.getByText(en.attemptHistoryTitle, { exact: true }).click();
-  const revision = resultPage.getByRole("combobox", { name: en.chooseRevision, exact: true });
+  const revision = resultPage.getByRole("combobox", {
+    name: en.chooseRevision,
+    exact: true,
+  });
   await expect(revision).toContainText(`${en.revision} 2`);
-  await expect(revision).not.toContainText(/Succeeded|Failed|[0-9a-f]{8}-[0-9a-f]{4}/);
-  const compare = resultPage.getByRole("combobox", { name: en.compare, exact: true });
+  await expect(revision).not.toContainText(
+    /Succeeded|Failed|[0-9a-f]{8}-[0-9a-f]{4}/,
+  );
+  const compare = resultPage.getByRole("combobox", {
+    name: en.compare,
+    exact: true,
+  });
   await expect(compare).toContainText(en.noComparison);
   await compare.click();
-  await page.getByRole("option", { name: `${en.revision} 1`, exact: true }).click();
+  await page
+    .getByRole("option", { name: `${en.revision} 1`, exact: true })
+    .click();
   await expect(compare).toContainText(`${en.revision} 1`);
-  await expect(resultPage.getByTestId("legal-rule-output-mapping")).toHaveCount(2);
+  await expect(resultPage.getByTestId("legal-rule-output-mapping")).toHaveCount(
+    2,
+  );
   await expect(resultPage).not.toContainText(fixture.output2.analysis);
-  await resultPage.getByRole("button", { name: en.backToRuleList, exact: true }).click();
+  await resultPage
+    .getByRole("button", { name: en.backToRuleList, exact: true })
+    .click();
   await expect(batch).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -553,61 +689,6 @@ test("stale confirmation fails visibly, retains selection and dispatches nothing
   expect(submissions).toBe(0);
 });
 
-test("catalog authoring feeds the same build workflow without a separate test-only surface", async ({
-  page,
-}) => {
-  await openWorkflow(page);
-  await page
-    .getByRole("button", { name: en.createCatalog, exact: true })
-    .click();
-  await page
-    .getByLabel(en.version, { exact: true })
-    .fill(fixture.authoring.version);
-  await page
-    .getByLabel(en.sourceId, { exact: true })
-    .fill(fixture.catalog.legalSourceVersionId);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: en.create, exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: en.addRule, exact: true }),
-  ).toBeEnabled();
-  await page.getByRole("button", { name: en.addRule, exact: true }).click();
-  await page
-    .getByLabel(en.ruleId, { exact: true })
-    .fill(fixture.authoring.legalRuleId);
-  await page
-    .getByLabel(en.ruleTitle, { exact: true })
-    .fill(fixture.authoring.title);
-  await page
-    .getByLabel(en.ruleDescription, { exact: true })
-    .fill(fixture.authoring.description);
-  await page
-    .getByLabel(en.citations, { exact: true })
-    .fill(fixture.authoring.citationText);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: en.save, exact: true })
-    .click();
-  const checkbox = page.getByRole("checkbox", {
-    name: ruleCheckboxName(fixture.authoring),
-    exact: true,
-  });
-  await checkbox.focus();
-  await page.keyboard.press("Space");
-  await expect(checkbox).toBeChecked();
-  await page.getByRole("button", { name: en.prepare, exact: true }).click();
-  await expect(page.getByRole("dialog")).toContainText(`${en.confirmCount}: 1`);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: en.confirm, exact: true })
-    .click();
-  await expect(
-    page.getByRole("region", { name: en.batch, exact: true }),
-  ).toContainText(fixture.authoring.title);
-});
-
 test("Vietnamese controls remain keyboard-accessible at mobile width", async ({
   page,
 }) => {
@@ -637,11 +718,12 @@ test("delete catalog permanently removes catalog and resets workflow state", asy
 }) => {
   await openWorkflow(page);
   await chooseCatalog(page);
+  await page.getByRole("button", { name: en.catalog, exact: true }).click();
   await expect(
-    page.getByRole("button", { name: en.deleteCatalog, exact: true }),
+    page.getByRole("menuitem", { name: en.deleteCatalog, exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: en.deleteCatalog, exact: true })
+    .getByRole("menuitem", { name: en.deleteCatalog, exact: true })
     .click();
   await expect(
     page

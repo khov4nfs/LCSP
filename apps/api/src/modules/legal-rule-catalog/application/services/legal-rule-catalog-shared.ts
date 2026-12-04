@@ -12,10 +12,13 @@ import {
 
 export type CatalogClient = Prisma.TransactionClient;
 
+// Persisted run key namespace identifies model-free imports, including historical revisions.
+export const IMPORTED_RULE_RUN_KEY_PREFIX = "imported-rule:";
+
 /**
  * Business purpose: Fingerprint pinned rule inputs independently of their display order.
  * Business rules:
- * - Source hashes bind content; the snapshot retains the exact content separately.
+ * - Source hashes bind content; the snapshot retains exact content and all recorded hierarchy metadata. Legacy snapshots without metadata retain their original digest.
  * Execution flow:
  * 1. Canonicalize identity, revisions and citations
  * 2. Hash the serialization.
@@ -35,6 +38,8 @@ export function preparationInputFingerprint(
         documentId: ref.documentId,
         locator: ref.locator,
         contentSha256: ref.contentSha256,
+        // The hierarchy is part of new authoring identity, not mutable display prose.
+        ...(ref.hierarchy !== undefined ? { hierarchy: ref.hierarchy } : {}),
       })),
     }),
   );
@@ -44,7 +49,7 @@ export function preparationInputFingerprint(
  * Business purpose: Check current rule material without invalidating it when an unrelated catalog row changes.
  * Business rules:
  * - Verify the original stored fingerprint, preserving immutable snapshot and manifest integrity.
- * - Ignore only catalogRevision in freshness comparison; all rule, source, index and citation pins remain binding.
+ * - Ignore catalogRevision in freshness comparison; when the current projection omits graph context, compare catalog material only after verifying the full stored fingerprint. Hydration checks the reference graph pin.
  * Execution flow:
  * 1. Parse and authenticate the stored snapshot against its original fingerprint.
  * 2. Compare the same material with the current catalog revision.
@@ -58,10 +63,19 @@ export function matchesCurrentPreparationInput(
   current: PreparationRuleInput,
 ): boolean {
   const snapshot = preparationRuleInputSchema.safeParse(stored.inputSnapshot);
-  return snapshot.success &&
-    preparationInputFingerprint(snapshot.data) === stored.inputFingerprint &&
-    preparationInputFingerprint({ ...snapshot.data, catalogRevision: current.catalogRevision }) ===
-      preparationInputFingerprint(current);
+  if (
+    !snapshot.success ||
+    preparationInputFingerprint(snapshot.data) !== stored.inputFingerprint
+  )
+    return false;
+  const { referenceContext, ...catalogMaterial } = snapshot.data;
+  return (
+    preparationInputFingerprint({
+      ...catalogMaterial,
+      catalogRevision: current.catalogRevision,
+      ...(current.referenceContext !== undefined ? { referenceContext } : {}),
+    }) === preparationInputFingerprint(current)
+  );
 }
 
 /**
@@ -100,4 +114,29 @@ export function catalogFailure(
   status = 409,
 ): never {
   throw problemException(code, correlationId, { status });
+}
+
+/**
+ * Business purpose: Verify that a previously pinned referenceContext remains valid when graph traversal expands to additional transitive hops.
+ * Business rules:
+ * - Both snapshots must share the exact `materializationId` of the pinned source graph.
+ * - Every reference recorded in `pinned.references` must still exist identically in `current.references`.
+ * Execution flow:
+ * 1. Compare `materializationId`; return false immediately on mismatch.
+ * 2. Index `current.references` by canonical JSON serialization.
+ * 3. Verify every entry in `pinned.references` exists in the current index.
+ * Failure cases:
+ * - Different materialization IDs or modified/removed pinned references return false.
+ * Side effects:
+ * - Pure read-only comparison.
+ */
+export function isCompatibleReferenceContext(
+  pinned: { materializationId: string; references: readonly unknown[] },
+  current: { materializationId: string; references: readonly unknown[] },
+): boolean {
+  if (pinned.materializationId !== current.materializationId) return false;
+  const currentSet = new Set(
+    current.references.map((ref) => canonicalJson(ref)),
+  );
+  return pinned.references.every((ref) => currentSet.has(canonicalJson(ref)));
 }

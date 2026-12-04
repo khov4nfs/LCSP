@@ -1,9 +1,3 @@
-import { HttpStatus, Injectable } from "@nestjs/common";
-import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
-import {
-  identifyOfficialLegalDocument,
-  resolveOfficialLegalDocument,
-} from "../../domain/official-legal-authority.js";
 import {
   AUDIT_ACTOR_TYPES,
   AUDIT_DECISIONS,
@@ -12,25 +6,25 @@ import {
 } from "@lcsp/contracts/audit";
 import { AGENTIC_TOOL_STATUSES } from "@lcsp/contracts/evidence";
 import {
+  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_CHUNK_STATUSES,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
-  LEGAL_SOURCE_EVENT_TYPES,
-  type UpdateLegalSourceDocumentCorpusRole,
   LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND,
+  LEGAL_SOURCE_EVENT_TYPES,
   LEGAL_SOURCE_INGESTION_OUTCOMES,
-  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
-  LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
-  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
   LEGAL_SOURCE_LIMITS,
-  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_STRUCTURAL_INDEX,
   LEGAL_SOURCE_STRUCTURE_PROFILES,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
+  LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkPage,
   type LegalSourceChunkQuery,
-  type LegalSourceDocumentView,
   type LegalSourceDocumentCorpusRole,
+  type LegalSourceDocumentView,
   type LegalSourceIngestionResult,
+  type UpdateLegalSourceDocumentCorpusRole,
   type UpdateLegalSourceDocumentEffect,
   type UploadLegalSourceDocumentMetadata,
 } from "@lcsp/contracts/legal-source";
@@ -38,15 +32,22 @@ import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import {
   LegalEffectStatus,
   LegalRetrievalIndexStatus,
   Prisma,
 } from "@prisma/client";
+import {
+  identifyOfficialLegalDocument,
+  resolveOfficialLegalDocument,
+  verifiedOfficialPublicationMetadata,
+} from "../../domain/official-legal-authority.js";
+import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 
 import {
-  toPrismaLegalSourceDocumentIngestionState,
   toPrismaLegalSourceDocumentCorpusRole,
+  toPrismaLegalSourceDocumentIngestionState,
   toPrismaLegalSourceDocumentOrigin,
   toPrismaLegalSourceLifecycleStatus,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
@@ -59,6 +60,8 @@ import {
   detectMediaType,
   documentIdFrom,
 } from "./document-media-type.js";
+import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   managedChunkId,
   sha256Ref,
@@ -115,6 +118,7 @@ export class LegalSourceDocumentService {
     private readonly outbox: OutboxRepository,
     private readonly audit: AuditWriterService,
     private readonly fetcher: SafeUrlFetcherService,
+    @Optional() private readonly graphs?: LegalDocumentGraphService,
   ) {}
 
   /**
@@ -302,43 +306,134 @@ export class LegalSourceDocumentService {
           },
         );
       }
-      const attempt = document.ingestionAttempt + 1;
-      await this.dropStructuralIndex(tx, version);
-      await tx.legalDocumentChunk.deleteMany({
-        where: { legalSourceDocumentId: document.id },
-      });
-      await tx.legalSourceDocument.update({
-        where: { id: document.id },
-        data: {
-          ingestionState: toPrismaLegalSourceDocumentIngestionState(
-            States.PENDING,
-          ),
-          ingestionFailureCode: null,
-          ingestionAttempt: attempt,
-          extraction: Prisma.DbNull,
-          ingestedAt: null,
-        },
-      });
-      await this.enqueueIngestion(tx, {
+      return this.restartIngestion(
+        tx,
         version,
         document,
-        attempt,
-        actorId: input.actorId,
-        correlationId: input.correlationId,
-      });
-      await this.record(
-        tx,
-        "LEGAL_SOURCE_DOCUMENT_RETRIED",
         input,
-        version.id,
-        {
-          documentRowId: document.id,
-          documentId: document.documentId,
-          attempt,
-        },
+        "LEGAL_SOURCE_DOCUMENT_RETRIED",
       );
-      return this.view(tx, document.id, true);
     });
+  }
+
+  /**
+   * Business purpose: Let an Admin re-run chunking for a document that already finished ingestion, so improved extraction/chunking rules apply to the stored original without re-uploading it.
+   *
+   * Business rules:
+   * - Only a READY document of a DRAFT version with a stored original blob and media type is eligible; non-READY documents use retry instead.
+   * - The document's identity, original blob, corpus role and legal-effect metadata are preserved; only derived chunks, the structural index and the extraction record are discarded.
+   * - Incrementing ingestionAttempt makes any in-flight result from the previous attempt stale.
+   *
+   * Execution flow:
+   * 1. Lock the DRAFT version and load the document under the same transaction.
+   * 2. Reject documents that are not READY or lack a stored original.
+   * 3. Invalidate derived chunks/index, reset the document to PENDING with a new attempt and enqueue ingestion.
+   * 4. Audit the re-chunk request and return the refreshed document view.
+   *
+   * Failure cases:
+   * - Missing document/version or immutable version rejects; documentNotRetryable returns 409 for non-READY or missing-source documents; transaction failure rolls back all writes.
+   *
+   * Side effects:
+   * - Deletes derived chunks and structural index, updates ingestion attempt/state, and transactionally writes outbox and LEGAL_SOURCE_DOCUMENT_RECHUNKED audit records.
+   */
+  async rechunk(input: {
+    versionId: string;
+    documentRowId: string;
+    actorId: string;
+    correlationId: string;
+  }): Promise<LegalSourceDocumentView> {
+    return this.prisma.$transaction(async (tx) => {
+      const version = await this.lockDraft(
+        tx,
+        input.versionId,
+        input.correlationId,
+      );
+      const document = await this.findDocument(
+        tx,
+        input.versionId,
+        input.documentRowId,
+        input.correlationId,
+      );
+      if (
+        document.ingestionState !==
+          toPrismaLegalSourceDocumentIngestionState(States.READY) ||
+        !document.blobSha256 ||
+        !document.mediaType
+      ) {
+        throw problemException(
+          Errors.documentNotRetryable,
+          input.correlationId,
+          {
+            status: HttpStatus.CONFLICT,
+          },
+        );
+      }
+      return this.restartIngestion(
+        tx,
+        version,
+        document,
+        input,
+        "LEGAL_SOURCE_DOCUMENT_RECHUNKED",
+      );
+    });
+  }
+
+  /**
+   * Business purpose: Start a fresh fenced ingestion attempt for a document whose eligibility the caller has already decided, shared by failure retry and READY re-chunk.
+   *
+   * Business rules:
+   * - The caller must hold the DRAFT version lock and have verified the document is eligible for its own use case.
+   * - Derived structure is never reused across attempts; the new attempt number fences out older worker results.
+   *
+   * Execution flow:
+   * 1. Drop the version's structural index and the document's chunks.
+   * 2. Reset the document to PENDING with the next attempt and cleared extraction/failure data.
+   * 3. Enqueue ingestion and write the use-case-specific audit event.
+   * 4. Return the refreshed document view.
+   *
+   * Failure cases:
+   * - Any write failure propagates and rolls back the caller's transaction, leaving the previous chunks intact.
+   *
+   * Side effects:
+   * - Deletes derived chunks/index, updates the document row, and writes outbox and audit records in the caller's transaction.
+   */
+  private async restartIngestion(
+    tx: Tx,
+    version: LockedVersion,
+    document: Prisma.LegalSourceDocumentGetPayload<object>,
+    input: { actorId: string; correlationId: string },
+    auditEventType: string,
+  ): Promise<LegalSourceDocumentView> {
+    const attempt = document.ingestionAttempt + 1;
+    await this.dropStructuralIndex(tx, version);
+    await tx.legalDocumentChunk.deleteMany({
+      where: { legalSourceDocumentId: document.id },
+    });
+    await tx.legalSourceDocument.update({
+      where: { id: document.id },
+      data: {
+        ingestionState: toPrismaLegalSourceDocumentIngestionState(
+          States.PENDING,
+        ),
+        ingestionFailureCode: null,
+        ingestionAttempt: attempt,
+        extraction: Prisma.DbNull,
+        ingestedAt: null,
+      },
+    });
+    await this.enqueueIngestion(tx, {
+      version,
+      document,
+      attempt,
+      actorId: input.actorId,
+      correlationId: input.correlationId,
+    });
+    await this.record(tx, auditEventType, input, version.id, {
+      documentRowId: document.id,
+      documentId: document.documentId,
+      attempt,
+    });
+    return this.view(tx, document.id, true);
   }
 
   /**
@@ -474,6 +569,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Require a locked DRAFT version and READY document; provision overrides must cite existing chunk locators.
    * - Stored metadata is a declaration, not an independent legal-effect determination.
+   * - A verified original commencement date cannot be replaced by a conflicting administrator declaration.
    *
    * Execution flow:
    * 1. Validate target document and override locators.
@@ -513,6 +609,24 @@ export class LegalSourceDocumentService {
         throw problemException(Errors.documentNotFound, input.correlationId, {
           status: HttpStatus.NOT_FOUND,
         });
+      }
+      // Keep statutory commencement separate from current/provision effect overrides.
+      const publication = verifiedOfficialPublicationMetadata(
+        document.blobSha256 ?? "",
+      );
+      if (
+        publication &&
+        input.request.effectiveDate !== undefined &&
+        input.request.effectiveDate !== publication.effectiveDate
+      ) {
+        throw problemException(
+          Errors.ingestionResultInvalid,
+          input.correlationId,
+          {
+            status: HttpStatus.UNPROCESSABLE_ENTITY,
+            meta: { reason: "OFFICIAL_COMMENCEMENT_DATE_MISMATCH" },
+          },
+        );
       }
       const locators = new Set(document.chunks.map((chunk) => chunk.locator));
       if (
@@ -707,7 +821,7 @@ export class LegalSourceDocumentService {
             }
           : {}),
       },
-      select: { id: true },
+      select: { id: true, legalSourceVersionId: true },
     });
     if (!document) {
       throw problemException(Errors.documentNotFound, input.correlationId, {
@@ -728,18 +842,90 @@ export class LegalSourceDocumentService {
         take: input.query.pageSize,
       }),
     ]);
+
+    // Resolve outgoing cross-references from the version's latest document graph when available,
+    // materializing on demand if a recent rechunk discarded the draft graph.
+    const chunkIds = rows.map((row) => row.id);
+    let graph =
+      chunkIds.length > 0 &&
+      typeof this.prisma.legalDocumentMaterialization?.findFirst === "function"
+        ? await this.prisma.legalDocumentMaterialization.findFirst({
+            where: { legalSourceVersionId: document.legalSourceVersionId },
+            orderBy: { createdAt: "desc" },
+            select: { id: true },
+          })
+        : null;
+    if (!graph && chunkIds.length > 0 && this.graphs) {
+      const materialized = await this.graphs
+        .materialize(document.legalSourceVersionId)
+        .catch(() => null);
+      if (materialized) graph = { id: materialized.materializationId };
+    }
+    const referenceContexts =
+      graph &&
+      typeof this.prisma.legalDocumentChunkNode?.findMany === "function" &&
+      typeof this.prisma.legalDocumentReference?.findMany === "function" &&
+      typeof this.prisma.legalDocumentNode?.findMany === "function"
+        ? await (async () => {
+            const scope = {
+              materializationId: graph.id,
+              legalSourceVersionId: document.legalSourceVersionId,
+            };
+            const [chunkMappings, references, nodes] = await Promise.all([
+              this.prisma.legalDocumentChunkNode.findMany({
+                where: { ...scope, chunkId: { in: chunkIds } },
+                select: { chunkId: true, legalDocumentNodeId: true },
+              }),
+              this.prisma.legalDocumentReference.findMany({
+                where: scope,
+                select: {
+                  referenceId: true,
+                  text: true,
+                  charStart: true,
+                  fromNodeId: true,
+                  toNodeId: true,
+                  resolutionState: true,
+                },
+              }),
+              this.prisma.legalDocumentNode.findMany({
+                where: scope,
+                select: {
+                  nodeId: true,
+                  documentId: true,
+                  nodeType: true,
+                  parentNodeId: true,
+                  ordinal: true,
+                  structuralPath: true,
+                  title: true,
+                  content: true,
+                },
+              }),
+            ]);
+            return resolveChunkReferenceContexts({
+              chunkIds,
+              chunkMappings,
+              references,
+              nodes,
+            });
+          })()
+        : (new Map() as ReturnType<typeof resolveChunkReferenceContexts>);
+
     return {
-      items: rows.map((row) => ({
-        id: row.id,
-        locator: row.locator,
-        content: row.content,
-        contentSha256: row.contentSha256,
-        hierarchy: (row.hierarchy ?? {}) as Record<string, unknown>,
-        legalEffectStatus: row.legalEffectStatus,
-        legalStatusSourceRef: row.legalStatusSourceRef,
-        pageStart: row.pageStart,
-        pageEnd: row.pageEnd,
-      })),
+      items: rows.map((row) => {
+        const refs = referenceContexts.get(row.id);
+        return {
+          id: row.id,
+          locator: row.locator,
+          content: row.content,
+          contentSha256: row.contentSha256,
+          hierarchy: (row.hierarchy ?? {}) as Record<string, unknown>,
+          legalEffectStatus: row.legalEffectStatus,
+          legalStatusSourceRef: row.legalStatusSourceRef,
+          pageStart: row.pageStart,
+          pageEnd: row.pageEnd,
+          ...(refs?.length ? { referenceContext: refs } : {}),
+        };
+      }),
       total,
       page: input.query.page,
       pageSize: input.query.pageSize,
@@ -864,7 +1050,7 @@ export class LegalSourceDocumentService {
     result: LegalSourceIngestionResult;
     correlationId: string;
   }): Promise<{ applied: boolean; state: string }> {
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       const found = await tx.legalSourceDocument.findUnique({
         where: { id: input.documentRowId },
       });
@@ -940,15 +1126,23 @@ export class LegalSourceDocumentService {
           );
         }
       }
-      const provisionStatuses =
-        (
-          document.provenance as {
-            provisionStatuses?: Record<
-              string,
-              { status: LegalEffectStatus; sourceRef?: string }
-            >;
-          } | null
-        )?.provisionStatuses ?? {};
+      const provenance = document.provenance as {
+        legalEffectMetadata?: {
+          status?: LegalEffectStatus;
+          sourceRef?: string | null;
+        };
+        provisionStatuses?: Record<
+          string,
+          { status: LegalEffectStatus; sourceRef?: string }
+        >;
+      } | null;
+      const provisionStatuses = provenance?.provisionStatuses ?? {};
+      // Preserve document-level legalEffectMetadata across rechunk/re-ingestion when no per-locator override exists.
+      const defaultEffectStatus =
+        provenance?.legalEffectMetadata?.status ??
+        LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN;
+      const defaultEffectSourceRef =
+        provenance?.legalEffectMetadata?.sourceRef ?? null;
       if (
         Object.keys(provisionStatuses).some((locator) => !locators.has(locator))
       ) {
@@ -988,15 +1182,19 @@ export class LegalSourceDocumentService {
               hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
               legalStatus: "UNKNOWN",
               legalEffectStatus:
-                provisionStatuses[chunk.locator]?.status ??
-                LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
+                provisionStatuses[chunk.locator]?.status ?? defaultEffectStatus,
               legalStatusSourceRef:
-                provisionStatuses[chunk.locator]?.sourceRef ?? null,
+                provisionStatuses[chunk.locator]?.sourceRef ??
+                defaultEffectSourceRef,
               pageStart: chunk.pageStart,
               pageEnd: chunk.pageEnd,
             })),
         });
       }
+      const extractedTitle = extractDocumentHeaderTitle(
+        document.title,
+        (input.result.extraction as { pages?: unknown }).pages,
+      );
       await tx.legalSourceDocument.update({
         where: { id: document.id },
         data: {
@@ -1007,11 +1205,27 @@ export class LegalSourceDocumentService {
           ingestedAt: new Date(),
           structureProfile: input.result.extraction.structureProfile,
           extraction: input.result.extraction,
+          // Persist the extracted header title once during ingestion so UI queries read it directly from DB.
+          ...(extractedTitle !== document.title
+            ? { title: extractedTitle }
+            : {}),
         },
       });
       await this.ensureStructuralIndex(tx, version);
-      return { applied: true, state: States.READY };
+      return { applied: true, state: States.READY, versionId: version.id };
     });
+    // Eagerly rebuild the draft version graph in the background once ingestion commits so
+    // chunk inspection and missing-document banners respond immediately without blocking GET requests.
+    if (
+      outcome.applied &&
+      outcome.state === States.READY &&
+      "versionId" in outcome &&
+      typeof outcome.versionId === "string" &&
+      this.graphs
+    ) {
+      void this.graphs.materialize(outcome.versionId).catch(() => null);
+    }
+    return { applied: outcome.applied, state: outcome.state };
   }
 
   /**
@@ -1091,6 +1305,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Reject empty/oversized/unsupported content and enforce per-version count and duplicate-byte limits under a DRAFT version lock.
    * - Store blobs by SHA-256, allocate a collision-free document ID and preserve provided source provenance.
+   * - Use verified publication title and commencement date when the immutable original has checked metadata; do not infer current effect.
    *
    * Execution flow:
    * 1. Validate bytes and detected media type, then hash the original content.
@@ -1132,6 +1347,9 @@ export class LegalSourceDocumentService {
     // Recognize a known original even when an Admin uploads the PDF directly.
     // Unknown draft bytes are not assigned an official authority identity.
     const official = identifyOfficialLegalDocument(sha256);
+    // The pinned original, not a manually entered title/date, identifies the law.
+    const publication = verifiedOfficialPublicationMetadata(sha256);
+    const effectiveDate = publication?.effectiveDate ?? input.effectiveDate;
 
     return this.prisma.$transaction(async (tx) => {
       const version = await this.lockDraft(
@@ -1169,7 +1387,9 @@ export class LegalSourceDocumentService {
       });
 
       const title =
-        input.title ?? input.fileName.replace(/\.[A-Za-z0-9]{1,8}$/u, "");
+        publication?.title ??
+        input.title ??
+        input.fileName.replace(/\.[A-Za-z0-9]{1,8}$/u, "");
       const taken = new Set(existing.map((document) => document.documentId));
       const base = documentIdFrom(title);
       let documentId = base;
@@ -1187,8 +1407,8 @@ export class LegalSourceDocumentService {
           sourceUrl: official?.sourcePage ?? input.sourceUrl,
           sourceSha256: `sha256:${sha256}`,
           sourceEffectStatus: input.sourceEffectStatus ?? NOT_STATED,
-          effectiveDate: input.effectiveDate
-            ? new Date(`${input.effectiveDate}T00:00:00.000Z`)
+          effectiveDate: effectiveDate
+            ? new Date(`${effectiveDate}T00:00:00.000Z`)
             : null,
           origin: toPrismaLegalSourceDocumentOrigin(input.origin),
           ingestionState: toPrismaLegalSourceDocumentIngestionState(
@@ -1207,6 +1427,9 @@ export class LegalSourceDocumentService {
                   officialPublication: official.sourcePage,
                   originalDownload: official.downloadUrl,
                   documentNumber: official.number,
+                  ...(publication
+                    ? { verifiedPublicationMetadata: publication }
+                    : {}),
                 }
               : {}),
           },
@@ -1547,4 +1770,54 @@ export class LegalSourceDocumentService {
     }
     return version;
   }
+}
+
+/**
+ * Business purpose: Extract the real Vietnamese legal document title from page-1 header text during ingestion when the stored title is only a filename slug.
+ *
+ * Business rules:
+ * - Preserves already-authored or official publication titles that contain whitespace.
+ * - Only extracts from extracted page-1 text starting at a Vietnamese legal instrument heading (LUẬT, NGHỊ ĐỊNH, etc.) up to the body lead-in.
+ *
+ * Execution flow:
+ * 1. Return currentTitle immediately if it already contains whitespace or pages[0] is missing.
+ * 2. Scan the first 30 non-empty lines of page 1 for a legal instrument heading and collect following title lines until Căn cứ/Chương/Điều/Phần/Mục.
+ * 3. Return the joined title or fall back to currentTitle.
+ *
+ * Failure cases:
+ * - Unrecognized headers or non-array pages return currentTitle unchanged without throwing.
+ *
+ * Side effects:
+ * - None: pure string helper.
+ */
+function extractDocumentHeaderTitle(
+  currentTitle: string,
+  pages: unknown,
+): string {
+  if (/\s/u.test(currentTitle.trim())) return currentTitle;
+  if (!Array.isArray(pages) || typeof pages[0] !== "string") {
+    return currentTitle;
+  }
+  const lines = pages[0]
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+  const typeIndex = lines.findIndex((line) =>
+    /^(LUẬT|NGHỊ ĐỊNH|THÔNG TƯ|QUYẾT ĐỊNH|NGHỊ QUYẾT|PHÁP LỆNH|CHỈ THỊ)\b/iu.test(
+      line,
+    ),
+  );
+  if (typeIndex < 0) return currentTitle;
+  const parts: string[] = [lines[typeIndex]];
+  for (
+    let i = typeIndex + 1;
+    i < Math.min(lines.length, typeIndex + 5);
+    i += 1
+  ) {
+    const line = lines[i];
+    if (/^(Căn cứ|Chương\s+|Điều\s+|Phần\s+|Mục\s+)/iu.test(line)) break;
+    parts.push(line);
+  }
+  return parts.join(" ") || currentTitle;
 }

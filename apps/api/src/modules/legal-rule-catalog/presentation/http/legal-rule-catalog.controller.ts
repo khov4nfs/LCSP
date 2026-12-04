@@ -73,7 +73,7 @@ export class LegalRuleCatalogController {
   /**
    * Business purpose: Return the server-composed eligible provision page for the LegalRule source picker.
    * Business rules:
-   * - Admin authorization applies; the requested source version must pass catalog lifecycle and retrieval-index eligibility.
+   * - Admin authorization applies; READY draft documents are selectable. Published versions must pass lifecycle and retrieval-index eligibility.
    * Execution flow:
    * 1. Validate bounded source/document/pagination query fields.
    * 2. Delegate full-document hierarchy resolution to the catalog service.
@@ -97,7 +97,7 @@ export class LegalRuleCatalogController {
   /**
    * Business purpose: Return every eligible leaf identity of one source document so the picker can select the whole open file.
    * Business rules:
-   * - Admin authorization applies; the same lifecycle and retrieval-index eligibility as the paged picker is enforced.
+   * - Admin authorization applies; the same draft document readiness and published-source eligibility as the paged picker are enforced.
    * Execution flow:
    * 1. Validate the source/document query.
    * 2. Delegate projection to the catalog service.
@@ -154,6 +154,31 @@ export class LegalRuleCatalogController {
   ) {
     return resultEnvelope(
       await this.catalog.list(catalogId, query, correlation(req)),
+    );
+  }
+
+  /**
+   * Business purpose: Export the full pinned source structure, catalog rules, and import template JSON for external preparation.
+   *
+   * Business rules:
+   * - Admin-only read endpoint; returns exact locators and digests without mutating catalog state.
+   *
+   * Execution flow:
+   * 1. Validate catalogId UUID and delegate to LegalRuleCatalogService.exportStructure.
+   *
+   * Failure cases:
+   * - Missing catalog returns 404 problem envelope.
+   *
+   * Side effects:
+   * - None: read-only export.
+   */
+  @Get(":catalogId/export-structure")
+  async exportStructure(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.catalog.exportStructure(catalogId, correlation(req)),
     );
   }
 

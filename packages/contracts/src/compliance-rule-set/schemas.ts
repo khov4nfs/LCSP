@@ -1,4 +1,5 @@
 import { legalApplicabilityLogicSchema } from "./applicability-logic.ts";
+import { RULE_CATALOG_GROUP_IDS } from "../assessment-domain/rule-groups.ts";
 export { legalApplicabilityLogicSchema } from "./applicability-logic.ts";
 import { LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES } from "../legal-source/management.ts";
 import {
@@ -353,23 +354,30 @@ export const assessmentRuleSchema = z
       .min(1)
       .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems),
     investigationGoals: derivedTextListSchema,
-    startingNodeTypes: shortTextListSchema,
-    targetNodeTypes: shortTextListSchema,
-    edgeStrategies: shortTextListSchema,
+    startingNodeTypes: shortTextListSchema.default([]),
+    targetNodeTypes: shortTextListSchema.default([]),
+    edgeStrategies: shortTextListSchema.default([]),
     graphQueries: z
       .array(engineeringGraphQuerySchema)
-      .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems),
+      .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems)
+      .default([]),
     keywords: shortTextListSchema,
     commonApis: shortTextListSchema,
     commonLibraries: shortTextListSchema,
     patterns: shortTextListSchema,
     requiredEvidence: derivedTextListSchema,
-    supportingEvidence: derivedTextListSchema,
+    supportingEvidence: derivedTextListSchema.default([]),
     negativeEvidence: derivedTextListSchema,
     unresolvedConditions: derivedTextListSchema.describe(
       "Applicability conditions that repository evidence cannot establish, phrased as customer-answerable facts (never as a legal verdict).",
     ),
     sourceRefs: sourceRefListSchema,
+    mainGroup: z
+      .enum(RULE_CATALOG_GROUP_IDS)
+      .optional()
+      .describe(
+        "Presentation group declared by an Assessment Rule import document. Omit in agent output; ungrouped rules render as a flat list.",
+      ),
   })
   .strict();
 export type AssessmentRuleInput = z.infer<typeof assessmentRuleSchema>;

@@ -50,6 +50,7 @@ import { formatLocator, resolvePreparationFailureDetails } from "../../utils/leg
 import { LEGAL_RULE_COMPARE_NONE } from "../../config/legal-rule-catalog.config";
 import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
 import { LegalProvisionHeading } from "./legal-provision-heading";
+import { PreparationReferenceContextList } from "./legal-rule-reference-preview";
 import { AssessmentRuleDetails, projectAssessmentRuleDetails } from "./assessment-rule-details";
 
 type ResultRevision = PreparationRuleHistory["results"][number];
@@ -77,7 +78,11 @@ export function LegalRuleResultRevision({
   documentTitles?: Readonly<Record<string, string>>;
 }) {
   const reqs = result.output?.legalRequirements ?? [];
-  const rules = result.output?.assessmentRules ?? [];
+  // Exclude Assessment Rules that lack any readable investigation goal so they default to NO_ASSESSMENT_RULE.
+  const qualifiedRules = (result.output?.assessmentRules ?? []).flatMap((rule) => {
+    const details = projectAssessmentRuleDetails(reqs, rule);
+    return details.investigationGoals.length > 0 ? [{ rule, details }] : [];
+  });
   const failure = resolvePreparationFailureDetails({
     failureCode: result.failureCode,
     executionState: result.executionState,
@@ -93,11 +98,11 @@ export function LegalRuleResultRevision({
         </Alert>
       ) : null}
       <h3 className="text-base font-semibold">{t("assessmentRules")}</h3>
-      {rules.length ? (
+      {qualifiedRules.length ? (
         <div className="divide-y">
-          {rules.map((rule) => (
+          {qualifiedRules.map(({ rule, details }) => (
             <div key={rule.assessmentRuleId} className="py-4 first:pt-0">
-              <AssessmentRuleDetails details={projectAssessmentRuleDetails(reqs, rule)} />
+              <AssessmentRuleDetails details={details} />
             </div>
           ))}
         </div>
@@ -135,69 +140,87 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
  * - Do not display raw JSON, technical IDs, prompts or unvalidated output as accepted results.
  * - Counts reflect returned collections and are not persisted requirement or rule totals.
  * Execution flow:
- * 1. Render the available bounded summary and two grouped title collections.
+ * 1. Render the complete available summary and all grouped business fields with their exact pinned sources.
  * 2. Label the preview as a draft and preserve unavailable counts.
  * Failure cases:
  * - Missing text or lists are omitted; no synthetic output is created.
  * Side effects:
  * - Read-only display of projected run telemetry.
  */
-function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
+export function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
   const version = useLegalSourceVersionQuery(input.legalSourceVersionId);
-  // Only the prepared citation supplies the article heading. A multi-source draft needs an exact title address.
-  const citation = input.citations.find((candidate) =>
-    candidate.locator === input.title || input.title.endsWith(` - ${candidate.locator}`)
-  ) ?? (input.citations.length === 1 ? input.citations[0] : undefined);
-  const document = version.data?.documents.find((item) => item.documentId === citation?.documentId);
+  // Only rules with at least one readable investigation goal qualify as Assessment Rules;
+  // Legal Requirements are omitted from this draft preview.
+  const qualifiedRules = preview.rules.flatMap((item) => {
+    const details = projectAssessmentRuleDetails(
+      item.qualifiers?.length
+        ? [{ legalRequirementId: "__draft__", qualifiers: item.qualifiers }]
+        : [],
+      {
+        legalRequirementIds: item.qualifiers?.length ? ["__draft__"] : [],
+        investigationGoals: item.investigationGoals?.length
+          ? item.investigationGoals
+          : item.points,
+      },
+    );
+    return details.investigationGoals.length > 0 ? [{ item, details }] : [];
+  });
+  const count =
+    preview.ruleCount !== null && preview.ruleCount > preview.rules.length
+      ? preview.ruleCount
+      : qualifiedRules.length;
+  // Citation positions bind each draft row to this immutable input snapshot.
   return (
     <section className="mt-3 min-w-0 space-y-3 rounded-lg border border-border/70 bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground">
         {resolveAppMessage("pages.complianceRuleSets.activity.selectedDraftNotice")}
       </p>
-      {preview.summary ? (
-        <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-foreground">{preview.summary}</p>
-      ) : null}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {[
-          { label: "requirements" as const, count: preview.requirementCount, items: preview.requirements },
-          { label: "assessmentRules" as const, count: preview.ruleCount, items: preview.rules },
-        ].map(({ label, count, items }) => (
-          <div key={label} className="min-w-0 rounded-md bg-muted/40 p-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h5 className="text-xs font-semibold text-foreground">{t(label)}</h5>
-              {count !== null ? <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span> : null}
-            </div>
-            {items.length ? (
-              <ul className="mt-2 divide-y divide-border/60">
-                {items.map((item, index) => (
-                  <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
-                    <LegalProvisionHeading
-                      versionId={input.legalSourceVersionId}
-                      documentRowId={document?.id ?? ""}
-                      locator={citation?.locator}
-                      digest={citation?.contentSha256}
-                      title={citation ? item.title.replace(/^(?:Điều|Article)\s+\d+(?:[ ,]+(?:Khoản|Clause)\s+\d+)?(?:[ ,]+(?:Điểm|Point)\s+[\p{L}\d]+)?\s+[—–-]\s+/iu, "") : item.title}
-                    />
-                    {item.description ? (
-                      <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-                    ) : null}
-                    {item.points.length ? (
-                      <div className="space-y-1">
-                        <p className="text-xs font-medium text-foreground">{t(label === "requirements" ? "conditions" : "criteria")}</p>
-                        <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="wrap-break-word">{point}</li>)}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </li>
+      {/* Omit raw analysis markdown (preview.summary) and Legal Requirements so only qualified Assessment Rules render in full. */}
+      <div className="min-w-0 rounded-md bg-muted/40 p-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h5 className="text-xs font-semibold text-foreground">{t("assessmentRules")}</h5>
+          <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span>
+        </div>
+        {qualifiedRules.length ? (
+          <ul className="mt-2 divide-y divide-border/60">
+            {qualifiedRules.map(({ item, details }, index) => {
+              const citations = item.citationIndexes !== undefined
+                ? item.citationIndexes.flatMap((position) => {
+                    const citation = input.citations[position];
+                    return citation ? [citation] : [];
+                  })
+                : input.citations.length === 1 ? input.citations : [];
+              return (
+              <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
+                {citations.map((citation) => (
+                  <LegalProvisionHeading
+                    key={citation.chunkId}
+                    versionId={input.legalSourceVersionId}
+                    documentRowId={version.data?.documents.find((doc) => doc.documentId === citation.documentId)?.id ?? ""}
+                    locator={citation.locator}
+                    digest={citation.contentSha256}
+                    hierarchy={citation.hierarchy}
+                    content={citation.content}
+                  />
                 ))}
-              </ul>
-            ) : null}
-            {count !== null && count > items.length ? (
-              <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: count - items.length })}</p>
-            ) : null}
-          </div>
-        ))}
+                <p className="whitespace-pre-wrap wrap-break-word font-medium">{item.title}</p>
+                {item.description ? (
+                  <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+                ) : null}
+                <AssessmentRuleDetails details={details} />
+              </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("state_NO_ASSESSMENT_RULE")}
+          </p>
+        )}
+        <PreparationReferenceContextList referenceContext={input.referenceContext} />
+        {preview.ruleCount !== null && preview.ruleCount > preview.rules.length ? (
+          <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: preview.ruleCount - preview.rules.length })}</p>
+        ) : null}
       </div>
     </section>
   );
@@ -212,7 +235,7 @@ function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPre
  * 1. Subscribe to the activity event stream for the rule run.
  * 2. Project events into ordered activities using `projectPreparationActivity`.
  * 3. Render a summary bar showing execution state and optional model/token metrics.
- * 4. Render a flat vertical timeline with distinct build, validation and repair steps, bounded draft previews, status and timestamp.
+ * 4. Render a flat vertical timeline with distinct build, validation and repair steps, complete available draft previews, status and timestamp.
  * 5. Provide pagination control to fetch older events if available.
  * Failure cases:
  * - When activity events fail to load or are empty, show a concise localized notice without breaking the view.
@@ -438,17 +461,19 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
  */
 export function LegalRuleResultDialog({
   ruleId,
+  initialResultId,
   onClose,
   onBatch,
 }: {
   ruleId: string;
   catalogId?: string;
+  initialResultId?: string;
   onClose: () => void;
   onBatch: (id: string) => void;
 }) {
   const history = usePreparationRuleHistory(ruleId);
   const regenerate = useLegalRuleCommand(`/rules/${ruleId}/regenerate`, preparationRuleBatchSchema);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialResultId ?? null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [latestInputs, setLatestInputs] = useState(false);
@@ -458,7 +483,10 @@ export function LegalRuleResultDialog({
   // Failed or incomplete attempts are execution history, not comparable result versions.
   const versions = results.filter((row) => row.executionState === A.SUCCEEDED && row.output !== null);
   const current = versions.find((row) => row.id === history.data?.currentResultId);
-  const selected = versions.find((row) => row.id === selectedId) ?? current ?? versions[0] ?? results[0];
+  // An explicit attempt can be unsuccessful or on an older page. Never substitute another revision.
+  const selected = selectedId
+    ? results.find((row) => row.id === selectedId)
+    : current ?? versions[0] ?? results[0];
   const comparable = selected && versions.some((row) => row.id === selected.id)
     ? versions.filter((row) => row.revision < selected.revision)
     : [];
@@ -472,6 +500,8 @@ export function LegalRuleResultDialog({
     Boolean(latest && isPreparationActivityLive(latest.executionState));
   const queuedAttemptNumber = (latest?.revision ?? 0) + 1;
   const awaitingBatch = Boolean(requestedBatchId && latest?.batchId !== requestedBatchId);
+  // Keep the displayed badge and its batch link on the inspected revision.
+  const displayedAttempt = selectedId ? selected : latest;
   return (
     <section className="min-w-0 space-y-5" aria-label={t("viewResult")} data-testid="preparation-result-page">
       <header className="space-y-3 border-b pb-4">
@@ -490,10 +520,10 @@ export function LegalRuleResultDialog({
             {t("regenerate")}
           </Button>
         </div>
-        {awaitingBatch || (latest && (isPreparationActivityLive(latest.executionState) || latest.id !== current?.id)) ? (
+        {awaitingBatch || (displayedAttempt && (selectedId || isPreparationActivityLive(displayedAttempt.executionState) || displayedAttempt.id !== current?.id)) ? (
           <div data-testid="latest-attempt-regeneration-card" role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : latest ? `${t("attemptLabel")} ${latest.revision} · ${canonicalExecutionLabel(latest.executionState)}` : t("loading")}</span>
-            {requestedBatchId || latest ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? latest!.batchId)}>{t("openBatchRun")}</Button> : null}
+            <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : displayedAttempt ? `${t("attemptLabel")} ${displayedAttempt.revision} · ${canonicalExecutionLabel(displayedAttempt.executionState)}` : t("loading")}</span>
+            {requestedBatchId || displayedAttempt ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? displayedAttempt!.batchId)}>{t("openBatchRun")}</Button> : null}
           </div>
         ) : null}
       </header>
@@ -511,7 +541,7 @@ export function LegalRuleResultDialog({
                   {versions.length > 0 ? (
                     <div className="min-w-0 space-y-1">
                       <Label>{t("chooseRevision")}</Label>
-                      <Select value={selected.id} onValueChange={(value) => { setSelectedId(value); setCompareId(null); }}>
+                      <Select value={versions.some((row) => row.id === selected.id) ? selected.id : undefined} onValueChange={(value) => { setSelectedId(value); setCompareId(null); }}>
                         <SelectTrigger className="w-full" aria-label={t("chooseRevision")}>
                           <SelectValue>{t("revision")} {selected.revision}</SelectValue>
                         </SelectTrigger>
@@ -543,10 +573,24 @@ export function LegalRuleResultDialog({
             <details className="py-3">
               <summary className="cursor-pointer text-sm font-medium">{t("resultLegalReviewTab")}</summary>
               <div className="mt-3 space-y-3">
-                {selected.input.citations.map((citation) => <article key={citation.chunkId} className="space-y-1 text-sm">
-                  <h4 className="font-medium">{formatLocator(citation.locator)}</h4>
-                  <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{citation.content}</p>
-                </article>)}
+                {/* Render exact hierarchical provision headings ("Điều x. / Khoản y. / Điểm z.") and drop strict ancestor duplicates. */}
+                {selected.input.citations
+                  .filter((citation, _idx, list) =>
+                    !list.some((other) => other.locator !== citation.locator && other.locator.startsWith(`${citation.locator}::`)),
+                  )
+                  .map((citation) => (
+                    <article key={citation.chunkId} className="text-sm">
+                      <LegalProvisionHeading
+                        versionId={selected.input.legalSourceVersionId}
+                        documentRowId=""
+                        locator={citation.locator}
+                        digest={citation.contentSha256}
+                        hierarchy={citation.hierarchy}
+                        content={citation.content}
+                      />
+                    </article>
+                  ))}
+                <PreparationReferenceContextList referenceContext={selected.input.referenceContext} />
               </div>
             </details>
             <details className="py-3">
@@ -555,7 +599,16 @@ export function LegalRuleResultDialog({
             </details>
           </div>
         </>
-      ) : <p className="text-sm text-muted-foreground">{t("noResult")}</p>}
+      ) : (
+        <div className="space-y-2">
+          <p role="status">{t("noResult")}</p>
+          {history.hasNextPage ? (
+            <Button size="sm" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+              {t("loadOlder")}
+            </Button>
+          ) : null}
+        </div>
+      )}
         <Dialog open={confirming} onOpenChange={setConfirming}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 pb-4">

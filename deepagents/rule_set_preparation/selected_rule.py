@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -26,7 +27,7 @@ from model_policy import resolve_agent_model
 from provider_credentials import llm_provider_timeout_seconds
 from orchestration.graph_execution import agent_graph_config
 from orchestration.agent_stream import publish_agent_stream_event
-from runtime_instruction_bundle import runtime_instruction, runtime_instruction_snapshot
+from runtime_instruction_bundle import instruction_content_digest, runtime_instruction, runtime_instruction_snapshot
 from rule_set_preparation.semantic_verifier import REVIEW_SCHEMA, review_payload, verified_checks
 from tools.common.capabilities.platform.api_client import (
     SELECTED_RULE_OUTPUT_REJECTIONS, SELECTED_RULE_SCOPE_REVIEW_REQUIRED, WorkerCallbackError,
@@ -100,103 +101,163 @@ def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
-def _draft_preview_text(value: Any, limit: int) -> str | None:
-    """Business purpose: Retain only readable, bounded business text for a draft preview.
+def _draft_preview_text(value: Any) -> str | None:
+    """Business purpose: Preserve readable business text without preview clipping.
 
     Business rules:
-    - Redact before truncating and reject JSON-shaped or empty text.
-
+    - Redact credentials and reject JSON-shaped or empty text.
     Execution flow:
-    1. Check the text shape and apply existing credential redaction.
-    2. Limit the resulting text to its preview field size.
-
+    1. Check the text shape and redact credentials.
     Failure cases:
-    - Invalid or absent values are omitted.
-
+    - Invalid or absent text is omitted.
     Side effects:
-    - Pure projection; no provider invocation or persistence.
+    - Pure projection; no external access.
     """
     if not isinstance(value, str) or not value.strip() or value.lstrip().startswith(("{", "[")):
         return None
-    return redact_string(value).strip()[:limit]
+    return redact_string(value).strip()
 
 
-def _draft_preview_items(rows: list[Any], *, rules: bool) -> list[dict[str, Any]]:
-    """Business purpose: Present a compact explanation of returned duties and assessment criteria.
+def _draft_preview_items(
+    rows: list[Any],
+    *,
+    rules: bool,
+    citations: list[Any] | None = None,
+    qualifiers_by_req_id: dict[str, list[str]] | None = None,
+) -> list[dict[str, Any]]:
+    """Business purpose: Preserve returned business fields and exact pinned source bindings.
 
     Business rules:
-    - At most six items per group and three conditions or criteria per item.
-    - Exclude source references, identifiers, raw messages and untrusted nested objects.
-
+    - Preserve every readable row and condition or criterion.
+    - For assessment rules, also project linked requirement qualifiers and investigation goals.
+    - Match the complete sourceRef tuple against pinned citations; emit positions, not raw identifiers.
     Execution flow:
-    1. Select a title and the explicit proposition or legal intent.
-    2. Project applicable condition strings or criterion statements into a bounded list.
-
+    1. Project titles, descriptions and conditions or criteria.
+    2. For rules, collect deduplicated qualifiers from linked requirements and investigation goals.
+    3. Resolve each row's own sourceRefs against the immutable input order.
     Failure cases:
-    - Malformed rows and missing titles are omitted, preserving actual collection counts.
-
+    - Malformed rows are omitted; unmatched references never acquire inferred sources.
     Side effects:
-    - Read-only output projection with no change to validation or settlement.
+    - Pure projection; validation and settlement are unchanged.
     """
     items = []
-    for row in rows[:6]:
+    for row in rows:
         if not isinstance(row, dict):
             continue
-        title = _draft_preview_text(row.get("concept" if rules else "title"), 200)
+        title = _draft_preview_text(row.get("concept" if rules else "title"))
         if not title:
             continue
         item: dict[str, Any] = {"title": title}
-        description = _draft_preview_text(row.get("legalIntent" if rules else "proposition"), 400)
+        description = _draft_preview_text(row.get("legalIntent" if rules else "proposition"))
         if description:
             item["description"] = description
         points = row.get("criteria" if rules else "applicabilityConditions")
         if isinstance(points, list):
             item["points"] = [
-                text for point in points[:3]
+                text for point in points
                 if (text := _draft_preview_text(
-                    point.get("statement") if rules and isinstance(point, dict) else point if not rules else None,
-                    240,
+                    (point.get("statement") or point.get("investigationFocus"))
+                    if rules and isinstance(point, dict) else point if not rules else None,
                 ))
+            ]
+        if rules:
+            raw_qualifiers: list[str] = []
+            if isinstance(row.get("qualifiers"), list):
+                raw_qualifiers.extend(
+                    text for q in row["qualifiers"] if (text := _draft_preview_text(q))
+                )
+            if qualifiers_by_req_id and isinstance(row.get("legalRequirementIds"), list):
+                for req_id in row["legalRequirementIds"]:
+                    if isinstance(req_id, str):
+                        raw_qualifiers.extend(qualifiers_by_req_id.get(req_id, []))
+            if raw_qualifiers:
+                item["qualifiers"] = list(dict.fromkeys(raw_qualifiers))
+            raw_goals = row.get("investigationGoals")
+            goals: list[str] = []
+            if isinstance(raw_goals, list):
+                goals.extend(text for goal in raw_goals if (text := _draft_preview_text(goal)))
+            if not goals and isinstance(points, list):
+                goals.extend(
+                    text for point in points
+                    if isinstance(point, dict) and (text := _draft_preview_text(point.get("investigationFocus")))
+                )
+            if goals:
+                item["investigation_goals"] = list(dict.fromkeys(goals))
+        if citations is not None:
+            refs = row.get("sourceRefs")
+            refs = refs if isinstance(refs, list) else []
+            item["citation_indexes"] = [
+                index for index, citation in enumerate(citations)
+                if isinstance(citation, dict) and any(
+                    isinstance(ref, dict) and all(
+                        isinstance(ref.get(key), str) and ref[key] == citation.get(key)
+                        for key in ("documentId", "locator", "contentSha256")
+                    ) for ref in refs
+                )
             ]
         items.append(item)
     return items
 
 
-def _publish_selected_draft(output: dict[str, Any], attempt: int) -> None:
-    """Business purpose: Record the returned structured business draft for selected-rule run activity.
+def _publish_selected_draft(
+    output: dict[str, Any], attempt: int, citations: list[Any] | None = None,
+) -> None:
+    """Business purpose: Deliver the returned business draft without preview truncation.
 
     Business rules:
-    - Show bounded business output only, never model messages, prompt text, raw JSON, identifiers or source bodies.
-    - A returned draft is not a validated or persisted result.
-
+    - Only allowlisted business fields and citation positions leave the worker.
+    - A returned draft remains unvalidated; split large collections into durable parts.
     Execution flow:
-    1. Select requirement titles, assessment rule concepts and the explicit analysis field.
-    2. Redact text, bound the preview and report the actual collection counts.
-    3. Publish one durable draft-returned observation for the current attempt.
-
+    1. Project redacted business fields and preserve original collection counts.
+    2. Group rows into transport pages, retaining analysis on the first page.
+    3. Publish every part with its ordinal and total for the same attempt.
     Failure cases:
-    - Malformed or absent fields are omitted; they never become an invented result.
-
+    - Malformed fields are omitted without inventing content.
     Side effects:
-    - Emits bounded run activity; the canonical result remains under API settlement authority.
+    - Emits durable activity; canonical settlement remains under API authority.
     """
     requirements = output.get("legalRequirements")
     rules = output.get("assessmentRules")
-    analysis = output.get("analysis")
-    preview: dict[str, Any] = {}
-    summary = _draft_preview_text(analysis, 1200)
-    if summary:
-        preview["summary"] = summary
+    summary = _draft_preview_text(output.get("analysis"))
+    qualifiers_by_req_id: dict[str, list[str]] = {}
     if isinstance(requirements, list):
-        preview["requirement_count"] = len(requirements)
-        preview["requirements"] = _draft_preview_items(requirements, rules=False)
-    if isinstance(rules, list):
-        preview["assessment_rule_count"] = len(rules)
-        preview["rules"] = _draft_preview_items(rules, rules=True)
-    publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
-        "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
-        "draft_preview": preview, "durability": "DURABLE",
-    })
+        for req in requirements:
+            if isinstance(req, dict) and isinstance(req.get("legalRequirementId"), str) and isinstance(req.get("qualifiers"), list):
+                qualifiers_by_req_id[req["legalRequirementId"]] = [
+                    text for q in req["qualifiers"] if (text := _draft_preview_text(q))
+                ]
+    req_items = _draft_preview_items(requirements, rules=False, citations=citations) if isinstance(requirements, list) else []
+    rule_items = (
+        _draft_preview_items(rules, rules=True, citations=citations, qualifiers_by_req_id=qualifiers_by_req_id)
+        if isinstance(rules, list) else []
+    )
+    pages = []
+    page: dict[str, Any] = {"requirements": [], "rules": []}
+    page_bytes = 0
+    for key, items in (("requirements", req_items), ("rules", rule_items)):
+        for item in items:
+            size = len(json.dumps(item, ensure_ascii=False).encode("utf-8"))
+            if page_bytes and (page_bytes + size > 128_000 or sum(len(rows) for rows in page.values()) >= 8):
+                pages.append(page)
+                page = {"requirements": [], "rules": []}
+                page_bytes = 0
+            page[key].append(item)
+            page_bytes += size
+    pages.append(page)
+    for index, preview in enumerate(pages):
+        if index == 0 and summary:
+            preview["summary"] = summary
+        if isinstance(requirements, list):
+            preview["requirement_count"] = len(requirements)
+        if isinstance(rules, list):
+            preview["assessment_rule_count"] = len(rules)
+        if len(pages) > 1:
+            preview["part_index"] = index
+            preview["part_count"] = len(pages)
+        publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+            "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
+            "draft_preview": preview, "durability": "DURABLE",
+        })
 
 
 def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int) -> WorkerCallbackError | None:
@@ -235,6 +296,153 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int
             "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "PASSED", "durability": "DURABLE",
         })
     return None
+
+
+# Why: Preparation LLMs sometimes emit non-repository evidence hints (operational logs, legal dossiers,
+# contracts/SLA, HR/training/ethics councils, financial/insurance/tax/compensation, physical facility
+# inspections, external regulatory filings, or organizational SOPs) that cannot be verified in a code repo.
+# How: Strip any requiredEvidence item matching these non-repository categories during normalization while
+# preserving repo-verifiable items (source code, config, schema, prompt, model, test, CI/CD, IaC).
+# Invariant: Never leaves requiredEvidence empty if all items matched (keeps original list as fallback).
+_NON_REPO_EVIDENCE_HINT = re.compile(
+    r"(?:"
+    r"bằng\s+chứng\s+vận\s+hành|vận\s+hành\s+thực\s+tế|hướng\s+dẫn\s+vận\s+hành|runtime\s+operational\s+evidence|"
+    r"hồ\s+sơ\s+pháp\s+lý|hồ\s+sơ\s+đăng\s+ký|chứng\s+nhận\s+hợp\s+quy|thử\s+nghiệm\s+có\s+kiểm\s+soát|conformity\s+certificate|regulatory\s+filing|"
+    r"báo\s+cáo\s+.*bộ\s+|báo\s+cáo\s+cơ\s+quan|nộp\s+hồ\s+sơ|cổng\s+thông\s+tin\s+một\s+cửa|"
+    r"hợp\s+đồng|thỏa\s+thuận\s+thương\s+mại|vendor\s+contract|\bsla\s+agreement\b|"
+    r"đào\s+tạo\s+nhân\s+sự|hội\s+đồng\s+đạo\s+đức|hr\s+training|ethics\s+committee|"
+    r"bảo\s+hiểm\s+trách\s+nhiệm|bồi\s+thường\s+thiệt\s+hại|ưu\s+đãi\s+thuế|quỹ\s+phát\s+triển|insurance\s+policy|tax\s+incentive|"
+    r"quy\s+chế\s+nội\s+bộ|chính\s+sách\s+nội\s+bộ|external\s+organizational\s+policies|organizational\s+sop|"
+    r"hạ\s+tầng\s+vật\s+lý|kiểm\s+định\s+hạ\s+tầng|biên\s+bản\s+kiểm\s+tra|physical\s+facility\s+inspection|"
+    r"chữ\s+ký\s+số|chữ\s+ký\s+điện\s+tử|bảo\s+trì\s+định\s+kỳ|kiểm\s+thử\s+định\s+kỳ|diễn\s+tập\s+vận\s+hành|digital\s+signature|periodic\s+maintenance|"
+    r"đấu\s+thầu|mua\s+sắm\s+công|bảo\s+hiểm\s+dân\s+sự|khuyến\s+khích\s+tự\s+nguyện|tác\s+phẩm\s+điện\s+ảnh|cổng\s+thông\s+tin\s+điện\s+tử\s+một\s+cửa|civil\s+liability|"
+    r"giấy\s+chứng\s+nhận\s+đủ\s+điều\s+kiện|nhân\s+sự\s+bảo\s+vệ\s+dữ\s+liệu|hồ\s+sơ\s+đánh\s+giá\s+tác\s+động|khu\s+công\s+nghệ\s+số|dpia\s+dossier|business\s+license|"
+    r"tài\s+liệu\s+kiến\s+trúc"
+    r")",
+    re.IGNORECASE,
+)
+
+
+_NON_REPO_TRAILING_CLAUSE = re.compile(
+    r"(?:,|\s+(?:và|hoặc|and|or))\s+(?:"
+    r"bằng\s+chứng\s+vận\s+hành|vận\s+hành\s+thực\s+tế|hồ\s+sơ\s+pháp\s+lý|"
+    r"runtime\s+operational\s+evidence|external\s+organizational\s+policies"
+    r")\.?$",
+    re.IGNORECASE,
+)
+
+
+def _normalize_assessment_rule_hints(output: dict[str, Any]) -> None:
+    """Business purpose: Strip abstract graph-query noise and non-repository evidence hints from generated AssessmentRules.
+
+    Business rules:
+    - Repository assessment uses direct code search (keywords, patterns, APIs, libraries), never fabricated abstract graph node types.
+    - Purely operational/external-paperwork lines are stripped from requiredEvidence and investigationGoals when repository-verifiable items remain.
+    - Trailing non-repository clauses (e.g. "và bằng chứng vận hành") are trimmed from investigationGoals so semantic review never rejects repo goals.
+    - Deduplicate string hint arrays while preserving order.
+
+    Execution flow:
+    1. Iterate over output['assessmentRules'].
+    2. Remove deprecated graph-query and supportingEvidence keys.
+    3. Deduplicate hint arrays, trim trailing non-repo clauses from investigationGoals, and filter out purely non-repo requiredEvidence/investigationGoals.
+
+    Failure cases:
+    - Missing or non-list fields are left untouched without raising.
+
+    Side effects:
+    - Mutates the in-memory draft dict before validation and completion.
+    """
+    rules = output.get("assessmentRules")
+    if not isinstance(rules, list):
+        return
+    for rule in rules:
+        if not isinstance(rule, dict):
+            continue
+        for removed_key in (
+            "graphQueries",
+            "startingNodeTypes",
+            "targetNodeTypes",
+            "edgeStrategies",
+            "supportingEvidence",
+        ):
+            rule.pop(removed_key, None)
+        for list_key in (
+            "keywords",
+            "patterns",
+            "investigationGoals",
+            "commonApis",
+            "commonLibraries",
+            "requiredEvidence",
+            "negativeEvidence",
+        ):
+            items = rule.get(list_key)
+            if not isinstance(items, list):
+                continue
+            cleaned_items = [
+                _NON_REPO_TRAILING_CLAUSE.sub("", item).strip() if list_key == "investigationGoals" else item.strip()
+                for item in items
+                if isinstance(item, str) and item.strip()
+            ]
+            deduped = list(dict.fromkeys(item for item in cleaned_items if item))
+            if list_key in ("requiredEvidence", "investigationGoals"):
+                filtered = [item for item in deduped if not _NON_REPO_EVIDENCE_HINT.search(item)]
+                if filtered:
+                    deduped = filtered
+            rule[list_key] = deduped
+
+
+def _drop_rules_without_investigation_goals(output: dict[str, Any]) -> None:
+    """Business purpose: Normalize agent output immediately by dropping Assessment Rules with zero investigation goals.
+
+    Business rules:
+    - An AssessmentRule without at least one non-empty investigationGoal is not a valid AssessmentRule.
+    - Any LegalRequirement left uncovered after dropping such rules transitions to NON_ASSESSABLE with a factual reason.
+    Execution flow:
+    1. Filter output['assessmentRules'] to rules carrying at least one non-empty investigationGoal.
+    2. Collect remaining covered legalRequirementIds and mark uncovered requirements NON_ASSESSABLE.
+    Failure cases:
+    - Missing or malformed collections are left untouched for downstream schema validation.
+    Side effects:
+    - Mutates the in-memory draft dict before progress publication, semantic review, and API completion.
+    """
+    rules = output.get("assessmentRules")
+    if not isinstance(rules, list):
+        return
+    kept_rules = [
+        rule
+        for rule in rules
+        if isinstance(rule, dict)
+        and isinstance(rule.get("investigationGoals"), list)
+        and any(isinstance(goal, str) and goal.strip() for goal in rule["investigationGoals"])
+    ]
+    if len(kept_rules) == len(rules):
+        return
+    output["assessmentRules"] = kept_rules
+    covered_req_ids = {
+        req_id
+        for rule in kept_rules
+        if isinstance(rule.get("legalRequirementIds"), list)
+        for req_id in rule["legalRequirementIds"]
+        if isinstance(req_id, str)
+    }
+    requirements = output.get("legalRequirements")
+    if not isinstance(requirements, list):
+        return
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+        req_id = requirement.get("legalRequirementId")
+        coverage = requirement.get("coverage")
+        if (
+            isinstance(req_id, str)
+            and req_id not in covered_req_ids
+            and isinstance(coverage, dict)
+            and coverage.get("state") != "NON_ASSESSABLE"
+        ):
+            requirement["coverage"] = {
+                "state": "NON_ASSESSABLE",
+                "nonAssessableReason": "NO_INVESTIGATION_GOALS: Assessment rule had no investigation goals.",
+            }
 
 
 def _reject_unresolved_scope(output: dict[str, Any]) -> None:
@@ -298,6 +506,22 @@ def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, A
     review = response.get("structured_response")
     checks = verified_checks(pinned_input, output, review) if isinstance(review, dict) else None
     if checks is None:
+        # Why: Log compact diagnostic metadata (decision, coverage states, pair verdicts) without source text
+        # so future LEGAL_RULE_SCOPE_REVIEW_REQUIRED failures can be traced immediately.
+        review_decision = review.get("decision") if isinstance(review, dict) else type(review).__name__
+        req_coverages = [
+            row.get("coverage") for row in (review.get("requirements") or []) if isinstance(row, dict)
+        ] if isinstance(review, dict) else []
+        pair_verdicts = [
+            chk.get("verdict") for chk in (review.get("checks") or []) if isinstance(chk, dict)
+        ] if isinstance(review, dict) else []
+        logger.warning(
+            "Selected semantic verification rejected attempt=%s decision=%s req_coverages=%s pair_verdicts=%s",
+            attempt,
+            review_decision,
+            req_coverages,
+            pair_verdicts,
+        )
         raise WorkerCallbackError("Independent semantic review required", status_code=422,
                                   error_code=SELECTED_RULE_SCOPE_REVIEW_REQUIRED)
     if checks:
@@ -418,7 +642,15 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             )
             # Why: Instruction receipts record revision and content; the stream must not assume
             # an optional fingerprint was added by a particular API client implementation.
-            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"], "selected_attempt": 1, "durability": "DURABLE"})
+            # Record the effective bundle and separate reviewer fingerprint, not only author text.
+            # Stream delivery is observational; the existing instruction receipt remains authoritative.
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"],
+                "selected_attempt": 1, "durability": "DURABLE",
+                "runtime_instruction_bundle_id": bundle.bundle_id,
+                "runtime_instruction_bundle_sha256": instruction_content_digest(bundle),
+                "semantic_review_sha256": __import__("hashlib").sha256(bundle.instruction("preparation.semantic-review").encode("utf-8")).hexdigest(),
+            })
             # Why: Bind authoritative server-issued preparationRunId context to the model execution thread (G-06, ADR-028).
             # Mechanism: Initialize AgentRunState with preparation_run_id and activate it around the agent invocation.
             # Invariants: Every initial and repair call requires verified preparationRunId before admission.
@@ -434,7 +666,9 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     raise TimeoutError("Selected rule execution deadline expired before inference")
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
-                _publish_selected_draft(output, 1)
+                _drop_rules_without_investigation_goals(output)
+                _normalize_assessment_rule_hints(output)
+                _publish_selected_draft(output, 1, claim["input"].get("citations", []))
                 _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
                 for repair_index in range(_max_repairs()):
                     checked_attempt = attempt
@@ -447,7 +681,8 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": attempt, "durability": "DURABLE"})
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
-                    _publish_selected_draft(output, attempt)
+                    _drop_rules_without_investigation_goals(output)
+                    _publish_selected_draft(output, attempt, claim["input"].get("citations", []))
                     _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
             settling = True
             api.complete_selected_rule_preparation(run_id, "SUCCEEDED", output, None)

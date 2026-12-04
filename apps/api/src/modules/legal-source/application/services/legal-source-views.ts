@@ -116,6 +116,9 @@ export function toDocumentView(
     ingestedAt: iso(row.ingestedAt),
     hasOriginal: row.blobSha256 !== null,
     canRetry: versionIsDraft && state !== States.READY,
+    // Re-chunking re-runs ingestion over the stored original, so it needs a READY draft document with that original.
+    canRechunk:
+      versionIsDraft && state === States.READY && row.blobSha256 !== null,
     canRemove: versionIsDraft,
   };
 }
@@ -225,6 +228,7 @@ export function toVersionDetail(input: {
   index: LegalRetrievalIndex | null;
   structuralValid: boolean;
   ruleSetCount: number;
+  missingReferencedInstruments?: string[];
 }): LegalSourceVersionDetail {
   const summary = toVersionSummary(input.version);
   const isDraft = summary.status === Lifecycle.draft;
@@ -256,5 +260,8 @@ export function toVersionDetail(input: {
     canActivate: blockers.length === 0,
     canDiscard: isDraft && input.ruleSetCount === 0,
     ruleSetCount: input.ruleSetCount,
+    ...(input.missingReferencedInstruments?.length
+      ? { missingReferencedInstruments: input.missingReferencedInstruments }
+      : {}),
   };
 }

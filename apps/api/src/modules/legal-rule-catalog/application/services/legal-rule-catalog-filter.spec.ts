@@ -77,4 +77,36 @@ describe("LegalRuleCatalogService.filter", () => {
       legalRuleFilterSchema.safeParse({ withAssessmentRules: "yes" }).success,
     ).toBe(false);
   });
+
+  it("matches the exact cited document alongside the other catalog filters", () => {
+    const fromFile = (rule: LegalRuleListItem, documentId: string) => ({
+      ...rule,
+      citationLocatorRefs: [{ documentId, locator: "art-1" }],
+    });
+    const query = legalRuleFilterSchema.parse({
+      documentId: "law-1",
+      withAssessmentRules: true,
+    });
+    // The same predicate drives browsing and all-matching selection, including cross-document rules.
+    expect(
+      service
+        .filter(
+          [
+            fromFile(items[0], "law-1"),
+            fromFile({ ...items[0], id: "different-file" }, "law-10"),
+            fromFile(items[1], "law-1"),
+            {
+              ...items[0],
+              id: "cross-document",
+              citationLocatorRefs: [
+                { documentId: "law-10", locator: "art-1" },
+                { documentId: "law-1", locator: "art-2" },
+              ],
+            },
+          ],
+          query,
+        )
+        .map(({ id }) => id),
+    ).toEqual(["with-rules", "cross-document"]);
+  });
 });

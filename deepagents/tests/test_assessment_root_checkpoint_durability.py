@@ -75,6 +75,17 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
             return result
 
     saver = GatedSaver()
+    # Capture the actual run-local resolved bundle, rather than comparing against
+    # a later process cache after the run has exited its context.
+    from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle
+    bundle_digests = []
+
+    def observe_bundle():
+        bundle = production_runtime_bundle()
+        bundle_digests.append(instruction_content_digest(bundle))
+        return bundle
+
+    monkeypatch.setattr("assessment_root.runner.production_runtime_bundle", observe_bundle)
     native_submit = BackgroundExecutor.submit
 
     # Release on a real execution-side checkpoint wait, or observe unsafe advancement without sleeps.
@@ -132,3 +143,7 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
         assert result["state"] == "SUCCEEDED"
         assert next_step_observations == [True]
         assert ("finish", "SUCCEEDED") in client.calls
+        observed = saver.get_tuple({"configurable": {"thread_id": THREAD, "checkpoint_ns": ""}})
+        assert observed is not None
+        assert len(bundle_digests) == 1
+        assert observed.metadata["runtime_instruction_bundle_sha256"] == bundle_digests[0]

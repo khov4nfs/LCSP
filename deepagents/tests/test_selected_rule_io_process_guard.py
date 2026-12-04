@@ -147,3 +147,17 @@ def test_selected_prompt_distinguishes_searchability_from_assessability_for_gene
         assert "PROHIBITION" in example
     assert "Never turn investigation goals into compliance criteria" in en
     assert "Không biến mục tiêu điều tra thành tiêu chí tuân thủ" in vi
+
+
+def test_semantic_review_prompt_allows_hierarchy_lead_ins_and_repo_only_evidence():
+    en = text("instructions/candidates/r1/preparation.semantic-review.txt")
+    vi = text("instructions/vi/preparation-semantic-review.md")
+    assert "repository artifacts (source code, configuration, schemas" in en
+    assert "Never reject a valid technical" in en
+    assert "Parent lead-in already in `hierarchy` metadata" in en
+    assert "deemed-compliance branches & unpinned secondary refs" in en
+    assert "Approve `NON_ASSESSABLE` (`assessmentRules: []`)" in en
+    assert "hiện vật trong repository (mã nguồn, cấu hình, schema" in vi
+    assert "Câu dẫn cấp cha đã có trong `hierarchy`" in vi
+    assert "dẫn chiếu thứ cấp chưa pin" in vi
+    assert "Chấp thuận `NON_ASSESSABLE` (`assessmentRules: []`)" in vi

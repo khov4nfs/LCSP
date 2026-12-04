@@ -103,7 +103,8 @@ export function AdminShell({ children }: AdminShellProps) {
           data-admin-content
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-7 lg:py-5"
         >
-          <div className="mx-auto w-full max-w-[1160px] shrink-0">{children}</div>
+          {/* Allow admin dashboard content to span the full available viewport width inside the padded main area instead of capping at 1160px, eliminating horizontal side gaps on wide screens while keeping vertical scroll and shrink-0 behavior intact. */}
+          <div className="w-full min-w-0 shrink-0">{children}</div>
         </main>
       </div>
     </div>

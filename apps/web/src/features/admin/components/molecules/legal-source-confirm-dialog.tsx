@@ -30,7 +30,8 @@ export function LegalSourceConfirmDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   titleKey: string;
-  descriptionKey: string;
+  // Allow omitting descriptionKey when the confirmation title alone is sufficient.
+  descriptionKey?: string;
   confirmKey: string;
   pendingKey: string;
   pending: boolean;
@@ -51,9 +52,11 @@ export function LegalSourceConfirmDialog({
         closeLabel={t("pages.legalSources.cancel")}
         showCloseButton={!pending}
       >
-        <DialogHeader>
+        <DialogHeader className="flex-col">
           <DialogTitle>{t(titleKey)}</DialogTitle>
-          <DialogDescription>{t(descriptionKey)}</DialogDescription>
+          {descriptionKey ? (
+            <DialogDescription>{t(descriptionKey)}</DialogDescription>
+          ) : null}
         </DialogHeader>
         <DialogBody>
           {context ? <p className="break-all text-sm">{context}</p> : null}

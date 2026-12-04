@@ -249,6 +249,19 @@ describe("persisted Agent Server run recovery", () => {
     expect(f.row.lifecycleState).toBe(Lifecycle.WAITING_FOR_HUMAN);
   });
 
+  it("admits existing human-wait recovery after the old incarnation clears both lease fields", async () => {
+    const f = fixture(Lifecycle.WAITING_FOR_HUMAN);
+    Object.assign(f.row, { leaseToken: null, leaseExpiresAt: null });
+    const claim = await f.authority.claimRoot({
+      assessmentId: f.assessmentId,
+      runtimeRunId: randomUUID(),
+      correlationId: randomUUID(),
+    });
+    expect(claim.lifecycleState).toBe(Lifecycle.WAITING_FOR_HUMAN);
+    expect(claim.threadId).toBe(f.row.threadId);
+    expect(claim.leaseToken).toEqual(expect.any(String));
+  });
+
   it("authorizes a failed-run checkpoint only when the server row and failed turn bind it to this thread", async () => {
     const f = fixture();
     const checkpointId = randomUUID();

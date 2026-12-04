@@ -16,6 +16,7 @@ Server sở hữu target scope, pinned legal source/claims có trace và draft/c
 6. Chỉ phần repository-verifiable của MIXED được đưa thành technical criterion; external vẫn là duty trong legal ledger.
 7. Không tạo API, framework, sản phẩm hay hồ sơ kỹ thuật bắt buộc nếu luật không có predicate đó.
 8. Tài liệu scope review phải có source hash, version, reviewer; gate API chưa hỗ trợ DEVELOPMENT_ONLY thì không được activate scoped Rule Set.
+9. Mỗi AssessmentRule phải khai báo đúng một `mainGroup` thuộc 11 giá trị chuẩn (`CONSENT_AND_NOTICE`, `DATA_SUBJECT_RIGHTS`, `DATA_SHARING_AND_TRANSFER`, `DATA_MODEL_LIFECYCLE`, `CYBERSECURITY_TECHNICAL_CONTROLS`, `INCIDENT_AND_BREACH_RESPONSE`, `AI_RISK_MANAGEMENT_ASSURANCE`, `USER_FACING_TRANSPARENCY`, `HUMAN_OVERSIGHT_INTERVENTION`, `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`, `AUDIT_TRACEABILITY_ACCOUNTABILITY`) phù hợp nhất với nghĩa vụ chính.
 
 ## Negative controls
 Kiểm tra tổng quát, không gắn cứng số luật: câu dẫn có phạm vi chung khác nghĩa vụ độc lập; khoản hỗn hợp developer/operator; PERMISSION khác DUTY; thẩm quyền Nhà nước khác nghĩa vụ của chủ thể phát triển; chữ điểm đ Unicode; heading chảy vào khoản trước; cross-reference chưa pin và bãi bỏ một phần. Ví dụ theo từng đạo luật phải nằm trong eval fixture đã pin.
@@ -29,7 +30,20 @@ Một rule không đạt chất lượng chỉ vì chủ đề có vẻ thuộc 
 
 **Phải giữ:** nghĩa vụ thiết kế biện pháp an toàn của nhà cung cấp dù phải hoàn thành trước khi đưa sản phẩm vào sử dụng; nghĩa vụ của người phát triển trong khoản có nhiều chủ thể; phạm vi/rủi ro cao được xác định tại câu dẫn.
 
-**Loại khỏi catalog development:** nghĩa vụ chỉ dành cho người thực hiện vận hành, thẩm quyền quản lý của Nhà nước, quyền thử nghiệm tùy chọn hoặc chính sách khuyến khích. Loại khỏi catalog không có nghĩa nghĩa vụ bị bãi bỏ.
+**Loại khỏi catalog (không tạo `AssessmentRule`, giữ `NON_ASSESSABLE` với `nonRepositoryDuty=true`):**
+- Nghĩa vụ vận hành thực tế ngoài repo (giám sát con người khi chạy production, diễn tập sự cố, lưu vết vận hành thực tế).
+- Hồ sơ pháp lý, thủ tục hành chính, đăng ký/cấp phép, hồ sơ phân loại rủi ro/đánh giá sự phù hợp, tham gia cơ chế thử nghiệm có kiểm soát (sandbox), thông báo lên cổng thông tin một cửa.
+- Báo cáo định kỳ/báo cáo sự cố gửi cơ quan nhà nước (Bộ KH&CN, cơ quan quản lý) hoặc phục vụ thanh tra, kiểm tra.
+- Quản trị tổ chức, nhân sự, đào tạo/bồi dưỡng, thành lập hội đồng đạo đức, chính sách/quy chế nội bộ (SOP) ngoài repo.
+- Hợp đồng thương mại, thỏa thuận SLA, mua sắm/đấu thầu, chuỗi cung ứng với đối tác/bên thứ ba.
+- Tài chính, thuế, phí, Quỹ phát triển AI, Phiếu hỗ trợ, ưu đãi/tài trợ, bảo hiểm trách nhiệm, bồi thường thiệt hại dân sự, xử phạt vi phạm hành chính.
+- Hạ tầng vật lý, thiết bị phần cứng, kiểm định cơ sở vật chất/trung tâm dữ liệu, cụm liên kết AI ngoài code/IaC.
+- Thẩm quyền quản lý nhà nước, chiến lược quốc gia, ban hành danh mục hệ thống rủi ro cao, quy định giao Chính phủ/Bộ quy định chi tiết, hợp tác quốc tế, quyền thử nghiệm tùy chọn hoặc chính sách khuyến khích/tự nguyện (`"khuyến khích"`).
+- **Phương án kỹ thuật tùy chọn / minh họa & yêu cầu không có giá trị kiểm tra code tĩnh:** các lựa chọn thay thế không bắt buộc (`"có thể được thực hiện bằng một trong các biện pháp sau đây"`, `"hoặc hình thức phù hợp khác"`, ví dụ dùng chữ ký số/chữ ký điện tử, siêu dữ liệu, hoặc `"giải pháp kỹ thuật khác"` khi nghĩa vụ nền đã nằm ở khoản khác), cũng như bảo trì định kỳ (`bảo trì`), kiểm thử thủ công/định kỳ (`kiểm thử`), diễn tập vận hành — không ép tạo `AssessmentRule`, giữ `NON_ASSESSABLE` với `assessmentRules: []`.
+- **Điều khoản định nghĩa, phạm vi, hiệu lực/chuyển tiếp, quyền chung của người dùng & trách nhiệm dân sự:** điều khoản giải thích từ ngữ, phạm vi loại trừ (quốc phòng/an ninh/cơ yếu), ngày hiệu lực/thời hạn chuyển tiếp (`18 tháng`), quy định về tác phẩm điện ảnh/nghệ thuật, quyền khai thác hợp pháp của người dùng, và miễn/giảm trách nhiệm bồi thường thiệt hại ngoài hợp đồng — giữ `NON_ASSESSABLE` (`assessmentRules: []`).
+- **Điều kiện kinh doanh, nhân sự DPO, hồ sơ DPIA/CTIA, khu công nghệ số, danh mục dữ liệu tĩnh & tác chiến an ninh mạng:** điều kiện nhân sự/bộ phận bảo vệ dữ liệu (DPO), cấp/thu hồi Giấy chứng nhận đủ điều kiện kinh doanh dịch vụ xử lý dữ liệu, thành phần/thủ tục nộp hồ sơ đánh giá tác động (DPIA/CTIA), thành lập/ưu đãi khu công nghệ số tập trung, chính sách thu hút nhân tài/tuyển dụng, danh mục liệt kê dữ liệu cơ bản/nhạy cảm không kèm hành vi phần mềm, và hoạt động đấu tranh/chống khủng bố mạng/gián điệp mạng của cơ quan nhà nước — giữ `NON_ASSESSABLE` (`assessmentRules: []`).
+
+Không sinh `investigationGoals` hay `requiredEvidence` yêu cầu các hạng mục ngoài repo nêu trên (chỉ giữ `source code`, `config`, `schema`, `prompt`, `model`, `test`, `CI/CD`, `IaC`). Loại khỏi catalog không có nghĩa nghĩa vụ bị bãi bỏ.
 
 **Phải tách:** một khoản có trách nhiệm kỹ thuật khi phát triển và trách nhiệm thương mại/vận hành riêng. Mọi claim có thật vẫn được ghi nhận trong full-source ledger; chỉ phần development được phép xuất hiện ở projection đã qua validator và human review.
 

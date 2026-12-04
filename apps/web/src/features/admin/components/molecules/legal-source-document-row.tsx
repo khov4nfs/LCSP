@@ -1,36 +1,47 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { DownloadIcon, EyeIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
 import {
-  LEGAL_SOURCE_DOCUMENT_ORIGINS,
   LEGAL_SOURCE_DOCUMENT_FAILURE_CODES,
   LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
-  LEGAL_SOURCE_STRUCTURE_PROFILES,
+  LEGAL_SOURCE_DOCUMENT_ORIGINS,
   type LegalSourceDocumentFailureCode,
   type LegalSourceDocumentView,
 } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
+import {
+  DownloadIcon,
+  EyeIcon,
+  PencilIcon,
+  RotateCwIcon,
+  Trash2Icon,
+} from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { resolveAppMessage } from "@/lib/i18n";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  useRechunkLegalSourceDocumentMutation,
   useRemoveLegalSourceDocumentMutation,
   useRetryLegalSourceDocumentMutation,
 } from "@/lib/api/legal-source-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import {
   LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS,
   LEGAL_SOURCE_FAILURE_MESSAGE_KEYS,
   LEGAL_SOURCE_ORIGIN_MESSAGE_KEYS,
-  LEGAL_SOURCE_STRUCTURE_PROFILE_MESSAGE_KEYS,
 } from "../../config/legal-source-display.config";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
+import { LegalSourceIngestionBadge } from "../atoms/legal-source-ingestion-badge";
 import { LegalSourceConfirmDialog } from "./legal-source-confirm-dialog";
-import { LegalSourceEffectMetadataDialog } from "./legal-source-effect-metadata-dialog";
 import { LegalSourceDocumentProvenance } from "./legal-source-document-provenance";
-import { LegalSourceDocumentProcessingStatus } from "./legal-source-document-processing-status";
+import { LegalSourceEffectMetadataDialog } from "./legal-source-effect-metadata-dialog";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -47,12 +58,38 @@ export function LegalSourceDocumentRow({
 }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [editEffect, setEditEffect] = useState(false);
+  const [confirmRechunk, setConfirmRechunk] = useState(false);
   const retry = useRetryLegalSourceDocumentMutation(versionId);
+  const rechunk = useRechunkLegalSourceDocumentMutation(versionId);
   const remove = useRemoveLegalSourceDocumentMutation(versionId);
 
   async function retryDocument() {
     try {
       await retry.mutateAsync(document.id);
+    } catch (error) {
+      onError(legalSourceErrorMessageKey(error));
+    }
+  }
+
+  /**
+   * Business purpose: Rebuild the chunks of an already ingested document from its stored original after the Admin confirmed the discard.
+   *
+   * Business rules:
+   * - Offered only when the server marks the document canRechunk (READY, DRAFT version, stored original); the server re-validates eligibility.
+   *
+   * Execution flow:
+   * 1. Request the re-chunk and close the confirmation once the server accepted it.
+   *
+   * Failure cases:
+   * - A rejected request keeps the dialog open and surfaces the localized problem message via onError.
+   *
+   * Side effects:
+   * - One re-chunk mutation; the server deletes the old chunks and queues re-ingestion.
+   */
+  async function rechunkDocument() {
+    try {
+      await rechunk.mutateAsync(document.id);
+      setConfirmRechunk(false);
     } catch (error) {
       onError(legalSourceErrorMessageKey(error));
     }
@@ -68,10 +105,6 @@ export function LegalSourceDocumentRow({
   }
 
   const adminDocumentPath = `/api/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`;
-  const usedProfile = getStructureProfile(
-    document.extraction,
-    document.structureProfile,
-  );
   const failureKey = getFailureKey(document.failureCode);
   const effectStatusKey =
     LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS[
@@ -83,21 +116,28 @@ export function LegalSourceDocumentRow({
   const formattedEffectiveDate = formatEffectDate(document.effectiveDate);
 
   return (
-    <tr>
+    <tr className="group/row transition-colors hover:bg-muted/30">
       <td className="min-w-56 px-4 py-4 align-top">
         <div className="flex flex-col gap-2">
           <span className="font-medium">{document.title}</span>
-          <LegalSourceDocumentProcessingStatus document={document} />
-          {failureKey ? (
-            <span className="text-sm text-destructive">{t(failureKey)}</span>
-          ) : null}
-          <span className="text-xs text-muted-foreground">
-            {t("pages.legalSources.sourceEffectStatusLabel")}:{" "}
+          {/* Compact pill for legal effect status and effective date without redundant label prefix. */}
+          <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">
               {effectStatusLabel}
             </span>
-            {formattedEffectiveDate ? ` · ${formattedEffectiveDate}` : ""}
+            {formattedEffectiveDate ? (
+              <span>· {formattedEffectiveDate}</span>
+            ) : null}
           </span>
+        </div>
+      </td>
+      {/* Dedicated status column without processing attempt counter. */}
+      <td className="whitespace-nowrap px-4 py-4 align-top">
+        <div className="flex flex-col gap-1.5">
+          <LegalSourceIngestionBadge state={document.ingestionState} />
+          {failureKey ? (
+            <span className="text-xs text-destructive">{t(failureKey)}</span>
+          ) : null}
         </div>
       </td>
       <td className="px-4 py-4 align-top">
@@ -107,87 +147,167 @@ export function LegalSourceDocumentRow({
           <LegalSourceProvenance document={document} />
         ) : null}
       </td>
+      {/* Omit structureProfileUsedLabel line; keep media type only. */}
       <td className="px-4 py-4 align-top text-xs">
         <span>{document.mediaType ?? "—"}</span>
-        {usedProfile ? (
-          <span className="mt-1 block text-muted-foreground">
-            {t("pages.legalSources.structureProfileUsedLabel")}:{" "}
-            {t(usedProfile as MessageKey)}
-          </span>
-        ) : null}
       </td>
       <td className="whitespace-nowrap px-4 py-4 align-top">
         {formatBytes(document.byteLength)}
       </td>
       <td className="px-4 py-4 align-top">{document.chunkCount}</td>
-      <td className="min-w-52 px-4 py-4 align-top">
-        <div className="flex flex-wrap gap-2">
-          {canEditEffect &&
-          document.ingestionState ===
-            LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.READY ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setEditEffect(true)}
-            >
-              {t("pages.legalSources.editEffectStatus")}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={
-              <Link
-                href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}
+      <td className="px-4 py-4 align-top">
+        {/* Icon-only row actions revealed on row hover/focus-within with accessible shadcn Tooltips. */}
+        <TooltipProvider>
+          <div className="flex items-center gap-1.5 opacity-100 transition-opacity md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100">
+            {canEditEffect &&
+            document.ingestionState ===
+              LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.READY ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={t("pages.legalSources.editEffectStatus")}
+                      onClick={() => setEditEffect(true)}
+                    >
+                      <PencilIcon aria-hidden="true" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t("pages.legalSources.editEffectStatus")}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label={t("pages.legalSources.inspectChunks")}
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}
+                      />
+                    }
+                  >
+                    <EyeIcon aria-hidden="true" />
+                  </Button>
+                }
               />
-            }
-          >
-            <EyeIcon aria-hidden="true" />
-            {t("pages.legalSources.inspectChunks")}
-          </Button>
-          {document.hasOriginal ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={<a href={`${adminDocumentPath}/original`} download />}
-            >
-              <DownloadIcon aria-hidden="true" />
-              {t("pages.legalSources.downloadOriginal")}
-            </Button>
-          ) : null}
-          {document.canRetry ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={retry.isPending}
-              onClick={() => void retryDocument()}
-            >
-              <RotateCwIcon aria-hidden="true" />
-              {t(
-                retry.isPending
-                  ? "pages.legalSources.retryingDocument"
-                  : "pages.legalSources.retryDocument",
-              )}
-            </Button>
-          ) : null}
-          {document.canRemove ? (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => setConfirmRemove(true)}
-            >
-              <Trash2Icon aria-hidden="true" />
-              {t("pages.legalSources.removeDocument")}
-            </Button>
-          ) : null}
-        </div>
+              <TooltipContent>
+                {t("pages.legalSources.inspectChunks")}
+              </TooltipContent>
+            </Tooltip>
+            {document.hasOriginal ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={t("pages.legalSources.downloadOriginal")}
+                      nativeButton={false}
+                      render={
+                        <a href={`${adminDocumentPath}/original`} download />
+                      }
+                    >
+                      <DownloadIcon aria-hidden="true" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t("pages.legalSources.downloadOriginal")}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            {document.canRetry ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={t(
+                        retry.isPending
+                          ? "pages.legalSources.retryingDocument"
+                          : "pages.legalSources.retryDocument",
+                      )}
+                      disabled={retry.isPending}
+                      onClick={() => void retryDocument()}
+                    >
+                      <RotateCwIcon aria-hidden="true" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t(
+                    retry.isPending
+                      ? "pages.legalSources.retryingDocument"
+                      : "pages.legalSources.retryDocument",
+                  )}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            {document.canRechunk ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={t("pages.legalSources.rechunkDocument")}
+                      disabled={rechunk.isPending}
+                      onClick={() => setConfirmRechunk(true)}
+                    >
+                      <RotateCwIcon aria-hidden="true" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t("pages.legalSources.rechunkDocument")}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+            {document.canRemove ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon-sm"
+                      aria-label={t("pages.legalSources.removeDocument")}
+                      onClick={() => setConfirmRemove(true)}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {t("pages.legalSources.removeDocument")}
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+          </div>
+        </TooltipProvider>
+        <LegalSourceConfirmDialog
+          open={confirmRechunk}
+          onOpenChange={setConfirmRechunk}
+          titleKey="pages.legalSources.rechunkTitle"
+          confirmKey="pages.legalSources.confirmRechunk"
+          pendingKey="pages.legalSources.rechunkingDocument"
+          pending={rechunk.isPending}
+          onConfirm={() => void rechunkDocument()}
+        />
         <LegalSourceConfirmDialog
           open={confirmRemove}
           onOpenChange={setConfirmRemove}
@@ -272,7 +392,7 @@ function LegalSourceProvenanceValue({
   value: string;
 }) {
   return (
-    <div className="break-words">
+    <div className="wrap-break-word">
       <dt className="font-medium text-foreground">{t(labelKey)}</dt>
       <dd>{value}</dd>
     </div>
@@ -294,20 +414,6 @@ function getFailureKey(code: string | null): string | undefined {
     (value) => value === code,
   ) as LegalSourceDocumentFailureCode | undefined;
   return knownCode ? LEGAL_SOURCE_FAILURE_MESSAGE_KEYS[knownCode] : undefined;
-}
-
-function getStructureProfile(
-  extraction: Record<string, unknown> | null,
-  fallback: string | null,
-): string | undefined {
-  const fromExtraction = extraction?.structureProfile;
-  const value = typeof fromExtraction === "string" ? fromExtraction : fallback;
-  const knownValue = Object.values(LEGAL_SOURCE_STRUCTURE_PROFILES).find(
-    (profile) => profile === value,
-  );
-  return knownValue
-    ? LEGAL_SOURCE_STRUCTURE_PROFILE_MESSAGE_KEYS[knownValue]
-    : undefined;
 }
 
 function formatBytes(bytes: number | null) {

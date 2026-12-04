@@ -75,3 +75,21 @@ def test_non_assessable_can_complete_without_any_assessment_rule(packet):
     # A purported approval cannot silently reclassify the legal requirement.
     review["requirements"][0]["coverage"] = "COVERED_BY_ASSESSMENT_RULES"
     assert verified_checks(pinned, draft, review) is None
+
+@pytest.mark.parametrize("case", ["missing_context", "duplicate_reference", "complete"])
+def test_pair_requires_complete_unique_pinned_context(packet, case):
+    pinned, draft, review = deepcopy(packet)
+    duty = draft["legalRequirements"][0]["sourceRefs"][0]
+    exception = {**duty, "locator": "art-7::cl-5", "contentSha256": "sha256:" + "b" * 64}
+    pinned["citations"].append({**exception, "content": "Except where the stated condition applies."})
+    # The requirement coverage review already cites both sources. The individual
+    # rule review must not discard an exception or inflate citation coverage.
+    draft["legalRequirements"][0]["sourceRefs"].append(exception)
+    review["requirements"][0]["sourceRefs"].append(exception)
+    review["checks"][0]["sourceRefs"] = [duty, exception]
+    if case == "missing_context":
+        review["checks"][0]["sourceRefs"] = [duty]
+    elif case == "duplicate_reference":
+        review["checks"][0]["sourceRefs"].append(duty)
+    expected = review["checks"] if case == "complete" else None
+    assert verified_checks(pinned, draft, review) == expected

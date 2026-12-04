@@ -1,7 +1,7 @@
 "use client";
-import { resolveAppMessage } from "@/lib/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -19,15 +25,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useComplianceRuleSetHistoryQuery } from "@/lib/api/compliance-rule-set-queries";
 import {
+  exportLegalRuleCatalogStructure,
   useDeleteLegalRuleCatalog,
   useLegalRuleActivation,
   useLegalRuleActivationSelection,
   useLegalRuleCatalogs,
   useLegalRuleCommand,
   useLegalRules,
+  usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
+import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   LEGAL_RULE_SELECTION_MODES as MODES,
@@ -38,7 +53,18 @@ import {
   type LegalRuleFilter,
   type LegalRuleListItem,
 } from "@lcsp/contracts/legal-rule-catalog";
-import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  FileTextIcon,
+  MoreVerticalIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+  UploadIcon,
+  XIcon,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -49,27 +75,23 @@ import { useActivationBaselineStart } from "../../hooks/use-activation-baseline-
 import { useActivationRemovalGuard } from "../../hooks/use-activation-removal-guard";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
-import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import {
   hasWorkflowActivationSnapshotDrifted,
   type WorkflowActivationSnapshot,
 } from "../../utils/m19-import-activation-state";
-import {
-  LegalRuleCatalogCreateForm,
-  LegalRuleCatalogRuleForm,
-} from "../molecules/legal-rule-catalog-forms";
-import { ActivationBaselineAction } from "../molecules/activation-baseline-action";
+import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
+import { LegalRuleCatalogCreateForm } from "../molecules/legal-rule-catalog-forms";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
+import { LegalRuleDocumentFilter } from "../molecules/legal-rule-document-filter";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
-import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
 
 /**
  * Business purpose: Build a Preparation Rule Set from explicitly selected canonical rules after chunking.
  * Business rules:
- * - No rule starts selected. Build and activation selections persist across server pages and filters. The toolbar and the state filter open the same activation selection mode.
+ * - No rule starts selected. Build and activation selections persist across server pages and filters, including file changes within the pinned source. The toolbar and the state filter open the same activation selection mode.
  * - Assessment Rule filtering and activation candidates reflect only current successful persisted outputs. Selecting all in activation mode includes every matching page.
  * Execution flow:
  * 1. Choose/edit the catalog
@@ -96,7 +118,9 @@ export function LegalRuleCatalogWorkflow({
   );
   const catalogId =
     availableCatalogs.find((catalog) => catalog.id === selectedCatalogId)?.id ||
-    availableCatalogs.find((catalog) => catalog.legalSourceVersionId === sourceId)?.id ||
+    availableCatalogs.find(
+      (catalog) => catalog.legalSourceVersionId === sourceId,
+    )?.id ||
     availableCatalogs[0]?.id ||
     "";
   const [page, setPage] = useState(1);
@@ -113,12 +137,13 @@ export function LegalRuleCatalogWorkflow({
   const [activationSuccess, setActivationSuccess] =
     useState<LegalRuleActivationResult | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [editing, setEditing] = useState<LegalRuleListItem | null | undefined>(
-    undefined,
-  );
-  const [inspectedRule, setInspectedRule] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [inspectedRule, setInspectedRule] = useState<{
+    ruleId: string;
+    resultId?: string;
+  } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const batchId = useSearchParams()?.get("preparationBatchId") ?? null;
   const [confirming, setConfirming] = useState(false);
@@ -133,11 +158,21 @@ export function LegalRuleCatalogWorkflow({
   const currentActiveRuleSet = ruleSetHistory.data?.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
-  const rules = useLegalRules(catalogId, { ...filters, page, limit: 50 });
+  // Keep each catalog page compact (10 rules) so pagination controls stay reachable without long vertical scrolling.
+  const rules = useLegalRules(catalogId, { ...filters, page, limit: 10 });
+  // Match the visible batch without letting historical runs change activation eligibility.
+  const viewedBatch = usePreparationRuleBatch(batchId).data;
+  const batchResults = new Map(
+    viewedBatch?.scope.catalogVersionId === catalogId &&
+      !filters.withAssessmentRules
+      ? viewedBatch.items.map((item) => [item.ruleId, item] as const)
+      : [],
+  );
   const isCatalogEmpty =
     rules.data?.total === 0 &&
     !filters.search &&
     !filters.state &&
+    !filters.documentId &&
     !filters.withAssessmentRules;
   const selection = useLegalRuleCommand(
     "/selections",
@@ -180,6 +215,18 @@ export function LegalRuleCatalogWorkflow({
   const currentCatalog = catalogs.data?.find(
     (catalog) => catalog.id === catalogId,
   );
+  // Offer files from the catalog's pinned source, even when another source version is active.
+  const catalogSource = useLegalSourceVersionQuery(
+    currentCatalog?.legalSourceVersionId ?? "",
+  );
+  const sourceDocuments = catalogSource.data?.documents ?? [];
+  const snapshotDocumentId =
+    snapshot?.scope.mode === MODES.ALL_MATCHING
+      ? snapshot.scope.filters.documentId
+      : undefined;
+  const snapshotDocument = sourceDocuments.find(
+    (document) => document.documentId === snapshotDocumentId,
+  );
   // Freeze selection controls while matching activation results (or the ACTIVE baseline) are being collected.
   const selectingAllForActivation =
     activationCandidates.isPending || baselineStart.isPending;
@@ -189,10 +236,6 @@ export function LegalRuleCatalogWorkflow({
     activate.isPending ||
     selectingAllForActivation;
   const selectingForActivation = filters.withAssessmentRules === true;
-  const selectedAssessmentRuleCount = [...activationSelection.values()].reduce(
-    (total, item) => total + item.assessmentRuleCount,
-    0,
-  );
 
   /**
    * Business purpose: Keep the acknowledged Preparation Rule Set reopenable after a page refresh.
@@ -301,29 +344,6 @@ export function LegalRuleCatalogWorkflow({
     setActivationSuccess(null);
     activationSubmissionKey.current = "";
     baselineStart.clearNotice();
-  }
-
-  /**
-   * Business purpose: Seed the activation selection with the rules the ACTIVE Rule Set already contains, so unchanged rules are not forgotten when publishing a new version.
-   * Business rules:
-   * - Only CURRENT results still identical in the catalog are selected; the selection replaces the current one at the displayed catalog revision. Nothing is published.
-   * Execution flow:
-   * 1. Compute the carry-over selection for the displayed catalog revision.
-   * 2. Replace the activation selection, pin the revision and reset any prior confirmation result and submission identity.
-   * Failure cases:
-   * - Nothing to carry over, or a failed read, leaves the current selection untouched (the unavailable notice explains the former).
-   * Side effects:
-   * - Reads the baseline and catalog candidates and updates local activation state only.
-   */
-  async function startFromActive() {
-    if (!rules.data) return;
-    const expectedRevision = rules.data.catalogRevision;
-    const next = await baselineStart.start(expectedRevision);
-    if (!next) return;
-    setActivationSelection(next);
-    setActivationRevision(expectedRevision);
-    setActivationSuccess(null);
-    activationSubmissionKey.current = "";
   }
 
   /**
@@ -566,14 +586,38 @@ export function LegalRuleCatalogWorkflow({
     setPage(1);
   }
 
+  /**
+   * Business purpose: Browse the catalog's rules for one source file without losing checked rules.
+   * Business rules:
+   * - The chosen file belongs to the catalog's pinned version. Clearing it shows all files.
+   * Execution flow:
+   * 1. Update the document filter and return to the first matching page.
+   * Failure cases:
+   * - List failures remain visible through the existing catalog request error.
+   * Side effects:
+   * - Changes the list query only. Existing checked rules and acknowledged selection scopes are retained.
+   */
+  function changeDocumentFilter(documentId: string | undefined) {
+    setFilters((current) => ({ ...current, documentId }));
+    setPage(1);
+  }
+
   if (inspectedRule) {
     return (
       <LegalRuleResultDialog
-        key={inspectedRule}
-        ruleId={inspectedRule}
+        key={inspectedRule.resultId ?? inspectedRule.ruleId}
+        ruleId={inspectedRule.ruleId}
+        initialResultId={inspectedRule.resultId}
         catalogId={catalogId}
-        onClose={() => { setInspectedRule(null); void rules.refetch(); }}
-        onBatch={(id) => { showBatch(id); setInspectedRule(null); void rules.refetch(); }}
+        onClose={() => {
+          setInspectedRule(null);
+          void rules.refetch();
+        }}
+        onBatch={(id) => {
+          showBatch(id);
+          setInspectedRule(null);
+          void rules.refetch();
+        }}
       />
     );
   }
@@ -585,98 +629,156 @@ export function LegalRuleCatalogWorkflow({
       data-figma-node="1726:12444"
       aria-label={t("title")}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Why: Mirror Gmail's clean 3-tier hierarchy: compact header+catalog bar, unified search+filter row, and integrated list card with master checkbox + top-right pagination. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">{scoped ? resolveAppMessage("pages.legalSources.buildRulesTab") : t("title")}</h2>
-          {!scoped ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
+          <h2 className="text-lg font-semibold">
+            {scoped
+              ? resolveAppMessage("pages.legalSources.buildRulesTab")
+              : t("title")}
+          </h2>
+          {!scoped ? (
+            <p className="text-sm text-muted-foreground">{t("description")}</p>
+          ) : null}
         </div>
-        {catalogId ? (
-          <Button
-            variant="outline"
-            disabled={!rules.data}
-            onClick={() => setImportOpen(true)}
-          >
-            <UploadIcon className="mr-2 size-4" />
-            {t("importAssessmentRules")}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {!catalogs.isPending && availableCatalogs.length === 0 ? (
+            <Button
+              size="sm"
+              variant="default"
+              disabled={selectingAllForActivation}
+              onClick={() => setCreateOpen(true)}
+            >
+              <PlusIcon className="mr-1.5 size-4" />
+              {t("createCatalog")}
+            </Button>
+          ) : (
+            <>
+              <Select
+                value={catalogId}
+                disabled={selectingAllForActivation}
+                onValueChange={(id) => {
+                  setSelectedCatalogId(id ?? "");
+                  setInspectedRule(null);
+                  setImportOpen(false);
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("preparationBatchId");
+                  window.history.replaceState(null, "", url);
+                  // A document ID only has meaning in the newly selected catalog's source.
+                  changeDocumentFilter(undefined);
+                  clearSelection();
+                }}
+              >
+                <SelectTrigger
+                  className="h-9 min-w-48"
+                  aria-label={t("catalog")}
+                >
+                  <SelectValue placeholder={t("chooseCatalog")}>
+                    {currentCatalog
+                      ? scoped
+                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} (v${currentCatalog.revision})`
+                        : `${currentCatalog.version} (v${currentCatalog.revision})`
+                      : t("chooseCatalog")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {availableCatalogs.map((catalog, index) => (
+                    <SelectItem key={catalog.id} value={catalog.id}>
+                      {scoped
+                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} (v${catalog.revision})`
+                        : `${catalog.version} (v${catalog.revision})`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={selectingAllForActivation}
+                onClick={() => setCreateOpen(true)}
+              >
+                <PlusIcon className="mr-1.5 size-4" />
+                {t("createCatalog")}
+              </Button>
+            </>
+          )}
+          {catalogId ? (
+            <>
+              {/* Source rules arrive at creation; these actions operate on the resulting catalog. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={t("catalog")}
+                    />
+                  }
+                >
+                  <MoreVerticalIcon className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* Export full source structure & exact locators for external preparation and JSON import. */}
+                  <DropdownMenuItem
+                    disabled={!rules.data || exporting}
+                    onClick={async () => {
+                      setExporting(true);
+                      setExportError(false);
+                      try {
+                        const payload =
+                          await exportLegalRuleCatalogStructure(catalogId);
+                        const blob = new Blob(
+                          [JSON.stringify(payload, null, 2)],
+                          {
+                            type: "application/json",
+                          },
+                        );
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = `legal-source-structure-${catalogId}.json`;
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      } catch {
+                        setExportError(true);
+                      } finally {
+                        setExporting(false);
+                      }
+                    }}
+                  >
+                    <DownloadIcon className="mr-2 size-4" />
+                    {t(exporting ? "exportingStructure" : "exportStructure")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!rules.data}
+                    onClick={() => setImportOpen(true)}
+                  >
+                    <UploadIcon className="mr-2 size-4" />
+                    {t("importAssessmentRules")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    disabled={
+                      deleteMutation.isPending || selectingAllForActivation
+                    }
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2Icon className="mr-2 size-4" />
+                    {t("deleteCatalog")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : null}
+        </div>
       </div>
       {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
-      {catalogs.isError ? (
+      {catalogs.isError || exportError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error")}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-60 flex-1 space-y-2">
-          <Label>{t("catalog")}</Label>
-          <Select
-            value={catalogId}
-            disabled={selectingAllForActivation}
-            onValueChange={(id) => {
-              setSelectedCatalogId(id ?? "");
-              setInspectedRule(null);
-              setImportOpen(false);
-              setPickerOpen(false);
-              const url = new URL(window.location.href);
-              url.searchParams.delete("preparationBatchId");
-              window.history.replaceState(null, "", url);
-              setPage(1);
-              clearSelection();
-            }}
-          >
-            <SelectTrigger aria-label={t("catalog")}>
-              <SelectValue placeholder={t("chooseCatalog")}>
-                {currentCatalog
-                  ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
-                  : t("chooseCatalog")}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {availableCatalogs.map((catalog, index) => (
-                <SelectItem key={catalog.id} value={catalog.id}>
-                  {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button
-          variant="outline"
-          disabled={selectingAllForActivation}
-          onClick={() => setCreateOpen(true)}
-        >
-          {t("createCatalog")}
-        </Button>
-        {catalogId ? (
-          <>
-            <Button
-              variant="default"
-              disabled={!catalogId}
-              onClick={() => setPickerOpen(true)}
-            >
-              <FileTextIcon className="mr-2 size-4" />
-              {t("browseSourceDocuments")}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!rules.data}
-              onClick={() => setEditing(null)}
-            >
-              {t("addRule")}
-            </Button>
-            <Button
-              variant="outline"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={deleteMutation.isPending || selectingAllForActivation}
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2Icon className="mr-2 size-4" />
-              {t("deleteCatalog")}
-            </Button>
-          </>
-        ) : null}
-      </div>
       {catalogs.isSuccess && availableCatalogs.length === 0 ? (
         <p role="status">{t("emptyCatalog")}</p>
       ) : null}
@@ -697,27 +799,24 @@ export function LegalRuleCatalogWorkflow({
                 {t("emptyCatalogRules")}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Button
-                variant="default"
-                disabled={!catalogId}
-                onClick={() => setPickerOpen(true)}
-              >
-                <FileTextIcon className="mr-2 size-4" />
-                {t("browseSourceDocuments")}
-              </Button>
-              <Button variant="outline" onClick={() => setEditing(null)}>
-                {t("manualAddRule")}
-              </Button>
-            </div>
           </div>
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="legal-rule-search">{t("search")}</Label>
+            <LegalRuleDocumentFilter
+              documents={sourceDocuments}
+              documentId={filters.documentId}
+              disabled={busy}
+              onChange={changeDocumentFilter}
+            />
+            {/* Unified Gmail-style search bar + inline status filter */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="legal-rule-search"
+                  className="pl-9"
+                  aria-label={t("search")}
+                  placeholder={t("search")}
                   value={filters.search}
                   disabled={selectingAllForActivation}
                   onChange={(event) => {
@@ -726,125 +825,44 @@ export function LegalRuleCatalogWorkflow({
                   }}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>{t("status")}</Label>
-                <Select
-                  disabled={selectingAllForActivation}
-                  value={
-                    filters.withAssessmentRules
-                      ? LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES
-                      : (filters.state ?? LEGAL_RULE_FILTER_ALL)
-                  }
-                  onValueChange={changePreparationFilter}
-                >
-                  <SelectTrigger aria-label={t("status")}>
-                    <SelectValue>
-                      {filters.withAssessmentRules
-                        ? t("preparedWithAssessmentRules")
-                        : filters.state
-                          ? t(`state_${filters.state}`)
-                          : t("allStates")}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={LEGAL_RULE_FILTER_ALL}>
-                      {t("allStates")}
-                    </SelectItem>
-                    {Object.values(STATES).map((state) => (
-                      <SelectItem key={state} value={state}>
-                        {t(`state_${state}`)}
-                      </SelectItem>
-                    ))}
-                    <SelectItem
-                      value={LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES}
-                    >
-                      {t("preparedWithAssessmentRules")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Each mode resolves the whole filtered catalog using its own eligibility and selection state. */}
-              <Button
-                variant="outline"
-                disabled={
-                  busy ||
-                  !(selectingForActivation
-                    ? rules.data?.total
-                    : rules.data?.eligibleTotal)
+              <Select
+                disabled={selectingAllForActivation}
+                value={
+                  filters.withAssessmentRules
+                    ? LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES
+                    : (filters.state ?? LEGAL_RULE_FILTER_ALL)
                 }
-                onClick={() =>
-                  void (selectingForActivation
-                    ? selectAllActivationRules()
-                    : selectAll())
-                }
+                onValueChange={changePreparationFilter}
               >
-                {activationCandidates.isPending ? t("loading") : t("selectAll")}
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={
-                  (!selectedIds.size && !activationSelection.size) || busy
-                }
-                onClick={clearSelection}
-              >
-                {t("clear")}
-              </Button>
-              <span role="status">
-                {t("selected")}:{" "}
-                <strong data-testid="legal-rule-selected-count">
-                  {selectedIds.size}
-                </strong>
-              </span>
-              {!selectingForActivation ? (
-                <Button
-                  disabled={!selectedIds.size || busy}
-                  onClick={() => void previewSelection()}
+                <SelectTrigger
+                  className="w-full sm:w-60"
+                  aria-label={t("status")}
                 >
-                  {busy ? t("loading") : t("prepare")}
-                </Button>
-              ) : null}
-              {!selectingForActivation ? (
-                // Expose activation from the default view without submitting a publication.
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    changePreparationFilter(
-                      LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
-                    )
-                  }
-                >
-                  {t("choosePreparedRulesToActivate")}
-                </Button>
-              ) : (
-                <Button
-                  variant="destructive"
-                  disabled={
-                    !activationSelection.size ||
-                    !ruleSetHistory.isSuccess ||
-                    busy
-                  }
-                  onClick={openActivationReview}
-                >
-                  {t("activateSelectedAssessmentRules")}
-                </Button>
-              )}
-              {selectingForActivation ? (
-                <ActivationBaselineAction
-                  disabled={busy || !rules.data}
-                  notice={baselineStart.notice}
-                  onStart={() => void startFromActive()}
-                />
-              ) : null}
+                  <SelectValue>
+                    {filters.withAssessmentRules
+                      ? t("preparedWithAssessmentRules")
+                      : filters.state
+                        ? t(`state_${filters.state}`)
+                        : t("allStates")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={LEGAL_RULE_FILTER_ALL}>
+                    {t("allStates")}
+                  </SelectItem>
+                  {Object.values(STATES).map((state) => (
+                    <SelectItem key={state} value={state}>
+                      {t(`state_${state}`)}
+                    </SelectItem>
+                  ))}
+                  <SelectItem
+                    value={LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES}
+                  >
+                    {t("preparedWithAssessmentRules")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            {activationSelection.size ? (
-              <p className="text-sm text-muted-foreground" role="status">
-                {t("activationSelectedCount")}: {activationSelection.size} ·{" "}
-                {t("assessmentRuleCount")}: {selectedAssessmentRuleCount}
-              </p>
-            ) : null}
             {activationSuccess ? (
               <Alert>
                 <AlertDescription>
@@ -852,7 +870,6 @@ export function LegalRuleCatalogWorkflow({
                 </AlertDescription>
               </Alert>
             ) : null}
-            <p className="text-xs text-muted-foreground">{t("acrossPages")}</p>
             {selection.isError ||
             (selectingForActivation &&
               (activationCandidates.isError || baselineStart.isError)) ||
@@ -863,54 +880,253 @@ export function LegalRuleCatalogWorkflow({
                 <AlertDescription>{t("error")}</AlertDescription>
               </Alert>
             ) : null}
-            {rules.isPending ? <p role="status">{t("loading")}</p> : null}
-            <ul className="divide-y rounded-lg border border-border/70">
-              {rules.data?.items.map((rule) => (
-                <SelectableRuleRow
-                  key={rule.id}
-                  rule={rule}
-                  selectingForActivation={selectingForActivation}
-                  selected={
-                    selectingForActivation
-                      ? activationSelection.has(rule.id)
-                      : selectedIds.has(rule.id)
-                  }
-                  busy={busy}
-                  onToggle={(target) =>
-                    selectingForActivation
-                      ? toggleActivationRule(target)
-                      : toggleRule(target.id)
-                  }
-                  onEdit={setEditing}
-                  onInspect={setInspectedRule}
-                />
-              ))}
-            </ul>
-            {rules.data?.items.length === 0 ? (
-              <p role="status">{t("empty")}</p>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="outline"
-                disabled={page === 1 || rules.isFetching}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                {t("previous")}
-              </Button>
-              <span>
-                {t("page")} {page} · {t("total")}: {rules.data?.total ?? 0}
-              </span>
-              <Button
-                variant="outline"
-                disabled={
-                  !rules.data ||
-                  page * rules.data.limit >= rules.data.total ||
-                  rules.isFetching
-                }
-                onClick={() => setPage((value) => value + 1)}
-              >
-                {t("next")}
-              </Button>
+            {/* Gmail-style unified list surface: sticky action+pagination toolbar on top of rule rows */}
+            <div className="overflow-hidden rounded-xl border border-border/70 bg-background">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/25 px-3 py-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <div className="flex items-center">
+                          {/* Why: Only treat the master checkbox as fully checked when all eligible/total rules are selected,
+                              so partial manual selections still allow one-click "Select all" while the X button handles clear. */}
+                          <Checkbox
+                            aria-label={
+                              (
+                                selectingForActivation
+                                  ? activationSelection.size > 0 &&
+                                    activationSelection.size >=
+                                      (rules.data?.total ?? 1)
+                                  : selectedIds.size > 0 &&
+                                    selectedIds.size >=
+                                      (rules.data?.eligibleTotal ?? 1)
+                              )
+                                ? t("clear")
+                                : t("selectAll")
+                            }
+                            checked={
+                              selectingForActivation
+                                ? activationSelection.size > 0 &&
+                                  activationSelection.size >=
+                                    (rules.data?.total ?? 1)
+                                : selectedIds.size > 0 &&
+                                  selectedIds.size >=
+                                    (rules.data?.eligibleTotal ?? 1)
+                            }
+                            disabled={
+                              busy ||
+                              activationCandidates.isPending ||
+                              !(selectingForActivation
+                                ? rules.data?.total
+                                : rules.data?.eligibleTotal)
+                            }
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                void (selectingForActivation
+                                  ? selectAllActivationRules()
+                                  : selectAll());
+                              } else {
+                                clearSelection();
+                              }
+                            }}
+                          />
+                        </div>
+                      }
+                    />
+                    <TooltipContent>
+                      {selectedIds.size > 0 || activationSelection.size > 0
+                        ? t("clear")
+                        : t("selectAll")}
+                    </TooltipContent>
+                  </Tooltip>
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs"
+                    role="status"
+                  >
+                    <span className="text-muted-foreground">
+                      {t("selected")}:
+                    </span>
+                    {/* Why: Reflect the active mode's selection set so activation mode does not show 0 when activationSelection has items. */}
+                    <strong data-testid="legal-rule-selected-count">
+                      {selectingForActivation
+                        ? activationSelection.size
+                        : selectedIds.size}
+                    </strong>
+                  </span>
+                  {selectedIds.size > 0 || activationSelection.size > 0 ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={t("clear")}
+                            disabled={busy}
+                            onClick={clearSelection}
+                          />
+                        }
+                      >
+                        <XIcon className="size-4" />
+                      </TooltipTrigger>
+                      <TooltipContent>{t("clear")}</TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                  {!selectingForActivation ? (
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={!selectedIds.size || busy}
+                        onClick={() => void previewSelection()}
+                      >
+                        {busy ? t("loading") : t("prepare")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          changePreparationFilter(
+                            LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
+                          )
+                        }
+                      >
+                        {t("choosePreparedRulesToActivate")}
+                      </Button>
+                    </>
+                  ) : (
+                    // Why: Remove the "start from current ACTIVE rules" baseline button per UX request; keep direct activation of selected rules.
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={
+                        !activationSelection.size ||
+                        !ruleSetHistory.isSuccess ||
+                        busy
+                      }
+                      onClick={openActivationReview}
+                    >
+                      {t("activateSelectedAssessmentRules")}
+                    </Button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                  <span className="mr-1">
+                    {t("page")} {page}/
+                    {Math.max(
+                      1,
+                      Math.ceil(
+                        (rules.data?.total ?? 0) / (rules.data?.limit ?? 10),
+                      ),
+                    )}
+                  </span>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t("previous")}
+                          disabled={page === 1 || rules.isFetching}
+                          onClick={() => setPage((value) => value - 1)}
+                        />
+                      }
+                    >
+                      <ChevronLeftIcon className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("previous")}</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t("next")}
+                          disabled={
+                            !rules.data ||
+                            page * rules.data.limit >= rules.data.total ||
+                            rules.isFetching
+                          }
+                          onClick={() => setPage((value) => value + 1)}
+                        />
+                      }
+                    >
+                      <ChevronRightIcon className="size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>{t("next")}</TooltipContent>
+                  </Tooltip>
+                </div>
+              </div>
+              {rules.isPending ? (
+                <p className="p-4 text-sm text-muted-foreground" role="status">
+                  {t("loading")}
+                </p>
+              ) : null}
+              <ul className="divide-y">
+                {rules.data?.items.map((rule) => (
+                  <SelectableRuleRow
+                    key={rule.id}
+                    rule={rule}
+                    batchResult={batchResults.get(rule.id)}
+                    selectingForActivation={selectingForActivation}
+                    selected={
+                      selectingForActivation
+                        ? activationSelection.has(rule.id)
+                        : selectedIds.has(rule.id)
+                    }
+                    busy={busy}
+                    onToggle={(target) =>
+                      selectingForActivation
+                        ? toggleActivationRule(target)
+                        : toggleRule(target.id)
+                    }
+                    onInspect={(ruleId, resultId) =>
+                      setInspectedRule({ ruleId, resultId })
+                    }
+                  />
+                ))}
+              </ul>
+              {rules.data?.items.length === 0 ? (
+                <p className="p-4 text-sm text-muted-foreground" role="status">
+                  {t("empty")}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/15 px-3 py-2 text-xs text-muted-foreground">
+                <span>{t("acrossPages")}</span>
+                <div className="flex items-center gap-1 tabular-nums">
+                  <span className="mr-1">
+                    {t("page")} {page}/
+                    {Math.max(
+                      1,
+                      Math.ceil(
+                        (rules.data?.total ?? 0) / (rules.data?.limit ?? 10),
+                      ),
+                    )}
+                  </span>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t("previous")}
+                    disabled={page === 1 || rules.isFetching}
+                    onClick={() => setPage((value) => value - 1)}
+                  >
+                    <ChevronLeftIcon className="size-4" />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t("next")}
+                    disabled={
+                      !rules.data ||
+                      page * rules.data.limit >= rules.data.total ||
+                      rules.isFetching
+                    }
+                    onClick={() => setPage((value) => value + 1)}
+                  >
+                    <ChevronRightIcon className="size-4" />
+                  </Button>
+                </div>
+              </div>
             </div>
           </>
         )
@@ -920,12 +1136,15 @@ export function LegalRuleCatalogWorkflow({
           key={batchId}
           batchId={batchId}
           expectedCatalogId={scoped ? catalogId : undefined}
-          onInspect={setInspectedRule}
+          onInspect={(ruleId, resultId) =>
+            setInspectedRule({ ruleId, resultId })
+          }
           onBatch={showBatch}
         />
       ) : null}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-lg">
+          {/* Tell the Admin that creation imports all eligible rules from the chosen version. */}
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("createCatalog")}</DialogTitle>
             <DialogDescription>
@@ -939,7 +1158,7 @@ export function LegalRuleCatalogWorkflow({
               onCreated={(id) => {
                 setSelectedCatalogId(id);
                 setCreateOpen(false);
-                setPage(1);
+                changeDocumentFilter(undefined);
                 clearSelection();
               }}
             />
@@ -984,7 +1203,7 @@ export function LegalRuleCatalogWorkflow({
                   if (res) {
                     setDeleteOpen(false);
                     setSelectedCatalogId("");
-                    setPage(1);
+                    changeDocumentFilter(undefined);
                     clearSelection();
                   }
                 }}
@@ -997,52 +1216,45 @@ export function LegalRuleCatalogWorkflow({
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={editing !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setEditing(undefined);
-        }}
-      >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
-            <DialogTitle>{editing ? t("editRule") : t("addRule")}</DialogTitle>
-            <DialogDescription>{t("citationHelp")}</DialogDescription>
-          </DialogHeader>
-          <div className="p-6">
-            {editing !== undefined && rules.data ? (
-              <LegalRuleCatalogRuleForm
-                key={editing?.id ?? "NEW"}
-                catalogId={catalogId}
-                revision={rules.data.catalogRevision}
-                rule={editing}
-                onSaved={() => setEditing(undefined)}
-              />
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Manual rule creation/editing dialog removed; rules come from source document selection or JSON import. */}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("confirm")}</DialogTitle>
-            <DialogDescription>{t("confirmDescription")}</DialogDescription>
+            {/* Visually hide DialogDescription while preserving accessible dialog semantics. */}
+            <DialogDescription className="sr-only">
+              {t("confirm")}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 p-6">
             <p>
               {t("confirmCount")}: <strong>{snapshot?.selectedCount}</strong>
             </p>
             <p className="text-sm text-muted-foreground">
-              {scoped ? sourceVersionName : currentCatalog?.version} · {t("revision")} {snapshot?.catalogRevision}
+              {scoped ? sourceVersionName : currentCatalog?.version}
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{t("confirmScope")}</p>
               {snapshot ? (
                 <p className="mt-1 text-muted-foreground">
-                  {snapshot.scope.mode === MODES.ALL_MATCHING ? t("selectAll") : t("selected")}
+                  {snapshot.scope.mode === MODES.ALL_MATCHING
+                    ? t("selectAll")
+                    : t("selected")}
                 </p>
               ) : null}
               {snapshot?.scope.filters.search ? (
-                <p className="text-muted-foreground wrap-break-word">{t("search")}: {snapshot.scope.filters.search}</p>
+                <p className="text-muted-foreground wrap-break-word">
+                  {t("search")}: {snapshot.scope.filters.search}
+                </p>
+              ) : null}
+              {/* Show the acknowledged file scope even when the list is now browsing another file. */}
+              {snapshotDocumentId ? (
+                <p className="text-muted-foreground wrap-break-word">
+                  {t("filterBySourceFile")}:{" "}
+                  {snapshotDocument?.originalFileName ??
+                    snapshotDocument?.title ??
+                    snapshotDocumentId}
+                </p>
               ) : null}
             </div>
             {submit.isError ? (
@@ -1076,32 +1288,12 @@ export function LegalRuleCatalogWorkflow({
           setActivationConfirming(open);
         }}
       >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader className="border-b px-6 py-4">
             <DialogTitle>{t("activateConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("activateConfirmDescription")}
-            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 p-6">
-            <p>
-              {t("activationSelectedCount")}:{" "}
-              <strong>{activationSelection.size}</strong>
-            </p>
-            <p>
-              {t("assessmentRuleCount")}:{" "}
-              <strong>{selectedAssessmentRuleCount}</strong>
-            </p>
-            <p>
-              {t("currentActiveRuleCount")}:{" "}
-              <strong>{currentActiveRuleSet?.assessmentRuleCount ?? 0}</strong>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t("activateConfirmImpact")}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {currentActiveRuleSet?.version ?? t("noActiveRuleSet")}
-            </p>
+          {/* Why: Show only the server change preview and removal warning inside the confirmation dialog to avoid duplicate count strips. */}
+          <div className="max-h-96 space-y-4 overflow-y-auto p-6">
             <ActivationChangePreview
               isPending={removalGuard.preview.isPending}
               isError={removalGuard.preview.isError}
@@ -1120,13 +1312,16 @@ export function LegalRuleCatalogWorkflow({
               <Alert variant="destructive">
                 <AlertDescription>
                   {activate.isError
-                    ? resolveActivationFailureMessage(activate.error, t("error"))
+                    ? resolveActivationFailureMessage(
+                        activate.error,
+                        t("error"),
+                      )
                     : t("error")}
                 </AlertDescription>
               </Alert>
             ) : null}
           </div>
-          <DialogFooter className="px-6 pb-6">
+          <DialogFooter className="flex-row justify-end gap-2 border-t px-6 py-4">
             <Button
               variant="outline"
               disabled={activate.isPending}
@@ -1165,22 +1360,6 @@ export function LegalRuleCatalogWorkflow({
           legalSourceVersionId={currentCatalog?.legalSourceVersionId ?? null}
           activeRuleSetVersion={currentActiveRuleSet?.version ?? null}
           activeRuleSetCount={currentActiveRuleSet?.assessmentRuleCount ?? null}
-        />
-      ) : null}
-      {pickerOpen && catalogId ? (
-        <LegalRuleSourcePickerDialog
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          catalogId={catalogId}
-          catalogRevision={
-            rules.data?.catalogRevision ?? currentCatalog?.revision ?? 1
-          }
-          initialLegalSourceVersionId={currentCatalog?.legalSourceVersionId}
-          lockedSourceVersionName={sourceVersionName}
-          onImported={() => {
-            void rules.refetch();
-            void catalogs.refetch();
-          }}
         />
       ) : null}
     </section>

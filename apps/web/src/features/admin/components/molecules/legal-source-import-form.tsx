@@ -83,11 +83,11 @@ export function LegalSourceImportForm({
           disabled={form.formState.isSubmitting}
           className="flex min-w-0 flex-col gap-4"
         >
+          {/* Omit purposeHelp note to keep the document dialog clean and consistent with upload mode. */}
           <LegalSourceSelectField<ImportLegalSourceDocumentFormValues>
             name="corpusRole"
             id="legal-source-import-purpose"
             labelKey="pages.legalLifecycle.purpose"
-            helperKey="pages.legalLifecycle.purposeHelp"
             options={[...LEGAL_SOURCE_PURPOSE_OPTIONS]}
           />
           <LegalSourceTextField<ImportLegalSourceDocumentFormValues>
@@ -103,11 +103,11 @@ export function LegalSourceImportForm({
             id="legal-source-import-title"
             labelKey="pages.legalSources.titleLabel"
           />
+          {/* Omit structureProfileHelper note to match the simplified upload form. */}
           <LegalSourceSelectField<ImportLegalSourceDocumentFormValues>
             name="structureProfile"
             id="legal-source-import-structure-profile"
             labelKey="pages.legalSources.structureProfileLabel"
-            helperKey="pages.legalSources.structureProfileHelper"
             options={LEGAL_SOURCE_STRUCTURE_PROFILE_OPTIONS.map((option) => ({
               ...option,
             }))}

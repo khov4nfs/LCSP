@@ -35,7 +35,11 @@ import {
 import { preparationInputFingerprint } from "./legal-rule-catalog.service.js";
 import { PreparationRuleService } from "./preparation-rule.service.js";
 import { normalizedLegalTextSha256 } from "./portable-import-resolution.js";
-import { normalizeImportItem } from "./selected-output-validation.js";
+import {
+  isIdenticalCurrentResult,
+  normalizeImportItem,
+} from "./selected-output-validation.js";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 
 const uuid = (n: number) =>
   `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
@@ -105,6 +109,7 @@ const request = (
           {
             assessmentRuleId: `${ruleId}:check-mark`,
             concept: "Kiểm tra dấu máy đọc",
+            mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
             legalRequirementIds: [requirementId],
             criteria: [
               {
@@ -697,6 +702,72 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     );
     expect(result.imported[0]).toMatchObject({ revision: 2, replayed: false });
     expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a new revision when only the declared main group changes", async () => {
+    const first = setup();
+    await first.subject.importAssessmentRules(
+      catalogId,
+      request(),
+      "admin-1",
+      "cid",
+    );
+    const stored = preparationRuleOutputSchema.parse(
+      (
+        first.tx.preparationRuleResult.create.mock.calls[0][0] as {
+          data: { output: unknown };
+        }
+      ).data.output,
+    );
+    expect(stored.assessmentRules[0].mainGroup).toBe(
+      RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
+    );
+    const regrouped = {
+      ...stored,
+      assessmentRules: stored.assessmentRules.map((rule) => ({
+        ...rule,
+        mainGroup: RULE_CATALOG_GROUP_IDS.HUMAN_OVERSIGHT_INTERVENTION,
+      })),
+    };
+    const { subject, tx } = setup({
+      id: uuid(7),
+      revision: 1,
+      inputFingerprint: preparationInputFingerprint(input),
+      output: JSON.parse(canonicalJson(regrouped)) as unknown,
+      preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+    });
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      request(),
+      "admin-1",
+      "cid",
+    );
+    expect(result.imported[0]).toMatchObject({ revision: 2, replayed: false });
+    expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not treat an output without a declared group as a change to a stored grouped result", () => {
+    const grouped = normalizeImportItem(request().items[0], 0, "fixture");
+    const ungrouped = {
+      ...grouped,
+      assessmentRules: grouped.assessmentRules.map(
+        ({ mainGroup: _group, ...rule }) => rule,
+      ),
+    };
+    const last = {
+      inputFingerprint: preparationInputFingerprint(input),
+      inputSnapshot: input as never,
+      output: JSON.parse(canonicalJson(grouped)) as never,
+      preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+    };
+    expect(
+      isIdenticalCurrentResult(
+        last,
+        preparationInputFingerprint(input),
+        input as never,
+        ungrouped as never,
+      ),
+    ).toBe(true);
   });
 
   it("previews a dry run from reads alone and records nothing", async () => {

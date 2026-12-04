@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "./statuses.ts";
+import {
+  LEGAL_REFERENCE_RESOLUTION_STATES,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES,
+} from "./statuses.ts";
 import { LEGAL_SOURCE_ERROR_CODES } from "./error-codes.ts";
 
 /** Where a managed document's original bytes came from. MIGRATED rows predate managed ingestion. */
@@ -370,6 +373,8 @@ export const legalSourceDocumentViewSchema = z.strictObject({
   ingestedAt: z.string().nullable(),
   hasOriginal: z.boolean(),
   canRetry: z.boolean(),
+  /** True when a READY draft document can be re-chunked from its stored original. */
+  canRechunk: z.boolean(),
   canRemove: z.boolean(),
 });
 export type LegalSourceDocumentView = z.infer<
@@ -427,9 +432,32 @@ export const legalSourceVersionDetailSchema = z.strictObject({
   canDiscard: z.boolean(),
   /** Rule sets prepared from this version; a referenced version is never deleted. */
   ruleSetCount: z.number().int(),
+  /** External legal instruments referenced in this version (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") that are missing from its documents. */
+  missingReferencedInstruments: z.array(z.string().min(1)).optional(),
 });
 export type LegalSourceVersionDetail = z.infer<
   typeof legalSourceVersionDetailSchema
+>;
+
+// Display-only resolved cross-reference preview for chunk inspection UI.
+export const legalSourceChunkReferenceContextSchema = z.strictObject({
+  referenceId: z.string().min(1),
+  text: z.string().min(1),
+  resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+  // Explicit instrument name & number (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") when target is missing from this version.
+  requiredInstrument: z.string().min(1).optional(),
+  target: z
+    .strictObject({
+      documentId: z.string().min(1),
+      documentTitle: z.string(),
+      locator: z.string().min(1),
+      excerpt: z.string().max(1200),
+      truncated: z.boolean(),
+    })
+    .nullable(),
+});
+export type LegalSourceChunkReferenceContext = z.infer<
+  typeof legalSourceChunkReferenceContextSchema
 >;
 
 export const legalSourceChunkViewSchema = z.strictObject({
@@ -447,6 +475,7 @@ export const legalSourceChunkViewSchema = z.strictObject({
   legalStatusSourceRef: z.string().nullable(),
   pageStart: z.number().int().nullable(),
   pageEnd: z.number().int().nullable(),
+  referenceContext: z.array(legalSourceChunkReferenceContextSchema).optional(),
 });
 
 export const legalSourceChunkPageSchema = z.strictObject({

@@ -1065,9 +1065,6 @@
     "description": "A manually entered canonical LegalRule, used to build a selected Preparation Rule Set.",
     "citationText": "SYNTHETIC-NOTICE|art-1"
   },
-  "emptyGroupingBacklog": {
-    "versions": []
-  },
   "emptyLocalizationBacklog": {
     "counts": {
       "UNKNOWN_SOURCE": 0,

@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { LegalEffectStatus } from "@prisma/client";
-import { LegalRuleCatalogService } from "./legal-rule-catalog.service.js";
+import { AgentExecutionState, LegalEffectStatus } from "@prisma/client";
+import {
+  preparationInputFingerprint,
+  LegalRuleCatalogService,
+} from "./legal-rule-catalog.service.js";
 import { PreparationRuleService } from "./preparation-rule.service.js";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { sha256Hex } from "../../../assessment/domain/domain-ids.js";
@@ -223,7 +226,22 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
             return Promise.resolve([]);
           }),
         preparationRuleResult: {
-          findFirst: resolves(null),
+          // A completed result gets a new revision; a running result keeps its existing execution.
+          findFirst: resolves(null)
+            .mockResolvedValueOnce({
+              id: "old-success",
+              revision: 3,
+              inputSnapshot: inputZ,
+              inputFingerprint: preparationInputFingerprint(inputZ),
+              preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+            })
+            .mockResolvedValueOnce({
+              id: "live-result",
+              revision: 2,
+              inputSnapshot: inputA,
+              inputFingerprint: preparationInputFingerprint(inputA),
+              preparationRun: { executionState: AgentExecutionState.RUNNING },
+            }),
           create: resolves({ id: "res-1" }),
         },
         ruleSetPreparationRun: {
@@ -273,6 +291,22 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       // Loop processes in client order, so lockQueryOrder is ["artifact-z", "artifact-a"].
       // This test FAILS (RED) on current production code!
       expect(lockQueryOrder).toEqual(["artifact-a", "artifact-z"]);
+      expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+      expect(tx.preparationRuleResult.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          preparationRuleId: "artifact-z",
+          revision: 4,
+        }),
+      });
+      expect(tx.preparationRuleBatch.update).toHaveBeenCalledWith({
+        where: { id: "batch-1" },
+        data: {
+          items: [
+            { ruleId: inputZ.ruleId, resultId: "res-1", skipped: false },
+            { ruleId: inputA.ruleId, resultId: "live-result", skipped: true },
+          ],
+        },
+      });
     });
   });
 

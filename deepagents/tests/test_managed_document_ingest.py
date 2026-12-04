@@ -94,11 +94,12 @@ def locators(result) -> list[str]:
 
 class TestHeadingTreeProfile:
     def test_splits_articles_and_clauses_with_hierarchy(self):
-        result = chunk_document([STATUTE], profile="ARTICLES")
+        result = chunk_document([STATUTE], profile="ARTICLES", retain_context_chunks=True)
 
         assert result.profile == "ARTICLES"
         assert locators(result) == [
             "art-1",
+            "art-2",
             "art-2::cl-1",
             "art-2::cl-1::pt-a",
             "art-2::cl-1::pt-b",
@@ -107,6 +108,8 @@ class TestHeadingTreeProfile:
         ]
         by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
         assert "chap-i" not in by_locator and "front-matter" not in by_locator
+        assert by_locator["art-2"]["hierarchy"]["independentlySubstantive"] is False
+        assert by_locator["art-2"]["content"] == "Điều 2. Nghĩa vụ chung\nTổ chức thực hiện phải:"
         clause = by_locator["art-2::cl-1"]
         assert clause["hierarchy"]["articleNumber"] == "2"
         assert clause["hierarchy"]["clauseNumber"] == "1"
@@ -122,20 +125,32 @@ class TestHeadingTreeProfile:
 
     def test_points_preserve_unicode_labels_continuations_and_distinct_status_addresses(self):
         text = "Article 1. Duties\n1. The following:\na) First point.\nIts continuation.\nd) Fourth.\nđ) Distinct fifth.\n2. Next clause."
-        result = chunk_document([text], profile="ARTICLES")
+        result = chunk_document([text], profile="ARTICLES", retain_context_chunks=True)
         assert locators(result) == [
+            "art-1::cl-1",
             "art-1::cl-1::pt-a",
             "art-1::cl-1::pt-d",
             "art-1::cl-1::pt-đ",
             "art-1::cl-2",
         ]
         by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
+        assert by_locator["art-1::cl-1"]["content"] == "1. The following:"
+        assert by_locator["art-1::cl-1"]["hierarchy"]["independentlySubstantive"] is False
+        assert by_locator["art-1::cl-1"]["contentSha256"] == sha256_ref("1. The following:")
         assert by_locator["art-1::cl-1::pt-a"]["content"] == "a) First point.\nIts continuation."
         assert by_locator["art-1::cl-1::pt-đ"]["hierarchy"]["pointLabel"] == "đ"
         point_hierarchy = by_locator["art-1::cl-1::pt-a"]["hierarchy"]
         assert point_hierarchy["articleHeading"] == "Article 1. Duties"
         assert point_hierarchy["clauseNumbering"] == "1."
         assert point_hierarchy["clauseLeadIn"] == "The following:"
+        assert "independentlySubstantive" not in point_hierarchy
+        legacy = chunk_document([text], profile="ARTICLES")
+        assert locators(legacy) == locators(result)[1:]
+        assert [
+            (chunk["locator"], chunk["contentSha256"]) for chunk in legacy.chunks
+        ] == [
+            (chunk["locator"], chunk["contentSha256"]) for chunk in result.chunks[1:]
+        ]
         assert by_locator["art-1::cl-2"]["content"] == "2. Next clause."
 
     def test_front_matter_is_counted_but_not_emitted_as_a_provision(self):
@@ -679,6 +694,314 @@ class TestLawAgnostic:
 def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
     import json
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/legal-graph"
-    actual = ingest_document(data=(fixture / "source.pdf").read_bytes(), media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
-    assert actual == json.loads((fixture / "extraction.json").read_text())
+    data = (fixture / "source.pdf").read_bytes()
+    expected = json.loads((fixture / "extraction.json").read_text())
+    # Keep the frozen v1.3 receipt verifiable without rewriting historical evidence.
+    legacy = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
+    assert legacy == expected
+    # New hierarchy metadata is not retroactively added to the frozen receipt.
+    actual = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
+    assert actual["outcome"] == "READY"
+    assert actual["extraction"] == {**expected["extraction"], "toolVersion": "1.6.0"}
+    for old in expected["chunks"]:
+        current = next(chunk for chunk in actual["chunks"] if chunk["locator"] == old["locator"])
+        assert current["content"] == old["content"]
+        assert current["contentSha256"] == old["contentSha256"]
     assert actual["extraction"]["pageCount"] == 3
+
+
+def test_managed_ingestion_versions_context_chunks_without_rewriting_legacy_receipts():
+    text = b"Article 1. Duties\n1. The following:\na) First point.\n2. Next clause."
+    current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, leaf_only=False)
+    legacy = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
+    assert current["outcome"] == legacy["outcome"] == "READY"
+    assert current["extraction"]["toolVersion"] == "1.6.0"
+    assert legacy["extraction"]["toolVersion"] == "1.3.0"
+    assert current["chunks"][0]["locator"] == "art-1::cl-1"
+    assert current["chunks"][0]["hierarchy"]["independentlySubstantive"] is False
+    assert current["chunks"][0]["hierarchy"]["chunkRole"] == "CONTEXT"
+    assert [
+        (chunk["locator"], chunk["contentSha256"]) for chunk in current["chunks"][1:]
+    ] == [
+        (chunk["locator"], chunk["contentSha256"]) for chunk in legacy["chunks"]
+    ]
+    assert current["chunks"][1]["hierarchy"]["pointHeading"] == "a) First point."
+    assert "chunkRole" not in current["chunks"][1]["hierarchy"]
+
+
+def test_pdf_margin_multi_issue_header_and_alternating_page_numbers():
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys, _remove_positionally_confirmed_pdf_lines,
+    )
+
+    masthead = "CÔNG BÁO/SỐ 123 + 124/NGÀY 01-02-2026"
+    pages = [
+        (f"{masthead}\n12\nĐiều 1. Phạm vi\nNội dung pháp luật.",
+         [(masthead, 760), ("12", 760), ("Điều 1. Phạm vi", 690), ("Nội dung pháp luật.", 650)], 0, 800, 0),
+        (f"{masthead}\nNội dung tiếp theo.\n13",
+         [(masthead, 760), ("Nội dung tiếp theo.", 680), ("13", 30)], 0, 800, 0),
+    ]
+    keys = _pdf_layout_noise_keys(pages)
+    assert _remove_positionally_confirmed_pdf_lines(pages[0][0], keys[0]) == "Điều 1. Phạm vi\nNội dung pháp luật."
+    assert _remove_positionally_confirmed_pdf_lines(pages[1][0], keys[1]) == "Nội dung tiếp theo."
+    # Identical wording in a body quotation must not be removed by a margin match.
+    assert masthead in _remove_positionally_confirmed_pdf_lines(f"{masthead}\n{masthead}", keys[0])
+
+
+def test_generic_repeating_page_headers_stripped_in_extract_and_chunker():
+    from tools.legal.managed_documents.chunker import chunk_document
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys, _remove_positionally_confirmed_pdf_lines,
+    )
+
+    # Arbitrary non-hardcoded running header with alternating page numbers in margin.
+    pages_geo = [
+        ("TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026 14\nĐiều 15. Quản lý\n1. Nội dung một.",
+         [("TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026 14", 760), ("Điều 15. Quản lý", 690), ("1. Nội dung một.", 650)], 0, 800, 0),
+        ("15 TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026\n2. Nội dung hai.",
+         [("15 TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026", 760), ("2. Nội dung hai.", 650)], 0, 800, 0),
+    ]
+    keys = _pdf_layout_noise_keys(pages_geo)
+    assert _remove_positionally_confirmed_pdf_lines(pages_geo[0][0], keys[0]) == "Điều 15. Quản lý\n1. Nội dung một."
+    assert _remove_positionally_confirmed_pdf_lines(pages_geo[1][0], keys[1]) == "2. Nội dung hai."
+
+    # Chunker must also strip repeating page-edge headers without hardcoding any publication name.
+    chunked = chunk_document(
+        [
+            "Điều 15. Quản lý hệ thống\n1. Nội dung khoản 1.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 14",
+            "CÔNG BÁO/Số 278/Ngày 18-05-2026 15\n2. Nội dung khoản 2.",
+            "CÔNG BÁO/Số 278/Ngày 18-05-2026 16\n3. Nội dung khoản 3.",
+        ],
+        profile="ARTICLES",
+    )
+    all_content = "\n".join(c["content"] for c in chunked.chunks)
+    assert "CÔNG BÁO" not in all_content
+    assert "Nội dung khoản 1." in all_content
+    assert "Nội dung khoản 2." in all_content
+    assert "Nội dung khoản 3." in all_content
+
+
+SECTIONED_STATUTE = """\
+Chương II
+HẠ TẦNG
+Điều 20. Hạ tầng công nghiệp
+1. Nhà nước đầu tư hạ tầng.
+2. Chính phủ quy định chi tiết Điều này.
+Mục 4
+HẠ TẦNG CÔNG NGHIỆP CÔNG NGHỆ SỐ
+Điều 21. Khu công nghệ số
+Khu công nghệ số được ưu đãi theo quy định.
+Mục 5. HỖ TRỢ ĐẦU TƯ
+Điều 22. Hỗ trợ
+Nhà nước hỗ trợ đầu tư.
+"""
+
+
+def test_section_heading_closes_article_and_is_not_chunk_text():
+    result = chunk_document([SECTIONED_STATUTE], profile="ARTICLES")
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert by_locator["art-20::cl-2"] == "2. Chính phủ quy định chi tiết Điều này."
+    assert by_locator["art-21"].endswith("theo quy định.")
+    assert all("Mục" not in text and "HẠ TẦNG CÔNG NGHIỆP" not in text for text in by_locator.values())
+    assert not any(locator.startswith("unstructured-") for locator in by_locator)
+
+
+def test_body_line_starting_with_muc_is_not_a_section_heading():
+    result = chunk_document(
+        ["Điều 1. Phạm vi\n1. Nội dung.\nMục 4 Điều này áp dụng cho mọi tổ chức.\n2. Nội dung hai."],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "Mục 4 Điều này áp dụng cho mọi tổ chức." in by_locator["art-1::cl-1"]
+
+
+def test_appendix_heading_closes_article_and_keeps_appendix_as_unclassified_source():
+    result = chunk_document(
+        [
+            "Điều 5. Hiệu lực\n1. Thông tư có hiệu lực từ ngày ký.\n2. Báo cáo vướng mắc về Bộ.\nBỘ TRƯỞNG\nPHỤ LỤC I\n"
+            "HƯỚNG DẪN SỬ DỤNG\nNội dung hướng dẫn phụ lục.\nPHỤ LỤC II\nMẪU PHIẾU\nNội dung mẫu phiếu."
+        ],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
+
+    assert "PHỤ LỤC" not in by_locator["art-5::cl-2"]["content"]
+    appendix_text = "\n".join(c["content"] for loc, c in by_locator.items() if loc.startswith("unstructured-"))
+    assert "Nội dung hướng dẫn phụ lục." in appendix_text and "Nội dung mẫu phiếu." in appendix_text
+    assert all(c["hierarchy"].get("structureClassification") == "UNCLASSIFIED" for loc, c in by_locator.items() if loc.startswith("unstructured-"))
+
+
+def test_wrapped_appendix_cross_reference_stays_inside_its_clause():
+    result = chunk_document(
+        [
+            "Điều 3. Tổ chức thực hiện\n1. Thực hiện nhiệm vụ theo\nPhụ lục II\n"
+            "ban hành kèm theo Quyết định này.\n2. Báo cáo định kỳ."
+        ],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "ban hành kèm theo Quyết định này." in by_locator["art-3::cl-1"]
+    assert "art-3::cl-2" in by_locator
+    assert not any(locator.startswith("unstructured-") for locator in by_locator)
+
+
+SIGNED_CIRCULAR = (
+    "Điều 5. Trách nhiệm thi hành\n"
+    "1. Thông tư có hiệu lực từ ngày ký.\n"
+    "2. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị\n"
+    "các cơ quan, tổ chức, cá nhân phản ánh về Bộ Khoa học và Công nghệ để nghiên\n"
+    "cứu, sửa đổi, bổ sung cho phù hợp./.\n"
+    "BỘ TRƯỞNG\n"
+    "Nguyễn Mạnh Hùng\n"
+    "PHỤ LỤC I\n"
+    "HƯỚNG DẪN SỬ DỤNG\n"
+    "b) Bảo đảm minh bạch phù hợp.\n"
+)
+
+
+@pytest.mark.parametrize(
+    "signature",
+    [
+        "BỘ TRƯỞNG\nNguyễn Mạnh Hùng",
+        "TM. CHÍNH PHỦ\nKT. THỦ TƯỚNG\nPHÓ THỦ TƯỚNG\nHồ Quốc Dũng",
+        "CHỦ TỊCH QUỐC HỘI\nTrần Thanh Mẫn",
+    ],
+)
+def test_signature_block_is_not_part_of_the_last_provision(signature):
+    text = SIGNED_CIRCULAR.replace("BỘ TRƯỞNG\nNguyễn Mạnh Hùng", signature)
+    result = chunk_document([text], profile="ARTICLES")
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert by_locator["art-5::cl-1"] == "1. Thông tư có hiệu lực từ ngày ký."
+    assert by_locator["art-5::cl-2"].endswith("sửa đổi, bổ sung cho phù hợp./.")
+    joined = "\n".join(by_locator.values())
+    for fragment in signature.split("\n"):
+        assert fragment not in joined
+    assert "PHỤ LỤC I" in joined  # appendix stays citable source, never part of the Article
+
+
+def test_wrapped_title_words_in_a_sentence_are_not_a_signature():
+    result = chunk_document(
+        ["Điều 3. Thẩm quyền\n1. Việc này do\nThủ tướng\nChính phủ quyết định.\n2. Báo cáo định kỳ."],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "Thủ tướng" in by_locator["art-3::cl-1"]
+
+
+def _margin_pages(margin_line: str, with_line: set[int], total: int):
+    pages = []
+    for index in range(total):
+        body = f"Nội dung trang {index}"
+        lines = [(body, 400)]
+        if index in with_line:
+            lines.append((margin_line, 780))
+        text = "\n".join(line for line, _y in sorted(lines, key=lambda item: -item[1]))
+        pages.append((text, lines, 0, 800, 0))
+    return pages
+
+
+def test_margin_line_repeated_on_few_pages_is_kept_as_source_text():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    # A table header or repeated phrase on 2 of 6 pages is content, not a running header.
+    pages = _margin_pages("Đơn vị/cá", {1, 2}, 6)
+    assert all(not keys for keys in _pdf_layout_noise_keys(pages))
+
+
+def test_sentence_like_margin_line_is_never_treated_as_running_header():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    pages = _margin_pages("quá trình tham gia thực hiện Chiến lược.", set(range(4)), 4)
+    assert all(not keys for keys in _pdf_layout_noise_keys(pages))
+
+
+def test_running_header_on_most_pages_is_still_removed():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    pages = _margin_pages("TẠP CHÍ PHÁP LUẬT SỐ 12", {0, 1, 2, 3}, 5)
+    keys = _pdf_layout_noise_keys(pages)
+    assert any("TẠP CHÍ PHÁP LUẬT SỐ 12" in key for page_keys in keys for key in page_keys)
+
+
+def test_chunker_keeps_page_edge_text_repeated_on_few_pages():
+    pages = [f"Điều 1. Phạm vi\n1. Khoản một.\nđơn vị phụ trách" if i in (1, 2) else f"Nội dung trang {i}" for i in range(6)]
+    pages[0] = "Điều 1. Phạm vi\n1. Khoản một."
+    pages[1] = "đơn vị phụ trách\n2. Khoản hai.\nđơn vị phụ trách"
+    pages[2] = "đơn vị phụ trách\n3. Khoản ba."
+    result = chunk_document(pages, profile="ARTICLES")
+    joined = "\n".join(chunk["content"] for chunk in result.chunks)
+
+    assert joined.count("đơn vị phụ trách") == 3
+
+
+def test_chunker_keeps_sentence_like_page_edge_line():
+    pages = [
+        "Điều 1. Phạm vi\n1. Khoản một.\nquá trình thực hiện Chiến lược.",
+        "quá trình thực hiện Chiến lược.\n2. Khoản hai.",
+        "3. Khoản ba.\nquá trình thực hiện Chiến lược.",
+    ]
+    result = chunk_document(pages, profile="ARTICLES")
+    joined = "\n".join(chunk["content"] for chunk in result.chunks)
+
+    assert joined.count("quá trình thực hiện Chiến lược.") == 3
+
+
+def test_ingest_document_is_leaf_only_and_ignores_appendix_articles():
+    text = (
+        "CHÍNH PHỦ\n"
+        "NGHỊ ĐỊNH Quy định chi tiết Luật Trí tuệ nhân tạo\n"
+        "Chương I\n"
+        "QUY ĐỊNH CHUNG\n"
+        "Giới thiệu chương.\n"
+        "Điều 1. Phạm vi điều chỉnh\n"
+        "Quy định chung của Điều 1.\n"
+        "1. Nghị định này quy định chi tiết:\n"
+        "a) Khoản 4 Điều 8.\n"
+        "2. Đối tượng áp dụng.\n"
+        "Điều 2. Giải thích từ ngữ\n"
+        "Nội dung Điều 2.\n"
+        "PHỤ LỤC I\n"
+        "Mẫu số 01\n"
+        "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\n"
+        "Tên tổ chức: ....\n"
+    ).encode()
+    result = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
+    assert result["outcome"] == "READY"
+    assert [chunk["locator"] for chunk in result["chunks"]] == [
+        "art-1::cl-1::pt-a",
+        "art-1::cl-2",
+        "art-2",
+    ]
+    point_hierarchy = result["chunks"][0]["hierarchy"]
+    assert point_hierarchy["articleHeading"] == "Điều 1. Phạm vi điều chỉnh"
+    assert point_hierarchy["articleLeadIn"] == "Quy định chung của Điều 1."
+    assert point_hierarchy["clauseHeading"] == "1. Nghị định này quy định chi tiết:"
+    assert point_hierarchy["clauseLeadIn"] == "Nghị định này quy định chi tiết:"
+    assert point_hierarchy["pointHeading"] == "a) Khoản 4 Điều 8."
+    assert result["extraction"]["pages"][0].startswith("CHÍNH PHỦ")
+    assert result["extraction"]["frontMatterCharacters"] > 0
+
+
+def test_gazette_masthead_with_collapsed_visitor_spaces_is_removed():
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys,
+        _remove_positionally_confirmed_pdf_lines,
+    )
+
+    pages = [
+        (
+            " CÔNG BÁO/Số 40/Ngày 22-01-2026 9 \nĐiều 8. Cổng thông tin",
+            [("CÔNG BÁO/Số40/Ngày 22-01-20269", 800.5), ("Điều 8. Cổng thông tin", 700.0)],
+            0.0,
+            841.92,
+            0,
+        )
+    ]
+    keys = _pdf_layout_noise_keys(pages, extended_mastheads=True)
+    cleaned = _remove_positionally_confirmed_pdf_lines(pages[0][0], keys[0])
+    assert cleaned == "Điều 8. Cổng thông tin"

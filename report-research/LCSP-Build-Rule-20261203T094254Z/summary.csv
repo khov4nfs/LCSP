@@ -1,0 +1,11 @@
+﻿Rule,Revision,Run ID,Status,Failure code,Legal Requirements,Assessment Rules
+Nghị định 134 - art-7::cl-4,5,075b4a91-0103-4e24-b1b9-bd1f6dd578da,FAILED,LEGAL_RULE_SCOPE_REVIEW_REQUIRED,,
+Nghị định 134 - art-7::cl-1,6,03cdedfd-e75b-4069-a358-fff63a24cbf7,SUCCEEDED,,1,0
+Nghị định 134 - art-7::cl-2::pt-a,3,ae59a444-6a4e-4f31-a102-6376411d5fc3,FAILED,LEGAL_RULE_SCOPE_REVIEW_REQUIRED,1,0
+Nghị định 134 - art-7::cl-2::pt-b,3,7113239d-433b-4fd3-80da-d4c63fbc68a1,SUCCEEDED,,1,0
+Nghị định 134 - art-7::cl-6,4,0bc5c8b3-0a5f-45b3-8c8a-5a564fea3e93,FAILED,LEGAL_RULE_SCOPE_REVIEW_REQUIRED,,
+Nghị định 134 - art-7::cl-3,3,4d8099b8-e570-4dd8-afd6-0746f1e488b1,SUCCEEDED,,1,0
+Nghị định 134 - art-7::cl-2::pt-d,3,5acb2939-fd1a-423a-927b-2964d26c81bd,SUCCEEDED,,1,0
+Nghị định 134 - art-7::cl-5,3,9effc6f4-c7bb-475f-88c6-57bdbe60d522,FAILED,LEGAL_RULE_SCOPE_REVIEW_REQUIRED,,
+Nghị định 134 - art-4::cl-2,3,4956c0a8-1335-4183-ad83-49acffeecd8c,FAILED,MODEL_TIMEOUT,,
+Nghị định 134 - art-7::cl-2::pt-c,3,e9310767-7f8e-4715-90c4-ade99f3c47cb,FAILED,LEGAL_RULE_SCOPE_REVIEW_REQUIRED,1,0

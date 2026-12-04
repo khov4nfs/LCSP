@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { resolveAppMessage } from "@/lib/i18n";
 import type { AdminPaginationProps } from "@/features/admin/types/admin.types";
+import { resolveAppMessage } from "@/lib/i18n";
 
 export function AdminPagination({
   page,
@@ -27,6 +27,7 @@ export function AdminPagination({
   const canNext = page < totalPages && !disabled;
 
   return (
+    // Span full container width so pagination controls stay aligned with full-width admin tables.
     <div
       data-figma-node="1701:6622"
       data-figma-name="LCSP Data / Pagination / First page"

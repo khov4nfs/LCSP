@@ -187,7 +187,8 @@ test("no source name or slug is rendered", async () => {
       <LegalSourceVersionPage versionId={versionDraft.id} />,
     );
     await settle();
-    assert.ok(byText(version.container, "h1", /v2\.0|2\.0/));
+    assert.match(version.container.textContent ?? "", /v2\.0|2\.0/);
+    assert.equal(version.container.querySelector("h1"), null);
     for (const container of [list.container, version.container]) {
       const text = container.textContent ?? "";
       assert.equal(text.includes(LEGACY_NAME), false);
@@ -246,10 +247,8 @@ test("legacy slug-prefixed version labels show only the version number", async (
       (row) => row.querySelector("td")?.textContent?.trim(),
     );
     assert.deepEqual(labels, ["v3", "v2", "v1"]);
-    assert.equal(
-      version.container.querySelector("h1")?.textContent,
-      "Legal Source Version v3",
-    );
+    assert.match(version.container.textContent ?? "", /Version v3/);
+    assert.equal(version.container.querySelector("h1"), null);
     for (const container of [list.container, version.container]) {
       assert.equal((container.textContent ?? "").includes(LEGACY_SLUG), false);
     }
@@ -258,17 +257,33 @@ test("legacy slug-prefixed version labels show only the version number", async (
   }
 });
 
-test("rule catalogs are offered the active version, or the newest one, by its short label", () => {
+test("catalog creation offers the active version first and keeps other non-retired versions selectable", () => {
   const active = versionList.items.find(
     (item) => item.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
   )!;
-  assert.deepEqual(legalLibraryCatalogSourceOptions(versionList), [
-    {
-      versionId: active.id,
-      displayName: legalLibraryVersionLabel(active.version),
-      versionName: active.version,
-    },
-  ]);
+  const retired = {
+    ...active,
+    id: "retired-version",
+    status: LEGAL_SOURCE_LIFECYCLE_STATUSES.invalid,
+  };
+  // Retired versions stay hidden even if they are newer than the active version.
+  const options = legalLibraryCatalogSourceOptions({
+    ...versionList,
+    items: [...versionList.items, retired],
+  });
+  assert.deepEqual(options[0], {
+    versionId: active.id,
+    displayName: legalLibraryVersionLabel(active.version),
+    versionName: active.version,
+  });
+  assert.deepEqual(
+    new Set(options.map(({ versionId }) => versionId)),
+    new Set(
+      versionList.items
+        .filter(({ status }) => status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.invalid)
+        .map(({ id }) => id),
+    ),
+  );
 
   const withoutActive: LegalLibraryVersionList = {
     ...versionList,

@@ -8,9 +8,30 @@ import { requireSessionToken } from "./session-token";
 import { upstreamRequest, validatedUpstreamJson } from "./upstream-request";
 import { problemJson } from "./problem-json";
 
+const exportStructureResponseSchema =
+  C.legalRuleCatalogExportStructureSchema ??
+  z.strictObject({
+    schemaVersion: z.string(),
+    exportedAt: z.string(),
+    catalogVersionId: z.string(),
+    catalogVersion: z.string(),
+    expectedCatalogRevision: z.number().int().positive(),
+    legalSourceVersionId: z.string(),
+    allowedMainGroups: z.array(z.string()),
+    documents: z.array(z.unknown()),
+    catalogRules: z.array(z.unknown()),
+    importTemplate: z.record(z.string(), z.unknown()),
+  });
+
 const routes = [
   { method: "GET", pattern: /^$/, response: C.legalRuleCatalogListSchema },
   { method: "GET", pattern: /^[^/]+\/rules$/, response: C.legalRulePageSchema },
+  {
+    // Read-only export of full source chunks, catalog rules, and import template JSON.
+    method: "GET",
+    pattern: /^[^/]+\/export-structure$/,
+    response: exportStructureResponseSchema,
+  },
   {
     method: "GET",
     pattern: /^preparations\/[^/]+$/,

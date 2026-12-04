@@ -1,22 +1,24 @@
 import { randomUUID } from "node:crypto";
+import { resolveRequiredInstrumentLabel } from "../../domain/document-graph.js";
 import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 
-import { HttpStatus, Injectable } from "@nestjs/common";
 import {
   AUDIT_DECISIONS,
   AUDIT_EVENT_TYPES,
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import {
-  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
-  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
-  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_VERSION_BLOCKERS as Blockers,
+  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
+  LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
   type ActiveLegalLibrary,
   type CreateLegalSourceVersionRequest,
   type LegalLibraryVersionList,
   type LegalSourceVersionDetail,
 } from "@lcsp/contracts/legal-source";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import { LegalRetrievalIndexStatus, Prisma } from "@prisma/client";
 
 import {
@@ -27,12 +29,17 @@ import {
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
+import {
+  chooseDefaultBaseVersionId,
+  nextLibraryVersionLabel,
+} from "../../domain/legal-library-version-policy.js";
+import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import {
+  managedChunkId,
   structuralIndexVersion,
   structuralIntegrityRef,
-  managedChunkId,
 } from "./legal-source-structure.js";
 import {
   toDocumentView,
@@ -41,10 +48,6 @@ import {
   versionBlockers,
 } from "./legal-source-views.js";
 import { LegalSourceService } from "./legal-source.service.js";
-import {
-  chooseDefaultBaseVersionId,
-  nextLibraryVersionLabel,
-} from "../../domain/legal-library-version-policy.js";
 
 const VERSION_INCLUDE = {
   documents: { select: { ingestionState: true } },
@@ -66,6 +69,7 @@ export class LegalSourceManagementService {
     private readonly audit: AuditWriterService,
     private readonly documents: LegalSourceDocumentService,
     private readonly legalSource: LegalSourceService,
+    @Optional() private readonly graphs?: LegalDocumentGraphService,
   ) {}
 
   /**
@@ -249,13 +253,115 @@ export class LegalSourceManagementService {
         (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
       )[0] ??
       null;
+    const missingReferencedInstruments =
+      await this.findMissingReferencedInstruments(versionId, documents);
     return toVersionDetail({
       version,
       documents,
       index,
       structuralValid: index?.status === LegalRetrievalIndexStatus.VALID,
       ruleSetCount: ruleSetCount + preparationRuns,
+      missingReferencedInstruments,
     });
+  }
+
+  /**
+   * Business purpose: Collect external legal instruments referenced in this version that are not yet included among its documents.
+   *
+   * Business rules:
+   * - Inspect only the latest graph materialization for the version when available.
+   * - Deduplicate and sort missing instrument labels (e.g. a referenced instrument title) for display on the Documents tab.
+   *
+   * Execution flow:
+   * 1. Load the latest materialization for the version; return empty if none exists.
+   * 2. Fetch its UNRESOLVED references and graph nodes, resolve required instrument labels, and deduplicate.
+   *
+   * Failure cases:
+   * - Missing materializations or mocked Prisma clients without graph delegates return an empty array.
+   *
+   * Side effects:
+   * - None: read-only query.
+   */
+  private async findMissingReferencedInstruments(
+    versionId: string,
+    versionDocuments: ReadonlyArray<{ title: string; ingestionState: string }>,
+  ): Promise<string[]> {
+    if (
+      typeof this.prisma.legalDocumentMaterialization?.findFirst !==
+        "function" ||
+      typeof this.prisma.legalDocumentReference?.findMany !== "function" ||
+      typeof this.prisma.legalDocumentNode?.findMany !== "function"
+    ) {
+      return [];
+    }
+    let graph = await this.prisma.legalDocumentMaterialization.findFirst({
+      where: { legalSourceVersionId: versionId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true },
+    });
+    const allReady =
+      versionDocuments.length > 0 &&
+      versionDocuments.every(
+        (doc) =>
+          doc.ingestionState ===
+          toPrismaLegalSourceDocumentIngestionState(States.READY),
+      );
+    if (!graph && this.graphs && allReady) {
+      const materialized = await this.graphs
+        .materialize(versionId)
+        .catch(() => null);
+      if (materialized) graph = { id: materialized.materializationId };
+    }
+    if (!graph) return [];
+    const scope = {
+      materializationId: graph.id,
+      legalSourceVersionId: versionId,
+    };
+    const [unresolvedRefs, nodes] = await Promise.all([
+      this.prisma.legalDocumentReference.findMany({
+        where: { ...scope, resolutionState: ReferenceStates.UNRESOLVED },
+        select: { fromNodeId: true, charStart: true, text: true },
+      }),
+      this.prisma.legalDocumentNode.findMany({
+        where: scope,
+        select: {
+          nodeId: true,
+          documentId: true,
+          nodeType: true,
+          parentNodeId: true,
+          title: true,
+          content: true,
+        },
+      }),
+    ]);
+    if (!unresolvedRefs.length || !nodes.length) return [];
+    const nodeMap = new Map(nodes.map((node) => [node.nodeId, node]));
+    const presentDocTitles = versionDocuments.map((d) =>
+      d.title.normalize("NFC").toLocaleLowerCase("vi"),
+    );
+    const missing = new Set<string>();
+    for (const ref of unresolvedRefs) {
+      const label = resolveRequiredInstrumentLabel({
+        fromNodeId: ref.fromNodeId,
+        charStart: ref.charStart,
+        text: ref.text,
+        nodes: nodeMap,
+      });
+      if (!label) continue;
+      // Do not warn that a document is missing if a document with the same name or identifier is already uploaded.
+      const normalizedLabel = label.normalize("NFC").toLocaleLowerCase("vi");
+      const baseName = normalizedLabel.split(/\s+số\s+/u, 1)[0]?.trim() ?? "";
+      const idMatch = /\b([0-9]+\/[0-9]{4}\/[a-zđ0-9-]+)\b/iu
+        .exec(label)?.[1]
+        ?.toLocaleLowerCase("vi");
+      const alreadyPresent = presentDocTitles.some(
+        (title) =>
+          (idMatch && title.includes(idMatch)) ||
+          (baseName && title.startsWith(baseName)),
+      );
+      if (!alreadyPresent) missing.add(label);
+    }
+    return [...missing].sort((a, b) => a.localeCompare(b, "vi"));
   }
 
   /**

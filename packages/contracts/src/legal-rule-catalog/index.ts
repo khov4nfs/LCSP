@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AGENT_EXECUTION_STATES } from "../assessment/agentic-runtime.ts";
+import { RULE_CATALOG_GROUP_IDS } from "../assessment-domain/rule-groups.ts";
 import {
   assessmentRuleAuthoringSchema,
   assessmentRuleCriterionSchema,
@@ -9,7 +10,10 @@ import {
   legalRequirementSchema,
 } from "../compliance-rule-set/schemas.ts";
 import { PREPARATION_SCOPE_STAGES } from "../compliance-rule-set/scope-review.ts";
-import { LEGAL_REFERENCE_RESOLUTION_STATES } from "../legal-source/document-graph.ts";
+import {
+  LEGAL_REFERENCE_RESOLUTION_STATES,
+  legalDocumentNodeSchema,
+} from "../legal-source/document-graph.ts";
 
 export const LEGAL_RULE_PREPARATION_STATES = {
   NOT_PREPARED: "NOT_PREPARED",
@@ -193,6 +197,8 @@ export const legalRuleSourceReferenceContextSchema = z.strictObject({
   referenceId: fingerprint,
   text: z.string().min(1),
   resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+  // Explicit instrument name & number (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") when target is missing from this version.
+  requiredInstrument: z.string().min(1).optional(),
   target: z
     .strictObject({
       documentId: z.string().min(1),
@@ -255,6 +261,8 @@ export const legalRuleCatalogWriteSchema = z.strictObject({
 });
 export const legalRuleFilterSchema = z.strictObject({
   search: z.string().trim().max(128).default(""),
+  // List reads and selection snapshots use the same exact citation document identity.
+  documentId: legalRuleCitationSchema.shape.documentId.optional(),
   state: z.enum(LEGAL_RULE_PREPARATION_STATES).optional(),
   withAssessmentRules: z
     .preprocess(
@@ -289,6 +297,31 @@ export const legalRuleRegenerateSchema = z.strictObject({
   expectedResultId: id,
   useLatestInputs: z.boolean().default(false),
 });
+// Unlike the catalog preview, preparation receives every resolved target node in full.
+export const preparationReferenceContextSchema = z.strictObject({
+  materializationId: fingerprint,
+  references: z.array(z.strictObject({
+    referenceId: fingerprint,
+    fromNodeId: fingerprint,
+    text: z.string().min(1),
+    resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+    target: z.strictObject({
+      documentId: z.string().min(1),
+      documentTitle: z.string(),
+      locator: z.string().min(1),
+      nodes: z.array(legalDocumentNodeSchema.pick({
+        nodeId: true,
+        structuralPath: true,
+        nodeType: true,
+        content: true,
+        legalEffectStatus: true,
+        pageStart: true,
+        pageEnd: true,
+      })).min(1),
+    }).nullable(),
+  })),
+});
+
 export const preparationRuleInputSchema = z.strictObject({
   ruleId: id,
   legalRuleId: z.string(),
@@ -301,6 +334,7 @@ export const preparationRuleInputSchema = z.strictObject({
   sourceVersion: z.string(),
   indexId: id,
   indexContentHash: z.string(),
+  referenceContext: preparationReferenceContextSchema.optional(),
   citations: z
     .array(
       z.strictObject({
@@ -309,6 +343,9 @@ export const preparationRuleInputSchema = z.strictObject({
         locator: z.string(),
         contentSha256: z.string(),
         content: z.string().min(1).max(2000000),
+        // Preserve every stored hierarchy field, including future finer levels.
+        // Metadata describes context; only exact pinned source content authorizes duties.
+        hierarchy: z.json().optional(),
       }),
     )
     .min(1)
@@ -535,6 +572,7 @@ const assessmentRuleImportRuleSchema = assessmentRuleAuthoringSchema
     criteria: true,
   })
   .extend({
+    mainGroup: z.enum(RULE_CATALOG_GROUP_IDS),
     criteria: z
       .array(
         assessmentRuleCriterionSchema.omit({ statement: true }).extend({
@@ -796,6 +834,8 @@ export const legalRuleListItemSchema = z.object({
   lastResultRevision: z.number().int().positive().nullable(),
   lastOutcome: z.enum(AGENT_EXECUTION_STATES).nullable(),
   assessmentRuleCount: z.number().int().nonnegative(),
+  // Optional resolved cross-reference previews (e.g., "khoản 1 Điều này") for rule selection UI.
+  referenceContext: z.array(legalRuleSourceReferenceContextSchema).optional(),
 });
 export type LegalRuleListItem = z.infer<typeof legalRuleListItemSchema>;
 export const legalRuleSavedSchema = z.object({
@@ -937,4 +977,74 @@ export const preparationRuleHistorySchema = z.object({
 export type PreparationRuleHistory = z.infer<
   typeof preparationRuleHistorySchema
 >;
+
+// Full legal source & catalog structure exported to support external rule preparation and JSON import with exact locators.
+export const legalRuleCatalogExportStructureSchema = z.strictObject({
+  schemaVersion: z.literal(ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION),
+  exportedAt: z.string(),
+  catalogVersionId: id,
+  catalogVersion: z.string(),
+  expectedCatalogRevision: z.number().int().positive(),
+  legalSourceVersionId: id,
+  allowedMainGroups: z.array(z.enum(RULE_CATALOG_GROUP_IDS)),
+  documents: z.array(
+    z.strictObject({
+      id: z.string(),
+      documentId: z.string(),
+      title: z.string(),
+      corpusRole: z.string(),
+      sourceEffectStatus: z.string(),
+      effectiveDate: z.string().nullable(),
+      chunks: z.array(
+        z.strictObject({
+          locator: z.string(),
+          contentSha256: z.string(),
+          hierarchy: z.record(z.string(), z.unknown()),
+          content: z.string(),
+          pageStart: z.number().int().nullable(),
+          pageEnd: z.number().int().nullable(),
+        }),
+      ),
+    }),
+  ),
+  catalogRules: z.array(
+    z.strictObject({
+      ruleId: z.string(),
+      legalRuleId: z.string(),
+      title: z.string(),
+      description: z.string(),
+      citationLocatorRefs: z.array(legalRuleCitationSchema),
+    }),
+  ),
+  importTemplate: z.strictObject({
+    schemaVersion: z.literal(ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION),
+    catalogVersionId: id,
+    expectedCatalogRevision: z.number().int().positive(),
+    legalSourceVersionId: id,
+    dryRun: z.boolean(),
+    items: z.array(
+      z.strictObject({
+        ruleId: z.string(),
+        legalRuleId: z.string(),
+        title: z.string(),
+        description: z.string(),
+        sourceRefs: z.array(
+          z.strictObject({
+            documentId: z.string(),
+            locator: z.string(),
+            contentSha256: z.string(),
+          }),
+        ),
+        legalRequirements: z.array(z.unknown()),
+        contextRelations: z.array(z.unknown()),
+        assessmentRules: z.array(z.unknown()),
+      }),
+    ),
+    excludedItems: z.array(z.unknown()),
+  }),
+});
+export type LegalRuleCatalogExportStructure = z.infer<
+  typeof legalRuleCatalogExportStructureSchema
+>;
+
 export * from "./activation-guard.ts";

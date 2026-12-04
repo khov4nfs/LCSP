@@ -1,0 +1,149 @@
+[
+  {
+    "path": "deepagents/evals/reports/pilot-vn-v1/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "e03241ee7520f68bfed6ad19c860c89a895a221867d027371f6137afbe1d91b0",
+    "observedSha256": "e03241ee7520f68bfed6ad19c860c89a895a221867d027371f6137afbe1d91b0",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/pilot-vn-v1/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "3f753765181e05c488824d3922bf9490140eb62d769f21e0253c9075ba9c8610",
+    "observedSha256": "3f753765181e05c488824d3922bf9490140eb62d769f21e0253c9075ba9c8610",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "26a3388f10eeef61b8ebb3c2c0529577b19fc769756593298abed0ff1f99cdd0",
+    "observedSha256": "26a3388f10eeef61b8ebb3c2c0529577b19fc769756593298abed0ff1f99cdd0",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "a2983f1494a61c1ff56dc4c3ba08891b12f620cd9dedfdf67450912a681aa169",
+    "observedSha256": "a2983f1494a61c1ff56dc4c3ba08891b12f620cd9dedfdf67450912a681aa169",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/pilot-b1-vn-v1/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "33f0072b75c514a919de2a46e3b61c212e7aeb3a6684f7c10e0ec9ba2c58dfa2",
+    "observedSha256": "33f0072b75c514a919de2a46e3b61c212e7aeb3a6684f7c10e0ec9ba2c58dfa2",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "0ac4d499a8ef8068dff207acd1f95fecb55433222ee0cae56187aa53e3f86b10",
+    "observedSha256": "0ac4d499a8ef8068dff207acd1f95fecb55433222ee0cae56187aa53e3f86b10",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/xtrareg-vn-v1/report.md",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "7f5a11acb9a80a6424e77b8a60d568e27b860e3a058345d557c901930889770c",
+    "observedSha256": "7f5a11acb9a80a6424e77b8a60d568e27b860e3a058345d557c901930889770c",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/xtrareg-gdpr-v1/report.md",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "6c773a141d4676995abf1f0f4c483b639a75894ca8054be6cc3290f7c87d002d",
+    "observedSha256": "6c773a141d4676995abf1f0f4c483b639a75894ca8054be6cc3290f7c87d002d",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/legal-retrieval-v1/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "0cb00364f546130ff416973de171714773d41eedd3f12fb87a7c0ce3ac1f3cff",
+    "observedSha256": "0cb00364f546130ff416973de171714773d41eedd3f12fb87a7c0ce3ac1f3cff",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/legal-retrieval-v1/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "d62064469a5e8dfbdd1175f7d25b5d1d6f2123d33e28b7a557c5e8b68648fe35",
+    "observedSha256": "d62064469a5e8dfbdd1175f7d25b5d1d6f2123d33e28b7a557c5e8b68648fe35",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/legal-traceability-v1/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "41d822560fb985f95a47a10d66d153bf769d1a15d99db0f1ebd7a2befce33f70",
+    "observedSha256": "41d822560fb985f95a47a10d66d153bf769d1a15d99db0f1ebd7a2befce33f70",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/legal-traceability-v1/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "fa17d9c47327a082c4c90c64c4694c59408bb02da5511a6ea2af04280105d10f",
+    "observedSha256": "fa17d9c47327a082c4c90c64c4694c59408bb02da5511a6ea2af04280105d10f",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/repository-retrieval-v1/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "fb8321f2238cf6e3091353bc95a44ef6bcc6817047055ce1d0ace9065ab31f50",
+    "observedSha256": "fb8321f2238cf6e3091353bc95a44ef6bcc6817047055ce1d0ace9065ab31f50",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/repository-retrieval-v1/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "a31350f9623c503b7e32b0398ff9eeb1c41d6d6ae95309dab29a062070b95b0c",
+    "observedSha256": "a31350f9623c503b7e32b0398ff9eeb1c41d6d6ae95309dab29a062070b95b0c",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/repository-retrieval-v2/report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "944d83699531532cac689209848dc470a952ea3683f3cfe179f97c71fe2d4b79",
+    "observedSha256": "944d83699531532cac689209848dc470a952ea3683f3cfe179f97c71fe2d4b79",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/repository-retrieval-v2/manifest.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "a1ab2b1befa43cb47be7615a3005d415ccc0bae7248621370e89b412ae522520",
+    "observedSha256": "a1ab2b1befa43cb47be7615a3005d415ccc0bae7248621370e89b412ae522520",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/policy-baseline-v1/report.md",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "a9f12e7cd91a37399d88b84220b2d4f8ae4035febd20b182aff07f35d21c3963",
+    "observedSha256": "a9f12e7cd91a37399d88b84220b2d4f8ae4035febd20b182aff07f35d21c3963",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "2761e8f7d0f1fdbe345f6c99ca7dea9ccf531ff03984144e963dca4b9716eaa1",
+    "observedSha256": "2761e8f7d0f1fdbe345f6c99ca7dea9ccf531ff03984144e963dca4b9716eaa1",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/p19-context-retention-v1/ablation_report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "0c9b58efec882a1213fcae885c83bcc860aad1b1f6ee034bb31410a55d76012b",
+    "observedSha256": "0c9b58efec882a1213fcae885c83bcc860aad1b1f6ee034bb31410a55d76012b",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "3bbbfaa4bcf5d306749aedc1620eab2b4dd80182c71ecb00100447a93bf7ea40",
+    "observedSha256": "3bbbfaa4bcf5d306749aedc1620eab2b4dd80182c71ecb00100447a93bf7ea40",
+    "status": "VERIFIED"
+  },
+  {
+    "path": "deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+    "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+    "expectedSha256": "d17717e3667d39dd1eba7b3ddef117339ce78ed845b97f51002cde4fdb894716",
+    "observedSha256": "d17717e3667d39dd1eba7b3ddef117339ce78ed845b97f51002cde4fdb894716",
+    "status": "VERIFIED"
+  }
+]

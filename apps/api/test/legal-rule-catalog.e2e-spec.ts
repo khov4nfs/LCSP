@@ -13,10 +13,12 @@ import { CommandBus } from "@nestjs/cqrs";
 import request from "supertest";
 import {
   AgentExecutionState as A,
+  LegalDocumentNodeType,
   LegalSourceLifecycleStatus,
   LegalRetrievalIndexStatus,
   LegalEffectStatus,
 } from "@prisma/client";
+import { LEGAL_DOCUMENT_GRAPH } from "@lcsp/contracts/legal-source";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   LEGAL_RULE_SELECTION_MODES as M,
@@ -285,6 +287,47 @@ database(
           legalEffectStatus: LegalEffectStatus.EFFECTIVE,
         },
       });
+      // Why: `select()` hydrates full reference context from `LegalDocumentGraphService.referenceEvidence`,
+      // which requires a materialized graph + chunk mapping for the pinned source version.
+      const materialization = await db.legalDocumentMaterialization.create({
+        data: {
+          // Reference context validates materialization identities as SHA-256 hex.
+          id: hash(`lcsp369-materialization-${tag}`),
+          legalSourceVersionId: sourceId,
+          parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
+          materializationRevision: LEGAL_DOCUMENT_GRAPH.materializationRevision,
+          sourceDigest: hash(content),
+          graphDigest: hash(content),
+          inputModes: [],
+        },
+      });
+      const nodeId = `lcsp369-node-${tag}`;
+      await db.legalDocumentNode.create({
+        data: {
+          nodeId,
+          materializationId: materialization.id,
+          legalSourceVersionId: sourceId,
+          documentId: document.documentId,
+          nodeType: LegalDocumentNodeType.ARTICLE,
+          ordinal: 0,
+          label: "Điều 1",
+          title: "Điều 1",
+          structuralPath: "/art-1",
+          sourcePath: `/${document.documentId}/art-1`,
+          content,
+          contentFingerprint: `sha256:${hash(content)}`,
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRefs: [],
+        },
+      });
+      await db.legalDocumentChunkNode.create({
+        data: {
+          materializationId: materialization.id,
+          legalSourceVersionId: sourceId,
+          chunkId: `lcsp369-chunk-${tag}`,
+          legalDocumentNodeId: nodeId,
+        },
+      });
       const index = await db.legalRetrievalIndex.create({
         data: {
           legalSourceVersionId: sourceId,
@@ -297,12 +340,17 @@ database(
         },
       });
       indexId = index.id;
-      const created = await post("", {
-        version: `catalog-${tag}`,
-        legalSourceVersionId: sourceId,
-      }).expect(201);
-      catalogId = responseData(created, C.legalRuleCatalogSchema).id;
-      revision = responseData(created, C.legalRuleCatalogSchema).revision;
+      // Seed the preparation fixture directly so its counts measure only the explicitly authored test rules.
+      const fixtureCatalog = await db.legalRuleCatalogVersion.create({
+        data: {
+          version: `catalog-${tag}`,
+          legalSourceVersionId: sourceId,
+          createdBy: actor,
+          updatedBy: actor,
+        },
+      });
+      catalogId = fixtureCatalog.id;
+      revision = fixtureCatalog.revision;
       ruleIds = [];
       for (let index = 1; index <= 52; index++) {
         const saved = await post(`/${catalogId}/rules`, {
@@ -342,6 +390,29 @@ database(
         });
       await app?.close();
       await db?.$disconnect();
+    });
+
+    it("creates and persists the chosen source's rules in the initial catalog revision", async () => {
+      const created = await post("", {
+        version: `populated-catalog-${tag}`,
+        legalSourceVersionId: sourceId,
+      }).expect(201);
+      const populated = responseData(created, C.legalRuleCatalogSchema);
+      // Inspect persisted rules to verify the create response represents a fully initialized catalog.
+      expect(populated.legalSourceVersionId).toBe(sourceId);
+      expect(populated.revision).toBe(1);
+      expect(
+        await db.legalRule.findMany({
+          where: { catalogVersionId: populated.id },
+        }),
+      ).toEqual([
+        expect.objectContaining({
+          authoredBy: actor,
+          citationLocatorRefs: [
+            { documentId: sourceRef.documentId, locator: sourceRef.locator },
+          ],
+        }),
+      ]);
     });
 
     it("does not author, select or dispatch anything on chunk/source activation", async () => {

@@ -1914,6 +1914,13 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         result = load_skill(name, run.response_language)
         if result.get("ok") is True:
             run.used_skill_hashes[name] = str(result["contentSha256"])
+            # Record actual successful loading separately from the configured skill catalog.
+            # The allowlisted name and content digest contain no customer evidence.
+            from orchestration.agent_stream import publish_agent_stream_event
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+                "activity_kind": "HARNESS_SKILL_LOADED", "durability": "DURABLE",
+                "skill_name": name, "skill_sha256": run.used_skill_hashes[name],
+            })
         return result
 
     def get_assessment_context() -> dict[str, Any]:

@@ -100,17 +100,13 @@ export function projectLegalLibraryVersions(
 }
 
 /**
- * Business purpose: Offer the Legal Source Version of the single legal library that a new rule
- *   catalog or a provision import should be pinned to, without showing any source name.
+ * Business purpose: Offer source versions an Admin can pin a new rule catalog to.
  * Business rules:
- * - The legal library has one version line, so exactly one version is offered: the ACTIVE
- *   version, or, when none is active, the newest version by creation time.
- * - The option is shown by its short version label; the stored label is kept to suggest the
- *   catalog version name.
+ * - Retired versions cannot seed new catalogs. The Admin can choose a draft or published version.
+ * - Prefer the active version by default; the server checks document and index readiness.
  * Execution flow:
- * 1. Project the list newest first and pick its active version.
- * 2. Fall back to the newest version when no version is active.
- * 3. Return that version as the single option, or no option when the library has no versions.
+ * 1. Project the list newest first and put the active version first when present.
+ * 2. Return each non-retired version with its short label and stored name.
  * Failure cases:
  * - An empty library yields no option, so the caller keeps its "choose a source" placeholder.
  * Side effects:
@@ -120,15 +116,19 @@ export function legalLibraryCatalogSourceOptions(
   list: LegalLibraryVersionList,
 ): LegalLibraryCatalogSourceOption[] {
   const overview = projectLegalLibraryVersions(list);
-  const version = overview.activeVersion ?? overview.versions[0];
-  if (!version) return [];
+  // Keep the active default while exposing other library versions as explicit choices.
   return [
-    {
-      versionId: version.id,
-      displayName: legalLibraryVersionLabel(version.version),
-      versionName: version.version,
-    },
-  ];
+    ...(overview.activeVersion ? [overview.activeVersion] : []),
+    ...overview.versions.filter(
+      ({ id, status }) =>
+        id !== overview.activeVersion?.id &&
+        status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.invalid,
+    ),
+  ].map((version) => ({
+    versionId: version.id,
+    displayName: legalLibraryVersionLabel(version.version),
+    versionName: version.version,
+  }));
 }
 
 const ELIGIBLE_BASE_STATUSES: ReadonlySet<string> = new Set([

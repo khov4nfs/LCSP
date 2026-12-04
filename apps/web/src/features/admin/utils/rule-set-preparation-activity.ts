@@ -67,7 +67,14 @@ export type PreparationActivity = {
   details: PreparationActivityDetails;
 };
 
-export type SelectedRuleDraftItem = { title: string; description: string | null; points: string[] };
+export type SelectedRuleDraftItem = {
+  title: string;
+  description: string | null;
+  points: string[];
+  qualifiers?: string[];
+  investigationGoals?: string[];
+  citationIndexes?: number[];
+};
 
 export type SelectedRuleDraftPreview = {
   summary: string | null;
@@ -160,6 +167,7 @@ export function projectPreparationActivity(
   const drafts: ActivityDraft[] = [];
   const byId = new Map<string, ActivityDraft>();
   const selectedPhase = new Map<string, { label: MessageKey; attempt: number | null }>();
+  const draftParts = new Map<string, { activity: ActivityDraft; parts: Map<number, SelectedRuleDraftPreview> }>();
   const ordered = [...events]
     .filter(
       (event) =>
@@ -241,10 +249,39 @@ export function projectPreparationActivity(
         }
       }
       if (key === "SELECTED_RULE_DRAFT_RETURNED") {
-        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedDraft, ACTIVITY_STATUSES.completed, {
-          selectedAttempt: numberOrNull(data?.selected_attempt),
-          draftPreview: readSelectedDraftPreview(data?.draft_preview),
-        }));
+        const preview = readSelectedDraftPreview(data?.draft_preview);
+        const attempt = numberOrNull(data?.selected_attempt);
+        const envelope = record(data?.draft_preview);
+        const part = numberOrNull(envelope?.part_index);
+        const total = numberOrNull(envelope?.part_count);
+        if (preview && attempt !== null && part !== null && total !== null &&
+            Number.isSafeInteger(part) && Number.isSafeInteger(total) && part < total && total > 1) {
+          const groupKey = JSON.stringify([event.runId, attempt]);
+          let group = draftParts.get(groupKey);
+          if (!group) {
+            const row = activity(event, ACTIVITY_KEYS.selectedDraft, ACTIVITY_STATUSES.completed, {
+              selectedAttempt: attempt,
+              draftPreview: preview,
+            });
+            group = { activity: row, parts: new Map() };
+            draftParts.set(groupKey, group);
+            add(drafts, byId, row);
+          }
+          group.parts.set(part, preview);
+          const orderedParts = [...group.parts.entries()].sort(([a], [b]) => a - b).map(([, value]) => value);
+          group.activity.details.draftPreview = {
+            summary: orderedParts.find((value) => value.summary !== null)?.summary ?? null,
+            requirementCount: preview.requirementCount,
+            ruleCount: preview.ruleCount,
+            requirements: orderedParts.flatMap((value) => value.requirements),
+            rules: orderedParts.flatMap((value) => value.rules),
+          };
+        } else {
+          add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedDraft, ACTIVITY_STATUSES.completed, {
+            selectedAttempt: attempt,
+            draftPreview: preview,
+          }));
+        }
       }
       if (key === "SELECTED_RULE_VALIDATION") {
         const outcome = data?.outcome;
@@ -767,11 +804,11 @@ function numberOrNull(value: unknown): number | null {
 }
 
 /**
- * Business purpose: Read an explicit bounded draft preview for the run activity.
+ * Business purpose: Read an explicit complete draft preview for the run activity.
  * Business rules:
  * - Render only allowlisted draft fields and leave invalid counts unavailable.
  * Execution flow:
- * 1. Read allowlisted preview fields and bounded title lists.
+ * 1. Read all allowlisted preview fields and title lists.
  * 2. Preserve unavailable counts as null.
  * Failure cases:
  * - An absent or malformed record returns null.
@@ -793,12 +830,12 @@ function readSelectedDraftPreview(value: unknown): SelectedRuleDraftPreview | nu
 }
 
 /**
- * Business purpose: Read bounded business details from new and historical draft events.
+ * Business purpose: Read complete business details from new and historical draft events.
  * Business rules:
- * - Only titles, explicit descriptions and condition or criterion text are projected.
+ * - Only titles, explicit descriptions, condition or criterion text and citation positions are projected.
  * Execution flow:
  * 1. Normalize historical title strings and allowlisted item records.
- * 2. Limit collections and retain only readable plain text.
+ * 2. Preserve collections and retain only readable plain text and valid citation positions.
  * Failure cases:
  * - Missing or malformed items are omitted; raw objects are never rendered.
  * Side effects:
@@ -807,19 +844,46 @@ function readSelectedDraftPreview(value: unknown): SelectedRuleDraftPreview | nu
 function readSelectedDraftItems(value: unknown): SelectedRuleDraftItem[] {
   if (!Array.isArray(value)) return [];
   const items: SelectedRuleDraftItem[] = [];
-  for (const entry of value.slice(0, 6)) {
+  for (const entry of value) {
     const row = record(entry);
     const title = stringValue(row ? row.title : entry);
     if (!title || /^\s*[\[{]/u.test(title)) continue;
     const description = stringValue(row?.description);
     const points = Array.isArray(row?.points)
-      ? row.points.slice(0, 3).filter((point): point is string =>
+      ? row.points.filter((point): point is string =>
           typeof point === "string" && !!point.trim() && !/^\s*[\[{]/u.test(point))
       : [];
+    /**
+     * Business purpose: Normalize optional string arrays (qualifiers or investigation goals) from draft preview payloads.
+     * Business rules:
+     * - Drops blank entries and raw JSON-like fragments starting with `{` or `[`.
+     * Execution flow:
+     * 1. Verify the raw value is an array.
+     * 2. Filter to non-empty non-JSON strings, returning `undefined` when absent.
+     * Failure cases:
+     * - Non-array inputs return `undefined` without throwing.
+     * Side effects:
+     * - Pure read-only projection.
+     */
+    const readTextList = (raw: unknown): string[] | undefined =>
+      Array.isArray(raw)
+        ? raw.filter((entry): entry is string =>
+            typeof entry === "string" && !!entry.trim() && !/^\s*[\[{]/u.test(entry))
+        : undefined;
+    const qualifiers = readTextList(row?.qualifiers);
+    const investigationGoals = readTextList(row?.investigation_goals);
     items.push({
-      title: title.slice(0, 200),
-      description: description && !/^\s*[\[{]/u.test(description) ? description.slice(0, 400) : null,
-      points: points.map((point) => point.slice(0, 240)),
+      title,
+      description: description && !/^\s*[\[{]/u.test(description) ? description : null,
+      points,
+      ...(qualifiers ? { qualifiers } : {}),
+      ...(investigationGoals ? { investigationGoals } : {}),
+      ...(Array.isArray(row?.citation_indexes) ? {
+        citationIndexes: [...new Set(row.citation_indexes.filter(
+          (index): index is number => typeof index === "number" &&
+            Number.isSafeInteger(index) && index >= 0 && index < 64,
+        ))],
+      } : {}),
     });
   }
   return items;

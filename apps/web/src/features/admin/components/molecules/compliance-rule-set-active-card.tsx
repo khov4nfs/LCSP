@@ -91,6 +91,12 @@ export function ComplianceRuleSetActiveCard({
             >
               {t("pages.complianceRuleSets.viewResult")}
             </Link>
+            <Link
+              className="text-sm font-medium text-primary underline underline-offset-4"
+              href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}/groups`}
+            >
+              {t("pages.complianceRuleSets.viewByGroup")}
+            </Link>
           </div>
         </CardContent>
       ) : null}

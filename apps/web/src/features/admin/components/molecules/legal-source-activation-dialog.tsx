@@ -2,13 +2,12 @@
 
 import type { LegalSourceActivationDialogProps } from "../../types/legal-source-lifecycle.types";
 
-import { formatAppMessage, resolveAppMessage as t } from "@/lib/i18n";
+import { resolveAppMessage as t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -37,20 +36,14 @@ export function LegalSourceActivationDialog({
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         closeLabel={t("pages.legalSources.cancel")}
       >
+        {/* Omit activationContext description and raw version UUID; show concise Phiên bản: <label>. */}
         <DialogHeader className="flex-col">
           <DialogTitle>{t("pages.legalSources.activateTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("pages.legalLifecycle.activationContext")}
-          </DialogDescription>
         </DialogHeader>
         <DialogBody>
           <p className="font-medium">
-            {formatAppMessage("pages.legalSources.versionHeading" as MessageKey, {
-              version: legalLibraryVersionLabel(version.version),
-            })}
-          </p>
-          <p className="break-all text-xs text-muted-foreground">
-            {version.id}
+            {t("pages.legalSources.versionLabel")}:{" "}
+            {legalLibraryVersionLabel(version.version)}
           </p>
           {activeVersionUnknown ? (
             <p

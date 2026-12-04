@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
-import { readFileSync } from "node:fs";
 import {
   LEGAL_DOCUMENT_NODE_TYPES as N,
   LEGAL_REFERENCE_RESOLUTION_STATES as R,
 } from "@lcsp/contracts/legal-source";
+import { readFileSync } from "node:fs";
 import {
   buildLegalDocumentGraph,
   buildLegalRetrievalUnits,
@@ -450,5 +450,71 @@ describe("Legal Document AST: structural interpretation only", () => {
     expect(g.nodes).toHaveLength(3001);
     expect(g.references.length).toBeGreaterThanOrEqual(1500);
     expect(performance.now() - start).toBeLessThan(5000);
+  });
+  it("inherits named instrument without number from Clause lead-in down to child Points", () => {
+    const decree = {
+      ...document([
+        "Điều 1. Phạm vi điều chỉnh\n1. Nghị định này quy định chi tiết một số điều của Luật Trí tuệ nhân tạo bao gồm:\nc) Khoản 7 Điều 10 về nội dung cần thông báo;\nĐiều 10. Nội dung khác\n1. Một.\n2. Hai.",
+      ]),
+      documentId: "decree",
+      title:
+        "NGHỊ ĐỊNH Quy định chi tiết một số điều và biện pháp thi hành Luật Trí tuệ nhân tạo",
+    };
+    const law = {
+      ...document(["Điều 10. Phân loại rủi ro\n7. Nội dung cần thông báo."]),
+      documentId: "law",
+      title: "Luật Trí tuệ nhân tạo (134/2025/QH15)",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const ref = graph.references.find((r) => r.text === "Khoản 7 Điều 10")!;
+    expect(ref.resolutionState).toBe(R.RESOLVED);
+    expect(graph.nodes.find((n) => n.nodeId === ref.toNodeId)?.documentId).toBe(
+      "law",
+    );
+  });
+  it("matches target document by PDF header title/number and origin preamble Căn cứ declaration", () => {
+    const decree = {
+      ...document([
+        "CHÍNH PHỦ\nSố: 142/2026/NĐ-CP\nNGHỊ ĐỊNH\nCăn cứ Luật Trí tuệ nhân tạo số 134/2025/QH15;\nĐiều 1. Phạm vi\n1. Quy định chi tiết Luật Trí tuệ nhân tạo bao gồm:\nc) Khoản 7 Điều 10 về nội dung cần thông báo;",
+      ]),
+      documentId: "decree",
+      title: "03-142-2026-ND-CP.pdf",
+    };
+    const law = {
+      ...document([
+        "QUỐC HỘI\nLuật số: 134/2025/QH15\nLUẬT\nTRÍ TUỆ NHÂN TẠO\nĐiều 10. Phân loại rủi ro\n7. Nội dung cần thông báo.",
+      ]),
+      documentId: "law",
+      title: "01-134-2025-QH15.pdf",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const ref = graph.references.find((r) => r.text === "Khoản 7 Điều 10")!;
+    expect(ref.resolutionState).toBe(R.RESOLVED);
+    expect(graph.nodes.find((n) => n.nodeId === ref.toNodeId)?.documentId).toBe(
+      "law",
+    );
+  });
+  it("does not match a Decree whose title ends with the Law name when resolving a Law reference", () => {
+    const decree = {
+      ...document([
+        "Điều 1. Phạm vi điều chỉnh\n1. Nghị định này quy định chi tiết một số điều của Luật Trí tuệ nhân tạo bao gồm:\na) Khoản 4 Điều 8 về cổng thông tin;\nĐiều 8. Cổng thông tin\n4. Quy định của Nghị định.",
+      ]),
+      documentId: "decree",
+      title:
+        "NGHỊ ĐỊNH Quy định chi tiết một số điều và biện pháp thi hành Luật Trí tuệ nhân tạo",
+    };
+    const law = {
+      ...document([
+        "Điều 8. Tiêu chí phân loại\n4. Quy định của Luật Trí tuệ nhân tạo.",
+      ]),
+      documentId: "law",
+      title: "Luật Trí tuệ nhân tạo (134/2025/QH15)",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const ref = graph.references.find((r) => r.text === "Khoản 4 Điều 8")!;
+    expect(ref.resolutionState).toBe(R.RESOLVED);
+    expect(graph.nodes.find((n) => n.nodeId === ref.toNodeId)?.documentId).toBe(
+      "law",
+    );
   });
 });

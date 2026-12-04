@@ -160,12 +160,13 @@ def build_runtime_manifest(
         },
         "semanticAcceptance": "NOT_ESTABLISHED_BY_FINGERPRINT",
     }
-    from runtime_instruction_bundle import production_runtime_bundle
+    from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle
     bundle = production_runtime_bundle()
+    # Legacy approval metadata can be empty or stale. Hash the actual resolved bytes.
     payload["instructionBundle"] = {
         "id": bundle.bundle_id,
         "viSourceInventoryDigest": bundle.vietnamese_inventory_sha256,
-        "enRuntimeBundleDigest": bundle.english_bundle_sha256,
+        "enRuntimeBundleDigest": instruction_content_digest(bundle),
         "approvalRevision": bundle.approval_revision,
         "approvalIdentity": bundle.approval_identity,
         "viSourceRevisions": {key: entry.vietnamese_source_revision for key, entry in bundle.entries.items()},

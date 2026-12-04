@@ -1,0 +1,9 @@
+{
+  "status": "NOT_AVAILABLE",
+  "checked": [
+    "deepagents/harness_optimization",
+    "deepagents/evals/harness_root_probe.py",
+    "docs/research/LCSP-final-trace-and-results-index.json"
+  ],
+  "reason": "No verified matched production H0 vs composed trace for these runs. Existing offline/scripted receipts retain original modes."
+}

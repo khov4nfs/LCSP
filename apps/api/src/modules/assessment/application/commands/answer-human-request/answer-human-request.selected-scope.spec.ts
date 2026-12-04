@@ -507,6 +507,49 @@ describe("shared human answers inside a selected audit", () => {
     });
   });
 
+  it("does not treat an earlier pending proposal as an accepted conflicting fact", async () => {
+    const f = fixture();
+    const question =
+      "Has any serious AI-system incident occurred during operation of the chatbot?";
+    f.request.question = question;
+    f.unrelatedRequest.question = question;
+    f.unrelatedRequest.status = HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED;
+    const prior = {
+      requestDigest: "a".repeat(64),
+      actorId: "customer-owner",
+      answeredAt: "2026-11-15T10:00:00.000Z",
+      doesNotKnow: false,
+      selectedChoice: null,
+    };
+    f.unrelatedRequest.answers = [
+      {
+        ...prior,
+        idempotencyKey: "pending-answer",
+        caseRevision: 1,
+        requestRevision: 1,
+        answer: "Yes, a serious incident has occurred.",
+        proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
+        proposalId: randomUUID(),
+        guardFailure: HUMAN_FACT_GUARD_FAILURES.CONTRADICTS_PRIOR_HUMAN_FACT,
+      },
+      {
+        ...prior,
+        idempotencyKey: "accepted-answer",
+        caseRevision: 2,
+        requestRevision: 2,
+        answer: "No serious incident has occurred.",
+        proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.accepted,
+        proposalId: randomUUID(),
+      },
+    ];
+    const result = await f.handler.execute(
+      f.input(false, "No serious incident has occurred."),
+    );
+    expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    expect(result.proposalStatus).toBe(HUMAN_FACT_PROPOSAL_STATUSES.accepted);
+    expect(result.factId).not.toBeNull();
+  });
+
   it("rejects a shared request whose dependencies are all outside the current audit", async () => {
     const f = fixture(["RULE-OTHER-AUDIT"]);
     await expect(f.handler.execute(f.input(false))).rejects.toMatchObject({

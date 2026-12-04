@@ -4,11 +4,16 @@ export const enLegalRuleCatalog = {
     "Choose canonical Legal Rules from the indexed source. Prepare only your selection, then inspect or regenerate each result independently.",
   catalog: "Legal Rule catalog",
   chooseCatalog: "Choose a catalog",
+  // Catalog creation now imports the rules from the chosen version.
   emptyCatalog:
-    "No Legal Rule catalog is available. Create a catalog and explicitly add rules to continue.",
+    "No Legal Rule catalog is available. Create a catalog to continue.",
   createCatalog: "Create catalog",
   createCatalogDescription:
-    "Select an indexed legal source to create a new rule catalog.",
+    "Choose a legal source version. All eligible rules from that version will be added to the new catalog.",
+  catalogSourceIneligible:
+    "Choose a source version with completed documents and eligible rules. Published versions also need a validated index.",
+  catalogSourceTooLarge:
+    "This source version has more eligible rules than a catalog can hold. Choose another version.",
   version: "Catalog version",
   sourceId: "Chunked Legal Source version ID",
   sourceIdHelp:
@@ -26,6 +31,9 @@ export const enLegalRuleCatalog = {
   save: "Save rule",
   saved: "Rule saved",
   search: "Search rules",
+  // File controls filter the catalog by the source documents it cites.
+  filterBySourceFile: "Filter by source file",
+  allSourceFiles: "All files",
   status: "Preparation state",
   allStates: "All states",
   preparedWithAssessmentRules: "Prepared with Assessment Rules",
@@ -47,14 +55,14 @@ export const enLegalRuleCatalog = {
   empty: "No rules match these filters.",
   emptyCatalogRulesTitle: "This catalog has no rules yet",
   emptyCatalogRules:
-    "Click the button below to browse documents and automatically add legal rules from the indexed source.",
+    "Create a catalog from a source version to import its eligible rules.",
   browseSourceDocuments: "Pick rules from source documents",
   sourcePickerTitle: "Select Legal Rules from source documents",
   sourcePickerDescription:
     "Select eligible legal leaves and review their composed Article, Clause, and Point context before importing.",
   documentsInSource: "Document files",
   provisionsInFile: "Provisions / rules in file",
-  selectAllInDocument: "Select all in file",
+  selectAllInDocument: "Select all",
   selectingAllInDocument: "Selecting…",
   selectAllInDocumentFailed: "Could not load this file's provisions. Please try again.",
   provisionsAlreadyInCatalog: "provisions already in the catalog (hidden)",
@@ -76,6 +84,7 @@ export const enLegalRuleCatalog = {
   referenceContext: "Referenced provisions",
   referenceAmbiguous: "Several provisions match this reference.",
   referenceUnresolved: "The referenced provision could not be identified.",
+  referenceMissingInstrument: "Please provide the referenced document: {instrument}",
   // Identify the original source as the document containing the reference.
   referenceOrigin: "Document containing the reference",
   referenceOpenSource: "Open source document",
@@ -107,10 +116,11 @@ export const enLegalRuleCatalog = {
   total: "Matching rules",
   eligible: "Eligible rules",
   confirm: "Confirm preparation",
-  confirmCount: "Exact number of selected rules",
+  confirmCount: "Number of selected rules",
   confirmScope: "Persisted selection scope",
+  // Batch confirmation explains revision history and shared in-flight work.
   confirmDescription:
-    "The build contains exactly these canonical IDs and pinned inputs. Successful results for identical inputs are reused; use Re-analyze to generate a new revision.",
+    "Preparation creates new versions for the selected rules. Prior results stay available in history. If a rule is already being processed with the same inputs, its existing run is reused.",
   cancel: "Cancel",
   error:
     "The request failed. Refresh the catalog and retry; stale selections must be cleared and selected again.",
@@ -254,6 +264,8 @@ export const enLegalRuleCatalog = {
   failureGenericGuidance:
     "Click 'Regenerate this rule' to retry or inspect run activity logs below.",
   importAssessmentRules: "Import Assessment Rules",
+  exportStructure: "Export rule data",
+  exportingStructure: "Exporting...",
   importDialogTitle: "Import Assessment Rules",
   importDialogDescription:
     "Upload one or more Assessment Rule Import v1 documents authored for this catalog. Check them first; nothing is written until you confirm. Imported results are only prepared — activate them separately.",

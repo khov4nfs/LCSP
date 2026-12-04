@@ -1,6 +1,7 @@
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts";
 import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
 import type { MessageKey } from "@lcsp/i18n";
+import { reflowSourceText } from "./legal-source-text-reflow";
 
 /**
  * Utilities for formatting legal provisions, locators, and titles for UI display.
@@ -109,13 +110,16 @@ export function getRuleDisplayTitle(rule: {
  */
 export function formatLegalProvisions(text: string | null | undefined): string {
   if (!text) return "";
-  let formatted = text.trim();
+  // Why: PDF chunks contain soft line wraps ("điện\ntử") and condensed rules may lack line breaks before headings.
+  // How: First reflow soft PDF wraps into clean paragraphs using `reflowSourceText`, then only split before
+  // explicit delimited headings (`Điều X.`, `Khoản X.`, `Điểm x:`) — never before inline cross-references like `Khoản 4 Điều 8`.
+  let formatted = reflowSourceText(text.trim());
 
-  // 1. Break before "Điều X." or "Điều X:" or "Điều X "
-  formatted = formatted.replace(/(?<!^|\n)\s*(?=Điều\s+\d+[.:\s])/gu, "\n\n");
+  // 1. Break before explicit delimited "Điều X." or "Điều X:" (never inline "Điều X ")
+  formatted = formatted.replace(/(?<!^|\n)\s*(?=Điều\s+\d+[.:])/gu, "\n");
 
-  // 2. Break before explicit "Khoản X." or "Khoản X:"
-  formatted = formatted.replace(/(?<!^|\n)\s*(?=Khoản\s+\d+[.:\s])/gu, "\n\n");
+  // 2. Break before explicit delimited "Khoản X." or "Khoản X:" (never inline "Khoản X ")
+  formatted = formatted.replace(/(?<!^|\n)\s*(?=Khoản\s+\d+[.:])/gu, "\n");
 
   // 3. Break before numbered clause: "1. ", "2. ", only when NOT preceded by "Điều" or "Khoản"
   formatted = formatted.replace(
@@ -125,20 +129,19 @@ export function formatLegalProvisions(text: string | null | undefined): string {
       if (/(?:Điều|Khoản)\s*$/i.test(before)) {
         return match;
       }
-      return "\n\n";
+      return "\n";
     },
   );
 
-  // 4. Break before explicit "Điểm [a-zđ]"
+  // 4. Break before explicit "Điểm [a-zđ][.:)]"
   formatted = formatted.replace(
-    /(?<!^|\n)\s*(?=Điểm\s+[a-zđ0-9]+[.:\)\s])/giu,
-    "\n\n",
+    /(?<!^|\n)\s*(?=Điểm\s+[a-zđ0-9]+[.:)])/giu,
+    "\n",
   );
 
-  // 5. Break before lettered point: "a) ", "b) ", "c) ", "d) ", "đ) ", "e) ", etc.
-  formatted = formatted.replace(/(?<!^|\n)\s+(?=[a-zđ]\)\s+)/giu, "\n\n");
+  // 5. Break before lettered point: "a) ", "b) ", "đ) " when preceded by sentence/clause punctuation
+  formatted = formatted.replace(/(?<=[.:;?!])\s+(?=[a-zđ]\)\s+)/giu, "\n");
 
-  // Clean up any extra empty lines (> 2 newlines)
   return formatted.replace(/\n{3,}/g, "\n\n").trim();
 }
 

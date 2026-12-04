@@ -3,6 +3,9 @@ import {
   LEGAL_SOURCE_CHUNK_STATUSES,
   legalSourceExtractionGapSchema,
 } from "./management.ts";
+import { LEGAL_REFERENCE_RESOLUTION_STATES } from "./statuses.ts";
+
+export { LEGAL_REFERENCE_RESOLUTION_STATES };
 
 export const LEGAL_DOCUMENT_NODE_TYPES = {
   DOCUMENT: "DOCUMENT",
@@ -26,12 +29,6 @@ export const LEGAL_DOCUMENT_NODE_TYPES = {
 } as const;
 export type LegalDocumentNodeType =
   (typeof LEGAL_DOCUMENT_NODE_TYPES)[keyof typeof LEGAL_DOCUMENT_NODE_TYPES];
-
-export const LEGAL_REFERENCE_RESOLUTION_STATES = {
-  RESOLVED: "RESOLVED",
-  AMBIGUOUS: "AMBIGUOUS",
-  UNRESOLVED: "UNRESOLVED",
-} as const;
 export const LEGAL_DOCUMENT_GRAPH = {
   parserRevision: "legal-structure-v5",
   materializationRevision: "legal-graph-v2",

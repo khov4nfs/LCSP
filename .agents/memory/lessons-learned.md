@@ -128,6 +128,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Scoped unit tests (`tsx --test`) do not run full Next.js TypeScript checking (`next build`) or ESLint rules, so mismatched async callback return types and strict React/TS lint rules were only caught on CI.
 - **Resolution & Invariant**: Always run `pnpm --filter @lcsp/web lint` and `pnpm --filter @lcsp/web build` locally after modifying `apps/web` components or pages before pushing a PR. Match `() => Promise<void>` callback contracts (or type them as `() => void | Promise<void>`) and avoid synchronous `setState` in `useEffect` or `any` casts in tests.
 
+### [2026-12-03] [PREPARATION/PAIR-SOURCE-CLOSURE] Coverage approval does not establish pair-level citation closure
+- **Context / Symptom**: A grounded Rule–Requirement pair could pass while citing only one of multiple pinned requirement sources, or repeating a reference.
+- **Root Cause**: The selected semantic verifier checked subset membership and collapsed duplicates into a set; the separate requirement coverage check did not guarantee complete pair-level citations.
+- **Resolution & Invariant**: Every grounded pair must independently cite the full distinct source set of its requirement, including material conditions and exceptions. Reject duplicates and foreign references; retain the existing non-assessable path. A provider-free reproduction of the fetched function failed both negative controls and passed all three cases after the change. Full repository CI and legal semantic review are separate gates.
+
 ### [2026-12-03] [ASSESSMENT/LOCAL-DOCKER-WORKER-IDENTITY] Keep Docker Socket Access and Root Host Identity Stable
 - **Context / Symptom**: The first local assessment smoke stopped before model dispatch: `langgraph dev` did not report Root capacity; Docker worker then failed socket access and registration with `SERVER_HOST_MISMATCH`.
 - **Root Cause**: Docker Desktop presented the mounted socket as gid 0 while macOS reported the host symlink as gid 20. The Docker launcher also derived a new machine ID from the current hostname instead of using the configured worker ID already pinned in the local capacity registry.
@@ -275,3 +280,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: A disposable verification command applied the single legal library migration to the development database, dropping its source parent and deletion receipt tables.
 - **Root Cause**: `prisma migrate deploy` followed a fixture edit without an explicit test `DATABASE_URL`, so Prisma loaded the development datasource from local configuration.
 - **Resolution & Invariant**: Put the disposable URL, port, and database name in the same command as `assert-disposable-database.mjs`; chain Prisma only after the guard succeeds. Check the target Prisma reports and retain it with the migration evidence.
+
+### [2026-12-04] [PREPARATION/IMPORT-ACTIVATION] Count imported rules by their persisted origin
+- **Context / Symptom**: The Vietnamese corpus API lifecycle imported a validated Assessment Rule successfully, then activation returned 422.
+- **Root Cause**: The catalog projection applied the worker investigation-goal requirement to model-free imports, whose contract omits those goals.
+- **Resolution & Invariant**: A current successful import identified by its server-generated run key counts its validated rules. Worker output still requires explicit investigation goals. Verify import through activation in `apps/api/test/vietnamese-corpus-lifecycle.e2e-spec.ts`.

@@ -1,6 +1,17 @@
 "use client";
-import { useEffect, useMemo } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ApiRequestError } from "@/lib/api/api-request";
+import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LEGAL_RULE_CATALOG_ERRORS,
@@ -8,19 +19,8 @@ import {
   legalRuleSavedSchema,
   type LegalRuleListItem,
 } from "@lcsp/contracts/legal-rule-catalog";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import { ApiRequestError } from "@/lib/api/api-request";
-import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
-import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useEffect, useMemo } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
   legalRuleCatalogFormSchema,
   legalRuleFormSchema,
@@ -37,15 +37,15 @@ import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
 /**
  * Business purpose: Create an explicit catalog as the first step of the integrated Preparation workflow.
  * Business rules:
- * - Admin supplies the source/version; the API never creates source-derived LegalRule records.
+ * - Admin names a catalog and pins the source version. The API populates the rules from that version.
  * Execution flow:
  * 1. Validate the form
- * 2. Submit once
- * 3. Select the acknowledged catalog.
+ * 2. Submit the chosen source and catalog name together.
+ * 3. Select the catalog after the API confirms initialization.
  * Failure cases:
  * - Validation and API failures remain visible and keep form input.
  * Side effects:
- * - An explicitly submitted catalog API mutation.
+ * - Creates a populated catalog through one API mutation. Does not start preparation.
  */
 export function LegalRuleCatalogCreateForm({
   sourceId,
@@ -59,7 +59,13 @@ export function LegalRuleCatalogCreateForm({
   const versionsQuery = useLegalLibraryVersionsQuery();
   const availableSources = useMemo(() => {
     if (sourceVersionName !== undefined) {
-      return [{ versionId: sourceId, displayName: sourceVersionName, versionName: sourceVersionName }];
+      return [
+        {
+          versionId: sourceId,
+          displayName: sourceVersionName,
+          versionName: sourceVersionName,
+        },
+      ];
     }
     return versionsQuery.data
       ? legalLibraryCatalogSourceOptions(versionsQuery.data)
@@ -97,18 +103,32 @@ export function LegalRuleCatalogCreateForm({
     name: "legalSourceVersionId",
   });
   const save = useLegalRuleCommand("", legalRuleCatalogSchema);
-  // A taken version name is actionable (rename or delete the old catalog), unlike a generic failure.
+  // Valid source selection and distinct errors let the Admin correct the source or name without losing form input.
+  const selectedSource = availableSources.find(
+    (source) => source.versionId === selectedLegalSourceVersionId,
+  );
+  const problemCode =
+    save.error instanceof ApiRequestError ? save.error.problemCode : null;
   const saveErrorKey =
-    save.error instanceof ApiRequestError &&
-    save.error.problemCode === LEGAL_RULE_CATALOG_ERRORS.VERSION_EXISTS
+    problemCode === LEGAL_RULE_CATALOG_ERRORS.VERSION_EXISTS
       ? "versionExists"
-      : "error";
+      : problemCode === LEGAL_RULE_CATALOG_ERRORS.INELIGIBLE
+        ? "catalogSourceIneligible"
+        : problemCode === LEGAL_RULE_CATALOG_ERRORS.TOO_LARGE
+          ? "catalogSourceTooLarge"
+          : "error";
   return (
     <FormProvider {...form}>
       <form
         className="grid gap-4 pt-1"
         onSubmit={form.handleSubmit(async (input) => {
-          const result = await save.mutateAsync(sourceVersionName !== undefined ? { ...input, legalSourceVersionId: sourceId } : input).catch(() => null);
+          const result = await save
+            .mutateAsync(
+              sourceVersionName !== undefined
+                ? { ...input, legalSourceVersionId: sourceId }
+                : input,
+            )
+            .catch(() => null);
           if (result) onCreated(result.id);
         })}
       >
@@ -123,7 +143,8 @@ export function LegalRuleCatalogCreateForm({
                 shouldValidate: true,
               });
               const match = availableSources.find((s) => s.versionId === val);
-              if (match) {
+              // Use the source's suggested name only until the Admin enters a name of their own.
+              if (match && !form.getFieldState("version").isDirty) {
                 form.setValue("version", `${match.versionName}-catalog`, {
                   shouldValidate: true,
                 });
@@ -132,9 +153,7 @@ export function LegalRuleCatalogCreateForm({
           >
             <SelectTrigger aria-label={t("sourceSelectLabel")}>
               <SelectValue placeholder={t("chooseSource")}>
-                {availableSources.find(
-                  (s) => s.versionId === selectedLegalSourceVersionId,
-                )?.displayName ?? t("chooseSource")}
+                {selectedSource?.displayName ?? t("chooseSource")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -146,16 +165,14 @@ export function LegalRuleCatalogCreateForm({
             </SelectContent>
           </Select>
         </div>
+        {/* A suggested name can be edited to create another catalog from the same version. */}
         <LegalRuleCatalogField name="version" label="version" />
-        {sourceVersionName === undefined ? (
-          <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
-        ) : null}
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{t(saveErrorKey)}</AlertDescription>
           </Alert>
         ) : null}
-        <Button disabled={save.isPending} type="submit">
+        <Button disabled={save.isPending || !selectedSource} type="submit">
           {save.isPending ? t("loading") : t("create")}
         </Button>
       </form>

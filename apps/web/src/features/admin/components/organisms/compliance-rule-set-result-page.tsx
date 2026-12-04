@@ -48,7 +48,6 @@ import {
 } from "../../utils/rule-set-diff-state";
 import { ComplianceRuleSetResultAssessmentRule } from "../molecules/compliance-rule-set-result-assessment-rule";
 import { ComplianceRuleSetResultRequirement } from "../molecules/compliance-rule-set-result-requirement";
-import { RuleGroupingReview } from "./rule-grouping-review";
 import { LocalizationScopeReview } from "./localization-scope-review";
 import { RuleSetDiffSection } from "./rule-set-diff-section";
 import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
@@ -235,6 +234,17 @@ export function ComplianceRuleSetResultPage({
           ) : null}
           <Button
             variant="outline"
+            render={
+              <Link
+                href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}/groups`}
+              />
+            }
+            nativeButton={false}
+          >
+            {t("pages.complianceRuleSets.viewByGroup")}
+          </Button>
+          <Button
+            variant="outline"
             render={<Link href="/admin/compliance-rule-sets" />}
             nativeButton={false}
           >
@@ -285,7 +295,6 @@ export function ComplianceRuleSetResultPage({
         />
       ) : null}
 
-      <RuleGroupingReview ruleSetVersionId={ruleSetVersionId} />
       <LocalizationScopeReview scopeId={ruleSetVersionId} />
 
       <Card>

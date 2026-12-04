@@ -354,7 +354,10 @@ def test_rule_set_tools_expose_required_nested_contract_to_the_provider() -> Non
         assert "NON_ASSESSABLE requires none" in coverage["properties"]["state"]["description"]
         engineering = packet["properties"]["assessmentRules"]["items"]
         assert "never reference a LegalRequirement declared NON_ASSESSABLE" in engineering["properties"]["legalRequirementIds"]["description"]
-        assert {"assessmentRuleId", "criteria", "supportingEvidence"} <= set(engineering["required"])
+        assert {"assessmentRuleId", "criteria", "requiredEvidence"} <= set(engineering["required"])
+        # Supporting evidence is optional and has an explicit empty default.
+        assert "supportingEvidence" not in engineering["required"]
+        assert engineering["properties"]["supportingEvidence"]["default"] == []
         assert engineering["properties"]["sourceRefs"]["default"] == []
         assert "applicabilityGuidance" not in engineering["required"]
         assert "server derives guidance" in engineering["properties"]["applicabilityGuidance"]["description"]

@@ -12,13 +12,13 @@ import type {
 export type CatalogFormValues = z.infer<typeof legalRuleCatalogFormSchema>;
 export type RuleFormValues = z.infer<typeof legalRuleFormSchema>;
 
-// The preview needs only inline evidence and the selected document's recorded web source.
+// The preview needs only inline evidence and optionally the selected document's recorded web source.
 export interface LegalRuleReferencePreviewProps {
   provision: Pick<
     LegalRuleSourceProvision,
     "documentTitle" | "description" | "referenceContext"
   >;
-  sourceDocument: Pick<
+  sourceDocument?: Pick<
     LegalSourceDocumentView,
     "hasOriginal" | "sourceUrl"
   > | null;
@@ -31,3 +31,13 @@ export type AssessmentRuleImportFormValues = z.infer<
 export type AssessmentRuleImportOutcome =
   | { kind: "RESULT"; result: AssessmentRuleImportResult }
   | { kind: "ERROR"; message: string };
+// The filter needs only version-scoped document identity and a readable label.
+export interface LegalRuleDocumentFilterProps {
+  documents: readonly Pick<
+    LegalSourceDocumentView,
+    "documentId" | "title" | "originalFileName"
+  >[];
+  documentId: string | undefined;
+  disabled: boolean;
+  onChange: (documentId: string | undefined) => void;
+}

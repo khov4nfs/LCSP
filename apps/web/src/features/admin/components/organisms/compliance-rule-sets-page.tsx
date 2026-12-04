@@ -24,7 +24,6 @@ import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
 import { RuleSetPreparationList } from "./rule-set-preparation-list";
-import { PendingRuleGroupings } from "./pending-rule-groupings";
 import { LocalizationOperationsQueue } from "./localization-operations-queue";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
@@ -278,7 +277,6 @@ function ComplianceRuleSetsContent({
         </section>
       ) : activeView === COMPLIANCE_RULE_SET_VIEWS.GOVERNANCE ? (
         <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
-          <PendingRuleGroupings />
           <LocalizationOperationsQueue />
         </div>
       ) : (

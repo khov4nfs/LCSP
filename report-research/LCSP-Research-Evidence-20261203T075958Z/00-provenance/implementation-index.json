@@ -1,0 +1,83 @@
+{
+  "checkoutCommit": "8add8a48be687d9c920096dc124ede15def0e4d4",
+  "sourceFiles": [
+    {
+      "path": "deepagents/assessment_root/agent.py",
+      "sha256": "b44d2a0f29375bbc571619cf833aefdd7a56ba54dbec6ca02030dc7faa8e0240"
+    },
+    {
+      "path": "deepagents/assessment_root/researcher.py",
+      "sha256": "d62583eb5cdd14bab8f3b7a1956556d728e2c197ec0ff05f17c334bffff17730"
+    },
+    {
+      "path": "deepagents/assessment_root/runner.py",
+      "sha256": "d4f6cb66debfa38a2d3ba61d852609aecfeb1ef39f1ea3861df79e1effe5231e"
+    },
+    {
+      "path": "deepagents/rule_set_preparation/agent.py",
+      "sha256": "004cdcb8cff75153b8d8560971efbd215a3e4f960c88ade561d213a56dfb60ff"
+    },
+    {
+      "path": "deepagents/rule_set_preparation/selected_rule.py",
+      "sha256": "6747417380fe5ef264e2075a382bfb791d720b1a96e21d444aaa29afbff4e49d"
+    },
+    {
+      "path": "deepagents/rule_set_preparation/semantic_verifier.py",
+      "sha256": "3ec14cc99b9883169b0515e3e5ee5ab692655ab02bcc87932ef98e4b90a95e51"
+    },
+    {
+      "path": "deepagents/runtime_instruction_bundle.py",
+      "sha256": "e00d9e6c8be1d818b44dd6d87e8aec65d5950534f7aa5bcd0c3f53b6bbf7e5f4"
+    },
+    {
+      "path": "deepagents/model_routes_config.py",
+      "sha256": "3818d7fcfc2a5507f40e34b3872e8cae89271b6b76c3b74eac24f3ddfc68ed7f"
+    },
+    {
+      "path": "deepagents/instructions/inventory.json",
+      "sha256": "50a8fbea437d2889281ea1bad317aab8614be17d40ced30f0c4fa7da358e67f3"
+    },
+    {
+      "path": "apps/api/prisma/schema.prisma",
+      "sha256": "27d66111bfc367acac3eb8cc4e8223f1bc8cff70a894c5dc7f2b14456faa6716"
+    },
+    {
+      "path": "apps/api/scripts/export-session-json.ts",
+      "sha256": "9babd1a2ac0ef20273431e5a6c641d7cb6447fcd26529ad54b00a03a05afe149"
+    },
+    {
+      "path": "apps/api/src/modules/assessment/infrastructure/persistence/assessment-session-export.loader.ts",
+      "sha256": "8c74809faabecbbb0c317bb26a4a105aa97f0cbc112327b9152fd5607dd4ecf1"
+    },
+    {
+      "path": "deepagents/evals/run_manifest.py",
+      "sha256": "d791c21c8d027658aab8ff99a37646b855358b22afea74a8ad9bb53df061d366"
+    },
+    {
+      "path": "deepagents/evals/legal_reasoning/scorer.py",
+      "sha256": "316f88f13e77824914fc8668e6b5d484a2b75a1954be7560cc2cd62ca77cfd58"
+    },
+    {
+      "path": "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "sha256": "abbcc003be1c86ba9bf36764c66935de76a84fec2880a831c565e5c8bef09262"
+    }
+  ],
+  "currentModelRouteInventory": {
+    "status": "CURRENT_CHECKOUT_STATIC_ONLY",
+    "sha256": "77ba55cea657d22641cd6f55c92e954ed30916b70a2d272ca699785d0569b8cf",
+    "routeIds": [
+      "anthropic-primary"
+    ],
+    "roles": {
+      "default": "anthropic-primary",
+      "root": "anthropic-primary",
+      "assessment-root": "anthropic-primary",
+      "repository-researcher": "anthropic-primary",
+      "rule-set-preparation": "anthropic-primary",
+      "response-transform": "anthropic-primary",
+      "claim-author": "anthropic-primary"
+    },
+    "fallbacks": {}
+  },
+  "aggregationBoundary": "Canonical persistence, loader, receipt and scorer definitions inspected. The research snapshot projects canonical tables inside a single read-only transaction rather than invoking the independent session export CLI, which owns its connection and may access stored artifacts."
+}

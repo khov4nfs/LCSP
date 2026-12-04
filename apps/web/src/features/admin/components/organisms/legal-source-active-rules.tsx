@@ -128,13 +128,25 @@ function DocumentRules({ document, versionId, ruleSet }: {
       </div>
       {filtered.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{rows.length === 0 ? resolveAppMessage("pages.legalSources.activeRulesEmpty") : t("noResult")}</p> : (
         <div className="divide-y">
-          {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(({ requirement, sources, rules }) => (
+          {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(({ requirement, sources, rules }) => {
+            // Deduplicate by locator and drop strict ancestor locators when a more specific descendant
+            // (e.g. art-19::cl-2::pt-b) is present, because LegalProvisionHeading already renders its full ancestry.
+            const uniqueSources = [...new Map(sources.map((source) => [source.locator, source])).values()];
+            const displaySources = uniqueSources.filter((source) =>
+              !uniqueSources.some((other) => other.locator !== source.locator && other.locator.startsWith(`${source.locator}::`)),
+            );
+            return (
             <article key={requirement.legalRequirementId} className="grid min-w-0 gap-3 p-4 md:grid-cols-2" data-testid="active-rule-mapping">
               <div className="min-w-0 space-y-2">
-                {/* Each exact source keeps its own article ancestry and published obligation title. */}
-                {[...new Map(sources.map((source) => [source.locator, source])).values()].map((source) => (
+                {displaySources.map((source) => (
                   <Link key={source.locator} className="block underline-offset-4 hover:underline" href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}>
-                    <LegalProvisionHeading versionId={versionId} documentRowId={document.id} locator={source.locator} digest={source.contentSha256} title={getActiveRuleDisplayTitle(requirement)} />
+                    {/* Omit synthesized requirement title here so this column shows only raw legal provisions. */}
+                    <LegalProvisionHeading
+                      versionId={versionId}
+                      documentRowId={document.id}
+                      locator={source.locator}
+                      digest={source.contentSha256}
+                    />
                   </Link>
                 ))}
               </div>
@@ -148,7 +160,8 @@ function DocumentRules({ document, versionId, ruleSet }: {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
       {totalPages > 1 ? <div className="flex items-center justify-end gap-2 border-t p-3">

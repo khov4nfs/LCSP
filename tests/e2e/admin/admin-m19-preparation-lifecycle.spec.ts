@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 import { AGENT_EXECUTION_STATES, ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   RULE_SET_PREPARATION_FAILURE_REASONS,
@@ -79,9 +80,6 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
 
   await page.route("**/api/admin/compliance-rule-sets", (route) =>
     route.fulfill({ json: { ok: true, data: historyState } }),
-  );
-  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
-    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
   );
   await page.route("**/api/admin/localization**", (route) =>
     route.fulfill({
@@ -225,9 +223,6 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
         },
       },
     }),
-  );
-  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
-    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
   );
   await page.route("**/api/admin/localization**", (route) =>
     route.fulfill({
@@ -402,7 +397,10 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
     page.getByRole("button", { name: enCat.scopeAuthAction, exact: true }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: enCat.importAssessmentRules, exact: true })
+    .getByRole("button", { name: enCat.catalog, exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: enCat.importAssessmentRules, exact: true })
     .click();
 
   const importDoc = {
@@ -437,6 +435,8 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
         assessmentRules: [
           {
             assessmentRuleId: "AR-VN-01",
+            // Imported rules carry the canonical assessment grouping.
+            mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
             legalRequirementIds: ["REQ-VN-01"],
             concept: "Kiểm tra cơ chế lưu trữ nhật ký truy cập",
             requiredEvidence: [

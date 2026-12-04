@@ -1,5 +1,8 @@
 import { ASSESSMENT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
-import type { AssessmentDetail } from "@lcsp/contracts/assessment-domain";
+import {
+  RULE_CATALOG_GROUP_IDS,
+  type AssessmentDetail,
+} from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   LEGAL_OPERATIVE_MODALITIES,
@@ -160,6 +163,9 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
       },
     });
 
+    // Seed the same structural locator format as the corpus parser so catalog creation can project these provisions.
+    const inScopeLocator = "art-3::cl-1::pt-b";
+    const outOfScopeLocator = "art-5::cl-2";
     const inScopeChunkId = "vn-chunk-art-3-1b";
     const outOfScopeChunkId = "vn-chunk-art-5-2";
 
@@ -184,7 +190,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
             chunks: [
               {
                 id: inScopeChunkId,
-                locator: "Điều 3 khoản 1 điểm b",
+                locator: inScopeLocator,
                 content: inScopeChunkText,
                 contentSha256: `sha256:${sha256(inScopeChunkText)}`,
                 hierarchy: { article: "3", clause: "1", point: "b" },
@@ -192,7 +198,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
               },
               {
                 id: outOfScopeChunkId,
-                locator: "Điều 5 khoản 2",
+                locator: outOfScopeLocator,
                 content: outOfScopeChunkText,
                 contentSha256: `sha256:${sha256(outOfScopeChunkText)}`,
                 hierarchy: { article: "5", clause: "2" },
@@ -273,7 +279,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
         citationLocatorRefs: [
           {
             documentId: "05-2026-TT-BKHCN",
-            locator: "Điều 3 khoản 1 điểm b",
+            locator: inScopeLocator,
           },
         ],
       });
@@ -298,7 +304,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
         citationLocatorRefs: [
           {
             documentId: "05-2026-TT-BKHCN",
-            locator: "Điều 5 khoản 2",
+            locator: outOfScopeLocator,
           },
         ],
       });
@@ -317,12 +323,12 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
 
     const inScopeRef = {
       documentId: "05-2026-TT-BKHCN",
-      locator: "Điều 3 khoản 1 điểm b",
+      locator: inScopeLocator,
       contentSha256: `sha256:${sha256(inScopeChunkText)}`,
     };
     const outOfScopeRef = {
       documentId: "05-2026-TT-BKHCN",
-      locator: "Điều 5 khoản 2",
+      locator: outOfScopeLocator,
       contentSha256: `sha256:${sha256(outOfScopeChunkText)}`,
     };
 
@@ -363,6 +369,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
           assessmentRuleId: `${inScopeRuleId}:ar-1`,
           concept:
             "Kiểm tra tiêu chí chất lượng và cơ chế kiểm thử, kiểm định nội bộ",
+          mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
           legalRequirementIds: [`${inScopeRuleId}:req-1`],
           criteria: [
             {

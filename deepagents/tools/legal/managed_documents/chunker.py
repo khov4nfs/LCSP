@@ -28,6 +28,40 @@ LOCATOR_SEPARATOR = "::"
 FRONT_MATTER_LOCATOR = "front-matter"
 MAX_CHUNKS = 20000  # the API contract refuses more
 _SPACES = re.compile(r"[ \t]+")
+_LEGAL_PROVISION_PREFIX = re.compile(
+    r"^(?:ĐIỀU|KHOẢN|ĐIỂM|CHƯƠNG|MỤC|PHẦN|PHỤ\s+LỤC|ARTICLE|CLAUSE|POINT|CHAPTER|SECTION|ANNEX)\b"
+    r"|^\d+[.)]\s|^[A-ZĐ]+[.)]\s",
+    re.IGNORECASE,
+)
+
+
+def _page_edge_skeleton(text: str) -> str | None:
+    """Business purpose: Normalize a page-edge line to detect repeating running headers/footers across pages.
+
+    Business rules:
+    - Strip leading or trailing standalone page-number tokens (1-4 digits) without hardcoding header text.
+    - Exclude purely numeric lines and legal provision headings/items.
+    - Exclude lines that end like a sentence or list item (period, colon, semicolon, comma): a running header is a title, so such a line is body text that merely sits at a page edge.
+    Execution flow:
+    1. Uppercase and collapse whitespace for stable cross-page comparison.
+    2. Strip leading/trailing page numbers and return the skeleton if non-provision.
+    Failure cases:
+    - Empty, numeric-only, or provision-prefixed lines return None.
+    Side effects:
+    - None: pure string normalization.
+    """
+    normalized = " ".join(unicodedata.normalize("NFC", text).upper().split())
+    if (
+        not normalized
+        or re.fullmatch(r"\d{1,4}", normalized)
+        or _LEGAL_PROVISION_PREFIX.match(normalized)
+        or normalized.endswith((".", ":", ";", ","))
+    ):
+        return None
+    skeleton = re.sub(r"^(?:\d{1,4}\s+)|(?:\s+\d{1,4})$", "", normalized).strip()
+    if not skeleton or re.fullmatch(r"\d{1,4}", skeleton) or _LEGAL_PROVISION_PREFIX.match(skeleton):
+        return None
+    return skeleton
 
 
 class UnknownStructureProfile(ValueError):
@@ -157,14 +191,34 @@ def to_lines(pages: list[str], *, strip_markdown_markers: bool = False) -> list[
     - None: normalized Line objects are created in memory and the extracted pages are not changed.
     """
     paged = len(pages) > 1
-    lines: list[Line] = []
-    for index, page in enumerate(pages, start=1):
+    page_lines_list: list[list[str]] = []
+    edge_hits: dict[str, set[int]] = {}
+    for index, page in enumerate(pages):
+        page_texts: list[str] = []
         for raw in page.split("\n"):
             text = _SPACES.sub(" ", raw).strip()
             if strip_markdown_markers:
                 text = re.sub(r"^#{1,6}\s+", "", text)
             if text:
-                lines.append(Line(text, index if paged else None))
+                page_texts.append(text)
+        page_lines_list.append(page_texts)
+        if paged and page_texts:
+            for edge_text in (page_texts[0], page_texts[-1]):
+                skeleton = _page_edge_skeleton(edge_text)
+                if skeleton:
+                    edge_hits.setdefault(skeleton, set()).add(index)
+    # A running header or footer repeats on most pages; a phrase repeated on a few pages is content.
+    minimum_pages = max(2, (len(pages) + 1) // 2)
+    repeating_skeletons = {s for s, page_indices in edge_hits.items() if len(page_indices) >= minimum_pages}
+    lines: list[Line] = []
+    for index, page_texts in enumerate(page_lines_list, start=1):
+        last_idx = len(page_texts) - 1
+        for pos, text in enumerate(page_texts):
+            if paged and (pos == 0 or pos == last_idx):
+                skeleton = _page_edge_skeleton(text)
+                if skeleton and skeleton in repeating_skeletons:
+                    continue
+            lines.append(Line(text, index if paged else None))
     return lines
 
 
@@ -191,7 +245,64 @@ def _compile(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
 
-def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chunk | None, list[Chunk], int]:
+def _signature_block_length(lines: list[Line], index: int, spec: dict[str, Any], boundaries: list[re.Pattern[str]]) -> int:
+    """Return how many source lines form a signing block starting at `index`, or 0 when none does.
+
+    Business purpose: Keep the signature of a promulgated text (an authority title and the signer's name) out of the last legal provision it follows.
+
+    Business rules:
+    - A signing block is one to `maxTitleLines` short upper-case lines without digits or closing punctuation (authority and role titles) followed by a person-name line.
+    - A name line is two to five words that each start with a capital letter, is not entirely upper case, has no digits or sentence punctuation and stays within the profile's character limit.
+    - The block must end the text: it is followed by nothing or by a structural heading (chapter, section, appendix or article). Anything else is body text, so wrapped words inside a sentence, a heading and its title, or a form field are never taken for a signature.
+    - No institution or person is named in code or configuration; only the layout of a signing block is recognised.
+
+    Execution flow:
+    1. Count consecutive short upper-case title lines that are not themselves structural headings.
+    2. Require a plausible person-name line right after them.
+    3. Require the end of the text or a structural heading right after the name.
+    4. Return the number of title lines plus the name line.
+
+    Failure cases:
+    - A missing title, implausible name or any other text after the name returns 0 so the text stays in its provision.
+
+    Side effects:
+    - None: pure inspection of source lines.
+    """
+    titles = 0
+    max_titles = int(spec.get("maxTitleLines", 4))
+    max_title_characters = int(spec.get("maxTitleCharacters", 60))
+    while index + titles < len(lines) and titles < max_titles:
+        text = lines[index + titles].text.strip()
+        if (
+            not text
+            or len(text) > max_title_characters
+            or text != text.upper()
+            or text == text.lower()
+            or any(ch.isdigit() for ch in text)
+            or text.endswith((":", ";", ",", "."))
+            or any(boundary.match(text) for boundary in boundaries)
+        ):
+            break
+        titles += 1
+    if titles == 0 or index + titles >= len(lines):
+        return 0
+    name = lines[index + titles].text.strip()
+    low, high = spec.get("nameWordRange", [2, 5])
+    words = name.split()
+    if (
+        len(name) > int(spec.get("maxNameCharacters", 40))
+        or name == name.upper()
+        or not low <= len(words) <= high
+        or any(not word[:1].isupper() or any(ch.isdigit() or ch in ".,;:()" for ch in word) for word in words)
+    ):
+        return 0
+    after = index + titles + 1
+    if after < len(lines) and not any(boundary.match(lines[after].text.strip()) for boundary in boundaries):
+        return 0
+    return titles + 1
+
+
+def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_context_chunks: bool = False, leaf_only: bool = False) -> tuple[Chunk | None, list[Chunk], int]:
     """Return Article–Clause–Point chunks and the count of source text before the first Article.
 
     Business purpose: Build retrieval chunks from actual Article, Clause, and Point provisions while preserving source wording and hierarchy context.
@@ -200,12 +311,14 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
     - Heading patterns and locator prefixes come only from the selected structure profile.
     - A Clause opens only when its number is the next sequential clause; other numbered lines remain with their current provision.
     - Articles without Clauses produce Article chunks; Clauses with Points produce Point chunks, with Article and Clause lead-ins retained in hierarchy metadata.
-    - Independently substantive Article or Clause text remains its own chunk; setup-only lead-ins ending in a colon are context for child provisions.
+    - Independently substantive Article or Clause text remains its own chunk; setup-only lead-ins remain exact citable context chunks, never independent duties.
     - Preamble and chapter heading lines remain in extracted source pages and do not become legal chunks; non-heading chapter introduction text is retained as explicitly unclassified content.
+    - A signing-authority block (title lines plus signer name) after the last provision ends the Article and is not provision text.
+    - A section (Mục) heading and its title end the open Article and are never body text of its last Clause or Point; an appendix (PHỤ LỤC) heading ends the Article too and the appendix body is retained as unclassified source, so appendix list items or table rows are never mistaken for provisions of the preceding Article. A wrapped cross-reference to an appendix (next line continues in lower case) is body text, not a heading.
 
     Execution flow:
-    1. Compile the selected profile's Article, Clause, Point, and optional chapter patterns.
-    2. Walk source lines in order, recording chapter metadata while excluding chapter heading lines from chunk bodies.
+    1. Compile the selected profile's Article, Clause, Point, and optional chapter, section and appendix patterns.
+    2. Walk source lines in order, recording chapter metadata while excluding chapter and section heading lines from chunk bodies and closing the open Article at every section or appendix boundary.
     3. Assign Article, sequential Clause, and Point text to the deepest applicable chunk and attach parent lead-ins as hierarchy context.
     4. Retain non-heading chapter introduction text as unclassified, close all provisions, and report pre-Article source length.
 
@@ -217,11 +330,17 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
     """
     levels = {level["name"]: level for level in profile["levels"]}
     chapter = levels.get("chapter")
+    section = levels.get("section")
+    appendix = levels.get("appendix")
+    signature = levels.get("signature")
     article = levels["article"]
     clause = levels["clause"]
     point = levels.get("point")
     chapter_re = _compile(chapter["pattern"]) if chapter else None
+    section_re = _compile(section["pattern"]) if section else None
+    appendix_re = _compile(appendix["pattern"]) if appendix else None
     article_re = _compile(article["pattern"])
+    boundary_res = [r for r in (chapter_re, section_re, appendix_re, article_re) if r is not None]
     clause_re = _compile(clause["pattern"])
     point_re = _compile(point["pattern"]) if point else None
     article_prefix, clause_prefix = article["locatorPrefix"], clause["locatorPrefix"]
@@ -237,6 +356,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
     current_point: Chunk | None = None
     last_clause = 0
     unclassified_number = 0
+    in_appendix = False
 
     def preserve_unclassified(source_lines: list[Line], metadata: dict[str, Any]) -> Chunk | None:
         """Retain non-heading source text without assigning it an Article–Clause–Point identity.
@@ -276,12 +396,12 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
 
         Business rules:
         - An Article with no Clause keeps its heading and body in one Article chunk; a heading with no body does not become a chunk.
-        - With Clauses, independently substantive Article text is retained as an Article chunk; setup-only lead-ins are carried in child hierarchy metadata.
+        - With Clauses, retain substantive Article text and setup-only lead-ins as exact Article chunks; explicitly mark context-only text.
         - Clause/Point chunks remain in source order; Point chunks carry their Clause lead-in as hierarchy context.
 
         Execution flow:
         1. Return without changes when no article is open.
-        2. Keep body-bearing Article text at Article level when no Clauses exist, or retain only independently substantive Article text above child chunks.
+        2. Keep body-bearing Article text at Article level and retain exact setup context above child chunks with a non-substantive marker.
         3. Append all collected Clause/Point chunks and reset article-local state for the next Article.
 
         Failure cases:
@@ -299,14 +419,17 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
             line.text.rstrip().endswith((".", ";", "?", "!")) for line in article_body[:-1]
         )
         if clause_chunks:
-            if article_body and (not article_lead_in.endswith(":") or article_has_prior_sentence):
-                chunks.append(
-                    Chunk(
-                        article_locator,
-                        list(intro),
-                        {**current_article, "independentlySubstantive": True},
-                    )
-                )
+            # Why: In leaf-only mode, Articles with Clauses are never emitted as standalone chunks;
+            # their heading and lead-in remain in each Clause/Point's hierarchy metadata.
+            if not leaf_only:
+                independent = not article_lead_in.endswith(":") or article_has_prior_sentence
+                if article_body and (independent or retain_context_chunks):
+                    hierarchy = {**current_article, "independentlySubstantive": independent}
+                    if not independent or retain_context_chunks:
+                        hierarchy["articleLeadIn"] = article_lead_in
+                    if retain_context_chunks:
+                        hierarchy["chunkRole"] = "CONTEXT"
+                    chunks.append(Chunk(article_locator, list(intro), hierarchy))
             chunks.extend(clause_chunks)
         elif article_body:
             chunks.append(Chunk(article_locator, list(intro), dict(current_article)))
@@ -333,18 +456,59 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
         - Appends at most one in-memory unclassified chunk and clears the captured introduction lines.
         """
         nonlocal chapter_intro
-        retained = preserve_unclassified(chapter_intro, chapter_info)
-        if retained is not None:
-            chunks.append(retained)
+        # Why: Leaf-only mode emits only Article/Clause/Point provisions and omits unclassified chapter intros and appendices.
+        if not leaf_only:
+            retained = preserve_unclassified(chapter_intro, chapter_info)
+            if retained is not None:
+                chunks.append(retained)
         chapter_intro = []
 
     index = 0
     while index < len(lines):
         line = lines[index]
         text = line.text
-        if chapter_re and (match := chapter_re.match(text)):
+        following_text = lines[index + 1].text if index + 1 < len(lines) else ""
+        # A wrapped cross-reference ("... theo / Phụ lục I / ban hành kèm ...") continues in lower case;
+        # a real appendix heading is followed by its title or content, never by a lower-case continuation.
+        signature_span = (
+            _signature_block_length(lines, index, signature, boundary_res)
+            if signature and not in_appendix and current_article is not None
+            else 0
+        )
+        if signature_span:
+            # The signing block ends the Article; neither the title nor the signer's name belongs to its last provision.
             close_article()
             close_chapter()
+            index += signature_span - 1
+        elif appendix_re and appendix_re.match(text) and not following_text[:1].islower():
+            # An appendix heading ends the last Article; the appendix body stays citable source,
+            # explicitly unclassified, instead of being folded into the preceding Clause or Point.
+            close_article()
+            close_chapter()
+            in_appendix = True
+            chapter_intro = [line]
+        # Why: Once an appendix (PHỤ LỤC) starts, form templates inside it often use "Điều 1.", "Mục", or "Chương".
+        # How: Guard structural heading branches with `not in_appendix` so appendix forms stay in appendix mode
+        # and never collide with main-body Article locators (e.g. `art-1`).
+        elif not in_appendix and section_re and (match := section_re.match(text)):
+            # A section ("Mục") heading is structure, like a chapter heading: it ends the open
+            # Article and neither it nor its title becomes text of the Article's last provision.
+            close_article()
+            close_chapter()
+            in_appendix = False
+            if not match.group(2).strip() and section.get("titleOnNextLine") and index + 1 < len(lines):
+                following = lines[index + 1].text
+                if not (
+                    article_re.match(following)
+                    or clause_re.match(following)
+                    or (chapter_re and chapter_re.match(following))
+                    or section_re.match(following)
+                ) and len(following) <= 160:
+                    index += 1
+        elif not in_appendix and chapter_re and (match := chapter_re.match(text)):
+            close_article()
+            close_chapter()
+            in_appendix = False
             title = match.group(2).strip()
             if not title and chapter.get("titleOnNextLine") and index + 1 < len(lines):
                 following = lines[index + 1].text
@@ -353,9 +517,10 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
                     index += 1
             chapter_info = {"chapterNumber": match.group(1), "chapterTitle": title}
             chapter_intro = []
-        elif match := article_re.match(text):
+        elif not in_appendix and (match := article_re.match(text)):
             close_article()
             close_chapter()
+            in_appendix = False
             number = match.group(1)
             current_article = {
                 **chapter_info,
@@ -387,7 +552,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
                 "clauseHeading": line.text,
                 "clauseNumbering": clause_numbering.group(0).strip() if clause_numbering else f"{number}.",
             }
-            if article_lead_in and article_is_setup_only:
+            if article_lead_in and (article_is_setup_only or retain_context_chunks):
                 clause_hierarchy["articleLeadIn"] = article_lead_in
             current_clause = Chunk(
                 f"{article_locator}{LOCATOR_SEPARATOR}{clause_prefix}{number}",
@@ -412,17 +577,36 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
                 current_clause.hierarchy["clauseLeadIn"] = clause_lead_in
             elif clause_lead_in:
                 current_clause.hierarchy["independentlySubstantive"] = True
-            if (clause_is_setup_only or not clause_lead_in) and current_clause in clause_chunks:
+            if retain_context_chunks:
+                current_clause.hierarchy["clauseLeadIn"] = clause_lead_in
+                current_clause.hierarchy["chunkRole"] = "CONTEXT"
+            # A material lead-in must remain a source chunk for the child's actor,
+            # scope and conditions. Only an empty numbering line is omitted.
+            if clause_is_setup_only and retain_context_chunks and not leaf_only:
+                # Keep the marker on the parent only; the child's operative text
+                # must not inherit a false independent-substance classification.
+                parent = Chunk(current_clause.locator, list(current_clause.lines),
+                               {**current_clause.hierarchy, "independentlySubstantive": False})
+                if current_clause in clause_chunks:
+                    clause_chunks[clause_chunks.index(current_clause)] = parent
+            # Why: In leaf-only mode, any Clause with Point children is omitted as a standalone chunk
+            # while keeping its clauseLeadIn and clauseHeading on every child Point's hierarchy.
+            if (leaf_only or not clause_lead_in or (clause_is_setup_only and not retain_context_chunks)) and current_clause in clause_chunks:
                 clause_chunks.remove(current_clause)
+            point_hierarchy = {**current_clause.hierarchy, "pointLabel": label}
+            if retain_context_chunks:
+                point_hierarchy.pop("chunkRole", None)
+                point_hierarchy.pop("independentlySubstantive", None)
+                point_hierarchy["pointHeading"] = line.text
             current_point = Chunk(
                 f"{current_clause.locator}{LOCATOR_SEPARATOR}{point['locatorPrefix']}{label}",
                 [line],
-                {**current_clause.hierarchy, "pointLabel": label},
+                point_hierarchy,
             )
             clause_chunks.append(current_point)
         elif current_article is not None:
             (current_point.lines if current_point else current_clause.lines if current_clause else intro).append(line)
-        elif chapter_info:
+        elif chapter_info or in_appendix:
             chapter_intro.append(line)
         else:
             front.append(line)
@@ -693,7 +877,7 @@ def _split_oversized(chunk: Chunk, limit: int) -> list[Chunk]:
     return parts
 
 
-def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) -> ChunkingResult:
+def chunk_document(pages: list[str], *, profile: str, markdown: bool = False, retain_context_chunks: bool = False, leaf_only: bool = False) -> ChunkingResult:
     """Chunk extracted pages for the requested profile; ``AUTO`` picks the first configured profile that fits.
 
     Business purpose: Produce a deterministic, addressable partition of extracted legal-source text for API ingestion and later retrieval.
@@ -702,7 +886,7 @@ def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) ->
     - The configured profile file owns profile order, heading patterns, locator prefixes, and maximum chunk characters.
     - AUTO selects configured Article structure when present; paragraph fallback chunks are explicitly marked UNCLASSIFIED and are not legal provision locators.
     - Extracted pages remain the lossless source. Recognized preamble and chapter heading/title lines are not Article-profile chunks; generic paragraph windows are marked UNCLASSIFIED.
-    - Hierarchy lead-ins and source page ranges remain available as metadata.
+    - Hierarchy lead-ins and source page ranges remain available as metadata. Historical corpus reproduction uses the original projection by default; managed ingestion explicitly retains exact citable context chunks.
     - Oversized chunks become bounded `::part-N` windows; repeated locators receive `::dup-N` and each stored body receives its own content hash.
     - The API's maximum chunk-count acceptance rule is enforced by the ingestion caller, not by this chunking function.
 
@@ -753,7 +937,7 @@ def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) ->
         """
         spec = profiles[name]
         if spec["kind"] == "heading-tree":
-            return _chunk_heading_tree(lines, spec)
+            return _chunk_heading_tree(lines, spec, retain_context_chunks=retain_context_chunks, leaf_only=leaf_only)
         if spec["kind"] == "numbered-outline":
             return _chunk_numbered_outline(lines, spec)
         article_profile = profiles.get("ARTICLES")

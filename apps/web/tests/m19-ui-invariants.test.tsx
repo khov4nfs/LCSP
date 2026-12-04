@@ -68,7 +68,6 @@ describe("M19 R2 UI invariants", () => {
           selected={false}
           busy={false}
           onToggle={() => undefined}
-          onEdit={() => undefined}
           onInspect={() => undefined}
         />
       </ul>,
@@ -78,7 +77,7 @@ describe("M19 R2 UI invariants", () => {
       byText(view, "button", enPages.legalRuleCatalog.scopeAuthAction),
       null,
     );
-    assert.ok(byText(view, "button", enPages.legalRuleCatalog.editRule));
+    assert.equal(byText(view, "button", enPages.legalRuleCatalog.editRule), null);
     assert.ok(byText(view, "button", enPages.legalRuleCatalog.viewResult));
     assert.doesNotMatch(view.textContent ?? "", /LR-VN-01|Điều 12|Assessment Rules:|Result revision/);
   });
@@ -106,7 +105,6 @@ describe("M19 R2 UI invariants", () => {
             selected={false}
             busy={false}
             onToggle={() => undefined}
-            onEdit={() => undefined}
             onInspect={() => undefined}
           />
         </ul>,

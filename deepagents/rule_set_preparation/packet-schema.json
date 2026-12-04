@@ -1118,6 +1118,7 @@
                 }
               },
               "startingNodeTypes": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1127,6 +1128,7 @@
                 }
               },
               "targetNodeTypes": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1136,6 +1138,7 @@
                 }
               },
               "edgeStrategies": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1145,6 +1148,7 @@
                 }
               },
               "graphQueries": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1256,6 +1260,7 @@
                 }
               },
               "supportingEvidence": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1310,6 +1315,23 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "mainGroup": {
+                "description": "Presentation group declared by an Assessment Rule import document. Omit in agent output; ungrouped rules render as a flat list.",
+                "type": "string",
+                "enum": [
+                  "CONSENT_AND_NOTICE",
+                  "DATA_SUBJECT_RIGHTS",
+                  "DATA_SHARING_AND_TRANSFER",
+                  "DATA_MODEL_LIFECYCLE",
+                  "CYBERSECURITY_TECHNICAL_CONTROLS",
+                  "INCIDENT_AND_BREACH_RESPONSE",
+                  "AI_RISK_MANAGEMENT_ASSURANCE",
+                  "USER_FACING_TRANSPARENCY",
+                  "HUMAN_OVERSIGHT_INTERVENTION",
+                  "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+                  "AUDIT_TRACEABILITY_ACCOUNTABILITY"
+                ]
               }
             },
             "required": [
@@ -1318,16 +1340,11 @@
               "concept",
               "criteria",
               "investigationGoals",
-              "startingNodeTypes",
-              "targetNodeTypes",
-              "edgeStrategies",
-              "graphQueries",
               "keywords",
               "commonApis",
               "commonLibraries",
               "patterns",
               "requiredEvidence",
-              "supportingEvidence",
               "negativeEvidence"
             ],
             "additionalProperties": false
