@@ -30,7 +30,7 @@ export function LegalSourceBanner({ version }: { version: string }) {
       <p className="text-3xl leading-tight font-semibold text-bento-heading">
         {legalLibraryVersionLabel(version)}
       </p>
-      <p className="text-sm">{t("bannerNote")}</p>
+      {/* Why: Omit the secondary bannerNote line per UI cleanup request. */}
     </section>
   );
 }

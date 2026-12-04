@@ -139,10 +139,7 @@ test("Figma 76/95: the selection step is a titled page with a count banner and a
       "Evidence",
     ]);
     assert.equal(rows(view).length, 8);
-    assert.match(
-      view.textContent ?? "",
-      /8 rules in scope · 4 have an applicable result · 4 unresolved or not requested/,
-    );
+    assert.doesNotMatch(view.textContent ?? "", /rules in scope/);
     // Nothing is preselected and the empty selection cannot start or clear anything.
     assert.equal(button(view, "Run selected rules")?.disabled, true);
     assert.equal(button(view, "Clear selection")?.disabled, true);
@@ -327,8 +324,8 @@ test("Figma overlays 1737:14015 / 1737:14036: source and outcome filters list on
     const outcome = view.querySelector<HTMLElement>(
       '[role="combobox"][aria-label="Filter by result"]',
     );
-    assert.ok(source && outcome, "both filters are labelled comboboxes");
-    assert.match(source.textContent ?? "", /All legal sources/);
+    assert.equal(source, null, "legal source dropdown is omitted");
+    assert.ok(outcome, "outcome filter is a labelled combobox");
     assert.match(outcome.textContent ?? "", /All outcomes/);
   } finally {
     done();
@@ -356,34 +353,15 @@ test("vi: the same screen resolves its copy from the Vietnamese catalog", async 
   }
 });
 
-test("Figma overlay 1737:14015: choosing a legal source lists only its rules and keeps the selection", async () => {
+test("Figma overlay 1737:14015: legal source dropdown is removed from the rule filter bar", async () => {
   setAppLocale("en");
   const { view, done } = mount();
   try {
     await settle();
-    act(() =>
-      view
-        .querySelector<HTMLElement>('[data-rule-id="Rule-1"] [role="checkbox"]')!
-        .click(),
+    assert.equal(
+      view.querySelector('[role="combobox"][aria-label="Filter by legal source"]'),
+      null,
     );
-    const source = view.querySelector<HTMLElement>(
-      '[role="combobox"][aria-label="Filter by legal source"]',
-    )!;
-    act(() => {
-      source.dispatchEvent(
-        new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
-      );
-      source.click();
-    });
-    await settle();
-    const option = [
-      ...document.querySelectorAll<HTMLElement>('[role="option"]'),
-    ].find((node) => node.textContent?.includes("Personal data protection"));
-    assert.ok(option, "source options come from the catalog");
-    act(() => option.click());
-    await settle();
-    assert.deepEqual(rowIds(view), ["Rule-3"]);
-    assert.match(view.textContent ?? "", /1 of 8 selected/);
   } finally {
     done();
   }

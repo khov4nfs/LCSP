@@ -154,6 +154,15 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     );
     assert.match(sourceHtml, /\/assessments\/assess-1\/provenance/);
     assert.match(sourceHtml, /\/assessments\/assess-1\/report/);
+    assert.match(sourceHtml, /href="\/laws"/);
+
+    const shortVersionHtml = renderToStaticMarkup(
+      <SourceVersionSummary
+        assessmentId="assess-1"
+        legalSourceVersion="legal-library.v5"
+      />,
+    );
+    assert.match(shortVersionHtml, /: v5<\/a>/);
 
     // FindingList reads the cached rule catalog, so it needs a query client even when there is nothing to list.
     const emptyFindings = renderToStaticMarkup(

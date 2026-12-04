@@ -22,6 +22,12 @@ export interface SelectableRuleItem {
   summary?: string;
   /** Actor and lifecycle context of the rule's reviewed group, exposed like `summary`. */
   context?: string;
+  /** Whether Discovery flagged this rule as a suggested candidate for the pinned repository. */
+  suggested?: boolean;
+  /** Applicable scope qualifiers / quantitative bounds for this rule. */
+  qualifiers?: readonly string[];
+  /** Repository investigation goals for this rule. */
+  investigationGoals?: readonly string[];
 }
 
 /** A server-approved rule group rendered as a labelled band above its member rows. */

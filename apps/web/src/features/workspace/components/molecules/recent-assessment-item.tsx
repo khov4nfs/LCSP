@@ -8,6 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getAssessmentActiveHref } from "@/lib/api/workspace-client";
+import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { cn } from "@/lib/utils";
 
 import type { AssessmentSummary } from "../../types/workspace.types";
@@ -27,6 +28,7 @@ export function RecentAssessmentItem({
   suppressHover = false,
 }: RecentAssessmentItemProps) {
   const href = getAssessmentActiveHref(assessment);
+  const displayName = formatAssessmentDisplayName(assessment.name);
 
   return (
     <div
@@ -53,12 +55,12 @@ export function RecentAssessmentItem({
             >
               <span className="mr-2.25 size-1.75 shrink-0 rounded-full bg-brand" />
               <span className="min-w-0 flex-1 truncate font-normal">
-                {assessment.name}
+                {displayName}
               </span>
             </Link>
           }
         />
-        <TooltipContent side="right">{assessment.name}</TooltipContent>
+        <TooltipContent side="right">{displayName}</TooltipContent>
       </Tooltip>
       <AssessmentActionsMenu
         active={active}

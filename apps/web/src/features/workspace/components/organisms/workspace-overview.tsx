@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getAssessmentActiveHref } from "@/lib/api/workspace-client";
+import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { appLocale } from "@/lib/locale";
 import type { WorkspaceOverviewProps } from "../../types/workspace-overview.types";
 import { OverviewMetricCard } from "../molecules/overview-metric-card";
@@ -101,7 +102,9 @@ export function WorkspaceOverview({
                 href={getAssessmentActiveHref(assessment)}
                 className="flex items-center justify-between gap-4 rounded-lg border p-3 transition-colors hover:bg-muted"
               >
-                <span className="font-medium">{assessment.name}</span>
+                <span className="font-medium">
+                  {formatAssessmentDisplayName(assessment.name)}
+                </span>
                 <Badge variant="outline">
                   {canonicalLifecycleDisplay(
                     canonicalAssessments[assessment.id] ?? null,

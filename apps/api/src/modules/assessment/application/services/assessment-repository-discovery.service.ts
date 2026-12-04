@@ -48,6 +48,82 @@ import { AssessmentRuntimeAuthority } from "./assessment-runtime-authority.servi
 import { buildRepositoryDiscoveryRuleCandidates } from "./repository-discovery-rule-matcher.js";
 
 // Read one extra record to detect incomplete recommendation inputs without a costly count.
+const COLLECTION_PAYLOAD_KEYS = {
+  [DISCOVERY_DETAIL_COLLECTIONS.aiUseCases]: "aiUseCases",
+  [DISCOVERY_DETAIL_COLLECTIONS.ruleCandidates]: "ruleCandidates",
+  [DISCOVERY_DETAIL_COLLECTIONS.knownGaps]: "knownGaps",
+  [DISCOVERY_DETAIL_COLLECTIONS.unsupportedLanguages]: "unsupportedLanguages",
+  [DISCOVERY_DETAIL_COLLECTIONS.unresolvedCalls]: "unresolvedCalls",
+} as const;
+
+type ProjectedDiscoveryHeader = {
+  recordId: string;
+  assessmentId: string;
+  repositorySnapshotId: string;
+  repositoryId: string;
+  repositoryCommit: string;
+  sourcePathPrefix: string | null;
+  scannerVersion: string;
+  discoveryVersion: string;
+  scannerSignature: string;
+  graphIndexVersion: string;
+  cacheIdentity: string;
+  contentDigest: string;
+  createdAt: Date;
+  discoveryId: string | null;
+  payloadRepositoryId: string | null;
+  payloadCommitSha: string | null;
+  payloadSourcePathPrefix: string | null;
+  payloadScannerVersion: string | null;
+  payloadDiscoveryVersion: string | null;
+  payloadScannerSignature: string | null;
+  payloadGraphIndexVersion: string | null;
+  payloadCacheIdentity: string | null;
+  payloadContentDigest: string | null;
+};
+
+type ProjectedDiscoverySummaryRow = ProjectedDiscoveryHeader & {
+  resourceLedger: RepositoryDiscovery["resourceLedger"];
+  sourceRangeCount: number;
+  aiUseCaseCount: number;
+  ruleCandidateCount: number;
+  knownGapCount: number;
+  unsupportedLanguageCount: number;
+  unresolvedCallCount: number;
+  previewRanges: RepositoryDiscovery["sourceRanges"];
+  previewAiUseCases: RepositoryDiscovery["aiUseCases"];
+  previewRuleCandidates: RepositoryDiscovery["ruleCandidates"];
+  previewKnownGaps: RepositoryDiscovery["knownGaps"];
+  previewUnsupportedLanguages: RepositoryDiscovery["unsupportedLanguages"];
+  previewUnresolvedCalls: RepositoryDiscovery["unresolvedCalls"];
+};
+
+type ProjectedDiscoveryCollectionRow = ProjectedDiscoveryHeader & {
+  collectionItems: unknown;
+};
+
+type QueryRawCapableTx = Prisma.TransactionClient & {
+  $queryRaw: <T = unknown>(query: Prisma.Sql) => Promise<T>;
+};
+
+/**
+ * Business purpose: Determine whether a Prisma client or transaction supports raw SQL projection queries.
+ *
+ * Business rules:
+ * - Only real PostgreSQL-backed clients expose `$queryRaw`; in-memory unit mocks fall back to `findFirst`.
+ *
+ * Execution flow:
+ * 1. Check whether `tx.$queryRaw` is a callable function.
+ *
+ * Failure cases:
+ * - Never throws; returns `false` when `$queryRaw` is absent.
+ *
+ * Side effects:
+ * - Pure type guard without database access.
+ */
+function hasQueryRaw(tx: Prisma.TransactionClient): tx is QueryRawCapableTx {
+  return typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function";
+}
 // Truncation must never silently convert a missing fact into a missing rule candidate.
 const MAX_DISCOVERY_MATCH_ACCEPTED_FACTS = 10_000;
 const MAX_DISCOVERY_MATCH_RESOLVED_QUESTIONS = 2_000;
@@ -133,19 +209,23 @@ export class AssessmentRepositoryDiscoveryService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      await this.authority.authorizeInTx(tx, {
-        assessmentId: input.assessmentId,
-        leaseToken: input.leaseToken,
-        correlationId: input.correlationId,
-        requireActive: false,
-      });
-      return this.saveAuthorizedInTx(tx, {
-        assessmentId: input.assessmentId,
-        correlationId: input.correlationId,
-        discovery,
-      });
-    });
+    // Why: Large discovery payloads can exceed Prisma's 5s default transaction timeout while ranking candidates.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.authority.authorizeInTx(tx, {
+          assessmentId: input.assessmentId,
+          leaseToken: input.leaseToken,
+          correlationId: input.correlationId,
+          requireActive: false,
+        });
+        return this.saveAuthorizedInTx(tx, {
+          assessmentId: input.assessmentId,
+          correlationId: input.correlationId,
+          discovery,
+        });
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
   }
 
   /**
@@ -599,6 +679,180 @@ export class AssessmentRepositoryDiscoveryService {
     correlationId: string,
     recordId?: string,
   ): Promise<RepositoryDiscoverySummary> {
+    // Rationale: Full discovery payloads can exceed 100 MB (mostly sourceRanges). Loading the
+    // entire JSONB column for a bounded summary causes PostgreSQL TOAST decompression spikes and
+    // OOMs under concurrent requests.
+    // Mechanism: When $queryRaw is available, project only scalar metadata, array lengths,
+    // resourceLedger, and 5-item previews in PostgreSQL; fall back to findFirst for unit mocks.
+    // Invariant: All pin, version, and header equality checks match parseVerifiedRow.
+    if (hasQueryRaw(tx)) {
+      // Rationale: Multiple payload->'...' expressions in one SELECT detoast the 100+ MB TOAST
+      // column independently per expression, causing Postgres OOM kills. LATERAL jsonb_to_record
+      // detoasts d.payload exactly once and splits top-level keys before slicing previews.
+      const rows = await tx.$queryRaw<ProjectedDiscoverySummaryRow[]>(Prisma.sql`
+        SELECT
+          d."recordId",
+          d."assessmentId",
+          d."repositorySnapshotId",
+          d."repositoryId",
+          d."repositoryCommit",
+          d."sourcePathPrefix",
+          d."scannerVersion"::text AS "scannerVersion",
+          d."discoveryVersion"::text AS "discoveryVersion",
+          d."scannerSignature",
+          d."graphIndexVersion",
+          d."cacheIdentity",
+          d."contentDigest",
+          d."createdAt",
+          p."discoveryId",
+          p."repositoryId" AS "payloadRepositoryId",
+          p."commitSha" AS "payloadCommitSha",
+          p."sourcePathPrefix" AS "payloadSourcePathPrefix",
+          p."scannerVersion" AS "payloadScannerVersion",
+          p."discoveryVersion" AS "payloadDiscoveryVersion",
+          p."scannerSignature" AS "payloadScannerSignature",
+          p."graphIndexVersion" AS "payloadGraphIndexVersion",
+          p."cacheIdentity" AS "payloadCacheIdentity",
+          p."contentDigest" AS "payloadContentDigest",
+          p."resourceLedger",
+          COALESCE(jsonb_array_length(p."sourceRanges"), 0)::int AS "sourceRangeCount",
+          COALESCE(jsonb_array_length(p."aiUseCases"), 0)::int AS "aiUseCaseCount",
+          COALESCE(jsonb_array_length(p."ruleCandidates"), 0)::int AS "ruleCandidateCount",
+          COALESCE(jsonb_array_length(p."knownGaps"), 0)::int AS "knownGapCount",
+          COALESCE(jsonb_array_length(p."unsupportedLanguages"), 0)::int AS "unsupportedLanguageCount",
+          COALESCE(jsonb_array_length(p."unresolvedCalls"), 0)::int AS "unresolvedCallCount",
+          jsonb_path_query_array(p."sourceRanges", '$[0 to 4]') AS "previewRanges",
+          jsonb_path_query_array(p."aiUseCases", '$[0 to 4]') AS "previewAiUseCases",
+          jsonb_path_query_array(p."ruleCandidates", '$[0 to 4]') AS "previewRuleCandidates",
+          jsonb_path_query_array(p."knownGaps", '$[0 to 4]') AS "previewKnownGaps",
+          jsonb_path_query_array(p."unsupportedLanguages", '$[0 to 4]') AS "previewUnsupportedLanguages",
+          jsonb_path_query_array(p."unresolvedCalls", '$[0 to 4]') AS "previewUnresolvedCalls"
+        FROM "AssessmentRepositoryDiscovery" d,
+        LATERAL jsonb_to_record(d.payload) AS p(
+          "discoveryId" text,
+          "repositoryId" text,
+          "commitSha" text,
+          "sourcePathPrefix" text,
+          "scannerVersion" text,
+          "discoveryVersion" text,
+          "scannerSignature" text,
+          "graphIndexVersion" text,
+          "cacheIdentity" text,
+          "contentDigest" text,
+          "resourceLedger" jsonb,
+          "sourceRanges" jsonb,
+          "aiUseCases" jsonb,
+          "ruleCandidates" jsonb,
+          "knownGaps" jsonb,
+          "unsupportedLanguages" jsonb,
+          "unresolvedCalls" jsonb
+        )
+        WHERE d."assessmentId" = ${pins.assessmentId}
+          AND d."repositorySnapshotId" = ${pins.repositorySnapshotId}
+          AND d."repositoryId" = ${pins.repositoryId}
+          AND d."repositoryCommit" = ${pins.repositoryCommit.toLowerCase()}
+          AND ${
+            pins.sourcePathPrefix === null
+              ? Prisma.sql`d."sourcePathPrefix" IS NULL`
+              : Prisma.sql`d."sourcePathPrefix" = ${pins.sourcePathPrefix}`
+          }
+          AND d."scannerVersion"::text = ${PrismaRepositoryScannerVersion.LCSP_PRE_SCAN_V1}
+          AND d."discoveryVersion"::text = ${PrismaRepositoryDiscoveryVersion.LCSP_DISCOVERY_V1}
+          ${recordId ? Prisma.sql`AND d."recordId" = ${recordId}` : Prisma.empty}
+        ORDER BY d."createdAt" DESC, d."recordId" DESC
+        LIMIT 1
+      `);
+      const projected = rows[0];
+      if (!projected) {
+        return repositoryDiscoverySummarySchema.parse({
+          available: false,
+          discovery: null,
+        });
+      }
+      this.assertProjectedRowMatchesPins(projected, pins, correlationId);
+      const durableExpansionCount =
+        await tx.assessmentRepositoryDiscoveryExpansion.count({
+          where: {
+            assessmentId: pins.assessmentId,
+            repositoryDiscoveryId: projected.recordId,
+          },
+        });
+      return repositoryDiscoverySummarySchema.parse({
+        available: true,
+        discovery: {
+          recordId: projected.recordId,
+          repositoryKey: this.keyOf(pins),
+          repositorySnapshotId: projected.repositorySnapshotId,
+          repositoryId: projected.repositoryId,
+          repositoryCommit: projected.repositoryCommit,
+          sourcePathPrefix: projected.sourcePathPrefix,
+          scannerVersion: projected.scannerVersion,
+          discoveryVersion: projected.discoveryVersion,
+          scannerSignature: projected.scannerSignature,
+          graphIndexVersion: projected.graphIndexVersion,
+          cacheIdentity: projected.cacheIdentity,
+          contentDigest: projected.contentDigest,
+          sourceRangeCount: projected.sourceRangeCount,
+          aiUseCaseCount: projected.aiUseCaseCount,
+          ruleCandidateCount: projected.ruleCandidateCount,
+          knownGapCount: projected.knownGapCount,
+          unsupportedLanguageCount: projected.unsupportedLanguageCount,
+          unresolvedCallCount: projected.unresolvedCallCount,
+          resourceBudget: projected.resourceLedger.budget,
+          resourceUsage: projected.resourceLedger.usage,
+          remainingBudget: projected.resourceLedger.remaining,
+          coverageImpact: projected.resourceLedger.coverageImpact,
+          expansionCount:
+            projected.resourceLedger.expansionHistory.length +
+            durableExpansionCount,
+          preview: {
+            ranges: projected.previewRanges.map((range) => ({
+              rangeId: range.rangeId,
+              path: range.path,
+              startLine: range.startLine,
+              endLine: range.endLine,
+              symbol: range.symbol,
+              signalType: range.signalType,
+              sourceClassification: range.sourceClassification,
+              reachability: range.reachability,
+              observationStatus: range.observationStatus,
+              evidenceStrength: range.evidenceStrength,
+              explanation: range.explanation.slice(0, 500),
+              useCaseIds: range.useCaseIds.slice(0, 5),
+            })),
+            aiUseCases: projected.previewAiUseCases.map((useCase) => ({
+              useCaseId: useCase.useCaseId,
+              name: useCase.name,
+              observationStatus: useCase.observationStatus,
+              providerOrFramework: useCase.providerOrFramework,
+              invocationRangeIds: useCase.invocationRangeIds.slice(0, 10),
+              unresolvedQuestions: useCase.unresolvedQuestions.slice(0, 5),
+            })),
+            ruleCandidates: projected.previewRuleCandidates.map((candidate) => ({
+              assessmentRuleId: candidate.assessmentRuleId,
+              assessmentRuleVersion: candidate.assessmentRuleVersion,
+              state: candidate.state,
+              supportingUseCaseIds: candidate.supportingUseCaseIds.slice(0, 10),
+              supportingRangeIds: candidate.supportingRangeIds.slice(0, 10),
+              supportingFactIds: candidate.supportingFactIds.slice(0, 10),
+              matchedTerms: candidate.matchedTerms.slice(0, 20),
+              applicabilityElements: candidate.applicabilityElements.slice(
+                0,
+                5,
+              ),
+              unresolvedConditions: candidate.unresolvedConditions.slice(0, 5),
+              rationale: candidate.rationale.slice(0, 1_000),
+              limitations: candidate.limitations.slice(0, 5),
+              authorizesAssessment: candidate.authorizesAssessment,
+            })),
+            knownGaps: projected.previewKnownGaps,
+            unsupportedLanguages: projected.previewUnsupportedLanguages,
+            unresolvedCalls: projected.previewUnresolvedCalls,
+          },
+          createdAt: new Date(projected.createdAt).toISOString(),
+        },
+      });
+    }
     const row = await tx.assessmentRepositoryDiscovery.findFirst({
       where: {
         ...this.currentPinWhere(pins.assessmentId, pins),
@@ -883,6 +1137,185 @@ export class AssessmentRepositoryDiscoveryService {
       limit: number;
     },
   ): Promise<RepositoryDiscoveryDetailPage> {
+    // Rationale: Detail pages only need one collection (or one candidate's supporting ranges)
+    // and must never decompress/serialize the full 100+ MB sourceRanges array for other tabs.
+    // Mechanism: When $queryRaw is available, extract only the requested JSONB property (or
+    // supportingRangeIds subset for CANDIDATE_EVIDENCE); fall back to findFirst for unit mocks.
+    // Invariant: Pin/header verification, pagination bounds, and response schema stay identical.
+    if (hasQueryRaw(tx)) {
+      const payloadKey =
+        input.collection === DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence
+          ? COLLECTION_PAYLOAD_KEYS[DISCOVERY_DETAIL_COLLECTIONS.ruleCandidates]
+          : COLLECTION_PAYLOAD_KEYS[input.collection];
+      const rows = await tx.$queryRaw<ProjectedDiscoveryCollectionRow[]>(
+        Prisma.sql`
+          SELECT
+            d."recordId",
+            d."assessmentId",
+            d."repositorySnapshotId",
+            d."repositoryId",
+            d."repositoryCommit",
+            d."sourcePathPrefix",
+            d."scannerVersion"::text AS "scannerVersion",
+            d."discoveryVersion"::text AS "discoveryVersion",
+            d."scannerSignature",
+            d."graphIndexVersion",
+            d."cacheIdentity",
+            d."contentDigest",
+            d."createdAt",
+            p."discoveryId",
+            p."repositoryId" AS "payloadRepositoryId",
+            p."commitSha" AS "payloadCommitSha",
+            p."sourcePathPrefix" AS "payloadSourcePathPrefix",
+            p."scannerVersion" AS "payloadScannerVersion",
+            p."discoveryVersion" AS "payloadDiscoveryVersion",
+            p."scannerSignature" AS "payloadScannerSignature",
+            p."graphIndexVersion" AS "payloadGraphIndexVersion",
+            p."cacheIdentity" AS "payloadCacheIdentity",
+            p."contentDigest" AS "payloadContentDigest",
+            CASE ${payloadKey}
+              WHEN 'aiUseCases' THEN p."aiUseCases"
+              WHEN 'ruleCandidates' THEN p."ruleCandidates"
+              WHEN 'knownGaps' THEN p."knownGaps"
+              WHEN 'unsupportedLanguages' THEN p."unsupportedLanguages"
+              WHEN 'unresolvedCalls' THEN p."unresolvedCalls"
+              ELSE '[]'::jsonb
+            END AS "collectionItems"
+          FROM "AssessmentRepositoryDiscovery" d,
+          LATERAL jsonb_to_record(d.payload) AS p(
+            "discoveryId" text,
+            "repositoryId" text,
+            "commitSha" text,
+            "sourcePathPrefix" text,
+            "scannerVersion" text,
+            "discoveryVersion" text,
+            "scannerSignature" text,
+            "graphIndexVersion" text,
+            "cacheIdentity" text,
+            "contentDigest" text,
+            "aiUseCases" jsonb,
+            "ruleCandidates" jsonb,
+            "knownGaps" jsonb,
+            "unsupportedLanguages" jsonb,
+            "unresolvedCalls" jsonb
+          )
+          WHERE d."recordId" = ${input.recordId}
+            AND d."assessmentId" = ${pins.assessmentId}
+            AND d."repositorySnapshotId" = ${pins.repositorySnapshotId}
+            AND d."repositoryId" = ${pins.repositoryId}
+            AND d."repositoryCommit" = ${pins.repositoryCommit.toLowerCase()}
+            AND ${
+              pins.sourcePathPrefix === null
+                ? Prisma.sql`d."sourcePathPrefix" IS NULL`
+                : Prisma.sql`d."sourcePathPrefix" = ${pins.sourcePathPrefix}`
+            }
+            AND d."scannerVersion"::text = ${PrismaRepositoryScannerVersion.LCSP_PRE_SCAN_V1}
+            AND d."discoveryVersion"::text = ${PrismaRepositoryDiscoveryVersion.LCSP_DISCOVERY_V1}
+          LIMIT 1
+        `,
+      );
+      const projected = rows[0];
+      if (!projected) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.PROVENANCE_NOT_FOUND,
+          input.correlationId,
+          { status: HttpStatus.NOT_FOUND },
+        );
+      }
+      this.assertProjectedRowMatchesPins(projected, pins, input.correlationId);
+      const collectionItems = Array.isArray(projected.collectionItems)
+        ? projected.collectionItems
+        : [];
+      if (input.collection === DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence) {
+        const candidates =
+          collectionItems as RepositoryDiscovery["ruleCandidates"];
+        const candidate = candidates.find(
+          (item) => item.assessmentRuleId === input.assessmentRuleId,
+        );
+        if (!candidate || input.limit !== 1) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+            input.correlationId,
+            { status: HttpStatus.UNPROCESSABLE_ENTITY },
+          );
+        }
+        const matchedRanges =
+          candidate.supportingRangeIds.length === 0
+            ? []
+            : await tx.$queryRaw<
+                Array<{ elem: RepositoryDiscovery["sourceRanges"][number] }>
+              >(Prisma.sql`
+                SELECT elem
+                FROM "AssessmentRepositoryDiscovery",
+                     jsonb_array_elements(payload->'sourceRanges') AS elem
+                WHERE "recordId" = ${projected.recordId}
+                  AND elem->>'rangeId' IN (${Prisma.join(candidate.supportingRangeIds)})
+              `);
+        const byPath = new Map<string, RepositoryDiscovery["sourceRanges"]>();
+        for (const { elem: range } of matchedRanges) {
+          const group = byPath.get(range.path) ?? [];
+          group.push(range);
+          byPath.set(range.path, group);
+        }
+        const pages = [...byPath].flatMap(([path, ranges]) => {
+          ranges.sort(
+            (a, b) => a.startLine - b.startLine || a.endLine - b.endLine,
+          );
+          return Array.from(
+            { length: Math.ceil(ranges.length / 20) },
+            (_, index) => ({
+              path,
+              ranges: ranges
+                .slice(index * 20, index * 20 + 20)
+                .map((range) => ({
+                  rangeId: range.rangeId,
+                  startLine: range.startLine,
+                  endLine: range.endLine,
+                  snippet: range.snippet ?? null,
+                })),
+            }),
+          );
+        });
+        if (input.offset > pages.length) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+            input.correlationId,
+            { status: HttpStatus.UNPROCESSABLE_ENTITY },
+          );
+        }
+        return repositoryDiscoveryDetailPageSchema.parse({
+          recordId: projected.recordId,
+          contentDigest: projected.contentDigest,
+          collection: input.collection,
+          total: pages.length,
+          offset: input.offset,
+          limit: 1,
+          nextOffset:
+            input.offset + 1 < pages.length ? input.offset + 1 : null,
+          items: pages.slice(input.offset, input.offset + 1),
+        });
+      }
+      if (input.offset > collectionItems.length) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
+      return repositoryDiscoveryDetailPageSchema.parse({
+        recordId: projected.recordId,
+        contentDigest: projected.contentDigest,
+        collection: input.collection,
+        total: collectionItems.length,
+        offset: input.offset,
+        limit: input.limit,
+        nextOffset:
+          input.offset + input.limit < collectionItems.length
+            ? input.offset + input.limit
+            : null,
+        items: collectionItems.slice(input.offset, input.offset + input.limit),
+      });
+    }
     const row = await tx.assessmentRepositoryDiscovery.findFirst({
       where: {
         recordId: input.recordId,
@@ -1321,16 +1754,66 @@ export class AssessmentRepositoryDiscoveryService {
   }
 
   /**
-   * Business purpose: Revalidate an immutable discovery row before exposing it to the assessment runtime.
+   * Business purpose: Verify that a projected discovery row matches its pinned case and header invariants.
    *
    * Business rules:
-   * - Stored JSON must still satisfy the strict no-raw-source discovery schema and deterministic digest/cache contracts.
-   * - Every duplicated relational metadata field must equal both the payload and current server-owned pins.
+   * - Column coordinates and JSONB payload header fields must agree with the current assessment pins.
+   * - Any cross-assessment, stale-commit, or header mismatch fails closed with PROVENANCE_INTEGRITY_MISMATCH.
    *
    * Execution flow:
-   * 1. Parse the JSON payload and recompute digest and cache identity.
-   * 2. Validate payload against current pins.
-   * 3. Compare row metadata with the parsed payload and return the verified artifact.
+   * 1. Compare column coordinates against the current case pins.
+   * 2. Compare payload header fields against the corresponding column values.
+   *
+   * Failure cases:
+   * - Any coordinate or header mismatch raises PROVENANCE_INTEGRITY_MISMATCH (500).
+   *
+   * Side effects:
+   * - Pure validation without database access.
+   */
+  private assertProjectedRowMatchesPins(
+    row: ProjectedDiscoveryHeader,
+    pins: PinnedCase,
+    correlationId: string,
+  ): void {
+    // Rationale: Projected summary/detail queries avoid reading 100+ MB sourceRanges over the wire,
+    // so they validate all relational pin coordinates and JSONB header fields directly.
+    if (
+      row.assessmentId !== pins.assessmentId ||
+      row.repositorySnapshotId !== pins.repositorySnapshotId ||
+      row.repositoryId !== pins.repositoryId ||
+      row.repositoryCommit.toLowerCase() !==
+        pins.repositoryCommit.toLowerCase() ||
+      row.sourcePathPrefix !== pins.sourcePathPrefix ||
+      row.payloadRepositoryId !== row.repositoryId ||
+      row.payloadCommitSha?.toLowerCase() !==
+        row.repositoryCommit.toLowerCase() ||
+      (row.payloadSourcePathPrefix ?? null) !== row.sourcePathPrefix ||
+      row.payloadScannerVersion !== row.scannerVersion ||
+      row.payloadDiscoveryVersion !== row.discoveryVersion ||
+      row.payloadScannerSignature !== row.scannerSignature ||
+      row.payloadGraphIndexVersion !== row.graphIndexVersion ||
+      row.payloadCacheIdentity !== row.cacheIdentity ||
+      row.payloadContentDigest !== row.contentDigest ||
+      row.discoveryId !== row.contentDigest
+    ) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.PROVENANCE_INTEGRITY_MISMATCH,
+        correlationId,
+        { status: HttpStatus.INTERNAL_SERVER_ERROR },
+      );
+    }
+  }
+
+  /**
+   * Business purpose: Parse and verify a persisted discovery row against current pins and content digests.
+   *
+   * Business rules:
+   * - Payload must conform to repositoryDiscoverySchema and match both relational pins and deterministic digests.
+   * - Any mismatch fails closed with PROVENANCE_INTEGRITY_MISMATCH.
+   *
+   * Execution flow:
+   * 1. Validate the raw JSONB payload against repositoryDiscoverySchema.
+   * 2. Recompute contentDigest and cacheIdentity and verify pin and column equality.
    *
    * Failure cases:
    * - Any malformed, tampered, stale, or cross-coordinate row raises PROVENANCE_INTEGRITY_MISMATCH.

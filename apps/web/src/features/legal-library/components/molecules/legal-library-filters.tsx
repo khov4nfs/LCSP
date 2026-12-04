@@ -2,13 +2,6 @@ import { SearchIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { resolveAppMessage } from "@/lib/i18n";
 
 /** Value of the "all statuses" entry; every other value is a recorded source effect status. */
@@ -32,18 +25,14 @@ const t = (key: string) =>
  */
 export function LegalLibraryFilters({
   search,
-  status,
-  statusOptions,
   onSearchChange,
-  onStatusChange,
 }: {
   search: string;
-  status: string;
-  statusOptions: readonly string[];
+  status?: string;
+  statusOptions?: readonly string[];
   onSearchChange: (value: string) => void;
-  onStatusChange: (value: string) => void;
+  onStatusChange?: (value: string) => void;
 }) {
-  const all = t("allStatuses");
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="relative min-w-64 flex-1 sm:max-w-md">
@@ -60,30 +49,7 @@ export function LegalLibraryFilters({
           className="h-9 pl-9"
         />
       </div>
-      <Select
-        value={status}
-        onValueChange={(value) => onStatusChange(String(value))}
-      >
-        <SelectTrigger
-          aria-label={t("statusFilterLabel")}
-          className="w-full bg-card text-foreground shadow-xs data-[size=default]:h-9 sm:w-48"
-        >
-          <SelectValue>
-            {status === LEGAL_STATUS_FILTER_ALL ? all : status}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent
-          alignItemWithTrigger={false}
-          className="w-auto max-w-80 min-w-(--anchor-width)"
-        >
-          <SelectItem value={LEGAL_STATUS_FILTER_ALL}>{all}</SelectItem>
-          {statusOptions.map((option) => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* Why: Omit the "All statuses" dropdown filter per UI cleanup request while keeping props compatible. */}
     </div>
   );
 }

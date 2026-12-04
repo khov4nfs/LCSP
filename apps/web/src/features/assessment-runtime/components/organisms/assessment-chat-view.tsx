@@ -16,6 +16,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { MessageKey } from "@lcsp/i18n";
+import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { resolveAppMessage } from "@/lib/i18n";
 import { assessmentDomainKeys, useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
 import { ruleAuditKeys, useRuleAuditCatalogQuery, useRuleAuditRequestQuery } from "@/lib/api/rule-audit-queries";
@@ -256,19 +257,8 @@ export function AssessmentChatView({
     resolveAppMessage(
       `pages.assessmentWorkspace.selectedAudit.${key}` as MessageKey,
     );
-  // Figma 78 subtitle: repository · selected source version · legal source version, skipping what is not known.
-  const scopeSubtitle = [
-    repositoryName,
-    commitSha ? scopeMessage("scopeSubtitleSourceVersion") : null,
-    legalSourceVersion
-      ? scopeMessage("scopeSubtitleLegalSource").replace(
-          "{version}",
-          legalSourceVersion,
-        )
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // Why: Display only the repository name in the workspace header subtitle without source/legal-version suffixes.
+  const scopeSubtitle = repositoryName ?? "";
   // Use current durable decisions when the catalog and assessment detail arrive at different times.
   const findingsByRule = new Map(decisionTurns.map((turn) => [turn.assessmentRuleId, turn.record]));
   const ruleOutcomeSummary = ruleCatalog.data
@@ -392,16 +382,7 @@ export function AssessmentChatView({
       data-customer-state={state}
       data-page-view={view}
     >
-      {(detail.data.localizationFallback ||
-        requests.data?.localizationFallback) && (
-        <Alert role="status">
-          <AlertDescription>
-            {resolveAppMessage(
-              "pages.assessmentConversation.localizationFallback",
-            )}
-          </AlertDescription>
-        </Alert>
-      )}
+      {/* Why: Do not render the top-level localizationFallback alert banner above the assessment workspace header. */}
       {/* Announces state changes and a new question, never the technical event stream. */}
       <p role="status" aria-live="polite" className="sr-only">
         {copy(`state.${state}`)}
@@ -411,34 +392,13 @@ export function AssessmentChatView({
       </p>
 
       <AssessmentWorkspaceLayout
-        title={
-          isCustomerSelected && findingsActive
-            ? scopeMessage("trackingTitle")
-            : assessment.name
-        }
+        title={formatAssessmentDisplayName(assessment.name)}
         subtitle={scopeSubtitle || undefined}
         actions={
           !isCustomerSelected ? (
             <>
               {runtimeControls}
               {interimReportAction}
-            </>
-          ) : findingsActive ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
-              >
-                {scopeMessage("selectRules")}
-              </Button>
-              <Button
-                type="button"
-                disabled={!hasRun}
-                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
-              >
-                {scopeMessage("reviewSelection")}
-              </Button>
             </>
           ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
             <>

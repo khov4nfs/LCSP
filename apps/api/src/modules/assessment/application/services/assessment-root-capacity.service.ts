@@ -93,6 +93,33 @@ export class AssessmentRootCapacityService {
     }
     const [row] = await tx.$queryRaw<AssessmentRootCapacity[]>`
       SELECT * FROM "AssessmentRootCapacity" WHERE "id" = ${ROOT_CAPACITY_ID} FOR UPDATE`;
+    // Rationale: Deployments seeded with the legacy 2 GiB / 2 GiB defaults remain stuck at
+    // effective=0 (MEMORY_PRESSURE) on ~16 GiB hosts unless the persisted singleton policy is
+    // upgraded in-app without manual DB edits.
+    // Mechanism: When the row still holds the exact legacy 2 GiB / 2 GiB pair and env does not
+    // override them, normalize those two fields to the current schema defaults inside the lock.
+    const parsedPolicy = rootCapacityPolicySchema.safeParse(row.policy);
+    const legacyTwoGiB = 2 * 1024 ** 3;
+    const envOverrides = JSON.parse(
+      process.env.LCSP_ROOT_CAPACITY_POLICY ?? "{}",
+    ) as Record<string, unknown>;
+    if (
+      parsedPolicy.success &&
+      parsedPolicy.data.memoryHeadroomBytes === legacyTwoGiB &&
+      parsedPolicy.data.rootMemoryReserveBytes === legacyTwoGiB &&
+      envOverrides.memoryHeadroomBytes === undefined &&
+      envOverrides.rootMemoryReserveBytes === undefined
+    ) {
+      const upgraded = rootCapacityPolicySchema.parse({
+        ...parsedPolicy.data,
+        memoryHeadroomBytes: 1024 ** 3,
+        rootMemoryReserveBytes: 512 * 1024 ** 2,
+      });
+      return tx.assessmentRootCapacity.update({
+        where: { id: ROOT_CAPACITY_ID },
+        data: { policy: upgraded },
+      });
+    }
     return row;
   }
 

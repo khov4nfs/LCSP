@@ -17,6 +17,7 @@ import {
   useAssessmentsQuery,
   useWorkspaceQuery,
 } from "@/lib/api/workspace-queries";
+import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import {
   getAppLocaleSnapshot,
   setAppLocale,
@@ -129,7 +130,9 @@ export function AssessmentAppShell({
   const headerBreadcrumb = buildShellBreadcrumb({
     rootLabel:
       workspaceSection?.label ?? t("pages.appShell.workspaceNavigation"),
-    currentLabel: assessment?.name ?? headerTitle,
+    currentLabel: assessment
+      ? formatAssessmentDisplayName(assessment.name)
+      : headerTitle,
   });
   const effectiveShellState: AssessmentShellState = {
     ...shellState,

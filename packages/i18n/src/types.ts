@@ -811,6 +811,11 @@ export type PagesMessages = {
       selectGroup: string;
       clearGroup: string;
       selectedGroups: string;
+      chooseGroupTitle: string;
+      backToGroups: string;
+      viewGroupRules: string;
+      groupSelectedCount: string;
+      suggestedInGroup: string;
       actorStage: string;
       developmentStage: string;
       groupingReviewRequired: string;

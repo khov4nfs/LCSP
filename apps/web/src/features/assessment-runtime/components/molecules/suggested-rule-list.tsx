@@ -1,137 +1,64 @@
 "use client";
 
 import { useState } from "react";
-import { useAssessmentDiscoveryEvidenceQuery } from "@/lib/api/assessment-discovery-queries";
-import {
-  DISCOVERY_RULE_CANDIDATE_STATES,
-  type AssessmentDiscoveryRunView,
-} from "@lcsp/contracts/assessment-domain";
+import { type AssessmentDiscoveryRunView } from "@lcsp/contracts/assessment-domain";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  SUGGESTED_RULE_BADGE_KINDS,
-  resolveSuggestedRuleBadgeKind,
-} from "../../utils/discovery-interaction";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { MessageKey } from "@lcsp/i18n";
+import { resolveAppMessage } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import type { LegalReferenceLink } from "../../types/selectable-rule-list.types";
 import { copy } from "../../utils/conversation-copy";
+import { RuleLegalReferences } from "./rule-legal-references";
 
 type CandidateItem = Extract<
   AssessmentDiscoveryRunView["discovery"],
   { available: true }
 >["discovery"]["preview"]["ruleCandidates"][number];
 
-/**
- * Business purpose: Browse available excerpts and source coordinates one page at a time.
- * Business rules: Missing excerpts stay unavailable; matches are investigative leads.
- * Execution flow: Open disclosure, fetch the exact run/rule page, navigate previous/next.
- * Failure cases: Show loading or unavailable feedback instead of invented code.
- * Side effects: Owner-scoped read only.
- */
-function CandidateEvidence({ assessmentId, runId, contentDigest, ruleId }: {
-  assessmentId: string;
-  runId: string;
-  contentDigest: string;
-  ruleId: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const query = useAssessmentDiscoveryEvidenceQuery(assessmentId, runId, ruleId, contentDigest, offset, open);
-  const page = query.data;
-  const file = page?.items[0];
-  return (
-    <details className="min-w-0 text-xs text-muted-foreground" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-medium">{copy("ruleAudit.discovery.evidenceProvenanceTitle")}</summary>
-      {open ? (
-        <div className="mt-2 min-w-0 space-y-2">
-          {query.isError ? <p role="alert">{copy("ruleAudit.discovery.error")}</p> :
-            query.isPending ? <p role="status">{copy("ruleAudit.discovery.evidenceLoading")}</p> :
-            page && file ? (
-              <div className="min-w-0 overflow-hidden rounded-md border border-border bg-card">
-                <div className="border-b border-border px-3 py-2 font-mono wrap-break-word">{file.path}</div>
-                <div className="max-h-96 overflow-auto">
-                  {file.ranges.map((range) => (
-                    <div key={range.rangeId} className="border-b border-border last:border-b-0">
-                      <p className="px-3 py-1 tabular-nums">{copy("ruleAudit.discovery.evidenceLines", { start: range.startLine, end: range.endLine })}</p>
-                      {range.snippet ? (
-                        <pre className="overflow-x-auto bg-muted/40 px-3 py-2 font-mono text-xs text-foreground"><code>{range.snippet}</code></pre>
-                      ) : <p className="px-3 pb-2">{copy("ruleAudit.discovery.evidenceMissing")}</p>}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
-                  <Button type="button" variant="outline" size="sm" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - 1))}>
-                    {copy("ruleAudit.discovery.evidencePrevious")}
-                  </Button>
-                  <span role="status" className="tabular-nums">{copy("ruleAudit.discovery.evidencePage", { current: offset + 1, total: page.total })}</span>
-                  <Button type="button" variant="outline" size="sm" disabled={page.nextOffset === null} onClick={() => { if (page.nextOffset !== null) setOffset(page.nextOffset); }}>
-                    {copy("ruleAudit.discovery.evidenceNext")}
-                  </Button>
-                </div>
-              </div>
-            ) : <p>{copy("ruleAudit.discovery.evidenceMissing")}</p>}
-        </div>
-      ) : null}
-    </details>
-  );
-}
+const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit." as const;
+const SUGGESTED_RULES_PAGE_SIZE = 5;
 
-const BADGE_CLASS_BY_KIND: Record<
-  (typeof SUGGESTED_RULE_BADGE_KINDS)[keyof typeof SUGGESTED_RULE_BADGE_KINDS],
-  string
-> = {
-  [SUGGESTED_RULE_BADGE_KINDS.confirmed]:
-    "border-status-success-border bg-status-success-bg text-status-success",
-  [SUGGESTED_RULE_BADGE_KINDS.review]:
-    "border-status-warning-border bg-status-warning-bg text-status-warning",
-  [SUGGESTED_RULE_BADGE_KINDS.needsContext]:
-    "border-status-warning-border bg-status-warning-bg text-status-warning",
-  [SUGGESTED_RULE_BADGE_KINDS.suggested]:
-    "border-status-warning-border bg-status-warning-bg text-status-warning",
-};
-
-const BADGE_KEY_BY_KIND: Record<
-  (typeof SUGGESTED_RULE_BADGE_KINDS)[keyof typeof SUGGESTED_RULE_BADGE_KINDS],
-  string
-> = {
-  [SUGGESTED_RULE_BADGE_KINDS.confirmed]:
-    "ruleAudit.discovery.suggestedRulesBadgeConfirmed",
-  [SUGGESTED_RULE_BADGE_KINDS.review]:
-    "ruleAudit.discovery.suggestedRulesBadgeReview",
-  [SUGGESTED_RULE_BADGE_KINDS.needsContext]:
-    "ruleAudit.discovery.suggestedRulesBadgeNeedsContext",
-  [SUGGESTED_RULE_BADGE_KINDS.suggested]:
-    "ruleAudit.discovery.suggestedRulesBadgeSuggested",
+export type SuggestedRuleDetail = {
+  assessmentRuleId: string;
+  concept: string;
+  groupName?: string;
+  legalReference?: string;
+  legalReferences?: readonly LegalReferenceLink[];
+  qualifiers?: readonly string[];
+  investigationGoals?: readonly string[];
 };
 
 /**
- * Business purpose: Display Discovery-suggested legal rules separately from customer-selected or applicable rules.
+ * Business purpose: Display Discovery-suggested legal rules aligned with the group rule selector.
  * Business rules:
- * - Suggestions are investigative leads (`authorizesAssessment: false`) and never grant applicability or start execution.
- * - Populating the customer's editable rule selection requires an explicit button click after all candidate pages load.
+ * - Suggestions remain investigative leads (`authorizesAssessment: false`) while allowing synchronized checkbox selection with the main rule picker.
+ * - Each row mirrors the group rule row (checkbox, title, suggested badge, legal references, qualifiers, investigation goals, and source evidence).
  * Execution flow:
- * 1. Render candidate list with status badges, rationale, and source evidence provenance.
- * 2. Render explicit "Select suggested rules" and "Load more" controls when permitted.
+ * 1. Render candidate rows synchronized with `selectedIds` via `onToggleRule`.
+ * 2. Render optional bulk "Select suggested rules" and "Load more" controls.
  * Failure cases:
  * - Candidate pagination errors and zero-candidate runs render explicit alerts/notices without implying non-applicability.
  * Side effects:
- * - Explicit clicks invoke `onChooseCandidates` or `onLoadMore`.
+ * - Explicit clicks invoke `onToggleRule`, `onChooseCandidates`, or `onLoadMore`.
  */
 export function SuggestedRuleList({
   candidates,
   totalCandidates,
-  allPagesLoaded,
+  allPagesLoaded: _allPagesLoaded,
   hasNextPage,
   isFetchingNextPage,
   loadFailed,
   ruleNames,
-  assessmentId,
-  runId,
-  contentDigest,
-  hasRejectedContext,
+  ruleDetails,
+  hasRejectedContext: _hasRejectedContext,
   canChooseCandidates,
   selectableCandidateIds,
   selectedIds = [],
+  onToggleRule,
   onChooseCandidates,
   onLoadMore,
 }: {
@@ -142,29 +69,53 @@ export function SuggestedRuleList({
   isFetchingNextPage: boolean;
   loadFailed: boolean;
   ruleNames: Map<string, string>;
-  assessmentId: string;
-  runId: string;
-  contentDigest: string;
+  ruleDetails?: Map<string, SuggestedRuleDetail>;
   hasRejectedContext: boolean;
   canChooseCandidates: boolean;
   selectableCandidateIds: string[];
   selectedIds?: readonly string[];
+  onToggleRule?: (assessmentRuleId: string) => void;
   onChooseCandidates: (assessmentRuleIds: string[]) => void;
   onLoadMore: () => void;
 }) {
-  const remainingIds = selectableCandidateIds.filter((id) => !selectedIds.includes(id));
-  const selectedCount = candidates.filter((candidate) => selectedIds.includes(candidate.assessmentRuleId)).length;
+  const [page, setPage] = useState(0);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(candidates.length / SUGGESTED_RULES_PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, totalPages - 1);
+  const pagedCandidates = candidates.slice(
+    currentPage * SUGGESTED_RULES_PAGE_SIZE,
+    currentPage * SUGGESTED_RULES_PAGE_SIZE + SUGGESTED_RULES_PAGE_SIZE,
+  );
+  const remainingIds = selectableCandidateIds.filter(
+    (id) => !selectedIds.includes(id),
+  );
   return (
-    <Card data-slot="suggested-rule-list" className="border-border bg-card">
-      <CardHeader className="gap-1 pb-3">
+    <Card
+      data-slot="suggested-rule-list"
+      size="sm"
+      className="gap-3 border-border bg-card py-3"
+    >
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-0">
         <CardTitle className="text-base">
-          {copy("ruleAudit.discovery.suggestedRulesTitle")}
+          {copy("ruleAudit.discovery.suggestedRulesTitle")} (
+          {totalCandidates.toLocaleString()})
         </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          {copy("ruleAudit.discovery.investigationOnly")}
-        </p>
+        {totalCandidates > 0 &&
+        canChooseCandidates &&
+        selectableCandidateIds.length > 0 ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={remainingIds.length === 0}
+            onClick={() => onChooseCandidates(remainingIds)}
+          >
+            {copy("ruleAudit.discovery.selectCandidateRules")}
+          </Button>
+        ) : null}
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5">
         {loadFailed ? (
           <Alert variant="destructive" role="alert">
             <AlertDescription>
@@ -175,82 +126,124 @@ export function SuggestedRuleList({
 
         {totalCandidates > 0 ? (
           <>
-            <p className="text-xs font-medium text-muted-foreground">
-              {copy(
-                allPagesLoaded
-                  ? "ruleAudit.discovery.allCandidates"
-                  : "ruleAudit.discovery.preview",
-                {
-                  shown: candidates.length,
-                  total: totalCandidates,
-                },
-              )}
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-muted-foreground" role="status">{copy("ruleAudit.discovery.suggestedSelectedCount", { count: selectedCount })}</p>
-              {canChooseCandidates && selectableCandidateIds.length > 0 ? (
-                <Button type="button" size="sm" disabled={remainingIds.length === 0}
-                  onClick={() => onChooseCandidates(remainingIds)}>
-                  {copy("ruleAudit.discovery.selectCandidateRules")}
-                </Button>
-              ) : null}
-            </div>
             <ul className="divide-y divide-border rounded-lg border border-border">
-              {candidates.map((candidate) => {
-                const badgeKind = resolveSuggestedRuleBadgeKind({
-                  candidateState: candidate.state,
-                  supportingFactCount: candidate.supportingFactIds.length,
-                  unresolvedConditionCount:
-                    candidate.unresolvedConditions.length,
-                  hasRejectedContext,
-                });
+              {pagedCandidates.map((candidate) => {
+                const detail = ruleDetails?.get(candidate.assessmentRuleId);
+                const concept =
+                  detail?.concept ??
+                  ruleNames.get(candidate.assessmentRuleId) ??
+                  copy("ruleAudit.discovery.unavailableRule");
+                const selected = selectedIds.includes(
+                  candidate.assessmentRuleId,
+                );
                 return (
                   <li
                     key={candidate.assessmentRuleId}
-                    className="space-y-1.5 p-3"
+                    data-rule-id={candidate.assessmentRuleId}
+                    data-selected={selected ? "true" : "false"}
+                    className={cn(
+                      "space-y-2 p-3 transition-colors",
+                      selected && "bg-brand-mint/35",
+                    )}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-foreground">
-                        {ruleNames.get(candidate.assessmentRuleId) ?? copy("ruleAudit.discovery.unavailableRule")}
-                      </p>
-                      {selectedIds.includes(candidate.assessmentRuleId) ? <span className="text-xs font-medium text-primary">{copy("ruleAudit.discovery.suggestedSelected")}</span> : null}
-                      <Badge
-                        variant="outline"
-                        className={BADGE_CLASS_BY_KIND[badgeKind]}
-                      >
-                        {copy(BADGE_KEY_BY_KIND[badgeKind])}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {candidate.state ===
-                      DISCOVERY_RULE_CANDIDATE_STATES.needsContext
-                        ? copy("ruleAudit.discovery.needsContext")
-                        : copy("ruleAudit.discovery.candidate")}
-                    </p>
-                    <CandidateEvidence
-                      key={`${runId}:${contentDigest}:${candidate.assessmentRuleId}`}
-                      assessmentId={assessmentId}
-                      runId={runId}
-                      contentDigest={contentDigest}
-                      ruleId={candidate.assessmentRuleId}
-                    />
+                    <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
+                      <Checkbox
+                        aria-label={`${concept} (${candidate.assessmentRuleId})`}
+                        checked={selected}
+                        disabled={!canChooseCandidates || !onToggleRule}
+                        onCheckedChange={() =>
+                          onToggleRule?.(candidate.assessmentRuleId)
+                        }
+                      />
+                      <span className="min-w-0 flex flex-wrap items-center gap-2">
+                        <span className="wrap-break-word">{concept}</span>
+                        {detail?.groupName ? (
+                          <Badge variant="outline" className="shrink-0 font-normal">
+                            {detail.groupName}
+                          </Badge>
+                        ) : null}
+                        <Badge variant="secondary" className="shrink-0">
+                          {copy("ruleAudit.discovery.suggestedRulesBadgeSuggested")}
+                        </Badge>
+                      </span>
+                    </label>
+                    {detail?.legalReferences?.length ||
+                    detail?.legalReference ? (
+                      <div className="pl-7 text-xs font-normal text-muted-foreground">
+                        <RuleLegalReferences
+                          references={detail.legalReferences}
+                          fallback={detail.legalReference}
+                        />
+                      </div>
+                    ) : null}
+                    {detail?.qualifiers?.length ||
+                    detail?.investigationGoals?.length ? (
+                      <dl className="flex flex-col gap-1.5 pl-7 text-xs font-normal text-muted-foreground">
+                        {(["qualifiers", "investigationGoals"] as const).map(
+                          (key) =>
+                            detail[key]?.length ? (
+                              <div key={key}>
+                                <dt className="font-medium text-foreground/85">
+                                  {resolveAppMessage(
+                                    `${SELECTED_AUDIT}${key}` as MessageKey,
+                                  )}
+                                </dt>
+                                <dd className="mt-0.5">
+                                  <ul className="flex list-disc flex-col gap-0.5 pl-4">
+                                    {detail[key].map((value, index) => (
+                                      <li key={index}>{value}</li>
+                                    ))}
+                                  </ul>
+                                </dd>
+                              </div>
+                            ) : null,
+                        )}
+                      </dl>
+                    ) : null}
                   </li>
                 );
               })}
             </ul>
-            <div className="flex flex-wrap items-center gap-2">
-              {hasNextPage ? (
+            {totalPages > 1 || hasNextPage ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={isFetchingNextPage}
-                  onClick={onLoadMore}
+                  disabled={currentPage === 0}
+                  onClick={() => setPage((value) => Math.max(0, value - 1))}
                 >
-                  {copy("ruleAudit.discovery.loadMore")}
+                  {copy("ruleAudit.discovery.evidencePrevious")}
                 </Button>
-              ) : null}
-            </div>
+                <span role="status" className="text-xs text-muted-foreground tabular-nums">
+                  {copy("ruleAudit.discovery.evidencePage", {
+                    current: currentPage + 1,
+                    total: totalPages,
+                  })}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={
+                    (currentPage + 1 >= totalPages && !hasNextPage) ||
+                    isFetchingNextPage
+                  }
+                  onClick={() => {
+                    if (currentPage + 1 < totalPages) {
+                      setPage((value) => value + 1);
+                      return;
+                    }
+                    if (hasNextPage) {
+                      onLoadMore();
+                      setPage((value) => value + 1);
+                    }
+                  }}
+                >
+                  {copy("ruleAudit.discovery.evidenceNext")}
+                </Button>
+              </div>
+            ) : null}
           </>
         ) : (
           <p className="text-sm text-muted-foreground">

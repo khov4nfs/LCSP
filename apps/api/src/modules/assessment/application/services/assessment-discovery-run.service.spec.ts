@@ -245,8 +245,11 @@ function fixture() {
   };
   const prisma = {
     ...tx,
-    $transaction: jest.fn((callback: (client: unknown) => Promise<unknown>) =>
-      callback(tx),
+    $transaction: jest.fn(
+      (
+        callback: (client: unknown) => Promise<unknown>,
+        _options?: { timeout?: number; maxWait?: number },
+      ) => callback(tx),
     ),
   };
   const outbox = {
@@ -265,6 +268,18 @@ function fixture() {
       Promise.resolve({
         available: false,
         discovery: null,
+      }),
+    ),
+    getOwnerDetailPage: jest.fn((_input: unknown) =>
+      Promise.resolve({
+        recordId: randomUUID(),
+        contentDigest: `sha256:${"a".repeat(64)}`,
+        collection: "AI_USE_CASES",
+        total: 0,
+        offset: 0,
+        limit: 100,
+        nextOffset: null,
+        items: [],
       }),
     ),
     saveAuthorizedInTx: jest.fn((tx: unknown, input: unknown) => {
@@ -695,5 +710,65 @@ describe("AssessmentDiscoveryRunService repository sets", () => {
         runId: batch.runs[1].runId,
       }),
     ).rejects.toThrow();
+  });
+
+  it("configures an extended interactive transaction timeout when completing large discovery runs", async () => {
+    const { service, prisma } = fixture();
+    const batch = await service.start(request());
+    const claimed = await service.claim({
+      assessmentId,
+      runId: batch.run.runId,
+      correlationId,
+    });
+    prisma.$transaction.mockClear();
+
+    await service.complete({
+      assessmentId,
+      runId: batch.run.runId,
+      correlationId,
+      leaseToken: claimed.leaseToken,
+      discovery: {
+        contentDigest: `sha256:${"a".repeat(64)}`,
+      } as never,
+    });
+
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 60_000,
+      maxWait: 10_000,
+    });
+  });
+
+  it("reads discovery detail pages without loading the full discovery summary", async () => {
+    const { service, discoveries, rows } = fixture();
+    const batch = await service.start(request());
+    const run = rows.get(batch.run.runId)!;
+    const recordId = randomUUID();
+    run.status = AssessmentDiscoveryRunStatus.COMPLETED;
+    run.discoveryRecordId = recordId;
+    discoveries.getOwnerSummary.mockClear();
+
+    await service.details({
+      assessmentId,
+      ownerId,
+      correlationId,
+      runId: run.runId,
+      collection: "AI_USE_CASES",
+      offset: 0,
+      limit: 100,
+    });
+
+    expect(discoveries.getOwnerSummary).not.toHaveBeenCalled();
+    expect(discoveries.getOwnerDetailPage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        assessmentId,
+        ownerId,
+        correlationId,
+        runId: run.runId,
+        recordId,
+        collection: "AI_USE_CASES",
+        offset: 0,
+        limit: 100,
+      }),
+    );
   });
 });

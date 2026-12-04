@@ -11,6 +11,7 @@ import {
 import {
   STATUS_BADGE_TONES,
   StatusBadge,
+  type StatusBadgeTone,
 } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import type { MessageKey } from "@lcsp/i18n";
@@ -48,6 +49,16 @@ export interface AuditProgressItem {
   /** Verdict the rule held before this run; shown on the left of the Previous result → Current run pair. */
   previousResult: PreviousResultKind;
 }
+
+const RUN_STATE_TONES: Record<AuditRunState, StatusBadgeTone> = {
+  [AUDIT_RUN_STATES.QUEUED]: STATUS_BADGE_TONES.muted,
+  [AUDIT_RUN_STATES.PREPARING]: STATUS_BADGE_TONES.info,
+  [AUDIT_RUN_STATES.RUNNING]: STATUS_BADGE_TONES.info,
+  [AUDIT_RUN_STATES.WAITING]: STATUS_BADGE_TONES.warning,
+  [AUDIT_RUN_STATES.ATTENTION]: STATUS_BADGE_TONES.danger,
+  [AUDIT_RUN_STATES.PAUSED]: STATUS_BADGE_TONES.warning,
+  [AUDIT_RUN_STATES.COMPLETE]: STATUS_BADGE_TONES.success,
+};
 
 const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit.";
 
@@ -221,6 +232,45 @@ export function AuditProgressPanel({
   const message = (key: string) =>
     resolveAppMessage(`${SELECTED_AUDIT}${key}` as MessageKey);
 
+  const investigatingCount = items.filter(
+    (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
+  ).length;
+  const queuedCount = items.filter(
+    (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED,
+  ).length;
+  const failedCount = items.filter(
+    (item) =>
+      item.progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
+      item.progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED,
+  ).length;
+  const totalCount = Math.max(items.length, 1);
+  const statusSummaryItems = [
+    {
+      key: "ready",
+      count: readyCount,
+      tone: STATUS_BADGE_TONES.success,
+      label: message(RUN_STATUS_BADGES[RULE_AUDIT_PROGRESS_STATES.RESULT_READY].labelKey),
+    },
+    {
+      key: "running",
+      count: investigatingCount,
+      tone: STATUS_BADGE_TONES.info,
+      label: message(RUN_STATUS_BADGES[RULE_AUDIT_PROGRESS_STATES.INVESTIGATING].labelKey),
+    },
+    {
+      key: "queued",
+      count: queuedCount,
+      tone: STATUS_BADGE_TONES.muted,
+      label: message(RUN_STATUS_BADGES[RULE_AUDIT_PROGRESS_STATES.QUEUED].labelKey),
+    },
+    {
+      key: "failed",
+      count: failedCount,
+      tone: STATUS_BADGE_TONES.danger,
+      label: message(RUN_STATUS_BADGES[RULE_AUDIT_PROGRESS_STATES.FAILED].labelKey),
+    },
+  ] as const;
+
   const currentRun = (
     <div className="rounded-xl border border-border bg-card p-4 shadow-md">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -228,14 +278,69 @@ export function AuditProgressPanel({
           {message("currentRunTitle")}
         </h3>
         {currentRunOnly ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {message(stateCopy.title)} · {readyCount} / {items.length}
-          </p>
-        ) : null}
-        {/* The workspace has a single run section, so its controls live here. */}
-        {currentRunOnly && extraActions ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {extraActions}
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+            <div
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5"
+              role="status"
+            >
+              {isWorking ? (
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin text-primary"
+                />
+              ) : null}
+              <StatusBadge
+                tone={RUN_STATE_TONES[runState]}
+                className="h-auto py-0.5"
+                label={message(stateCopy.title)}
+              />
+              <div
+                aria-hidden="true"
+                className="flex h-2 w-24 overflow-hidden rounded-full bg-muted"
+              >
+                {readyCount > 0 ? (
+                  <span
+                    className="h-full bg-status-success transition-all"
+                    style={{ width: `${(readyCount / totalCount) * 100}%` }}
+                  />
+                ) : null}
+                {investigatingCount > 0 ? (
+                  <span
+                    className="h-full animate-pulse bg-primary transition-all"
+                    style={{
+                      width: `${(investigatingCount / totalCount) * 100}%`,
+                    }}
+                  />
+                ) : null}
+                {queuedCount > 0 ? (
+                  <span
+                    className="h-full bg-muted-foreground/35 transition-all"
+                    style={{ width: `${(queuedCount / totalCount) * 100}%` }}
+                  />
+                ) : null}
+                {failedCount > 0 ? (
+                  <span
+                    className="h-full bg-status-danger transition-all"
+                    style={{ width: `${(failedCount / totalCount) * 100}%` }}
+                  />
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {statusSummaryItems.map((entry) => (
+                  <StatusBadge
+                    key={entry.key}
+                    tone={entry.tone}
+                    className="h-auto py-0.5 tabular-nums"
+                    label={`${entry.label}: ${entry.count}`}
+                  />
+                ))}
+              </div>
+            </div>
+            {extraActions ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {extraActions}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

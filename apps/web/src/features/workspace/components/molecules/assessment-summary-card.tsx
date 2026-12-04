@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { appLocale } from "@/lib/locale";
 import type {
   AssessmentFactProps,
@@ -32,6 +33,7 @@ export function AssessmentSummaryCard({
   canonicalAssessment,
   connectionState,
 }: AssessmentSummaryCardProps) {
+  const displayName = formatAssessmentDisplayName(assessment.name);
   const canonicalState = canonicalAssessment?.lifecycle &&
     canonicalAssessment.runtime
     ? canonicalLifecycleLabel(canonicalAssessment.lifecycle.state)
@@ -44,13 +46,13 @@ export function AssessmentSummaryCard({
     <Card className="group relative transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md">
       {href ? (
         <Link
-          aria-label={`${assessment.name} — ${openAssessmentLabel ?? assessment.name}`}
+          aria-label={`${displayName} — ${openAssessmentLabel ?? displayName}`}
           className="absolute inset-0 z-0 rounded-xl"
           href={href}
         />
       ) : null}
       <CardHeader>
-        <CardTitle>{assessment.name}</CardTitle>
+        <CardTitle>{displayName}</CardTitle>
         <CardDescription>
           {createdAtLabel}: {formatAssessmentDate(assessment.created_at)}
         </CardDescription>

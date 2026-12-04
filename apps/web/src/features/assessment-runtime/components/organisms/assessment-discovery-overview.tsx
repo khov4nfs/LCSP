@@ -6,14 +6,12 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
   useAssessmentDiscoveryLatestQuery,
   useAssessmentDiscoveryCandidatesQuery,
-  useAssessmentDiscoveryUseCasesQuery,
   useStartAssessmentDiscovery,
 } from "@/lib/api/assessment-discovery-queries";
 import {
@@ -23,13 +21,12 @@ import {
 } from "../../utils/discovery-runs";
 import { copy } from "../../utils/conversation-copy";
 import { DiscoveryRepositoryProgress } from "../molecules/discovery-repository-progress";
-import { SuggestedRuleList } from "../molecules/suggested-rule-list";
-import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/workspace-runtime-provider";
+import {
+  SuggestedRuleList,
+  type SuggestedRuleDetail,
+} from "../molecules/suggested-rule-list";
 
-type RuleLabel = {
-  assessmentRuleId: string;
-  concept: string;
-};
+type RuleLabel = SuggestedRuleDetail;
 
 /**
  * Business purpose: Present automatic repository preparation and candidate AI features before customer rule selection.
@@ -53,15 +50,20 @@ export function AssessmentDiscoveryOverview({
   assessmentId,
   rules,
   canDiscover,
+  canSelect = false,
   selectedIds = [],
+  onToggleRule,
+  onChooseCandidates,
 }: {
   assessmentId: string;
   rules: RuleLabel[];
   canDiscover: boolean;
+  canSelect?: boolean;
   selectedIds?: readonly string[];
+  onToggleRule?: (assessmentRuleId: string) => void;
+  onChooseCandidates?: (assessmentRuleIds: string[]) => void;
 }) {
   const latest = useAssessmentDiscoveryLatestQuery(assessmentId);
-  const { discoveryStreamEvents } = useWorkspaceRuntime();
   const start = useStartAssessmentDiscovery(assessmentId);
   const retryKey = useRef<string | null>(null);
   const [viewedKey, setViewedKey] = useState<string | null>(null);
@@ -70,25 +72,15 @@ export function AssessmentDiscoveryOverview({
     () => new Map(rules.map((rule) => [rule.assessmentRuleId, rule.concept])),
     [rules],
   );
+  const ruleDetails = useMemo(
+    () => new Map(rules.map((rule) => [rule.assessmentRuleId, rule])),
+    [rules],
+  );
   // The batch may contain several independent repository scans; the viewed pin controls evidence and questions.
   const runs = latest.data?.available ? latest.data.runs : [];
   const run = selectDiscoveryRun(runs, viewedKey);
-  // The workspace SSE delivers snapshots, so scope text to this assessment and run before rendering.
-  const messages = discoveryStreamEvents
-    .filter(
-      (event) =>
-        event.assessmentId === assessmentId &&
-        event.runId === run?.runId &&
-        event.text,
-    )
-    .sort((left, right) => left.sequence - right.sequence);
   const multiRepository = runs.length > 1;
   const candidatePages = useAssessmentDiscoveryCandidatesQuery(
-    assessmentId,
-    run?.runId ?? null,
-    run?.discovery.available === true,
-  );
-  const useCasePages = useAssessmentDiscoveryUseCasesQuery(
     assessmentId,
     run?.runId ?? null,
     run?.discovery.available === true,
@@ -100,26 +92,12 @@ export function AssessmentDiscoveryOverview({
     candidatePages.data?.pages.flatMap((page) => page.items) ??
     available?.preview.ruleCandidates ??
     [];
-  const useCases =
-    useCasePages.data?.pages.flatMap((page) => page.items) ??
-    available?.preview.aiUseCases ??
-    [];
   const allCandidatesLoaded =
     candidatePages.isSuccess &&
     !candidatePages.hasNextPage &&
     visibleCandidates.length === available?.ruleCandidateCount;
-  const providerCounts = new Map<string, number>();
-  for (const useCase of useCases) {
-    const provider =
-      useCase.providerOrFramework || copy("ruleAudit.discovery.otherFeatures");
-    providerCounts.set(provider, (providerCounts.get(provider) ?? 0) + 1);
-  }
   const showStart = canDiscover && failed && !running;
   const noAi = available?.aiUseCaseCount === 0;
-  const interrupted = Boolean(
-    available &&
-    (available.knownGapCount > 0 || available.coverageImpact.truncated),
-  );
 
   /**
    * Business purpose: Retry failed automatic source preparation without altering rule selection.
@@ -145,16 +123,18 @@ export function AssessmentDiscoveryOverview({
   }
 
   return (
-    <Card data-slot="assessment-discovery-overview">
-      <CardHeader className="gap-1 pb-3">
+    <Card
+      data-slot="assessment-discovery-overview"
+      size="sm"
+      className="gap-2.5 py-3"
+    >
+      <CardHeader className="gap-0 pb-0">
         <CardTitle className="text-base">
           {copy("ruleAudit.discovery.title")}
         </CardTitle>
-        <CardDescription>
-          {copy("ruleAudit.discovery.description")}
-        </CardDescription>
+        {/* Why: Omit the secondary discovery description note per UI cleanup request. */}
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         {showStart ? (
           <Button
             type="button"
@@ -184,29 +164,6 @@ export function AssessmentDiscoveryOverview({
           viewedKey={run?.repositoryKey ?? null}
           onView={setViewedKey}
         />
-        {/* Keep the transcript scoped to the viewed run and out of the primary results flow. */}
-        {messages.length > 0 ? (
-          <details
-            key={run?.runId}
-            open={running && !available}
-            className="rounded-lg border border-border px-3 py-2"
-          >
-            <summary className="cursor-pointer text-sm font-medium">
-              {copy("ruleAudit.discovery.activityTitle")}
-            </summary>
-            <div
-              role="log"
-              aria-label={copy("ruleAudit.discovery.title")}
-              className="mt-3 space-y-2 border-l border-border pl-3 text-sm text-muted-foreground"
-            >
-              {messages.map((message) => (
-                <p key={message.eventId} className="wrap-break-word">
-                  {message.text}
-                </p>
-              ))}
-            </div>
-          </details>
-        ) : null}
         {failed ? (
           <Alert role="status">
             <AlertDescription>
@@ -258,83 +215,6 @@ export function AssessmentDiscoveryOverview({
               </Alert>
             ) : null}
 
-            {interrupted ? (
-              <Alert role="status">
-                <AlertDescription>
-                  {copy("ruleAudit.discovery.interruptedWarning", {
-                    gaps: available.knownGapCount,
-                  })}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {useCasePages.isError ? (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>
-                  {copy("ruleAudit.discovery.error")}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {/* Discovery findings guide Root; no pre-audit answer or approval is required. */}
-            {useCases.length > 0 ? (
-              <section
-                className="space-y-3"
-                aria-label={copy("ruleAudit.discovery.featuresDetected")}
-              >
-                <h3 className="font-medium">
-                  {copy("ruleAudit.discovery.featuresDetected")}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {copy("ruleAudit.discovery.featureCaution")}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {[...providerCounts].map(([provider, count]) => (
-                    <span
-                      key={provider}
-                      className="max-w-full rounded-md border border-border px-2.5 py-1.5 text-sm wrap-break-word"
-                    >
-                      {provider}{" "}
-                      <span className="ml-1 text-muted-foreground tabular-nums">
-                        {count}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-                <details className="rounded-lg border border-border px-3 py-2">
-                  <summary className="cursor-pointer font-medium">
-                    {copy("ruleAudit.discovery.featureDetails", {
-                      shown: useCases.length,
-                      total: available.aiUseCaseCount,
-                    })}
-                  </summary>
-                  <ul className="mt-2 divide-y divide-border">
-                    {useCases.map((useCase) => (
-                      <li key={useCase.useCaseId} className="space-y-1 py-2">
-                        <p className="wrap-break-word">{useCase.name}</p>
-                        {useCase.providerOrFramework ? (
-                          <p className="text-xs text-muted-foreground wrap-break-word">
-                            {useCase.providerOrFramework}
-                          </p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                  {useCasePages.hasNextPage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={useCasePages.isFetchingNextPage}
-                      onClick={() => void useCasePages.fetchNextPage()}
-                    >
-                      {copy("ruleAudit.discovery.loadMoreFeatures")}
-                    </Button>
-                  ) : null}
-                </details>
-              </section>
-            ) : null}
-
             <SuggestedRuleList
               candidates={visibleCandidates}
               totalCandidates={available.ruleCandidateCount}
@@ -343,15 +223,15 @@ export function AssessmentDiscoveryOverview({
               isFetchingNextPage={candidatePages.isFetchingNextPage}
               loadFailed={candidatePages.isError}
               ruleNames={ruleNames}
-              assessmentId={assessmentId}
-              runId={run!.runId}
-              contentDigest={available.contentDigest}
+              ruleDetails={ruleDetails}
               hasRejectedContext={false}
-              // Selection happens in the main rules table.
-              canChooseCandidates={false}
-              selectableCandidateIds={[]}
+              canChooseCandidates={canSelect}
+              selectableCandidateIds={visibleCandidates.map(
+                (candidate) => candidate.assessmentRuleId,
+              )}
               selectedIds={selectedIds}
-              onChooseCandidates={() => {}}
+              onToggleRule={onToggleRule}
+              onChooseCandidates={onChooseCandidates ?? (() => {})}
               onLoadMore={() => void candidatePages.fetchNextPage()}
             />
           </div>

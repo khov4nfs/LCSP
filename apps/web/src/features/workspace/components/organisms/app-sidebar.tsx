@@ -129,9 +129,7 @@ export function AppSidebar({
             decorative={false}
             label={resolveAppMessage("pages.appShell.productName")}
           />
-          <p className="min-w-0 truncate text-xs leading-tight text-sidebar-foreground/65">
-            {resolveAppMessage("pages.appShell.workspaceNavigation")}
-          </p>
+          {/* Why: Keep only the LCSPLogo lockup in the sidebar header without redundant "Workspace" text. */}
         </Link>
       </div>
 

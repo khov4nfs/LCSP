@@ -519,8 +519,33 @@ export class AssessmentDiscoveryRunService {
     offset: number;
     limit: number;
   }): Promise<RepositoryDiscoveryDetailPage> {
-    const view = await this.get(input);
-    if (!view.discovery.available) {
+    // Rationale: Calling this.get(input) loads the full discovery summary (including TOASTed
+    // JSONB arrays) even though details() only needs the run's pinned status and discoveryRecordId.
+    // Mechanism: Authorize owner, verify current repository pins, and inspect the run row directly
+    // before delegating paging to getOwnerDetailPage().
+    // Invariant: Owner, pin, COMPLETED status, and discoveryRecordId checks remain identical to get().
+    const tx = this.prisma;
+    await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
+    const pins = await this.support.loadPins(
+      tx,
+      input.assessmentId,
+      input.correlationId,
+    );
+    const found = await tx.assessmentDiscoveryRun.findUnique({
+      where: { runId: input.runId },
+    });
+    const scoped = found ? this.pinOfRun(pins, found) : null;
+    if (!found || found.assessmentId !== input.assessmentId || !scoped) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    if (
+      found.status !== AssessmentDiscoveryRunStatus.COMPLETED ||
+      !found.discoveryRecordId
+    ) {
       throw problemException(
         ASSESSMENT_DOMAIN_ERROR_CODES.PROVENANCE_NOT_FOUND,
         input.correlationId,
@@ -529,7 +554,7 @@ export class AssessmentDiscoveryRunService {
     }
     return this.discoveries.getOwnerDetailPage({
       ...input,
-      recordId: view.discovery.discovery.recordId,
+      recordId: found.discoveryRecordId,
     });
   }
 
@@ -638,77 +663,83 @@ export class AssessmentDiscoveryRunService {
     leaseToken: string;
     discovery: SubmitRepositoryDiscovery;
   }): Promise<{ recordId: string; replayed: boolean }> {
-    return this.prisma.$transaction(async (tx) => {
-      await this.support.lockCase(tx, input.assessmentId);
-      const run = await tx.assessmentDiscoveryRun.findUnique({
-        where: { runId: input.runId },
-      });
-      if (
-        !run ||
-        run.assessmentId !== input.assessmentId ||
-        run.leaseToken !== input.leaseToken
-      ) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
-          input.correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      }
-      const pins = await this.support.loadPins(
-        tx,
-        input.assessmentId,
-        input.correlationId,
-      );
-      const scoped = this.pinOfRun(pins, run);
-      if (!scoped) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.PINS_NOT_READY,
-          input.correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      }
-      if (run.status === AssessmentDiscoveryRunStatus.COMPLETED) {
+    // Why: Large repositories (50+ AI use cases / gaps) take >5s to rank candidates and persist
+    // the discovery JSONB payload inside saveAuthorizedInTx; use an extended transaction timeout
+    // so Prisma does not expire the interactive transaction mid-write.
+    return this.prisma.$transaction(
+      async (tx) => {
+        await this.support.lockCase(tx, input.assessmentId);
+        const run = await tx.assessmentDiscoveryRun.findUnique({
+          where: { runId: input.runId },
+        });
         if (
-          !run.discoveryRecordId ||
-          !run.workerContentDigest ||
-          run.workerContentDigest !== input.discovery.contentDigest
+          !run ||
+          run.assessmentId !== input.assessmentId ||
+          run.leaseToken !== input.leaseToken
         ) {
           throw problemException(
-            ASSESSMENT_DOMAIN_ERROR_CODES.PROVENANCE_INTEGRITY_MISMATCH,
+            ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
             input.correlationId,
             { status: HttpStatus.CONFLICT },
           );
         }
-        return { recordId: run.discoveryRecordId, replayed: true };
-      }
-      if (
-        run.status !== AssessmentDiscoveryRunStatus.RUNNING ||
-        !run.leaseExpiresAt ||
-        run.leaseExpiresAt <= new Date()
-      ) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
+        const pins = await this.support.loadPins(
+          tx,
+          input.assessmentId,
           input.correlationId,
-          { status: HttpStatus.CONFLICT },
         );
-      }
-      // The run's own repository decides which pin the artifact must match.
-      const receipt = await this.discoveries.saveAuthorizedInTx(tx, {
-        ...input,
-        repositoryKey: scoped.repositoryKey,
-      });
-      await tx.assessmentDiscoveryRun.update({
-        where: { runId: run.runId },
-        data: {
-          status: AssessmentDiscoveryRunStatus.COMPLETED,
-          discoveryRecordId: receipt.recordId,
-          workerContentDigest: input.discovery.contentDigest,
-          completedAt: new Date(),
-          leaseExpiresAt: null,
-        },
-      });
-      return { recordId: receipt.recordId, replayed: receipt.replayed };
-    });
+        const scoped = this.pinOfRun(pins, run);
+        if (!scoped) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.PINS_NOT_READY,
+            input.correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
+        }
+        if (run.status === AssessmentDiscoveryRunStatus.COMPLETED) {
+          if (
+            !run.discoveryRecordId ||
+            !run.workerContentDigest ||
+            run.workerContentDigest !== input.discovery.contentDigest
+          ) {
+            throw problemException(
+              ASSESSMENT_DOMAIN_ERROR_CODES.PROVENANCE_INTEGRITY_MISMATCH,
+              input.correlationId,
+              { status: HttpStatus.CONFLICT },
+            );
+          }
+          return { recordId: run.discoveryRecordId, replayed: true };
+        }
+        if (
+          run.status !== AssessmentDiscoveryRunStatus.RUNNING ||
+          !run.leaseExpiresAt ||
+          run.leaseExpiresAt <= new Date()
+        ) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
+            input.correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
+        }
+        // The run's own repository decides which pin the artifact must match.
+        const receipt = await this.discoveries.saveAuthorizedInTx(tx, {
+          ...input,
+          repositoryKey: scoped.repositoryKey,
+        });
+        await tx.assessmentDiscoveryRun.update({
+          where: { runId: run.runId },
+          data: {
+            status: AssessmentDiscoveryRunStatus.COMPLETED,
+            discoveryRecordId: receipt.recordId,
+            workerContentDigest: input.discovery.contentDigest,
+            completedAt: new Date(),
+            leaseExpiresAt: null,
+          },
+        });
+        return { recordId: receipt.recordId, replayed: receipt.replayed };
+      },
+      { timeout: 60_000, maxWait: 10_000 },
+    );
   }
 
   /**
