@@ -45,6 +45,19 @@ def _call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
 
 
+def risk_phase_step(messages: list[Any], non_compliant_rules: list[str]) -> AIMessage:
+    """Submit an explicit unresolved risk attempt for provider-free synthetic fixtures."""
+    phase = _tool_results(messages)[-1]["riskPhase"]
+    assert phase["state"] == "STARTED"
+    predicate = {"finding": "UNKNOWN", "rationale": "Synthetic fixture has no operative statutory corpus."}
+    return _call("request_finalization", {"risk_assessment": {
+        "token": phase["token"],
+        "findings": [{"assessment_rule_id": rule, "risk_basis": None} for rule in non_compliant_rules],
+        "statutory": {"is_ai_system": predicate, "catalogue_rows": [],
+                      "medium_risk_condition": predicate, "medium_risk_exclusion": predicate},
+    }}, "complete-risk-phase")
+
+
 class BoundedReadStep:
     """Keep one scripted read active until every governed continuation is consumed."""
 
@@ -465,6 +478,7 @@ def main() -> int:
         # The normal response above must continue in the same graph to the API-owned terminal.
         steps += [
             lambda m: _call("request_finalization", {}, "finalize"),
+            lambda m: risk_phase_step(m, ["ER-XREF"]),
             lambda m: _call("submit_final_report", {
                 "summary": "Accepted decisions and evidence complete the assessment.",
                 "findings": [{"assessment_rule_id": rule, "summary": "This finding follows its accepted decision.",
