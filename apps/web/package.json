@@ -6,7 +6,7 @@
   "scripts": {
     "prebuild": "pnpm --dir ../../packages/contracts run build && pnpm --dir ../../packages/i18n run build",
     "prelint": "pnpm --dir ../../packages/contracts run build && pnpm --dir ../../packages/i18n run build",
-    "dev": "next dev",
+    "dev": "node dev.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"

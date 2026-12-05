@@ -11,6 +11,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-06] [WEB/WINDOWS-DEV] Avoid the Turbopack PostCSS subprocess on Windows
+- **Context / Symptom**: The running Windows dev server returned HTTP 500 for localized pages and sign-in because the PostCSS subprocess stopped responding while evaluating `globals.css`.
+- **Root Cause**: The default Next.js dev bundler used Turbopack's PostCSS subprocess. The live process failed while a fresh process compiled the same styles, so the underlying reason for the subprocess exit was unconfirmed.
+- **Resolution & Invariant**: The shared dev command defaults to Webpack on Windows and honors explicit bundler flags. Verify the HTML and stylesheet responses in Chromium through the normal launcher, and verify that the launcher invokes Next on early Node 22 releases that lack `import.meta.main`.
+
 ### [2026-12-05] [API-WEB/LEGAL-RELATION-ARTICLE] Expand article targets with their descendants
 - **Context / Symptom**: An article-level relation preview ended at the heading even when the article had multiple clauses and points.
 - **Root Cause**: Graph nodes store their own text. The relation projection expanded clauses only, and the card rendered the article heading without its descendants.

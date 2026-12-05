@@ -22,7 +22,8 @@ export default defineConfig({
       timeout: 30 * 1000,
     },
     {
-      command: "node node_modules/next/dist/bin/next dev --port 3100",
+      // Use the same Windows-safe bundler selection exercised by normal dev starts.
+      command: "pnpm dev --port 3100",
       cwd: "apps/web",
       url: "http://127.0.0.1:3100",
       reuseExistingServer: !process.env.CI,
