@@ -1,3 +1,4 @@
+import { completedRiskPhase, verifyStatutoryRisk } from "../../services/assessment-risk-phase.js";
 import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   AGENTIC_RUNTIME_TRANSITION_GUARDS,
@@ -548,6 +549,9 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       );
     }
     const snapshot: CompletionSnapshot = inspection.snapshot;
+    if (snapshot.riskAssessmentPhase != null && !completedRiskPhase(command.assessmentId, snapshot)) {
+      throw problemException(ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED, command.correlationId, { status: HttpStatus.CONFLICT, meta: { blockers: "RISK_ASSESSMENT_REQUIRED" } });
+    }
     const narrativeRuleIds = command.request.findings
       .map(({ assessmentRuleId }) => assessmentRuleId)
       .sort();
@@ -630,12 +634,14 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     // Preserve legacy BUILDING bytes only when their reconstructed hash matches.
     // Every retry still passes the existing full immutable metadata comparison.
     const legacyHash = `sha256:${sha256Hex(canonicalJson(report))}`;
-    if (existing?.contentSha256 !== legacyHash) {
+    const riskPhase = completedRiskPhase(command.assessmentId, snapshot);
+    if (riskPhase || existing?.contentSha256 !== legacyHash) {
       const withRisk = {
         ...report,
         // The authenticated Root reasons from accepted evidence; only the server
         // calculates and persists severity under the owner-authorized rubric.
-        riskAssessment: command.request.findings.some(
+        ...(riskPhase ? { statutoryRiskClassification: await verifyStatutoryRisk(tx, snapshot, riskPhase.statutory.predicates, riskPhase.asOfDate) } : {}),
+        riskAssessment: riskPhase ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings) : command.request.findings.some(
           (finding) => finding.riskBasis !== undefined,
         )
           ? deriveAutomaticReportRiskAssessment(
