@@ -3516,6 +3516,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             else:
                 validated_items.append(OpenHumanRequestArgs.model_validate(item))
 
+        pre_context = client.context()
         prepared_payloads: list[dict[str, Any]] = []
         for item in validated_items:
             impact = anchored_impact(
@@ -3526,6 +3527,35 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             )
             if isinstance(impact, dict):
                 return impact
+            # Why: Enforce the same Pre-HITL Guard in batch mode as single open_human_request
+            # so technical repo-observable questions and duplicate facts never trigger interrupts.
+            if is_repository_observable_question(
+                item.question, item.unresolved_fact, item.resolution_attempts
+            ):
+                return {
+                    "ok": False,
+                    "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+                    "disposition": "INVESTIGATE_FURTHER",
+                    "assessmentRuleId": item.assessment_rule_id,
+                    "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+                }
+            if not item.source_request_id and not item.fact_need:
+                match = find_matching_accepted_fact(
+                    f"{item.question} {item.unresolved_fact}",
+                    pre_context.get("facts", []),
+                    pre_context.get("factNeeds", []),
+                )
+                if match and match.record_id:
+                    return {
+                        "ok": False,
+                        "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
+                        "disposition": "AUTO_ACCEPT",
+                        "assessmentRuleId": item.assessment_rule_id,
+                        "matchedFactId": match.record_id,
+                        "matchedSourceKind": match.source_kind,
+                        "statement": match.statement,
+                        "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
+                    }
             content = {
                 "assessmentRuleId": item.assessment_rule_id,
                 "criterionIds": item.criterion_ids or [],

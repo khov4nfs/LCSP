@@ -289,6 +289,25 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
           })),
         });
       }
+      // Why: Persist an independently queryable DecisionTraceRecord (Task 14) alongside the decision.
+      // How: Insert into AssessmentDecisionTrace inside the same transaction when the delegate is present.
+      const traceDelegate = (
+        tx as {
+          assessmentDecisionTrace?: {
+            create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
+          };
+        }
+      ).assessmentDecisionTrace;
+      if (traceDelegate?.create) {
+        await traceDelegate.create({
+          data: {
+            traceId: randomUUID(),
+            assessmentId: input.assessmentId,
+            decisionId,
+            ...gateResult.traceRecord,
+          },
+        });
+      }
       await this.support.advanceCoverageToResolved(tx, {
         assessmentId: input.assessmentId,
         assessmentRuleId: decision.assessmentRuleId,
