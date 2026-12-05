@@ -1,4 +1,9 @@
 import {
+  completedRiskPhase,
+  isLegacyFinalizingRiskPhase,
+  verifyStatutoryRisk,
+} from "../../services/assessment-risk-phase.js";
+import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   AGENTIC_RUNTIME_TRANSITION_GUARDS,
   ASSESSMENT_EVENT_ACTOR_TYPES,
@@ -69,6 +74,10 @@ import {
 } from "./assessment-final-report-v3.builder.js";
 import {
   assessmentFinalReportArtifactVersionedSchema,
+  assessmentFinalReportV3Schema,
+  assessmentFinalReportV4Schema,
+  UNASSESSED_REPORT_RISK_SNAPSHOT,
+  deriveAutomaticReportRiskAssessment,
   type AssessmentFinalReportV3,
   type AssessmentFinalReportV4,
 } from "@lcsp/contracts/assessment-report";
@@ -486,6 +495,7 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
           command,
           requestDigest,
           snapshot,
+          existing,
         );
         await this.persistBuildingAuthority(
           tx,
@@ -542,6 +552,19 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       );
     }
     const snapshot: CompletionSnapshot = inspection.snapshot;
+    if (
+      !isLegacyFinalizingRiskPhase(snapshot.riskAssessmentPhase) &&
+      !completedRiskPhase(command.assessmentId, snapshot)
+    ) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED,
+        command.correlationId,
+        {
+          status: HttpStatus.CONFLICT,
+          meta: { blockers: "RISK_ASSESSMENT_REQUIRED" },
+        },
+      );
+    }
     const narrativeRuleIds = command.request.findings
       .map(({ assessmentRuleId }) => assessmentRuleId)
       .sort();
@@ -587,6 +610,7 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     command: SubmitAssessmentFinalReportCommand,
     requestDigest: string,
     snapshot: CompletionSnapshot,
+    existing: AssessmentArtifact | null,
   ): Promise<PreparedBuildingReport> {
     const artifactId = deterministicUuid(
       `${command.assessmentId}:${requestDigest}`,
@@ -620,6 +644,84 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       throw error;
     }
     rejectUnresolvedLanguage(report, command.correlationId);
+    // Preserve legacy BUILDING bytes only when their reconstructed hash matches.
+    // Every retry still passes the existing full immutable metadata comparison.
+    const legacyHash = `sha256:${sha256Hex(canonicalJson(report))}`;
+    const riskPhase = completedRiskPhase(command.assessmentId, snapshot);
+    if (riskPhase || existing?.contentSha256 !== legacyHash) {
+      // Recheck effective sources at publication; never silently change the
+      // statutory conclusion accepted in the separately persisted phase.
+      if (riskPhase) {
+        const verified = await verifyStatutoryRisk(
+          tx,
+          snapshot,
+          riskPhase.statutory.predicates,
+          riskPhase.asOfDate,
+        );
+        if (canonicalJson(verified) !== canonicalJson(riskPhase.statutory)) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED,
+            command.correlationId,
+            {
+              status: HttpStatus.CONFLICT,
+              meta: { blockers: "RISK_ASSESSMENT_REQUIRED" },
+            },
+          );
+        }
+        report = {
+          ...report,
+          statutoryRiskClassification: riskPhase.statutory,
+        };
+      }
+      const computedRisk = riskPhase
+        ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings)
+        : null;
+      if (
+        riskPhase &&
+        computedRisk &&
+        canonicalJson(
+          computedRisk.findings
+            .map((f) => ({
+              assessmentRuleId: f.assessmentRuleId,
+              riskLevel: f.riskLevel,
+            }))
+            .sort((a, b) =>
+              a.assessmentRuleId.localeCompare(b.assessmentRuleId),
+            ),
+        ) !==
+          canonicalJson(
+            [...riskPhase.findingLevels].sort((a, b) =>
+              a.assessmentRuleId.localeCompare(b.assessmentRuleId),
+            ),
+          )
+      ) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED,
+          command.correlationId,
+          {
+            status: HttpStatus.CONFLICT,
+            meta: { blockers: "RISK_ASSESSMENT_REQUIRED" },
+          },
+        );
+      }
+      const withRisk = {
+        ...report,
+        riskAssessment:
+          computedRisk ??
+          (command.request.findings.some(
+            (finding) => finding.riskBasis !== undefined,
+          )
+            ? deriveAutomaticReportRiskAssessment(
+                report,
+                command.request.findings,
+              )
+            : UNASSESSED_REPORT_RISK_SNAPSHOT),
+      };
+      report =
+        report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
+          ? assessmentFinalReportV4Schema.parse(withRisk)
+          : assessmentFinalReportV3Schema.parse(withRisk);
+    }
     const content = canonicalJson(report);
     const hash = sha256Hex(content);
     const { manifest, sizeBytes } = buildChunkedManifest(artifactId, content);

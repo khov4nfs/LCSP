@@ -1238,22 +1238,40 @@ def _build_scripted_model_for_case(
             fn = self.step_fns.pop(0)
             return ChatResult(generations=[ChatGeneration(message=fn(messages))])
 
+    def _collect_evidence_refs(messages: list[Any]) -> list[dict[str, str]]:
+        """Collect accepted REPOSITORY_SOURCE and SEARCH_COVERAGE evidenceIds from prior tool messages."""
+        refs: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for msg in reversed(messages):
+            if getattr(msg, "type", None) != "tool":
+                continue
+            try:
+                payload = json.loads(str(getattr(msg, "content", "")))
+            except Exception:
+                continue
+            ev_id = payload.get("evidenceId")
+            if isinstance(ev_id, str) and ev_id and ev_id not in seen:
+                seen.add(ev_id)
+                refs.append({"type": "ASSESSMENT_EVIDENCE", "id": ev_id})
+        if not refs:
+            refs.append({"type": "ASSESSMENT_EVIDENCE", "id": "missing"})
+        for fid in confirmed_fact_ids:
+            refs.append({"type": "CONFIRMED_FACT", "id": fid})
+        return refs
+
     if is_resume:
         def _decide_after_resume(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit compliant decision after HITL resolution and source citation.
             Business rules:
-            - Uses evidenceId returned by the preceding cite_repository_source call.
+            - Uses evidenceIds returned by cite_repository_source and record_search_coverage.
             Execution flow:
-            1. Read evidenceId and emit submit_rule_decision call.
+            1. Read evidenceIds and emit submit_rule_decision call.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",
@@ -1267,6 +1285,7 @@ def _build_scripted_model_for_case(
         steps = [
             lambda _m: _call("get_assessment_context", {}, "ctx-resume"),
             lambda _m: _call("cite_repository_source", {"path": first_file, "start_line": cite_start, "end_line": cite_end}, "cite-resume"),
+            lambda _m: _call("record_search_coverage", {"inspected_entry_points": [f"{first_file}:{cite_start}-{cite_end}"], "known_gaps": []}, "cov-resume"),
             _decide_after_resume,
             lambda _m: _call("request_finalization", {}, "fin-resume"),
             lambda _m: _call("submit_final_report", {"summary": "Resumed report.", "findings": [{"assessment_rule_id": rule_id, "summary": "Compliant after HITL."}]}, "rep-resume"),
@@ -1279,6 +1298,7 @@ def _build_scripted_model_for_case(
         lambda _m: _call("get_pinned_rule_set", {}, "rules-1"),
         lambda _m: _call("read_legal_source", {"document_id": prov.document_id, "locator": prov.locator}, "law-1"),
         lambda _m: _call("cite_repository_source", {"path": first_file, "start_line": cite_start, "end_line": cite_end}, "cite-1"),
+        lambda _m: _call("record_search_coverage", {"inspected_entry_points": [f"{first_file}:{cite_start}-{cite_end}"], "known_gaps": []}, "cov-1"),
     ]
 
     if case.hitl_answers:
@@ -1297,18 +1317,15 @@ def _build_scripted_model_for_case(
         def _decide_non_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit NON_COMPLIANT decision using cited evidence.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",
@@ -1329,18 +1346,15 @@ def _build_scripted_model_for_case(
         def _decide_na(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit NOT_APPLICABLE decision for out-of-scope repository.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "NOT_APPLICABLE",
@@ -1357,23 +1371,23 @@ def _build_scripted_model_for_case(
             lambda _m: AIMessage(content="Assessment complete."),
         ])
     elif any(tag in case.task_category for tag in ("incomplete_coverage", "fabricated_ref", "test_only", "absence_negative")):
-        steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
+        # Repeat bounded unresolved AIMessage so AssessmentCompletionMiddleware's stagnant-turn
+        # guard terminates cleanly without exhausting scripted steps (IndexError).
+        for _ in range(7):
+            steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
     else:
         def _decide_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit COMPLIANT decision using cited repository evidence.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",

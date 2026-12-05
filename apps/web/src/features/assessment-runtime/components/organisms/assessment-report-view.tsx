@@ -833,6 +833,28 @@ function V3Report({
             </div>
           </div>
         </div>
+        {/* Do not present compliance status or remediation priority as a risk level. */}
+        <div className="rounded-md border p-3 text-sm">
+          <p className="font-medium">{copy("risk.title")}</p>
+          <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+            <Field
+              label={copy("risk.statutory")}
+              value={model.statutoryRiskClassification?.riskLevel
+                ? copy("risk.levels." + model.statutoryRiskClassification.riskLevel)
+                : copy("risk.status." + (model.statutoryRiskClassification?.status ?? model.riskAssessment.statutoryAiRisk))}
+            />
+            <Field
+              label={copy("risk.findings")}
+              value={model.riskAssessment.aggregateFindingRisk.riskLevel
+                ? copy("risk.levels." + model.riskAssessment.aggregateFindingRisk.riskLevel)
+                : copy("risk.status." + model.riskAssessment.aggregateFindingRisk.status)}
+            />
+          </dl>
+          {model.riskAssessment.aggregateFindingRisk.riskLevel === null && model.riskAssessment.aggregateFindingRisk.highestKnownRiskLevel && (
+            <p className="mt-2">{copy("risk.highestKnown")}: {copy("risk.levels." + model.riskAssessment.aggregateFindingRisk.highestKnownRiskLevel)}</p>
+          )}
+          <p className="mt-2 text-muted-foreground">{copy(model.riskAssessment.rubricVersion ? "risk.automaticExplanation" : "risk.notAssessedExplanation")}</p>
+        </div>
         <p className="text-sm font-medium">
           {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS"
             ? labels("noNonCompliant")
@@ -1032,6 +1054,17 @@ function V3Report({
               />
               <Field label={labels("rationale")} value={detail.rationale} />
             </div>
+            {model.riskAssessment.findings.filter((finding) => finding.assessmentRuleId === detail.assessmentRuleId).map((finding) => (
+              <div key={finding.assessmentRuleId} className="space-y-2 border-t pt-3 text-sm">
+                <p className="font-medium">{copy("risk.findingLevel")}: {finding.riskLevel ? copy("risk.levels." + finding.riskLevel) : copy("risk.status." + finding.status)}</p>
+                {finding.reviewedBasis && (
+                  <>
+                    <p><strong>{copy("risk.impact")}: {copy("risk.levels." + finding.reviewedBasis.impact.level)}</strong> — {finding.reviewedBasis.impact.rationale}</p>
+                    <p><strong>{copy("risk.exposure")}: {copy("risk.levels." + finding.reviewedBasis.exposure.level)}</strong> — {finding.reviewedBasis.exposure.rationale}</p>
+                  </>
+                )}
+              </div>
+            ))}
             <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("observedFacts")}

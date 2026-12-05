@@ -37,7 +37,7 @@ class Append:
 CATALOG = MappingProxyType({
     Component.ROOT_INVARIANT: (
         Append("assessment-root.system", "Trace evidence through relevant data flow and configuration before concluding a violation."),
-        Append("assessment-root.system", "Reuse accepted facts and ask only for material unresolved information."),
+        Append("assessment-root.system", "Reuse accepted facts and ask only for material unresolved information. Before risk finalization, reason from accepted evidence; never ask customers to rate risk or confirm a supported conclusion."),
     ),
     Component.ROOT_DOMAIN: (
         Append("assessment-root.system", "Resolve the obligated actor, triggering conditions and statutory exceptions from the pinned legal source before deciding whether a rule applies. Distinguish unknown material facts from negative evidence; do not invent a violation."),
@@ -76,7 +76,7 @@ CATALOG = MappingProxyType({
         Append("framework.injected-policy",
                " Preserve exact references for accepted facts and evidence, unresolved material predicates, legal exceptions and contradictions. Keep summarized leads distinct from authority; re-read current pinned context before deciding.", "summary_prompt"),
         Append("assessment-root.resume",
-               "Before asking again, reconcile accepted fact references and current revisions; keep unresolved predicates distinct from remembered investigation hints."),
+               "Before asking again, reconcile accepted fact references and current revisions; retain impact/exposure reasoning and contrary evidence; ask only a factual predicate that could change risk. Keep unresolved predicates distinct from remembered investigation hints."),
         Append("assessment-root.continuation",
                "Use previously verified evidence pointers only after checking the current authorized revision; preserve unresolved contradictions."),
         Append("assessment-tools.descriptions",

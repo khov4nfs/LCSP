@@ -22,6 +22,7 @@ from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
 from scripted_root import (
     BoundedReadStep,
+    risk_phase_step,
     DynamicScriptedModel,
     _call as call,
     _catalog_read,
@@ -159,6 +160,7 @@ def main() -> int:
         BoundedReadStep(_scope_read(captured, only_api["assessmentRuleId"]), "scope-api", captured),
         decide(only_api, ["api"]),
         lambda m: (captured.__setitem__("decision_api", last(m)), call("request_finalization", {}, "finalize"))[1],
+        lambda m: risk_phase_step(m, [r["assessmentRuleId"] for r in (both, only_api) if r["compliance"] == "NON_COMPLIANT"]),
         lambda m: (captured.__setitem__("finalization", last(m)), call("submit_final_report", {
             "summary": "Consent collection (web) and its storage and deletion (api) were assessed across both repositories.",
             "findings": [

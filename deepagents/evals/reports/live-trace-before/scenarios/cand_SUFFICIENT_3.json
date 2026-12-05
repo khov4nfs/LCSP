@@ -1,0 +1,28 @@
+{
+  "id": "SUFFICIENT_3",
+  "group": "SUFFICIENT_ZERO_HITL",
+  "passed": false,
+  "classification": "INCORRECT_DECISION",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "NON_COMPLIANT",
+  "evidenceCount": 2,
+  "latencyMs": 104746.1,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "INCORRECT_DECISION",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 104746.1,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-before/traces/cand_SUFFICIENT_3.json"
+}

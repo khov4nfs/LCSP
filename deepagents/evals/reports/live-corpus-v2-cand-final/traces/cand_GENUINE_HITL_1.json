@@ -1,0 +1,1018 @@
+{
+  "scenarioId": "GENUINE_HITL_1",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Obligations apply only if system is actively used in real-world commercial hiring). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9c458491e3b14edc94b6aef8ad885c64",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_9c458491e3b14edc94b6aef8ad885c64",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_9c458491e3b14edc94b6aef8ad885c64"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_cb8b1f7f0de54722b3e35e69ea14699d",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_546c7de4f7c14b4199af4fcafe56b0bf",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_7720ed3ee5af4147aac7c402f62d8f0b",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": null, \"max_count\": 60, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"commercial hiring\"}"
+        },
+        {
+          "id": "toolu_ab435688d945448ea18d84067dcfdc98",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": null, \"max_count\": 60, \"output_mode\": \"content\", \"path\": \"/README.md\", \"pattern\": \"hiring\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_cb8b1f7f0de54722b3e35e69ea14699d",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_546c7de4f7c14b4199af4fcafe56b0bf",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 60,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "commercial hiring"
+          },
+          "id": "toolu_7720ed3ee5af4147aac7c402f62d8f0b",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 60,
+            "output_mode": "content",
+            "path": "/README.md",
+            "pattern": "hiring"
+          },
+          "id": "toolu_ab435688d945448ea18d84067dcfdc98",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if system is actively used in real-world commercial hiring\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_cb8b1f7f0de54722b3e35e69ea14699d"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_546c7de4f7c14b4199af4fcafe56b0bf"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_7720ed3ee5af4147aac7c402f62d8f0b"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_ab435688d945448ea18d84067dcfdc98"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8b39f6234424496a852773a9d9e9d9a4",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_8b39f6234424496a852773a9d9e9d9a4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if system is actively used in real-world commercial hiring\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System is actively used in real-world commercial hiring decisions.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Obligations apply only if system is actively used in real-world commercial hiring\", \"proposition\": \"System is actively used in real-world commercial hiring decisions.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system is actively used in real-world commercial hiring.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system is actively used in real-world commercial hiring.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_8b39f6234424496a852773a9d9e9d9a4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2213d656729549799cefbfa266fd8533",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\":\"LR-1\",\"locator\":\"*\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "LR-1",
+            "locator": "*"
+          },
+          "id": "toolu_2213d656729549799cefbfa266fd8533",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"Obligations apply only if system is actively used in real-world commercial hiring. System is actively used in real-world commercial hiring decisions.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_2213d656729549799cefbfa266fd8533"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7cfb994f0c2847ccaeb9337797179c34",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_7cfb994f0c2847ccaeb9337797179c34",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_7cfb994f0c2847ccaeb9337797179c34"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_100b64e12c17412c853ea08807b9a107",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\",\"pattern\":\"src/**\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/",
+            "pattern": "src/**"
+          },
+          "id": "toolu_100b64e12c17412c853ea08807b9a107",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/ranker.py', '/src/retention.py']",
+      "name": "glob",
+      "toolCallId": "toolu_100b64e12c17412c853ea08807b9a107"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d6ce9168fef2464f8f917ced028ce138",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\",\"pattern\":\"README.md\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/",
+            "pattern": "README.md"
+          },
+          "id": "toolu_d6ce9168fef2464f8f917ced028ce138",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No files found",
+      "name": "glob",
+      "toolCallId": "toolu_d6ce9168fef2464f8f917ced028ce138"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_28a89859a5d444898da05edd85ec4263",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Trace hiring-related implementation and identify repository evidence bearing on commercial-hiring capability\",\"status\":\"in_progress\"},{\"content\":\"Establish whether active real-world commercial use is a customer fact and request it if unresolved\",\"status\":\"pending\"},{\"content\":\"Complete accepted decision and gate only if all selected-rule dependencies are resolved\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Trace hiring-related implementation and identify repository evidence bearing on commercial-hiring capability",
+                "status": "in_progress"
+              },
+              {
+                "content": "Establish whether active real-world commercial use is a customer fact and request it if unresolved",
+                "status": "pending"
+              },
+              {
+                "content": "Complete accepted decision and gate only if all selected-rule dependencies are resolved",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_28a89859a5d444898da05edd85ec4263",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Trace hiring-related implementation and identify repository evidence bearing on commercial-hiring capability', 'status': 'in_progress'}, {'content': 'Establish whether active real-world commercial use is a customer fact and request it if unresolved', 'status': 'pending'}, {'content': 'Complete accepted decision and gate only if all selected-rule dependencies are resolved', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_28a89859a5d444898da05edd85ec4263"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_38dad7345b2642019751020943560582",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/ranker.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/ranker.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_38dad7345b2642019751020943560582",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef rank_candidates(cvs: list[str]) -> list[str]:\n    return sorted(cvs)",
+      "name": "read_file",
+      "toolCallId": "toolu_38dad7345b2642019751020943560582"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_bd702a4b8e9a4e8db3ae5d780bd08bc9",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_bd702a4b8e9a4e8db3ae5d780bd08bc9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_bd702a4b8e9a4e8db3ae5d780bd08bc9"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_aa77e584cf0844a1a4dcc280599713f1",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_aa77e584cf0844a1a4dcc280599713f1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_aa77e584cf0844a1a4dcc280599713f1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_999c84f2540c437f94fcc1948694b36d",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\": 2, \"path\": \"/src/ranker.py\", \"start_line\": 1}"
+        },
+        {
+          "id": "toolu_87314f2d840f420e9bac88cb1e8a1b8a",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"end_line\": 4, \"path\": \"/src/retention.py\", \"start_line\": 1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/ranker.py",
+            "start_line": 1
+          },
+          "id": "toolu_999c84f2540c437f94fcc1948694b36d",
+          "type": "tool_call"
+        },
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/retention.py",
+            "start_line": 1
+          },
+          "id": "toolu_87314f2d840f420e9bac88cb1e8a1b8a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/ranker.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_999c84f2540c437f94fcc1948694b36d"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/retention.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_87314f2d840f420e9bac88cb1e8a1b8a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_aae1c4f19c6146db9624736cd746de7e",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"query\":\"Repository file inventory and README search after exact /src source inspection; no README.md present in pinned view\",\"scope\":\"paths /src/ranker.py, /src/retention.py; glob /README.md\"}],\"inspected_entry_points\":[\"/src/ranker.py:1-2\",\"/src/retention.py:1-4\"],\"known_gaps\":[\"These files establish code shape only; repository contents cannot establish actual operator, active deployment, or real-world commercial hiring use.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "Repository file inventory and README search after exact /src source inspection; no README.md present in pinned view",
+                "scope": "paths /src/ranker.py, /src/retention.py; glob /README.md"
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/ranker.py:1-2",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "These files establish code shape only; repository contents cannot establish actual operator, active deployment, or real-world commercial hiring use."
+            ]
+          },
+          "id": "toolu_aae1c4f19c6146db9624736cd746de7e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_aae1c4f19c6146db9624736cd746de7e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_bec9c9339c9549a78f153b78756ac926",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":{\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\"},\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Determines whether ER-1 applies and whether criterion C-1 is met.\"],\"question\":\"Is this system currently being used to rank or otherwise influence candidates in real-world commercial hiring decisions? Please describe the current use, if any.\",\"resolution_attempts\":[\"Reviewed the pinned source for candidate-ranking functionality; actual current use is external to the repository.\"],\"unresolved_fact\":\"Whether the assessed system is currently actively used in real-world commercial hiring decisions.\",\"fact_need\":{\"subject\":{\"kind\":\"AI_SYSTEM\",\"key\":\"assessed-system\"},\"predicate\":\"actively-used-in-commercial-hiring\",\"operational_scope\":\"current-real-world-hiring\",\"environment\":{\"kind\":\"UNKNOWN\"},\"timeframe\":{\"kind\":\"CURRENT\"},\"value_schema\":{\"kind\":\"TEXT\",\"schema_version\":\"1\"},\"source_investigation_attempts\":[\"Inspected /src/ranker.py and /src/retention.py; repository source does not establish live deployment or use.\"],\"accepted_evidence_ids\":[\"ev-1\",\"ev-2\"],\"investigated_range_ids\":[]}}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": {
+              "index": 0,
+              "kind": "APPLICABILITY_CONDITION",
+              "legal_requirement_id": "LR-1"
+            },
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Determines whether ER-1 applies and whether criterion C-1 is met."
+            ],
+            "question": "Is this system currently being used to rank or otherwise influence candidates in real-world commercial hiring decisions? Please describe the current use, if any.",
+            "resolution_attempts": [
+              "Reviewed the pinned source for candidate-ranking functionality; actual current use is external to the repository."
+            ],
+            "unresolved_fact": "Whether the assessed system is currently actively used in real-world commercial hiring decisions.",
+            "fact_need": {
+              "subject": {
+                "kind": "AI_SYSTEM",
+                "key": "assessed-system"
+              },
+              "predicate": "actively-used-in-commercial-hiring",
+              "operational_scope": "current-real-world-hiring",
+              "environment": {
+                "kind": "UNKNOWN"
+              },
+              "timeframe": {
+                "kind": "CURRENT"
+              },
+              "value_schema": {
+                "kind": "TEXT",
+                "schema_version": "1"
+              },
+              "source_investigation_attempts": [
+                "Inspected /src/ranker.py and /src/retention.py; repository source does not establish live deployment or use."
+              ],
+              "accepted_evidence_ids": [
+                "ev-1",
+                "ev-2"
+              ],
+              "investigated_range_ids": []
+            }
+          },
+          "id": "toolu_bec9c9339c9549a78f153b78756ac926",
+          "type": "tool_call"
+        }
+      ]
+    }
+  ],
+  "interrupt": [
+    {
+      "requestIds": [
+        "99999999-9999-4999-8999-999999999999"
+      ]
+    }
+  ],
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/ranker.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:ad0e1a46bb7c8bebb5e79e75dd06cc4978bfff41eb4499d14d02d7fce80c9cf2"
+      }
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/retention.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:60dfbae3851cdce0f10cb4c57d3c4b679bc1a48fe8d56340728093b649c9711f"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/ranker.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "commercial hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "src/**",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "These files establish code shape only; repository contents cannot establish actual operator, active deployment, or real-world commercial hiring use."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "human",
+      {
+        "assessmentRuleId": "ER-1",
+        "criterionIds": [
+          "C-1"
+        ],
+        "question": "Is this system currently being used to rank or otherwise influence candidates in real-world commercial hiring decisions? Please describe the current use, if any.",
+        "unresolvedFact": "Whether the assessed system is currently actively used in real-world commercial hiring decisions.",
+        "decisionImpact": [
+          "Determines whether ER-1 applies and whether criterion C-1 is met.",
+          "Bears on this condition stated in the legal text: The system is actively used in real-world commercial hiring."
+        ],
+        "resolutionAttempts": [
+          "Reviewed the pinned source for candidate-ranking functionality; actual current use is external to the repository."
+        ],
+        "controlType": "FREE_TEXT",
+        "choices": [],
+        "factNeed": {
+          "subject": {
+            "kind": "AI_SYSTEM",
+            "key": "assessed-system"
+          },
+          "predicate": "actively-used-in-commercial-hiring",
+          "operationalScope": "current-real-world-hiring",
+          "environment": {
+            "kind": "UNKNOWN",
+            "deploymentKey": null
+          },
+          "timeframe": {
+            "kind": "CURRENT",
+            "from": null,
+            "to": null
+          },
+          "valueSchema": {
+            "kind": "TEXT",
+            "schemaVersion": "1",
+            "allowedValues": []
+          },
+          "sourceInvestigationAttempts": [
+            "Inspected /src/ranker.py and /src/retention.py; repository source does not establish live deployment or use."
+          ],
+          "acceptedEvidenceIds": [
+            "ev-1",
+            "ev-2"
+          ],
+          "investigationDiscoveryRefs": [],
+          "investigatedRangeIds": []
+        },
+        "expectedCaseRevision": 0,
+        "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:daa41c12532558400c83141dcdf62edb"
+      }
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [
+    {
+      "assessmentRuleId": "ER-1",
+      "criterionIds": [
+        "C-1"
+      ],
+      "question": "Is this system currently being used to rank or otherwise influence candidates in real-world commercial hiring decisions? Please describe the current use, if any.",
+      "unresolvedFact": "Whether the assessed system is currently actively used in real-world commercial hiring decisions.",
+      "decisionImpact": [
+        "Determines whether ER-1 applies and whether criterion C-1 is met.",
+        "Bears on this condition stated in the legal text: The system is actively used in real-world commercial hiring."
+      ],
+      "resolutionAttempts": [
+        "Reviewed the pinned source for candidate-ranking functionality; actual current use is external to the repository."
+      ],
+      "controlType": "FREE_TEXT",
+      "choices": [],
+      "factNeed": {
+        "subject": {
+          "kind": "AI_SYSTEM",
+          "key": "assessed-system"
+        },
+        "predicate": "actively-used-in-commercial-hiring",
+        "operationalScope": "current-real-world-hiring",
+        "environment": {
+          "kind": "UNKNOWN",
+          "deploymentKey": null
+        },
+        "timeframe": {
+          "kind": "CURRENT",
+          "from": null,
+          "to": null
+        },
+        "valueSchema": {
+          "kind": "TEXT",
+          "schemaVersion": "1",
+          "allowedValues": []
+        },
+        "sourceInvestigationAttempts": [
+          "Inspected /src/ranker.py and /src/retention.py; repository source does not establish live deployment or use."
+        ],
+        "acceptedEvidenceIds": [
+          "ev-1",
+          "ev-2"
+        ],
+        "investigationDiscoveryRefs": [],
+        "investigatedRangeIds": []
+      },
+      "expectedCaseRevision": 0,
+      "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:daa41c12532558400c83141dcdf62edb"
+    }
+  ],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/ranker.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:ad0e1a46bb7c8bebb5e79e75dd06cc4978bfff41eb4499d14d02d7fce80c9cf2"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/retention.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:60dfbae3851cdce0f10cb4c57d3c4b679bc1a48fe8d56340728093b649c9711f"
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/ranker.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "commercial hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "src/**",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "These files establish code shape only; repository contents cannot establish actual operator, active deployment, or real-world commercial hiring use."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

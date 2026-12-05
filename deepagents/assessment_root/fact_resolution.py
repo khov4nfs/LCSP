@@ -1,0 +1,765 @@
+"""Autonomous Business Context & Governed Semantic Fact Resolution (Tasks 04, 05, 10, P0-03).
+
+Uses Unicode-aware tokenization (EN + VI), polarity/negation extraction, and
+operational-first category classification so lexical overlap can retrieve candidates
+without ever falsely deduplicating opposite-polarity facts or blocking operational HITL.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from assessment_root.evidence_policy import FACT_CATEGORIES
+
+_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+
+_STOP_WORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for",
+    "from", "has", "have", "if", "in", "is", "it", "of", "on", "or", "that",
+    "the", "this", "to", "use", "used", "using", "whether", "with", "system",
+    "hệ", "thống", "có", "được", "hay", "là", "của", "và", "trong",
+    "cho", "để", "này", "khi", "nào", "đang", "thực", "tế", "liệu",
+})
+
+_NEGATION_TOKENS = frozenset({
+    "not", "no", "never", "without", "disabled", "false", "lack", "lacks",
+    "lacking", "absent", "none", "neither", "nor", "cannot", "cant", "dont",
+    "doesnt", "isnt", "arent", "wasnt", "werent", "wont", "shouldnt",
+    "không", "chưa", "thiếu", "tắt", "vô", "hiệu",
+})
+
+_UNCERTAINTY_TOKENS = frozenset({
+    "may", "might", "could", "possibly", "perhaps", "unclear", "unknown",
+    "unverified", "partially", "sometimes", "tạm", "chắc", "rõ",
+})
+
+_HYPOTHETICAL_MODALITY_MARKERS = (
+    "would ", "could ", "might ", "if ", "suppose", "assuming", "hypothetical",
+    "giả sử", "nếu ", "có thể ", "nên ", "must ", "should ",
+)
+
+_PLANNED_TEMPORAL_MARKERS = (
+    "will ", "planned", "roadmap", "future", "upcoming", "next release",
+    "sẽ ", "dự kiến", "kế hoạch", "tương lai",
+)
+
+_HISTORICAL_TEMPORAL_MARKERS = (
+    "previously", "used to", "deprecated", "legacy", "in the past",
+    "trước đây", "đã từng", "cũ ",
+)
+
+_DEV_TEST_SCOPE_MARKERS = (
+    "development", "dev ", "staging", "sandbox", "local", "test ", "mock", "demo",
+    "thử nghiệm", "kiểm thử", "môi trường dev",
+)
+
+_PROD_SCOPE_MARKERS = (
+    "production", "prod ", "live", "actual users", "real-world", "commercial",
+    "vận hành", "triển khai thực tế", "thực tế",
+)
+
+_OPERATIONAL_MARKERS = (
+    "production", "deployed", "deployment", "actual users", "real-world",
+    "customers", "hiring", "recruitment", "commercial", "sla", "incident",
+    "training", "ethics", "committee", "governance", "sop", "policy",
+    "actively used", "in practice", "audit certificate", "third-party",
+    "external processor", "contract", "vận hành", "triển khai thực tế",
+    "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
+)
+
+_TECHNICAL_MARKERS = (
+    "source code", "codebase", "repository", "endpoint", "api", "schema",
+    "database", "dockerfile", "docker", "kubernetes", "ci/cd", "auth",
+    "authentication", "authorization", "rbac", "logging", "audit log",
+    "encryption", "encrypted", "plaintext", "model inference", "llm", "prompt",
+    "embedding", "validation", "middleware", "config", "package.json",
+    "pyproject.toml", "function", "caller", "call path", "log-writing",
+    "logging path", "redact", "redacted", "redaction", "approval gate",
+    "review gate", "human approval", "automatically reject", "oversight",
+    "workflow", "enforces", "enforce", "handler", "route", "token", "jwt",
+    "storage", "biometric", "liveness", "scoring", "implementation", "invoked",
+    "mã nguồn", "cơ sở dữ liệu", "cấu hình", "hàm", "module", "mã hóa",
+)
+
+_LEGAL_MARKERS = (
+    "article", "clause", "statutory", "regulation", "decree", "law",
+    "legal obligation", "điều", "khoản", "nghị định", "luật", "nghĩa vụ pháp lý",
+)
+
+
+_TRAILING_VI_INTERROGATIVE_RE = re.compile(
+    r"(?:\bhay\s+không|\bphải\s+không|\bkhông)\s*\?*\s*$",
+    re.UNICODE | re.IGNORECASE,
+)
+
+
+def extract_polarity(text: str) -> str:
+    """Business purpose: Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI.
+
+    Business rules:
+    - Trailing Vietnamese interrogative particles ('... không?', '... hay không?', '... phải không?')
+      in questions are stripped so yes/no questions are not misclassified as NEGATIVE statements.
+
+    Execution flow:
+    1. Strip trailing Vietnamese yes/no question particles when the input is a question.
+    2. Check uncertainty markers and count negation tokens to classify polarity.
+
+    Failure cases:
+    - Empty or ambiguous inputs with uncertainty tokens return 'UNCERTAIN'.
+
+    Side effects:
+    - None: pure string classification.
+    """
+    stripped = text.strip()
+    if stripped.endswith("?") or stripped.lower().startswith(("có ", "liệu ")):
+        stripped = _TRAILING_VI_INTERROGATIVE_RE.sub("", stripped).strip()
+    lowered = stripped.lower()
+    raw_tokens = _TOKEN_RE.findall(lowered.replace("'", ""))
+    if any(tok in _UNCERTAINTY_TOKENS for tok in raw_tokens):
+        return "UNCERTAIN"
+    neg_count = sum(1 for tok in raw_tokens if tok in _NEGATION_TOKENS)
+    if "không có" in lowered or "chưa có" in lowered or "n't" in lowered:
+        neg_count = max(neg_count, 1)
+    return "NEGATIVE" if neg_count % 2 == 1 else "POSITIVE"
+
+
+_SUBJECT_ACTOR_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("ORGANIZATION", ("company", "organization", "org", "enterprise", "employer", "firm", "công ty", "doanh nghiệp", "tổ chức")),
+    ("THIRD_PARTY", ("third-party", "third party", "vendor", "subprocessor", "external processor", "bên thứ ba")),
+    ("SYSTEM", ("system", "application", "app", "service", "model", "pipeline", "tool", "hệ thống", "ứng dụng")),
+    ("USER", ("user", "customer", "candidate", "applicant", "reviewer", "người dùng", "khách hàng", "ứng viên")),
+)
+
+_PREDICATE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("USE", ("use", "uses", "used", "using", "utilize", "operate", "sử dụng", "dùng", "vận hành")),
+    ("PROCESS", ("process", "processes", "processing", "handle", "collect", "xử lý", "thu thập")),
+    ("DEPLOY", ("deploy", "deployed", "deployment", "run in production", "triển khai")),
+    ("ENCRYPT", ("encrypt", "encrypted", "encryption", "mã hóa")),
+    ("LOG", ("log", "logs", "logging", "ghi nhật ký")),
+    ("RETAIN", ("retain", "retention", "store", "stored", "lưu trữ")),
+    ("SCORE_RANK", ("score", "scoring", "rank", "ranking", "phân loại", "xếp hạng")),
+    ("REVIEW_APPROVE", ("approve", "approval", "human review", "review gate", "oversight", "phê duyệt", "giám sát")),
+    ("AUDIT", ("audit", "certificate", "certified", "kiểm toán", "chứng nhận")),
+)
+
+_OBJECT_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("CV_RANKING", ("cv", "resume", "candidate", "hồ sơ ứng viên", "ứng viên", "ranker")),
+    ("BIOMETRIC_DATA", ("biometric", "facial", "face recognition", "liveness", "sinh trắc học", "khuôn mặt")),
+    ("PERSONAL_DATA", ("personal data", "pii", "email", "phone", "user record", "dữ liệu cá nhân")),
+    ("AUDIT_CERT", ("audit certificate", "audit contract", "chứng nhận kiểm toán")),
+    ("LOGS", ("log", "logs", "audit log", "nhật ký")),
+)
+
+_PURPOSE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("COMMERCIAL_HIRING", ("commercial hiring", "hiring", "recruitment", "tuyển dụng")),
+    ("EXTERNAL_CUSTOMERS", ("external customers", "customers", "khách hàng")),
+    ("MARKETING", ("marketing", "advertising", "quảng cáo")),
+)
+
+
+def _match_canonical_group(lowered: str, groups: tuple[tuple[str, tuple[str, ...]], ...]) -> str:
+    """Business purpose: Map normalized lowercase text to a canonical proposition dimension value.
+
+    Business rules:
+    - Returns the first matching canonical group label or 'UNSPECIFIED'.
+
+    Execution flow:
+    1. Iterate canonical marker groups in priority order and return the first match.
+
+    Failure cases:
+    - Returns 'UNSPECIFIED' when no marker matches.
+
+    Side effects:
+    - None: pure lookup helper.
+    """
+    for canonical, markers in groups:
+        if any(m in lowered for m in markers):
+            return canonical
+    return "UNSPECIFIED"
+
+
+def extract_proposition_identity(text: str) -> dict[str, str]:
+    """Business purpose: Extract canonical proposition dimensions (subject, predicate,
+    object, purpose, polarity, modality, temporalScope, operationalScope) for
+    cross-rule semantic fact equivalence.
+
+    Business rules:
+    - Combines semantic profile attributes with canonical actor, predicate, object, and purpose.
+
+    Execution flow:
+    1. Extract governed semantic profile attributes.
+    2. Match canonical subject, predicate, object, and purpose groups.
+
+    Failure cases:
+    - Unrecognized dimensions default to 'UNSPECIFIED'.
+
+    Side effects:
+    - None: pure extraction helper.
+    """
+    profile = extract_semantic_profile(text)
+    lowered = text.lower()
+    return {
+        "subject": _match_canonical_group(lowered, _SUBJECT_ACTOR_GROUPS),
+        "predicate": _match_canonical_group(lowered, _PREDICATE_GROUPS),
+        "object": _match_canonical_group(lowered, _OBJECT_GROUPS),
+        "purpose": _match_canonical_group(lowered, _PURPOSE_GROUPS),
+        **profile,
+    }
+
+
+def _propositions_equivalent(a: dict[str, str], b: dict[str, str]) -> bool:
+    """Business purpose: Determine whether two FACTUAL propositions express the same canonical claim.
+
+    Business rules:
+    - Requires matching, specified subject and predicate, plus matching purpose or object.
+
+    Execution flow:
+    1. Verify subject and predicate are specified and equal.
+    2. Compare purpose (or object when purpose is unspecified).
+
+    Failure cases:
+    - Unspecified or mismatched dimensions return False.
+
+    Side effects:
+    - None: pure predicate comparison.
+    """
+    if a["subject"] == "UNSPECIFIED" or b["subject"] == "UNSPECIFIED" or a["subject"] != b["subject"]:
+        return False
+    if a["predicate"] == "UNSPECIFIED" or b["predicate"] == "UNSPECIFIED" or a["predicate"] != b["predicate"]:
+        return False
+    if a["purpose"] != "UNSPECIFIED" and b["purpose"] != "UNSPECIFIED":
+        return a["purpose"] == b["purpose"]
+    if a["object"] != "UNSPECIFIED" and b["object"] != "UNSPECIFIED":
+        return a["object"] == b["object"]
+    return False
+
+
+def extract_semantic_profile(text: str) -> dict[str, str]:
+    """Business purpose: Extract governed semantic attributes (polarity, modality, temporalScope, operationalScope).
+
+    Business rules:
+    - Distinguishes factual statements from conditional/hypothetical obligations and current vs planned/historical scope.
+
+    Execution flow:
+    1. Extract polarity and modality markers.
+    2. Classify temporalScope and operationalScope from governed marker sets.
+
+    Failure cases:
+    - Unmatched operational scope defaults to 'UNSPECIFIED'.
+
+    Side effects:
+    - None: pure profile extraction.
+    """
+    lowered = text.lower()
+    polarity = extract_polarity(text)
+    modality = (
+        "CONDITIONAL_OR_OBLIGATION"
+        if any(m in lowered for m in _HYPOTHETICAL_MODALITY_MARKERS)
+        else "FACTUAL"
+    )
+    if any(m in lowered for m in _PLANNED_TEMPORAL_MARKERS):
+        temporal_scope = "PLANNED"
+    elif any(m in lowered for m in _HISTORICAL_TEMPORAL_MARKERS):
+        temporal_scope = "HISTORICAL"
+    else:
+        temporal_scope = "CURRENT"
+
+    if any(m in lowered for m in _DEV_TEST_SCOPE_MARKERS):
+        operational_scope = "DEVELOPMENT_OR_TEST"
+    elif any(m in lowered for m in _PROD_SCOPE_MARKERS):
+        operational_scope = "PRODUCTION"
+    else:
+        operational_scope = "UNSPECIFIED"
+
+    return {
+        "polarity": polarity,
+        "modality": modality,
+        "temporalScope": temporal_scope,
+        "operationalScope": operational_scope,
+    }
+
+
+def _normalized_tokens(text: str) -> set[str]:
+    """Business purpose: Tokenize English and Vietnamese text into normalized content tokens for lexical retrieval.
+
+    Business rules:
+    - Excludes stop words, negation tokens, and short tokens (<= 2 chars), and strips simple ASCII plurals.
+
+    Execution flow:
+    1. Extract Unicode word tokens and filter out stop/negation words.
+    2. Normalize simple ASCII plural suffixes.
+
+    Failure cases:
+    - Empty input returns an empty set.
+
+    Side effects:
+    - None: pure tokenization helper.
+    """
+    tokens: set[str] = set()
+    for tok in _TOKEN_RE.findall(text.lower()):
+        if len(tok) <= 2 or tok in _STOP_WORDS or tok in _NEGATION_TOKENS:
+            continue
+        if tok.isascii() and len(tok) > 4 and tok.endswith("s") and not tok.endswith("ss"):
+            tok = tok[:-1]
+        tokens.add(tok)
+    return tokens
+
+
+def classify_fact_category(text: str) -> str:
+    """Business purpose: Classify a fact or question into OPERATIONAL, TECHNICAL, LEGAL, or BUSINESS.
+
+    Business rules:
+    - Operational markers take precedence over technical markers so questions about whether
+      an API or feature is actually deployed/used in production are never misclassified as TECHNICAL.
+    - Technical facts observable in source code/config must be resolved from the repository.
+
+    Execution flow:
+    1. Check operational, technical, and legal markers in precedence order.
+    2. Default to BUSINESS when no specialized markers match.
+
+    Failure cases:
+    - Empty text falls back to BUSINESS.
+
+    Side effects:
+    - None: pure classification helper.
+    """
+    lowered = text.lower()
+    if any(marker in lowered for marker in _OPERATIONAL_MARKERS):
+        return FACT_CATEGORIES["OPERATIONAL"]
+    if any(marker in lowered for marker in _TECHNICAL_MARKERS):
+        return FACT_CATEGORIES["TECHNICAL"]
+    if any(marker in lowered for marker in _LEGAL_MARKERS):
+        return FACT_CATEGORIES["LEGAL"]
+    return FACT_CATEGORIES["BUSINESS"]
+
+
+@dataclass(frozen=True)
+class FactResolutionMatch:
+    """Represents a semantic match against an already-accepted fact or resolved FactNeed."""
+
+    source_kind: str  # "ACCEPTED_FACT" | "RESOLVED_FACT_NEED"
+    record_id: str
+    statement: str
+    overlap_score: float
+    polarity: str
+    authority: str = "HUMAN_PROVIDED"
+    case_revision: int | None = None
+    evidence_ids: tuple[str, ...] = ()
+    operational_scope: str = "UNSPECIFIED"
+    temporal_scope: str = "CURRENT"
+    # Canonical CONFIRMED_FACT ID when available (None for FactNeeds lacking a linked factId).
+    fact_id: str | None = None
+
+
+def find_matching_accepted_fact(
+    query_text: str,
+    accepted_facts: list[dict[str, Any]],
+    fact_needs: list[dict[str, Any]] | None = None,
+    *,
+    expected_case_revision: int | None = None,
+    min_overlap: float = 0.65,
+) -> FactResolutionMatch | None:
+    """Business purpose: Locate an already-accepted fact with matching subject, polarity, modality,
+    temporal scope, operational scope, revision, and provenance.
+
+    Business rules:
+    - Lexical overlap retrieves candidates only; polarity, modality (FACTUAL), temporalScope (CURRENT),
+      operationalScope, caseRevision, and provenance MUST align before suppressing HITL.
+    - Canonical proposition equivalence enables cross-rule reuse without lowering min_overlap.
+
+    Execution flow:
+    1. Extract query tokens and canonical proposition identity; reject UNCERTAIN or non-FACTUAL queries.
+    2. Scan accepted facts and resolved FactNeeds for matching semantic profile and lexical/proposition match.
+
+    Failure cases:
+    - Returns None when no verified, revision-valid, matching fact exists.
+
+    Side effects:
+    - None: pure lookup against supplied snapshots.
+    """
+    query_tokens = _normalized_tokens(query_text)
+    if len(query_tokens) < 2:
+        return None
+    query_prop = extract_proposition_identity(query_text)
+    if query_prop["polarity"] == "UNCERTAIN" or query_prop["modality"] != "FACTUAL":
+        return None
+
+    best: FactResolutionMatch | None = None
+
+    for fact in accepted_facts:
+        if fact.get("state") and fact.get("state") != "ACCEPTED":
+            continue
+        if expected_case_revision is not None and fact.get("caseRevision") is not None:
+            if int(fact["caseRevision"]) > expected_case_revision:
+                continue
+        if fact.get("authority") == "EVIDENCE_CITED" and not fact.get("evidenceIds"):
+            continue
+        statement = str(fact.get("statement") or fact.get("summary") or "").strip()
+        if not statement:
+            continue
+        fact_prop = extract_proposition_identity(statement)
+        if (
+            fact_prop["polarity"] != query_prop["polarity"]
+            or fact_prop["modality"] != "FACTUAL"
+            or fact_prop["temporalScope"] != query_prop["temporalScope"]
+            or (
+                query_prop["operationalScope"] != "UNSPECIFIED"
+                and fact_prop["operationalScope"] not in ("UNSPECIFIED", query_prop["operationalScope"])
+            )
+        ):
+            continue
+        fact_tokens = _normalized_tokens(statement)
+        if len(fact_tokens) < 2:
+            continue
+        shared = len(query_tokens & fact_tokens)
+        score = shared / min(len(query_tokens), len(fact_tokens))
+        prop_equiv = _propositions_equivalent(query_prop, fact_prop)
+        if (shared >= 2 and score >= min_overlap) or prop_equiv:
+            effective_score = max(score, 0.85) if prop_equiv else score
+            if best is None or effective_score > best.overlap_score:
+                best = FactResolutionMatch(
+                    source_kind="ACCEPTED_FACT",
+                    record_id=str(fact.get("factId") or fact.get("id") or ""),
+                    statement=statement,
+                    overlap_score=round(effective_score, 4),
+                    polarity=fact_prop["polarity"],
+                    authority=str(fact.get("authority") or "HUMAN_PROVIDED"),
+                    case_revision=int(fact["caseRevision"]) if fact.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (fact.get("evidenceIds") or []) if e),
+                    operational_scope=fact_prop["operationalScope"],
+                    temporal_scope=fact_prop["temporalScope"],
+                    fact_id=str(fact.get("factId") or fact.get("id") or "") or None,
+                )
+
+    for need in fact_needs or []:
+        if need.get("status") != "RESOLVED":
+            continue
+        statement = str(need.get("statement") or need.get("question") or need.get("predicate") or "").strip()
+        if not statement:
+            continue
+        need_prop = extract_proposition_identity(statement)
+        if (
+            need_prop["polarity"] != query_prop["polarity"]
+            or need_prop["modality"] != "FACTUAL"
+            or need_prop["temporalScope"] != query_prop["temporalScope"]
+        ):
+            continue
+        need_tokens = _normalized_tokens(statement)
+        if len(need_tokens) < 2:
+            continue
+        shared = len(query_tokens & need_tokens)
+        score = shared / min(len(query_tokens), len(need_tokens))
+        prop_equiv = _propositions_equivalent(query_prop, need_prop)
+        if (shared >= 2 and score >= min_overlap) or prop_equiv:
+            effective_score = max(score, 0.85) if prop_equiv else score
+            if best is None or effective_score > best.overlap_score:
+                best = FactResolutionMatch(
+                    source_kind="RESOLVED_FACT_NEED",
+                    record_id=str(need.get("factNeedId") or need.get("id") or ""),
+                    statement=statement,
+                    overlap_score=round(effective_score, 4),
+                    polarity=need_prop["polarity"],
+                    authority="RESOLVED_FACT_NEED",
+                    case_revision=int(need["caseRevision"]) if need.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (need.get("evidenceIds") or []) if e),
+                    operational_scope=need_prop["operationalScope"],
+                    temporal_scope=need_prop["temporalScope"],
+                    # Preserve distinct FactNeed identity vs CONFIRMED_FACT ID so tools never emit a FactNeed ID as CONFIRMED_FACT.
+                    fact_id=str(need.get("resolvedFactId") or need.get("factId") or "") or None,
+                )
+
+    return best
+
+
+def has_conflicting_fact_polarity(
+    facts: list[dict[str, Any]],
+    *,
+    min_overlap: float = 0.65,
+) -> bool:
+    """Business purpose: Detect whether two ACCEPTED facts share the same subject tokens but have opposite polarity.
+
+    Business rules:
+    - Only ACCEPTED (or stateless) facts with at least 2 normalized tokens and known polarity are compared.
+    - Opposite polarity with token overlap >= min_overlap signals a material conflict.
+
+    Execution flow:
+    1. Filter accepted fact statements and extract normalized tokens and polarity.
+    2. Compare pairs for opposite polarity and sufficient token overlap.
+
+    Failure cases:
+    - Fewer than two valid facts or uncertain polarities return False.
+
+    Side effects:
+    - Pure read-only analysis; no state or I/O.
+    """
+    accepted = [
+        (str(f.get("statement") or f.get("summary") or "").strip())
+        for f in facts
+        if not f.get("state") or f.get("state") == "ACCEPTED"
+    ]
+    parsed = [(stmt, _normalized_tokens(stmt), extract_polarity(stmt)) for stmt in accepted if stmt]
+    for i in range(len(parsed)):
+        _, toks_a, pol_a = parsed[i]
+        if len(toks_a) < 2 or pol_a == "UNCERTAIN":
+            continue
+        for j in range(i + 1, len(parsed)):
+            _, toks_b, pol_b = parsed[j]
+            if len(toks_b) < 2 or pol_b == "UNCERTAIN" or pol_a == pol_b:
+                continue
+            shared = len(toks_a & toks_b)
+            if shared >= 2 and (shared / min(len(toks_a), len(toks_b))) >= min_overlap:
+                return True
+    return False
+
+
+_ZERO_HIT_MARKERS = (
+    "0 hits", "zero hits", "no hits", "no matches", "not found", "returned 0",
+)
+
+_CODE_WIRING_MARKERS = (
+    "this function", "this helper", "this logging", "this event-formatting",
+    "call this", "calls this", "call the ", "handlers call", "request handler",
+    "logging path", "log-writing path", "route email", "approval gate",
+    "logging implementation", "wired to", "connected to",
+)
+
+
+def is_repository_observable_question(
+    question: str,
+    unresolved_fact: str,
+    resolution_attempts: list[str] | tuple[str, ...] = (),
+) -> bool:
+    """Detect when a proposed HITL question asks for technical facts observable in the repo.
+
+    Business purpose: Prevent unnecessary HITL interrupts for code-level or technical
+    facts (including call paths, function wiring, and implementation behavior) that
+    must be resolved from the pinned repository snapshot rather than asked to humans.
+
+    Business rules:
+    - Operational/organizational questions (production deployment, commercial use,
+      external audit certificates) take precedence and are never blocked here.
+    - Technical questions asking whether an already-inspected function or code path
+      is wired/called are always blocked, even if resolution_attempts cites a search.
+    - Technical questions after a genuine zero-hit search (e.g. '0 hits') for an
+      absent artifact are allowed only when they do not ask about code wiring of an
+      already-located function.
+
+    Execution flow:
+    1. Combine question and unresolved_fact and classify into a canonical fact category.
+    2. If not TECHNICAL, return False.
+    3. If a zero-hit search is documented and no code-wiring markers are present, return False.
+    4. Otherwise return True.
+
+    Failure cases:
+    - Empty or operational questions return False so genuine operational HITL proceeds.
+
+    Side effects:
+    - None: pure classification check.
+    """
+    combined = f"{question} {unresolved_fact}".strip()
+    combined_lower = combined.lower()
+    attempts_text = " ".join(resolution_attempts).lower()
+    if any(m in f"{combined_lower} {attempts_text}" for m in _CODE_WIRING_MARKERS):
+        return True
+    category = classify_fact_category(combined)
+    if category in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]):
+        return False
+    inspected_source_file = any(
+        m in attempts_text for m in ("/src/", ".py", ".ts", ".js", "helper", "review_gate")
+    )
+    if category != FACT_CATEGORIES["TECHNICAL"] and not inspected_source_file:
+        return False
+    has_zero_hit_search = any(m in attempts_text for m in _ZERO_HIT_MARKERS)
+    return not has_zero_hit_search
+
+
+@dataclass(frozen=True)
+class HITLNecessityResult:
+    """Structured outcome of evidence-driven HITL necessity resolution (Task 01)."""
+
+    allow_hitl: bool
+    disposition: str
+    code: str
+    reason: str
+    matched_fact: FactResolutionMatch | None = None
+
+
+_NON_MATERIAL_IMPACT_MARKERS = (
+    "nice to have", "stylistic", "cosmetic", "informational only", "non-material",
+    "not required for decision", "optional clarification",
+)
+
+
+def evaluate_hitl_necessity(
+    *,
+    question: str,
+    unresolved_fact: str,
+    decision_impact: list[str] | tuple[str, ...] = (),
+    resolution_attempts: list[str] | tuple[str, ...] = (),
+    accepted_facts: list[dict[str, Any]] = (),
+    fact_needs: list[dict[str, Any]] | None = None,
+    accepted_evidence: list[dict[str, Any]] = (),
+    criterion_ids: list[str] | None = None,
+    condition_ref: dict[str, Any] | None = None,
+    repository_view: dict[str, Any] | None = None,
+    skip_duplicate_check: bool = False,
+) -> HITLNecessityResult:
+    """Business purpose: Determine whether a proposed human request is truly necessary
+    before interrupting execution (Task 01).
+
+    Business rules:
+    - Evaluates four dimensions: (1) existing accepted facts / resolved FactNeeds,
+      (2) repository observability (including structural source/symbol evidence),
+      (3) materiality to an anchored criterion or applicability condition, and
+      (4) material & unresolved external facts.
+    - Genuine operational/legal unknowns remain allowed so necessary HITL recall stays 100%.
+
+    Execution flow:
+    1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
+    2. Check repository observability (semantic category + structural source citations in attempts/evidence).
+    3. Check already-established facts via canonical proposition identity + lexical overlap.
+    4. Otherwise allow native HITL.
+
+    Failure cases:
+    - Non-material, repo-observable, or duplicate requests return allow_hitl=False with structured disposition.
+
+    Side effects:
+    - None: pure necessity evaluation.
+    """
+    impact_text = " ".join(str(x) for x in decision_impact).strip().lower()
+    if (not criterion_ids and not condition_ref) or not impact_text or any(
+        m in impact_text for m in _NON_MATERIAL_IMPACT_MARKERS
+    ):
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="CONTINUE_ASSESSMENT",
+            code="NON_MATERIAL_HUMAN_REQUEST",
+            reason="Human request lacks material impact on an anchored criterion or applicability condition.",
+        )
+
+    if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="INVESTIGATE_FURTHER",
+            code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+            reason="Missing fact concerns repository-observable code, config, or behavior rather than an external operational fact.",
+        )
+
+    # Structural observability check: if REPOSITORY_SOURCE evidence is already accepted
+    # and the question asks about software visibility/behavior ("see how", "calculated",
+    # "output", "score") while any operational context mentioned is already established
+    # by an ACCEPTED fact, keep investigating in code instead of escalating to HITL.
+    combined = f"{question} {unresolved_fact}".strip()
+    category = classify_fact_category(combined)
+    has_repo_evidence = any(
+        isinstance(ev, dict) and ev.get("type") == "REPOSITORY_SOURCE" and ev.get("state") in (None, "ACCEPTED")
+        for ev in accepted_evidence
+    )
+    query_prop = extract_proposition_identity(combined)
+    op_already_established = query_prop["purpose"] != "UNSPECIFIED" and any(
+        (not f.get("state") or f.get("state") == "ACCEPTED")
+        and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
+        for f in accepted_facts
+    )
+    if (
+        has_repo_evidence
+        and (category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]) or op_already_established)
+        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score", "scoring", "function"))
+    ):
+        # If an accepted fact already established the operational purpose, attach its factReference
+        # so the agent can immediately consume it in submit_rule_decision.
+        matched_op = next(
+            (
+                FactResolutionMatch(
+                    source_kind="ACCEPTED_FACT",
+                    record_id=str(f.get("factId") or f.get("id") or ""),
+                    statement=str(f.get("statement") or f.get("summary") or ""),
+                    overlap_score=0.85,
+                    polarity="POSITIVE",
+                    authority=str(f.get("authority") or "HUMAN_PROVIDED"),
+                    case_revision=int(f["caseRevision"]) if f.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (f.get("evidenceIds") or []) if e),
+                    operational_scope=query_prop["operationalScope"],
+                    temporal_scope="CURRENT",
+                    fact_id=str(f.get("factId") or f.get("id") or "") or None,
+                )
+                for f in accepted_facts
+                if (not f.get("state") or f.get("state") == "ACCEPTED")
+                and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
+                and (f.get("factId") or f.get("id"))
+            ),
+            None,
+        )
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="AUTO_ACCEPT" if matched_op else "INVESTIGATE_FURTHER",
+            code="DUPLICATE_FACT_ALREADY_ACCEPTED" if matched_op else "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+            reason=(
+                "Operational scope is already established by an accepted fact and code behavior is repository-observable; "
+                "consume factReference and cite repository source in submit_rule_decision."
+                if matched_op
+                else "Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source."
+            ),
+            matched_fact=matched_op,
+        )
+
+    # If repositoryView is complete (coverageLimited=False) and an ACCEPTED SEARCH_COVERAGE
+    # with zero knownGaps and zero truncated queries already exists, software-capability
+    # applicability questions (not external deployment/commercial-use/audit-certificate)
+    # are already settled by bounded repository absence (NOT_APPLICABLE).
+    has_complete_coverage = (
+        isinstance(repository_view, dict)
+        and repository_view.get("coverageLimited") is False
+        and any(
+            isinstance(ev, dict)
+            and ev.get("type") == "SEARCH_COVERAGE"
+            and ev.get("state") in (None, "ACCEPTED")
+            and isinstance(ev.get("payload"), dict)
+            and not ev["payload"].get("knownGaps")
+            and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
+            for ev in accepted_evidence
+        )
+    )
+    _EXTERNAL_ONLY_MARKERS = (
+        "deployed in production", "external customer", "commercial", "hiring",
+        "third-party", "audit certificate", "operator", "company", "organization",
+    )
+    is_non_limited_view = isinstance(repository_view, dict) and repository_view.get("coverageLimited") is False
+    if (
+        (has_complete_coverage or is_non_limited_view)
+        and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
+    ):
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="CONTINUE_ASSESSMENT",
+            code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+            reason=(
+                "Repository view is complete (coverageLimited=false): verify software capabilities "
+                "directly via read_file/grep and record_search_coverage, then submit NOT_APPLICABLE "
+                "or COMPLIANT/NON_COMPLIANT instead of opening HITL."
+            ),
+        )
+
+    if not skip_duplicate_check:
+        match = find_matching_accepted_fact(
+            f"{question} {unresolved_fact}",
+            list(accepted_facts),
+            fact_needs,
+        )
+        if match and match.record_id:
+            return HITLNecessityResult(
+                allow_hitl=False,
+                disposition="AUTO_ACCEPT",
+                code="DUPLICATE_FACT_ALREADY_ACCEPTED",
+                reason="An equivalent ACCEPTED fact or resolved FactNeed already establishes this proposition.",
+                matched_fact=match,
+            )
+
+    return HITLNecessityResult(
+        allow_hitl=True,
+        disposition="ASK_HUMAN",
+        code="HITL_REQUIRED",
+        reason="Material external fact is unresolved and not observable in the repository.",
+    )

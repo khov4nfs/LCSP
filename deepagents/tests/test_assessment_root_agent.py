@@ -229,8 +229,8 @@ class FakeClient:
             raise self.reject_decision
         return {"decisionId": "88888888-8888-4888-8888-888888888888", "decisionRevision": 1, "replayed": False}
 
-    def request_finalization(self):
-        self.calls.append(("finalization", None))
+    def request_finalization(self, body=None):
+        self.calls.append(("finalization", body))
         self.lifecycle_state = "FINALIZING"
         return {"lifecycleState": self.lifecycle_state, "blockers": []}
 
@@ -3307,3 +3307,59 @@ def test_researcher_read_only_permissions_and_shared_memory_boundary(tmp_path) -
     assert (deny_rule.operations, deny_rule.paths, deny_rule.mode) == (["write"], ["/.lcsp/**", "/**"], "deny")
     # Child's write_file attempt was denied and the repository file remained untouched.
     assert (tmp_path / "repo" / "src" / "retention.py").read_text(encoding="utf-8").startswith("a = 1")
+
+
+def test_final_report_transports_agent_risk_reasoning_without_user_rating(tmp_path):
+    client = FakeClient()
+    client.lifecycle_state = "FINALIZING"
+    run = _run(tmp_path, client)
+    run.adopt_context(client.context())
+    tools = _tools(run)
+    dimension = {"level": "HIGH", "rationale": "Synthetic pinned evidence.",
+                 "fact_ids": [], "evidence_ids": ["66666666-6666-4666-8666-666666666666"]}
+    result = json.loads(tools["submit_final_report"].invoke({
+        "summary": "Report with a risk proposal.",
+        "findings": [{"assessment_rule_id": "ER-1", "summary": "Finding",
+                      "risk_basis": {"impact": dimension, "exposure": dimension}}],
+    }))
+    assert result["ok"] is True
+    body = next(body for name, body in client.calls if name == "final_report")
+    basis = body["findings"][0]["riskBasis"]
+    assert basis["impact"]["level"] == "HIGH"
+    assert basis["impact"]["evidenceIds"] == dimension["evidence_ids"]
+    assert "riskLevel" not in basis
+    assert "riskLevel" not in body["findings"][0]
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)
+
+
+def test_final_report_transports_unresolved_risk_without_forcing_human_approval(tmp_path):
+    client = FakeClient()
+    client.lifecycle_state = "FINALIZING"
+    run = _run(tmp_path, client)
+    run.adopt_context(client.context())
+    result = json.loads(_tools(run)["submit_final_report"].invoke({
+        "summary": "Report with insufficient risk evidence.",
+        "findings": [{"assessment_rule_id": "ER-1", "summary": "Finding",
+                      "risk_basis": None}],
+    }))
+    assert result["ok"] is True
+    body = next(body for name, body in client.calls if name == "final_report")
+    assert body["findings"][0]["riskBasis"] is None
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)
+
+
+def test_risk_phase_submission_transports_statutory_predicates_without_rating_or_approval():
+    from assessment_root.tools import RiskPhaseSubmissionArgs, _risk_wire
+
+    predicate = {"finding": "UNKNOWN", "rationale": "Insufficient evidence."}
+    submission = RiskPhaseSubmissionArgs.model_validate({
+        "token": "sha256:" + "a" * 64,
+        "findings": [{"assessment_rule_id": "ER-1", "risk_basis": None}],
+        "statutory": {"is_ai_system": predicate, "catalogue_rows": [],
+                      "medium_risk_condition": predicate, "medium_risk_exclusion": predicate},
+    })
+    wire = _risk_wire(submission)
+    assert wire["findings"] == [{"assessmentRuleId": "ER-1", "riskBasis": None}]
+    assert wire["statutory"]["isAiSystem"]["finding"] == "UNKNOWN"
+    assert wire["statutory"]["mediumRiskExclusion"]["legalRefs"] == []
+    assert "riskLevel" not in wire["statutory"]

@@ -1446,10 +1446,25 @@ try {
       body: {},
     });
     eq(finalization.status, 200, JSON.stringify(finalization.body));
-    eq(finalization.body.data, {
-      lifecycleState: ASSESSMENT_LIFECYCLE_STATES.FINALIZING,
-      blockers: [],
+    eq(finalization.body.data.lifecycleState, ASSESSMENT_LIFECYCLE_STATES.ACTIVE);
+    eq(finalization.body.data.riskPhase.state, "STARTED");
+    const unknownRiskPredicate = {
+      finding: "UNKNOWN", rationale: "Synthetic fixture has no operative statutory corpus.",
+      evidenceIds: [], legalRefs: [],
+    };
+    const riskCompleted = await runtime(A.id, "finalization", {
+      lease: finalizer.leaseToken,
+      body: { riskAssessment: {
+        token: finalization.body.data.riskPhase.token,
+        findings: [{ assessmentRuleId: "ER-XREF", riskBasis: null }],
+        statutory: { isAiSystem: unknownRiskPredicate, catalogueRows: [],
+          mediumRiskCondition: unknownRiskPredicate, mediumRiskExclusion: unknownRiskPredicate },
+      } },
     });
+    eq(riskCompleted.status, 200, JSON.stringify(riskCompleted.body));
+    eq(riskCompleted.body.data.lifecycleState, ASSESSMENT_LIFECYCLE_STATES.FINALIZING);
+    eq(riskCompleted.body.data.riskPhase.state, "COMPLETED");
+    eq(riskCompleted.body.data.blockers, []);
     const reportRequest = {
       kind: ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT,
       summary: "The assessment findings are complete.",

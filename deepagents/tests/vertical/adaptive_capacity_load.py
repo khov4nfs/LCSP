@@ -37,7 +37,7 @@ from assessment_root.runner import run_assessment_root
 from approved_bundle_fixture import offline_instruction_bundle
 from tools.common.capabilities.agent_runtime import local_server, rabbitmq_consumer as bridge
 from tools.common.capabilities.agent_runtime.root_capacity import RootCapacityClient
-from vertical.scripted_root import DynamicScriptedModel, full_script, _call
+from vertical.scripted_root import DynamicScriptedModel, full_script, _call, risk_phase_step
 from vertical.adaptive_capacity_progress import LoadProgressWatchdog
 from types import SimpleNamespace
 
@@ -61,6 +61,7 @@ class DelayedModel(DynamicScriptedModel):
 def runner(client, assessment_id, **kwargs):
     captured = {}
     steps = full_script(captured) + [lambda m: _call("request_finalization", {}, "finalize"),
+        lambda m: risk_phase_step(m, ["ER-XREF"]),
         lambda m: _call("submit_final_report", {"summary": "Provider-free fixture report.",
             "findings": [{"assessment_rule_id": rule, "summary": "Follows its accepted fixture decision.",
                 "recommendations": []} for rule in ["ER-DEF", "ER-RET", "ER-XREF"]]}, "report")]

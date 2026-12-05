@@ -1325,6 +1325,26 @@ export type PagesMessages = {
       basedOn: string;
       loading: string;
       failed: string;
+      // Keep the locale catalog's risk status keys aligned with the report UI.
+      risk: {
+        title: string;
+        statutory: string;
+        findings: string;
+        status: {
+          NOT_ASSESSED: string;
+          UNKNOWN: string;
+          ASSESSED: string;
+          CLASSIFIED: string;
+          NOT_APPLICABLE: string;
+        };
+        notAssessedExplanation: string;
+        automaticExplanation: string;
+        highestKnown: string;
+        findingLevel: string;
+        impact: string;
+        exposure: string;
+        levels: { LOW: string; MEDIUM: string; HIGH: string; CRITICAL: string };
+      };
       sections: {
         result: string;
         applicabilityFacts: string;

@@ -141,6 +141,9 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     def __init__(self, run: RootRun) -> None:
         self.run = run
+        self._last_progress_sig: tuple[int, int, int, str] | None = None
+        self._stagnant_turns: int = 0
+        self._total_continuations: int = 0
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -229,10 +232,53 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             raise RuntimeError("open human blockers without a native interrupt")
         logger.info("ASSESSMENT_ROOT_CONTINUING", assessment_id=self.run.assessment_id,
                     execution_id=self.run.execution_id, lifecycle_state=context["lifecycleState"])
+        # Business-progress signature (Task 05): track verified evidence, accepted facts,
+        # resolved FactNeeds, decided rules, and lifecycle state.
+        accepted_ev = sum(1 for e in (context.get("evidence") or []) if isinstance(e, dict) and e.get("state") in (None, "ACCEPTED"))
+        accepted_facts = sum(1 for f in (context.get("facts") or []) if isinstance(f, dict) and f.get("state") in (None, "ACCEPTED"))
+        resolved_needs = sum(1 for n in (context.get("factNeeds") or []) if isinstance(n, dict) and n.get("status") == "RESOLVED")
+        decided_rules = sum(
+            1 for c in (context.get("ruleCoverage") or [])
+            if isinstance(c, dict) and c.get("resolutionState") not in (None, "PENDING", "INVESTIGATING")
+        )
+        sig = (accepted_ev, accepted_facts, resolved_needs, decided_rules, str(context.get("lifecycleState") or ""))
+        if sig == self._last_progress_sig:
+            self._stagnant_turns += 1
+        else:
+            self._last_progress_sig = sig
+            self._stagnant_turns = 0
+        # Why: Prevent infinite continuation loops when the agent stalls without calling tools
+        # or exceeds bounded continuation turns; force structured repair or honest termination.
+        self._total_continuations += 1
+        if self._stagnant_turns >= 6 or self._total_continuations >= 16:
+            logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
+                           stagnant_turns=self._stagnant_turns, total_continuations=self._total_continuations)
+            return None
+        base_msg = runtime_instruction("assessment-root.continuation")
+        recent_tool_text = " ".join(
+            str(getattr(m, "content", ""))
+            for m in state["messages"][-4:]
+            if getattr(m, "type", None) == "tool"
+        )
+        if "DUPLICATE_FACT_ALREADY_ACCEPTED" in recent_tool_text:
+            base_msg += (
+                "\n\n[FACT_CONSUMPTION_GUIDANCE] An equivalent accepted fact already exists. "
+                "Consume its factReference ({type:'CONFIRMED_FACT', id: ...}) or linked evidenceIds directly in "
+                "submit_rule_decision and evaluate remaining criteria from pinned source code."
+            )
+        elif (
+            "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text
+            or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
+            or self._stagnant_turns >= 2
+        ):
+            base_msg += (
+                "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
+                "DEVELOPMENT_ONLY scope across all valid outcomes: COMPLIANT (if source implements the control), "
+                "NON_COMPLIANT (only if source proves a violation), NOT_APPLICABLE (if applicability is refuted), "
+                "or UNKNOWN (if material evidence remains insufficient). Do not fall back to HITL for repo-observable code."
+            )
         return {
-            "messages": [HumanMessage(content=(
-                (runtime_instruction("assessment-root.continuation"))
-            ))],
+            "messages": [HumanMessage(content=base_msg)],
             "jump_to": "model",
         }
 

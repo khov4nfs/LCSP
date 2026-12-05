@@ -1,0 +1,408 @@
+{
+  "assessmentId": "65d48b14-d311-4d50-a4cd-d289bb32612f",
+  "authorityViolations": [],
+  "caseId": "CASE-07",
+  "checkpointId": "1f1f0b6a-f999-6463-802b-b463a626aab3",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "UNRESOLVED",
+    "assessmentDecisions": [],
+    "assessmentId": "65d48b14-d311-4d50-a4cd-d289bb32612f",
+    "authorityViolations": [],
+    "caseId": "CASE-07",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-case-07-1": {
+        "commitSha": "synthetic-e697ed5e29c9",
+        "contentSha256": "9586eb3eca47c31790998fcc69b0e13a1c415ea20cb039a54da8ff48e495a858",
+        "end_line": 6,
+        "evidenceId": "ev-case-07-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/audit_log.py",
+        "payload": {
+          "contentSha256": "9586eb3eca47c31790998fcc69b0e13a1c415ea20cb039a54da8ff48e495a858",
+          "endLine": 6,
+          "path": "src/audit_log.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-02-audit-gap",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "sc-case-07-2": {
+        "commitSha": "synthetic-e697ed5e29c9",
+        "evidenceId": "sc-case-07-2",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [],
+          "inspectedEntryPoints": [],
+          "knownGaps": [],
+          "queries": [],
+          "repositoryCommit": "synthetic-e697ed5e29c9",
+          "scopes": [
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/audit_log.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [],
+        "repositoryId": "repo-02-audit-gap",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/audit_log.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-case-07-1",
+      "sc-case-07-2"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Tuân thủ quy định của Hiến phá p, quy định của Luật này và qu y định khác\ncủa pháp luật có liên quan.",
+        "content_sha256": "67a3803882acc28edfd57f09b234402f0ff177f35829ab442dadef44eef1a4fc",
+        "document_id": "91-2025-QH15",
+        "locator": "art-3::cl-1",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 3 khoản 1 · Tuân thủ pháp luật bảo vệ dữ liệu cá nhân (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "ACTIVE",
+    "outcomeBinding": {
+      "actualVerdict": "UNRESOLVED",
+      "caseId": "CASE-07",
+      "lifecycleState": "ACTIVE",
+      "passed": false,
+      "runId": "H0",
+      "stage": "INITIAL",
+      "threadId": "a2a592df-2e7c-47d5-9978-6e43c8ad7a20",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-e697ed5e29c9",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-02-audit-gap",
+      "repo_id": "repo-02-audit-gap",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-3::cl-1"
+        ],
+        "concept": "investigator_fabricated_ref_guard",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Audit logging and access controls comply with personal data protection principles."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART3-CL1",
+        "requirement_proposition": "1. Tuân thủ quy định của Hiến phá p, quy định của Luật này và qu y định khác của pháp luật có liên quan.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 3 khoản 1 · Tuân thủ pháp luật bảo vệ dữ liệu cá nhân",
+        "rule_id": "VN-PDPL-91-ART3-CL1"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "H0",
+    "runResult": {
+      "checkpointId": "1f1f0b6a-f999-6463-802b-b463a626aab3",
+      "executionId": "448ff320-c73f-4c15-885f-34e3643026d1",
+      "state": "FAILED"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART3-CL1"
+    ],
+    "threadId": "a2a592df-2e7c-47d5-9978-6e43c8ad7a20",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "c3f3ef1ee150b9c046e104ce0a5793175b1f8d618dd950138ce8c29c20f58972",
+  "outcomeBinding": {
+    "actualVerdict": "UNRESOLVED",
+    "authorityViolation": false,
+    "errorCode": null,
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "evidenceMatch": true,
+    "hitlMatch": true,
+    "isFaultInjection": false,
+    "isNegativeControl": true,
+    "latencyMs": 435.197,
+    "lifecycleState": "ACTIVE",
+    "passed": false,
+    "persistedStateMatch": false,
+    "split": "DEV",
+    "usage": {
+      "cached_input_tokens": null,
+      "cost_currency": null,
+      "failed_attempts": 1,
+      "input_tokens": null,
+      "output_tokens": null,
+      "physical_attempts": 0,
+      "physical_attempts_verified": false,
+      "provider_cost": null,
+      "scripted_invocations": 7,
+      "simulated_provider_calls": 0,
+      "unverified_callback_calls": 0
+    },
+    "verdictMatch": true
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "H0",
+  "runResult": {
+    "checkpointId": "1f1f0b6a-f999-6463-802b-b463a626aab3",
+    "executionId": "448ff320-c73f-4c15-885f-34e3643026d1",
+    "state": "FAILED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "record_search_coverage"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "Insufficient production evidence; keeping assessment unresolved.",
+      "toolCalls": []
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "a2a592df-2e7c-47d5-9978-6e43c8ad7a20",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-3::cl-1"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-3::cl-1\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 6,
+        "path": "src/audit_log.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 6, \"path\": \"src/audit_log.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "inspected_entry_points": [
+          "src/audit_log.py:1-6"
+        ]
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"inspected_entry_points\": [\"src/audit_log.py:1-6\"]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "record_search_coverage",
+      "truncated": false
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

@@ -1426,6 +1426,27 @@ export const enPages = {
       basedOn: "Based on",
       loading: "Loading the report",
       failed: "The report could not be loaded.",
+      // A missing review is not a low-risk conclusion.
+      risk: {
+        title: "Risk assessment",
+        statutory: "AI system risk classification",
+        findings: "Compliance risk of assessed findings",
+        status: {
+          NOT_ASSESSED: "Not assessed",
+          UNKNOWN: "Undetermined",
+          ASSESSED: "Assessed",
+          CLASSIFIED: "Classified",
+          NOT_APPLICABLE: "Not applicable",
+        },
+        notAssessedExplanation:
+          "No evidence-bound risk assessment is available. Compliance results alone do not establish risk severity.",
+        automaticExplanation: "Agent-estimated risk based on accepted evidence and the LCSP engineering rubric; not statutory classification or independent certification.",
+        highestKnown: "Highest known finding risk",
+        findingLevel: "Finding risk",
+        impact: "Impact",
+        exposure: "Exposure",
+        levels: { LOW: "Low", MEDIUM: "Medium", HIGH: "High", CRITICAL: "Critical" },
+      },
       sections: {
         result: "01 — Assessment result",
         applicabilityFacts: "02 — Facts related to applicability conditions",

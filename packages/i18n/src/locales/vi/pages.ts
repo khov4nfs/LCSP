@@ -1429,6 +1429,27 @@ export const viPages = {
       basedOn: "Dựa trên",
       loading: "Đang tải báo cáo",
       failed: "Không thể tải báo cáo.",
+      // Chưa đánh giá rủi ro không đồng nghĩa với rủi ro thấp.
+      risk: {
+        title: "Đánh giá rủi ro",
+        statutory: "Phân loại rủi ro hệ thống AI",
+        findings: "Rủi ro tuân thủ của các phát hiện",
+        status: {
+          NOT_ASSESSED: "Chưa đánh giá",
+          UNKNOWN: "Chưa xác định",
+          ASSESSED: "Đã đánh giá",
+          CLASSIFIED: "Đã phân loại",
+          NOT_APPLICABLE: "Không áp dụng",
+        },
+        notAssessedExplanation:
+          "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.",
+        automaticExplanation: "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
+        highestKnown: "Rủi ro cao nhất đã xác định",
+        findingLevel: "Rủi ro của phát hiện",
+        impact: "Tác động",
+        exposure: "Mức độ phơi nhiễm",
+        levels: { LOW: "Thấp", MEDIUM: "Trung bình", HIGH: "Cao", CRITICAL: "Nghiêm trọng" },
+      },
       sections: {
         result: "01 — KẾT QUẢ ĐÁNH GIÁ",
         applicabilityFacts: "02 — DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",

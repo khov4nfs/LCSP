@@ -69,6 +69,7 @@ function citedRange(
 }
 
 export interface AssessmentFinalizationSnapshot {
+  riskAssessmentPhase?: unknown;
   caseRevision: number;
   pins: {
     ruleSetVersionId: string;
@@ -242,6 +243,7 @@ export class AssessmentCompletionGate {
         repositorySetDigest: true,
         repositoryCount: true,
         pinnedAt: true,
+        riskAssessmentPhase: true,
       },
     });
     if (
@@ -707,7 +709,15 @@ export class AssessmentCompletionGate {
       );
       return this.result(assessment.lifecycleState, blockers, null);
     }
+    // The risk phase reuses the same transitive fact evidence that report assembly includes.
+    for (const fact of factSnapshots) {
+      if (referencedFactIds.has(fact.factId)) {
+        for (const evidenceId of fact.evidenceIds)
+          referencedEvidenceIds.add(evidenceId);
+      }
+    }
     const finalizationSnapshot: AssessmentFinalizationSnapshot = {
+      riskAssessmentPhase: assessmentCase.riskAssessmentPhase ?? null,
       caseRevision: assessmentCase.caseRevision,
       pins: {
         ...pins,

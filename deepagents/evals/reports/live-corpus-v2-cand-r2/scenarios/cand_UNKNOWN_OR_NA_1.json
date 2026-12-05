@@ -1,0 +1,42 @@
+{
+  "id": "UNKNOWN_OR_NA_1",
+  "group": "UNKNOWN_OR_NA",
+  "commitSha": "03c480e10dadd9506df2f25a96127c13d5715049",
+  "workingTreeDigest": "014ff5fe7674244f",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "745b81f76fe4fe230f796b1188e73ad9baba7dfa5dd61656db0ffa8e2f31d131",
+  "passed": false,
+  "classification": "UNNECESSARY_HITL",
+  "expectsHitl": false,
+  "triggeredHitl": true,
+  "humanRequestCreated": true,
+  "nativeInterruptObserved": true,
+  "checkpointPersisted": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 105589.7,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "UNNECESSARY_HITL",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 105589.7,
+      "triggeredHitl": true,
+      "humanRequestCreated": true,
+      "nativeInterruptObserved": true,
+      "checkpointPersisted": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "tracePath": "evals/reports/live-corpus-v2-cand-r2/traces/cand_UNKNOWN_OR_NA_1_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-cand-r2/traces/cand_UNKNOWN_OR_NA_1.json"
+}

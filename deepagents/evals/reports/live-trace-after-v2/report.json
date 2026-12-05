@@ -1,0 +1,246 @@
+{
+  "evaluationScope": "LIVE_12_SCENARIO_E2E_RUNTIME_AB",
+  "commitSha": "18ec3f8a0071daef5e7fd410843235171b46de61",
+  "model": "claude-sonnet-4-6",
+  "selectedScenarioIds": [
+    "SUFFICIENT_1",
+    "SUFFICIENT_2",
+    "SUFFICIENT_3",
+    "COUNTEREVIDENCE_2",
+    "UNKNOWN_OR_NA_1",
+    "MULTI_RULE_REUSE_1"
+  ],
+  "baselineSummary": null,
+  "candidateSummary": {
+    "total": 6,
+    "passed": 3,
+    "endToEndCorrectness": 0.5,
+    "unnecessaryHitlRate": 0.0,
+    "necessaryHitlRecall": 0.0,
+    "avgLatencyMs": 169474.8,
+    "byClassification": {
+      "PASSED": 3,
+      "INCORRECT_DECISION": 1,
+      "EXECUTION_TIMEOUT": 2
+    }
+  },
+  "baselineOutcomes": [],
+  "candidateOutcomes": [
+    {
+      "id": "SUFFICIENT_1",
+      "group": "SUFFICIENT_ZERO_HITL",
+      "passed": true,
+      "classification": "PASSED",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "COMPLIANT",
+      "evidenceCount": 3,
+      "latencyMs": 135449.5,
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": true,
+          "classification": "PASSED",
+          "timedOut": false,
+          "error": null,
+          "latencyMs": 135449.5,
+          "triggeredHitl": false,
+          "actualApplicability": "APPLICABLE",
+          "actualCompliance": "COMPLIANT",
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_SUFFICIENT_1.json"
+    },
+    {
+      "id": "SUFFICIENT_2",
+      "group": "SUFFICIENT_ZERO_HITL",
+      "passed": true,
+      "classification": "PASSED",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "COMPLIANT",
+      "evidenceCount": 5,
+      "latencyMs": 148131.9,
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": true,
+          "classification": "PASSED",
+          "timedOut": false,
+          "error": null,
+          "latencyMs": 148131.9,
+          "triggeredHitl": false,
+          "actualApplicability": "APPLICABLE",
+          "actualCompliance": "COMPLIANT",
+          "evidenceCount": 5
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_SUFFICIENT_2.json"
+    },
+    {
+      "id": "SUFFICIENT_3",
+      "group": "SUFFICIENT_ZERO_HITL",
+      "passed": false,
+      "classification": "INCORRECT_DECISION",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 3,
+      "latencyMs": 163444.4,
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210003.3,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 2
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "classification": "INCORRECT_DECISION",
+          "timedOut": false,
+          "error": null,
+          "latencyMs": 163444.4,
+          "triggeredHitl": false,
+          "actualApplicability": "APPLICABLE",
+          "actualCompliance": "NON_COMPLIANT",
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_SUFFICIENT_3.json"
+    },
+    {
+      "id": "COUNTEREVIDENCE_2",
+      "group": "COUNTEREVIDENCE_CONFLICT",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 5,
+      "latencyMs": 210004.2,
+      "error": "TimeoutError: exceeded 210s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210003.2,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 2
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210004.2,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 5
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_COUNTEREVIDENCE_2.json"
+    },
+    {
+      "id": "UNKNOWN_OR_NA_1",
+      "group": "UNKNOWN_OR_NA",
+      "passed": true,
+      "classification": "PASSED",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": "NOT_APPLICABLE",
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "latencyMs": 149813.7,
+      "error": null,
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210004.1,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 3
+        },
+        {
+          "attempt": 2,
+          "passed": true,
+          "classification": "PASSED",
+          "timedOut": false,
+          "error": null,
+          "latencyMs": 149813.7,
+          "triggeredHitl": false,
+          "actualApplicability": "NOT_APPLICABLE",
+          "actualCompliance": null,
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_UNKNOWN_OR_NA_1.json"
+    },
+    {
+      "id": "MULTI_RULE_REUSE_1",
+      "group": "MULTI_RULE_FACT_REUSE",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "latencyMs": 210005.3,
+      "error": "TimeoutError: exceeded 210s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210006.1,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 4
+        },
+        {
+          "attempt": 2,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 210s",
+          "latencyMs": 210005.3,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 2
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-after-v2/traces/cand_MULTI_RULE_REUSE_1.json"
+    }
+  ]
+}
