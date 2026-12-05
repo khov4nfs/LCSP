@@ -551,3 +551,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The BFF forwarded the interface locale to translated projections, and the rule picker used translation readiness to gate audit submission.
 - **Resolution & Invariant**: Read persisted content by assessment and pinned artifact identity. The picker submits canonical rule IDs, and the worker uses Vietnamese for new invocations.
 - **Verification**: Check EN/VI switching without new content reads, audit submission without translation data, original report digests, and zero translation jobs after rule-set publication.
+
+### [2026-12-05] [CI/PRICING-ROUTE-AND-RETIRED-LOCALE] Validate cross-module test contracts after merging
+- **Context / Symptom**: PR #721 failed route-surface, web BFF locale and API static checks after merging develop.
+- **Root Cause**: The new cancel endpoint was absent from the explicit route allowlist; inherited tests still required retired assessment locale forwarding, omitted parsed direction defaults and declared a zero-argument query mock. An AI configuration E2E fixture also backdated an initial price despite forward-only creation.
+- **Resolution & Invariant**: Add only the reviewed cancel route; keep original-content BFF assertions across locale switches; supply canonical parsed filter values and type mocks with their actual call signature. Create immediate-price fixtures through applyImmediately, preserving DB-clock and replay assertions. Never restore retired production behavior to satisfy stale tests.
+- **Verification**: Reproduce each failure locally, then run the route-surface and Legal Relation suites, locale BFF tests, API typecheck and changed-test lint.

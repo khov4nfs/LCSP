@@ -188,3 +188,5 @@ const doc = await prisma.document.findFirst({
 - For historical usage enrichment, require physical settlement invocation ID plus run/assessment agreement for runtime timing; conflicting measurements remain unknown. Feature inference must expose provenance and must never alter settlement charges or pinned financial operation authority.
 
 - Capacity policy verification: a malformed later bootstrap seed must not block reads or mutate a persisted policy; invalid first-use seeds must still fail closed.
+
+- [ ] When adding or removing HTTP endpoints, run `src/app.routes.spec.ts` and update only the reviewed route entries in `app.routes.allowlist.json`.
