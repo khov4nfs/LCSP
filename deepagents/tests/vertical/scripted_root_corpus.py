@@ -14,6 +14,7 @@ from assessment_root.client import AssessmentRuntimeClient
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
 from test_native_researcher_task_preparation import ScriptedModel
+from scripted_root import risk_phase_step
 
 
 def results(messages: list[Any]) -> list[dict[str, Any]]:
@@ -112,6 +113,7 @@ def main() -> int:
         steps.append(decide(rule))
     steps.extend([
         lambda m: call("request_finalization", {}, "finalize"),
+        lambda m: risk_phase_step(m, [rule["assessmentRuleId"] for rule in rules if rule.get("compliance") == "NON_COMPLIANT"]),
         lambda m: call("submit_final_report", {
             "summary": "Accepted canonical decisions and evidence complete this synthetic assessment.",
             "findings": [{"assessment_rule_id": rule["assessmentRuleId"], "summary": rule["rationale"], "recommendations": []} for rule in rules],
