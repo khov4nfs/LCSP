@@ -114,6 +114,12 @@ const doc = await prisma.document.findFirst({
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- [ ] For pricing lifecycle/time changes, keep current intervals ACTIVE until their actual exclusive end even with a successor; verify post-lock clock_timestamp guards, remaining-span edits preserving the successor and cancellation of that successor on PostgreSQL.
+
+- [ ] For future-price cancellation, validate version and a fresh database clock after scope locking, restore only adjacent same-scope predecessor coverage atomically, preserve later schedules, and verify replay plus transaction rollback on PostgreSQL.
+
+- [ ] For price creation, reject past starts using transaction database time before any inserts, including creation without replacement; keep successful idempotent replay valid after the original start passes.
+
 - [ ] For legal-source commencement, verify that only the fenced rechunk attempt or its retry can replace reviewed document defaults using validated evidence. Keep verified dates, locator-level reviews and confirmed legal relations authoritative.
 - [ ] For unresolved legal relation cards, verify that the exact reference span and its ancestor context supply the instrument label, while target IDs and effect eligibility remain as evaluated for the same library version.
 - [ ] For article-level relation targets, verify the response includes every descendant in source order once, even if a descendant also has its own relation. Preserve the source preview and scope subtree reads to the selected graph.
@@ -182,3 +188,5 @@ const doc = await prisma.document.findFirst({
 - For historical usage enrichment, require physical settlement invocation ID plus run/assessment agreement for runtime timing; conflicting measurements remain unknown. Feature inference must expose provenance and must never alter settlement charges or pinned financial operation authority.
 
 - Capacity policy verification: a malformed later bootstrap seed must not block reads or mutate a persisted policy; invalid first-use seeds must still fail closed.
+
+- [ ] When adding or removing HTTP endpoints, run `src/app.routes.spec.ts` and update only the reviewed route entries in `app.routes.allowlist.json`.

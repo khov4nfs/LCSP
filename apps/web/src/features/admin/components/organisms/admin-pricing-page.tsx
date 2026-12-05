@@ -10,7 +10,11 @@ import {
   Settings2Icon,
   SlidersHorizontalIcon,
 } from "lucide-react";
-import { PRICING_ASSIGNMENT_STATUSES } from "@lcsp/contracts/billing";
+import {
+  PRICING_ASSIGNMENT_STATUSES,
+  type ModelPricingCoverageRow,
+  type CreateModelTariffSnapshotResponse,
+} from "@lcsp/contracts/billing";
 import {
   Alert,
   AlertAction,
@@ -33,25 +37,27 @@ import {
 import {
   PRICING_VIEW_IDS,
   PRICING_VIEW_OPTIONS,
+  PRICING_TABLE_PAGE_SIZE,
+  PRICING_SCOPE_LABEL_KEYS,
+  PRICING_ASSIGNMENT_STATUS_LABEL_KEYS,
 } from "../../config/admin-pricing.config";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminModelPricingOverviewQuery } from "@/lib/api/admin-pricing-queries";
+import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsiblePanel,
-} from "@/components/ui/collapsible";
 import { AdminPricingOperationalSummary } from "../molecules/admin-pricing-operational-summary";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { AdminPricingDetailDialog } from "../molecules/admin-pricing-detail-dialog";
 import { AdminPricingFiltersForm } from "../molecules/admin-pricing-filters";
 import { AdminPricingPostureBanner } from "../molecules/admin-pricing-posture-banner";
-import { AdminPricingAllowlistTable } from "./admin-pricing-allowlist-table";
-import { AdminPricingAssignmentsTable } from "./admin-pricing-assignments-table";
+import { AdminPagination } from "../molecules/admin-pagination";
+import { useAdminPricingNavigation } from "../../hooks/use-admin-pricing-navigation";
 import { AdminPricingCoverageTable } from "./admin-pricing-coverage-table";
-import { AdminPricingSnapshotsTable } from "./admin-pricing-snapshots-table";
+import { AdminCancelPriceDialog } from "./admin-cancel-price-dialog";
+import type { PricingHistoryRow } from "../../types/admin-pricing.types";
+import { AdminPricingHistoryTable } from "./admin-pricing-history-table";
+import { buildPricingHistory } from "../../utils/admin-pricing-history";
 import { DEFAULT_ADMIN_PRICING_FILTERS } from "../../config/admin-pricing.config";
 import {
   toAdminPricingQuery,
@@ -83,6 +89,13 @@ export function AdminPricingPage() {
     getAppLocaleSnapshot,
     getAppLocaleSnapshot,
   );
+  const [cancelTarget, setCancelTarget] = useState<PricingHistoryRow | null>(
+    null,
+  );
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [priceFormOpen, setPriceFormOpen] = useState(false);
+  const [priceTarget, setPriceTarget] =
+    useState<ModelPricingCoverageRow | null>(null);
   const [filters, setFilters] = useState<AdminPricingFilters>(
     DEFAULT_ADMIN_PRICING_FILTERS,
   );
@@ -93,9 +106,10 @@ export function AdminPricingPage() {
   const [copyFailed, setCopyFailed] = useState(false);
   // Filter requests briefly replace the data subtree; retain the user's workbench location across that reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [activeView, setActiveView] = useState<string>(
-    PRICING_VIEW_IDS.coverage,
-  );
+  const { activeView, setActiveView } = useAdminPricingNavigation();
+  const [page, setPage] = useState(1);
+  // Keep an unfiltered inventory for choices so a scoped response cannot erase other providers/models.
+  const inventory = useAdminModelPricingOverviewQuery();
 
   const apiQuery = useMemo(() => toAdminPricingQuery(filters), [filters]);
   const { data, isLoading, isFetching, isError, refetch } =
@@ -106,26 +120,96 @@ export function AdminPricingPage() {
     return filterAdminPricingOverview(data, filters);
   }, [data, filters, isError]);
 
-  const snapshotById = useMemo(() => {
-    const map = new Map<
-      string,
-      NonNullable<typeof data>["snapshots"][number]
-    >();
-    if (!data) return map;
-    for (const snapshot of data.snapshots) {
-      map.set(snapshot.id, snapshot);
-    }
-    return map;
-  }, [data]);
+  // Build joined history before pagination so every displayed period retains its pinned rates.
+  const history = useMemo(
+    () => (data && !isError ? buildPricingHistory(data, filters) : []),
+    [data, filters, isError],
+  );
+  const activeCount =
+    activeView === PRICING_VIEW_IDS.snapshots
+      ? history.length
+      : (filtered?.coverage.length ?? 0);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(activeCount / PRICING_TABLE_PAGE_SIZE),
+  );
+  const visiblePage = Math.min(page, totalPages);
+  const offset = (visiblePage - 1) * PRICING_TABLE_PAGE_SIZE;
+  const providerOptions = [
+    ...new Set(
+      [
+        ...(inventory.data?.allowlistedModels.map((item) => item.provider) ??
+          []),
+        ...(inventory.data?.coverage.map((item) => item.provider) ?? []),
+        ...(inventory.data?.snapshots.map((item) => item.provider) ?? []),
+        filters.provider,
+      ].filter((value): value is string => Boolean(value)),
+    ),
+  ].sort();
+  const modelOptions = [
+    ...new Set([
+      ...(inventory.data?.allowlistedModels.map((item) => item.resolvedModel) ??
+        []),
+      ...(inventory.data?.coverage.map((item) => item.resolvedModel) ?? []),
+    ]),
+  ].sort();
 
+  /**
+   * Business purpose: Confirm an acknowledged price save and return Admin to refreshed pricing.
+   * Business rules:
+   * - Only the server assignment determines whether feedback says scheduled or applied; no optimistic success is shown.
+   * Execution flow: 1. Read assignment status/time. 2. Set localized notice. 3. Close the completed draft.
+   * Failure cases:
+   * - Failed saves never invoke this callback; read reload failures remain visible in the overview query.
+   * Side effects:
+   * - Updates local dialog/notice state; the mutation hook refreshes the pricing cache.
+   */
+  function handlePriceSaved(result: CreateModelTariffSnapshotResponse) {
+    setSaveNotice(
+      result.assignment.status === PRICING_ASSIGNMENT_STATUSES.scheduled
+        ? formatAppMessage("pages.admin.aiConfiguration.scheduledPrice", {
+            time: formatLocaleDateTimeWithYear(
+              result.assignment.effectiveFrom,
+              locale,
+            ),
+          })
+        : resolveAppMessage("pages.admin.aiConfiguration.appliedPrice"),
+    );
+    setPriceFormOpen(false);
+  }
+
+  /**
+   * Business purpose: Apply validated pricing filters without shifting the workbench layout.
+   * Business rules:
+   * - A new filter starts at page one and preserves the selected pricing tab.
+   * Execution flow: 1. Clear copy feedback. 2. Store validated filters. 3. Reset pagination and close the dialog.
+   * Failure cases:
+   * - Form validation failures never invoke this handler or replace the active filters.
+   * Side effects:
+   * - Updates local filters and triggers the existing read query; no pricing mutation.
+   */
   function handleApplyFilters(nextFilters: AdminPricingFilters) {
     setCopiedNotice(null);
     setFilters(nextFilters);
+    setPage(1);
+    setFiltersOpen(false);
   }
 
+  /**
+   * Business purpose: Return to the complete pricing inventory after a filtered search.
+   * Business rules:
+   * - Reset uses canonical empty filters and page one without changing the selected tab.
+   * Execution flow: 1. Clear copy feedback. 2. Restore filter defaults. 3. Reset pagination and close the filter dialog.
+   * Failure cases:
+   * - Read failures remain in the query error state and never fabricate rows.
+   * Side effects:
+   * - Updates local filters and refreshes read projections only.
+   */
   function handleResetFilters() {
     setCopiedNotice(null);
     setFilters(DEFAULT_ADMIN_PRICING_FILTERS);
+    setPage(1);
+    setFiltersOpen(false);
   }
 
   /**
@@ -211,8 +295,15 @@ export function AdminPricingPage() {
               {resolveAppMessage("pages.admin.pricing.refresh")}
             </ActionButton>
             {/* Creation is an explicit, focus-managed dialog so the overview stays visible on arrival. */}
-            <Dialog>
+            <Dialog
+              open={priceFormOpen}
+              onOpenChange={(open) => {
+                setPriceFormOpen(open);
+                if (open) setSaveNotice(null);
+              }}
+            >
               <DialogTrigger
+                onClick={() => setPriceTarget(null)}
                 render={
                   <Button
                     className="min-h-11 max-w-full whitespace-normal rounded-md sm:min-h-9"
@@ -247,7 +338,12 @@ export function AdminPricingPage() {
                   </div>
                 </DialogHeader>
                 <DialogBody className="min-h-0 overflow-y-auto">
-                  <AdminModelPriceForm />
+                  {priceFormOpen ? (
+                    <AdminModelPriceForm
+                      initialCoverage={priceTarget}
+                      onSaved={handlePriceSaved}
+                    />
+                  ) : null}
                 </DialogBody>
               </DialogContent>
             </Dialog>
@@ -270,6 +366,15 @@ export function AdminPricingPage() {
         </p>
       ) : null}
 
+      {saveNotice ? (
+        <p
+          role="status"
+          data-testid="pricing-save-notice"
+          className="rounded-md border border-border bg-card px-3 py-2 text-sm"
+        >
+          {saveNotice}
+        </p>
+      ) : null}
       {isLoading ? (
         <div
           className="space-y-4"
@@ -372,10 +477,13 @@ export function AdminPricingPage() {
           <Tabs
             className="min-w-0"
             value={activeView}
-            onValueChange={setActiveView}
+            onValueChange={(view) => {
+              setActiveView(view);
+              setPage(1);
+            }}
           >
             <TabsList
-              className="grid grid-cols-2 overflow-visible sm:flex sm:overflow-x-auto"
+              className="grid grid-cols-3 overflow-visible sm:flex sm:overflow-x-auto"
               aria-label={resolveAppMessage("pages.admin.pricing.title")}
             >
               {PRICING_VIEW_OPTIONS.map((view) => (
@@ -393,38 +501,98 @@ export function AdminPricingPage() {
               ))}
             </TabsList>
             {/* Filters are an optional task; opening them never clears applied filters or price inputs. */}
-            <Collapsible
-              open={filtersOpen}
-              onOpenChange={setFiltersOpen}
-              className="border-b border-border py-3"
-            >
-              <CollapsibleTrigger
-                data-testid="pricing-toggle-filters"
-                className="min-h-11 gap-2 rounded-md px-2 text-sm text-foreground hover:bg-muted sm:min-h-9"
-              >
-                <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
-                {resolveAppMessage("pages.admin.pricing.filters.title")}
-                {filtered.hasActiveFilters ? (
-                  <span className="text-primary">
-                    {resolveAppMessage(
-                      "pages.admin.pricing.workbench.filtersApplied",
-                    )}
-                  </span>
-                ) : null}
-              </CollapsibleTrigger>
-              <CollapsiblePanel keepMounted>
-                <div className="pt-3">
-                  <AdminPricingFiltersForm
-                    filters={filters}
-                    onApply={handleApplyFilters}
-                    onReset={handleResetFilters}
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+              <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+                <DialogTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="min-h-11 sm:min-h-9"
+                      data-testid="pricing-toggle-filters"
+                    />
+                  }
+                >
+                  <SlidersHorizontalIcon
+                    className="size-4"
+                    aria-hidden="true"
                   />
+                  {resolveAppMessage("pages.admin.pricing.filters.title")}
+                </DialogTrigger>
+                <DialogContent
+                  className="max-h-[min(90dvh,48rem)] sm:max-w-xl"
+                  closeLabel={resolveAppMessage(
+                    "pages.admin.pricing.dialog.close",
+                  )}
+                >
+                  <DialogHeader>
+                    <DialogTitle>
+                      {resolveAppMessage("pages.admin.pricing.filters.title")}
+                    </DialogTitle>
+                  </DialogHeader>
+                  <DialogBody className="min-h-0 overflow-y-auto">
+                    {filtersOpen ? (
+                      <AdminPricingFiltersForm
+                        filters={filters}
+                        onApply={handleApplyFilters}
+                        onReset={handleResetFilters}
+                        providers={providerOptions}
+                        models={modelOptions}
+                      />
+                    ) : null}
+                  </DialogBody>
+                </DialogContent>
+              </Dialog>
+              {filtered.hasActiveFilters ? (
+                <div
+                  data-testid="pricing-active-filters"
+                  className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
+                >
+                  <span className="break-words">
+                    {[
+                      filters.provider,
+                      filters.resolvedModel,
+                      filters.scope
+                        ? resolveAppMessage(
+                            PRICING_SCOPE_LABEL_KEYS[filters.scope],
+                          )
+                        : "",
+                      filters.status
+                        ? resolveAppMessage(
+                            PRICING_ASSIGNMENT_STATUS_LABEL_KEYS[
+                              filters.status
+                            ],
+                          )
+                        : "",
+                      filters.coverageGapOnly
+                        ? resolveAppMessage(
+                            "pages.admin.pricing.filters.coverageGapOnly",
+                          )
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleResetFilters}
+                  >
+                    {resolveAppMessage("pages.admin.pricing.filters.reset")}
+                  </Button>
                 </div>
-              </CollapsiblePanel>
-            </Collapsible>
+              ) : null}
+            </div>
             <TabsContent value={PRICING_VIEW_IDS.coverage}>
               <AdminPricingCoverageTable
-                rows={filtered.coverage}
+                rows={filtered.coverage.slice(
+                  offset,
+                  offset + PRICING_TABLE_PAGE_SIZE,
+                )}
+                onChangePrice={(row) => {
+                  setPriceTarget(row);
+                  setPriceFormOpen(true);
+                }}
                 hasActiveFilters={filtered.hasActiveFilters}
                 locale={locale}
                 onResetFilters={handleResetFilters}
@@ -438,45 +606,40 @@ export function AdminPricingPage() {
                 copiedId={copiedId}
               />
             </TabsContent>
-            <TabsContent value={PRICING_VIEW_IDS.assignments}>
-              <AdminPricingAssignmentsTable
-                assignments={filtered.assignments}
-                hasActiveFilters={filtered.hasActiveFilters}
-                locale={locale}
-                onResetFilters={handleResetFilters}
-                onInspect={(item) =>
-                  setInspectTarget({
-                    kind: PRICING_DETAIL_KINDS.assignment,
-                    item,
-                    snapshot: snapshotById.get(item.tariffSnapshotId) ?? null,
-                  })
-                }
-                onCopyId={handleCopyId}
-                copiedId={copiedId}
-              />
-            </TabsContent>
             <TabsContent value={PRICING_VIEW_IDS.snapshots}>
-              {/* Pricing now uses immutable snapshots; retired drafts are not an actionable surface. */}
-              <AdminPricingSnapshotsTable
-                snapshots={filtered.snapshots}
+              <AdminPricingHistoryTable
+                dbUtcNow={data.dbUtcNow}
+                onCancel={setCancelTarget}
+                rows={history.slice(offset, offset + PRICING_TABLE_PAGE_SIZE)}
                 hasActiveFilters={filtered.hasActiveFilters}
                 locale={locale}
                 onResetFilters={handleResetFilters}
-                onInspect={(item) =>
-                  setInspectTarget({
-                    kind: PRICING_DETAIL_KINDS.snapshot,
-                    item,
-                  })
-                }
-                onCopyId={handleCopyId}
-                copiedId={copiedId}
+                onInspect={setInspectTarget}
               />
             </TabsContent>
-            <TabsContent value={PRICING_VIEW_IDS.models}>
-              <AdminPricingAllowlistTable models={data.allowlistedModels} />
-            </TabsContent>
+            <AdminPagination
+              page={visiblePage}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              disabled={isFetching}
+            />
           </Tabs>
         </div>
+      ) : null}
+
+      {/* The confirmation owns its pending lifecycle; cancelled versions remain inspectable in history. */}
+      {cancelTarget ? (
+        <AdminCancelPriceDialog
+          row={cancelTarget}
+          locale={locale}
+          onClose={() => setCancelTarget(null)}
+          onCancelled={() => {
+            setCancelTarget(null);
+            setSaveNotice(
+              resolveAppMessage("pages.admin.pricing.labels.cancelledNotice"),
+            );
+          }}
+        />
       ) : null}
 
       <AdminPricingDetailDialog

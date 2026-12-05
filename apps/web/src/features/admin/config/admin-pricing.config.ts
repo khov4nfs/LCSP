@@ -11,13 +11,7 @@ import {
   type TokenBucketPolicy,
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
-import {
-  TagsIcon,
-  CalendarRangeIcon,
-  HistoryIcon,
-  BrainIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { TagsIcon, HistoryIcon, type LucideIcon } from "lucide-react";
 
 /**
  * Default filter form values for the read-only Admin Model Pricing workbench.
@@ -40,6 +34,7 @@ export const PRICING_SCOPE_OPTIONS = [
 ] as const;
 
 export const PRICING_ASSIGNMENT_STATUS_OPTIONS = [
+  PRICING_ASSIGNMENT_STATUSES.cancelled,
   PRICING_ASSIGNMENT_STATUSES.active,
   PRICING_ASSIGNMENT_STATUSES.scheduled,
   PRICING_ASSIGNMENT_STATUSES.superseded,
@@ -57,6 +52,8 @@ export const PRICING_ASSIGNMENT_STATUS_LABEL_KEYS: Record<
   PricingAssignmentStatus,
   MessageKey
 > = {
+  [PRICING_ASSIGNMENT_STATUSES.cancelled]:
+    "pages.admin.pricing.assignmentStatuses.CANCELLED",
   [PRICING_ASSIGNMENT_STATUSES.active]:
     "pages.admin.pricing.assignmentStatuses.ACTIVE",
   [PRICING_ASSIGNMENT_STATUSES.scheduled]:
@@ -101,9 +98,7 @@ export const PRICING_DEBIT_MODE_LABEL_KEYS = {
 // UI-only navigation keeps the large read-only tables accessible without stacking them vertically.
 export const PRICING_VIEW_IDS = {
   coverage: "COVERAGE",
-  assignments: "ASSIGNMENTS",
   snapshots: "SNAPSHOTS",
-  models: "MODELS",
 } as const;
 export const PRICING_VIEW_OPTIONS = [
   {
@@ -112,22 +107,49 @@ export const PRICING_VIEW_OPTIONS = [
     label: "pages.admin.pricing.navigation.coverage",
   },
   {
-    value: PRICING_VIEW_IDS.assignments,
-    icon: CalendarRangeIcon,
-    label: "pages.admin.pricing.navigation.assignments",
-  },
-  {
     value: PRICING_VIEW_IDS.snapshots,
     icon: HistoryIcon,
     label: "pages.admin.pricing.navigation.snapshots",
-  },
-  {
-    value: PRICING_VIEW_IDS.models,
-    icon: BrainIcon,
-    label: "pages.admin.pricing.navigation.models",
   },
 ] as const satisfies readonly {
   value: string;
   label: MessageKey;
   icon: LucideIcon;
 }[];
+
+// Bound the displayed table independently of the loaded reporting inventory.
+export const PRICING_TABLE_PAGE_SIZE = 20;
+
+// Operational counts are data, not four independent decorated KPI cards.
+export const PRICING_SUMMARY_FIELDS = [
+  { key: "models", label: "pages.admin.pricing.workbench.models" },
+  { key: "assignments", label: "pages.admin.pricing.workbench.assignments" },
+  { key: "snapshots", label: "pages.admin.pricing.workbench.snapshots" },
+  { key: "gaps", label: "pages.admin.pricing.workbench.gaps" },
+] as const satisfies readonly {
+  key: keyof import("../types/admin-pricing.types").AdminPricingSummaryProps;
+  label: MessageKey;
+}[];
+
+// One bucket inventory keeps displayed credit rates and raw technical rates in parity.
+export const PRICING_DETAIL_RATE_FIELDS = [
+  { rate: "inputMicrocreditsPerMillion", label: "inputRate" },
+  { rate: "outputMicrocreditsPerMillion", label: "outputRate" },
+  {
+    rate: "cachedInputMicrocreditsPerMillion",
+    label: "cachedInputRate",
+    policy: "cachedInputPolicy",
+  },
+  {
+    rate: "cacheWriteMicrocreditsPerMillion",
+    label: "cacheWriteRate",
+    policy: "cacheWritePolicy",
+  },
+  { rate: "cacheWrite5mMicrocreditsPerMillion", label: "cacheWrite5mRate" },
+  { rate: "cacheWrite1hMicrocreditsPerMillion", label: "cacheWrite1hRate" },
+  {
+    rate: "reasoningMicrocreditsPerMillion",
+    label: "reasoningRate",
+    policy: "reasoningPolicy",
+  },
+] as const;

@@ -1,11 +1,6 @@
 "use client";
-
 import { CopyIcon, LockIcon } from "lucide-react";
-import type {
-  ModelTariffRateScheduleView,
-  OperationalAssumptions,
-} from "@lcsp/contracts/billing";
-import type { Locale } from "@lcsp/contracts/shared";
+import type { MessageKey } from "@lcsp/i18n";
 import { Badge } from "@/components/ui/badge";
 import { ActionButton } from "@/components/molecules/action-button";
 import {
@@ -16,231 +11,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
-import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { resolveAppMessage } from "@/lib/i18n";
 import { AdminDetailRow } from "../atoms/admin-detail-row";
 import { PricingScopeBadge } from "../atoms/pricing-scope-badge";
 import {
   PricingAssignmentStatusBadge,
   PricingDraftStatusBadge,
 } from "../atoms/pricing-status-badge";
-import { TOKEN_BUCKET_POLICY_LABEL_KEYS } from "../../config/admin-pricing.config";
 import {
   PRICING_DETAIL_KINDS,
-  type PricingDetailTarget,
+  type AdminPricingDetailDialogProps,
 } from "../../types/admin-pricing.types";
-import { formatMicrocreditRate } from "../../utils/admin-pricing-format";
+import { pricingDetailView } from "../../utils/admin-pricing-detail-view";
+import { PricingRateSchedule } from "./admin-pricing-rate-schedule";
+import { OperationalAssumptionsRows } from "./admin-pricing-assumptions";
 
-type AdminPricingDetailDialogProps = {
-  target: PricingDetailTarget | null;
-  locale: Locale;
-  onClose: () => void;
-  onCopyId: (id: string) => void;
-  copiedId?: string | null;
-  copyFailed?: boolean;
-  copyNotice?: string | null;
-};
-
-function renderRateValue(rate: string | null, locale: Locale): string {
-  if (rate === null) {
-    return resolveAppMessage("pages.admin.pricing.labels.none");
-  }
-  const formatted = formatMicrocreditRate(rate, locale);
-  return formatAppMessage("pages.admin.pricing.labels.perMillionTokens", {
-    microcredits: formatted.microcreditsFormatted,
-    credits: formatted.creditsDecimal,
-  });
-}
-
-function RateScheduleRows({
-  rates,
-  locale,
-}: {
-  rates: ModelTariffRateScheduleView;
-  locale: Locale;
-}) {
-  return (
-    <div className="rounded-md border border-border bg-muted/30 px-3 py-1">
-      <AdminDetailRow
-        label={resolveAppMessage("pages.admin.pricing.dialog.fields.inputRate")}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.inputMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.outputRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.outputMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.reasoningPolicy",
-        )}
-        value={resolveAppMessage(
-          TOKEN_BUCKET_POLICY_LABEL_KEYS[rates.reasoningPolicy],
-        )}
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.reasoningRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.reasoningMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cachedInputPolicy",
-        )}
-        value={resolveAppMessage(
-          TOKEN_BUCKET_POLICY_LABEL_KEYS[rates.cachedInputPolicy],
-        )}
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cachedInputRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.cachedInputMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cacheWritePolicy",
-        )}
-        value={resolveAppMessage(
-          TOKEN_BUCKET_POLICY_LABEL_KEYS[rates.cacheWritePolicy],
-        )}
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cacheWriteRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.cacheWriteMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cacheWrite5mRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.cacheWrite5mMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-      <AdminDetailRow
-        label={resolveAppMessage(
-          "pages.admin.pricing.dialog.fields.cacheWrite1hRate",
-        )}
-        value={
-          <span className="font-mono tabular-nums">
-            {renderRateValue(rates.cacheWrite1hMicrocreditsPerMillion, locale)}
-          </span>
-        }
-      />
-    </div>
-  );
-}
-
-function OperationalAssumptionsRows({
-  assumptions,
-}: {
-  assumptions: OperationalAssumptions;
-}) {
-  const none = resolveAppMessage("pages.admin.pricing.labels.none");
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
-          {resolveAppMessage("pages.admin.pricing.dialog.assumptionsHeading")}
-        </h3>
-        <Badge
-          variant="outline"
-          className="rounded-sm border-admin-warning-border bg-admin-warning-surface text-admin-warning-foreground"
-        >
-          <span>
-            {resolveAppMessage(
-              "pages.admin.pricing.labels.nonAuthoritativeTag",
-            )}
-          </span>
-        </Badge>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {resolveAppMessage("pages.admin.pricing.dialog.assumptionsWarning")}
-      </p>
-      <div className="rounded-md border border-border bg-muted/30 px-3 py-1">
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.providerPriceSource",
-          )}
-          value={assumptions.providerPriceSource ?? none}
-        />
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.providerPriceVersion",
-          )}
-          value={assumptions.providerPriceVersion ?? none}
-        />
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.providerCurrency",
-          )}
-          value={assumptions.providerCurrency ?? none}
-        />
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.referenceFxVndPerUsd",
-          )}
-          value={assumptions.referenceFxVndPerUsd ?? none}
-        />
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.infrastructureOverheadPercent",
-          )}
-          value={
-            assumptions.infrastructureOverheadPercent !== undefined
-              ? `${assumptions.infrastructureOverheadPercent}%`
-              : none
-          }
-        />
-        <AdminDetailRow
-          label={resolveAppMessage(
-            "pages.admin.pricing.dialog.fields.markupMultiplier",
-          )}
-          value={
-            assumptions.markupMultiplier !== undefined
-              ? String(assumptions.markupMultiplier)
-              : none
-          }
-        />
-        <AdminDetailRow
-          label={resolveAppMessage("pages.admin.pricing.dialog.fields.notes")}
-          value={assumptions.notes ?? none}
-        />
-      </div>
-    </div>
-  );
-}
-
-/**
- * Strictly read-only inspection modal for coverage rows, versioned assignments,
- * mutable drafts (including `operationalAssumptions`), and immutable snapshots.
- */
+// Operational facts stay visible first; the original references, microcredits and legacy planning notes remain inspectable below.
 export function AdminPricingDetailDialog({
   target,
   locale,
@@ -250,10 +36,7 @@ export function AdminPricingDetailDialog({
   copyFailed,
   copyNotice,
 }: AdminPricingDetailDialogProps) {
-  const closeLabel = resolveAppMessage("pages.admin.pricing.dialog.close");
-  const none = resolveAppMessage("pages.admin.pricing.labels.none");
-  const openEnded = resolveAppMessage("pages.admin.pricing.labels.openEnded");
-
+  const view = target ? pricingDetailView(target, locale) : null;
   const titleKey =
     target?.kind === PRICING_DETAIL_KINDS.coverage
       ? "pages.admin.pricing.dialog.coverageTitle"
@@ -262,434 +45,124 @@ export function AdminPricingDetailDialog({
         : target?.kind === PRICING_DETAIL_KINDS.draft
           ? "pages.admin.pricing.dialog.draftTitle"
           : "pages.admin.pricing.dialog.snapshotTitle";
-
-  const copyableId =
-    target?.kind === PRICING_DETAIL_KINDS.coverage
-      ? (target.item.snapshotId ?? target.item.assignmentId)
-      : (target?.item.id ?? null);
-
-  const rates: ModelTariffRateScheduleView | null =
-    target?.kind === PRICING_DETAIL_KINDS.coverage
-      ? target.item.rates
-      : target?.kind === PRICING_DETAIL_KINDS.assignment
-        ? target.snapshot
-        : target?.kind === PRICING_DETAIL_KINDS.draft ||
-            target?.kind === PRICING_DETAIL_KINDS.snapshot
-          ? target.item
-          : null;
-
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="max-h-dvh max-w-2xl overflow-y-auto"
-        closeLabel={closeLabel}
+        className="max-h-[min(90dvh,56rem)] sm:max-w-2xl"
+        closeLabel={resolveAppMessage("pages.admin.pricing.dialog.close")}
       >
         <DialogHeader>
           <div className="space-y-1">
             <DialogTitle>{resolveAppMessage(titleKey)}</DialogTitle>
             <DialogDescription>
-              {resolveAppMessage("pages.admin.pricing.dialog.description")}
+              {resolveAppMessage("pages.admin.pricing.dialog.overviewHeading")}
             </DialogDescription>
           </div>
         </DialogHeader>
-
-        {target ? (
-          <DialogBody className="gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {target.kind === PRICING_DETAIL_KINDS.coverage ? (
-                  <PricingScopeBadge scope={target.item.fallbackSource} />
-                ) : null}
-                {target.kind === PRICING_DETAIL_KINDS.assignment ? (
-                  <>
-                    <PricingScopeBadge scope={target.item.scope} />
-                    <PricingAssignmentStatusBadge status={target.item.status} />
-                  </>
-                ) : null}
-                {target.kind === PRICING_DETAIL_KINDS.draft ? (
-                  <>
-                    <PricingScopeBadge scope={target.item.scope} />
-                    <PricingDraftStatusBadge status={target.item.status} />
-                  </>
-                ) : null}
-                {target.kind === PRICING_DETAIL_KINDS.snapshot ? (
-                  <>
-                    <PricingScopeBadge scope={target.item.scope} />
-                    <Badge
-                      variant="outline"
-                      className="rounded-sm border-border bg-muted text-foreground"
-                    >
-                      <LockIcon aria-hidden="true" />
-                      <span>
-                        {resolveAppMessage(
-                          "pages.admin.pricing.labels.immutableTag",
-                        )}
-                      </span>
-                    </Badge>
-                  </>
-                ) : null}
-              </div>
-
-              {copyableId ? (
-                <ActionButton
-                  icon={CopyIcon}
-                  complete={copiedId === copyableId}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onCopyId(copyableId)}
-                >
-                  <span>
-                    {resolveAppMessage("pages.admin.pricing.labels.copyId")}
-                  </span>
-                </ActionButton>
-              ) : null}
-            </div>
-
-            {copyFailed ? (
-              <p role="alert" className="text-sm text-destructive">
-                {resolveAppMessage("pages.admin.actions.copyFailed")}
-              </p>
-            ) : copyNotice ? (
-              <p role="status" className="break-all text-sm text-foreground">
-                {copyNotice}
-              </p>
-            ) : null}
-            {rates ? (
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
-                  {resolveAppMessage(
-                    "pages.admin.pricing.dialog.rateScheduleHeading",
-                  )}
-                </h3>
-                <RateScheduleRows rates={rates} locale={locale} />
-              </div>
-            ) : null}
-
-            <div className="space-y-2">
-              <h3 className="text-xs font-semibold tracking-wide text-foreground uppercase">
-                {resolveAppMessage(
-                  "pages.admin.pricing.dialog.provenanceHeading",
-                )}
+        {target && view ? (
+          <DialogBody className="min-h-0 space-y-5 overflow-y-auto">
+            <section data-testid="pricing-detail-summary" className="space-y-3">
+              <h3 className="break-words text-lg font-semibold">
+                {view.model}
               </h3>
-              <div className="rounded-md border border-border bg-muted/30 px-3 py-1">
-                {target.kind === PRICING_DETAIL_KINDS.coverage ? (
-                  <>
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.provider",
-                      )}
-                      value={target.item.provider}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.resolvedModel",
-                      )}
-                      value={target.item.resolvedModel}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.normalizedScopeKey",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.normalizedScopeKey}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.assignmentId",
-                      )}
-                      value={target.item.assignmentId ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.snapshotId",
-                      )}
-                      value={target.item.snapshotId ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.effectiveFrom",
-                      )}
-                      value={
-                        target.item.effectiveFrom
-                          ? formatLocaleDateTimeWithYear(
-                              target.item.effectiveFrom,
-                              locale,
-                            )
-                          : none
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.effectiveTo",
-                      )}
-                      value={
-                        target.item.effectiveTo
-                          ? formatLocaleDateTimeWithYear(
-                              target.item.effectiveTo,
-                              locale,
-                            )
-                          : target.item.hasCoverage
-                            ? openEnded
-                            : none
-                      }
-                    />
-                  </>
-                ) : null}
-
+              <div className="flex flex-wrap gap-2">
+                <PricingScopeBadge
+                  scope={
+                    target.kind === PRICING_DETAIL_KINDS.coverage
+                      ? target.item.fallbackSource
+                      : target.item.scope
+                  }
+                />
                 {target.kind === PRICING_DETAIL_KINDS.assignment ? (
-                  <>
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.assignmentId",
-                      )}
-                      value={
-                        <span className="font-mono text-xs">
-                          {target.item.id}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.snapshotId",
-                      )}
-                      value={
-                        <span className="font-mono text-xs">
-                          {target.item.tariffSnapshotId}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.normalizedScopeKey",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.normalizedScopeKey}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.version",
-                      )}
-                      value={`v${target.item.version}`}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.effectiveFrom",
-                      )}
-                      value={formatLocaleDateTimeWithYear(
-                        target.item.effectiveFrom,
-                        locale,
-                      )}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.effectiveTo",
-                      )}
-                      value={
-                        target.item.effectiveTo
-                          ? formatLocaleDateTimeWithYear(
-                              target.item.effectiveTo,
-                              locale,
-                            )
-                          : openEnded
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.supersededByAssignmentId",
-                      )}
-                      value={target.item.supersededByAssignmentId ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.supersededBy",
-                      )}
-                      value={target.item.supersededBy ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.supersededAt",
-                      )}
-                      value={
-                        target.item.supersededAt
-                          ? formatLocaleDateTimeWithYear(
-                              target.item.supersededAt,
-                              locale,
-                            )
-                          : none
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.auditReason",
-                      )}
-                      value={target.item.auditReason ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.createdBy",
-                      )}
-                      value={target.item.createdBy}
-                    />
-                  </>
+                  <PricingAssignmentStatusBadge status={target.item.status} />
                 ) : null}
-
                 {target.kind === PRICING_DETAIL_KINDS.draft ? (
-                  <>
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.draftId",
-                      )}
-                      value={
-                        <span className="font-mono text-xs">
-                          {target.item.id}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.normalizedScopeKey",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.normalizedScopeKey}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.version",
-                      )}
-                      value={`v${target.item.version}`}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.publishedSnapshotId",
-                      )}
-                      value={target.item.publishedSnapshotId ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.createdBy",
-                      )}
-                      value={target.item.createdBy}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.updatedBy",
-                      )}
-                      value={target.item.updatedBy}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.updatedAt",
-                      )}
-                      value={formatLocaleDateTimeWithYear(
-                        target.item.updatedAt,
-                        locale,
-                      )}
-                    />
-                  </>
+                  <PricingDraftStatusBadge status={target.item.status} />
                 ) : null}
-
                 {target.kind === PRICING_DETAIL_KINDS.snapshot ? (
-                  <>
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.snapshotId",
-                      )}
-                      value={
-                        <span className="font-mono text-xs">
-                          {target.item.id}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.sourceDraftId",
-                      )}
-                      value={target.item.sourceDraftId ?? none}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.normalizedScopeKey",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.normalizedScopeKey}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.version",
-                      )}
-                      value={`v${target.item.version}`}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.accountingUnitVersion",
-                      )}
-                      value={`v${target.item.accountingUnitVersion}`}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.idempotencyKey",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.idempotencyKey}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.requestFingerprint",
-                      )}
-                      value={
-                        <span className="font-mono text-xs break-all">
-                          {target.item.requestFingerprint}
-                        </span>
-                      }
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.auditReason",
-                      )}
-                      value={target.item.auditReason}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.publishedBy",
-                      )}
-                      value={target.item.publishedBy}
-                    />
-                    <AdminDetailRow
-                      label={resolveAppMessage(
-                        "pages.admin.pricing.dialog.fields.publishedAt",
-                      )}
-                      value={formatLocaleDateTimeWithYear(
-                        target.item.publishedAt,
-                        locale,
-                      )}
-                    />
-                  </>
+                  <Badge variant="outline">
+                    <LockIcon aria-hidden="true" />
+                    {resolveAppMessage(
+                      "pages.admin.pricing.labels.immutableTag",
+                    )}
+                  </Badge>
                 ) : null}
               </div>
-            </div>
-
-            {target.kind === PRICING_DETAIL_KINDS.draft &&
-            target.item.operationalAssumptions ? (
-              <OperationalAssumptionsRows
-                assumptions={target.item.operationalAssumptions}
-              />
+              <div>
+                {view.summary.map((row) => (
+                  <AdminDetailRow
+                    key={row.field}
+                    className="items-start gap-4 [&>div]:min-w-0 [&>div]:break-words [&>div]:text-right [&>span]:shrink-0"
+                    label={resolveAppMessage(
+                      `pages.admin.pricing.dialog.fields.${row.field}` as MessageKey,
+                    )}
+                    value={row.value}
+                  />
+                ))}
+              </div>
+            </section>
+            {view.rates ? (
+              <PricingRateSchedule rates={view.rates} locale={locale} />
             ) : null}
+            <details
+              key={view.copyableId ?? view.model}
+              data-testid="pricing-detail-technical"
+              className="rounded-md border border-border p-3"
+            >
+              <summary className="cursor-pointer text-sm font-medium focus-visible:outline-ring">
+                {resolveAppMessage(
+                  "pages.admin.pricing.dialog.technicalDetails",
+                )}
+              </summary>
+              <div className="mt-4 space-y-4">
+                {view.copyableId ? (
+                  <ActionButton
+                    icon={CopyIcon}
+                    complete={copiedId === view.copyableId}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onCopyId(view.copyableId!)}
+                  >
+                    {resolveAppMessage("pages.admin.pricing.labels.copyId")}
+                  </ActionButton>
+                ) : null}
+                {copyFailed ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {resolveAppMessage("pages.admin.actions.copyFailed")}
+                  </p>
+                ) : copyNotice ? (
+                  <p role="status" className="break-all text-sm">
+                    {copyNotice}
+                  </p>
+                ) : null}
+                <div>
+                  {view.technical.map((row) => (
+                    <AdminDetailRow
+                      key={row.field}
+                      className="items-start gap-4 [&>div]:min-w-0 [&>div]:break-all [&>div]:text-right [&>span]:shrink-0"
+                      label={resolveAppMessage(
+                        `pages.admin.pricing.dialog.fields.${row.field}` as MessageKey,
+                      )}
+                      value={row.value}
+                    />
+                  ))}
+                </div>
+                {view.rates ? (
+                  <PricingRateSchedule
+                    rates={view.rates}
+                    locale={locale}
+                    technical
+                  />
+                ) : null}
+                {target.kind === PRICING_DETAIL_KINDS.draft &&
+                target.item.operationalAssumptions ? (
+                  <OperationalAssumptionsRows
+                    assumptions={target.item.operationalAssumptions}
+                  />
+                ) : null}
+              </div>
+            </details>
           </DialogBody>
         ) : null}
       </DialogContent>

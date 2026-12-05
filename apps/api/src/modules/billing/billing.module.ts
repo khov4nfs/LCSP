@@ -1,3 +1,4 @@
+import { CancelModelTariffAssignmentHandler } from "./application/commands/cancel-model-tariff-assignment/cancel-model-tariff-assignment.handler.js";
 import { UsageAlertSettingsService } from "./application/shared/usage-alert-settings.service.js";
 import { CreateModelTariffSnapshotHandler } from "./application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.handler.js";
 import { Module } from "@nestjs/common";
@@ -124,6 +125,7 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     ModelPricingCalculatorService,
     // Direct snapshot creation replaces the multi-request draft workflow incrementally.
     CreateModelTariffSnapshotHandler,
+    CancelModelTariffAssignmentHandler,
     SupersedeModelTariffAssignmentHandler,
     RequestBillableInvocationAdmissionHandler,
     ConsumeBillableInvocationAdmissionHandler,

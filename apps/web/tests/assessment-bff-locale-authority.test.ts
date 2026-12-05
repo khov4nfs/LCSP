@@ -15,7 +15,7 @@ const requestId = "22222222-2222-4222-8222-222222222222";
 const targetRunId = "33333333-3333-4333-8333-333333333333";
 const sessionToken = "session-test-token-xyz";
 
-test("BFF repository-setup/complete derives authoritative locale from lcsp_locale cookie and forwards x-lcsp-locale upstream", async () => {
+test("BFF repository-setup/complete keeps content independent of the interface locale cookie", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -35,7 +35,7 @@ test("BFF repository-setup/complete derives authoritative locale from lcsp_local
   };
 
   try {
-    // 1. Initial turn: user selected English (lcsp_locale=en cookie in browser)
+    // Interface locale changes must not select a different persisted assessment projection.
     const reqEn = new NextRequest(
       `http://localhost:3000/api/assessments/${assessmentId}/repository-setup/complete`,
       {
@@ -61,8 +61,8 @@ test("BFF repository-setup/complete derives authoritative locale from lcsp_local
     );
     assert.equal(
       capturedHeaders?.get("x-lcsp-locale"),
-      "en",
-      "BFF must forward x-lcsp-locale: en derived from lcsp_locale=en cookie",
+      null,
+      "Assessment BFF must not select content language from the interface cookie",
     );
 
     // 2. Same-thread switch: user toggles language to Vietnamese (lcsp_locale=vi)
@@ -82,8 +82,8 @@ test("BFF repository-setup/complete derives authoritative locale from lcsp_local
     assert.equal(resVi.status, 200);
     assert.equal(
       capturedHeaders?.get("x-lcsp-locale"),
-      "vi",
-      "BFF must forward x-lcsp-locale: vi when user switches to Vietnamese on same thread",
+      null,
+      "Assessment BFF must not select content language from the interface cookie",
     );
 
     // 3. Same-thread switch back to English (lcsp_locale=en)
@@ -103,11 +103,11 @@ test("BFF repository-setup/complete derives authoritative locale from lcsp_local
     assert.equal(resEnAgain.status, 200);
     assert.equal(
       capturedHeaders?.get("x-lcsp-locale"),
-      "en",
-      "BFF must forward x-lcsp-locale: en when user switches back to English on same thread",
+      null,
+      "Assessment BFF must not select content language from the interface cookie",
     );
 
-    // 4. Fallback: unset locale cookie does not inject invalid header
+    // An absent cookie follows the same original-content contract.
     const reqUnset = new NextRequest(
       `http://localhost:3000/api/assessments/${assessmentId}/repository-setup/complete`,
       {
@@ -128,7 +128,7 @@ test("BFF repository-setup/complete derives authoritative locale from lcsp_local
   }
 });
 
-test("BFF runtime continue route forwards authoritative lcsp_locale cookie upstream", async () => {
+test("BFF runtime continue route does not forward the interface locale cookie", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -166,13 +166,13 @@ test("BFF runtime continue route forwards authoritative lcsp_locale cookie upstr
     assert.ok(
       capturedUrl?.includes(`/assessments/${assessmentId}/runtime/continue`),
     );
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "en");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("BFF human-requests answer route forwards authoritative lcsp_locale cookie upstream", async () => {
+test("BFF human-requests answer route does not forward the interface locale cookie", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -222,13 +222,13 @@ test("BFF human-requests answer route forwards authoritative lcsp_locale cookie 
         `/assessments/${assessmentId}/human-requests/${requestId}/answers`,
       ),
     );
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "en");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("BFF assessment creation route forwards authoritative lcsp_locale cookie upstream", async () => {
+test("BFF assessment creation route does not forward the interface locale cookie", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -267,11 +267,12 @@ test("BFF assessment creation route forwards authoritative lcsp_locale cookie up
     const res = await createAssessment(req);
     assert.equal(res.status, 200);
     assert.ok(capturedUrl?.includes(`/assessments`));
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "en");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
+
 
 test("client apiRequest automatically attaches x-lcsp-locale header in browser environment", async () => {
   const originalWindow = (globalThis as unknown as { window?: unknown }).window;
@@ -308,7 +309,7 @@ test("client apiRequest automatically attaches x-lcsp-locale header in browser e
   }
 });
 
-test("BFF human-requests GET route derives authoritative locale from cookie and forwards across VI -> EN -> VI switches", async () => {
+test("BFF human-requests GET route omits content locale across VI -> EN -> VI interface switches", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -359,7 +360,7 @@ test("BFF human-requests GET route derives authoritative locale from cookie and 
     });
     assert.equal(resVi.status, 200);
     assert.ok(capturedUrl?.includes(`/assessments/${assessmentId}/human-requests`));
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "vi");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
 
     // 2. Switch to EN
     const reqEn = new NextRequest(
@@ -375,7 +376,7 @@ test("BFF human-requests GET route derives authoritative locale from cookie and 
       params: Promise.resolve({ id: assessmentId }),
     });
     assert.equal(resEn.status, 200);
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "en");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
 
     // 3. Switch back to VI
     const reqViAgain = new NextRequest(
@@ -391,13 +392,13 @@ test("BFF human-requests GET route derives authoritative locale from cookie and 
       params: Promise.resolve({ id: assessmentId }),
     });
     assert.equal(resViAgain.status, 200);
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "vi");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("BFF report artifact GET route derives authoritative locale from cookie and forwards across VI -> EN -> VI switches", async () => {
+test("BFF report artifact GET route omits content locale across VI -> EN -> VI interface switches", async () => {
   const originalFetch = globalThis.fetch;
   let capturedHeaders: Headers | undefined;
   let capturedUrl: string | undefined;
@@ -454,7 +455,7 @@ test("BFF report artifact GET route derives authoritative locale from cookie and
         `/assessments/${assessmentId}/artifacts/${artifactId}/download`,
       ),
     );
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "vi");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
 
     // 2. Switch to EN
     const reqEn = new NextRequest(
@@ -470,7 +471,7 @@ test("BFF report artifact GET route derives authoritative locale from cookie and
       params: Promise.resolve({ id: assessmentId, artifactId }),
     });
     assert.equal(resEn.status, 200);
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "en");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
 
     // 3. Switch back to VI
     const reqViAgain = new NextRequest(
@@ -486,9 +487,8 @@ test("BFF report artifact GET route derives authoritative locale from cookie and
       params: Promise.resolve({ id: assessmentId, artifactId }),
     });
     assert.equal(resViAgain.status, 200);
-    assert.equal(capturedHeaders?.get("x-lcsp-locale"), "vi");
+    assert.equal(capturedHeaders?.get("x-lcsp-locale"), null);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
-

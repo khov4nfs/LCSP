@@ -140,6 +140,7 @@
   "POST /admin/assessment-root-capacity",
   "POST /admin/assessments/:assessmentId/budget-extension",
   "POST /admin/billing/compensate",
+  "POST /admin/billing/model-pricing/assignments/:id/cancel",
   "POST /admin/billing/model-pricing/assignments/:id/supersede",
   "POST /admin/billing/model-pricing/preview",
   "POST /admin/billing/model-pricing/snapshots",
