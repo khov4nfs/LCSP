@@ -24,6 +24,10 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
+from assessment_root.fact_resolution import (
+    find_matching_accepted_fact,
+    is_repository_observable_question,
+)
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
@@ -3439,6 +3443,32 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
+        # Why: Prevent unnecessary HITL interrupts for technical facts observable in the repo
+        # or facts already resolved in the current assessment snapshot (Tasks 05 & 10).
+        if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+            return {
+                "ok": False,
+                "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+                "disposition": "INVESTIGATE_FURTHER",
+                "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+            }
+        if not source_request_id and not fact_need:
+            pre_context = client.context()
+            match = find_matching_accepted_fact(
+                f"{question} {unresolved_fact}",
+                pre_context.get("facts", []),
+                pre_context.get("factNeeds", []),
+            )
+            if match and match.record_id:
+                return {
+                    "ok": False,
+                    "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
+                    "disposition": "AUTO_ACCEPT",
+                    "matchedFactId": match.record_id,
+                    "matchedSourceKind": match.source_kind,
+                    "statement": match.statement,
+                    "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
+                }
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
         context = client.context()
@@ -3570,6 +3600,32 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
+        # Why: Prevent unnecessary HITL interrupts for technical facts observable in the repo
+        # or facts already resolved in the current assessment snapshot (Tasks 05 & 10).
+        if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
+            return {
+                "ok": False,
+                "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+                "disposition": "INVESTIGATE_FURTHER",
+                "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+            }
+        if not source_request_id and not fact_need:
+            pre_context = client.context()
+            match = find_matching_accepted_fact(
+                f"{question} {unresolved_fact}",
+                pre_context.get("facts", []),
+                pre_context.get("factNeeds", []),
+            )
+            if match and match.record_id:
+                return {
+                    "ok": False,
+                    "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
+                    "disposition": "AUTO_ACCEPT",
+                    "matchedFactId": match.record_id,
+                    "matchedSourceKind": match.source_kind,
+                    "statement": match.statement,
+                    "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
+                }
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, [*resolution_attempts, unavailability_rationale],
             criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
