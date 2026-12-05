@@ -520,6 +520,14 @@ describe("SubmitAssessmentFinalReportHandler", () => {
     expect(writeImmutableArtifact).toHaveBeenCalledTimes(1);
     // Publishing retains the original report and never queues a translation.
     expect(tx.authoredLocalizationRequest.upsert).not.toHaveBeenCalled();
+    // New V3 artifacts persist explicit absence without inventing severity.
+    expect(JSON.parse(writeImmutableArtifact.mock.calls[0][1])).toMatchObject({
+      riskAssessment: {
+        statutoryAiRisk: "NOT_ASSESSED",
+        aggregateFindingRisk: { status: "NOT_ASSESSED", riskLevel: null },
+        rubricVersion: null,
+      },
+    });
     expect(tx.assessmentArtifact.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -556,6 +564,8 @@ describe("SubmitAssessmentFinalReportHandler", () => {
     const stored = JSON.parse(writeImmutableArtifact.mock.calls[0][1]) as {
       pins: { repositories: Array<{ repositoryKey: string }> };
     };
+    // Multi-repository publication records the same risk availability as V3.
+    expect(stored).toMatchObject({ riskAssessment: { aggregateFindingRisk: { status: "NOT_ASSESSED", riskLevel: null } } });
     expect(stored.pins.repositories.map((pin) => pin.repositoryKey)).toEqual([
       "web",
       "api",

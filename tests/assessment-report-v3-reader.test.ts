@@ -32,6 +32,7 @@ import {
   RISK_ASSESSMENT_STATUSES,
   RISK_ASSESSMENT_LIMITATIONS,
   RISK_DIMENSION_LEVELS,
+  UNASSESSED_REPORT_RISK_SNAPSHOT,
   deriveReportRiskAssessment,
   type ComplianceRiskReview,
   type ComplianceRiskRubric,
@@ -567,4 +568,23 @@ test("LCSP-437: a selected subtree cannot establish a complete aggregate", () =>
   assert.equal(result.aggregateFindingRisk.riskLevel, null);
   assert.equal(result.aggregateFindingRisk.highestKnownRiskLevel, COMPLIANCE_RISK_LEVELS.CRITICAL);
   assert.ok(result.aggregateFindingRisk.limitations.includes(RISK_ASSESSMENT_LIMITATIONS.LIMITED_SOURCE_SCOPE));
+});
+
+test("LCSP-437: persisted risk availability preserves legacy reads and refuses unsupported severity", () => {
+  const legacy = createV3Fixture({ compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT });
+  assert.equal(legacy.riskAssessment, undefined);
+  const stored = assessmentFinalReportV3Schema.parse({
+    ...legacy,
+    riskAssessment: UNASSESSED_REPORT_RISK_SNAPSHOT,
+  });
+  assert.deepEqual(stored.riskAssessment, UNASSESSED_REPORT_RISK_SNAPSHOT);
+  assert.equal(buildAssessmentReportPresentation(stored).riskAssessment.aggregateFindingRisk.status,
+    stored.riskAssessment?.aggregateFindingRisk.status);
+  assert.equal(assessmentFinalReportV3Schema.safeParse({
+    ...stored,
+    riskAssessment: {
+      ...UNASSESSED_REPORT_RISK_SNAPSHOT,
+      aggregateFindingRisk: { status: RISK_ASSESSMENT_STATUSES.ASSESSED, riskLevel: COMPLIANCE_RISK_LEVELS.HIGH },
+    },
+  }).success, false);
 });
