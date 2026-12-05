@@ -442,3 +442,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Number inputs omitted min/step constraints; a flat field loop provided no task hierarchy or persistent action area.
 - **Resolution & Invariant**: Latency inputs use min=0 and step=1; schema validation independently rejects negative/fractional values and locates inverted-range errors at the upper bound. Separate scope groups and keep optional latency collapsed with non-scrolling submit actions.
 - **Verification**: Regression tests cover stepDown at zero, native range/step validity, schema rejection, valid zero bounds and error-field attribution. Browser verification remains required separately from DOM tests.
+
+### [2026-12-05] [TRACKING/SQL-CTE-ALIAS] Keep assessment filters within each CTE's alias scope
+- **Context / Symptom**: PR #715 API database tests failed with PostgreSQL 42P01 for four customer-obligation aggregate reads.
+- **Root Cause**: The portfolio_evaluation CTE selected Assessment as a but referenced decision alias e in its optional assessment filter; e exists only in the following normalized CTE.
+- **Resolution & Invariant**: Filter portfolio coverage with a.id and retain the owner predicate. Never reuse a predicate across CTEs without checking the relation aliases available in each scope.
+- **Verification**: Existing PostgreSQL parity suite reproduced 4 failures before the fix and passed all 31 afterward. Additional assertions verify a selected assessment and a missing assessment return consistent coverage summaries; 30 loader unit tests also pass.

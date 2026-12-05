@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { TrackingFreshnessStatus } from "@lcsp/contracts/assessment-domain";
 
 export type FilteredTrackingReportPagePayload = {
@@ -30,3 +31,15 @@ export type TrackingObligationAggregatePayload = {
     previewAssessmentIds: string[];
   }>;
 };
+
+// Preserve the selected metadata projection at the persistence boundary instead of propagating an untyped delegate result.
+export type TrackingObligationRuleMetadata = Prisma.AssessmentRuleGetPayload<{
+  select: {
+    ruleSetVersionId: true;
+    assessmentRuleId: true;
+    contract: true;
+    legalRequirementLinks: {
+      select: { legalRequirement: { select: { qualifiers: true } } };
+    };
+  };
+}>;
