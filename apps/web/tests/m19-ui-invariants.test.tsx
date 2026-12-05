@@ -354,7 +354,6 @@ describe("M19 R2 UI invariants", () => {
           <LegalRuleResultDialog
             ruleId={RULE_ID}
             catalogId={CATALOG_ID}
-            onClose={() => undefined}
             onBatch={() => undefined}
           />
         </QueryClientProvider>,
@@ -390,7 +389,7 @@ describe("M19 R2 UI invariants", () => {
       assert.match(attemptCard.textContent ?? "", /Attempt 3 · Queued/);
 
       assert.ok(document.body.querySelector('[data-testid="preparation-result-page"]'));
-      assert.ok(byText(document.body, "button", enPages.legalRuleCatalog.backToRuleList));
+      assert.equal(byText(document.body, "button", enPages.legalRuleCatalog.backToRuleList), null);
       assert.ok(byText(document.body, "summary", enPages.legalRuleCatalog.resultLegalReviewTab));
       assert.equal(byText(document.body, "button", enPages.legalRuleCatalog.resultHistoricalScopeTab), null);
       assert.equal(document.body.querySelector('[role="dialog"]'), null);

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
+import { assessmentHumanRequestsResultSchema } from "@lcsp/contracts/assessment-domain";
 
 import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { LoadingText } from "@/components/atoms/loading-text";
@@ -11,8 +13,10 @@ import { RequestDetail } from "@/components/molecules/request-detail";
 import { ResponseForm } from "@/components/molecules/response-form";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
 import { Button } from "@/components/ui/button";
+import { LOCALES } from "@lcsp/contracts/shared";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -22,11 +26,14 @@ import { StructuredAnswerControl } from "@/features/assessment-runtime/component
 import { useStructuredAnswerSubmit } from "@/features/assessment-runtime/hooks/use-structured-answer-submit";
 import { structuredAnswerMode } from "@/features/assessment-runtime/utils/structured-answer-mode";
 import {
+  assessmentDomainKeys,
   useAssessmentDetailQuery,
   useHumanRequestsQuery,
 } from "@/lib/api/assessment-domain-queries";
+import { apiValidated } from "@/lib/api/api-request";
 import { useCustomerTrackingOverviewQuery } from "@/lib/api/tracking-queries";
-import { appLocale } from "@/lib/locale";
+import { appLocale, getAppLocaleSnapshot } from "@/lib/locale";
+import { useWorkspaceBreadcrumbTrail } from "@/features/workspace/hooks/use-workspace-breadcrumb-trail";
 
 import { trackingMessage } from "../../utils/tracking-display";
 import { RequestCard } from "../molecules/request-card";
@@ -80,20 +87,78 @@ export function InformationRequestsDashboard() {
   const overviewQuery = useCustomerTrackingOverviewQuery("", 0);
   const overview = overviewQuery.data;
 
+  // Why: overview.actions only returns OPEN requests, leaving answered/resolved history empty.
+  // How: fetch each assessment's full human-requests list in parallel so "Lịch sử yêu cầu"
+  // displays all OPEN and RESOLVED requests across the user's assessments.
+  const assessmentRequestsQueries = useQueries({
+    queries: (overview?.assessments ?? []).map((assessment) => ({
+      queryKey: [
+        ...assessmentDomainKeys.requests(assessment.assessmentId),
+        appLocale,
+      ],
+      queryFn: () =>
+        apiValidated(
+          `/api/assessments/${encodeURIComponent(assessment.assessmentId)}/human-requests`,
+          assessmentHumanRequestsResultSchema,
+          {
+            headers: {
+              "x-lcsp-locale": getAppLocaleSnapshot(),
+            },
+          },
+        ),
+    })),
+  });
+
   const allRows: InformationRequestRow[] = useMemo(() => {
     if (!overview) return [];
-    return overview.actions.map((item) => ({
-      requestId: item.requestId,
-      assessmentId: item.assessmentId,
-      assessmentName: item.assessmentName,
-      assessmentRuleId: item.assessmentRuleId,
-      question: item.question,
-      unresolvedFact: item.unresolvedFact,
-      createdAt: item.createdAt,
-      open: true,
-      destinationUrl: item.destinationUrl,
-    }));
-  }, [overview]);
+    const byRequestId = new Map<string, InformationRequestRow>();
+
+    // Seed with open actions first so open requests appear immediately while per-assessment
+    // history queries are still loading.
+    for (const item of overview.actions) {
+      byRequestId.set(item.requestId, {
+        requestId: item.requestId,
+        assessmentId: item.assessmentId,
+        assessmentName: item.assessmentName,
+        assessmentRuleId: item.assessmentRuleId,
+        question: item.question,
+        unresolvedFact: item.unresolvedFact,
+        createdAt: item.createdAt,
+        open: true,
+        destinationUrl: item.destinationUrl,
+      });
+    }
+
+    overview.assessments.forEach((assessment, index) => {
+      const requests = assessmentRequestsQueries[index]?.data?.requests;
+      if (!requests) return;
+      for (const req of requests) {
+        const existing = byRequestId.get(req.requestId);
+        const isOpen = req.status === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN;
+        const timestamp =
+          existing?.createdAt ??
+          req.answers.at(-1)?.answeredAt ??
+          assessment.updatedAt;
+        byRequestId.set(req.requestId, {
+          requestId: req.requestId,
+          assessmentId: assessment.assessmentId,
+          assessmentName: assessment.name,
+          assessmentRuleId: req.assessmentRuleId,
+          question: req.question,
+          unresolvedFact: req.unresolvedFact,
+          createdAt: timestamp,
+          open: isOpen,
+          destinationUrl:
+            existing?.destinationUrl ??
+            `/assessments/${encodeURIComponent(assessment.assessmentId)}?requestId=${encodeURIComponent(req.requestId)}`,
+        });
+      }
+    });
+
+    return Array.from(byRequestId.values()).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    );
+  }, [overview, assessmentRequestsQueries]);
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -116,51 +181,57 @@ export function InformationRequestsDashboard() {
   const pagedRows = filteredRows.slice(offset, offset + PAGE_LIMIT);
   const topOpenRequest = allRows.find((row) => row.open) ?? null;
 
-  const openRequestsCount =
-    overview?.actionsPagination?.total ?? allRows.length;
+  const openRequestsCount = allRows.filter((row) => row.open).length;
   const affectedAssessmentsCount = new Set(
     allRows.filter((row) => row.open).map((row) => row.assessmentId),
   ).size;
-  const answeredCount = 0;
-  const totalRequestsCount = openRequestsCount + answeredCount;
+  const answeredCount = allRows.filter((row) => !row.open).length;
+  const totalRequestsCount = allRows.length;
 
-  if (activeTab === DASHBOARD_TABS.obligations) {
-    return (
-      <div className="flex flex-col">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-6 lg:px-6">
-          <div className="inline-flex rounded-lg border border-border bg-card p-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setActiveTab(DASHBOARD_TABS.requests)}
-            >
-              {trackingMessage("requestsTabRequests")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setActiveTab(DASHBOARD_TABS.obligations)}
-            >
-              {trackingMessage("requestsTabObligations")}
-            </Button>
-          </div>
-        </div>
-        <TrackingCompliancePage />
-      </div>
-    );
-  }
+  useWorkspaceBreadcrumbTrail(10, [
+    {
+      key: "compliance-tab",
+      label: trackingMessage(
+        activeTab === DASHBOARD_TABS.requests
+          ? "requestsTabRequests"
+          : "requestsTabObligations",
+      ),
+      siblings: [
+        {
+          key: DASHBOARD_TABS.requests,
+          label: trackingMessage("requestsTabRequests"),
+          active: activeTab === DASHBOARD_TABS.requests,
+          onSelect: () => setActiveTab(DASHBOARD_TABS.requests),
+        },
+        {
+          key: DASHBOARD_TABS.obligations,
+          label: trackingMessage("requestsTabObligations"),
+          active: activeTab === DASHBOARD_TABS.obligations,
+          onSelect: () => setActiveTab(DASHBOARD_TABS.obligations),
+        },
+      ],
+    },
+  ]);
 
+  // Why: both tabs must share the exact same WorkspacePageContainer and header layout so
+  // switching tabs never jumps the tab bar or changes the page chrome.
   return (
     <WorkspacePageContainer>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            {trackingMessage("requestsPageTitle")}
+            {trackingMessage(
+              activeTab === DASHBOARD_TABS.requests
+                ? "requestsPageTitle"
+                : "obligationsTitle",
+            )}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {trackingMessage("requestsPageSubtitle")}
+            {trackingMessage(
+              activeTab === DASHBOARD_TABS.requests
+                ? "requestsPageSubtitle"
+                : "obligationsDescription",
+            )}
           </p>
         </div>
 
@@ -168,7 +239,9 @@ export function InformationRequestsDashboard() {
           <div className="inline-flex rounded-lg border border-border bg-card p-1">
             <Button
               type="button"
-              variant="secondary"
+              variant={
+                activeTab === DASHBOARD_TABS.requests ? "secondary" : "ghost"
+              }
               size="sm"
               onClick={() => setActiveTab(DASHBOARD_TABS.requests)}
             >
@@ -176,7 +249,9 @@ export function InformationRequestsDashboard() {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={
+                activeTab === DASHBOARD_TABS.obligations ? "secondary" : "ghost"
+              }
               size="sm"
               onClick={() => setActiveTab(DASHBOARD_TABS.obligations)}
             >
@@ -194,6 +269,11 @@ export function InformationRequestsDashboard() {
           </Button>
         </div>
       </header>
+
+      {activeTab === DASHBOARD_TABS.obligations ? (
+        <TrackingCompliancePage embedded />
+      ) : (
+        <>
 
       <section
         aria-label={trackingMessage("requestsPageTitle")}
@@ -265,6 +345,8 @@ export function InformationRequestsDashboard() {
           />
         </>
       ) : null}
+        </>
+      )}
 
       {selectedRow ? (
         <RequestDetailDialog
@@ -318,46 +400,37 @@ function RequestDetailDialog({
 
   return (
     <Dialog open onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{trackingMessage("requestsDetailTitle")}</DialogTitle>
         </DialogHeader>
 
-        {requestsQuery.isPending ? (
-          <p className="py-4 text-sm text-muted-foreground" role="status">
-            <LoadingText text={trackingMessage("requestsLoadingDetail")} />
-          </p>
-        ) : (
-          <div className="space-y-4">
-            <RequestDetail
-              question={matchingRequest?.question ?? row.question}
-              open={isOpen}
-              assessmentName={row.assessmentName}
-              assessmentHref={`/assessments/${encodeURIComponent(row.assessmentId)}?requestId=${encodeURIComponent(row.requestId)}`}
-              unresolvedFact={
-                matchingRequest?.unresolvedFact ?? row.unresolvedFact
-              }
-              decisionImpact={matchingRequest?.decisionImpact}
-              resolutionAttempts={matchingRequest?.resolutionAttempts}
-              defaultExpanded
-            />
-
-            {matchingRequest && isOpen && caseRevision !== undefined ? (
-              <ResponseForm
-                failed={answerSubmit.failedRequestId === matchingRequest.requestId}
-                staleConflict={
-                  answerSubmit.staleConflictRequestId ===
-                  matchingRequest.requestId
+        {/* Why: DialogContent has no padding of its own; wrapping the body in DialogBody restores
+            consistent horizontal/vertical inset and contains vertical scrolling for long details. */}
+        <DialogBody className="max-h-[75dvh] overflow-y-auto">
+          {requestsQuery.isPending ? (
+            <p className="py-4 text-sm text-muted-foreground" role="status">
+              <LoadingText text={trackingMessage("requestsLoadingDetail")} />
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <RequestDetail
+                question={matchingRequest?.question ?? row.question}
+                open={isOpen}
+                assessmentName={row.assessmentName}
+                assessmentHref={`/assessments/${encodeURIComponent(row.assessmentId)}?requestId=${encodeURIComponent(row.requestId)}`}
+                assessmentId={row.assessmentId}
+                unresolvedFact={
+                  matchingRequest?.unresolvedFact ?? row.unresolvedFact
                 }
-              >
-                <StructuredAnswerControl
-                  mode={structuredAnswerMode(matchingRequest)}
-                  choices={matchingRequest.choices}
-                  idBase={`dashboard-answer-${matchingRequest.requestId}`}
-                  pending={
-                    answerSubmit.submittingRequestId ===
-                    matchingRequest.requestId
-                  }
+                decisionImpact={matchingRequest?.decisionImpact}
+                resolutionAttempts={matchingRequest?.resolutionAttempts}
+                legalCitations={matchingRequest?.legalCitations}
+                defaultExpanded={!isOpen ? false : true}
+              />
+
+              {matchingRequest && isOpen && caseRevision !== undefined ? (
+                <ResponseForm
                   failed={
                     answerSubmit.failedRequestId === matchingRequest.requestId
                   }
@@ -365,21 +438,63 @@ function RequestDetailDialog({
                     answerSubmit.staleConflictRequestId ===
                     matchingRequest.requestId
                   }
-                  onSubmit={async (answer) => {
-                    await answerSubmit.submit(answer, matchingRequest);
-                    await queryClient.invalidateQueries({
-                      queryKey: ["tracking"],
-                    });
-                  }}
-                />
-              </ResponseForm>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                {trackingMessage("requestsNoStructuredControl")}
-              </p>
-            )}
-          </div>
-        )}
+                >
+                  <StructuredAnswerControl
+                    mode={structuredAnswerMode(matchingRequest)}
+                    choices={matchingRequest.choices}
+                    idBase={`dashboard-answer-${matchingRequest.requestId}`}
+                    pending={
+                      answerSubmit.submittingRequestId ===
+                      matchingRequest.requestId
+                    }
+                    failed={
+                      answerSubmit.failedRequestId === matchingRequest.requestId
+                    }
+                    staleConflict={
+                      answerSubmit.staleConflictRequestId ===
+                      matchingRequest.requestId
+                    }
+                    onSubmit={async (answer) => {
+                      await answerSubmit.submit(answer, matchingRequest);
+                      await queryClient.invalidateQueries({
+                        queryKey: ["tracking"],
+                      });
+                    }}
+                  />
+                </ResponseForm>
+              ) : !isOpen && matchingRequest?.answers.length ? (
+                <div className="space-y-2 rounded-lg border border-border/70 bg-muted/30 p-3.5 text-sm">
+                  <p className="font-semibold text-foreground">
+                    {appLocale === LOCALES[1] ? "Câu trả lời đã gửi" : "Submitted answer"}
+                  </p>
+                  <div className="space-y-2">
+                    {matchingRequest.answers.map((ans, idx) => (
+                      <div
+                        key={idx}
+                        className="border-t border-border/60 pt-2 first:border-0 first:pt-0"
+                      >
+                        <p className="text-foreground">
+                          {ans.doesNotKnow
+                            ? appLocale === LOCALES[1]
+                              ? "Đã đánh dấu chưa có thông tin"
+                              : "Marked as unknown"
+                            : ans.answer}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {new Date(ans.answeredAt).toLocaleString(appLocale)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : isOpen ? (
+                <p className="text-xs text-muted-foreground">
+                  {trackingMessage("requestsNoStructuredControl")}
+                </p>
+              ) : null}
+            </div>
+          )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

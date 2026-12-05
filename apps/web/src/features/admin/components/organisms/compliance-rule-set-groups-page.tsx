@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
 import { COMPLIANCE_RULE_SET_ERROR_CODES } from "@lcsp/contracts/compliance-rule-set";
 import { StatusBadge } from "@/components/atoms/status-badge";
@@ -11,6 +10,7 @@ import { useAppLocale } from "@/components/providers/locale-provider";
 import { useComplianceRuleSetResultQuery } from "@/lib/api/compliance-rule-set-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { LIFECYCLE_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
+import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
 import type { ComplianceRuleSetGroupsPageProps } from "../../types/compliance-rule-set-groups.types";
 import { ComplianceRuleSetGroupsView } from "./compliance-rule-set-groups-view";
 
@@ -41,6 +41,23 @@ export function ComplianceRuleSetGroupsPage({
   const result = useComplianceRuleSetResultQuery(ruleSetVersionId);
   const locale = useAppLocale();
 
+  // Why: the groups view is two levels below the rule-set list; its back buttons were removed.
+  // How: registers the parent version (link to the result page) and this page as the current
+  // crumb. Invariant: nothing registered before the version is loaded.
+  useAdminBreadcrumbTrail(
+    10,
+    result.data
+      ? [
+          {
+            key: "rule-set-version",
+            label: `${t("pages.complianceRuleSets.version")} ${result.data.ruleSet.version}`,
+            href: `/admin/compliance-rule-sets/${encodeURIComponent(ruleSetVersionId)}`,
+          },
+          { key: "groups", label: t("pages.complianceRuleSets.groups.title") },
+        ]
+      : null,
+  );
+
   if (result.isPending) {
     return (
       <div className="flex flex-col gap-6 pb-12">
@@ -55,12 +72,7 @@ export function ComplianceRuleSetGroupsPage({
       result.error.message === COMPLIANCE_RULE_SET_ERROR_CODES.ruleSetNotFound;
     return (
       <div className="flex flex-col gap-4">
-        <Link
-          className="text-sm font-medium text-primary underline underline-offset-4"
-          href="/admin/compliance-rule-sets"
-        >
-          {t("pages.complianceRuleSets.result.backToHistory")}
-        </Link>
+        {/* Why: the "back to rule sets" link was removed; the breadcrumb (Nguồn pháp lý > Rule sets) links back. */}
         <Alert variant={notFound ? "default" : "destructive"}>
           <AlertDescription className="flex flex-col items-start gap-3">
             <span>
@@ -115,26 +127,8 @@ export function ComplianceRuleSetGroupsPage({
             {t("pages.complianceRuleSets.groups.description")}
           </p>
         </header>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            render={
-              <Link
-                href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
-              />
-            }
-            nativeButton={false}
-          >
-            {t("pages.complianceRuleSets.groups.backToResult")}
-          </Button>
-          <Button
-            variant="outline"
-            render={<Link href="/admin/compliance-rule-sets" />}
-            nativeButton={false}
-          >
-            {t("pages.complianceRuleSets.reactivation.backToRuleSets")}
-          </Button>
-        </div>
+        {/* Why: both "back to result" and "back to rule sets" buttons were removed; the breadcrumb
+            (Rule sets > Phiên bản X > Nhóm) links to each parent. */}
       </div>
       <ComplianceRuleSetGroupsView
         rules={ruleSet.assessmentRules}

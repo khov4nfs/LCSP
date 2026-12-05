@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -138,6 +139,20 @@ export function InformationRequestList({
           </div>
 
           <Select
+            items={[
+              {
+                value: REQUEST_STATUS_FILTERS.all,
+                label: trackingMessage("requestsAllStatuses"),
+              },
+              {
+                value: REQUEST_STATUS_FILTERS.open,
+                label: trackingMessage("statusNeedsInfo"),
+              },
+              {
+                value: REQUEST_STATUS_FILTERS.resolved,
+                label: trackingMessage("statusCompleted"),
+              },
+            ]}
             value={statusFilter}
             onValueChange={(value) =>
               onStatusFilterChange(
@@ -152,15 +167,17 @@ export function InformationRequestList({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={REQUEST_STATUS_FILTERS.all}>
-                {trackingMessage("requestsAllStatuses")}
-              </SelectItem>
-              <SelectItem value={REQUEST_STATUS_FILTERS.open}>
-                {trackingMessage("statusNeedsInfo")}
-              </SelectItem>
-              <SelectItem value={REQUEST_STATUS_FILTERS.resolved}>
-                {trackingMessage("statusCompleted")}
-              </SelectItem>
+              <SelectGroup>
+                <SelectItem value={REQUEST_STATUS_FILTERS.all}>
+                  {trackingMessage("requestsAllStatuses")}
+                </SelectItem>
+                <SelectItem value={REQUEST_STATUS_FILTERS.open}>
+                  {trackingMessage("statusNeedsInfo")}
+                </SelectItem>
+                <SelectItem value={REQUEST_STATUS_FILTERS.resolved}>
+                  {trackingMessage("statusCompleted")}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -259,6 +276,7 @@ export function InformationRequestList({
             offset={offset}
             hasMore={offset + rows.length < totalCount}
             onOffsetChange={onPageChange}
+            alwaysShow
           />
         </div>
       </CardContent>

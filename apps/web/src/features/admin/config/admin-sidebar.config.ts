@@ -92,7 +92,31 @@ export type AdminBreadcrumbCrumb = {
   labelKey: MessageKey;
   /** Destination to navigate back to; `null` marks the page the admin is currently on. */
   href: string | null;
+  /**
+   * The crumb's own route, kept even when `href` is `null`. Needed when an in-page trail
+   * (see `useAdminBreadcrumbTrail`) goes deeper than the route: the route crumb is then no
+   * longer the current page and must become a link back to `destination`.
+   */
+  destination: string;
+  /** Sibling routes at this level so the crumb can offer a quick-switch DropdownMenu. */
+  siblings?: readonly { labelKey: MessageKey; href: string }[];
 };
+
+/**
+ * Static child routes that sit under a navigation section but have their own screen.
+ * Why: these screens were invisible in the trail, so the header kept showing only the
+ * outer section while the admin had already moved one level deeper.
+ */
+const ADMIN_STATIC_CHILD_CRUMBS = [
+  {
+    href: "/admin/usage/settings",
+    labelKey: "pages.admin.usage.alertSettings",
+  },
+  {
+    href: "/admin/tracking/capacity",
+    labelKey: "pages.admin.capacity.title",
+  },
+] as const satisfies readonly { href: string; labelKey: MessageKey }[];
 
 /**
  * Business purpose: Let an Admin see where they are and jump back to any parent screen from the shell header trail.
@@ -119,7 +143,17 @@ export function resolveAdminBreadcrumb(
       ? pathname.slice(0, -1)
       : pathname;
   const trail: AdminBreadcrumbCrumb[] = [
-    { labelKey: section.labelKey, href: section.href },
+    {
+      labelKey: section.labelKey,
+      href: section.href,
+      destination: section.href,
+      // Expose all top-level admin sections in a breadcrumb dropdown so the admin can
+      // switch between pages directly from the header trail.
+      siblings: ADMIN_NAV_ITEMS.map((item) => ({
+        labelKey: item.labelKey,
+        href: item.href,
+      })),
+    },
   ];
   if (
     path === ADMIN_COMPLIANCE_RULE_SETS_HREF ||
@@ -128,7 +162,17 @@ export function resolveAdminBreadcrumb(
     trail.push({
       labelKey: "pages.complianceRuleSets.title",
       href: ADMIN_COMPLIANCE_RULE_SETS_HREF,
+      destination: ADMIN_COMPLIANCE_RULE_SETS_HREF,
     });
+  }
+  for (const child of ADMIN_STATIC_CHILD_CRUMBS) {
+    if (path === child.href || path.startsWith(`${child.href}/`)) {
+      trail.push({
+        labelKey: child.labelKey,
+        href: child.href,
+        destination: child.href,
+      });
+    }
   }
   const last = trail[trail.length - 1];
   const onLast =

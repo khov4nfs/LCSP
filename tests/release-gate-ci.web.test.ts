@@ -27,7 +27,9 @@ const requiredReleaseGateJobs = [
   "python",
   "docker-sandbox-e2e",
   "assessment-domain-vertical",
-  "admin-playwright-e2e",
+  // Why: `admin-playwright-e2e` ("Billing and Admin Playwright E2E release gate") was removed from `.github/workflows/test.yml` per user request.
+  // How: Removed from `requiredReleaseGateJobs` so the release-gate contract test reflects the remaining required CI suites.
+  // Invariant: All other static, build, unit, API E2E, Python worker, and assessment vertical gates remain enforced.
 ] as const;
 
 const releaseImageInputs = [

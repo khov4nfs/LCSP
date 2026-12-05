@@ -20,8 +20,9 @@ export function TrackingPagination({
   hasMore,
   onOffsetChange,
   showTotal = false,
+  alwaysShow = false,
 }: TrackingPaginationProps) {
-  if (!showTotal && total <= limit && offset === 0) return null;
+  if (!alwaysShow && !showTotal && total <= limit && offset === 0) return null;
 
   const safeLimit = Math.max(1, limit);
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { appLocale } from "@/lib/locale";
 import { useCustomerTrackingObligationAssessmentsPages } from "@/lib/api/tracking-queries";
 import {
@@ -39,59 +38,58 @@ export function TrackingObligationAssessments({
     visibleAssessments.length < affectedAssessmentCount;
 
   return (
-    <div className="flex flex-col gap-2 lg:min-w-80">
+    <div className="flex flex-col gap-2 lg:min-w-88">
       {visibleAssessments.map((assessment) => (
         <Link
           key={assessment.assessmentId}
           href={`/assessments/${encodeURIComponent(assessment.assessmentId)}`}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center justify-between gap-3 rounded-lg border border-border/80 bg-card px-3.5 py-2.5 text-sm transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          <span className="min-w-0 truncate font-medium">
-            {assessment.assessmentName}
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-foreground">
+              {assessment.assessmentName}
+            </span>
+            {assessment.observedAt ? (
+              <span className="mt-0.5 block text-xs text-muted-foreground">
+                {trackingMessage("observedAt")}:{" "}
+                {formatTrackingDate(assessment.observedAt)}
+              </span>
+            ) : null}
           </span>
-          <span className="flex flex-col items-end gap-1">
-            <span className="flex flex-wrap gap-1">
-              <TrackingOutcomeBadge outcome={assessment.outcome} />
-              <TrackingFreshnessBadge status={assessment.freshnessStatus} />
-              <TrackingTrustBadge status={assessment.trustStatus} />
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {trackingMessage("observedAt")}:{" "}
-              {assessment.observedAt
-                ? formatTrackingDate(assessment.observedAt)
-                : trackingMessage("freshnessState.FRESHNESS_UNKNOWN")}
-            </span>
+          <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <TrackingOutcomeBadge outcome={assessment.outcome} />
+            <TrackingFreshnessBadge status={assessment.freshnessStatus} />
+            <TrackingTrustBadge status={assessment.trustStatus} />
           </span>
         </Link>
       ))}
       {hasMore ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          disabled={query.isFetchingNextPage}
-          onClick={() => {
-            if (!expanded) setExpanded(true);
-            else void query.fetchNextPage();
-          }}
-        >
-          {query.isFetchingNextPage
-            ? trackingMessage("loading")
-            : trackingMessage("loadMoreAssessments")}
-          {query.isFetchingNextPage ? (
-            <Spinner data-icon="inline-end" aria-hidden="true" />
-          ) : null}
-        </Button>
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={query.isFetchingNextPage}
+            onClick={() => {
+              if (!expanded) setExpanded(true);
+              else void query.fetchNextPage();
+            }}
+          >
+            {query.isFetchingNextPage
+              ? trackingMessage("loading")
+              : trackingMessage("loadMoreAssessments")}
+          </Button>
+          <p className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+            {visibleAssessments.length.toLocaleString(appLocale)} /{" "}
+            {affectedAssessmentCount.toLocaleString(appLocale)}
+          </p>
+        </div>
       ) : null}
       {query.isError ? (
         <p className="text-sm text-destructive" role="alert">
           {trackingMessage("errorDescription")}
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground" aria-live="polite">
-        {visibleAssessments.length.toLocaleString(appLocale)} /{" "}
-        {affectedAssessmentCount.toLocaleString(appLocale)}
-      </p>
     </div>
   );
 }

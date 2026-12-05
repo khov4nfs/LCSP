@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingText } from "@/components/atoms/loading-text";
 import { Spinner } from "@/components/ui/spinner";
 import { AdminPagination } from "../molecules/admin-pagination";
+import { AdminBillingFilterSelect } from "../molecules/admin-billing-filter-select";
 import { AdminBillingMetricCard } from "../molecules/admin-billing-metric-card";
 import { AdminBillingTrendCard } from "../molecules/admin-billing-trend-card";
 import { AdminPaymentTable } from "./admin-payment-table";
@@ -145,72 +146,57 @@ export function AdminBillingPage() {
         <h1 className="text-[32px] leading-9 font-semibold tracking-tight text-foreground">
           {message("pages.admin.billing.title")}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {message("pages.admin.billing.description")}
-        </p>
+        {/* Why: product removed the SePay/prepaid/webhook subtitle from the admin billing header.
+            How: the paragraph and its billing description i18n key were deleted together
+            so no orphan copy remains. Invariant: page title and filters below are unchanged. */}
       </header>
 
       <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 flex-wrap gap-3">
-          <label className="sr-only" htmlFor="billing-period">
-            {message("pages.admin.billing.periodAria")}
-          </label>
-          <select
+          {/* Why/How: the three native selects were replaced by the shadcn Select wrapper;
+              each still resets pagination to page 1 on change (unchanged business rule). */}
+          <AdminBillingFilterSelect
             id="billing-period"
-            aria-label={message("pages.admin.billing.periodAria")}
-            className="h-12 w-54 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
+            ariaLabel={message("pages.admin.billing.periodAria")}
+            className="w-54"
             value={period}
-            onChange={(event) => {
-              setPeriod(event.currentTarget.value as BillingAdminPeriod);
+            options={BILLING_ADMIN_PERIOD_OPTIONS.map((option) => ({
+              value: option.value,
+              label: message(option.labelKey),
+            }))}
+            onValueChange={(next: BillingAdminPeriod) => {
+              setPeriod(next);
               setPage(1);
             }}
-          >
-            {BILLING_ADMIN_PERIOD_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="billing-status">
-            {message("pages.admin.billing.statusAria")}
-          </label>
-          <select
+          />
+          <AdminBillingFilterSelect
             id="billing-status"
-            aria-label={message("pages.admin.billing.statusAria")}
-            className="h-12 w-46 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
+            ariaLabel={message("pages.admin.billing.statusAria")}
+            className="w-46"
             value={status}
-            onChange={(event) => {
-              setStatus(event.currentTarget.value as BillingAdminPaymentFilter);
+            options={BILLING_ADMIN_FILTER_OPTIONS.map((option) => ({
+              value: option.value,
+              label: message(option.labelKey),
+            }))}
+            onValueChange={(next: BillingAdminPaymentFilter) => {
+              setStatus(next);
               setPage(1);
             }}
-          >
-            {BILLING_ADMIN_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="billing-gateway">
-            {message("pages.admin.billing.gatewayAria")}
-          </label>
-          <select
+          />
+          <AdminBillingFilterSelect
             id="billing-gateway"
-            aria-label={message("pages.admin.billing.gatewayAria")}
-            className="h-12 w-54 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
+            ariaLabel={message("pages.admin.billing.gatewayAria")}
+            className="w-54"
             value={gateway}
-            onChange={(event) => {
-              setGateway(event.currentTarget.value as BillingAdminGateway);
+            options={BILLING_ADMIN_GATEWAY_OPTIONS.map((option) => ({
+              value: option.value,
+              label: message(option.labelKey),
+            }))}
+            onValueChange={(next: BillingAdminGateway) => {
+              setGateway(next);
               setPage(1);
             }}
-          >
-            {BILLING_ADMIN_GATEWAY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <Button
           className="h-12 px-6"
@@ -340,9 +326,9 @@ export function AdminBillingPage() {
         ) : null}
       </section>
 
-      <p className="mt-4 text-sm text-muted-foreground">
-        {message("pages.admin.billing.footer")}
-      </p>
+      {/* Why: product removed the userId/prototype-fixture footer note from the admin billing page.
+          How: the paragraph and its billing footer i18n key were deleted together.
+          Invariant: pagination below is unchanged. */}
 
       {dashboard ? (
         <div className="mt-4" data-testid="admin-billing-pagination">

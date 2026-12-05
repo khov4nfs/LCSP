@@ -82,21 +82,24 @@ export function SelectableRuleList({
     : [{ group: null, members: [...rules] }];
 
   return (
-    <DataTable className={className} tableClassName="min-w-0">
+    <DataTable
+      className={cn("overflow-x-hidden", className)}
+      tableClassName="w-full table-fixed min-w-0"
+    >
       <TableHeader>
         <DataTableHeaderRow>
-          <DataTableHead className="px-3 sm:px-4">
+          <DataTableHead className="w-[54%] px-3 whitespace-normal sm:w-[46%] sm:px-4">
             {resolveAppMessage(`${SELECTED_AUDIT}colRule` as MessageKey)}
           </DataTableHead>
-          <DataTableHead className="hidden sm:table-cell">
+          <DataTableHead className="hidden whitespace-normal sm:table-cell sm:w-[28%]">
             {resolveAppMessage(`${SELECTED_AUDIT}colReference` as MessageKey)}
           </DataTableHead>
-          <DataTableHead className="px-3 sm:px-4">
+          <DataTableHead className="w-[24%] px-3 whitespace-normal sm:w-[14%] sm:px-4">
             {resolveAppMessage(
               `${SELECTED_AUDIT}colPreviousResult` as MessageKey,
             )}
           </DataTableHead>
-          <DataTableHead className="px-3 sm:px-4">
+          <DataTableHead className="w-[22%] px-3 whitespace-normal sm:w-[12%] sm:px-4">
             {resolveAppMessage(`${SELECTED_AUDIT}colEvidence` as MessageKey)}
           </DataTableHead>
         </DataTableHeaderRow>
@@ -110,7 +113,10 @@ export function SelectableRuleList({
                 data-group-id={group.groupId}
                 className="bg-muted/40 hover:bg-muted/40"
               >
-                <TableCell colSpan={columnCount} className="px-4 py-2">
+                <TableCell
+                  colSpan={columnCount}
+                  className="px-4 py-2.5 whitespace-normal"
+                >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <div className="min-w-0 flex-1">
                       {/* Why: Omit trailing group rule count from the group band heading. */}
@@ -136,21 +142,22 @@ export function SelectableRuleList({
                   data-selected={selected ? "true" : "false"}
                   className={cn(selected && "bg-brand-mint/35")}
                 >
-                  <DataTableCell className="px-3 font-medium sm:px-4">
+                  <DataTableCell className="px-3 py-3 align-top font-medium whitespace-normal wrap-break-word sm:px-4">
                     <label
-                      className="flex cursor-pointer items-center gap-3 text-foreground"
+                      className="flex cursor-pointer items-start gap-3 text-foreground"
                     >
                       <Checkbox
                         aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
                         checked={selected}
+                        className="mt-0.5 shrink-0"
                         // A persisted run can be inspected without editing its scope.
                         disabled={selectionDisabled}
                         onCheckedChange={() =>
                           onToggleRule(rule.assessmentRuleId)
                         }
                       />
-                      <span className="min-w-0 flex items-center gap-2">
-                        <span className="block max-w-36 truncate sm:max-w-none">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span className="wrap-break-word">
                           {rule.concept}
                         </span>
                         {rule.suggested ? (
@@ -198,11 +205,11 @@ export function SelectableRuleList({
                   </DataTableCell>
                   <DataTableCell
                     tone={DATA_TABLE_CELL_TONES.muted}
-                    className="hidden sm:table-cell"
+                    className="hidden py-3 align-top whitespace-normal wrap-break-word sm:table-cell"
                   >
                     <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
                   </DataTableCell>
-                  <DataTableCell className="px-3 sm:px-4">
+                  <DataTableCell className="px-3 py-3 align-top whitespace-normal sm:px-4">
                     <StatusBadge
                       tone={PREVIOUS_RESULT_TONES[rule.previousResult]}
                       className="h-auto min-h-5.5 py-0.5 whitespace-normal"
@@ -211,7 +218,7 @@ export function SelectableRuleList({
                       )}
                     />
                   </DataTableCell>
-                  <DataTableCell className="px-3 sm:px-4">
+                  <DataTableCell className="px-3 py-3 align-top whitespace-normal sm:px-4">
                     {rule.evidenceCount === undefined ||
                     rule.evidenceCount === null ? (
                       <span className="text-muted-foreground">—</span>

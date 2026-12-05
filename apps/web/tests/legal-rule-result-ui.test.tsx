@@ -236,7 +236,8 @@ test("preparation result uses normal page flow and retains explicit regeneration
     .find((candidate) => fsSync.existsSync(candidate))!;
   const source = await fs.readFile(target, "utf-8");
   assert.ok(source.includes('data-testid="preparation-result-page"'));
-  assert.ok(source.includes('t("backToRuleList")'));
+  assert.ok(source.includes("useAdminBreadcrumbTrail"));
+  assert.ok(!source.includes('t("backToRuleList")'));
   assert.ok(!source.includes("max-h-dvh"));
   assert.ok(source.includes("<Dialog open={confirming}"));
 });

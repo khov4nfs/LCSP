@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon } from "lucide-react";
@@ -111,9 +110,7 @@ export function AdminUsageAlertSettingsPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2 border-b border-border pb-5">
-        <Link href="/admin/usage" className="text-sm text-primary underline">
-          {m("backToUsage")}
-        </Link>
+        {/* Why: the "back to usage" link was removed; the breadcrumb (Mức sử dụng > Cài đặt cảnh báo) already links back. */}
         <h1 className="text-2xl font-semibold">{m("alertSettings")}</h1>
       </header>
       {query.isPending ? (
