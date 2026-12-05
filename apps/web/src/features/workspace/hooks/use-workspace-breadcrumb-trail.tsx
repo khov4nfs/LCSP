@@ -44,7 +44,29 @@ type WorkspaceBreadcrumbContextValue = {
 
 const NOOP_CONTEXT: WorkspaceBreadcrumbContextValue = {
   items: [],
+  /**
+   * Business purpose: Provide a safe no-op breadcrumb registration fallback outside the workspace shell provider.
+   * Business rules:
+   * - Accepts any registration payload without mutating state when no provider is mounted.
+   * Execution flow:
+   * 1. Return undefined immediately without storing the registration.
+   * Failure cases:
+   * - None; isolated renders without a provider intentionally ignore trail updates.
+   * Side effects:
+   * - None; pure no-op fallback.
+   */
   register: () => undefined,
+  /**
+   * Business purpose: Provide a safe no-op breadcrumb unregistration fallback outside the workspace shell provider.
+   * Business rules:
+   * - Accepts any registration id without mutating state when no provider is mounted.
+   * Execution flow:
+   * 1. Return undefined immediately without removing any registration.
+   * Failure cases:
+   * - None; isolated renders without a provider intentionally ignore cleanup calls.
+   * Side effects:
+   * - None; pure no-op fallback.
+   */
   unregister: () => undefined,
 };
 
@@ -52,10 +74,18 @@ const WorkspaceBreadcrumbContext =
   createContext<WorkspaceBreadcrumbContextValue>(NOOP_CONTEXT);
 
 /**
- * Why: workspace pages navigate deeper (document reader, compliance tabs, selected assessment)
- * while the shell header only knew the top-level section.
- * How: scopes a registration map to the workspace shell so mounted pages/views append ordered
- * crumbs after the section crumb and automatically clean them up on unmount.
+ * Business purpose: Provide shared deeper breadcrumb trail registration state for the workspace shell header.
+ * Business rules:
+ * - Mounted workspace pages and nested views register deeper crumbs ordered from outer to inner by `order`.
+ * - Registrations are keyed by component instance id and removed automatically when the view unmounts.
+ * Execution flow:
+ * 1. Maintain a map of active workspace breadcrumb registrations in React state.
+ * 2. Expose stable `register` and `unregister` callbacks for child hooks.
+ * 3. Sort active registrations by ascending `order` and flatten them into the context `items` array.
+ * Failure cases:
+ * - Unregistering an unknown id is a safe no-op and preserves current state.
+ * Side effects:
+ * - Updates React context state for the workspace shell header when child views mount, update, or unmount.
  */
 export function WorkspaceBreadcrumbProvider({
   children,
@@ -93,17 +123,35 @@ export function WorkspaceBreadcrumbProvider({
   );
 }
 
-/** Crumbs registered by the currently mounted workspace views, in display order. */
+/**
+ * Business purpose: Read the ordered list of deeper workspace breadcrumb items registered by mounted views.
+ * Business rules:
+ * - Returns items sorted by registration `order` from section crumb to innermost active view.
+ * Execution flow:
+ * 1. Read `items` from `WorkspaceBreadcrumbContext`.
+ * 2. Return the readonly array of registered workspace breadcrumb items.
+ * Failure cases:
+ * - Returns an empty array when called outside `WorkspaceBreadcrumbProvider`.
+ * Side effects:
+ * - None; read-only React context selector.
+ */
 export function useWorkspaceBreadcrumbItems(): readonly WorkspaceBreadcrumbTrailItem[] {
   return useContext(WorkspaceBreadcrumbContext).items;
 }
 
 /**
  * Business purpose: Register deeper workspace navigation levels in the shared shell header breadcrumb.
- * Business rules: Deeper views pass a higher `order`; passing `null` unregisters the level.
- * Execution flow: 1. Keep latest callbacks in ref. 2. Re-register when labels/targets change. 3. Unregister on unmount.
- * Failure cases: No-op outside WorkspaceBreadcrumbProvider (e.g., isolated unit tests).
- * Side effects: Updates shell breadcrumb context state.
+ * Business rules:
+ * - Deeper views must pass a higher `order` than their parent so the trail reads outer to inner.
+ * - Passing `null` unregisters the level while closed or awaiting data.
+ * Execution flow:
+ * 1. Keep latest `onSelect` callbacks in a ref so closure identity changes do not re-trigger registration.
+ * 2. Re-register serialized trail items only when visible labels, hrefs, or sibling structure change.
+ * 3. Unregister on unmount or when `items` becomes `null`.
+ * Failure cases:
+ * - No-op outside `WorkspaceBreadcrumbProvider` (e.g., isolated unit tests).
+ * Side effects:
+ * - Updates shell breadcrumb context state; performs no router navigation by itself.
  */
 export function useWorkspaceBreadcrumbTrail(
   order: number,
@@ -143,6 +191,17 @@ export function useWorkspaceBreadcrumbTrail(
       ...item,
       ...(item.onSelect
         ? {
+            /**
+             * Business purpose: Invoke the latest `onSelect` handler for the registered workspace breadcrumb item.
+             * Business rules:
+             * - Always resolves through `latest.current` so stale closures are never invoked.
+             * Execution flow:
+             * 1. Look up the matching item by `key` in `latest.current` and call its `onSelect`.
+             * Failure cases:
+             * - Safely no-ops if the item was unregistered or no longer has `onSelect`.
+             * Side effects:
+             * - Triggers the caller-provided view transition callback.
+             */
             onSelect: () =>
               latest.current?.find((entry) => entry.key === item.key)?.onSelect?.(),
           }
@@ -153,6 +212,17 @@ export function useWorkspaceBreadcrumbTrail(
               sibling.onSelect
                 ? {
                     ...sibling,
+                    /**
+                     * Business purpose: Invoke the latest `onSelect` handler for a workspace breadcrumb sibling option.
+                     * Business rules:
+                     * - Always resolves both the parent item and sibling by `key` from `latest.current`.
+                     * Execution flow:
+                     * 1. Find the current item and matching sibling in `latest.current` and call `onSelect`.
+                     * Failure cases:
+                     * - Safely no-ops if the item or sibling is no longer present.
+                     * Side effects:
+                     * - Triggers the caller-provided sibling navigation or tab-switch callback.
+                     */
                     onSelect: () =>
                       latest.current
                         ?.find((entry) => entry.key === item.key)

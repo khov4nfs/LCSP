@@ -55,7 +55,29 @@ type AdminBreadcrumbContextValue = {
 
 const NOOP_CONTEXT: AdminBreadcrumbContextValue = {
   items: [],
+  /**
+   * Business purpose: Provide a safe no-op breadcrumb registration fallback outside the admin shell provider.
+   * Business rules:
+   * - Accepts any registration payload without mutating state when no provider is mounted.
+   * Execution flow:
+   * 1. Return undefined immediately without storing the registration.
+   * Failure cases:
+   * - None; isolated renders without a provider intentionally ignore trail updates.
+   * Side effects:
+   * - None; pure no-op fallback.
+   */
   register: () => undefined,
+  /**
+   * Business purpose: Provide a safe no-op breadcrumb unregistration fallback outside the admin shell provider.
+   * Business rules:
+   * - Accepts any registration id without mutating state when no provider is mounted.
+   * Execution flow:
+   * 1. Return undefined immediately without removing any registration.
+   * Failure cases:
+   * - None; isolated renders without a provider intentionally ignore cleanup calls.
+   * Side effects:
+   * - None; pure no-op fallback.
+   */
   unregister: () => undefined,
 };
 
@@ -63,12 +85,18 @@ const AdminBreadcrumbContext =
   createContext<AdminBreadcrumbContextValue>(NOOP_CONTEXT);
 
 /**
- * Why: the header breadcrumb is derived from the URL, but admin screens go several levels
- * deeper without changing it (tabs, rule detail, batch runs), so the trail stopped at the
- * outer section. How: the shell owns this provider; every page/view that opens a deeper
- * level registers its crumbs and the header appends them, ordered by `order`, after the
- * route crumbs. Invariants: registrations are removed on unmount, so leaving a view (or a
- * route) drops its crumbs; outside the provider (isolated tests) the hook is a no-op.
+ * Business purpose: Provide shared deeper breadcrumb trail registration state for the admin shell header.
+ * Business rules:
+ * - Mounted admin pages and nested views register deeper breadcrumb items ordered from outer to inner by `order`.
+ * - Registrations are keyed by component instance id and removed automatically when the view unmounts.
+ * Execution flow:
+ * 1. Maintain a map of active breadcrumb registrations in React state.
+ * 2. Expose stable `register` and `unregister` callbacks for child hooks.
+ * 3. Sort active registrations by ascending `order` and flatten them into the context `items` array.
+ * Failure cases:
+ * - Unregistering an unknown id is a safe no-op and preserves current state.
+ * Side effects:
+ * - Updates React context state for the admin shell header when child views mount, update, or unmount.
  */
 export function AdminBreadcrumbProvider({ children }: { children: ReactNode }) {
   const [registrations, setRegistrations] = useState<
@@ -102,19 +130,35 @@ export function AdminBreadcrumbProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Crumbs registered by the currently mounted pages/views, in display order. */
+/**
+ * Business purpose: Read the ordered list of deeper admin breadcrumb items registered by currently mounted views.
+ * Business rules:
+ * - Returns items sorted by registration `order` from outer section to innermost active view.
+ * Execution flow:
+ * 1. Read `items` from `AdminBreadcrumbContext`.
+ * 2. Return the readonly array of registered breadcrumb trail items.
+ * Failure cases:
+ * - Returns an empty array when called outside `AdminBreadcrumbProvider`.
+ * Side effects:
+ * - None; read-only React context selector.
+ */
 export function useAdminBreadcrumbItems(): readonly AdminBreadcrumbTrailItem[] {
   return useContext(AdminBreadcrumbContext).items;
 }
 
 /**
- * Business purpose: Let a page or nested view add the levels it opened to the admin header trail.
- * Business rules: A deeper level must register a larger `order` than its parent so the trail
- * reads outer to inner; pass `null` while the level is not open (or data is not loaded yet).
- * Execution flow: 1. Keep the latest `onSelect` callbacks in a ref. 2. Re-register only when
- * labels/targets change. 3. Unregister on unmount.
- * Failure cases: Outside `AdminBreadcrumbProvider` it silently does nothing.
- * Side effects: Updates shell breadcrumb state; no navigation by itself.
+ * Business purpose: Let a page or nested view register the deeper navigation levels it opened into the admin header trail.
+ * Business rules:
+ * - A deeper level must register a larger `order` than its parent so the trail reads outer to inner.
+ * - Passing `null` unregisters the level while it is closed or while required data is still loading.
+ * Execution flow:
+ * 1. Keep the latest `onSelect` callbacks in a ref so closure updates do not re-trigger registration.
+ * 2. Re-register serialized trail items only when visible labels, hrefs, or sibling structure change.
+ * 3. Unregister the hook's registration id on unmount or when `items` becomes `null`.
+ * Failure cases:
+ * - Outside `AdminBreadcrumbProvider`, `register` and `unregister` silently do nothing.
+ * Side effects:
+ * - Updates `AdminBreadcrumbProvider` state; performs no router navigation by itself.
  */
 export function useAdminBreadcrumbTrail(
   order: number,
@@ -156,6 +200,17 @@ export function useAdminBreadcrumbTrail(
       ...item,
       ...(item.onSelect
         ? {
+            /**
+             * Business purpose: Invoke the latest `onSelect` handler for the registered breadcrumb item.
+             * Business rules:
+             * - Always resolves through `latest.current` so stale closures are never invoked.
+             * Execution flow:
+             * 1. Look up the matching item by `key` in `latest.current` and call its `onSelect`.
+             * Failure cases:
+             * - Safely no-ops if the item was unregistered or no longer has `onSelect`.
+             * Side effects:
+             * - Triggers the caller-provided view transition callback.
+             */
             onSelect: () =>
               latest.current?.find((entry) => entry.key === item.key)?.onSelect?.(),
           }
@@ -166,6 +221,17 @@ export function useAdminBreadcrumbTrail(
               sibling.onSelect
                 ? {
                     ...sibling,
+                    /**
+                     * Business purpose: Invoke the latest `onSelect` handler for a breadcrumb sibling option.
+                     * Business rules:
+                     * - Always resolves both the parent item and sibling by `key` from `latest.current`.
+                     * Execution flow:
+                     * 1. Find the current item and matching sibling in `latest.current` and call `onSelect`.
+                     * Failure cases:
+                     * - Safely no-ops if the item or sibling is no longer present.
+                     * Side effects:
+                     * - Triggers the caller-provided sibling navigation or tab-switch callback.
+                     */
                     onSelect: () =>
                       latest.current
                         ?.find((entry) => entry.key === item.key)

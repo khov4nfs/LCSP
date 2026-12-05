@@ -142,7 +142,7 @@ export function AssessmentAppShell({
   const deeperAssessmentCrumb = assessment
     ? [{ key: "assessment", label: formatAssessmentDisplayName(assessment.name) }]
     : pathname === "/assessments/new"
-      ? [{ key: "new-assessment", label: t("pages.appShell.newAssessment") }]
+      ? [{ key: "new-assessment", label: t("pages.appShell.quickActionNewAssessment") }]
       : null;
   const effectiveShellState: AssessmentShellState = {
     ...shellState,

@@ -147,7 +147,7 @@ export function AdminBillingPage() {
           {message("pages.admin.billing.title")}
         </h1>
         {/* Why: product removed the SePay/prepaid/webhook subtitle from the admin billing header.
-            How: the paragraph and its i18n key `pages.admin.billing.description` were deleted together
+            How: the paragraph and its billing description i18n key were deleted together
             so no orphan copy remains. Invariant: page title and filters below are unchanged. */}
       </header>
 
@@ -327,7 +327,7 @@ export function AdminBillingPage() {
       </section>
 
       {/* Why: product removed the userId/prototype-fixture footer note from the admin billing page.
-          How: the paragraph and its i18n key `pages.admin.billing.footer` were deleted together.
+          How: the paragraph and its billing footer i18n key were deleted together.
           Invariant: pagination below is unchanged. */}
 
       {dashboard ? (
