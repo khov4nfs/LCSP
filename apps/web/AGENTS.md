@@ -111,6 +111,8 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- [ ] For Windows dev launcher changes, start via `pnpm --dir apps/web dev`, open a localized page in Chromium, and verify the global CSS request and page both succeed.
+
 - [ ] For cache-write pricing, verify aggregate/5m/1h effective rates all appear in review and match the request; inactive TTL draft fields cannot block flat mode, and bounded replacements show/pin their existing end.
 
 - [ ] For future-price cancellation, verify no mutation before explicit confirmation, retained context after failure, expected-version submission, cancelled history retention and desktop/mobile reflow.
