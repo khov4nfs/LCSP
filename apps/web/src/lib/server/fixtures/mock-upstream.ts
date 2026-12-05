@@ -541,22 +541,6 @@ export async function getMockUpstreamResponse(
     return okResult(usage);
   }
 
-  // Admin Localization Backlog & Review
-  if (pathname.startsWith("/admin/localization")) {
-    const locMock = await readMockJson<{
-      backlog: unknown;
-      jobs: unknown[];
-    }>("localization-pagination.json");
-    if (pathname === "/admin/localization") {
-      return okResult(locMock.backlog);
-    }
-    return okResult({
-      items: locMock.jobs.slice(0, 20),
-      nextAfter: null,
-      hasMore: false,
-    });
-  }
-
   // 9. Assessments List, Tracking & Detail
   if (pathname.startsWith("/assessments/tracking/overview")) {
     const tracking = await readMockJson<{ overview: unknown }>(
@@ -832,11 +816,11 @@ function okResult(data: unknown): UpstreamRequestResult {
  * Business purpose: Intercept binary download requests in mock mode and return fixture payloads.
  *
  * Business rules:
- * - Return versioned immutable final reports matching request locale for artifact downloads.
+ * - Return versioned immutable final reports from the same stored fixture for artifact downloads.
  * - Return provenance and export snapshots for assessment export requests.
  *
  * Execution flow:
- * 1. Normalize path string and active locale parameter.
+ * 1. Normalize path string.
  * 2. Return serialized artifact bytes for matching download endpoints.
  * 3. Return null for unhandled paths to fall back to upstream fetch.
  *
@@ -848,18 +832,15 @@ function okResult(data: unknown): UpstreamRequestResult {
  */
 export async function getMockUpstreamBinaryResponse(
   path: string | URL,
-  init: UpstreamRequestInit = {},
+  _init: UpstreamRequestInit = {},
 ): Promise<UpstreamBinaryResult | null> {
   const pathStr = typeof path === "string" ? path : path.pathname + path.search;
-  const locale = init.locale === "vi" ? "vi" : "en";
 
   if (pathStr.includes("/artifacts/") && pathStr.includes("/download")) {
     const wire = await readMockJson<{
       reports: Record<string, unknown>;
     }>("localized-assessment-wire.json");
-    const reportKey = `ASSESSMENT_FINAL_REPORT_V2:${locale}`;
-    const report =
-      wire.reports[reportKey] ?? wire.reports["ASSESSMENT_FINAL_REPORT_V2:en"];
+    const report = wire.reports["ASSESSMENT_FINAL_REPORT_V2:vi"];
     const text = JSON.stringify(report);
     const body = new TextEncoder().encode(text).buffer;
     return {

@@ -35,24 +35,18 @@ and token cost before promotion. Never release based solely on prompt length
 or a green structural test. No production deployment is included.
 
 
-## English / Vietnamese prompt versions
+## Assessment response language
 
-Assessment Root chooses language from the server-authoritative assessment responseLanguage
-(or locale) using resolve_response_language. English is stored at
-assessment_root/instructions.md (kept for backwards compatibility); Vietnamese
-at assessment_root/instructions.vi.md. Both encode identical governance, legal
-authority, selected-scope rules, human resolution and Completion Gate contracts.
-Default locale is vi. The Root's resumed native continuation and compaction
-system prompt use the same language.
+The production Root runner supplies Vietnamese as the fixed response language for
+new invocations and continuations. Incoming claims and case refreshes may carry
+legacy language metadata during rollout. The runner uses the approved
+response-language instruction for generation, and persists original narratives,
+questions and reports. The UI can still translate interface labels.
 
-Repository researcher uses researcher.en.md / researcher.vi.md. The read-only
-researcher and its own compaction are constructed using the Root's normalized locale;
-it never has access to governed decision tools. All five checked-in skills have
-SKILL.md (en) and SKILL.vi.md (vi), selected on trusted run locale, with fail-closed
-missing-file handling and content hashes. list_assessment_skills and the additional
-tool authority notes are also localized, while canonical tool names, JSON keys,
-legal statuses, evidence IDs and enums always remain unchanged.
-Runtime locale selection is NOT based on language guessed from repository text.
+The approved instruction bundle continues to control runtime prompts, tool
+instructions, and skill content. Localized prompt files remain available for
+governed fixtures and evaluation. The response language leaves tool names,
+legal citations, JSON keys and other exact identifiers intact.
 
 The localized-contents regression suite checks presence and matching legal invariants
 in both language packs, build-time prompt selection, skill and graph tool binding,

@@ -120,7 +120,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     const projectionService = {
       projectDocument: (d: unknown) => Promise.resolve(d),
     } as never;
-    const support = new AssessmentHumanRequestSupport(projectionService);
+    const support = new AssessmentHumanRequestSupport();
     const handler = new GetHumanRequestsHandler(prisma, support);
 
     const res = await handler.execute(
@@ -339,7 +339,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     const projectionService = {
       projectDocument: (d: unknown) => Promise.resolve(d),
     } as never;
-    const support = new AssessmentHumanRequestSupport(projectionService);
+    const support = new AssessmentHumanRequestSupport();
     const handler = new GetHumanRequestsHandler(prisma, support);
 
     const res = await handler.execute(
@@ -409,7 +409,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
       $transaction: async <T>(fn: (tx: typeof mockTx) => Promise<T>) =>
         fn(mockTx),
     } as never;
-    const support = new AssessmentHumanRequestSupport({} as never);
+    const support = new AssessmentHumanRequestSupport();
     const handler = new GetHumanRequestsHandler(prisma, support);
 
     await expect(

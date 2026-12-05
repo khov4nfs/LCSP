@@ -21,8 +21,6 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
-import { enqueueAuthoredDocument } from "../../../../platform/localization/authored-localization.service.js";
-import { AUTHORED_LOCALIZATION_ENTITIES } from "@lcsp/contracts/assessment-domain";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 
 export interface AppendAssessmentEventInput {
@@ -55,16 +53,16 @@ export class AssessmentEventAppender {
   ) {}
 
   /**
-   * Business purpose: Append an authoritative assessment event and enqueue authored localization atomically.
+   * Business purpose: Append an authoritative assessment event atomically.
    *
    * Business rules:
-   * - Sequence, runtime and outbox identities remain server-owned; translations cannot become accepted facts.
+   * - Sequence, runtime and outbox identities remain server-owned..
    * Execution flow:
-   * 1. Resolve runtime sequence, persist separate AssessmentEvent, canonical AuditEvent and outbox records, then enqueue authored narratives and linked decision or request.
+   * 1. Resolve runtime sequence, persist separate AssessmentEvent, canonical AuditEvent and outbox records.
    * Failure cases:
-   * - Missing runtime, schema errors or localization enqueue failures abort the caller transaction.
+   * - Missing runtime, or schema errors abort the caller transaction.
    * Side effects:
-   * - Write assessment history, canonical audit, outbox and translation requests in the supplied transaction.
+   * - Write assessment history, canonical audit, and outbox in the supplied transaction.
    */
   async appendInTx(
     tx: Prisma.TransactionClient,
@@ -180,46 +178,6 @@ export class AssessmentEventAppender {
       },
       tx,
     );
-    await enqueueAuthoredDocument(tx, {
-      // No reviewed upstream field-language declaration exists at this writer boundary.
-      sourceLanguages: {},
-      scopeId: input.assessmentId,
-      entityType: AUTHORED_LOCALIZATION_ENTITIES.EVENT,
-      entityId: eventId,
-      canonicalRevision: String(sequence),
-      document: input.payload,
-    });
-    const payload = input.payload as Record<string, unknown> | null;
-    if (typeof payload?.decisionId === "string") {
-      const decision = await tx.assessmentRuleDecision.findUnique({
-        where: { decisionId: payload.decisionId },
-      });
-      if (decision && decision.assessmentId === input.assessmentId)
-        await enqueueAuthoredDocument(tx, {
-          // No reviewed upstream field-language declaration exists at this writer boundary.
-          sourceLanguages: {},
-          scopeId: input.assessmentId,
-          entityType: AUTHORED_LOCALIZATION_ENTITIES.DECISION,
-          entityId: decision.decisionId,
-          canonicalRevision: String(decision.decisionRevision),
-          document: decision.decision,
-        });
-    }
-    if (typeof payload?.requestId === "string") {
-      const request = await tx.assessmentHumanRequest.findUnique({
-        where: { requestId: payload.requestId },
-      });
-      if (request && request.assessmentId === input.assessmentId)
-        await enqueueAuthoredDocument(tx, {
-          // No reviewed upstream field-language declaration exists at this writer boundary.
-          sourceLanguages: {},
-          scopeId: input.assessmentId,
-          entityType: AUTHORED_LOCALIZATION_ENTITIES.HUMAN_REQUEST,
-          entityId: request.requestId,
-          canonicalRevision: String(request.requestRevision),
-          document: request,
-        });
-    }
     return { eventId, sequence, threadId: runtime.threadId };
   }
 }

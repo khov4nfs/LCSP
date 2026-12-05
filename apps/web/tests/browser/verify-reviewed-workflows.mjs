@@ -16,6 +16,26 @@ await esbuild.build({
   bundle: true,
   nodePaths: [path.resolve("apps/web/node_modules")],
   platform: "browser",
+  plugins: [
+    {
+      name: "tree-shake-unused-server-contract-helpers",
+      setup(build) {
+        // The contract barrel also exports hash helpers that this browser does not invoke.
+        build.onResolve({ filter: /^node:crypto$/ }, ({ path }) => ({
+          path,
+          namespace: "unused-server-dependency",
+        }));
+        build.onLoad(
+          { filter: /.*/, namespace: "unused-server-dependency" },
+          () => ({
+            contents:
+              'export function createHash() { throw new Error("Server hash called by browser fixture"); }',
+            loader: "js",
+          }),
+        );
+      },
+    },
+  ],
   format: "iife",
   outfile: path.join(scratch, "app.js"),
   tsconfig: "apps/web/tsconfig.json",
@@ -58,163 +78,78 @@ page.on("pageerror", (error) => {
 try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${origin}/report`);
-  await page
-    .getByText("EN: Assess the requirement.", { exact: true })
-    .waitFor();
-  await page.evaluate(() => {
-    window.__fixture.delay = true;
-    window.__locale("vi");
+  const originalNarrative = page.getByText("VI: Assess the requirement.", {
+    exact: true,
   });
-  await page.waitForFunction(() => !!window.__fixture.release);
-  if (
-    await page
-      .getByText("EN: Assess the requirement.", { exact: true })
-      .isVisible()
-  )
-    throw Error("Old narrative flashes under VI");
-  await page.evaluate(() => {
-    window.__fixture.delay = false;
-    window.__fixture.release();
-  });
-  await page
-    .getByText("VI: Assess the requirement.", { exact: true })
-    .waitFor();
-  await page.evaluate(() => window.__locale("en"));
-  await page
-    .getByText("EN: Assess the requirement.", { exact: true })
-    .waitFor();
-  for (const mode of ["PENDING", "FAILED"]) {
-    await page.reload();
-    await page
-      .getByText("EN: Assess the requirement.", { exact: true })
-      .waitFor();
-    await page.evaluate((value) => {
-      window.__fixture.mode = value;
-      window.__locale("vi");
-    }, mode);
-    await page.locator('[data-slot="alert"]').waitFor();
-    if (
-      await page
-        .getByText("EN: Assess the requirement.", { exact: true })
-        .isVisible()
-    )
-      throw Error("Error state exposes old language");
+  await originalNarrative.waitFor();
+  for (const locale of ["vi", "en"]) {
+    await page.evaluate((value) => window.__locale(value), locale);
+    await originalNarrative.waitFor();
   }
-  await page.evaluate(() => {
-    window.__fixture.mode = "READY";
-    window.__locale("en");
-  });
-  await page.goto(`${origin}/localization`);
-  await page
-    .getByRole("button", { name: "Inspect scope", exact: true })
-    .first()
-    .click();
-  await page
-    .getByText("Localization operational readiness", { exact: true })
-    .waitFor();
-  await page.getByText("Biện pháp bảo vệ giả lập (ứng viên)").waitFor();
-  await page
-    .getByLabel("Review evidence")
-    .fill("Browser verified target language and legal meaning.");
-  await page
-    .getByLabel(
-      "I confirm the target language and legal/technical meaning match the canonical source.",
+  if ((await page.evaluate(() => window.__fixture.reportReads)) !== 1)
+    throw Error("Shell locale restarted the original report request");
+  if (!process.argv.includes("--assessment-only")) {
+    await page.goto(`${origin}/preparation`);
+    await page.locator('[data-slot="preparation-observability"]').waitFor();
+    await page.getByText("MODEL_EXECUTION", { exact: true }).waitFor();
+    if ((await page.locator("body").innerText()).includes("DO_NOT_RENDER"))
+      throw Error("Unsafe diagnostic content displayed");
+    await page
+      .getByRole("button", { name: "Load older persisted events", exact: true })
+      .click();
+    await page.waitForFunction(
+      () =>
+        !Array.from(document.querySelectorAll("button")).some(
+          (b) => b.textContent === "Load older persisted events",
+        ),
+    );
+    await page.evaluate(() =>
+      window.__preparationStream.onerror?.(new Event("error")),
+    );
+    await page.getByText("Reconnecting", { exact: false }).first().waitFor();
+    await page.evaluate(() => window.__preparationState("PAUSED"));
+    await page
+      .getByRole("button", { name: "Resume preparation", exact: true })
+      .waitFor();
+    if (
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      )
     )
-    .check();
-  await page
-    .getByRole("button", { name: "Approve / normalize output" })
-    .click();
-  await page.waitForFunction(
-    () => window.__fixture.localizationSubmissions.length === 1,
-  );
-  await page.goto(`${origin}/pagination`);
-  await page.getByText("pagination-scope-01", { exact: true }).waitFor();
-  await page
-    .getByRole("button", { name: "Next page", exact: true })
-    .first()
-    .click();
-  await page.getByText("pagination-scope-30", { exact: true }).waitFor();
-  await page
-    .locator("li")
-    .filter({ has: page.getByText("pagination-scope-30", { exact: true }) })
-    .getByRole("button")
-    .click();
-  const queue = page.locator('[data-slot="localization-scope-review"]');
-  await queue
-    .locator('[data-slot="localization-queue-item"]')
-    .nth(99)
-    .waitFor();
-  await queue.getByRole("button", { name: "Next page", exact: true }).click();
-  await queue
-    .locator('[data-slot="localization-queue-item"]')
-    .nth(59)
-    .waitFor();
-  if (
-    (await queue.locator('[data-slot="localization-queue-item"]').count()) !==
-    60
-  )
-    throw Error("Missing second page jobs");
-  await queue
-    .getByRole("button", { name: "Previous page", exact: true })
-    .click();
-  await queue
-    .locator('[data-slot="localization-queue-item"]')
-    .nth(99)
-    .waitFor();
-  await page.goto(`${origin}/preparation`);
-  await page.locator('[data-slot="preparation-observability"]').waitFor();
-  await page.getByText("MODEL_EXECUTION", { exact: true }).waitFor();
-  if ((await page.locator("body").innerText()).includes("DO_NOT_RENDER"))
-    throw Error("Unsafe diagnostic content displayed");
-  await page
-    .getByRole("button", { name: "Load older persisted events", exact: true })
-    .click();
-  await page.waitForFunction(
-    () =>
-      !Array.from(document.querySelectorAll("button")).some(
-        (b) => b.textContent === "Load older persisted events",
-      ),
-  );
-  await page.evaluate(() =>
-    window.__preparationStream.onerror?.(new Event("error")),
-  );
-  await page.getByText("Reconnecting", { exact: false }).first().waitFor();
-  await page.evaluate(() => window.__preparationState("PAUSED"));
-  await page
-    .getByRole("button", { name: "Resume preparation", exact: true })
-    .waitFor();
-  if (
-    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
-  )
-    throw Error("Mobile Preparation overflows");
-  await page.evaluate(() => window.__locale("vi"));
-  await page
-    .getByText("Preparation đã chọn — run canonical", { exact: true })
-    .waitFor();
+      throw Error("Mobile Preparation overflows");
+    await page.evaluate(() => window.__locale("vi"));
+    await page
+      .getByText("Preparation đã chọn — run canonical", { exact: true })
+      .waitFor();
+  }
   await page.goto(`${origin}/catalog`);
-  await page
-    .getByText("EN: Architecture safety rule one", { exact: true })
-    .waitFor();
+  const grouping = JSON.parse(
+    readFileSync(
+      "apps/web/src/public/assets/mocks/rule-grouping-review.json",
+      "utf8",
+    ),
+  );
+  const firstRule = grouping.ruleCatalog.vi.rules[0];
+  const originalRule = page.getByText(firstRule.concept, { exact: true });
+  await originalRule.waitFor();
   await page.evaluate(() => window.__locale("vi"));
-  await page
-    .getByText("VI: Quy tắc an toàn kiến trúc một", { exact: true })
-    .waitFor();
+  await originalRule.waitFor();
   await page.evaluate(() => window.__locale("en"));
-  await page
-    .getByText("EN: Architecture safety rule one", { exact: true })
-    .waitFor();
+  await originalRule.waitFor();
+  const run = page.getByRole("button", { name: "Run selected rules" });
+  await page.locator("[data-rule-id] [role=checkbox]").first().click();
+  await run.click();
+  await page.waitForFunction(
+    () => window.__fixture.auditSubmissions.length === 1,
+  );
   if (errors.length) throw Error(JSON.stringify(errors));
   console.log(
     JSON.stringify({
       mobile: true,
       reportEN_VI_EN: true,
-      localizationQueueBrowser: true,
-      scope30AndJobsBeyond100: true,
-      preparationDiagnosticsHistoryMobileENVI: true,
-      groupedCatalogEN_VI_EN: true,
-      oldLanguageFlash: false,
-      pending: true,
-      failed: true,
+      preparationDiagnosticsHistoryMobileENVI:
+        !process.argv.includes("--assessment-only"),
+      canonicalCatalogSubmission: true,
       consoleErrors: 0,
       http: "isolated fixture; actual React components",
     }),

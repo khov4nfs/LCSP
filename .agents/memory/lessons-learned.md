@@ -483,3 +483,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The portfolio_evaluation CTE selected Assessment as a but referenced decision alias e in its optional assessment filter; e exists only in the following normalized CTE.
 - **Resolution & Invariant**: Filter portfolio coverage with a.id and retain the owner predicate. Never reuse a predicate across CTEs without checking the relation aliases available in each scope.
 - **Verification**: Existing PostgreSQL parity suite reproduced 4 failures before the fix and passed all 31 afterward. Additional assertions verify a selected assessment and a missing assessment return consistent coverage summaries; 30 loader unit tests also pass.
+
+### [2026-12-05] [ASSESSMENT/ORIGINAL-CONTENT] Keep interface language independent from audit admission
+- **Context / Symptom**: Retiring Assessment translations exposed a dependency between the app locale and whether rules, questions, and reports could be read.
+- **Root Cause**: The BFF forwarded the interface locale to translated projections, and the rule picker used translation readiness to gate audit submission.
+- **Resolution & Invariant**: Read persisted content by assessment and pinned artifact identity. The picker submits canonical rule IDs, and the worker uses Vietnamese for new invocations.
+- **Verification**: Check EN/VI switching without new content reads, audit submission without translation data, original report digests, and zero translation jobs after rule-set publication.

@@ -66,8 +66,6 @@ const CATALOG = {
   offset: 0,
   nextOffset: null,
   total: 1,
-  localizationFallback: false,
-  localizationState: "READY",
   groupingState: "APPROVED",
   groups: [],
   excludedRuleCount: 0,

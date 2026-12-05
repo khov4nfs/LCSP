@@ -219,113 +219,19 @@ describe("GetRootContextHandler locale authority", () => {
     expect(result.decisionScopeId).toBe(ASSESSMENT_DECISION_SCOPE);
   });
 
-  it("resolves authoritative English selection when turn contextJson specifies responseLanguage: en", async () => {
+  it("keeps Vietnamese for a legacy English thread, event, and queued command", async () => {
     const { handler } = createFixture({
       currentTurnContext: { responseLanguage: "en" },
-    });
-
-    const result = await handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-
-    expect(result.responseLanguage).toBe("en");
-  });
-
-  it("resolves authoritative English selection from latest outbox message when current turn has no locale", async () => {
-    const { handler } = createFixture({
-      currentTurnContext: {},
-      outboxPayload: {
-        assessmentId,
-        responseLanguage: "en",
-      },
-    });
-
-    const result = await handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-
-    expect(result.responseLanguage).toBe("en");
-  });
-
-  it("resolves authoritative Vietnamese selection from latest outbox message when selected", async () => {
-    const { handler } = createFixture({
-      currentTurnContext: {},
-      outboxPayload: {
-        assessmentId,
-        responseLanguage: "vi",
-      },
-    });
-
-    const result = await handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-
-    expect(result.responseLanguage).toBe("vi");
-  });
-
-  it("resolves English from latest assessment event if outbox and turn context lack locale", async () => {
-    const { handler } = createFixture({
-      currentTurnContext: null,
-      outboxPayload: null,
+      outboxPayload: { assessmentId, responseLanguage: "en" },
       eventPayload: { locale: "en" },
     });
-
     const result = await handler.execute(
       new GetRootContextQuery(assessmentId, leaseToken, correlationId),
     );
-
-    expect(result.responseLanguage).toBe("en");
+    expect(result.responseLanguage).toBe(DEFAULT_RESPONSE_LANGUAGE);
+    expect(result.threadId).toBe(threadId);
   });
 
-  it("switches language on the SAME thread between successive turns (EN -> VI -> EN)", async () => {
-    // Turn 1 on thread: user has English selection persisted
-    const turn1ExecId = randomUUID();
-    const fixtureTurn1 = createFixture({
-      executionId: turn1ExecId,
-      currentTurnContext: { responseLanguage: "en" },
-    });
-    const result1 = await fixtureTurn1.handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-    expect(result1.responseLanguage).toBe("en");
-    expect(result1.threadId).toBe(threadId);
-
-    // Turn 2 on SAME thread: user switched to Vietnamese, saved to server state
-    const turn2ExecId = randomUUID();
-    const fixtureTurn2 = createFixture({
-      executionId: turn2ExecId,
-      currentTurnContext: { responseLanguage: "vi" },
-    });
-    const result2 = await fixtureTurn2.handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-    expect(result2.responseLanguage).toBe("vi");
-    expect(result2.threadId).toBe(threadId);
-
-    // Turn 3 on SAME thread: user switched back to English, saved to server state
-    const turn3ExecId = randomUUID();
-    const fixtureTurn3 = createFixture({
-      executionId: turn3ExecId,
-      currentTurnContext: { responseLanguage: "en" },
-    });
-    const result3 = await fixtureTurn3.handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId),
-    );
-    expect(result3.responseLanguage).toBe("en");
-    expect(result3.threadId).toBe(threadId);
-  });
-
-  it("respects explicit input responseLanguage when provided", async () => {
-    const { handler } = createFixture({
-      currentTurnContext: { responseLanguage: "vi" },
-    });
-
-    const result = await handler.execute(
-      new GetRootContextQuery(assessmentId, leaseToken, correlationId, "en"),
-    );
-
-    expect(result.responseLanguage).toBe("en");
-  });
   it.each(["missing", "foreign", "empty"])(
     "rejects a %s selected audit instead of widening Root context",
     async (mode) => {

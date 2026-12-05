@@ -4,7 +4,6 @@ import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
 import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   ASSESSMENT_DECISION_SCOPE,
-  ASSESSMENT_ROOT_COMMAND_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   assessmentRootContextSchema,
   type AssessmentRootContext,
@@ -16,7 +15,7 @@ import {
   type AssessmentBudgetExtension,
   LEGACY_BUDGET_EXTENSION_ALLOWANCE,
 } from "@lcsp/contracts/assessment-domain";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
+import { RESPONSE_LANGUAGES } from "@lcsp/contracts/shared/locale";
 import { type IQueryHandler, QueryHandler } from "@nestjs/cqrs";
 import { HttpStatus } from "@nestjs/common";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
@@ -33,24 +32,6 @@ import {
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { calculateConsecutiveTurnsWithoutProgress } from "../../services/assessment-progress-tracker.js";
 import { GetRootContextQuery } from "./get-root-context.query.js";
-
-function extractSavedLocale(data: unknown): string | undefined {
-  if (typeof data === "string") {
-    const trimmed = data.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  }
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return undefined;
-  }
-  const record = data as Record<string, unknown>;
-  const raw =
-    record.responseLanguage ??
-    record.response_language ??
-    record.locale ??
-    record.language ??
-    record.lcsp_locale;
-  return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
-}
 
 @QueryHandler(GetRootContextQuery)
 export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery> {
@@ -71,7 +52,7 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
    * - Reconciles cumulative LLM usage against configured budget limits, evaluates admission, and applies versioned extensions in lineage order. An active Admin owner is metered without cumulative account limits; an Admin operating a customer assessment does not change the owner policy.
    * Execution flow:
    * 1. Authorize the Root and load immutable case pins and the exact selected request.
-   * 2. Read authorized coverage, facts, evidence, scoped human dependencies and saved locale.
+   * 2. Read authorized coverage, facts, evidence, scoped human dependencies and canonical narratives.
    * 3. Calculate cumulative usage, evaluate budget admission against effective limits with extensions, and return validated context.
    * Failure cases:
    * - Invalid lease, foreign or missing request, missing pins or malformed persisted data rejects without granting authority.
@@ -110,16 +91,7 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
         (rule) => rule.assessmentRuleId,
       );
       const ruleScope = selectedRuleIds ?? null;
-      const [
-        coverage,
-        facts,
-        evidence,
-        humanRequests,
-        currentTurn,
-        latestTurn,
-        latestOutbox,
-        latestEvent,
-      ] = await Promise.all([
+      const [coverage, facts, evidence, humanRequests] = await Promise.all([
         tx.assessmentDecisionCoverage.findMany({
           where: { assessmentId: input.assessmentId },
           orderBy: { assessmentRuleId: "asc" },
@@ -141,52 +113,7 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
           include: { dependencies: true, factNeed: true },
           orderBy: { createdAt: "asc" },
         }),
-        tx.assessmentRuntimeTurn?.findUnique
-          ? tx.assessmentRuntimeTurn.findUnique({
-              where: { id: run.executionId },
-              select: { contextJson: true },
-            })
-          : Promise.resolve(null),
-        tx.assessmentRuntimeTurn?.findFirst
-          ? tx.assessmentRuntimeTurn.findFirst({
-              where: {
-                assessmentId: input.assessmentId,
-                threadId: run.threadId,
-              },
-              orderBy: { createdAt: "desc" },
-              select: { contextJson: true },
-            })
-          : Promise.resolve(null),
-        tx.outboxMessage?.findFirst
-          ? tx.outboxMessage.findFirst({
-              where: {
-                aggregateId: input.assessmentId,
-                eventType: ASSESSMENT_ROOT_COMMAND_TYPES["ROOT_REQUESTED"],
-              },
-              orderBy: { createdAt: "desc" },
-              select: { payload: true },
-            })
-          : Promise.resolve(null),
-        tx.assessmentEvent?.findFirst
-          ? tx.assessmentEvent.findFirst({
-              where: {
-                assessmentId: input.assessmentId,
-                threadId: run.threadId,
-              },
-              orderBy: { sequence: "desc" },
-              select: { payload: true },
-            })
-          : Promise.resolve(null),
       ]);
-
-      const savedLocale =
-        extractSavedLocale(input.responseLanguage) ??
-        extractSavedLocale(currentTurn?.contextJson) ??
-        extractSavedLocale(latestTurn?.contextJson) ??
-        extractSavedLocale(latestOutbox?.payload) ??
-        extractSavedLocale(latestEvent?.payload);
-
-      const responseLanguage = resolveResponseLanguage(savedLocale);
       const scopedHumanRequests = humanRequests.filter((request) =>
         humanRequestHasRuleInScope(request, ruleScope),
       );
@@ -393,7 +320,8 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
           dependencies: humanRequestDependenciesOf(row),
           ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
         })),
-        responseLanguage,
+        // Older workers also receive the fixed assessment language from this contract.
+        responseLanguage: RESPONSE_LANGUAGES.vi,
         budgetState,
       });
     });

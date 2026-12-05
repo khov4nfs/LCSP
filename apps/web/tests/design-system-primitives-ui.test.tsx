@@ -5,7 +5,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BILLING_ORDER_STATUSES } from "@lcsp/contracts/billing";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
-import { AUTHORED_LOCALIZATION_OPERATIONAL_STATES } from "@lcsp/contracts/assessment-domain";
 import type { Locale } from "@lcsp/contracts/shared";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -42,8 +41,6 @@ const { PANEL_STATES, PanelState } =
   await import("../src/components/molecules/panel-state.tsx");
 const { LegalSourceLifecycleBadge } =
   await import("../src/features/admin/components/atoms/legal-source-lifecycle-badge.tsx");
-const { ReviewStatusBadge } =
-  await import("../src/features/admin/components/atoms/review-status-badge.tsx");
 const { PaymentStatusBadge } =
   await import("../src/features/billing/components/molecules/payment-status-badge.tsx");
 
@@ -117,9 +114,6 @@ describe("M24 Design System Shared Primitives", () => {
         createElement(LegalSourceLifecycleBadge, {
           status: LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
         }),
-        createElement(ReviewStatusBadge, {
-          status: AUTHORED_LOCALIZATION_OPERATIONAL_STATES.OUTPUT_REVIEW_REQUIRED,
-        }),
         createElement(PaymentStatusBadge, {
           locale: EN_LOCALE,
           status: BILLING_ORDER_STATUSES.CREDITED,
@@ -127,7 +121,10 @@ describe("M24 Design System Shared Primitives", () => {
         }),
       ),
     );
-    assert.equal(el.querySelectorAll('[data-component="StatusBadge"]').length, 3);
+    assert.equal(
+      el.querySelectorAll('[data-component="StatusBadge"]').length,
+      2,
+    );
   });
 
   it("renders PanelState for loading, error with retry, empty, stale, and populated", () => {

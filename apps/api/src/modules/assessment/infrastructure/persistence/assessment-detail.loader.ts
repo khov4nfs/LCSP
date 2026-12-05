@@ -1,17 +1,12 @@
 // Shared storage keeps observations separate from financial settlement authority.
 import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
-import {
-  AUTHORED_LOCALIZATION_ENTITIES,
-  AUTHORED_LOCALIZATION_CODES,
-  AUTHORED_LOCALIZATION_STATES,
-} from "@lcsp/contracts/assessment-domain";
-import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AUTH_USER_ROLES, type AuthUserRole } from "@lcsp/contracts/auth";
 import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import { ruleDecisionSchema } from "@lcsp/contracts/assessment";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import {
+  ASSESSMENT_DOMAIN_ERROR_CODES,
   assessmentAdminMetadataListSchema,
   assessmentAdminMetadataSchema,
   assessmentDetailSchema,
@@ -23,57 +18,18 @@ import {
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { projectCanonicalAssessment } from "../../../../platform/runtime-events/canonical-assessment-projection.js";
-import { LocalePresentationProjectionService } from "../presentation/locale-presentation-projection.service.js";
-
-/**
- * Business purpose: Determine whether a localization projection error represents an in-progress PENDING field translation.
- *
- * Business rules:
- * - Only 409 Conflict responses with AUTHORED_LOCALIZATION_INCOMPLETE, state PENDING, and a fieldPath may fall back to canonical text.
- * - Failed, tampered, or provider-invalid localization errors remain hard failures.
- *
- * Execution flow:
- * 1. Check that the error is a 409 HttpException with a problem payload.
- * 2. Verify code === AUTHORED_LOCALIZATION_INCOMPLETE, meta.state === PENDING, and string meta.fieldPath.
- *
- * Failure cases:
- * - Returns false for any non-matching or malformed error so callers rethrow it.
- *
- * Side effects:
- * - Pure predicate without database or I/O side effects.
- */
-function isPendingFieldLocalizationConflict(error: unknown): boolean {
-  const body =
-    error instanceof HttpException && error.getStatus() === HttpStatus.CONFLICT
-      ? (error.getResponse() as {
-          problem?: {
-            code?: string;
-            meta?: { state?: string; fieldPath?: string };
-          };
-        })
-      : undefined;
-  return (
-    body?.problem?.code === AUTHORED_LOCALIZATION_CODES.INCOMPLETE &&
-    body.problem.meta?.state === AUTHORED_LOCALIZATION_STATES.PENDING &&
-    typeof body.problem.meta.fieldPath === "string"
-  );
-}
 
 type AssessmentDetailLoadInput = {
   assessmentId: string;
   sessionUserId: string;
   subjectRole: AuthUserRole;
   correlationId: string;
-  locale?: string | null;
 };
 
 /** A consistent, read-only projection of persisted Assessment/Runtime/Case authorities. */
 @Injectable()
 export class AssessmentDetailLoader {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly projectionService: LocalePresentationProjectionService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Business purpose:
@@ -354,29 +310,14 @@ export class AssessmentDetailLoader {
           )
         )
           throw problemException(
-            AUTHORED_LOCALIZATION_CODES.INCOMPLETE,
+            ASSESSMENT_DOMAIN_ERROR_CODES.PINS_NOT_READY,
             input.correlationId,
             { status: HttpStatus.CONFLICT },
           );
-        // Rationale: Allow GET /assessments/:id to render with canonical rule concepts while
-        // requested locale translations are still PENDING, matching RuleAuditCatalog fallback.
-        const fallbackConcepts = () =>
-          new Map(
-            coverageRules.map((rule) => [rule.assessmentRuleId, rule.concept]),
-          );
-        const concepts =
-          input.locale && domainCase?.ruleSetVersionId
-            ? await this.projectionService
-                .projectRuleConcepts(
-                  coverageRules,
-                  resolveResponseLanguage(input.locale),
-                  domainCase.ruleSetVersionId,
-                )
-                .catch((error: unknown) => {
-                  if (!isPendingFieldLocalizationConflict(error)) throw error;
-                  return fallbackConcepts();
-                })
-            : fallbackConcepts();
+        // Use the exact pinned rule concepts with the persisted decisions.
+        const concepts = new Map(
+          coverageRules.map((rule) => [rule.assessmentRuleId, rule.concept]),
+        );
         // Event history is bounded; assessment totals come from every persisted invocation.
         const usage = await tx.modelUsageReceipt.aggregate({
           where: {
@@ -392,15 +333,12 @@ export class AssessmentDetailLoader {
             totalTokens: true,
           },
         });
-        const projectedCase = await (async () => {
+        const projectedCase = (() => {
           if (!domainCase) return null;
-          const locale = input.locale
-            ? resolveResponseLanguage(input.locale)
-            : null;
           const rawDecisions = domainCase.coverage.flatMap(
             ({ currentDecision: decision }) => (decision ? [decision] : []),
           );
-          let projectedDecisions = rawDecisions.map((decision) => ({
+          const projectedDecisions = rawDecisions.map((decision) => ({
             decisionId: decision.decisionId,
             assessmentId: decision.assessmentId,
             assessmentRuleId: decision.assessmentRuleId,
@@ -421,46 +359,6 @@ export class AssessmentDetailLoader {
             evidenceIds: fact.evidenceLinks.map((link) => link.evidenceId),
             createdAt: fact.createdAt.toISOString(),
           }));
-
-          if (locale) {
-            projectedDecisions = await Promise.all(
-              projectedDecisions.map(async (d) => {
-                try {
-                  const localized =
-                    await this.projectionService.projectDocument(
-                      {
-                        rationale: d.decision.rationale,
-                        criteria: d.decision.criteria.map((c) => ({
-                          rationale: c.rationale,
-                        })),
-                      },
-                      locale,
-                      input.assessmentId,
-                      {
-                        entityType: AUTHORED_LOCALIZATION_ENTITIES.DECISION,
-                        entityId: d.decisionId,
-                        canonicalRevision: String(d.decisionRevision),
-                      },
-                    );
-                  return {
-                    ...d,
-                    decision: {
-                      ...d.decision,
-                      rationale: localized.rationale,
-                      criteria: d.decision.criteria.map((c, index) => ({
-                        ...c,
-                        rationale:
-                          localized.criteria[index]?.rationale ?? c.rationale,
-                      })),
-                    },
-                  };
-                } catch (error: unknown) {
-                  if (!isPendingFieldLocalizationConflict(error)) throw error;
-                  return d;
-                }
-              }),
-            );
-          }
 
           return {
             caseRevision: domainCase.caseRevision,

@@ -21,7 +21,6 @@ export const COMPLIANCE_RULE_SET_VIEWS = {
   RULE_SETS: "RULE_SETS",
   PREPARE_RULES: "PREPARE_RULES",
   RECOVERY_HISTORY: "RECOVERY_HISTORY",
-  GOVERNANCE: "GOVERNANCE",
 } as const;
 
 export type ComplianceRuleSetView =

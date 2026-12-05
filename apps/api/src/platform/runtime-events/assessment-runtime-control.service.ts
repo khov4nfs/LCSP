@@ -37,7 +37,6 @@ import {
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import {
   AssessmentRuntimeControlState as DbState,
@@ -269,7 +268,6 @@ export class AssessmentRuntimeControlService {
     correlationId: string;
     action: AssessmentRuntimeControlAction;
     targetRunId?: string;
-    responseLanguage?: string | null;
     budgetExtension?: AssessmentBudgetExtensionInput;
     idempotencyKey?: string;
     expectedVersion?: number;
@@ -711,11 +709,8 @@ export class AssessmentRuntimeControlService {
         return { control: result(latest), changed: false };
       }
       // Stop is observed at the Root's next native checkpoint boundary. Resume is an
-      // ordinary Root command on the server-owned thread, never an Interview continuation.
+      // ordinary Root command on the server-owned thread and does not carry shell preferences.
       if (!stop) {
-        const responseLanguage = input.responseLanguage
-          ? resolveResponseLanguage(input.responseLanguage)
-          : undefined;
         await this.outbox.enqueue(
           buildOutboxMessageInput({
             aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
@@ -730,25 +725,10 @@ export class AssessmentRuntimeControlService {
             idempotencyKey: `root-resume:${row.id}:${requestId}`,
             payload: {
               assessmentId: input.assessmentId,
-              ...(responseLanguage ? { responseLanguage } : {}),
             },
           }),
           tx,
         );
-        if (responseLanguage) {
-          await tx.assessmentRuntimeTurn.updateMany({
-            where: { id: row.id },
-            data: {
-              contextJson: {
-                ...(typeof row.contextJson === "object" &&
-                row.contextJson !== null
-                  ? (row.contextJson as Record<string, unknown>)
-                  : {}),
-                responseLanguage,
-              },
-            },
-          });
-        }
       }
       return {
         control: { state: requested, targetRunId: row.id, requestId },

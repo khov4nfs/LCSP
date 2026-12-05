@@ -138,67 +138,6 @@ export type PagesMessages = {
       activeTools: string;
     };
   };
-  localizationReview: {
-    nextPage: string;
-    previousPage: string;
-    filter: string;
-    pageSelection: string;
-    batchLimit: string;
-    batchResults: string;
-    accepted: string;
-    rejected: string;
-    filters: {
-      ALL: string;
-      SOURCE_REVIEW_REQUIRED: string;
-      OUTPUT_REVIEW_REQUIRED: string;
-      PROVIDER_PENDING: string;
-      PROVIDER_FAILED: string;
-      FAILED: string;
-      READY: string;
-      UNKNOWN_SOURCE: string;
-      MIXED_SOURCE: string;
-    };
-
-    title: string;
-    description: string;
-    loading: string;
-    unavailable: string;
-    empty: string;
-    scopeTitle: string;
-    scopeDescription: string;
-    selectScope: string;
-    workerEnabled: string;
-    providerConfigured: string;
-    pendingJobs: string;
-    oldestPendingSeconds: string;
-    retries: string;
-    failedJobs: string;
-    sourceReviewsAwaiting: string;
-    outputReviewsAwaiting: string;
-    readinessEn: string;
-    readinessVi: string;
-    sourceLanguage: string;
-    targetLocale: string;
-    fieldPath: string;
-    entity: string;
-    canonicalRevision: string;
-    originSha256: string;
-    originalContent: string;
-    candidateContent: string;
-    normalizedContent: string;
-    evidenceLabel: string;
-    confirmsIndividualFieldReview: string;
-    confirmsTargetLanguageAndMeaning: string;
-    reviewSourceSubmit: string;
-    batchSourceSubmit: string;
-    approveOutputSubmit: string;
-    batchOutputSubmit: string;
-    rejectCandidateSubmit: string;
-    retryRequestSubmit: string;
-    yes: string;
-    no: string;
-    invalid: string;
-  };
   complianceRuleSets: {
     resume: string;
     resuming: string;
@@ -736,6 +675,7 @@ export type PagesMessages = {
       locator: string;
       contentHash: string;
       legalIntent: string;
+      assessmentLimits: string;
       applicabilityGuidance: string;
       criteria: string;
       investigationGoals: string;
@@ -764,7 +704,6 @@ export type PagesMessages = {
       ruleSets: string;
       prepareRules: string;
       recoveryHistory: string;
-      governance: string;
     };
     prepareRulesCta: string;
     backToLegalSources: string;
@@ -800,12 +739,16 @@ export type PagesMessages = {
     diff: {
       title: string;
       compareAction: string;
+      collapseAction: string;
       noBase: string;
       added: string;
       removed: string;
       changed: string;
       unchanged: string;
       filterAll: string;
+      groupsSummary: string;
+      groupChangeCount: string;
+      ruleDetailsUnavailable: string;
       empty: string;
       zeroOverlapNote: string;
       loading: string;
@@ -864,7 +807,6 @@ export type PagesMessages = {
     };
   };
   assessmentConversation: {
-    localizationFallback: string;
     ruleAudit: {
       selectGroup: string;
       clearGroup: string;
@@ -877,13 +819,7 @@ export type PagesMessages = {
       actorStage: string;
       developmentStage: string;
       groupingReviewRequired: string;
-      localizationReviewRequired: string;
-      localizationPending: string;
-      // Pending canonical fallback is runnable without an approved display translation.
-      localizationPendingFallback: string;
-      localizationFailed: string;
       // The readiness notice also explains when it is displaying original content.
-      localizationOriginalShown: string;
       title: string;
       description: string;
       discovery: {

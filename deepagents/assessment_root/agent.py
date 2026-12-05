@@ -328,10 +328,10 @@ def create_assessment_root_agent(
         from middleware.usage_metering import AgentRoleMiddleware
 
         governance = [AgentRoleMiddleware(ASSESSMENT_ROOT_ROLE), *MODEL_GOVERNANCE_MIDDLEWARE]
-    from middleware.localization import ResponseLocalizationMiddleware
     from middleware.model_governance import governed_summarization_middleware
     from orchestration.context import LCSPRunContext, resolve_response_language
 
+    # The approved response-language instruction guides Root generation directly.
     runtime_locale = resolve_response_language(run.response_language)
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
@@ -410,7 +410,7 @@ def create_assessment_root_agent(
             subagents=[researcher_subagent(tools, middleware=researcher_middleware, locale=runtime_locale)]
             if delegation_enabled else [],
             permissions=root_permissions(),
-            middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]), ResponseLocalizationMiddleware(), *governance,
+            middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]), *governance,
                         governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
                             system_prompt=root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},

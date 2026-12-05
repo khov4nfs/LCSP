@@ -49,10 +49,6 @@ export async function handleLegalRuleCatalog(
     }
     return true;
   }
-  if (request.method === "GET" && url.pathname === "/admin/localization") {
-    success(response, fixture.emptyLocalizationBacklog);
-    return true;
-  }
   if (!url.pathname.startsWith(root)) return false;
   if (!accounts.has(account))
     accounts.set(account, {

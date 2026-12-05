@@ -5,8 +5,6 @@ import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
-  AUTHORED_LOCALIZATION_CODES,
-  AUTHORED_LOCALIZATION_STATES,
   claimAssessmentRootRequestSchema,
 } from "@lcsp/contracts/assessment-domain";
 import { isSupportedResponseLanguage } from "@lcsp/contracts/shared/locale";
@@ -27,17 +25,14 @@ export function getAuthoritativeRequestLocale(
 }
 
 /**
- * Business purpose: Read owner-authorized assessment data even while a presentation translation is pending.
+ * Business purpose: Expose the owner's original assessment content through the BFF.
  * Business rules:
- * - Only opted-in GET projections may retry without locale, and only for a pending field-level localization conflict.
- * - The fallback is explicitly marked; catalog fallback remains pending to distinguish original text from approved translations.
- * Execution flow:
- * 1. Validate session, assessment ID and any command body, then request the selected locale.
- * 2. For eligible pending localization conflicts, read the canonical projection and mark it before response validation.
+ * - Require a session and a valid assessment ID; upstream enforces ownership.
+ * Execution flow: 1. Validate route and command inputs. 2. Forward once and validate the response.
  * Failure cases:
- * - Authentication, validation, failed translation, conflicts without a field path and upstream errors remain explicit failures.
+ * - Propagate rejected commands and upstream problems; reject invalid responses as 502.
  * Side effects:
- * - Makes one or two authenticated upstream requests; no content or translation records are modified.
+ * - Sends one authenticated upstream request.
  */
 export async function proxyAssessmentJson(
   request: NextRequest,
@@ -47,7 +42,6 @@ export async function proxyAssessmentJson(
     method?: string;
     bodySchema?: z.ZodType;
     responseSchema?: z.ZodType;
-    allowPendingLocalizationFallback?: boolean;
   } = {},
 ) {
   const session = requireSessionToken(request);
@@ -65,13 +59,12 @@ export async function proxyAssessmentJson(
     return problemJson(ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID, {
       status: 422,
     });
-  const locale = getAuthoritativeRequestLocale(request);
-  let upstream = await upstreamRequest(
+  // Assessment content is independent of the shell language, including on older APIs.
+  const upstream = await upstreamRequest(
     `/assessments/${encodeURIComponent(id)}${suffix}`,
     {
       bearerToken: session.token,
       method: options.method ?? "GET",
-      locale,
       ...(body?.success
         ? {
             headers: { "content-type": "application/json" },
@@ -80,36 +73,19 @@ export async function proxyAssessmentJson(
         : {}),
     },
   );
-  let usedFallback = false;
-  const problem =
-    upstream.result && !upstream.result.ok
-      ? upstream.result.problem
-      : undefined;
-  if (
-    options.allowPendingLocalizationFallback &&
-    (options.method ?? "GET") === "GET" &&
-    locale &&
-    upstream.status === 409 &&
-    upstream.problemCode === AUTHORED_LOCALIZATION_CODES.INCOMPLETE &&
-    problem?.meta?.state === AUTHORED_LOCALIZATION_STATES.PENDING &&
-    typeof problem.meta.fieldPath === "string"
-  ) {
-    upstream = await upstreamRequest(
-      `/assessments/${encodeURIComponent(id)}${suffix}`,
-      {
-        bearerToken: session.token,
-        method: "GET",
-      },
-    );
-    usedFallback = upstream.ok;
-  }
   if (!upstream.ok || !options.responseSchema) return upstreamJson(upstream);
-  const parsed = options.responseSchema.safeParse(
-    usedFallback && upstream.data && typeof upstream.data === "object"
-      ? // Only detail and human-request reads need the proxy to mark fallback.
-        { ...upstream.data, localizationFallback: true }
-      : upstream.data,
-  );
+  // Old APIs can still emit translation metadata on original-content reads during rollout.
+  const data = upstream.data;
+  const originalData =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? Object.fromEntries(
+          Object.entries(data).filter(
+            ([key]) =>
+              key !== "localizationFallback" && key !== "localizationState",
+          ),
+        )
+      : data;
+  const parsed = options.responseSchema.safeParse(originalData);
   return parsed.success
     ? successJson(parsed.data, { status: upstream.status })
     : problemJson(SHARED_ERROR_CODES.upstreamResponseInvalid, { status: 502 });

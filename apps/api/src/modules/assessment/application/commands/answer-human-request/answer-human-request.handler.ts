@@ -35,7 +35,6 @@ import {
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
 import { NOTIFICATION_RESOLUTION_STATES } from "@lcsp/contracts/notifications";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { HttpStatus, Optional } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { AssessmentFactNeedStatus } from "@prisma/client";
@@ -99,7 +98,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * 1. Lock the owned Assessment and validate replay identity, revisions, checkpoint, selected choice and typed value.
    * 2. Normalize the answer and classify material ambiguity/conflict into an immutable pending or accepted fact proposal.
    * 3. For an accepted proposal, advance the case revision, invalidate any whole-case final report, persist answer evidence/fact, and resolve any linked FactNeed.
-   * 4. Append checkpoint-bound answer history, update dependent coverage only for acceptance, and enqueue continuation only after blockers resolve or all open dependencies have replied UNKNOWN.
+   * 4. Append checkpoint-bound answer history, update dependent coverage only for acceptance, and enqueue a language-independent continuation only after blockers resolve or all open dependencies have replied UNKNOWN.
    *
    * Failure cases:
    * - Missing, closed, stale, conflicting or checkpoint-mismatched requests are rejected with the existing domain problem codes.
@@ -584,13 +583,6 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             idempotencyKey: `human-resume:${input.assessmentId}:${runtime.checkpointId}`,
             payload: {
               assessmentId: input.assessmentId,
-              ...(input.responseLanguage
-                ? {
-                    responseLanguage: resolveResponseLanguage(
-                      input.responseLanguage,
-                    ),
-                  }
-                : {}),
             },
           }),
           tx,
@@ -632,13 +624,6 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
               idempotencyKey: `human-review:${input.assessmentId}:${runtime.checkpointId}`,
               payload: {
                 assessmentId: input.assessmentId,
-                ...(input.responseLanguage
-                  ? {
-                      responseLanguage: resolveResponseLanguage(
-                        input.responseLanguage,
-                      ),
-                    }
-                  : {}),
               },
             }),
             tx,

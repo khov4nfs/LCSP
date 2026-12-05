@@ -12,7 +12,6 @@ import {
   upstreamRequest,
   validatedUpstreamJson,
 } from "@/lib/server/upstream-request";
-import { getAuthoritativeRequestLocale } from "@/lib/server/assessment-domain-proxy";
 
 /**
  * Business purpose:
@@ -63,6 +62,17 @@ export async function GET(request: NextRequest) {
     },
   );
 }
+/**
+ * Business purpose: Start a new assessment owned by the signed-in customer.
+ * Business rules:
+ * - The submitted body and the resulting case must satisfy the shared assessment contracts.
+ * Execution flow:
+ * 1. Validate the session and creation body, then forward the original command and validate the response.
+ * Failure cases:
+ * - Session, body, authorization and invalid upstream responses are handled by the BFF problem helpers.
+ * Side effects:
+ * - Requests owner-scoped assessment creation from the API.
+ */
 export async function POST(request: NextRequest) {
   const session = requireSessionToken(request);
   if (!session.ok) return session.response;
@@ -73,12 +83,10 @@ export async function POST(request: NextRequest) {
     return problemJson(ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID, {
       status: 422,
     });
-  const locale = getAuthoritativeRequestLocale(request);
   return validatedUpstreamJson(
     await upstreamRequest("/assessments", {
       method: "POST",
       bearerToken: session.token,
-      locale,
       headers: { "content-type": "application/json" },
       body: JSON.stringify(parsed.data),
     }),

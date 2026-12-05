@@ -1,10 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import {
-  AUTHORED_LOCALIZATION_READINESS_STATES,
-  type RuleAuditCatalog,
-} from "@lcsp/contracts/assessment-domain";
-import { enPages } from "@lcsp/i18n";
 
 const mock = (name: string) =>
   JSON.parse(
@@ -26,12 +21,7 @@ const partialExport = mock("selected-rule-audit-partial-export");
 const provenance = mock("selected-rule-audit-provenance");
 const id = catalog.assessmentId as string;
 
-async function openSelectedAudit(
-  page: Page,
-  localization: Partial<
-    Pick<RuleAuditCatalog, "localizationFallback" | "localizationState">
-  > = {},
-) {
+async function openSelectedAudit(page: Page) {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("Playwright baseURL is required");
   await page.context().addCookies([
@@ -55,7 +45,6 @@ async function openSelectedAudit(
     else if (suffix === "/rules")
       data = {
         ...catalog,
-        ...localization,
         latestRequestId: accepted ? queued.requestId : null,
         latestRequestStatus: accepted
           ? resultReady
@@ -157,46 +146,11 @@ async function openSelectedAudit(
   };
 }
 
-test("localization review shows one notice and waits for approval before audit", async ({
+test("customer can submit the pinned rules without translations", async ({
   page,
 }) => {
-  // Match the observed catalog state while keeping the audit request boundary isolated.
-  const state = await openSelectedAudit(page, {
-    localizationState: AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED,
-    localizationFallback: true,
-  });
-  const messages = enPages.assessmentConversation.ruleAudit;
-  const notices = page
-    .getByRole("status")
-    .filter({ hasText: messages.localizationReviewRequired });
-  await expect(notices).toHaveCount(1);
-  await expect(notices).toContainText(messages.localizationOriginalShown);
-  await expect(
-    page.getByText(enPages.assessmentConversation.localizationFallback, {
-      exact: true,
-    }),
-  ).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Rule 3 (Rule-3)" }).click();
-  await expect(page.getByText("1 of 20 selected")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Run selected rules" }),
-  ).toBeDisabled();
-  expect(state.sent).toHaveLength(0);
-});
-
-test("pending display translation permits bulk selection and canonical audit", async ({
-  page,
-}) => {
-  // A real Chromium flow must submit the exact canonical selection, not approve the translation.
-  const state = await openSelectedAudit(page, {
-    localizationState: AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
-    localizationFallback: true,
-  });
-  await expect(
-    page.getByRole("status").filter({
-      hasText: enPages.assessmentConversation.ruleAudit.localizationPendingFallback,
-    }),
-  ).toBeVisible();
+  // The fixture has no translation state; selection must still reach the API.
+  const state = await openSelectedAudit(page);
   const start = page.getByRole("button", { name: "Run selected rules" });
   await expect(start).toBeDisabled();
   await page.getByRole("checkbox", { name: "Select all matching" }).click();
@@ -205,8 +159,25 @@ test("pending display translation permits bulk selection and canonical audit", a
   await start.click();
   await expect.poll(() => state.sent.length).toBe(1);
   expect(
-    (state.sent[0] as { rules: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }> }).rules,
-  ).toEqual(catalog.rules.map(({ assessmentRuleId, assessmentRuleVersion }: { assessmentRuleId: string; assessmentRuleVersion: string }) => ({ assessmentRuleId, assessmentRuleVersion })));
+    (
+      state.sent[0] as {
+        rules: Array<{
+          assessmentRuleId: string;
+          assessmentRuleVersion: string;
+        }>;
+      }
+    ).rules,
+  ).toEqual(
+    catalog.rules.map(
+      ({
+        assessmentRuleId,
+        assessmentRuleVersion,
+      }: {
+        assessmentRuleId: string;
+        assessmentRuleVersion: string;
+      }) => ({ assessmentRuleId, assessmentRuleVersion }),
+    ),
+  );
 });
 
 test("customer chooses Rule 3 from twenty without an implicit full audit", async ({
@@ -220,7 +191,7 @@ test("customer chooses Rule 3 from twenty without an implicit full audit", async
   await page.getByRole("checkbox", { name: "Select all matching" }).click();
   await expect(page.getByText("20 of 20 selected")).toBeVisible();
   await page.getByRole("button", { name: "Clear selection" }).click();
-  await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
+  await page.getByRole("checkbox", { name: "Rule 3 (Rule-3)" }).click();
   await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   expect(
@@ -234,27 +205,28 @@ test("Rule 3 result stays available while Rule 9 is investigating after reload",
   page,
 }) => {
   const state = await openSelectedAudit(page);
-  await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
-  await page.locator('[data-rule-id="Rule-9"] input[type="checkbox"]').check();
+  await page.getByRole("checkbox", { name: "Rule 3 (Rule-3)" }).click();
+  await page.getByRole("checkbox", { name: "Rule 9 (Rule-9)" }).click();
   await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   state.showResult();
   await page.reload();
+  await page.getByRole("tab", { name: "View progress" }).click();
 
-  await expect(page.getByText("Results ready: 1/2 selected")).toBeVisible();
+  const progress = page.getByRole("region", { name: "Audit progress" });
+  await expect(progress.getByRole("status")).toContainText("Ready: 1");
+  await expect(progress.getByRole("status")).toContainText("Running: 1");
+  const readyRule = progress
+    .getByRole("listitem")
+    .filter({ hasText: "Rule 3" });
+  const runningRule = progress
+    .getByRole("listitem")
+    .filter({ hasText: "Rule 9" });
+  await expect(runningRule).toContainText("Running");
   await expect(
-    page.getByText("18 rules not requested", { exact: true }),
-  ).toBeVisible();
-  await expect(page.locator('[data-rule-id="Rule-3"]')).toContainText(
-    "Result ready",
-  );
-  await expect(page.locator('[data-rule-id="Rule-9"]')).toContainText(
-    "Investigating",
-  );
-  await page
-    .locator('[data-rule-id="Rule-3"]')
-    .getByRole("button", { name: "View result" })
-    .click();
+    runningRule.getByRole("button", { name: "Review result" }),
+  ).toHaveCount(0);
+  await readyRule.getByRole("button", { name: "Review result" }).click();
   await expect(
     page.locator('[data-decision-id="66666666-6666-4666-8666-666666666666"]'),
   ).toBeVisible();
@@ -264,12 +236,13 @@ test("partial download names only accepted Rule 3 and keeps Rule 9 pending", asy
   page,
 }) => {
   const state = await openSelectedAudit(page);
-  await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
-  await page.locator('[data-rule-id="Rule-9"] input[type="checkbox"]').check();
+  await page.getByRole("checkbox", { name: "Rule 3 (Rule-3)" }).click();
+  await page.getByRole("checkbox", { name: "Rule 9 (Rule-9)" }).click();
   await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   state.showResult();
   await page.reload();
+  await page.getByRole("tab", { name: "View progress" }).click();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -292,6 +265,10 @@ test("provenance labels selected coverage without claiming a full Rule Set audit
 }) => {
   await openSelectedAudit(page);
   await page.goto(`/assessments/${id}/provenance`);
+  await page
+    .locator("summary")
+    .filter({ hasText: "Technical provenance" })
+    .click();
 
   await expect(page.getByText("Selected-rule audit scope")).toBeVisible();
   await expect(

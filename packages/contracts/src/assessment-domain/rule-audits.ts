@@ -3,7 +3,6 @@ import {
   RULE_DECISION_COMPLIANCE_OUTCOMES,
   ruleDecisionSchema,
 } from "../assessment/agentic-runtime.ts";
-import { AUTHORED_LOCALIZATION_READINESS_STATES } from "./localization.ts";
 import {
   repositoryKeySchema,
   repositorySetDigestSchema,
@@ -110,14 +109,10 @@ export const submitRuleAuditSchema = z.strictObject({
 export type SubmitRuleAudit = z.infer<typeof submitRuleAuditSchema>;
 
 export const ruleAuditCatalogSchema = z.strictObject({
-  localizationFallback: z.boolean().optional(),
   groups: z.array(ruleCatalogGroupSchema).default([]),
   groupingState: z
     .enum(RULE_CATALOG_REVIEW_STATES)
     .default(RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED),
-  localizationState: z
-    .enum(AUTHORED_LOCALIZATION_READINESS_STATES)
-    .default(AUTHORED_LOCALIZATION_READINESS_STATES.READY),
   excludedRuleCount: z.number().int().nonnegative().default(0),
   assessmentId: z.string().min(1),
   auditMode: z.enum(ASSESSMENT_AUDIT_MODES),

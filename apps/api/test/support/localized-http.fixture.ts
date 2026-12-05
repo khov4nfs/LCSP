@@ -6,7 +6,6 @@ import supertest from "supertest";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import type { AuthenticatedRequest } from "../../src/platform/rbac/interfaces/authenticated-request.interface.js";
 import { RbacGuard } from "../../src/platform/rbac/rbac.guard.js";
-import { AuthoredLocalizationService } from "../../src/platform/localization/authored-localization.service.js";
 import { AssessmentArtifactController } from "../../src/modules/assessment/presentation/http/assessment-artifact.controller.js";
 import { AssessmentController } from "../../src/modules/assessment/presentation/http/assessment.controller.js";
 import { AssessmentRuleAuditController } from "../../src/modules/assessment/presentation/http/assessment-rule-audit.controller.js";
@@ -21,7 +20,6 @@ import { AssessmentRuleAuditService } from "../../src/modules/assessment/applica
 /** Real customer HTTP controllers and handlers; only identity and persistence are test doubles. */
 export async function localizedHttpFixture(input: {
   ownerId: string;
-  localization: AuthoredLocalizationService;
   report?: AssessmentReportLoader;
   events?: ListAssessmentEventsHandler;
   catalog?: AssessmentRuleAuditService;
@@ -44,7 +42,7 @@ export async function localizedHttpFixture(input: {
               return report.execute(query);
             if (query instanceof ListAssessmentEventsQuery && input.events)
               return input.events.execute(query);
-            throw new Error("Unexpected localization test query");
+            throw new Error("Unexpected assessment test query");
           },
         },
       },
@@ -56,9 +54,8 @@ export async function localizedHttpFixture(input: {
           },
         },
       },
-      { provide: AuthoredLocalizationService, useValue: input.localization },
       { provide: AssessmentRuleAuditService, useValue: input.catalog ?? {} },
-      { provide: AssessmentPdfRenderer, useValue: {} },
+      AssessmentPdfRenderer,
     ],
   })
     .overrideGuard(RbacGuard)

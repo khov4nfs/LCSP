@@ -305,13 +305,13 @@ describe("AssessmentRuntimeControl Controllers RBAC and Workflows", () => {
         commandBusMock.execute.mock.calls[1] as unknown[]
       )[0];
       expect(legacyCommand).toEqual(adminCommand);
+      expect(adminCommand).not.toHaveProperty("responseLanguage");
       expect(adminCommand).toEqual(
         expect.objectContaining({
           assessmentId,
           targetRunId,
           idempotencyKey: "idem-parity-1",
           expectedVersion: 1,
-          responseLanguage: "vi",
           budgetExtension: sharedPayload.budgetExtension,
         }),
       );

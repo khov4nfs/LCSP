@@ -1,5 +1,3 @@
-import { LocalePresentationProjectionService } from "../src/modules/assessment/infrastructure/presentation/locale-presentation-projection.service.js";
-import { AuthoredLocalizationService } from "../src/platform/localization/authored-localization.service.js";
 import { randomUUID } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -69,13 +67,8 @@ async function main(): Promise<void> {
   try {
     await prisma.onModuleInit();
     const storage = new ArtifactStorageService();
-    const reports = new AssessmentReportLoader(
-      prisma,
-      storage,
-      new LocalePresentationProjectionService(
-        new AuthoredLocalizationService(prisma),
-      ),
-    );
+    // Export the originally verified report bytes for historical sessions.
+    const reports = new AssessmentReportLoader(prisma, storage);
     const provenance = new AssessmentProvenanceLoader(prisma);
     const loader = new AssessmentSessionExportLoader(
       prisma,

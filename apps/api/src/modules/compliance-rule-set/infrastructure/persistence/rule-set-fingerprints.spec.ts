@@ -38,7 +38,12 @@ describe("rule set fingerprints", () => {
     ]);
     expect(findMany).toHaveBeenCalledWith({
       where: { ruleSetVersionId: "rs-1" },
-      select: { assessmentRuleId: true, contentDigest: true, concept: true },
+      select: {
+        assessmentRuleId: true,
+        contentDigest: true,
+        concept: true,
+        contract: true,
+      },
     });
   });
 

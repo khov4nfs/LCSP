@@ -493,7 +493,6 @@ export type AssessmentHumanRequestView = z.infer<
 export const assessmentHumanRequestsResultSchema = z.strictObject({
   caseRevision: revisionSchema,
   requests: z.array(assessmentHumanRequestViewSchema),
-  localizationFallback: z.boolean().optional(),
 });
 export type AssessmentHumanRequestsResult = z.infer<
   typeof assessmentHumanRequestsResultSchema
@@ -866,7 +865,6 @@ export type AssessmentUsageSummary = z.infer<
 >;
 
 export const assessmentDetailSchema = z.strictObject({
-  localizationFallback: z.boolean().optional(),
   assessment_id: uuidSchema,
   name: z.string().trim().min(1).max(ASSESSMENT_NAME_MAX_LENGTH),
   owner_id: z.string().min(1),

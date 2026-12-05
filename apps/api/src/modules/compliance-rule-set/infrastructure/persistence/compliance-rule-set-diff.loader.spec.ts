@@ -1,4 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { RULE_CATALOG_GROUP_IDS as Groups } from "@lcsp/contracts/assessment-domain";
+import { RULE_SET_DIFF_CHANGE_KINDS as K } from "@lcsp/contracts/compliance-rule-set";
 import { ComplianceRuleSetDiffLoader } from "./compliance-rule-set-diff.loader.js";
 
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -10,7 +12,12 @@ function build(opts: {
   previous?: string | null;
   rules: Record<
     string,
-    Array<{ assessmentRuleId: string; contentDigest: string; concept: string }>
+    Array<{
+      assessmentRuleId: string;
+      contentDigest: string;
+      concept: string;
+      contract?: unknown;
+    }>
   >;
 }) {
   const tx = {
@@ -49,10 +56,29 @@ describe("ComplianceRuleSetDiffLoader", () => {
       versions: [A, B],
       previous: B,
       rules: {
-        [A]: [{ assessmentRuleId: "r1", contentDigest: d("1"), concept: "C1" }],
+        // The changed and added rules carry the candidate group; the removed one carries the base group.
+        [A]: [
+          {
+            assessmentRuleId: "r1",
+            contentDigest: d("1"),
+            concept: "C1",
+            contract: { mainGroup: Groups.CONSENT_AND_NOTICE },
+          },
+          {
+            assessmentRuleId: "r3",
+            contentDigest: d("4"),
+            concept: "C3",
+            contract: { mainGroup: Groups.CONSENT_AND_NOTICE },
+          },
+        ],
         [B]: [
           { assessmentRuleId: "r1", contentDigest: d("2"), concept: "C1" },
-          { assessmentRuleId: "r2", contentDigest: d("3"), concept: "C2" },
+          {
+            assessmentRuleId: "r2",
+            contentDigest: d("3"),
+            concept: "C2",
+            contract: { mainGroup: Groups.DATA_SUBJECT_RIGHTS },
+          },
         ],
       },
     });
@@ -60,10 +86,15 @@ describe("ComplianceRuleSetDiffLoader", () => {
     expect(diff).toMatchObject({
       baseRuleSetVersionId: B,
       candidateRuleSetVersionId: A,
-      added: 0,
+      added: 1,
       removed: 1,
       changed: 1,
       overlap: 1,
+      entries: [
+        { kind: K.CHANGED, mainGroup: Groups.CONSENT_AND_NOTICE },
+        { kind: K.REMOVED, mainGroup: Groups.DATA_SUBJECT_RIGHTS },
+        { kind: K.ADDED, mainGroup: Groups.CONSENT_AND_NOTICE },
+      ],
     });
   });
 

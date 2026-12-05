@@ -9,6 +9,12 @@ export interface RuleSetDiffSummaryProps {
 }
 export interface RuleSetDiffRuleRowProps {
   entry: RuleSetDiff["entries"][number];
+  // The version that supplies the concept and rule details for this change.
+  versionId: string | null;
+}
+export interface RuleSetDiffRuleDetailsProps {
+  versionId: string;
+  assessmentRuleId: string;
 }
 export interface RuleSetDiffPanelProps {
   diff: RuleSetDiff;
@@ -32,6 +38,6 @@ export interface ActivationBaselineActionProps {
 
 export interface RuleSetDiffSectionProps {
   ruleSetVersionId: string;
-  /** Whether the comparison starts open (and therefore requests the diff immediately). */
-  initialOpen: boolean;
+  /** Only the selected comparison tab may request the diff. */
+  active: boolean;
 }

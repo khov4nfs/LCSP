@@ -136,12 +136,14 @@ const detailData = assessmentDetailSchema.parse({
               kind: "OPERATIVE_SCOPE",
               index: 0,
               finding: "ESTABLISHED",
-              rationale: "Repository cung cấp dịch vụ mạng xã hội nội bộ và xử lý lưu vết tài khoản người dùng theo cấu hình microservice.",
+              rationale:
+                "Repository cung cấp dịch vụ mạng xã hội nội bộ và xử lý lưu vết tài khoản người dùng theo cấu hình microservice.",
               references: [],
             },
           ],
           compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
-          rationale: "Hệ thống cấu hình thời hạn tự động dọn dẹp nhật ký là 30 ngày (RETENTION_DAYS = 30), không đáp ứng yêu cầu tối thiểu 90 ngày theo luật định.",
+          rationale:
+            "Hệ thống cấu hình thời hạn tự động dọn dẹp nhật ký là 30 ngày (RETENTION_DAYS = 30), không đáp ứng yêu cầu tối thiểu 90 ngày theo luật định.",
           references: [
             {
               type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
@@ -152,7 +154,8 @@ const detailData = assessmentDetailSchema.parse({
             {
               criterionId: "C-RET-1",
               outcome: RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
-              rationale: "Cấu hình xóa nhật ký đặt thời hạn 30 ngày kể từ ngày tạo, vi phạm nghĩa vụ lưu trữ tối thiểu 90 ngày.",
+              rationale:
+                "Cấu hình xóa nhật ký đặt thời hạn 30 ngày kể từ ngày tạo, vi phạm nghĩa vụ lưu trữ tối thiểu 90 ngày.",
               references: [
                 {
                   type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
@@ -187,12 +190,14 @@ const detailData = assessmentDetailSchema.parse({
               kind: "OPERATIVE_SCOPE",
               index: 0,
               finding: "ESTABLISHED",
-              rationale: "Repository xử lý thông tin cá nhân và quản lý phiên xác thực tài khoản có quyền truy cập dữ liệu nhạy cảm.",
+              rationale:
+                "Repository xử lý thông tin cá nhân và quản lý phiên xác thực tài khoản có quyền truy cập dữ liệu nhạy cảm.",
               references: [],
             },
           ],
           compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
-          rationale: "Quy trình xác thực người dùng đã bắt buộc kích hoạt TOTP/SMS OTP và kiểm tra chữ ký token trước khi cấp quyền truy cập tài nguyên bảo mật.",
+          rationale:
+            "Quy trình xác thực người dùng đã bắt buộc kích hoạt TOTP/SMS OTP và kiểm tra chữ ký token trước khi cấp quyền truy cập tài nguyên bảo mật.",
           references: [
             {
               type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
@@ -203,7 +208,8 @@ const detailData = assessmentDetailSchema.parse({
             {
               criterionId: "C-MFA-1",
               outcome: RULE_DECISION_CRITERION_OUTCOMES.MET,
-              rationale: "Cơ chế bảo vệ kỹ thuật bằng TOTP và SMS OTP được thực thi bắt buộc tại middleware gateway.",
+              rationale:
+                "Cơ chế bảo vệ kỹ thuật bằng TOTP và SMS OTP được thực thi bắt buộc tại middleware gateway.",
               references: [
                 {
                   type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
@@ -234,8 +240,6 @@ const catalogData = ruleAuditCatalogSchema.parse({
   total: 2,
   offset: 0,
   nextOffset: null,
-  localizationFallback: false,
-  localizationState: "READY",
   groupingState: "APPROVED",
   groups: [],
   excludedRuleCount: 0,
@@ -244,11 +248,13 @@ const catalogData = ruleAuditCatalogSchema.parse({
       assessmentRuleId: "ER-RETENTION",
       assessmentRuleVersion: "2026.11",
       concept: "Lưu trữ dữ liệu người dùng & nhật ký mạng xã hội",
-      summary: "Doanh nghiệp cung cấp dịch vụ mạng xã hội phải lưu trữ thông tin tài khoản, nhật ký đăng nhập và nhật ký xử lý tối thiểu 90 ngày.",
+      summary:
+        "Doanh nghiệp cung cấp dịch vụ mạng xã hội phải lưu trữ thông tin tài khoản, nhật ký đăng nhập và nhật ký xử lý tối thiểu 90 ngày.",
       legalRequirements: [
         {
           legalRequirementId: "LR-RET-90D",
-          title: "Nghĩa vụ lưu trữ dữ liệu người dùng mạng xã hội tối thiểu 90 ngày",
+          title:
+            "Nghĩa vụ lưu trữ dữ liệu người dùng mạng xã hội tối thiểu 90 ngày",
           sources: [
             {
               documentId: DOC_147_ID,
@@ -265,11 +271,13 @@ const catalogData = ruleAuditCatalogSchema.parse({
       assessmentRuleId: "ER-MFA",
       assessmentRuleVersion: "2026.11",
       concept: "Xác thực đa yếu tố & bảo vệ dữ liệu cá nhân",
-      summary: "Bắt buộc áp dụng biện pháp kỹ thuật xác thực đa yếu tố (MFA) khi quản lý tài khoản và xử lý dữ liệu cá nhân.",
+      summary:
+        "Bắt buộc áp dụng biện pháp kỹ thuật xác thực đa yếu tố (MFA) khi quản lý tài khoản và xử lý dữ liệu cá nhân.",
       legalRequirements: [
         {
           legalRequirementId: "LR-MFA-SEC",
-          title: "Biện pháp kỹ thuật bảo vệ dữ liệu cá nhân trong xử lý tài khoản",
+          title:
+            "Biện pháp kỹ thuật bảo vệ dữ liệu cá nhân trong xử lý tài khoản",
           sources: [
             {
               documentId: DOC_13_ID,
@@ -295,7 +303,8 @@ const libraryData = activeLegalLibrarySchema.parse({
     {
       id: DOC_147_ROW_ID,
       documentId: DOC_147_ID,
-      title: "Nghị định số 147/2024/NĐ-CP về quản lý, cung cấp, sử dụng dịch vụ Internet và thông tin trên mạng",
+      title:
+        "Nghị định số 147/2024/NĐ-CP về quản lý, cung cấp, sử dụng dịch vụ Internet và thông tin trên mạng",
       sourceUrl: "https://vanban.chinhphu.vn/?pageid=27160&docid=211756",
       sourceEffectStatus: "EFFECTIVE",
       effectiveDate: "2024-12-25",
@@ -655,7 +664,8 @@ const requestsData = assessmentHumanRequestsResultSchema.parse({
         },
         {
           value: "AUDIT_TRAIL",
-          label: "Ghi nhật ký kiểm toán bất biến (Immutable Audit Trail / CloudTrail)",
+          label:
+            "Ghi nhật ký kiểm toán bất biến (Immutable Audit Trail / CloudTrail)",
         },
       ],
       status: "OPEN",

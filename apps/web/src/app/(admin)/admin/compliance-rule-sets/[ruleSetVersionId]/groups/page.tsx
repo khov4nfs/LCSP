@@ -1,4 +1,5 @@
-import { ComplianceRuleSetGroupsPage } from "@/features/admin/components/organisms/compliance-rule-set-groups-page";
+import { redirect } from "next/navigation";
+import { COMPLIANCE_RULE_SETS_ROUTE } from "@/features/admin/config/rule-set-diff";
 
 export default async function ComplianceRuleSetGroupsRoute({
   params,
@@ -6,5 +7,8 @@ export default async function ComplianceRuleSetGroupsRoute({
   params: Promise<{ ruleSetVersionId: string }>;
 }) {
   const { ruleSetVersionId } = await params;
-  return <ComplianceRuleSetGroupsPage ruleSetVersionId={ruleSetVersionId} />;
+  // Saved group URLs use the same version page and its existing Admin access checks.
+  redirect(
+    `${COMPLIANCE_RULE_SETS_ROUTE}/${encodeURIComponent(ruleSetVersionId)}`,
+  );
 }

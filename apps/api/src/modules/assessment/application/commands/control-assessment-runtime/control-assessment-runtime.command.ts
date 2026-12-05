@@ -18,7 +18,6 @@ export class ControlAssessmentRuntimeCommand extends Command<AssessmentRuntimeCo
     public readonly action: AssessmentRuntimeControlAction,
     public readonly targetRunId: string,
     public readonly correlationId: string,
-    public readonly responseLanguage?: string | null,
     public readonly budgetExtension?: AssessmentBudgetExtensionInput,
     public readonly idempotencyKey?: string,
     public readonly expectedVersion?: number,

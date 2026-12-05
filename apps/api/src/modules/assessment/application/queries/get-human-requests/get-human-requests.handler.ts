@@ -20,7 +20,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
    * - Ownership is verified before exposing request and case revisions.
    * Execution flow:
    * 1. Authorize the owner and read the current case revision.
-   * 2. Load questions, normalized dependencies and any typed FactNeed, then project presentation text in the requested locale.
+   * 2. Load questions, normalized dependencies and any typed FactNeed, then build the view from the stored questions and pinned citations.
    * Failure cases:
    * - Missing or unauthorized assessments are rejected by the ownership guard.
    * Side effects:
@@ -98,7 +98,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                 }
               }
             }
-            return this.support.view(row, input.locale, [...byKey.values()]);
+            return this.support.view(row, [...byKey.values()]);
           }),
         ),
       };

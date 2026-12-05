@@ -5,7 +5,7 @@ import { proxyAssessmentJson } from "@/lib/server/assessment-domain-proxy";
 /**
  * Business purpose: Present the authenticated customer's pinned selectable rule catalog.
  * Business rules:
- * - Preserve bounded pagination and ownership; pending translations can show canonical text with selection readiness still pending.
+ * - Preserve bounded pagination and ownership for canonical rules.
  * Execution flow:
  * 1. Forward requested pagination values to the canonical assessment API.
  * 2. Validate the returned catalog envelope before responding.
@@ -23,8 +23,6 @@ export async function GET(
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) page.set(key, value);
   }
-  // Resolve pending localization within the first upstream request.
-  page.set("allowPendingLocalizationFallback", "true");
   const suffix = `/rules?${page.toString()}`;
   return proxyAssessmentJson(request, (await params).id, suffix, {
     responseSchema: ruleAuditCatalogSchema,
