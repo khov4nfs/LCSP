@@ -651,11 +651,26 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       // Recheck effective sources at publication; never silently change the
       // statutory conclusion accepted in the separately persisted phase.
       if (riskPhase) {
-        const verified = await verifyStatutoryRisk(tx, snapshot, riskPhase.statutory.predicates, riskPhase.asOfDate);
+        const verified = await verifyStatutoryRisk(
+          tx,
+          snapshot,
+          riskPhase.statutory.predicates,
+          riskPhase.asOfDate,
+        );
         if (canonicalJson(verified) !== canonicalJson(riskPhase.statutory)) {
-          throw problemException(ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED, command.correlationId, { status: HttpStatus.CONFLICT, meta: { blockers: "RISK_ASSESSMENT_REQUIRED" } });
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED,
+            command.correlationId,
+            {
+              status: HttpStatus.CONFLICT,
+              meta: { blockers: "RISK_ASSESSMENT_REQUIRED" },
+            },
+          );
         }
-        report = { ...report, statutoryRiskClassification: riskPhase.statutory };
+        report = {
+          ...report,
+          statutoryRiskClassification: riskPhase.statutory,
+        };
       }
       const withRisk = {
         ...report,
