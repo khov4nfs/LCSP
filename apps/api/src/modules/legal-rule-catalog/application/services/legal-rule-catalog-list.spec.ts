@@ -33,12 +33,16 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
     };
     const tx = {
       legalRuleCatalogVersion: {
-        findUnique: jest.fn(async () => ({
-          legalSourceVersion: { documents: [{ documentId: "law" }] },
-          rules: all,
-        })),
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            legalSourceVersion: { documents: [{ documentId: "law" }] },
+            rules: all,
+          }),
+        ),
       },
-      $queryRaw: jest.fn(async () => [{ eligible: BigInt(all.length) }]),
+      $queryRaw: jest.fn(() =>
+        Promise.resolve([{ eligible: BigInt(all.length) }]),
+      ),
     };
     const service = new LegalRuleCatalogService(
       {
@@ -49,12 +53,12 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
       {} as never,
     );
     // Emulate the detail read without assuming that database ID order is document order.
-    jest.spyOn(service, "entries").mockImplementation(async (...args) => {
+    jest.spyOn(service, "entries").mockImplementation((...args) => {
       const window = args[3]!;
-      return {
+      return Promise.resolve({
         catalog: catalog as never,
-        items: window.ruleIds.map((id) => all.find((item) => item.id === id)!),
-      };
+        items: window.ruleIds!.map((id) => all.find((item) => item.id === id)!),
+      });
     });
 
     const first = await service.list(
@@ -114,15 +118,17 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
     };
     const tx = {
       legalRuleCatalogVersion: {
-        findUnique: jest.fn(async () => ({
-          ...catalog,
-          legalSourceVersion: {
-            documents: [{ documentId: "target" }, { documentId: "other" }],
-          },
-          rules: all,
-        })),
+        findUnique: jest.fn(() =>
+          Promise.resolve({
+            ...catalog,
+            legalSourceVersion: {
+              documents: [{ documentId: "target" }, { documentId: "other" }],
+            },
+            rules: all,
+          }),
+        ),
       },
-      $queryRaw: jest.fn(async () => [{ eligible: 2n }]),
+      $queryRaw: jest.fn(() => Promise.resolve([{ eligible: 2n }])),
     };
     const transaction = jest
       .fn<(callback: (tx: unknown) => Promise<unknown>) => Promise<unknown>>()
@@ -139,7 +145,7 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
         // Simulate the ordered projection while retaining the bounded-ID assertion.
         return Promise.resolve({
           catalog: catalog as never,
-          items: (window
+          items: (window?.ruleIds
             ? window.ruleIds.map((id) => allById.get(id)!)
             : all) as never,
         });
@@ -164,7 +170,7 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
     expect(page.items[0]?.legalRuleId).toBe("rule-0038");
     expect(entries.mock.calls.length).toBeGreaterThan(1);
     expect(
-      entries.mock.calls.every((call) => call[3]!.ruleIds.length <= 2000),
+      entries.mock.calls.every((call) => call[3]!.ruleIds!.length <= 2000),
     ).toBe(true);
 
     const lastPage = await service.list(
