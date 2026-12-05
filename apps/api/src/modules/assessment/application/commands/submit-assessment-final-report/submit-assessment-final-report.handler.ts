@@ -635,8 +635,13 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
         ...report,
         // The authenticated Root reasons from accepted evidence; only the server
         // calculates and persists severity under the owner-authorized rubric.
-        riskAssessment: command.request.findings.some((finding) => finding.riskBasis !== undefined)
-          ? deriveAutomaticReportRiskAssessment(report, command.request.findings)
+        riskAssessment: command.request.findings.some(
+          (finding) => finding.riskBasis !== undefined,
+        )
+          ? deriveAutomaticReportRiskAssessment(
+              report,
+              command.request.findings,
+            )
           : UNASSESSED_REPORT_RISK_SNAPSHOT,
       };
       report =

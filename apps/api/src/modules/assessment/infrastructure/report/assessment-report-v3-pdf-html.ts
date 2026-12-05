@@ -317,7 +317,9 @@ export function assessmentReportV3Html(
             .map((rec) => inline(rec))
             .join("; ")}</div>`
         : "";
-      const risk = model.riskAssessment?.findings.find((finding) => finding.assessmentRuleId === rule.assessmentRuleId);
+      const risk = model.riskAssessment?.findings.find(
+        (finding) => finding.assessmentRuleId === rule.assessmentRuleId,
+      );
       const riskDetail = risk
         ? `<div><strong>Rủi ro của phát hiện:</strong> ${inline(risk.riskLevel ?? (risk.status === "UNKNOWN" ? "Chưa xác định" : "Chưa đánh giá"))}${risk.reviewedBasis ? `<div>Tác động: ${inline(risk.reviewedBasis.impact.level)} — ${inline(risk.reviewedBasis.impact.rationale)}</div><div>Mức độ phơi nhiễm: ${inline(risk.reviewedBasis.exposure.level)} — ${inline(risk.reviewedBasis.exposure.rationale)}</div>` : ""}</div>`
         : "";
@@ -384,8 +386,10 @@ export function assessmentReportV3Html(
         ? "Chưa xác định"
         : "Chưa đánh giá";
   const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
-  const knownRisk = !riskAggregate?.riskLevel && riskAggregate?.highestKnownRiskLevel
-    ? `<br>Rủi ro cao nhất đã xác định: ${inline(riskAggregate.highestKnownRiskLevel)}` : "";
+  const knownRisk =
+    !riskAggregate?.riskLevel && riskAggregate?.highestKnownRiskLevel
+      ? `<br>Rủi ro cao nhất đã xác định: ${inline(riskAggregate.highestKnownRiskLevel)}`
+      : "";
   const riskExplanation = model.riskAssessment?.rubricVersion
     ? "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập."
     : "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.";
