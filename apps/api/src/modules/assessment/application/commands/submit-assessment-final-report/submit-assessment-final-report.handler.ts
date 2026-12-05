@@ -633,9 +633,10 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
         ...report,
         riskAssessment: UNASSESSED_REPORT_RISK_SNAPSHOT,
       };
-      report = report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
-        ? assessmentFinalReportV4Schema.parse(withRisk)
-        : assessmentFinalReportV3Schema.parse(withRisk);
+      report =
+        report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
+          ? assessmentFinalReportV4Schema.parse(withRisk)
+          : assessmentFinalReportV3Schema.parse(withRisk);
     }
     const content = canonicalJson(report);
     const hash = sha256Hex(content);

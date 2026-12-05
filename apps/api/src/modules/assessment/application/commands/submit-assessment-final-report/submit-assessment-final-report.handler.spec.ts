@@ -565,7 +565,11 @@ describe("SubmitAssessmentFinalReportHandler", () => {
       pins: { repositories: Array<{ repositoryKey: string }> };
     };
     // Multi-repository publication records the same risk availability as V3.
-    expect(stored).toMatchObject({ riskAssessment: { aggregateFindingRisk: { status: "NOT_ASSESSED", riskLevel: null } } });
+    expect(stored).toMatchObject({
+      riskAssessment: {
+        aggregateFindingRisk: { status: "NOT_ASSESSED", riskLevel: null },
+      },
+    });
     expect(stored.pins.repositories.map((pin) => pin.repositoryKey)).toEqual([
       "web",
       "api",
