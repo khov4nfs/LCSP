@@ -50,7 +50,12 @@ export function AdminShell({ children }: AdminShellProps) {
         {desktop ? (
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
             <div className="flex min-w-0 items-center gap-2 text-sm">
-              <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-foreground">Admin</Link>
+              <Link
+                href="/admin"
+                className="shrink-0 text-muted-foreground hover:text-foreground"
+              >
+                {resolveAppMessage("pages.admin.sidebar.adminBreadcrumb")}
+              </Link>
               {breadcrumb.map((crumb) => (
                 <Fragment key={crumb.labelKey}>
                   <span aria-hidden="true">/</span>

@@ -15,10 +15,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ oauth?: string }>;
+  searchParams: Promise<{ oauth?: string; verified?: string }>;
 }) {
-  const { oauth } = await searchParams;
+  const { oauth, verified } = await searchParams;
 
-  // Render a generic localized notice only for the known callback failure marker; never surface callback details.
-  return <AuthSignInPage oauthFailure={oauth === "failed"} />;
+  // Render a generic localized notice only for known status markers; never surface callback details.
+  return (
+    <AuthSignInPage
+      oauthFailure={oauth === "failed"}
+      emailVerified={verified === "1"}
+    />
+  );
 }

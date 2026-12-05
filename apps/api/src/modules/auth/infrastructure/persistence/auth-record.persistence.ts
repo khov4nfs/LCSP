@@ -5,6 +5,7 @@ export const AUTH_RECORD_TYPES = {
   mfaOtpUse: "MFA_OTP_USE",
   mfaRecoveryCode: "MFA_RECOVERY_CODE",
   recoveryRequest: "RECOVERY_REQUEST",
+  emailVerification: "EMAIL_VERIFICATION",
   oauthIdentity: "OAUTH_IDENTITY",
   oauthState: "OAUTH_STATE",
 } as const;

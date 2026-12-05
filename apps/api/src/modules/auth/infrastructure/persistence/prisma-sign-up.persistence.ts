@@ -6,7 +6,7 @@ import { AuditWriterService } from "../../../../platform/audit/audit-writer.serv
 import { toPrismaAuthUserRole } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type {
-  CreateSignUpRecords,
+  CreatePendingSignUpRecords,
   SignUpPersistence,
 } from "../../application/ports/persistence/sign-up.persistence.ts";
 import { AuthAuditService } from "../../application/services/auth/auth-audit.service.ts";
@@ -34,46 +34,51 @@ export class PrismaSignUpPersistence implements SignUpPersistence {
   }
 
   /**
-   * Business purpose: Atomically persist an account and its first session with one MFA generation.
+   * Business purpose: Atomically register an unverified customer account and its first email verification token without granting a login session.
    *
    * Business rules:
-   * - The session must belong to the new user and carry the exact same generation ID.
-   * - The user row must persist the domain-generated ID rather than receiving an unrelated database default.
-   * - New sessions carry no MFA or sensitive-action proof; security audit and credentials commit together.
+   * - Self-registered accounts must start with `emailVerified: false` until the user confirms ownership of the mailbox.
+   * - No active `SESSION` auth record may be created during unverified sign-up.
+   * - User row creation, single-use verification token storage, and registration audit commit together atomically.
    *
    * Execution flow:
-   * 1. Reject inconsistent owner/generation input before opening a database transaction.
-   * 2. Serialize sign-up account creation and insert the user's explicit MFA generation.
-   * 3. Insert a matching session record and commit its registration audit in the same transaction.
+   * 1. Reject pre-verified `User` objects before opening a database transaction so unverified sign-up invariants fail closed.
+   * 2. Acquire the shared account lifecycle lock and persist the unverified `User` row.
+   * 3. Store the hashed `EMAIL_VERIFICATION` `AuthRecord` indexed by SHA-256 fingerprint and record the registration audit event.
    *
    * Failure cases:
-   * - Session ownership/generation mismatch fails closed before creating either record.
-   * - Unique email, database, or audit failures roll back all writes.
+   * - Throws before starting a transaction if `user.emailVerified` is true.
+   * - Unique email conflicts, database errors, or audit write failures roll back all changes cleanly.
    *
    * Side effects:
-   * - Inserts an account, an initial AuthRecord session and a success audit event atomically.
+   * - Inserts an unverified `User`, one `EMAIL_VERIFICATION` `AuthRecord`, and one `AUTH_SIGN_UP_SUCCESS` audit event.
    */
-  async createWithSessionAndAudit(input: CreateSignUpRecords): Promise<void> {
-    const { user, session, tokenFingerprint, correlationId } = input;
-    if (
-      session.userId !== user.id ||
-      session.mfaGenerationId !== user.mfaGenerationId
-    ) {
-      throw new Error(
-        "Sign-up session must match the new user's MFA generation",
-      );
+  async createPendingVerificationAndAudit(
+    input: CreatePendingSignUpRecords,
+  ): Promise<void> {
+    const {
+      user,
+      verificationRecordId,
+      verificationTokenHash,
+      tokenFingerprint,
+      verificationExpiresAt,
+      correlationId,
+    } = input;
+
+    // Rationale (Why): Enforce fail-closed verification boundary so unverified sign-up cannot accidentally persist an already-verified account.
+    if (user.emailVerified) {
+      throw new Error("Self sign-up user must start with emailVerified=false");
     }
 
     await this.prisma.$transaction(async (tx) => {
-      // Password and token hashes are calculated by the handler BEFORE taking
-      // this shared lifecycle lock; the transaction only performs DB writes.
+      // Password and verification token hashes are calculated BEFORE taking the shared lifecycle lock.
       await lockAccountLifecycle(tx);
       await tx.user.create({
         data: {
           id: user.id,
           email: user.email.toString(),
           passwordHash: user.passwordHash,
-          emailVerified: user.emailVerified,
+          emailVerified: false,
           failedLoginCount: user.failedLoginCount,
           lockUntil: user.lockUntil === null ? null : new Date(user.lockUntil),
           displayName: user.displayName,
@@ -85,22 +90,19 @@ export class PrismaSignUpPersistence implements SignUpPersistence {
 
       await tx.authRecord.create({
         data: {
-          id: session.id,
-          userId: session.userId,
-          type: AUTH_RECORD_TYPES.session,
+          id: verificationRecordId,
+          userId: user.id,
+          type: AUTH_RECORD_TYPES.emailVerification,
           lookupKey: authRecordLookupKey(
-            AUTH_RECORD_TYPES.session,
+            AUTH_RECORD_TYPES.emailVerification,
             tokenFingerprint,
           ),
-          secretHash: session.tokenHash,
-          expiresAt: new Date(session.expiresAt),
+          secretHash: verificationTokenHash,
+          expiresAt: new Date(verificationExpiresAt),
+          usedAt: null,
           revokedAt: null,
           metadata: {
             tokenFingerprint,
-            accessVersion: session.accessVersion,
-            mfaGenerationId: session.mfaGenerationId,
-            mfaVerifiedAt: null,
-            sensitiveActionVerifiedAt: null,
           },
         },
       });
@@ -110,17 +112,16 @@ export class PrismaSignUpPersistence implements SignUpPersistence {
           eventType: AUTH_AUDIT_EVENT_TYPES.authSignUpSuccess,
           actorId: user.id,
           resourceType: AUDIT_RESOURCE_TYPES.authSession,
-          resourceId: session.id,
+          resourceId: user.id,
           decision: AUDIT_DECISIONS.allow,
           correlationId,
-          sessionId: session.id,
           payload: {
             event_type: AUTH_AUDIT_EVENT_TYPES.authSignUpSuccess,
             actor_id: user.id,
             decision: AUDIT_DECISIONS.allow,
             correlationId,
-            session_id: session.id,
             role: user.role,
+            verification_required: true,
           },
         },
         this.auditWriter.forTransaction(tx),

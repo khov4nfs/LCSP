@@ -232,8 +232,10 @@ function ConfirmAccessDialogContent({
                       }
                       {...passwordForm.register("password")}
                     />
+                    {/* Skip the inline visibility toggle in Tab order so keyboard focus advances directly to the action button. */}
                     <button
                       type="button"
+                      tabIndex={-1}
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={resolveMessage(
                         appLocale,
@@ -295,15 +297,15 @@ function ConfirmAccessDialogContent({
                   disabled={passwordForm.formState.isSubmitting}
                   aria-busy={passwordForm.formState.isSubmitting}
                 >
-                  {passwordForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     passwordForm.formState.isSubmitting
                       ? confirmingLabelKey
                       : confirmLabelKey,
                   )}
+                  {passwordForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>
@@ -367,15 +369,15 @@ function ConfirmAccessDialogContent({
                   disabled={otpForm.formState.isSubmitting}
                   aria-busy={otpForm.formState.isSubmitting}
                 >
-                  {otpForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     otpForm.formState.isSubmitting
                       ? mfa.verifyingLabelKey
                       : mfa.verifyLabelKey,
                   )}
+                  {otpForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>

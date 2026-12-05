@@ -4,6 +4,7 @@ import type { MessageKey } from "@lcsp/i18n";
 
 import { STATUS_BADGE_TONES, StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { resolveAppMessage } from "@/lib/i18n";
 import type { AdminAdministrativeActionsCardProps } from "@/features/admin/types/admin.types";
 
@@ -110,6 +111,7 @@ export function AdminAdministrativeActionsCard({
           className="h-9 px-4 text-sm font-medium shadow-xs"
         >
           {restoreLabel}
+          {isRestoring ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
         </Button>
       </div>
     </div>

@@ -1,13 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { LoadingText } from "@/components/atoms/loading-text";
 
 type RecentEmptyMessageProps = {
   open: boolean;
   text: string;
+  loading?: boolean;
 };
 
-export function RecentEmptyMessage({ open, text }: RecentEmptyMessageProps) {
+export function RecentEmptyMessage({
+  open,
+  text,
+  loading = false,
+}: RecentEmptyMessageProps) {
   return (
     <p
       className={cn(
@@ -15,7 +21,8 @@ export function RecentEmptyMessage({ open, text }: RecentEmptyMessageProps) {
         open ? "mt-47" : "mt-7",
       )}
     >
-      {text}
+      {/* Render inline spinner to the right of loading label instead of ellipsis. */}
+      {loading ? <LoadingText text={text} /> : text}
     </p>
   );
 }

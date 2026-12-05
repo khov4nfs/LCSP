@@ -1,6 +1,7 @@
 "use client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -182,6 +183,9 @@ export function LegalRuleCatalogCreateForm({
         ) : null}
         <Button disabled={save.isPending || !selectedSource} type="submit">
           {save.isPending ? t("loading") : t("create")}
+          {save.isPending ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       </form>
     </FormProvider>
@@ -260,6 +264,9 @@ export function LegalRuleCatalogRuleForm({
         ) : null}
         <Button disabled={save.isPending} type="submit">
           {save.isPending ? t("loading") : t("save")}
+          {save.isPending ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       </form>
     </FormProvider>

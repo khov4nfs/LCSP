@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { resolveMessage } from "@lcsp/i18n";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Separator } from "@/components/ui/separator";
 import { useAuthSettingsProfileQuery } from "@/lib/api/auth-queries";
@@ -26,10 +27,12 @@ export function AccountSettingsPanel(props: AccountSecurityProps) {
     >
       {!hydrated || query.isPending ? (
         <p role="status">
-          {resolveMessage(
-            props.locale,
-            "pages.workspace.settingsHub.accountSecurity.loading",
-          )}
+          <LoadingText
+            text={resolveMessage(
+              props.locale,
+              "pages.workspace.settingsHub.accountSecurity.loading",
+            )}
+          />
         </p>
       ) : null}
       {hydrated && query.isError ? (

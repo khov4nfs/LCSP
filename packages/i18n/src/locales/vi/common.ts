@@ -1,6 +1,15 @@
 import type { CommonMessages } from "../../types.ts";
 
 export const viCommon = {
+  appDescription: "Nền tảng hỗ trợ tuân thủ pháp luật",
+  ui: {
+    breadcrumbAria: "Đường dẫn điều hướng",
+    more: "Xem thêm",
+    close: "Đóng",
+    loading: "Đang tải",
+    notAvailable: "Không khả dụng",
+    none: "Không có",
+  },
   actions: {
     signIn: "Đăng nhập",
     verifyEmail: "Xác minh email",

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Button } from "@/components/ui/button";
 import { useUpdateProfileMutation } from "@/lib/api/auth-queries";
 import { API_OUTCOME_KINDS } from "@/lib/api/outcome-kinds";
@@ -127,10 +128,13 @@ export function AccountEmailSection({
               className="h-9 rounded-[7px] px-4 text-sm font-medium"
               disabled={!isDirty || isSubmitting || readFailed}
             >
-              {t(
-                isSubmitting
-                  ? "pages.workspace.settingsHub.accountSecurity.saving"
-                  : "pages.workspace.settingsHub.accountSecurity.save",
+              {isSubmitting ? (
+                <LoadingText
+                  inlineEnd
+                  text={t("pages.workspace.settingsHub.accountSecurity.saving")}
+                />
+              ) : (
+                t("pages.workspace.settingsHub.accountSecurity.save")
               )}
             </Button>
             <Button

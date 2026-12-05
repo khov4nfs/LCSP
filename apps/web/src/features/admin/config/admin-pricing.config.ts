@@ -15,7 +15,7 @@ import {
   TagsIcon,
   CalendarRangeIcon,
   HistoryIcon,
-  BoxesIcon,
+  BrainIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -123,7 +123,7 @@ export const PRICING_VIEW_OPTIONS = [
   },
   {
     value: PRICING_VIEW_IDS.models,
-    icon: BoxesIcon,
+    icon: BrainIcon,
     label: "pages.admin.pricing.navigation.models",
   },
 ] as const satisfies readonly {

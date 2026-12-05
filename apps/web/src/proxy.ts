@@ -24,6 +24,7 @@ import { APP_LOCALE_COOKIE } from "./lib/locale";
 const AUTH_LOCALE_ROUTE_PATHS = [
   "/sign-in",
   "/sign-up",
+  "/verify-email",
   "/mfa/verify",
   "/mfa/enroll",
   "/recovery/request",
@@ -212,6 +213,7 @@ export const config = {
     // Next statically analyzes matcher entries, so keep public auth paths literal instead of spreading the runtime route list.
     "/sign-in",
     "/sign-up",
+    "/verify-email",
     "/mfa/verify",
     "/mfa/enroll",
     "/recovery/request",

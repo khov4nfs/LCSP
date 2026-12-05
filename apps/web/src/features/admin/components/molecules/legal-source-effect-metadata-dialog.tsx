@@ -10,6 +10,7 @@ import {
 import type { MessageKey } from "@lcsp/i18n";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogBody,
@@ -204,6 +205,9 @@ export function LegalSourceEffectMetadataDialog({
                   ? "pages.legalSources.savingEffect"
                   : "pages.legalSources.saveEffect",
               )}
+              {update.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </form>

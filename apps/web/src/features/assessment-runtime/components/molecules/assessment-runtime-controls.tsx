@@ -143,14 +143,7 @@ export function AssessmentRuntimeControls({
               : "border-status-info-border bg-status-info-bg text-status-info",
           )}
         >
-          {projection.phase === RUNTIME_CONTROL_PHASES.RUNNING ||
-          isPausing ||
-          isResuming ? (
-            <LoaderCircleIcon
-              className="mr-1 size-3 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          ) : null}
+          {/* Place loading phase spinner to the right of the badge label. */}
           {copy(
             isPaused
               ? "state.PAUSED"
@@ -160,6 +153,14 @@ export function AssessmentRuntimeControls({
                   ? "bar.continuing"
                   : "state.WORKING",
           )}
+          {projection.phase === RUNTIME_CONTROL_PHASES.RUNNING ||
+          isPausing ||
+          isResuming ? (
+            <LoaderCircleIcon
+              className="ml-1 size-3 animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          ) : null}
         </Badge>
       ) : null}
 
@@ -173,15 +174,22 @@ export function AssessmentRuntimeControls({
           data-runtime-action="stop"
           className={buttonClassName}
         >
+          {/* Render spinner to the right of button label while stopping. */}
           {isPausing ? (
-            <LoaderCircleIcon
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <>
+              {copy("bar.stopping")}
+              <LoaderCircleIcon
+                data-icon="inline-end"
+                className="size-3.5 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            </>
           ) : (
-            <PauseIcon className="size-3.5" aria-hidden="true" />
+            <>
+              <PauseIcon className="size-3.5" aria-hidden="true" />
+              {copy("bar.stop")}
+            </>
           )}
-          {copy(isPausing ? "bar.stopping" : "bar.stop")}
         </Button>
       ) : projection.action === RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME ? (
         <Button
@@ -193,15 +201,22 @@ export function AssessmentRuntimeControls({
           data-runtime-action="continue"
           className={buttonClassName}
         >
+          {/* Render spinner to the right of button label while continuing. */}
           {isResuming ? (
-            <LoaderCircleIcon
-              className="size-3.5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <>
+              {copy("bar.continuing")}
+              <LoaderCircleIcon
+                data-icon="inline-end"
+                className="size-3.5 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            </>
           ) : (
-            <PlayIcon className="size-3.5" aria-hidden="true" />
+            <>
+              <PlayIcon className="size-3.5" aria-hidden="true" />
+              {copy("bar.continue")}
+            </>
           )}
-          {copy(isResuming ? "bar.continuing" : "bar.continue")}
         </Button>
       ) : null}
 

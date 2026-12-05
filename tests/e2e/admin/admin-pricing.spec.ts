@@ -76,24 +76,22 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     const pricingPage = page.getByTestId("admin-pricing-page");
     await expect(pricingPage).toBeVisible();
 
-    // Posture banner: MODEL_USAGE_DEBIT=OFF + Read-only notice + DB UTC clock
+    // Posture banner: localized debit mode + Read-only notice without DB UTC clock line
     const debitBadge = page.getByTestId("pricing-debit-mode-badge");
-    await expect(debitBadge).toContainText(/MODEL_USAGE_DEBIT\s+OFF/);
+    await expect(debitBadge).toContainText(/Live wallet deduction disabled/);
     await expect(pricingPage).toContainText("Immutable price history");
-    await expect(page.getByTestId("pricing-db-utc-now").locator("time")).toHaveAttribute(
-      "datetime", "2026-11-26T00:00:00.000Z",
-    );
+    await expect(page.getByTestId("pricing-db-utc-now")).toHaveCount(0);
 
-    // Coverage precedence table: EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT -> Coverage gap
+    // Coverage precedence table: version-only badge (v2 -> v1 -> v1) -> Coverage gap
     const coverageTable = page.getByTestId("admin-pricing-coverage-table");
     await expect(coverageTable).toBeVisible();
     const coverageRows = coverageTable.locator("tbody tr");
     await expect(coverageRows).toHaveCount(4);
-    await expect(coverageRows.nth(0)).toContainText("Exact model");
+    await expect(coverageRows.nth(0)).toContainText("v2");
     await expect(coverageRows.nth(0)).toContainText("claude-sonnet-4-6");
-    await expect(coverageRows.nth(1)).toContainText("Provider default");
+    await expect(coverageRows.nth(1)).toContainText("v1");
     await expect(coverageRows.nth(1)).toContainText("claude-opus-4-1");
-    await expect(coverageRows.nth(2)).toContainText("Global default");
+    await expect(coverageRows.nth(2)).toContainText("v1");
     await expect(coverageRows.nth(2)).toContainText("claude-haiku-4-5");
     await expect(coverageRows.nth(3)).toContainText("Coverage gap");
     await expect(coverageRows.nth(3)).toContainText("gpt-4o-mini");

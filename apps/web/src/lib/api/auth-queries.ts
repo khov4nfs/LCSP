@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   type UpdateProfileRequest,
+  confirmEmailVerification,
   confirmPasswordRecovery,
   disableMfa,
   enrollMfa,
@@ -15,6 +16,7 @@ import {
   getPrivacySettings,
   recordMfaRecoveryCodeAccess,
   reauthenticateWithPassword,
+  resendEmailVerification,
   revokeAuthSession,
   revokeAllAuthSessions,
   requestPasswordRecovery,
@@ -37,6 +39,36 @@ export function useSignInMutation() {
 
 export function useSignUpMutation() {
   return useMutation({ mutationFn: signUp });
+}
+
+/**
+ * Business purpose: Wrap email verification token confirmation in a TanStack Query mutation for client components.
+ * Business rules:
+ * - Delegates transport and problem envelope translation exclusively to `confirmEmailVerification`.
+ * Execution flow:
+ * 1. Register `confirmEmailVerification` with `useMutation` without automatic retries on one-time tokens.
+ * Failure cases:
+ * - Errors propagate to the calling verification form or resolve as typed `ConfirmEmailVerificationOutcome`.
+ * Side effects:
+ * - Manages mutation loading/error UI state.
+ */
+export function useConfirmEmailVerificationMutation() {
+  return useMutation({ mutationFn: confirmEmailVerification });
+}
+
+/**
+ * Business purpose: Wrap verification email resend calls in a TanStack Query mutation.
+ * Business rules:
+ * - Delegates transport and anti-enumeration response mapping to `resendEmailVerification`.
+ * Execution flow:
+ * 1. Register `resendEmailVerification` with `useMutation`.
+ * Failure cases:
+ * - Errors surface through mutation rejection or `ResendEmailVerificationOutcome` error variant.
+ * Side effects:
+ * - Manages mutation loading/error UI state.
+ */
+export function useResendEmailVerificationMutation() {
+  return useMutation({ mutationFn: resendEmailVerification });
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { MessageKey } from "@lcsp/i18n";
 import {
   Compass,
   Users,
@@ -20,52 +21,59 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const QUICK_ACTIONS = [
   {
     id: "operations",
-    label: "Operations overview",
-    description: "Review operational indicators",
+    labelKey: "pages.admin.quickActions.items.operations.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.operations.description" as MessageKey,
     href: "/admin/overview",
     icon: Compass,
   },
   {
     id: "users",
-    label: "User accounts",
-    description: "Manage platform accounts",
+    labelKey: "pages.admin.quickActions.items.users.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.users.description" as MessageKey,
     href: "/admin/users",
     icon: Users,
   },
   {
     id: "legal-source-versions",
-    label: "Legal sources",
-    description: "Manage source versions, documents and rules",
+    labelKey: "pages.admin.quickActions.items.legalSources.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.legalSources.description" as MessageKey,
     href: "/admin/legal-source-versions",
     icon: BookOpen,
   },
   {
     id: "translation",
-    label: "Translation review",
-    description: "Review translation candidates",
+    labelKey: "pages.admin.quickActions.items.translation.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.translation.description" as MessageKey,
     href: "/admin/compliance-rule-sets?view=governance",
     icon: Languages,
   },
   {
     id: "ai-usage",
-    label: "AI usage",
-    description: "Review model token usage",
+    labelKey: "pages.admin.quickActions.items.aiUsage.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.aiUsage.description" as MessageKey,
     href: "/admin/usage",
     icon: Cpu,
   },
   {
     id: "billing",
-    label: "Billing",
-    description: "Review payments and exceptions",
+    labelKey: "pages.admin.quickActions.items.billing.label" as MessageKey,
+    descriptionKey:
+      "pages.admin.quickActions.items.billing.description" as MessageKey,
     href: "/admin/billing",
     icon: Receipt,
   },
-];
+] as const;
 
 /**
  * Business purpose: Provide keyboard-accessible quick navigation across Admin console destinations aligned to Figma overlay 1828:13667.
@@ -82,6 +90,15 @@ const QUICK_ACTIONS = [
  */
 export function AdminQuickActionsDialog({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
+  const triggerLabel = resolveAppMessage(
+    "pages.admin.quickActions.trigger" as MessageKey,
+  );
+  const titleLabel = resolveAppMessage(
+    "pages.admin.quickActions.title" as MessageKey,
+  );
+  const descriptionLabel = resolveAppMessage(
+    "pages.admin.quickActions.description" as MessageKey,
+  );
 
   return (
     <>
@@ -97,7 +114,7 @@ export function AdminQuickActionsDialog({ className }: { className?: string }) {
         )}
       >
         <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-        <span>Quick actions</span>
+        <span>{triggerLabel}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -109,15 +126,15 @@ export function AdminQuickActionsDialog({ className }: { className?: string }) {
         >
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-              Quick actions
+              {titleLabel}
             </DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              Jump to a workspace destination.
+              {descriptionLabel}
             </DialogDescription>
           </DialogHeader>
 
           <nav
-            aria-label="Quick actions"
+            aria-label={titleLabel}
             className="mt-4 grid max-h-95 grid-cols-1 gap-2.5 overflow-y-auto pr-1"
           >
             {QUICK_ACTIONS.map((action) => {
@@ -126,8 +143,8 @@ export function AdminQuickActionsDialog({ className }: { className?: string }) {
                 <QuickActionRow
                   key={action.id}
                   href={action.href}
-                  label={action.label}
-                  description={action.description}
+                  label={resolveAppMessage(action.labelKey)}
+                  description={resolveAppMessage(action.descriptionKey)}
                   icon={<Icon className="size-4" aria-hidden="true" />}
                   onClick={() => setOpen(false)}
                 />

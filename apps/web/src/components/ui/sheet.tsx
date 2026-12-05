@@ -6,6 +6,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
+import { resolveAppMessage } from "@/lib/i18n";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -71,7 +72,8 @@ function SheetContent({
             }
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            {/* Localize screen-reader-only close label via @lcsp/i18n. */}
+            <span className="sr-only">{resolveAppMessage("common.ui.close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

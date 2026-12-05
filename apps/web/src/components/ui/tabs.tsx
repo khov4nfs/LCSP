@@ -21,7 +21,8 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "shrink-0 cursor-pointer border-b-2 border-transparent px-4 py-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary",
+        // Use inline-flex with items-center so SVG icons (block by Tailwind preflight) align horizontally with the tab label.
+        "inline-flex shrink-0 cursor-pointer items-center justify-center border-b-2 border-transparent px-4 py-3 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary",
         className,
       )}
       {...props}

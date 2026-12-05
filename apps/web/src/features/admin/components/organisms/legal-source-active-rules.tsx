@@ -6,6 +6,7 @@ import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import type { ComplianceRuleSetReadModel } from "@lcsp/contracts/compliance-rule-set";
 import type { LegalSourceDocumentView } from "@lcsp/contracts/legal-source";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useComplianceRuleSetHistoryQuery, useComplianceRuleSetResultQuery } from "@/lib/api/compliance-rule-set-queries";
@@ -77,7 +78,11 @@ export function LegalSourceActiveRules({ versionId, documents }: {
   return (
     <section className="min-w-0 space-y-3" data-testid="legal-source-active-rules">
       <h2 className="text-lg font-semibold">{resolveAppMessage("pages.legalSources.activeRulesTitle")}</h2>
-      {history.isPending ? <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p> : history.isError || active.length > 1 ? (
+      {history.isPending ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          <LoadingText text={t("loading")} />
+        </p>
+      ) : history.isError || active.length > 1 ? (
         <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2">{resolveAppMessage("pages.legalSources.activeRulesUnavailable")}<Button size="sm" variant="outline" onClick={() => void history.refetch()}>{resolveAppMessage("pages.legalSources.tryAgain")}</Button></AlertDescription></Alert>
       ) : active.length === 1 ? (
         <PublishedRules key={active[0]!.ruleSetVersionId} ruleSetVersionId={active[0]!.ruleSetVersionId} versionId={versionId} documents={documents} />
@@ -94,7 +99,12 @@ function PublishedRules({ ruleSetVersionId, versionId, documents }: {
   documents: LegalSourceDocumentView[];
 }) {
   const result = useComplianceRuleSetResultQuery(ruleSetVersionId);
-  if (result.isPending) return <p role="status" className="text-sm text-muted-foreground">{t("loading")}</p>;
+  if (result.isPending)
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        <LoadingText text={t("loading")} />
+      </p>
+    );
   if (result.isError || result.data.ruleSet.lifecycleState !== ARTIFACT_LIFECYCLE_STATES.ACTIVE ||
     result.data.ruleSet.ruleSetVersionId !== ruleSetVersionId || result.data.ruleSet.legalSourceVersionId !== versionId ||
     result.data.legalSourceVersion.legalSourceVersionId !== versionId) {

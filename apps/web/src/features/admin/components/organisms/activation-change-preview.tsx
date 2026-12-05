@@ -3,6 +3,7 @@
 import type { LegalRuleActivationPreview } from "@lcsp/contracts/legal-rule-catalog";
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { resolveAppMessage } from "@/lib/i18n";
 import { ActivationRemovalWarning } from "./activation-removal-warning";
 
@@ -56,7 +57,9 @@ export function ActivationChangePreview({
         className="text-xs text-muted-foreground"
         data-testid="activation-preview-loading"
       >
-        {t("pages.complianceRuleSets.diff.previewLoading")}
+        {t("pages.complianceRuleSets.diff.previewLoading") ? (
+          <LoadingText text={t("pages.complianceRuleSets.diff.previewLoading")} />
+        ) : null}
       </p>
     );
   }

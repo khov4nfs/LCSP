@@ -38,13 +38,6 @@ export function WorkDisclosure({
           "[&::-webkit-details-marker]:hidden",
         )}
       >
-        {running ? (
-          <LoaderCircleIcon
-            aria-hidden="true"
-            data-slot="work-spinner"
-            className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-          />
-        ) : null}
         {followsRunning && running ? null : (
           <ChevronRightIcon
             aria-hidden="true"
@@ -52,6 +45,14 @@ export function WorkDisclosure({
           />
         )}
         <span className="font-medium">{summary}</span>
+        {/* Show active work spinner to the right of the summary text. */}
+        {running ? (
+          <LoaderCircleIcon
+            aria-hidden="true"
+            data-slot="work-spinner"
+            className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+          />
+        ) : null}
         {meta ? <span className="ml-auto text-xs">{meta}</span> : null}
       </summary>
       {children ? (

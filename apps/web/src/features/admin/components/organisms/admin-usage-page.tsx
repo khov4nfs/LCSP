@@ -11,6 +11,7 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import { ActionButton } from "@/components/molecules/action-button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import {
   adminUsageQuerySchema,
   USAGE_ANALYTICS_DIMENSIONS,
@@ -281,7 +282,11 @@ export function AdminUsagePage() {
         </div>
       </div>
       <AdminUsageAlerts />
-      {isLoading ? <p role="status">{m("loading")}</p> : null}
+      {isLoading ? (
+        <p role="status">
+          <LoadingText text={m("loading")} />
+        </p>
+      ) : null}
       {isError ? (
         <div role="alert">
           <p>{m("error")}</p>

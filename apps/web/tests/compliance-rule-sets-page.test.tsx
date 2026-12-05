@@ -428,14 +428,14 @@ test("Prepare sends no source/content and refreshes the running server state", a
     click(byText(document.body, "button", "Prepare"));
     await settle();
     assert.equal(
-      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set…")
+      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set")
         ?.disabled,
       true,
     );
     release();
     await settle(12);
     assert.equal(
-      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set…")
+      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set")
         ?.disabled,
       true,
     );
@@ -631,7 +631,7 @@ test("a RUNNING preparation disables a second start", async () => {
     const rendered = page();
     await settle();
     assert.equal(
-      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set…")
+      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set")
         ?.disabled,
       true,
     );
@@ -833,7 +833,7 @@ test("Admin cancellation confirms, sends only the preparation ID, and settles th
     await requestStarted;
     await settle();
     const pendingButtons = buttons(rendered).filter(
-      (button) => button.textContent?.trim() === "Cancelling…",
+      (button) => button.textContent?.trim() === "Cancelling",
     );
     assert.equal(pendingButtons.length, 2);
     assert.ok(pendingButtons.every((button) => button.disabled));
@@ -966,7 +966,7 @@ test("an explicit replacement sends replaceActive, keeps the active version in u
     assert.match(text, /2026\.10\.p1/); // the active version is still shown as ACTIVE
     assert.match(text, /replacing active version/i);
     assert.equal(
-      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set…")
+      byText<HTMLButtonElement>(rendered, "button", "Preparing rule set")
         ?.disabled,
       true,
     );

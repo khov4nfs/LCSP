@@ -273,7 +273,7 @@ test("AssessmentProvenanceView renders populated provenance with cryptographic c
 
   // Facts & Evidence
   assert.match(html, /TLS 1\.3 enforced on all external endpoints\./);
-  assert.match(html, /EVIDENCE_CITED/);
+  assert.match(html, /Evidence-cited/);
 });
 
 test("AssessmentProvenanceView lists every pinned repository with its commit, prefix and evidence repository", () => {

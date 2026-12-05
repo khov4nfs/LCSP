@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { resolveMessage } from "@lcsp/i18n";
 
 import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { cn } from "@/lib/utils";
 
 import {
@@ -133,7 +134,8 @@ export function ThinkingLine({
         className,
       )}
     >
-      {resolvedLabel}
+      {/* Show a right-aligned spinner beside the thinking indicator text. */}
+      <LoadingText text={resolvedLabel} />
     </p>
   );
 }

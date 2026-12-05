@@ -16,6 +16,7 @@ import {
   useAssessmentPinnedLegalSourceChunksQuery,
   useLegalLibraryChunkPageQuery,
 } from "@/lib/api/legal-source-queries";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { legalLibraryVersionLabel } from "@/features/admin/utils/legal-library-version-overview";
 import {
@@ -175,7 +176,7 @@ function LegalDocumentReader({
             <dt className="text-muted-foreground">
               {t("pages.legalLibrary.sourceEffectStatusLabel")}
             </dt>
-            <dd>{document.sourceEffectStatus}</dd>
+            <dd>{formatLegalEffectStatus(document.sourceEffectStatus)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">

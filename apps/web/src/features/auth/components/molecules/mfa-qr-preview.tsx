@@ -5,6 +5,7 @@ import Image from "next/image";
 import { resolveMessage } from "@lcsp/i18n";
 import { toDataURL } from "qrcode";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import type { MfaQrPreviewProps } from "../../types/mfa-enroll.types";
 
@@ -34,7 +35,7 @@ export function MfaQrPreview({ totpUri }: MfaQrPreviewProps) {
   if (!qrCodeDataUrl) {
     return (
       <p className="text-center text-sm text-muted-foreground">
-        {resolveMessage(locale, "pages.mfaEnroll.qrLoading")}
+        <LoadingText text={resolveMessage(locale, "pages.mfaEnroll.qrLoading")} />
       </p>
     );
   }

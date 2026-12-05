@@ -6,7 +6,8 @@ import { AUTH_ACCOUNT_STATUSES } from "@lcsp/contracts/auth";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { appLocale } from "@/lib/locale";
 import { formatLocaleDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import type { AdminUsersTableProps } from "@/features/admin/types/admin.types";
@@ -65,11 +66,19 @@ export function AdminUserTable({
       >
         <div className="flex items-center justify-between">
           <h2 className="text-[18px] font-semibold text-foreground tracking-tight">
-            All accounts
+            {resolveAppMessage(
+              "pages.admin.usersList.allAccountsTitle" as MessageKey,
+            )}
           </h2>
           {totalCount !== undefined && (
             <span className="text-[12px] text-muted-foreground">
-              Showing {users.length} of {totalCount} records
+              {formatAppMessage(
+                "pages.admin.usersList.showingRecords" as MessageKey,
+                {
+                  shown: users.length.toLocaleString(appLocale),
+                  total: totalCount.toLocaleString(appLocale),
+                },
+              )}
             </span>
           )}
         </div>
@@ -108,7 +117,11 @@ export function AdminUserTable({
                 className="border-b border-border bg-muted/40 text-[13px] font-semibold text-foreground"
               >
                 <th className="py-2.5 pl-4 pr-3">{colUser}</th>
-                <th className="px-3 py-2.5">Email</th>
+                <th className="px-3 py-2.5">
+                  {resolveAppMessage(
+                    "pages.admin.usersList.columns.email" as MessageKey,
+                  )}
+                </th>
                 <th className="px-3 py-2.5">{colRole}</th>
                 <th className="px-3 py-2.5">{colStatus}</th>
                 <th className="px-3 py-2.5">{colCreated}</th>
@@ -157,7 +170,11 @@ export function AdminUserTable({
                             : "bg-destructive/10 text-destructive border-destructive/20",
                         )}
                       >
-                        {isActive ? "Active" : "Suspended"}
+                        {resolveAppMessage(
+                          (isActive
+                            ? "pages.admin.usersList.statuses.ACTIVE"
+                            : "pages.admin.usersList.statuses.SUSPENDED") as MessageKey,
+                        )}
                       </span>
                     </td>
 

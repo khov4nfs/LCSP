@@ -82,9 +82,9 @@ test("sign-in schema rejects malformed credentials without retaining a password 
   );
 });
 
-test("sign-up outcomes establish a session without exposing session credentials", () => {
-  assert.deepEqual(toSignUpOutcome({ authenticated: true }, true), {
-    kind: "authenticated",
+test("sign-up outcomes require email verification without exposing session credentials", () => {
+  assert.deepEqual(toSignUpOutcome({ verification_required: true }, true), {
+    kind: "verification_required",
   });
   assert.deepEqual(
     toSignUpOutcome(

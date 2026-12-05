@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SendHorizontalIcon } from "lucide-react";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -462,7 +463,11 @@ function TextAnswer(props: ShapeProps) {
               : "pages.assessmentConversation.answer.send",
           )}
         >
-          <SendHorizontalIcon aria-hidden="true" />
+          {props.pending ? (
+            <Spinner aria-hidden="true" />
+          ) : (
+            <SendHorizontalIcon aria-hidden="true" />
+          )}
         </Button>
       </div>
       {invalid ? (

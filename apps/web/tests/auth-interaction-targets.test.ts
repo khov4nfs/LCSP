@@ -69,3 +69,12 @@ test("MFA re-auth dialog scrolls within the viewport when text is enlarged", () 
     "the MFA re-auth dialog must keep its title and close action reachable while its content scrolls",
   );
 });
+
+test("auth shell avoids h-dvh overflow clipping and justify-center top-edge cutoff on sign-in and sign-up", () => {
+  const shell = readFileSync(new URL("organisms/auth-shell.tsx", authRoot), "utf8");
+
+  assert.match(shell, /min-h-dvh/, "AuthShell main should use min-h-dvh so short laptop viewports scroll instead of clipping");
+  assert.doesNotMatch(shell, /h-dvh\s+flex-col\s+overflow-hidden/, "AuthShell main must not lock height with overflow-hidden");
+  assert.doesNotMatch(shell, /xl:justify-center/, "AuthShell form column must not use justify-center on an overflow container");
+  assert.match(shell, /my-auto/, "AuthShell should center its form with my-auto so overflow never clips the heading above scrollTop 0");
+});

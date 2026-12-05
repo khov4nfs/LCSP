@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import type { CapacityImpact } from "../../types/admin-capacity.types";
@@ -74,6 +75,7 @@ export function CapacityChangeConfirm({
               ? "pages.admin.capacity.confirm.confirming"
               : "pages.admin.capacity.confirm.confirm",
           )}
+          {pending ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
         </Button>
         <Button
           type="button"

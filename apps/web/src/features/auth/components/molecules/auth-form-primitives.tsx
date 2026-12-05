@@ -53,8 +53,8 @@ export function AuthHeading({
         className,
       )}
     >
-      {/* The audited form title uses a 42px/42px scale; no existing shared semantic token matches it. */}
-      <h1 className={cn("text-[42px] leading-[42px] font-semibold tracking-tight text-foreground", titleClassName)}>
+      {/* Give the 42px heading 48px line-height (leading-12) so multi-line Vietnamese diacritics never collide or clip. */}
+      <h1 className={cn("text-[42px] leading-12 font-semibold tracking-tight text-foreground", titleClassName)}>
         {title}
       </h1>
       <p className="mt-2 max-w-[450px] text-sm leading-6 text-muted-foreground">
@@ -142,8 +142,11 @@ export function AuthTextField({
           </span>
         ) : null}
         {isPasswordField ? (
+          // Rationale (Why): Keep keyboard Tab flow moving straight between credential inputs and the submit button instead of stopping on inline eye icons.
+          // Mechanism (How): Setting tabIndex={-1} removes the visibility toggle from sequential Tab order while preserving pointer clicks and aria-label semantics.
           <button
             type="button"
+            tabIndex={-1}
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={resolveMessage(
               locale,

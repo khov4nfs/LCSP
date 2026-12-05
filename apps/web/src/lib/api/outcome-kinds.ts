@@ -27,6 +27,7 @@ export const API_OUTCOME_KINDS = {
   sessionInvalid: "session_invalid",
   submitted: "submitted",
   validationError: "validation_error",
+  verificationRequired: "verification_required",
   verified: "verified",
   waitingForCustomer: "waiting_for_customer",
   workspaceSelectionRequired: "workspace_selection_required",
@@ -43,4 +44,5 @@ export const API_REDIRECT_LOCATIONS = {
   recoveryRequest: "/recovery/request",
   signIn: "/sign-in",
   signUp: "/sign-up",
+  verifyEmail: "/verify-email",
 } as const;

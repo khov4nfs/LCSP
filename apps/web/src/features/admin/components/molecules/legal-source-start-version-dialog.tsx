@@ -8,6 +8,7 @@ import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogBody,
@@ -156,6 +157,9 @@ export function LegalSourceStartVersionDialog({
                       ? "pages.legalSources.startingVersion"
                       : "pages.legalSources.startNewVersion",
                   )}
+                  {start.isPending ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </DialogFooter>
             </DialogBody>

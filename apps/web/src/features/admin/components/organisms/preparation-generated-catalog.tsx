@@ -13,6 +13,8 @@ import {
   type PreparationGeneratedCatalogEntry,
 } from "@lcsp/contracts/compliance-rule-set";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -153,7 +155,7 @@ export function PreparationGeneratedCatalog({
       ) : null}
       {query.isPending && run.sourceAnalysisInventoryRevision !== null ? (
         <p className="text-sm text-muted-foreground" role="status">
-          {t("pages.complianceRuleSets.catalog.loading")}
+          <LoadingText text={t("pages.complianceRuleSets.catalog.loading")} />
         </p>
       ) : null}
       {query.isError ? (
@@ -266,6 +268,9 @@ export function PreparationGeneratedCatalog({
           {query.isFetchingNextPage
             ? t("pages.complianceRuleSets.catalog.loadingMore")
             : t("pages.complianceRuleSets.catalog.loadMore")}
+          {query.isFetchingNextPage ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       ) : null}
 

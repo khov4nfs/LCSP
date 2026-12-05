@@ -15,6 +15,7 @@ import {
 } from "@lcsp/contracts/assessment";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import type { MessageKey } from "@lcsp/i18n";
 import { formatAssessmentDisplayName } from "@/lib/format-assessment-name";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -176,7 +177,7 @@ export function AssessmentChatView({
   if (detail.isPending)
     return (
       <p className="p-6 text-sm text-muted-foreground" role="status">
-        {resolveAppMessage("pages.agenticAssessment.loading")}
+        <LoadingText text={resolveAppMessage("pages.agenticAssessment.loading")} />
       </p>
     );
   if (detail.isError)

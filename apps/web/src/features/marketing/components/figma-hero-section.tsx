@@ -209,7 +209,7 @@ export function FigmaHeroSection() {
             <div className="w-full max-w-[480px] lg:max-w-[610px] animate-pulse-glow">
               <Image
                 src="/brand/evidence-constellation.svg"
-                alt="LCSP Evidence Constellation signature graphic"
+                alt={t("pages.marketing.home.figmaHeroConstellationAlt")}
                 width={610}
                 height={370}
                 priority
@@ -282,7 +282,7 @@ export function FigmaHeroSection() {
                   <button
                     type="button"
                     onClick={handleCopyRepo}
-                    title="Copy repository"
+                    aria-label={t("pages.marketing.home.figmaHeroCopyRepoLabel")}
                     className="mt-1 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                   >
                     {copied ? <CheckIcon className="size-3.5 text-emerald-600" /> : <CopyIcon className="size-3.5" />}
@@ -322,22 +322,22 @@ export function FigmaHeroSection() {
                     <div
                       style={{ width: `${activeScenario.progress[0]}%` }}
                       className="h-full rounded-[3px] bg-[#0D9488] transition-all duration-500"
-                      title="Compliant"
+                      aria-label={t("pages.marketing.home.figmaHeroTooltipCompliant")}
                     />
                     <div
                       style={{ width: `${activeScenario.progress[1]}%` }}
                       className="h-full rounded-[3px] bg-[#DC2626] transition-all duration-500"
-                      title="Non-compliant"
+                      aria-label={t("pages.marketing.home.figmaHeroTooltipNonCompliant")}
                     />
                     <div
                       style={{ width: `${activeScenario.progress[2]}%` }}
                       className="h-full rounded-[3px] bg-[#D97706] transition-all duration-500"
-                      title="In review"
+                      aria-label={t("pages.marketing.home.figmaHeroTooltipInReview")}
                     />
                     <div
                       style={{ width: `${activeScenario.progress[3]}%` }}
                       className="h-full rounded-[3px] bg-[#94A3B8] transition-all duration-500"
-                      title="Unresolved"
+                      aria-label={t("pages.marketing.home.figmaHeroTooltipUnresolved")}
                     />
                   </div>
                 </div>
@@ -376,7 +376,9 @@ export function FigmaHeroSection() {
                     {t("pages.marketing.home.figmaHeroEvidenceLabel")}
                   </p>
                   <span className="text-[11px] font-mono text-[#84D49F]/80">
-                    {inspectEvidenceIndex !== null ? (locale === "vi" ? "Đang chọn xem vị trí AST" : "AST line pinned") : (locale === "vi" ? "Bấm vào để soi dòng mã" : "Click to inspect")}
+                    {inspectEvidenceIndex !== null
+                      ? t("pages.marketing.home.figmaHeroAstLinePinned")
+                      : t("pages.marketing.home.figmaHeroClickToInspect")}
                   </span>
                 </div>
                 <div className="mt-2.5 space-y-2 font-mono text-xs text-slate-100">
@@ -390,7 +392,11 @@ export function FigmaHeroSection() {
                   >
                     <div className="flex items-center justify-between">
                       <span>{activeScenario.evidence1}</span>
-                      <span className="text-[10px] opacity-75">{inspectEvidenceIndex === 0 ? "✓ PINNED" : "L34-42"}</span>
+                      <span className="text-[10px] opacity-75">
+                        {inspectEvidenceIndex === 0
+                          ? t("pages.marketing.home.figmaHeroPinnedTag")
+                          : "L34-42"}
+                      </span>
                     </div>
                   </div>
                   <div
@@ -403,7 +409,11 @@ export function FigmaHeroSection() {
                   >
                     <div className="flex items-center justify-between">
                       <span>{activeScenario.evidence2}</span>
-                      <span className="text-[10px] opacity-75">{inspectEvidenceIndex === 1 ? "✓ PINNED" : "L88-95"}</span>
+                      <span className="text-[10px] opacity-75">
+                        {inspectEvidenceIndex === 1
+                          ? t("pages.marketing.home.figmaHeroPinnedTag")
+                          : "L88-95"}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -425,14 +435,14 @@ export function FigmaHeroSection() {
         <div className="flex items-center gap-2">
           <span className="size-1.5 rounded-full bg-[#31BDA7] animate-pulse" />
           <span className="tracking-wider uppercase text-[11px] text-[#A2E2D4]">
-            {locale === "vi" ? "Kiểm toán hệ thống AST trực tiếp" : "Live AST Proof Engine"}
+            {t("pages.marketing.home.figmaHeroLiveEngine")}
           </span>
         </div>
         <a
           href="#why-lcsp"
           className="group inline-flex items-center gap-1.5 rounded-[4px] border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-[#C6D9DE] hover:border-[#31BDA7]/50 hover:bg-white/10 hover:text-white transition-all duration-200"
         >
-          <span>{locale === "vi" ? "Cuộn xuống để khám phá" : "Scroll to explore"}</span>
+          <span>{t("pages.marketing.home.figmaHeroScrollExplore")}</span>
           <span className="inline-block transition-transform duration-200 group-hover:translate-y-0.5 text-[#31BDA7]">↓</span>
         </a>
       </div>

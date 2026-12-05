@@ -244,10 +244,10 @@
   "mappingPolicy": "EXACT_OFFICIAL_SOURCE_AND_SAME_P14_CASE_IDENTITY; NO LEGAL CROSSWALK",
   "mappingVersion": "LCSP-400-P14-CASE-MAP-V3",
   "pinnedInputs": {
-    "candidateDatasetSha256": "06d94a562f5237aa6a9e980ab14d120f32ea82e68b6aeda6cc49bc15b54ab780",
-    "p14CasesDatasetSha256": "b7301bf153166512b444e94f9b2c8e7d1da23ca50302bce316c3dbd311ceb643",
-    "sharedCohortSha256": "5f64a3c8622cf196138ed060e6591b5ed3ede82efe8db66c5413a7f960697468",
-    "sourcePinsSha256": "2cfb03e1a4e58998400012304003ec84ee782a64eb01d6e91af18c7ded0a815c",
-    "splitManifestSha256": "a31a4eb7831ceaa9509ecf6cfcc3b16e10e4034ac39e2f5ab2f60e8c30e1a2e6"
+    "candidateDatasetSha256": "2094c7affae1123a9a649b34474d3d48957d1563ca3843fe22c7223f80943ecc",
+    "p14CasesDatasetSha256": "d1c6932d28f7376e8b5edcd9535719c8b8aeb0ef56fe849980429e0b3179ef34",
+    "sharedCohortSha256": "a1ab7bd5ea1e595a3c9ac5c03edaa182e0969b2f2e911c7a6e43fc17fa5e24fc",
+    "sourcePinsSha256": "1504185d2a13e40ff857bde3725a39ff302633a97ab612786cb657245bcf8a7a",
+    "splitManifestSha256": "09e9cdd53c3826c242d385b6ff8d1038b5330b29ef762bae75d16e877c37e42c"
   }
 }

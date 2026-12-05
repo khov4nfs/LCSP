@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import {
   useAdminModelReconciliationCaseQuery,
   useAdminModelReconciliationCasesQuery,
@@ -84,7 +85,9 @@ export function AdminModelReconciliationPage() {
       </Badge>
       {queue.isLoading ? (
         <p role="status" data-testid="model-reconciliation-loading">
-          {resolveAppMessage("pages.admin.modelReconciliation.loading")}
+          <LoadingText
+            text={resolveAppMessage("pages.admin.modelReconciliation.loading")}
+          />
         </p>
       ) : null}
       {queue.isError ? (

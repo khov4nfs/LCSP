@@ -11,6 +11,7 @@ import {
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -496,6 +497,9 @@ function RuleSetReactivationFormBody({
                 {mutation.isPending
                   ? t("pages.complianceRuleSets.reactivation.confirming")
                   : t("pages.complianceRuleSets.reactivation.confirmButton")}
+                {mutation.isPending ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             )}
           </div>

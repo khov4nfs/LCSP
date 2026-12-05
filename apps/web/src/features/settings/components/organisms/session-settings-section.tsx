@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,7 +149,9 @@ export function SessionSettingsSection({
       ) : null}
       {pending ? (
         <p role="status" className="text-sm">
-          {t("pages.workspace.settingsHub.sessions.revoking")}
+          <LoadingText
+            text={t("pages.workspace.settingsHub.sessions.revoking")}
+          />
         </p>
       ) : null}
       {success ? (
@@ -171,7 +174,11 @@ export function SessionSettingsSection({
         </Button>
       </div>
       {!hydrated || query.isPending ? (
-        <p role="status">{t("pages.workspace.settingsHub.sessions.loading")}</p>
+        <p role="status">
+          <LoadingText
+            text={t("pages.workspace.settingsHub.sessions.loading")}
+          />
+        </p>
       ) : query.isError ? (
         <div role="alert" className="space-y-2 text-sm text-destructive">
           <p>{t("pages.workspace.settingsHub.sessions.loadFailed")}</p>

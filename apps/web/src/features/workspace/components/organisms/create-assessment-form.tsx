@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -156,6 +157,9 @@ export function CreateAssessmentForm() {
                       ? "pages.assessmentForm.submitting"
                       : "pages.assessmentForm.submit",
                   )}
+                  {create.isPending ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
                 <Button
                   type="button"

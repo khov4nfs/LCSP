@@ -5,6 +5,7 @@ import { ChevronDownIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRuleSetDiff } from "@/lib/api/rule-set-diff-queries";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -76,7 +77,7 @@ export function RuleSetDiffSection({
           <div className="flex flex-col gap-2" role="status">
             <Skeleton className="h-6 w-48" />
             <span className="text-sm text-muted-foreground">
-              {t("pages.complianceRuleSets.diff.loading")}
+              <LoadingText text={t("pages.complianceRuleSets.diff.loading")} />
             </span>
           </div>
         )}

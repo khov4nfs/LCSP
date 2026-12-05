@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { GIT_PROVIDER_LOGOS } from "@/components/molecules/git-provider-identity";
 import { Button } from "@/components/ui/button";
 import {
@@ -775,13 +776,21 @@ function CredentialForm({
             type="submit"
             disabled={isPending || !providerEnabled}
           >
-            {resolveMessage(
-              appLocale,
-              isPending && !reauthRequired
-                ? "pages.workspace.settingsHub.repositories.credentialSaving"
-                : isUpdateMode
+            {isPending && !reauthRequired ? (
+              <LoadingText
+                inlineEnd
+                text={resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.repositories.credentialSaving",
+                )}
+              />
+            ) : (
+              resolveMessage(
+                appLocale,
+                isUpdateMode
                   ? "pages.workspace.settingsHub.repositories.save"
                   : "pages.workspace.settingsHub.repositories.connect",
+              )
             )}
           </Button>
         )}

@@ -35,7 +35,7 @@ export function FigmaCapabilitiesSection() {
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-8 md:px-[96px]">
         <div className="max-w-2xl scroll-reveal">
           <p className="text-xs font-semibold tracking-wider text-[#11545B] uppercase font-mono">
-            {locale === "vi" ? "Năng lực kiểm toán" : "Audit Capabilities"}
+            {t("pages.marketing.home.capSectionTitle")}
           </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#101C29] sm:text-4xl">
             {t("pages.marketing.home.capabilitiesTitle")}
@@ -52,8 +52,8 @@ export function FigmaCapabilitiesSection() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-block rounded-md border border-[#31BDA7]/30 bg-[#ECF5F3] px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-[#11545B]">
                   {activeTab === "finding" && t("pages.marketing.home.capabilitiesMainEyebrow")}
-                  {activeTab === "request" && (locale === "vi" ? "Hỏi đáp ngữ cảnh" : "Context Clarification")}
-                  {activeTab === "recheck" && (locale === "vi" ? "Tái kiểm toán có mục tiêu" : "Targeted Re-Evaluation")}
+                  {activeTab === "request" && t("pages.marketing.home.capTabClarification")}
+                  {activeTab === "recheck" && t("pages.marketing.home.capTabReevaluation")}
                 </span>
 
                 {activeTab === "finding" && (
@@ -62,7 +62,11 @@ export function FigmaCapabilitiesSection() {
                     onClick={() => setIsFixedDiff(!isFixedDiff)}
                     className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-[11px] font-semibold text-slate-700 transition-colors hover:border-[#31BDA7] hover:bg-[#ECF5F3] hover:text-[#11545B] cursor-pointer"
                   >
-                    <span>{isFixedDiff ? (locale === "vi" ? "Đã sửa: 730 ngày" : "Remediated: 730d") : (locale === "vi" ? "Xem bản vá code" : "Preview code fix")}</span>
+                    <span>
+                      {isFixedDiff
+                        ? t("pages.marketing.home.capFixedDiffBadge")
+                        : t("pages.marketing.home.capPreviewDiffLink")}
+                    </span>
                     <span className="text-xs font-bold text-[#31BDA7]">⚡</span>
                   </button>
                 )}
@@ -70,14 +74,14 @@ export function FigmaCapabilitiesSection() {
 
               <h3 className="mt-4 text-2xl font-bold tracking-tight text-[#101C29]">
                 {activeTab === "finding" && t("pages.marketing.home.capabilitiesMainTitle")}
-                {activeTab === "request" && (locale === "vi" ? "Hỏi đúng thông tin khi kho mã chưa đủ ngữ cảnh." : "Targeted questions when code alone lacks context.")}
-                {activeTab === "recheck" && (locale === "vi" ? "Chạy lại kiểm toán siêu tốc cho các thay đổi mới." : "Fast-track selective verification on new commits.")}
+                {activeTab === "request" && t("pages.marketing.home.capClarificationSubtitle")}
+                {activeTab === "recheck" && t("pages.marketing.home.capReevaluationSubtitle")}
               </h3>
 
               <p className="mt-1 font-mono text-xs text-[#48586A]">
                 {activeTab === "finding" && t("pages.marketing.home.capabilitiesMainTag")}
                 {activeTab === "request" && "acme/notice-service • config/telemetry.json"}
-                {activeTab === "recheck" && "Commit 4f2a1b9 • PR #104: Fix data retention"}
+                {activeTab === "recheck" && t("pages.marketing.home.capCommitPrTitle")}
               </p>
 
               {/* Dynamic Console Panel based on selected Tab */}
@@ -118,10 +122,10 @@ export function FigmaCapabilitiesSection() {
                       <>
                         <ShieldCheckIcon className="size-4 text-emerald-600 shrink-0" />
                         <span className="font-bold text-emerald-900 font-mono text-[11px] uppercase tracking-wider">
-                          {locale === "vi" ? "ĐÃ TUÂN THỦ:" : "COMPLIANT:"}
+                          {t("pages.marketing.home.capCompliantPrefix")}
                         </span>
                         <span className="text-emerald-800">
-                          {locale === "vi" ? "Thời hạn lưu trữ đã đạt chuẩn tối thiểu 2 năm luật định." : "Retention period satisfies the statutory minimum requirement."}
+                          {t("pages.marketing.home.capCompliantDetail")}
                         </span>
                       </>
                     ) : (
@@ -143,28 +147,26 @@ export function FigmaCapabilitiesSection() {
                 <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50/70 p-6 shadow-2xs transition-all duration-300">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[11px] font-semibold uppercase text-slate-500">
-                      {locale === "vi" ? "Câu hỏi xác minh ngữ cảnh" : "Context Verification Question"}
+                      {t("pages.marketing.home.capQuestionHeading")}
                     </span>
                     <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      {locale === "vi" ? "Chờ phản hồi" : "Awaiting Input"}
+                      {t("pages.marketing.home.capAwaitingInput")}
                     </span>
                   </div>
                   <p className="mt-2 text-sm font-semibold text-[#101C29]">
-                    {locale === "vi"
-                      ? "Dữ liệu nhật ký tài khoản này có được sao lưu sang vùng dữ liệu ngoài biên giới hay không?"
-                      : "Are these account audit logs replicated or transferred to foreign cloud regions?"}
+                    {t("pages.marketing.home.capQuestionBody")}
                   </p>
 
                   <div className="mt-4 rounded-md border border-slate-200 bg-white p-3 font-mono text-xs text-slate-700">
                     <div className="flex items-center gap-2 text-slate-500">
                       <span className="font-bold text-[#11545B]">dev@acme.corp:</span>
-                      <span>{locale === "vi" ? "Chỉ lưu trữ tại cụm máy chủ nội địa Hà Nội & TP.HCM theo tiêu chuẩn Tier-3." : "Stored exclusively in local Hanoi & HCMC Tier-3 clusters."}</span>
+                      <span>{t("pages.marketing.home.capUserReply")}</span>
                     </div>
                   </div>
 
                   <div className="mt-4 flex items-center gap-2 text-xs font-mono text-emerald-700">
                     <CheckCircle2Icon className="size-4 text-emerald-600" />
-                    <span>{locale === "vi" ? "Đã ghi nhận bối cảnh vào cây bằng chứng AST." : "Context recorded into deterministic AST proof tree."}</span>
+                    <span>{t("pages.marketing.home.capRecordedAst")}</span>
                   </div>
                 </div>
               )}
@@ -174,36 +176,36 @@ export function FigmaCapabilitiesSection() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <GitCommitIcon className="size-4 text-[#11545B]" />
-                      <span className="font-mono text-xs font-semibold text-slate-700">PR #104: Fix data retention</span>
+                      <span className="font-mono text-xs font-semibold text-slate-700">
+                        {t("pages.marketing.home.capCommitPrTitle")}
+                      </span>
                     </div>
                     <span className="rounded bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                      {locale === "vi" ? "CI Check: ĐẠT" : "CI Check: PASSED"}
+                      {t("pages.marketing.home.capCiCheckPassed")}
                     </span>
                   </div>
 
                   <div className="mt-4 space-y-2 font-mono text-xs text-slate-600 bg-white p-3.5 rounded-md border border-slate-200">
                     <p className="flex items-center justify-between">
-                      <span>{locale === "vi" ? "✓ Quy tắc: Thời hạn lưu trữ tài khoản" : "✓ Rule: Account record retention period"}</span>
-                      <span className="text-emerald-600 font-bold">{locale === "vi" ? "100% Đạt" : "100% Passed"}</span>
+                      <span>{t("pages.marketing.home.capRuleRetention")}</span>
+                      <span className="text-emerald-600 font-bold">{t("pages.marketing.home.capRulePassedPct")}</span>
                     </p>
                     <p className="flex items-center justify-between">
-                      <span>{locale === "vi" ? "✓ Thời gian rà soát: 1.2s" : "✓ Evaluation time: 1.2s"}</span>
-                      <span className="text-slate-500">{locale === "vi" ? "Tiết kiệm 98% chi phí" : "Saves 98% scan overhead"}</span>
+                      <span>{t("pages.marketing.home.capEvalTime")}</span>
+                      <span className="text-slate-500">{t("pages.marketing.home.capSavesOverhead")}</span>
                     </p>
                   </div>
 
                   <div className="mt-4 text-xs text-slate-600">
-                    {locale === "vi"
-                      ? "Chỉ đánh giá lại đúng quy tắc bị ảnh hưởng bởi commit thay vì quét lại toàn bộ repo từ đầu."
-                      : "Evaluates only the rules impacted by the changed commit without costly full-repository rescans."}
+                    {t("pages.marketing.home.capReevalNote")}
                   </div>
                 </div>
               )}
             </div>
 
             <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>{locale === "vi" ? "Nhấn vào các mục bên phải để xem chi tiết năng lực" : "Click items on the right to examine capabilities"}</span>
-              <span className="font-mono text-[#11545B]">3 / 3 Modes Ready</span>
+              <span>{t("pages.marketing.home.capExamineHint")}</span>
+              <span className="font-mono text-[#11545B]">{t("pages.marketing.home.capModesReady")}</span>
             </div>
           </div>
 
@@ -230,9 +232,7 @@ export function FigmaCapabilitiesSection() {
                 {t("pages.marketing.home.capabilitiesMainTitle")}
               </h4>
               <p className="mt-1.5 text-xs leading-relaxed text-[#48586A]">
-                {locale === "vi"
-                  ? "Đọc chi tiết từng bằng chứng mã nguồn liên kết với văn bản pháp lý."
-                  : "Investigate precise source code evidence connected to statutory mandates."}
+                {t("pages.marketing.home.capInvestigateSource")}
               </p>
             </div>
 

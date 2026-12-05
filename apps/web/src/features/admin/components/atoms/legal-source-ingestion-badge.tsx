@@ -32,12 +32,13 @@ export function LegalSourceIngestionBadge({
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${toneByState[state]}`}
     >
-      {running ? (
-        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-      ) : null}
+      {/* Place active ingestion spinner to the right of badge text. */}
       {resolveAppMessage(
         LEGAL_SOURCE_INGESTION_MESSAGE_KEYS[state] as MessageKey,
       )}
+      {running ? (
+        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+      ) : null}
     </span>
   );
 }

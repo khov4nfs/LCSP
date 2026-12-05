@@ -11,6 +11,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useImportLegalSourceDocumentMutation } from "@/lib/api/legal-source-queries";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
@@ -145,6 +146,9 @@ export function LegalSourceImportForm({
                   ? "pages.legalSources.submittingDocument"
                   : "pages.legalSources.import",
               )}
+              {importDocument.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </div>
         </fieldset>

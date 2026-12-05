@@ -67,7 +67,7 @@ export const enLegalRuleCatalog = {
     "The new Rule Set contains only Assessment Rules from these selected results. Existing Assessments keep their pinned version; new Assessments use the replacement.",
   currentActiveRuleCount: "Assessment Rules in the current ACTIVE Rule Set",
   noActiveRuleSet: "No ACTIVE Rule Set is currently published",
-  activating: "Activating…",
+  activating: "Activating",
   activationSuccess: "Selected rules are now in ACTIVE Rule Set",
   empty: "No rules match these filters.",
   emptyCatalogRulesTitle: "This catalog has no rules yet",
@@ -80,7 +80,7 @@ export const enLegalRuleCatalog = {
   documentsInSource: "Document files",
   provisionsInFile: "Provisions / rules in file",
   selectAllInDocument: "Select all",
-  selectingAllInDocument: "Selecting…",
+  selectingAllInDocument: "Selecting",
   selectAllInDocumentFailed: "Could not load this file's provisions. Please try again.",
   provisionsAlreadyInCatalog: "provisions already in the catalog (hidden)",
   allProvisionsAlreadyInCatalog:
@@ -115,7 +115,7 @@ export const enLegalRuleCatalog = {
   sourceSelectLabel: "Legal source",
   chooseSource: "Choose legal source",
   importSuccess: "Successfully added rules to catalog.",
-  importing: "Adding rules to catalog…",
+  importing: "Adding rules to catalog",
   selectedFromFiles: "Selected rules across files",
   selectFileToViewProvisions:
     "Select a document file from the left list to view its provisions.",
@@ -143,7 +143,7 @@ export const enLegalRuleCatalog = {
     "The request failed. Refresh the catalog and retry; stale selections must be cleared and selected again.",
   versionExists:
     "A catalog with this version name already exists. Choose a different name, or delete the existing catalog first.",
-  loading: "Loading…",
+  loading: "Loading",
   noSelection: "Choose at least one eligible rule to continue.",
   batch: "Prepared Rule Set",
   selectedCount: "Selected",
@@ -212,7 +212,8 @@ export const enLegalRuleCatalog = {
   reason_CITATION_INVALID:
     "A required citation is missing, invalid or not currently effective.",
   reason_CATALOG_EMPTY: "This catalog has no authored rules.",
-  deleteCatalog: "Delete catalog",
+  // Shortened menu action label to match Vietnamese compact menu item layout.
+  deleteCatalog: "Delete",
   deleteCatalogTitle: "Delete Legal Rule catalog",
   deleteCatalogDescription:
     "Are you sure you want to delete this catalog? All authored rules, selections, and preparation results within this catalog will be permanently deleted. This action cannot be undone.",
@@ -280,9 +281,10 @@ export const enLegalRuleCatalog = {
     "Preparation did not complete successfully. The specific cause has not been established.",
   failureGenericGuidance:
     "Click 'Regenerate this rule' to retry or inspect run activity logs below.",
-  importAssessmentRules: "Import Assessment Rules",
-  exportStructure: "Export rule data",
-  exportingStructure: "Exporting...",
+  // Shortened catalog menu action labels to stay single-line beside their icons.
+  importAssessmentRules: "Import",
+  exportStructure: "Export",
+  exportingStructure: "Exporting",
   importDialogTitle: "Import Assessment Rules",
   importDialogDescription:
     "Upload one or more Assessment Rule Import v1 documents authored for this catalog. Check them first; nothing is written until you confirm. Imported results are only prepared — activate them separately.",
@@ -305,9 +307,9 @@ export const enLegalRuleCatalog = {
   importItems: "Items",
   importExcluded: "Excluded",
   importCheck: "Check (dry run)",
-  importChecking: "Checking…",
+  importChecking: "Checking",
   importConfirm: "Import",
-  importRunning: "Importing…",
+  importRunning: "Importing",
   importClose: "Close",
   importCheckPassed: "Check passed. Review the summary, then import.",
   importCheckFailed:
@@ -403,7 +405,7 @@ export const enLegalRuleCatalog = {
   importNoActivatableRules:
     "No imported rule returned persisted Assessment Rules eligible for activation.",
   batchCancelRun: "Cancel run",
-  batchCancellingRun: "Cancelling…",
+  batchCancellingRun: "Cancelling",
   batchCancelError:
     "Could not cancel this rule run. Refresh to check its server state.",
   attemptHistoryTitle: "Attempt history",
@@ -454,7 +456,7 @@ export const enLegalRuleCatalog = {
   resultLegalComparisonDescription:
     "Compare pinned Vietnamese legal source citations side-by-side against prepared requirements and technical criteria.",
   resultHistoricalScopeReadonlyNote:
-    "DEVELOPMENT_ONLY is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
+    "Development only is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
   resultNoHistoricalScopeRecord:
     "No historical scope authorization record exists for this Legal Rule.",
   resultRegenerationQueuedBadge: "Attempt {attempt} · Queued",
@@ -465,7 +467,27 @@ export const enLegalRuleCatalog = {
   importCandidateEligible: "Eligible",
   importCandidateIneligible: "Not eligible",
   importCandidateZeroRules: "0 assessment rules",
+  provisionsCount: "{count} provisions",
+  scopeAuthStates: {
+    DRAFT: "Draft",
+    APPROVED: "Approved",
+    REJECTED: "Rejected",
+  },
+  scopeAuthStages: {
+    DEVELOPMENT: "Development",
+    NON_DEVELOPMENT: "Non-development",
+    LEGAL_REVIEW_REQUIRED: "Legal review required",
+  },
+  scopeAuthModalities: {
+    OBLIGATION: "Obligation",
+    PROHIBITION: "Prohibition",
+    PERMISSION: "Permission",
+    MUST: "Must",
+    MUST_NOT: "Must not",
+    MAY: "May",
+  },
 } as const;
-export type LegalRuleCatalogMessages = {
-  [K in keyof typeof enLegalRuleCatalog]: string;
-};
+type WidenMessages<T> = T extends string
+  ? string
+  : { [K in keyof T]: WidenMessages<T[K]> };
+export type LegalRuleCatalogMessages = WidenMessages<typeof enLegalRuleCatalog>;

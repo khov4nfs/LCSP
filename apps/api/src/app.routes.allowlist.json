@@ -208,6 +208,8 @@
   "POST /auth/sensitive-route/check",
   "POST /auth/sign-in",
   "POST /auth/sign-up",
+  "POST /auth/verify-email/confirm",
+  "POST /auth/verify-email/resend",
   "POST /billing/orders",
   "POST /billing/sepay/webhook",
   "POST /github/repository-connections",

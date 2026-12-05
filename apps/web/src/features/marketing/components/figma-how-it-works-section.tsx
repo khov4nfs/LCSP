@@ -15,25 +15,25 @@ export function FigmaHowItWorksSection() {
       num: t("pages.marketing.home.howStep1Num"),
       title: t("pages.marketing.home.howStep1Title"),
       desc: t("pages.marketing.home.howStep1Desc"),
-      tag: "Source Sync",
+      tag: t("pages.marketing.home.howTagSourceSync"),
     },
     {
       num: t("pages.marketing.home.howStep2Num"),
       title: t("pages.marketing.home.howStep2Title"),
       desc: t("pages.marketing.home.howStep2Desc"),
-      tag: "AST Parsing",
+      tag: t("pages.marketing.home.howTagAstParsing"),
     },
     {
       num: t("pages.marketing.home.howStep3Num"),
       title: t("pages.marketing.home.howStep3Title"),
       desc: t("pages.marketing.home.howStep3Desc"),
-      tag: "Evidence Verdict",
+      tag: t("pages.marketing.home.howTagEvidenceVerdict"),
     },
     {
       num: t("pages.marketing.home.howStep4Num"),
       title: t("pages.marketing.home.howStep4Title"),
       desc: t("pages.marketing.home.howStep4Desc"),
-      tag: "CI/CD Gate",
+      tag: t("pages.marketing.home.howTagCiGate"),
     },
   ];
 
@@ -65,7 +65,7 @@ export function FigmaHowItWorksSection() {
 
           <div className="hidden lg:flex items-center gap-2 rounded-full border border-[#11545B]/20 bg-white/80 px-3 py-1 text-xs font-mono text-[#11545B]">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-            Deterministic Pipeline • Zero Hallucinations
+            {t("pages.marketing.home.howPipelineNote")}
           </div>
         </div>
 
@@ -120,7 +120,7 @@ export function FigmaHowItWorksSection() {
                 </div>
 
                 <div className="mt-6 flex items-center gap-1.5 text-xs font-semibold text-[#11545B] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                  <span>Step {index + 1} specification</span>
+                  <span>{t("pages.marketing.home.howStepSpec").replace("{step}", String(index + 1))}</span>
                   <ArrowRightIcon className="size-3.5" />
                 </div>
               </div>
@@ -136,7 +136,7 @@ export function FigmaHowItWorksSection() {
             {t("pages.marketing.home.howStartCta")}
           </Link>
           <span className="text-xs text-slate-500 font-mono">
-            Integrates in under 5 minutes via GitHub App or CLI
+            {t("pages.marketing.home.howIntegratesNote")}
           </span>
         </div>
       </div>

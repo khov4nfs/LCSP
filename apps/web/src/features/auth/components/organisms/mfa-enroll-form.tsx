@@ -333,15 +333,16 @@ export function MfaEnrollForm() {
                 disabled={enrollMutation.isPending}
                 aria-busy={enrollMutation.isPending}
               >
-                {enrollMutation.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : null}
                 {resolveMessage(
                   locale,
                   enrollMutation.isPending
                     ? "pages.mfaEnroll.submitting"
                     : "pages.mfaEnroll.submit",
                 )}
+                {/* Keep the loading spinner to the right of the active button label. */}
+                {enrollMutation.isPending ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </AuthPrimaryButton>
               <AuthInlineLink
                 href={API_REDIRECT_LOCATIONS.mfaVerify}

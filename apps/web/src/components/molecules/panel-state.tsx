@@ -2,6 +2,7 @@
 
 import { resolveMessage } from "@lcsp/i18n";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PANEL_STATE_COPY_KEYS } from "@/components/config/panel-state.config";
@@ -116,7 +117,12 @@ function PanelCard({
             danger ? "text-destructive" : "text-foreground",
           )}
         >
-          {title}
+          {/* Pair loading panel titles with a right-side spinner to avoid ellipsis-only loading copy. */}
+          {state === PANEL_STATES.loading ? (
+            <LoadingText text={title} />
+          ) : (
+            title
+          )}
         </p>
       ) : null}
       {description ? (

@@ -7,6 +7,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { useConfirmRecoveryMutation } from "@/lib/api/auth-queries";
 import {
@@ -210,6 +211,10 @@ export function RecoveryConfirmForm({ token }: RecoveryConfirmFormProps) {
                 ? "pages.recoveryConfirm.submitting"
                 : "pages.recoveryConfirm.submit",
             )}
+            {/* Show submitting spinner to the right of the button text. */}
+            {form.formState.isSubmitting ? (
+              <Spinner data-icon="inline-end" aria-hidden="true" />
+            ) : null}
           </AuthPrimaryButton>
         </form>
         {/* Backend recovery completion revokes active sessions, so this callout states the verified account effect. */}

@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import { resolveAppMessage } from "@/lib/i18n";
 
 import type { RepositorySetupFormData } from "../../schemas/repository-setup.schema";
@@ -133,6 +134,9 @@ export function RepositoryPicker({
             ? resolveAppMessage("pages.assessmentFlow.source.connectingAction")
             : (submitLabel ??
               resolveAppMessage("pages.assessmentFlow.source.connectAction"))}
+          {isSubmitting ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
         {actions}
         <Button

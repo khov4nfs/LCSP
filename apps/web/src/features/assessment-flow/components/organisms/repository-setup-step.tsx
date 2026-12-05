@@ -26,6 +26,7 @@ import { ConfirmAccessDialog } from "@/components/organisms/confirm-access-dialo
 import type { ConfirmAccessOtpValues } from "@/components/schemas/confirm-access-dialog.schema";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   PROVIDER_CREDENTIAL_DIALOG_MODES,
   ProviderCredentialDialog,
@@ -861,6 +862,9 @@ export function RepositorySetupStep({
                             ? "pages.assessmentFlow.actions.retrySafe"
                             : "pages.assessmentFlow.resumeSetup",
                       )}
+                      {isSubmitting ? (
+                        <Spinner data-icon="inline-end" aria-hidden="true" />
+                      ) : null}
                     </Button>
                   ) : null}
                   {savedRows.length > 0 && !setupCompleted ? (
@@ -979,6 +983,9 @@ export function RepositorySetupStep({
                               ? "pages.assessmentFlow.resumeSetup"
                               : "pages.assessmentFlow.startAnalysis",
                         )}
+                        {isSubmitting ? (
+                          <Spinner data-icon="inline-end" aria-hidden="true" />
+                        ) : null}
                       </Button>
                     ) : null
                   }

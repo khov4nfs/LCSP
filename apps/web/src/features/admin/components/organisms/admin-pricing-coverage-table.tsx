@@ -38,8 +38,8 @@ type Props = {
 
 /**
  * Business purpose: Help Admin compare current model prices and inspect the evidence behind each rate.
- * Business rules: Only server-resolved coverage is shown; mobile records and desktop rows represent the same model and pinned prices.
- * Execution flow: 1. Explain the pricing unit. 2. Show a relevant empty state or prices. 3. Open existing inspection/copy actions.
+ * Business rules: Only server-resolved coverage is shown; mobile records and desktop rows represent the same model and pinned prices without a redundant unit caption above the table.
+ * Execution flow: 1. Render section heading. 2. Show a relevant empty state or model rate rows. 3. Delegate inspect/copy icon actions.
  * Failure cases: Coverage gaps stay visibly unavailable; filtered-empty state offers reset without fabricating prices.
  * Side effects: Read-only rendering; explicit actions delegate to the existing inspection and clipboard handlers.
  */
@@ -60,13 +60,10 @@ export function AdminPricingCoverageTable({
         "pages.admin.pricing.sections.coverageTitle",
       )}
     >
-      <header className="flex flex-col gap-1 px-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <header className="px-1">
         <h2 className="text-base font-semibold text-foreground">
           {resolveAppMessage("pages.admin.pricing.sections.coverageTitle")}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {resolveAppMessage("pages.admin.pricing.workbench.unitExplanation")}
-        </p>
       </header>
       {rows.length === 0 ? (
         <Empty

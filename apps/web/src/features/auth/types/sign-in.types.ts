@@ -32,4 +32,5 @@ export type CredentialFieldProps = {
 
 export type SignInPageProps = {
   oauthFailure?: boolean;
+  emailVerified?: boolean;
 };

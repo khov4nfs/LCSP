@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   canonicalExecutionLabel,
@@ -35,6 +36,13 @@ import {
 } from "./preparation-source-content-reader";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
+
+// Map structured source-analysis enums (claim types, states, authorities, assessabilities, relation kinds) to localized copy.
+function formatSourceAnalysisEnum(namespace: string, value: string): string {
+  const key = `pages.complianceRuleSets.sourceAnalysis.${namespace}.${value}` as MessageKey;
+  const resolved = resolveAppMessage(key);
+  return resolved === key ? value : resolved;
+}
 const SOURCE_ANALYSIS_TABS = [
   "overview",
   "provenance",
@@ -210,7 +218,7 @@ export function PreparationSourceAnalysisModal({
             role="status"
             className="px-4 text-sm text-muted-foreground sm:px-6"
           >
-            {t("pages.complianceRuleSets.sourceAnalysis.loading")}
+            <LoadingText text={t("pages.complianceRuleSets.sourceAnalysis.loading")} />
           </p>
         ) : null}
         {detail.isError ? (
@@ -766,13 +774,13 @@ export function PreparationSourceAnalysisModal({
                                 label={t(
                                   "pages.complianceRuleSets.sourceAnalysis.claimType",
                                 )}
-                                value={claim.claimType}
+                                value={formatSourceAnalysisEnum("claimTypes", claim.claimType)}
                               />
                               <Info
                                 label={t(
                                   "pages.complianceRuleSets.sourceAnalysis.claimState",
                                 )}
-                                value={claim.state}
+                                value={formatSourceAnalysisEnum("claimStates", claim.state)}
                               />
                             </dl>{" "}
                             {claim.sourceNodeIds.length ? (
@@ -826,7 +834,10 @@ export function PreparationSourceAnalysisModal({
                                           "pages.complianceRuleSets.sourceAnalysis.semanticAuthority",
                                         ) +
                                         ": " +
-                                        claim.semanticAuthority
+                                        formatSourceAnalysisEnum(
+                                          "semanticAuthorities",
+                                          claim.semanticAuthority,
+                                        )
                                       : null}
                                     {claim.assessability
                                       ? " · " +
@@ -834,7 +845,10 @@ export function PreparationSourceAnalysisModal({
                                           "pages.complianceRuleSets.sourceAnalysis.assessability",
                                         ) +
                                         ": " +
-                                        claim.assessability
+                                        formatSourceAnalysisEnum(
+                                          "assessabilities",
+                                          claim.assessability,
+                                        )
                                       : null}
                                   </p>
                                 ) : null}
@@ -873,7 +887,7 @@ export function PreparationSourceAnalysisModal({
                                 )}
                                 :{" "}
                               </span>
-                              {relation.kind}
+                              {formatSourceAnalysisEnum("relationKinds", relation.kind)}
                             </p>
                             <p className="break-all">
                               <span className="font-medium">
