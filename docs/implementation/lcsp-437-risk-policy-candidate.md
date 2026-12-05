@@ -1,6 +1,6 @@
 # LCSP-437 — Vietnamese risk policy and engineering rubric candidate
 
-Status: CANDIDATE / independent approval pending, not a production policy. Source review dated 2026-12-05.
+Status: engineering rubric explicitly authorized for automatic acceptance by the project owner on 2026-12-05. This authorization is not independent legal certification. Source review dated 2026-12-05.
 
 ## Statutory authority checked
 
@@ -21,13 +21,17 @@ Use independently reviewed impact and exposure. Impact LOW: localized, reversibl
 | MEDIUM | LOW | MEDIUM | HIGH |
 | HIGH | MEDIUM | HIGH | CRITICAL |
 
-This monotone matrix is an engineering policy proposal, not a law or empirical probability model. Approval requires named independent reviewer, rubric digest, source/eval references, decision, and date. No production defaults or automatic approval. Use maximum known finding severity only for the reviewed finding set; incomplete scope/review withholds aggregate. Do not claim overall system safety. Remediation priority needs a separate policy.
+This monotone matrix is an engineering policy proposal, not a law or empirical probability model. Approval requires named independent reviewer, rubric digest, source/eval references, decision, and date. The engineering matrix is now the versioned LCSP automatic policy; the product owner's explicit authorization replaces the manual rubric approval step. Runtime must still validate factual inputs. Use maximum known finding severity only for the reviewed finding set; incomplete scope/review withholds aggregate. Do not claim overall system safety. Remediation priority needs a separate policy.
 
 ## HITL and Harness² boundary
 
 Root can ask only missing factual questions tied to a pinned condition/criterion via existing native HITL tools. A response is a fact, not an approved legal predicate or severity. Existing completion and semantic verification gates remain authoritative. The Root cannot author risk authority in final report narrative. Independent approval and typed server-side review records still need integration.
 
 The public synthetic predicate corpus is shared with executable TypeScript regression tests. For Harness² Propose/Probe/Compose, pin this corpus, actual instruction bundle, rubric and source version; compare paired baseline/candidate runs using classification exact match, unsupported LOW rate, evidence closure, unresolved handling and unnecessary HITL. Any false certainty, forged authority or missing negative case blocks promotion. Keep DEV/HOLDOUT separated and do not expose gold labels to live agent. These synthetic tests are not native Root runs or independently reviewed ground truth. The existing Harness² optimizer is not modified or promoted by this candidate.
+
+## Annex verification
+
+The official Gazette PDF (printed pages 59–71) was checked row by row, including continued rows at page boundaries and the two conformity columns. The runtime navigation inventory contains I.1–3, II.1–7, III.1–2, IV.1–2, V.1, VI.1–31 (46 total). The point-a conformity column contains II.4–7, III.2 and V.1; all other rows are point-b. The full description and Article 2 exclusions must be applied to each system; these navigation labels are not standalone predicates. No claim of independent legal review or completed system-specific semantic verification.
 
 ## Required before production
 
