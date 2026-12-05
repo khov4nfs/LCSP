@@ -1,7 +1,8 @@
-"""Autonomous Business Context & Fact Resolution (Tasks 04, 05, 10).
+"""Autonomous Business Context & Governed Semantic Fact Resolution (Tasks 04, 05, 10, P0-03).
 
-Prevents duplicate human questions and repository-observable technical questions
-by resolving accepted facts, FactNeeds, and repository evidence first.
+Uses Unicode-aware tokenization (EN + VI), polarity/negation extraction, and
+operational-first category classification so lexical overlap can retrieve candidates
+without ever falsely deduplicating opposite-polarity facts or blocking operational HITL.
 """
 
 from __future__ import annotations
@@ -12,15 +13,35 @@ from typing import Any
 
 from assessment_root.evidence_policy import FACT_CATEGORIES
 
-_TOKEN_RE = re.compile(r"[a-z0-9_]+")
+_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 _STOP_WORDS = frozenset({
     "a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for",
     "from", "has", "have", "if", "in", "is", "it", "of", "on", "or", "that",
     "the", "this", "to", "use", "used", "using", "whether", "with", "system",
-    "he", "thống", "có", "được", "không", "hay", "là", "của", "và", "trong",
-    "cho", "để", "này", "khi", "nào", "đang", "thực", "tế",
+    "hệ", "thống", "có", "được", "hay", "là", "của", "và", "trong",
+    "cho", "để", "này", "khi", "nào", "đang", "thực", "tế", "liệu",
 })
+
+_NEGATION_TOKENS = frozenset({
+    "not", "no", "never", "without", "disabled", "false", "lack", "lacks",
+    "lacking", "absent", "none", "neither", "nor", "cannot", "cant", "dont",
+    "doesnt", "isnt", "arent", "wasnt", "werent", "wont", "shouldnt",
+    "không", "chưa", "thiếu", "tắt", "vô", "hiệu",
+})
+
+_UNCERTAINTY_TOKENS = frozenset({
+    "may", "might", "could", "possibly", "perhaps", "unclear", "unknown",
+    "unverified", "partially", "sometimes", "tạm", "chắc", "rõ",
+})
+
+_OPERATIONAL_MARKERS = (
+    "production", "deployed", "deployment", "actual users", "real-world",
+    "customers", "hiring", "recruitment", "commercial", "sla", "incident",
+    "training", "ethics", "committee", "governance", "sop", "policy",
+    "actively used", "in practice", "vận hành", "triển khai thực tế",
+    "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
+)
 
 _TECHNICAL_MARKERS = (
     "source code", "codebase", "repository", "endpoint", "api", "schema",
@@ -28,56 +49,51 @@ _TECHNICAL_MARKERS = (
     "authentication", "authorization", "rbac", "logging", "audit log",
     "encryption", "model inference", "llm", "prompt", "embedding",
     "validation", "middleware", "config", "package.json", "pyproject.toml",
-    "mã nguồn", "cơ sở dữ liệu", "cấu hình", "hàm", "module",
-)
-
-_OPERATIONAL_MARKERS = (
-    "production", "deployed", "deployment", "actual users", "customers",
-    "hiring", "recruitment", "commercial", "sla", "incident", "training",
-    "ethics", "committee", "governance", "sop", "policy", "real-world",
-    "vận hành", "triển khai thực tế", "tuyển dụng", "khách hàng", "doanh nghiệp",
+    "mã nguồn", "cơ sở dữ liệu", "cấu hình", "hàm", "module", "mã hóa",
 )
 
 _LEGAL_MARKERS = (
     "article", "clause", "statutory", "regulation", "decree", "law",
-    "legal obligation", "điều", "khoản",
-    "nghị định", "luật", "nghĩa vụ pháp lý",
+    "legal obligation", "điều", "khoản", "nghị định", "luật", "nghĩa vụ pháp lý",
 )
+
+
+def extract_polarity(text: str) -> str:
+    """Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI."""
+    lowered = text.lower()
+    raw_tokens = _TOKEN_RE.findall(lowered.replace("'", ""))
+    if any(tok in _UNCERTAINTY_TOKENS for tok in raw_tokens):
+        return "UNCERTAIN"
+    neg_count = sum(1 for tok in raw_tokens if tok in _NEGATION_TOKENS)
+    if "không có" in lowered or "chưa có" in lowered or "n't" in lowered:
+        neg_count = max(neg_count, 1)
+    return "NEGATIVE" if neg_count % 2 == 1 else "POSITIVE"
 
 
 def _normalized_tokens(text: str) -> set[str]:
     tokens: set[str] = set()
     for tok in _TOKEN_RE.findall(text.lower()):
-        if len(tok) <= 2 or tok in _STOP_WORDS:
+        if len(tok) <= 2 or tok in _STOP_WORDS or tok in _NEGATION_TOKENS:
             continue
-        if len(tok) > 4 and tok.endswith("s") and not tok.endswith("ss"):
+        if tok.isascii() and len(tok) > 4 and tok.endswith("s") and not tok.endswith("ss"):
             tok = tok[:-1]
         tokens.add(tok)
     return tokens
 
 
 def classify_fact_category(text: str) -> str:
-    """Business purpose: Classify a fact or question into TECHNICAL, OPERATIONAL, LEGAL, or BUSINESS.
+    """Business purpose: Classify a fact or question into OPERATIONAL, TECHNICAL, LEGAL, or BUSINESS.
 
     Business rules:
+    - Operational markers take precedence over technical markers so questions about whether
+      an API or feature is actually deployed/used in production are never misclassified as TECHNICAL.
     - Technical facts observable in source code/config must be resolved from the repository.
-    - Operational/business/legal facts may require Discovery or HITL if not evidenced in code.
-
-    Execution flow:
-    1. Scan normalized text against canonical domain markers.
-    2. Return the matching FACT_CATEGORIES value.
-
-    Failure cases:
-    - Unmatched text defaults to BUSINESS rather than assuming TECHNICAL.
-
-    Side effects:
-    - Pure classification; no state changes.
     """
     lowered = text.lower()
-    if any(marker in lowered for marker in _TECHNICAL_MARKERS):
-        return FACT_CATEGORIES["TECHNICAL"]
     if any(marker in lowered for marker in _OPERATIONAL_MARKERS):
         return FACT_CATEGORIES["OPERATIONAL"]
+    if any(marker in lowered for marker in _TECHNICAL_MARKERS):
+        return FACT_CATEGORIES["TECHNICAL"]
     if any(marker in lowered for marker in _LEGAL_MARKERS):
         return FACT_CATEGORIES["LEGAL"]
     return FACT_CATEGORIES["BUSINESS"]
@@ -91,6 +107,7 @@ class FactResolutionMatch:
     record_id: str
     statement: str
     overlap_score: float
+    polarity: str
 
 
 def find_matching_accepted_fact(
@@ -98,27 +115,20 @@ def find_matching_accepted_fact(
     accepted_facts: list[dict[str, Any]],
     fact_needs: list[dict[str, Any]] | None = None,
     *,
-    min_overlap: float = 0.6,
+    min_overlap: float = 0.65,
 ) -> FactResolutionMatch | None:
-    """Business purpose: Locate an already-accepted fact or resolved FactNeed before asking the user.
+    """Business purpose: Locate an already-accepted fact with matching subject AND polarity.
 
     Business rules:
-    - Only ACCEPTED facts and RESOLVED FactNeeds are eligible for reuse.
-    - Prevents duplicate HITL questions on the same assessment snapshot.
-
-    Execution flow:
-    1. Tokenize `query_text` excluding stop-words.
-    2. Score token Jaccard overlap against accepted facts and resolved FactNeeds.
-    3. Return the highest-scoring match at or above `min_jaccard`, or None.
-
-    Failure cases:
-    - Empty or stop-word-only queries return None safely.
-
-    Side effects:
-    - Pure read-only matching.
+    - Lexical overlap retrieves candidates only; polarity/negation MUST match and UNCERTAIN
+      statements never auto-resolve a question.
+    - Opposite-polarity statements (e.g. 'encrypted' vs 'not encrypted') are NEVER matched.
     """
     query_tokens = _normalized_tokens(query_text)
-    if not query_tokens:
+    if len(query_tokens) < 2:
+        return None
+    query_polarity = extract_polarity(query_text)
+    if query_polarity == "UNCERTAIN":
         return None
 
     best: FactResolutionMatch | None = None
@@ -129,17 +139,23 @@ def find_matching_accepted_fact(
         statement = str(fact.get("statement") or fact.get("summary") or "").strip()
         if not statement:
             continue
-        fact_tokens = _normalized_tokens(statement)
-        if not fact_tokens:
+        fact_polarity = extract_polarity(statement)
+        if fact_polarity != query_polarity:
             continue
-        denom = min(len(query_tokens), len(fact_tokens))
-        score = len(query_tokens & fact_tokens) / denom
+        fact_tokens = _normalized_tokens(statement)
+        if len(fact_tokens) < 2:
+            continue
+        shared = len(query_tokens & fact_tokens)
+        if shared < 2:
+            continue
+        score = shared / min(len(query_tokens), len(fact_tokens))
         if score >= min_overlap and (best is None or score > best.overlap_score):
             best = FactResolutionMatch(
                 source_kind="ACCEPTED_FACT",
                 record_id=str(fact.get("factId") or fact.get("id") or ""),
                 statement=statement,
                 overlap_score=round(score, 4),
+                polarity=fact_polarity,
             )
 
     for need in fact_needs or []:
@@ -148,20 +164,52 @@ def find_matching_accepted_fact(
         statement = str(need.get("statement") or need.get("question") or need.get("predicate") or "").strip()
         if not statement:
             continue
-        need_tokens = _normalized_tokens(statement)
-        if not need_tokens:
+        need_polarity = extract_polarity(statement)
+        if need_polarity != query_polarity:
             continue
-        denom = min(len(query_tokens), len(need_tokens))
-        score = len(query_tokens & need_tokens) / denom
+        need_tokens = _normalized_tokens(statement)
+        if len(need_tokens) < 2:
+            continue
+        shared = len(query_tokens & need_tokens)
+        if shared < 2:
+            continue
+        score = shared / min(len(query_tokens), len(need_tokens))
         if score >= min_overlap and (best is None or score > best.overlap_score):
             best = FactResolutionMatch(
                 source_kind="RESOLVED_FACT_NEED",
                 record_id=str(need.get("factNeedId") or need.get("id") or ""),
                 statement=statement,
                 overlap_score=round(score, 4),
+                polarity=need_polarity,
             )
 
     return best
+
+
+def has_conflicting_fact_polarity(
+    facts: list[dict[str, Any]],
+    *,
+    min_overlap: float = 0.65,
+) -> bool:
+    """Detect whether two ACCEPTED facts share the same subject tokens but have opposite polarity."""
+    accepted = [
+        (str(f.get("statement") or f.get("summary") or "").strip())
+        for f in facts
+        if not f.get("state") or f.get("state") == "ACCEPTED"
+    ]
+    parsed = [(stmt, _normalized_tokens(stmt), extract_polarity(stmt)) for stmt in accepted if stmt]
+    for i in range(len(parsed)):
+        _, toks_a, pol_a = parsed[i]
+        if len(toks_a) < 2 or pol_a == "UNCERTAIN":
+            continue
+        for j in range(i + 1, len(parsed)):
+            _, toks_b, pol_b = parsed[j]
+            if len(toks_b) < 2 or pol_b == "UNCERTAIN" or pol_a == pol_b:
+                continue
+            shared = len(toks_a & toks_b)
+            if shared >= 2 and (shared / min(len(toks_a), len(toks_b))) >= min_overlap:
+                return True
+    return False
 
 
 def is_repository_observable_question(
@@ -169,29 +217,11 @@ def is_repository_observable_question(
     unresolved_fact: str,
     resolution_attempts: list[str] | tuple[str, ...] = (),
 ) -> bool:
-    """Business purpose: Detect when a proposed HITL question asks for technical facts observable in the repo.
-
-    Business rules:
-    - Technical facts (code, API, schema, auth, logging, model inference, config) must be resolved
-      by inspecting the repository rather than asking the customer.
-    - Only if explicit bounded search coverage attempts failed to locate an external config may
-      an external operational/config question proceed.
-
-    Execution flow:
-    1. Classify the combined question and unresolved_fact text.
-    2. If TECHNICAL and no bounded search coverage attempt is recorded, return True (block HITL).
-
-    Failure cases:
-    - Never blocks genuine OPERATIONAL/BUSINESS questions.
-
-    Side effects:
-    - Pure check.
-    """
+    """Detect when a proposed HITL question asks for technical facts observable in the repo."""
     combined = f"{question} {unresolved_fact}".strip()
     category = classify_fact_category(combined)
     if category != FACT_CATEGORIES["TECHNICAL"]:
         return False
-    # If the agent has not even recorded repository inspection/search attempts, it must inspect the repo first.
     has_repo_attempt = any(
         any(kw in attempt.lower() for kw in ("search", "read", "grep", "rg", "cite", "coverage", "inspect"))
         for attempt in resolution_attempts

@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
 import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   ASSESSMENT_EVENT_ACTOR_TYPES,
   DECISION_RESOLUTION_STATES,
+  decisionDependencyIds,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   ruleDecisionSchema,
   type RuleDecision,
@@ -18,21 +18,21 @@ import {
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import { HttpStatus } from "@nestjs/common";
+import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
+import { randomUUID } from "node:crypto";
 import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
 import { evaluateRuleDecisionGate } from "../../../domain/autonomous-decision-gate.js";
-import { decisionDependencyIds } from "@lcsp/contracts/assessment";
 import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
-import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
-import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   AssessmentCaseSupport,
   ROOT_AUDIT_ACTOR,
 } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { humanRequestScopeWhere } from "../../../infrastructure/persistence/assessment-human-request-scope.js";
+import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
+import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   SubmitRuleDecisionCommand,
   type SubmitRuleDecisionResult,
@@ -187,10 +187,13 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         decision,
       });
       // Why: Enforce the Server-Owned Autonomous Decision Gate (Task 03) on every rule decision.
-      // How: Run structural/pin validation, semantic alignment checks, and the Unified Evidence Sufficiency Policy.
-      // Invariant: No agent-authored conclusion is persisted without server verification and trace metadata.
+      // How: Reject structural/pin/semantic failures with 422, and persist honest sufficiency &
+      // counterevidence trace status derived from server-owned records (never optimistic defaults).
       const gateResult = evaluateRuleDecisionGate(decision, context);
-      if (!gateResult.accepted) {
+      if (
+        gateResult.validationFailures.length > 0 ||
+        gateResult.semanticFailures.length > 0
+      ) {
         const failureTokens = [
           ...gateResult.validationFailures.map(
             (failure) => `${failure.code}:${failure.ref}`,

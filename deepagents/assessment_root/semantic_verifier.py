@@ -1,7 +1,7 @@
-"""Independent Semantic & Finding Verifier (Task 09).
+"""Independent Semantic & Finding Verifier (Tasks 08, 09, P0-02).
 
-Critiques proposed rule decisions before submission to the server-owned decision gate,
-catching unsupported findings, search-coverage misuse, and missing-evidence vs non-compliance confusion.
+Derives freshness, conflict detection, criterion-level grounding, and counterevidence
+verification from authoritative evidence/fact records rather than optimistic defaults.
 """
 
 from __future__ import annotations
@@ -12,6 +12,12 @@ from typing import Any
 from assessment_root.evidence_policy import (
     DECISION_DISPOSITIONS,
     evaluate_evidence_sufficiency,
+)
+from assessment_root.fact_resolution import has_conflicting_fact_polarity
+
+_NEGATIVE_RATIONALE_MARKERS = (
+    "missing", "not implemented", "no implementation", "absent", "none found",
+    "chưa có", "thiếu", "không tìm thấy",
 )
 
 
@@ -38,28 +44,16 @@ def verify_rule_decision_proposal(
     *,
     evidence_by_id: dict[str, dict[str, Any]],
     fact_by_id: dict[str, dict[str, Any]],
-    counterevidence_checked: bool = True,
+    pinned_commit: str | None = None,
+    counterevidence_checked: bool | None = None,
 ) -> SemanticVerificationResult:
     """Business purpose: Independently verify a proposed RuleDecision before server submission.
 
     Business rules:
-    - Schema validity alone does not prove semantic soundness.
-    - COMPLIANT cannot rely exclusively on SEARCH_COVERAGE without positive REPOSITORY_SOURCE or HUMAN_ANSWER.
-    - COMPLIANT requires all criteria to be MET; NON_COMPLIANT requires at least one NOT_MET criterion.
-    - NOT_APPLICABLE cannot be claimed when material applicability conditions remain NOT_ESTABLISHED/UNKNOWN.
-    - Missing evidence is not proof of NON_COMPLIANT; counterevidence must be checked.
-
-    Execution flow:
-    1. Extract referenced evidence and fact IDs from the rule decision and its criteria.
-    2. Verify evidence existence, acceptance state, and authority alignment.
-    3. Check applicability basis and compliance/criterion consistency.
-    4. Evaluate via Unified Evidence Sufficiency Policy and return repair hints if rejected.
-
-    Failure cases:
-    - Any semantic defect returns verified=False with actionable repair_hints so the agent self-corrects.
-
-    Side effects:
-    - Pure verification; no persistence or HITL calls.
+    - Never hardcodes is_fresh=True or has_material_conflict=False.
+    - Freshness is derived from evidence acceptance state and pinned_commit match.
+    - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
+    - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
     """
     issues: list[str] = []
     repair_hints: list[str] = []
@@ -73,8 +67,8 @@ def verify_rule_decision_proposal(
     for crit in criteria:
         all_refs.extend(crit.get("references") or [])
 
-    evidence_ids = [r["evidenceId"] for r in all_refs if r.get("type") == "ASSESSMENT_EVIDENCE" and r.get("evidenceId")]
-    fact_ids = [r["factId"] for r in all_refs if r.get("type") == "CONFIRMED_FACT" and r.get("factId")]
+    evidence_ids = list(dict.fromkeys(r["evidenceId"] for r in all_refs if r.get("type") == "ASSESSMENT_EVIDENCE" and r.get("evidenceId")))
+    fact_ids = list(dict.fromkeys(r["factId"] for r in all_refs if r.get("type") == "CONFIRMED_FACT" and r.get("factId")))
 
     missing_ev = [eid for eid in evidence_ids if eid not in evidence_by_id]
     missing_facts = [fid for fid in fact_ids if fid not in fact_by_id]
@@ -85,6 +79,30 @@ def verify_rule_decision_proposal(
         issues.append(f"UNKNOWN_FACT_REFS:{','.join(missing_facts)}")
         repair_hints.append("Reference only accepted fact IDs from get_assessment_context_page or accept_case_fact.")
 
+    # Derive freshness & acceptance state from actual records.
+    stale_or_invalid_ev = [
+        eid for eid in evidence_ids
+        if eid in evidence_by_id and (
+            (evidence_by_id[eid].get("state") not in (None, "ACCEPTED"))
+            or (
+                pinned_commit
+                and evidence_by_id[eid].get("repositoryCommit")
+                and evidence_by_id[eid].get("repositoryCommit") != pinned_commit
+            )
+        )
+    ]
+    if stale_or_invalid_ev:
+        issues.append(f"STALE_OR_INVALID_EVIDENCE:{','.join(stale_or_invalid_ev)}")
+        repair_hints.append("Re-cite evidence from the current pinned repository commit.")
+    is_fresh = not stale_or_invalid_ev
+
+    # Derive material conflict from referenced facts and criterion rationale alignment.
+    referenced_facts = [fact_by_id[fid] for fid in fact_ids if fid in fact_by_id]
+    has_material_conflict = has_conflicting_fact_polarity(referenced_facts)
+    if has_material_conflict:
+        issues.append("CONFLICTING_REFERENCED_FACTS")
+        repair_hints.append("Resolve contradictory accepted facts before concluding.")
+
     ev_types = [evidence_by_id[eid].get("type") for eid in evidence_ids if eid in evidence_by_id]
     has_positive_source = bool(fact_ids) or any(t != "SEARCH_COVERAGE" for t in ev_types)
 
@@ -92,6 +110,19 @@ def verify_rule_decision_proposal(
         if not criteria:
             issues.append("APPLICABLE_REQUIRES_CRITERIA")
             repair_hints.append("Provide criterion-level outcomes for every criterion of the applicable rule.")
+        for crit in criteria:
+            crit_id = str(crit.get("criterionId") or "")
+            crit_outcome = str(crit.get("outcome") or "")
+            crit_rationale = str(crit.get("rationale") or "").strip()
+            crit_refs = crit.get("references") or []
+            if crit_outcome in {"MET", "NOT_MET"} and not crit_refs:
+                issues.append(f"CRITERION_MISSING_EVIDENCE:{crit_id}")
+                repair_hints.append(f"Attach concrete evidence/fact references to criterion {crit_id}.")
+            if crit_outcome == "MET" and any(m in crit_rationale.lower() for m in _NEGATIVE_RATIONALE_MARKERS):
+                has_material_conflict = True
+                issues.append(f"CRITERION_MET_CONTRADICTS_RATIONALE:{crit_id}")
+                repair_hints.append(f"Criterion {crit_id} is marked MET but rationale states missing/absent implementation.")
+
         if compliance == "COMPLIANT":
             if any(c.get("outcome") != "MET" for c in criteria):
                 issues.append("COMPLIANT_REQUIRES_ALL_CRITERIA_MET")
@@ -119,19 +150,34 @@ def verify_rule_decision_proposal(
             issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
             repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
 
-    if not counterevidence_checked:
+    # Never default counterevidence_checked to True; require explicit flag or SEARCH_COVERAGE evidence.
+    has_search_coverage = any(
+        ev.get("type") == "SEARCH_COVERAGE" and ev.get("state") in (None, "ACCEPTED")
+        for ev in evidence_by_id.values()
+    )
+    resolved_counterevidence = (
+        counterevidence_checked if counterevidence_checked is not None else has_search_coverage
+    )
+    if not resolved_counterevidence:
         issues.append("COUNTEREVIDENCE_NOT_CHECKED")
-        repair_hints.append("Check for alternative implementations, bypasses, or disabled configs before concluding.")
+        repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
 
     sufficiency = evaluate_evidence_sufficiency(
         has_relevant_evidence=bool(evidence_ids or fact_ids),
-        provenance_verified=not missing_ev and not missing_facts,
+        provenance_verified=not missing_ev and not missing_facts and is_fresh,
         authority_valid=not any("SEARCH_COVERAGE" in issue for issue in issues),
-        is_complete=not any(i in issues for i in ("APPLICABLE_REQUIRES_CRITERIA", "COMPLIANT_REQUIRES_ALL_CRITERIA_MET", "NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")),
-        has_material_conflict=False,
+        is_complete=not any(
+            i in issues
+            for i in (
+                "APPLICABLE_REQUIRES_CRITERIA",
+                "COMPLIANT_REQUIRES_ALL_CRITERIA_MET",
+                "NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS",
+            )
+        ) and not any(i.startswith("CRITERION_MISSING_EVIDENCE:") for i in issues),
+        has_material_conflict=has_material_conflict,
         is_traceable=bool(evidence_ids or fact_ids) and bool(rationale),
-        is_fresh=True,
-        counterevidence_checked=counterevidence_checked,
+        is_fresh=is_fresh,
+        counterevidence_checked=resolved_counterevidence,
         missing_material_info=[],
         can_investigate_further=bool(issues),
         rationale=rationale or "Semantic verification check",
