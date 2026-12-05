@@ -24,6 +24,25 @@
     "effectEligibility": "NOT_APPLICABLE",
     "conflict": false
   },
+  "unresolvedClauseDestination": {
+    "id": "unresolved-clause-destination",
+    "kind": "AMENDS",
+    "granularity": "PHRASE",
+    "reviewState": "SUGGESTED",
+    "changedSinceRejection": false,
+    "fromDocumentId": "law-116",
+    "fromNodeId": "law-116-article-43-point-a",
+    "fromLocator": "/article/43/clause/1/point/a",
+    "toDocumentId": null,
+    "toDocumentTitle": "Luật Lưu trữ số 33/2024/QH15",
+    "toNodeId": null,
+    "toLocator": null,
+    "targetText": "khoản 3 Điều 60",
+    "evidenceText": "Thay thế cụm từ tại khoản 3 Điều 60.",
+    "effectiveDate": null,
+    "effectEligibility": "NOT_APPLICABLE",
+    "conflict": false
+  },
   "relations": [
     {
       "id": "1111111111111111111111111111111111111111111111111111111111111111",

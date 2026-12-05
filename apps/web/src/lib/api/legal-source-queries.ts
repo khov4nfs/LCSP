@@ -533,7 +533,7 @@ export function useRetryLegalSourceDocumentMutation(versionId: string) {
  *
  * Execution flow:
  * 1. Register the mutation for POST /api/admin/legal-source-versions/{encoded versionId}/documents/{encoded documentRowId}/rechunk.
- * 2. Replace only an existing matching document ID in cached version detail, then await version invalidation.
+ * 2. Replace the matching cached document and start a background version refresh.
  *
  * Failure cases:
  * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
@@ -573,15 +573,16 @@ export function useRechunkLegalSourceDocumentMutation(versionId: string) {
      * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
      *
      * Execution flow:
-     * 1. Replace only an existing matching document ID in cached version detail, then await version invalidation.
+     * 1. Replace only an existing matching document ID in cached version detail.
+     * 2. Start a background refresh so other version data catches up after the accepted request.
      *
      * Failure cases:
-     * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
+     * - A refetch failure remains on the query. The accepted request stays successful.
      *
      * Side effects:
      * - Updates matching cached document entries and invalidates the selected version; no missing document is appended.
      */
-    onSuccess: async (document) => {
+    onSuccess: (document) => {
       client.setQueryData<LegalSourceVersionDetail>(key, (current) =>
         current
           ? {
@@ -592,7 +593,8 @@ export function useRechunkLegalSourceDocumentMutation(versionId: string) {
             }
           : current,
       );
-      await client.invalidateQueries({ queryKey: key });
+      // The returned document already reflects acceptance. Background refresh must not prolong submission feedback.
+      void client.invalidateQueries({ queryKey: key });
     },
   });
 }

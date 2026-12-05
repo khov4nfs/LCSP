@@ -21,6 +21,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The relation projection guessed the instrument from the leaf point and display evidence, losing the ancestor context already used by the graph.
 - **Resolution & Invariant**: Use the exact reference span and version-scoped ancestry to resolve a display label. A named unresolved target must keep its null target IDs and existing effect state.
 
+### [2026-12-05] [WEB/LEGAL-RELATION-LABEL-CASING] Capitalize standalone provision labels
+- **Context / Symptom**: The unresolved target for the Archives Law showed `khoản 3 Điều 60` on its own line.
+- **Root Cause**: The card used the same glyph-spacing formatter for both the standalone target label and the evidence sentence.
+- **Resolution & Invariant**: Capitalize provision keywords through the label formatter only. Verify the label and its original evidence in the same browser flow.
+
 ### [2026-12-05] [DOCKER/BUILD-CONTEXT] Use literal Docker context exceptions
 - **Context / Symptom**: Windows Docker Desktop failed in `load build context` while opening a pytest scratch directory inside the ignored `deepagents/.venv`.
 - **Root Cause**: The recursive `!**/.env.example` exception prevented the context sender from pruning excluded directory trees.
@@ -65,6 +70,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: An explicit rechunk still kept the reviewed document date and status after the user chose to refresh both from the file.
 - **Root Cause**: Upload, retry, and rechunk shared a results handler with no durable indication of which attempt could replace the reviewed defaults.
 - **Resolution & Invariant**: Fence the refresh to a rechunk attempt and its retries. Apply date and status with validated evidence in the same transaction as the new chunks. Preserve locator-level reviews and reapply confirmed legal relations.
+
+### [2026-12-05] [WEB/LEGAL-SOURCE-RECHUNK-FEEDBACK] Distinguish submission from ingestion
+- **Context / Symptom**: Rechunk kept the confirmation modal open through both request acceptance and a version refetch.
+- **Root Cause**: The dialog waited for a mutation whose success handler also awaited cache invalidation.
+- **Resolution & Invariant**: Dismiss on confirmation and use one processing badge from submission through queueing of the accepted attempt. Keep the server ingestion state authoritative for data and actions. Cover slow requests, rejection, and completion in a real browser.
 
 ### [2026-12-04] [LEGAL-SOURCE/TITLE-EXTRACTION] Recognize Vietnamese instrument headings
 - **Context / Symptom**: Thông tư 05 kept its file label, while Luật 91 displayed the national masthead as part of its title.

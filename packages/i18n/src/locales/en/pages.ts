@@ -4656,7 +4656,6 @@ export const enPages = {
     retryDocument: "Retry ingestion",
     retryingDocument: "Retrying",
     rechunkDocument: "Re-chunk",
-    rechunkingDocument: "Re-chunking",
     rechunkTitle: "Re-chunk this document?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
