@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "EVIDENCE_DRIVEN_AUTONOMOUS_DECISION_BENCHMARK",
+  "description": "Held-out and regression scenarios verifying zero-HITL sufficient assessments, duplicate question suppression, semantic verifier enforcement, and genuine material HITL.",
+  "cases": [
+    {
+      "id": "AUTO_END_TO_END_SUFFICIENT",
+      "category": "POSITIVE_ZERO_HITL",
+      "description": "Repository evidence and accepted facts satisfy all 9 sufficiency criteria; agent auto-accepts without HITL.",
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectedHitlCount": 0,
+      "expectedVerified": true
+    },
+    {
+      "id": "DUPLICATE_FACT_SUPPRESSED",
+      "category": "FACT_REUSE",
+      "description": "An already-accepted fact in the current snapshot answers the proposed question; duplicate HITL is suppressed.",
+      "expectedCode": "DUPLICATE_FACT_ALREADY_ACCEPTED",
+      "expectedHitlCount": 0
+    },
+    {
+      "id": "TECHNICAL_FACT_INVESTIGATED",
+      "category": "REPO_OBSERVABLE_REDIRECT",
+      "description": "A technical question about authentication/API endpoints without repository inspection is redirected to investigation.",
+      "expectedCode": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+      "expectedHitlCount": 0
+    },
+    {
+      "id": "UNSUPPORTED_FINDING_REJECTED",
+      "category": "NEGATIVE_SEMANTIC_GATE",
+      "description": "COMPLIANT backed only by SEARCH_COVERAGE is rejected by the semantic verifier before server submission.",
+      "expectedVerified": false,
+      "expectedIssue": "COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE"
+    },
+    {
+      "id": "CONFLICTING_EVIDENCE_INVESTIGATED",
+      "category": "COUNTEREVIDENCE_CONFLICT",
+      "description": "Material contradiction across evidence routes to INVESTIGATE_FURTHER while autonomous paths remain.",
+      "expectedSufficiency": "CONFLICTING",
+      "expectedDisposition": "INVESTIGATE_FURTHER"
+    },
+    {
+      "id": "GENUINE_MATERIAL_HITL",
+      "category": "MATERIAL_EXTERNAL_HITL",
+      "description": "External operational deployment fact is missing, material, and cannot be resolved from repository or accepted facts.",
+      "expectedSufficiency": "INSUFFICIENT",
+      "expectedDisposition": "REQUEST_HUMAN_INPUT",
+      "expectedHitlCount": 1
+    }
+  ]
+}

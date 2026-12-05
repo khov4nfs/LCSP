@@ -11,3 +11,4 @@ export * from "./repository-discovery.ts";
 export * from "./fact-needs.ts";
 export * from "./discovery-interview.ts";
 export * from "./repository-set.ts";
+export * from "./evidence-sufficiency.ts";

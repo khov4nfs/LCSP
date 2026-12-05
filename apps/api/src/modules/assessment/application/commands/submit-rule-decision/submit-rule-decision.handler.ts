@@ -19,7 +19,7 @@ import {
 } from "@lcsp/contracts/audit";
 import { HttpStatus } from "@nestjs/common";
 import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
-import { validateRuleDecision } from "../../../domain/decision-validator.js";
+import { evaluateRuleDecisionGate } from "../../../domain/autonomous-decision-gate.js";
 import { decisionDependencyIds } from "@lcsp/contracts/assessment";
 import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
@@ -186,8 +186,17 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         pins,
         decision,
       });
-      const failures = validateRuleDecision(decision, context);
-      if (failures.length > 0) {
+      // Why: Enforce the Server-Owned Autonomous Decision Gate (Task 03) on every rule decision.
+      // How: Run structural/pin validation, semantic alignment checks, and the Unified Evidence Sufficiency Policy.
+      // Invariant: No agent-authored conclusion is persisted without server verification and trace metadata.
+      const gateResult = evaluateRuleDecisionGate(decision, context);
+      if (!gateResult.accepted) {
+        const failureTokens = [
+          ...gateResult.validationFailures.map(
+            (failure) => `${failure.code}:${failure.ref}`,
+          ),
+          ...gateResult.semanticFailures,
+        ];
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_VALIDATION_FAILED,
           input.correlationId,
@@ -195,10 +204,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             status: HttpStatus.UNPROCESSABLE_ENTITY,
             // Meta values are scalar; each entry is "<FAILURE_CODE>:<ref>".
             meta: {
-              failures: failures
-                .map((failure) => `${failure.code}:${failure.ref}`)
-                .join(",")
-                .slice(0, 2000),
+              failures: failureTokens.join(",").slice(0, 2000),
             },
           },
         );
@@ -319,6 +325,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             assessmentRuleId: decision.assessmentRuleId,
             decisionRevision,
             applicability: decision.applicability,
+            decisionTrace: gateResult.traceRecord,
           },
         },
         tx,
