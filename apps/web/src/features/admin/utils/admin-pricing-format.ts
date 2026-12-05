@@ -283,10 +283,10 @@ export function filterAdminPricingOverview(
  * - Pure read-only calculation; no network or state mutations.
  */
 export function findExpiringAssignmentsWithoutSuccessor(
-  assignments: AdminModelPricingOverview["assignments"],
+  assignments: AdminModelPricingOverviewResponse["assignments"],
   now: Date = new Date(),
   windowHours = 72,
-): AdminModelPricingOverview["assignments"] {
+): AdminModelPricingOverviewResponse["assignments"] {
   // Why: Prevent false-positive alerts when Admin has already scheduled a replacement tariff for the same scope.
   const scheduledScopes = new Set(
     assignments

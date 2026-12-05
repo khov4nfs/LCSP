@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PRICING_ASSIGNMENT_STATUSES } from "@lcsp/contracts/billing";
-import type { AdminModelPricingOverview } from "@lcsp/contracts/billing";
+import type { AdminModelPricingOverviewResponse } from "@lcsp/contracts/billing";
 import { findExpiringAssignmentsWithoutSuccessor } from "../src/features/admin/utils/admin-pricing-format";
 
-type Assignment = AdminModelPricingOverview["assignments"][number];
+type Assignment = AdminModelPricingOverviewResponse["assignments"][number];
 
 function makeAssignment(overrides: Partial<Assignment>): Assignment {
   return {
