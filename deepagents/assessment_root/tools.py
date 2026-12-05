@@ -28,6 +28,7 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
+from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
@@ -2876,6 +2877,36 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 else {}
             ),
         }
+        # Why: Run independent semantic verification (Tasks 08 & 09) before sending the decision
+        # to the server gate so unsupported or self-contradictory proposals are caught early.
+        ctx_for_verify = client.context()
+        evidence_list = ctx_for_verify.get("evidence")
+        facts_list = ctx_for_verify.get("facts")
+        if isinstance(evidence_list, list) and evidence_list:
+            ev_map = {
+                str(e.get("evidenceId") or e.get("id")): e
+                for e in evidence_list
+                if isinstance(e, dict) and (e.get("evidenceId") or e.get("id"))
+            }
+            fact_map = {
+                str(f.get("factId") or f.get("id")): f
+                for f in (facts_list or [])
+                if isinstance(f, dict) and (f.get("factId") or f.get("id"))
+            }
+            verification = verify_rule_decision_proposal(
+                decision,
+                evidence_by_id=ev_map,
+                fact_by_id=fact_map,
+                counterevidence_checked=True,
+            )
+            if not verification.verified:
+                return {
+                    "ok": False,
+                    "code": "SEMANTIC_VERIFICATION_FAILED",
+                    "disposition": verification.disposition,
+                    "issues": list(verification.issues),
+                    "repairHints": list(verification.repair_hints),
+                }
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]
