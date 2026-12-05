@@ -294,7 +294,9 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
       const traceDelegate = (
         tx as {
           assessmentDecisionTrace?: {
-            create: (args: { data: Record<string, unknown> }) => Promise<unknown>;
+            create: (args: {
+              data: Record<string, unknown>;
+            }) => Promise<unknown>;
           };
         }
       ).assessmentDecisionTrace;
