@@ -2689,6 +2689,7 @@ SELECT
     correlationId: string;
     limit?: number;
     offset?: number;
+    assessmentId?: string;
     outcome?: TrackingRuleOutcome;
     freshness?: TrackingFreshnessStatus;
     needsAttention?: boolean;
@@ -2720,6 +2721,7 @@ SELECT
     input: {
       sessionUserId: string;
       correlationId: string;
+      assessmentId?: string;
       outcome?: TrackingRuleOutcome;
       needsAttention?: boolean;
       freshness?: TrackingFreshnessStatus;
@@ -2781,6 +2783,7 @@ SELECT
         ) coverage ON true
         WHERE a."ownerId" = ${input.sessionUserId}
           AND (${input.freshness ?? null}::text IS NULL OR freshness."freshnessStatus" = ${input.freshness ?? null}::text)
+          AND (${input.assessmentId ?? null}::text IS NULL OR e."assessmentId" = ${input.assessmentId ?? null}::text)
       ),
       normalized AS (
         SELECT
@@ -2813,6 +2816,7 @@ SELECT
           END
         ) = ${input.outcome ?? null}::text)
           AND (${input.freshness ?? null}::text IS NULL OR freshness."freshnessStatus" = ${input.freshness ?? null}::text)
+          AND (${input.assessmentId ?? null}::text IS NULL OR e."assessmentId" = ${input.assessmentId ?? null}::text)
       ),
       ranked AS (
         SELECT normalized.*,
@@ -2891,45 +2895,111 @@ SELECT
         aggregate.payload.items.flatMap((item) => item.previewAssessmentIds),
       ),
     ];
-    const previewPages = await mapWithConcurrency(
-      Array.from({ length: Math.ceil(previewIds.length / 100) }, (_, index) =>
-        previewIds.slice(index * 100, (index + 1) * 100),
+    const [previewPages, ruleMetadataRows] = await Promise.all([
+      mapWithConcurrency(
+        Array.from({ length: Math.ceil(previewIds.length / 100) }, (_, index) =>
+          previewIds.slice(index * 100, (index + 1) * 100),
+        ),
+        3,
+        (ids) => this.loadCustomerTrackingRows(input.sessionUserId, ids),
       ),
-      3,
-      (ids) => this.loadCustomerTrackingRows(input.sessionUserId, ids),
-    );
+      aggregate.payload.items.length && this.prisma.assessmentRule?.findMany
+        ? this.prisma.assessmentRule.findMany({
+            where: {
+              OR: aggregate.payload.items.map((item) => ({
+                ruleSetVersionId: item.ruleSetVersionId,
+                assessmentRuleId: item.assessmentRuleId,
+              })),
+            },
+            select: {
+              ruleSetVersionId: true,
+              assessmentRuleId: true,
+              contract: true,
+              legalRequirementLinks: {
+                select: {
+                  legalRequirement: {
+                    select: {
+                      qualifiers: true,
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+    ]);
     const rowsById = new Map(
       previewPages.flat().map((row) => [row.assessmentId, row]),
     );
-    const items = aggregate.payload.items.map((item) => ({
-      ruleSetVersionId: item.ruleSetVersionId,
-      ruleSetVersion: item.ruleSetVersion,
-      assessmentRuleId: item.assessmentRuleId,
-      concept: item.concept,
-      compliantCount: item.compliantCount,
-      nonCompliantCount: item.nonCompliantCount,
-      notApplicableCount: item.notApplicableCount,
-      unresolvedCount: item.unresolvedCount,
-      affectedAssessmentCount: item.affectedAssessmentCount,
-      assessments: item.previewAssessmentIds.flatMap((assessmentId) => {
-        const row = rowsById.get(assessmentId);
-        const rule = row?.rules.find(
-          (candidate) => candidate.assessmentRuleId === item.assessmentRuleId,
-        );
-        return row && rule
-          ? [
-              {
-                assessmentId,
-                assessmentName: row.assessmentName,
-                outcome: rule.outcome,
-                freshnessStatus: row.freshnessStatus,
-                observedAt: row.observedAt,
-                trustStatus: row.trustStatus,
-              },
-            ]
+    const metadataByRuleKey = new Map(
+      ruleMetadataRows.map((rule) => {
+        const contract =
+          rule.contract && typeof rule.contract === "object"
+            ? (rule.contract as Record<string, unknown>)
+            : null;
+        const mainGroup =
+          typeof contract?.mainGroup === "string" ? contract.mainGroup : null;
+        const investigationGoals = Array.isArray(contract?.investigationGoals)
+          ? contract.investigationGoals.filter(
+              (goal): goal is string =>
+                typeof goal === "string" && goal.trim().length > 0,
+            )
           : [];
+        const qualifiers = Array.from(
+          new Set(
+            rule.legalRequirementLinks.flatMap((link) =>
+              Array.isArray(link.legalRequirement.qualifiers)
+                ? link.legalRequirement.qualifiers.filter(
+                    (q): q is string =>
+                      typeof q === "string" && q.trim().length > 0,
+                  )
+                : [],
+            ),
+          ),
+        );
+        return [
+          `${rule.ruleSetVersionId}:${rule.assessmentRuleId}`,
+          { mainGroup, investigationGoals, qualifiers },
+        ] as const;
       }),
-    }));
+    );
+    const items = aggregate.payload.items.map((item) => {
+      const metadata = metadataByRuleKey.get(
+        `${item.ruleSetVersionId}:${item.assessmentRuleId}`,
+      );
+      return {
+        ruleSetVersionId: item.ruleSetVersionId,
+        ruleSetVersion: item.ruleSetVersion,
+        assessmentRuleId: item.assessmentRuleId,
+        concept: item.concept,
+        mainGroup: metadata?.mainGroup ?? null,
+        qualifiers: metadata?.qualifiers ?? [],
+        investigationGoals: metadata?.investigationGoals ?? [],
+        compliantCount: item.compliantCount,
+        nonCompliantCount: item.nonCompliantCount,
+        notApplicableCount: item.notApplicableCount,
+        unresolvedCount: item.unresolvedCount,
+        affectedAssessmentCount: item.affectedAssessmentCount,
+        assessments: item.previewAssessmentIds.flatMap((assessmentId) => {
+          const row = rowsById.get(assessmentId);
+          const rule = row?.rules.find(
+            (candidate) => candidate.assessmentRuleId === item.assessmentRuleId,
+          );
+          return row && rule
+            ? [
+                {
+                  assessmentId,
+                  assessmentName: row.assessmentName,
+                  outcome: rule.outcome,
+                  freshnessStatus: row.freshnessStatus,
+                  observedAt: row.observedAt,
+                  trustStatus: row.trustStatus,
+                },
+              ]
+            : [];
+        }),
+      };
+    });
     return customerTrackingObligationsSchema.parse({
       items,
       pagination: {

@@ -80,23 +80,9 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
             );
           })}
         </nav>
-
-        {/* Divider */}
-        <div className="mx-5 my-5 h-px bg-sidebar-border/60" />
-
-        {/* Administration Section Note */}
-        <div className="px-5">
-          <p className="text-[10.5px] font-semibold tracking-wider text-sidebar-foreground/70 uppercase">
-            {resolveAppMessage(
-              "pages.admin.sidebar.administrationLabel" as MessageKey,
-            )}
-          </p>
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted-foreground">
-            {resolveAppMessage(
-              "pages.admin.sidebar.administrationDescription" as MessageKey,
-            )}
-          </p>
-        </div>
+        {/* Why: product removed the "Quản trị hệ thống" divider + note block from the admin sidebar.
+            How: the JSX and its i18n keys (administrationLabel/Description, incl. the shared
+            i18n type) were deleted together. Invariant: nav links and account menu are unchanged. */}
       </div>
 
       <div className="mt-auto shrink-0 p-3">

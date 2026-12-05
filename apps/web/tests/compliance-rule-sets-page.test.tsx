@@ -888,7 +888,7 @@ test("View result is offered for the active version, a succeeded run and a super
   }
 });
 
-test("the Rule Sets tab links back to Legal Source Versions and has no duplicated tab-jump buttons", async () => {
+test("the Rule Sets tab omits the redundant back link (handled by shell breadcrumb) and has no duplicated tab-jump buttons", async () => {
   const stub = installFetch({ "GET /api/admin/compliance-rule-sets": history });
   try {
     const rendered = page(COMPLIANCE_RULE_SET_VIEWS.RULE_SETS);
@@ -896,7 +896,7 @@ test("the Rule Sets tab links back to Legal Source Versions and has no duplicate
     const back = rendered.querySelector(
       "[data-testid='compliance-back-to-legal-sources']",
     );
-    assert.equal(back?.getAttribute("href"), "/admin/legal-source-versions");
+    assert.equal(back, null);
     const buttonLabels = [...rendered.querySelectorAll("button")].map(
       (button) => button.textContent?.trim(),
     );

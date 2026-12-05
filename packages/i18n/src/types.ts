@@ -2831,6 +2831,12 @@ export type PagesMessages = {
       assessmentsDescription: string;
       obligationsTitle: string;
       obligationsDescription: string;
+      backToAssessments: string;
+      viewObligations: string;
+      mainGroupLabel: string;
+      qualifiersLabel: string;
+      investigationGoalsLabel: string;
+      obligationsForAssessment: string;
       reportsTitle: string;
       reportsDescription: string;
       searchLabel: string;
@@ -4481,8 +4487,6 @@ export type PagesMessages = {
       navBilling: string;
       navPricing: string;
       navModelReconciliation: string;
-      administrationLabel: string;
-      administrationDescription: string;
       roleAdminLabel: string;
       navigationAria: string;
       navigationToggle: string;
@@ -4641,7 +4645,6 @@ export type PagesMessages = {
     };
     billing: {
       title: string;
-      description: string;
       periodAria: string;
       statusAria: string;
       gatewayAria: string;
@@ -4683,7 +4686,6 @@ export type PagesMessages = {
         cancelled: string;
         pending: string;
       };
-      footer: string;
       tableAria: string;
       unknownAccount: string;
       unknownOrder: string;

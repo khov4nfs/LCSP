@@ -2,7 +2,6 @@
 
 import { use, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
 import {
   ADMIN_ACCOUNT_ERRORS,
@@ -10,7 +9,6 @@ import {
 } from "@lcsp/contracts/auth";
 import { accountMutationErrorKey } from "@/features/admin/config/account-mutation-error";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminUserIdentityHero } from "@/features/admin/components/molecules/admin-user-identity-hero";
 import { AdminAccountDetailsCard } from "@/features/admin/components/organisms/admin-account-details-card";
@@ -25,6 +23,7 @@ import {
 } from "@/lib/api/admin-users-queries";
 import { formatLocaleDateTime } from "@/lib/date-format";
 import { resolveAppMessage } from "@/lib/i18n";
+import { useAdminBreadcrumbTrail } from "@/features/admin/hooks/use-admin-breadcrumb-trail";
 
 export default function AdminUserDetailPage({
   params,
@@ -48,12 +47,15 @@ export default function AdminUserDetailPage({
   }
 
   const { data: user, isLoading, error } = useAdminUserDetailQuery(id);
+  // Why: /admin/users/:id is one level below the user list but the header only showed the list.
+  // How: appends the account name (or email) as the current crumb once the account is loaded.
+  useAdminBreadcrumbTrail(
+    10,
+    user ? [{ key: "user", label: user.fullName || user.email }] : null,
+  );
   const suspendUserMutation = useAdminSuspendUserMutation(id);
   const restoreUserMutation = useAdminRestoreUserMutation(id);
 
-  const backToUsersLabel = resolveAppMessage(
-    "pages.admin.userDetail.backToUsers" as MessageKey,
-  );
   const defaultSuspendReason = resolveAppMessage(
     "pages.admin.suspendModal.defaultReason" as MessageKey,
   );
@@ -120,14 +122,7 @@ export default function AdminUserDetailPage({
         <p className="text-base font-semibold text-foreground">
           {resolveAppMessage("pages.admin.usersList.errorTitle" as MessageKey)}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/admin/users")}
-          className="mt-4 rounded-lg"
-        >
-          {backToUsersLabel}
-        </Button>
+        {/* Why: the "back to users" button duplicated the header breadcrumb, whose "Tài khoản người dùng" crumb already links to the list. */}
       </div>
     );
   }
@@ -138,8 +133,9 @@ export default function AdminUserDetailPage({
       data-figma-name="46 Admin · User account detail"
       className="flex flex-col space-y-6 pb-12"
     >
-      {/* Page Header with Right-Aligned Back to users */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      {/* Page header. Why: the right-aligned "Back to users" button was removed because the shell
+          breadcrumb (Tài khoản người dùng > account) already provides that navigation. */}
+      <div className="flex flex-col gap-4">
         <div>
           <h1 className="text-[30px] font-semibold text-foreground tracking-tight leading-tight">
             {resolveAppMessage("pages.admin.userDetail.title" as MessageKey)}
@@ -150,18 +146,6 @@ export default function AdminUserDetailPage({
             )}
           </p>
         </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/admin/users")}
-          data-figma-node="1711:8467"
-          data-figma-name="Action / Back to users"
-          className="h-[36px] px-4 rounded-[7px] border-border bg-card text-[13px] font-semibold text-foreground hover:bg-muted shadow-xs shrink-0 self-start"
-        >
-          <ArrowLeftIcon className="size-4 mr-1.5" />
-          {backToUsersLabel}
-        </Button>
       </div>
 
       {/* User Identity Hero Banner */}

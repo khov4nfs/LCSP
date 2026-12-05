@@ -82,4 +82,5 @@ export type TrackingPaginationProps = {
   hasMore: boolean;
   onOffsetChange: (offset: number) => void;
   showTotal?: boolean;
+  alwaysShow?: boolean;
 };

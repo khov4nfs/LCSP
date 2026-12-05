@@ -68,6 +68,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
 import { useMemo, useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
@@ -117,9 +118,12 @@ import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 export function LegalRuleCatalogWorkflow({
   sourceId,
   sourceVersionName,
+  breadcrumbActive = true,
 }: {
   sourceId: string | null;
   sourceVersionName?: string;
+  /** False while the workflow is mounted but hidden (inactive tab) so it adds no header crumbs. */
+  breadcrumbActive?: boolean;
 }) {
   const catalogs = useLegalRuleCatalogs();
   const [selectedCatalogId, setSelectedCatalogId] = useState("");
@@ -781,6 +785,26 @@ export function LegalRuleCatalogWorkflow({
     setPage(1);
   }
 
+  // Why: opening a rule moves the admin one level deeper without a URL change.
+  // How: when scoped to a version (Build tab) the tab itself is a crumb (order 20) whose click
+  // closes any open rule detail; the rule detail view adds its own deeper crumb (order 30).
+  // Invariant: inactive (hidden) workflows register nothing, so a tab switch drops these crumbs.
+  useAdminBreadcrumbTrail(
+    20,
+    breadcrumbActive && scoped
+      ? [
+          {
+            key: "build",
+            label: resolveAppMessage("pages.legalSources.buildRulesTab"),
+            onSelect: () => {
+              setInspectedRule(null);
+              void rules.refetch();
+            },
+          },
+        ]
+      : null,
+  );
+
   if (inspectedRule) {
     return (
       <LegalRuleResultDialog
@@ -788,10 +812,8 @@ export function LegalRuleCatalogWorkflow({
         ruleId={inspectedRule.ruleId}
         initialResultId={inspectedRule.resultId}
         catalogId={catalogId}
-        onClose={() => {
-          setInspectedRule(null);
-          void rules.refetch();
-        }}
+        breadcrumbActive={breadcrumbActive}
+        // Closing the detail is done from the header breadcrumb (Build-rules crumb onSelect above).
         onBatch={(id) => {
           showBatch(id);
           setInspectedRule(null);

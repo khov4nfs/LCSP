@@ -1433,6 +1433,9 @@ export const customerTrackingObligationSchema = z.strictObject({
   ruleSetVersion: z.string().nullable(),
   assessmentRuleId: z.string().min(1),
   concept: z.string().trim().min(1),
+  mainGroup: z.string().nullable().default(null),
+  qualifiers: z.array(z.string()).default([]),
+  investigationGoals: z.array(z.string()).default([]),
   compliantCount: z.number().int().nonnegative(),
   nonCompliantCount: z.number().int().nonnegative(),
   notApplicableCount: z.number().int().nonnegative(),
@@ -1462,6 +1465,7 @@ export const customerTrackingObligationAssessmentsQuerySchema = z.strictObject({
   assessmentRuleId: z.string().trim().min(1).max(200),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  assessmentId: uuidSchema.optional(),
   outcome: trackingRuleOutcomeSchema.optional(),
   freshness: trackingFreshnessStatusSchema.optional(),
 });
@@ -1502,6 +1506,7 @@ export type CustomerTrackingReports = z.infer<
 export const customerTrackingListQuerySchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
+  assessmentId: uuidSchema.optional(),
   outcome: trackingRuleOutcomeSchema.optional(),
   freshness: trackingFreshnessStatusSchema.optional(),
   needsAttention: z.preprocess(

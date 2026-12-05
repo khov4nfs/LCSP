@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import { ArrowRightIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
 import {
   RULE_AUDIT_DISPATCH_STATES,
@@ -18,6 +20,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { TrackingPagination } from "@/features/tracking/components/molecules/tracking-pagination";
 
 import {
   PREVIOUS_RESULT_LABEL_KEYS,
@@ -199,7 +202,12 @@ export function AuditProgressPanel({
   extraActions?: ReactNode;
   currentRunOnly?: boolean;
 }) {
+  const [offset, setOffset] = useState(0);
   if (items.length === 0) return null;
+
+  const pageSize = 10;
+  const effectiveOffset = offset >= items.length ? 0 : offset;
+  const pagedItems = items.slice(effectiveOffset, effectiveOffset + pageSize);
 
   const readyCount = items.filter(
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
@@ -346,7 +354,7 @@ export function AuditProgressPanel({
         ) : null}
       </div>
       <ul className="mt-3 grid gap-4 md:grid-cols-2">
-        {items.map((item) => {
+        {pagedItems.map((item) => {
           const progress = item.progress as RuleAuditProgressState;
           const isReady = progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
           const isFailed =
@@ -467,6 +475,17 @@ export function AuditProgressPanel({
           );
         })}
       </ul>
+      <div className="mt-4 border-t border-border/70 pt-3">
+        <TrackingPagination
+          total={items.length}
+          limit={pageSize}
+          offset={effectiveOffset}
+          hasMore={effectiveOffset + pagedItems.length < items.length}
+          onOffsetChange={setOffset}
+          showTotal
+          alwaysShow
+        />
+      </div>
       <p className="mt-3 text-sm text-muted-foreground">
         {message("otherRulesRetained")}
       </p>

@@ -7,9 +7,10 @@ import {
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
 } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
-import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
 import { Suspense, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -92,6 +93,64 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
     hasBatchLink ? VERSION_TABS.build : VERSION_TABS.documents,
   );
   const [buildVisited, setBuildVisited] = useState(hasBatchLink);
+
+  // Why: the URL stays on /admin/legal-source-versions/:id while the admin switches tabs and opens
+  // rule detail, so the header trail must be extended from page state.
+  // How: this level contributes "Version vX" and, for non-build tabs, the tab name with sibling
+  // tabs in a dropdown; the build tab's own crumb and inspected rule are contributed by
+  // LegalRuleCatalogWorkflow (deeper orders).
+  // Invariant: nothing is registered until the version is loaded, so no placeholder crumb flashes.
+  useAdminBreadcrumbTrail(
+    10,
+    query.data
+      ? [
+          {
+            key: "version",
+            label: `${t("pages.legalSources.versionLabel")} ${legalLibraryVersionLabel(query.data.version)}`,
+            onSelect: () => setTab(VERSION_TABS.documents),
+          },
+          ...(tab === VERSION_TABS.build
+            ? []
+            : [
+                {
+                  key: "tab",
+                  label: t(
+                    tab === VERSION_TABS.activeRules
+                      ? "pages.legalSources.activeRulesTitle"
+                      : "pages.legalSources.documentsTitle",
+                  ),
+                  siblings: [
+                    {
+                      key: VERSION_TABS.documents,
+                      label: t("pages.legalSources.documentsTitle"),
+                      active: tab === VERSION_TABS.documents,
+                      onSelect: () => setTab(VERSION_TABS.documents),
+                    },
+                    ...(query.data.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active
+                      ? [
+                          {
+                            key: VERSION_TABS.activeRules,
+                            label: t("pages.legalSources.activeRulesTitle"),
+                            active: tab === VERSION_TABS.activeRules,
+                            onSelect: () => setTab(VERSION_TABS.activeRules),
+                          },
+                        ]
+                      : []),
+                    {
+                      key: VERSION_TABS.build,
+                      label: t("pages.legalSources.buildRulesTab"),
+                      active: false,
+                      onSelect: () => {
+                        setBuildVisited(true);
+                        setTab(VERSION_TABS.build);
+                      },
+                    },
+                  ],
+                },
+              ]),
+        ]
+      : null,
+  );
 
   if (query.isPending) return <Skeleton className="h-72 w-full" />;
   if (query.isError) {
@@ -190,16 +249,10 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
       data-testid="legal-source-version-workspace"
     >
       <header className="space-y-3">
-        <Link
-          href={LEGAL_LIBRARY_VERSION_LIST_HREF}
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          {t("pages.legalSources.versionListTitle")}
-        </Link>
+        {/* Why: the "version list" back link was removed; the breadcrumb's "Nguồn pháp lý" crumb links to the list. */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
-            {/* Omit redundant versionHeading h1 because the back-link and version metadata row already show the version label. */}
+            {/* Omit redundant versionHeading h1 because the breadcrumb and version metadata row already show the version label. */}
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span>
                 {t("pages.legalSources.versionLabel")} {versionLabel}
@@ -371,6 +424,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
               key={version.id}
               sourceId={version.id}
               sourceVersionName={versionHeading}
+              breadcrumbActive={tab === VERSION_TABS.build}
             />
           </Suspense>
         ) : null}

@@ -132,8 +132,6 @@ test("shell header truncates a long breadcrumb and keeps the actions as a separa
   // Breadcrumb shrinks (min-w-0 flex-1) and its current page segment ellipsizes instead of overlapping.
   assert.ok(crumb.classList.contains("min-w-0"));
   assert.ok(crumb.classList.contains("flex-1"));
-  const rootLink = crumb.querySelector('[data-slot="breadcrumb-link"]');
-  assert.equal(rootLink?.textContent, t("pages.appShell.workspaceNavigation"));
   const page = crumb.querySelector('[data-slot="breadcrumb-page"]');
   assert.ok(page?.classList.contains("truncate"));
   assert.equal(page?.textContent, longCurrent);
@@ -145,6 +143,37 @@ test("shell header truncates a long breadcrumb and keeps the actions as a separa
     actions.querySelector("button")?.textContent,
     t("pages.appShell.quickActions"),
   );
+});
+
+test("shell header breadcrumb separator swaps ChevronRightIcon to ChevronDownIcon and opens sibling dropdown", async () => {
+  const container = render(
+    <ShellHeaderMain
+      breadcrumb="Workspace / Follow-up requests"
+      siblings={[
+        { key: "/workspace", label: "Overview", href: "/workspace" },
+        {
+          key: "/workspace/compliance",
+          label: "Follow-up requests",
+          href: "/workspace/compliance",
+          active: true,
+        },
+        { key: "/laws", label: "Legal library", href: "/laws" },
+      ]}
+      actions={<button type="button">Quick actions</button>}
+    />,
+  );
+  const trigger = container.querySelector("[data-slot='dropdown-menu-trigger']");
+  assert.ok(trigger, "separator must render DropdownMenuTrigger when siblings are provided");
+  assert.ok(trigger.querySelector("svg.lucide-chevron-right"));
+  assert.equal(trigger.querySelector("svg.lucide-chevron-down"), null);
+  click(trigger);
+  await settle();
+  assert.ok(trigger.querySelector("svg.lucide-chevron-down"));
+  assert.equal(trigger.querySelector("svg.lucide-chevron-right"), null);
+  const hrefs = Array.from(
+    document.body.querySelectorAll("[data-slot='dropdown-menu-item']"),
+  ).map((item) => item.getAttribute("href"));
+  assert.deepEqual(hrefs, ["/workspace", "/workspace/compliance", "/laws"]);
 });
 
 test("platform section collapse button toggles platform navigation links while keeping New accessible", async () => {

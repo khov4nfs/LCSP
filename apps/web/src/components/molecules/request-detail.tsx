@@ -5,7 +5,70 @@ import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import { LOCALES } from "@lcsp/contracts/shared";
+import type { HumanRequestLegalCitation } from "@lcsp/contracts/assessment-domain";
+import { appLocale } from "@/lib/locale";
+import { useAssessmentPinnedLegalSourceChunksQuery } from "@/lib/api/legal-source-queries";
+import { LegalProvisionHeading } from "@/features/admin/components/molecules/legal-provision-heading";
+import { LegalRuleReferencePreview } from "@/features/admin/components/molecules/legal-rule-reference-preview";
 import { RequestStatusBadge } from "./request-status-badge";
+import { formatHumanReadableLocator } from "@/features/assessment-runtime/utils/legal-rule-presentation";
+
+const INLINE_LOCATOR_RE =
+  /\b(?:art|cl|pt|sec|ch|part)-[a-zA-Z0-9đĐ]+(?:::(?:art|cl|pt|sec|ch|part)-[a-zA-Z0-9đĐ]+)*/g;
+
+/** Replace raw canonical locator tokens (e.g. `art-7::cl-5`) inside prose with human-readable labels. */
+function formatInlineLocators(text: string): string {
+  return text.replace(INLINE_LOCATOR_RE, (match) =>
+    formatHumanReadableLocator(match),
+  );
+}
+
+function PinnedCitationBlock({
+  assessmentId,
+  citation,
+}: {
+  assessmentId: string;
+  citation: HumanRequestLegalCitation;
+}) {
+  const query = useAssessmentPinnedLegalSourceChunksQuery({
+    assessmentId,
+    documentRowId: citation.documentRowId ?? "",
+    locator: citation.locator,
+    page: 1,
+    pageSize: 1,
+    enabled: Boolean(assessmentId && citation.documentRowId),
+  });
+  const chunk = query.data?.chunks.items.find(
+    (item) => item.locator === citation.locator,
+  );
+
+  return (
+    <div className="space-y-2.5 rounded-md border border-border/60 bg-background/80 p-3">
+      <p className="text-xs font-semibold text-foreground">
+        {citation.documentTitle}
+      </p>
+      <LegalProvisionHeading
+        versionId=""
+        documentRowId={citation.documentRowId ?? ""}
+        locator={citation.locator}
+        digest={citation.contentSha256 ?? undefined}
+        hierarchy={chunk?.hierarchy}
+        content={chunk?.content ?? citation.rawContent ?? undefined}
+      />
+      {chunk?.referenceContext ? (
+        <LegalRuleReferencePreview
+          defaultOpen
+          provision={{
+            documentTitle: citation.documentTitle,
+            description: chunk.content,
+            referenceContext: chunk.referenceContext,
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 /**
  * Business purpose: Render a shared information request detail view with status, question prompt, legal context, and optional assessment deep-link.
@@ -28,9 +91,11 @@ export function RequestDetail({
   statusLabelOverride,
   assessmentName,
   assessmentHref,
+  assessmentId,
   unresolvedFact,
   decisionImpact = [],
   resolutionAttempts = [],
+  legalCitations = [],
   whyAskingLabel,
   unresolvedFactLabel,
   decisionImpactLabel,
@@ -44,9 +109,11 @@ export function RequestDetail({
   statusLabelOverride?: string;
   assessmentName?: string;
   assessmentHref?: string;
+  assessmentId?: string;
   unresolvedFact?: string | null;
   decisionImpact?: readonly string[];
   resolutionAttempts?: readonly string[];
+  legalCitations?: readonly HumanRequestLegalCitation[];
   whyAskingLabel?: string;
   unresolvedFactLabel?: string;
   decisionImpactLabel?: string;
@@ -57,7 +124,8 @@ export function RequestDetail({
   const hasContext =
     Boolean(unresolvedFact) ||
     decisionImpact.length > 0 ||
-    resolutionAttempts.length > 0;
+    resolutionAttempts.length > 0 ||
+    legalCitations.length > 0;
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -112,7 +180,7 @@ export function RequestDetail({
                       "pages.assessmentConversation.question.unresolvedFactLabel",
                     )}
                 </span>{" "}
-                <span>{unresolvedFact}</span>
+                <span>{formatInlineLocators(unresolvedFact)}</span>
               </div>
             ) : null}
             {decisionImpact.length > 0 ? (
@@ -125,7 +193,7 @@ export function RequestDetail({
                 </span>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {decisionImpact.map((impact) => (
-                    <li key={impact}>{impact}</li>
+                    <li key={impact}>{formatInlineLocators(impact)}</li>
                   ))}
                 </ul>
               </div>
@@ -140,9 +208,43 @@ export function RequestDetail({
                 </span>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {resolutionAttempts.map((attempt) => (
-                    <li key={attempt}>{attempt}</li>
+                    <li key={attempt}>{formatInlineLocators(attempt)}</li>
                   ))}
                 </ul>
+              </div>
+            ) : null}
+            {legalCitations.length > 0 ? (
+              <div className="space-y-1.5 pt-1">
+                <span className="font-semibold text-foreground">
+                  {appLocale === LOCALES[1] ? "Căn cứ pháp lý:" : "Legal basis:"}
+                </span>
+                <div className="space-y-2">
+                  {legalCitations.map((citation, idx) =>
+                    assessmentId && citation.documentRowId ? (
+                      <PinnedCitationBlock
+                        key={`${citation.documentId}:${citation.locator}:${idx}`}
+                        assessmentId={assessmentId}
+                        citation={citation}
+                      />
+                    ) : (
+                      <div
+                        key={`${citation.documentId}:${citation.locator}:${idx}`}
+                        className="space-y-1.5 rounded-md border border-border/60 bg-background/80 p-3"
+                      >
+                        <p className="font-medium text-foreground">
+                          {citation.documentTitle}
+                        </p>
+                        <LegalProvisionHeading
+                          versionId=""
+                          documentRowId=""
+                          locator={citation.locator}
+                          digest={citation.contentSha256 ?? undefined}
+                          content={citation.rawContent ?? undefined}
+                        />
+                      </div>
+                    ),
+                  )}
+                </div>
               </div>
             ) : null}
           </div>

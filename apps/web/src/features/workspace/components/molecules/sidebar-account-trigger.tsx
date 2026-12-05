@@ -11,16 +11,29 @@ type SidebarAccountTriggerProps = ComponentPropsWithoutRef<"button"> & {
   open: boolean;
   userInitial: string;
   userName: string;
+  userEmail?: string;
 };
 
 export const SidebarAccountTrigger = forwardRef<
   HTMLButtonElement,
   SidebarAccountTriggerProps
 >(function SidebarAccountTrigger(
-  { className, open, userInitial, userName, ...props },
+  { className, open, userInitial, userName, userEmail, ...props },
   ref,
 ) {
   const ChevronIcon = open ? ChevronUpIcon : ChevronDownIcon;
+  const trimmedName = userName.trim();
+  const trimmedEmail = userEmail?.trim() ?? "";
+  const primaryLabel =
+    trimmedName || trimmedEmail || resolveAppMessage("pages.appShell.accountLabel");
+  const secondaryLabel =
+    trimmedEmail && trimmedEmail !== trimmedName
+      ? trimmedEmail
+      : resolveAppMessage("pages.appShell.accountDescription");
+  const resolvedInitial =
+    trimmedName || trimmedEmail
+      ? (trimmedName || trimmedEmail).charAt(0).toUpperCase()
+      : userInitial;
 
   return (
     <button
@@ -42,17 +55,16 @@ export const SidebarAccountTrigger = forwardRef<
     >
       <Avatar className="size-8 rounded-md after:rounded-md">
         <AvatarFallback className="rounded-md bg-brand-mint text-[11px] font-medium text-sidebar-foreground">
-          {userInitial}
+          {resolvedInitial}
         </AvatarFallback>
       </Avatar>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13px] leading-tight font-medium text-sidebar-foreground">
-          {resolveAppMessage("pages.appShell.accountLabel")}
+          {primaryLabel}
         </span>
         <span className="truncate text-[11px] leading-tight text-muted-foreground">
-          {resolveAppMessage("pages.appShell.accountDescription")}
+          {secondaryLabel}
         </span>
-        <span className="sr-only">{userName}</span>
       </span>
       <ChevronIcon
         aria-hidden="true"

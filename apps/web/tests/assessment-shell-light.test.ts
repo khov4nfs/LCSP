@@ -108,7 +108,7 @@ test("shell copy resolves in en and vi with Figma wording", () => {
       assert.ok(value && value !== key, `${locale} ${key}`);
     }
   }
-  assert.equal(resolveMessage("en", "pages.appShell.accountLabel"), "My workspace");
+  assert.equal(resolveMessage("en", "pages.appShell.accountLabel"), "Account");
   assert.equal(
     resolveMessage("en", "pages.appShell.accountDescription"),
     "Account & preferences",

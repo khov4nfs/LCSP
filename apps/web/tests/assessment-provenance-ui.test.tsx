@@ -249,10 +249,8 @@ test("AssessmentProvenanceView renders populated provenance with cryptographic c
   assert.match(html, /SOC 2 Type II Assessment/);
   assert.match(html, /Assessment provenance/);
 
-  // Cryptographic integrity verification & content fingerprint
-  assert.match(html, /Provenance integrity cryptographically verified/);
-  assert.match(html, /Canonical content fingerprint/);
-  assert.match(
+  // Raw hashes/Schema/IDs and removed fields are omitted from UI
+  assert.doesNotMatch(
     html,
     /abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789/,
   );
@@ -265,15 +263,15 @@ test("AssessmentProvenanceView renders populated provenance with cryptographic c
 
   // Pinned foundations
   assert.match(html, /0123456789abcdef0123456789abcdef01234567/);
-  assert.match(html, /2\.1\.0/);
+  assert.match(html, /Legal Source Version/);
 
   // Human Resolution verbatim answers
   assert.match(html, /Is TLS termination performed at the load balancer\?/);
   assert.match(html, /Yes, AWS ALB terminates TLS with ACM certificates\./);
 
-  // Facts & Evidence
+  // Facts & Evidence (business-oriented labels)
   assert.match(html, /TLS 1\.3 enforced on all external endpoints\./);
-  assert.match(html, /Evidence-cited/);
+  assert.match(html, /Cited from evidence/);
 });
 
 test("AssessmentProvenanceView lists every pinned repository with its commit, prefix and evidence repository", () => {
@@ -320,11 +318,9 @@ test("AssessmentProvenanceView lists every pinned repository with its commit, pr
     ),
   );
 
-  assert.match(html, new RegExp(digest));
+  assert.doesNotMatch(html, new RegExp(digest));
   assert.match(html, /web ·[\s\S]*acme\/web-app/);
   assert.match(html, /billing-api ·[\s\S]*acme\/billing-api/);
   assert.match(html, new RegExp(apiCommit));
   assert.match(html, /services\/billing/);
-  // The evidence card names the repository the evidence belongs to.
-  assert.match(html, /data-slot="badge"[^>]*>billing-api</);
 });
