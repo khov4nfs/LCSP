@@ -248,7 +248,11 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
         }
         // Why: Reject duplicate human questions when an ACCEPTED fact on the current snapshot
         // already resolves the same semantic statement (Task 10).
-        if (!request.sourceRequestId && !request.factNeed && acceptedFacts.length > 0) {
+        if (
+          !request.sourceRequestId &&
+          !request.factNeed &&
+          acceptedFacts.length > 0
+        ) {
           const duplicateFact = findSemanticDuplicateAcceptedFact(
             `${request.question} ${request.unresolvedFact}`,
             acceptedFacts,
