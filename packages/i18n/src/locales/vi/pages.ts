@@ -1503,6 +1503,19 @@ export const viPages = {
       basedOn: "Dựa trên",
       loading: "Đang tải báo cáo",
       failed: "Không thể tải báo cáo.",
+      // Chưa đánh giá rủi ro không đồng nghĩa với rủi ro thấp.
+      risk: {
+        title: "Đánh giá rủi ro",
+        statutory: "Phân loại rủi ro hệ thống AI",
+        findings: "Rủi ro tuân thủ của các phát hiện",
+        status: {
+          NOT_ASSESSED: "Chưa đánh giá",
+          UNKNOWN: "Chưa xác định",
+          ASSESSED: "Đã đánh giá",
+        },
+        notAssessedExplanation:
+          "Báo cáo chưa có đánh giá rủi ro được xác minh độc lập. Kết quả tuân thủ và ưu tiên khắc phục không xác lập mức độ rủi ro.",
+      },
       sections: {
         result: "01 — KẾT QUẢ ĐÁNH GIÁ",
         applicabilityFacts: "02 — DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",

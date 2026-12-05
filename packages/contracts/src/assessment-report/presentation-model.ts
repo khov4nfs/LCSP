@@ -19,6 +19,7 @@ import {
   type AssessmentFinalReportV3,
 } from "./v3-schemas.ts";
 import type { AssessmentFinalReportV4 } from "./v4-schemas.ts";
+import { deriveReportRiskAssessment, type ReportRiskAssessment } from "./risk-assessment.ts";
 
 export const ASSESSMENT_REPORT_SECTION_IDS = {
   result: "RESULT",
@@ -186,6 +187,8 @@ export type AssessmentReportV1Presentation = {
 };
 
 export type AssessmentReportV3Presentation = {
+  // Derived from immutable report data; missing risk authority remains unassessed.
+  riskAssessment: ReportRiskAssessment;
   version: typeof ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION;
   header: {
     assessmentId: string;
@@ -789,6 +792,8 @@ function buildV3Presentation(
   });
 
   return {
+    // A compliance decision and recommendation priority are not a verified risk review.
+    riskAssessment: deriveReportRiskAssessment(artifact),
     version: artifact.schemaVersion,
     header: {
       assessmentId: artifact.assessmentId,
@@ -938,6 +943,8 @@ function buildV4Presentation(
     });
   return {
     ...base,
+    // Inspect all pinned repositories rather than the V3 primary-repository projection.
+    riskAssessment: deriveReportRiskAssessment(artifact),
     version: artifact.schemaVersion,
     header: {
       ...base.header,

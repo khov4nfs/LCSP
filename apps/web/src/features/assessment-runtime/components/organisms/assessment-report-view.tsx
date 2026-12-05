@@ -833,6 +833,21 @@ function V3Report({
             </div>
           </div>
         </div>
+        {/* Do not present compliance status or remediation priority as a risk level. */}
+        <div className="rounded-md border p-3 text-sm">
+          <p className="font-medium">{copy("risk.title")}</p>
+          <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+            <Field
+              label={copy("risk.statutory")}
+              value={copy("risk.status." + model.riskAssessment.statutoryAiRisk)}
+            />
+            <Field
+              label={copy("risk.findings")}
+              value={copy("risk.status." + model.riskAssessment.aggregateFindingRisk.status)}
+            />
+          </dl>
+          <p className="mt-2 text-muted-foreground">{copy("risk.notAssessedExplanation")}</p>
+        </div>
         <p className="text-sm font-medium">
           {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS"
             ? labels("noNonCompliant")
