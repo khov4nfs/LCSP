@@ -17,7 +17,7 @@ import type { PrismaService } from "../src/infrastructure/prisma/prisma.service.
 import { AssessmentRuntimeEventService } from "../src/platform/runtime-events/assessment-runtime-event.service.js";
 import { PreparationActivityController } from "../src/modules/assessment/presentation/http/preparation-activity.controller.js";
 import { RBAC_METADATA_KEY } from "../src/platform/rbac/decorators/rbac-metadata.js";
-const url = process.env.LCSP_TEST_LOCALIZATION_DATABASE_URL;
+const url = process.env.LCSP_TEST_PREPARATION_OBSERVABILITY_DATABASE_URL;
 (url ? describe : describe.skip)(
   "Preparation persisted journal observability",
   () => {
@@ -26,7 +26,7 @@ const url = process.env.LCSP_TEST_LOCALIZATION_DATABASE_URL;
       if (
         !url ||
         new URL(url).hostname !== "127.0.0.1" ||
-        !new URL(url).pathname.includes("lcsp347_localization_test")
+        !new URL(url).pathname.includes("lcsp_preparation_observability_test")
       )
         throw Error("Dedicated disposable database required");
       first = new PrismaClient({ adapter: new PrismaPg(url) });

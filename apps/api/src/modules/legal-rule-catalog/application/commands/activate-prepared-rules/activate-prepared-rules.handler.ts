@@ -51,7 +51,7 @@ import {
 export const ACTIVATION_TRANSACTION_TIMEOUT_MS = 180_000;
 
 // Why: Publishing a full catalog (hundreds of results) re-reads the catalog, checks every scope approval and
-// writes every requirement, rule and localization job; Prisma's 5-second default expired midway.
+// writes every requirement, rule and group membership; Prisma's 5-second default expired midway.
 // How: Give this rare Admin publication (and its read-only preview) its own bounded ceiling, like import and preparation do.
 // Invariant: A timeout still rolls back everything and keeps the current ACTIVE Rule Set.
 const ACTIVATION_TRANSACTION_OPTIONS = {

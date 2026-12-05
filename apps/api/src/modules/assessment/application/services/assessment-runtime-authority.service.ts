@@ -21,31 +21,12 @@ import {
   RULE_AUDIT_STATUSES,
   ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_ROOT_BOUNDARY,
-  ASSESSMENT_ROOT_COMMAND_TYPES,
   ROOT_CAPACITY_REASONS,
   type AssessmentRootClaim,
 } from "@lcsp/contracts/assessment-domain";
 import { AUDIT_ACTOR_IDS, AUDIT_ACTOR_TYPES } from "@lcsp/contracts/audit";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma, OutboxStatus } from "@prisma/client";
-
-function extractSavedLocale(data: unknown): string | undefined {
-  if (typeof data === "string") {
-    const trimmed = data.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  }
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return undefined;
-  }
-  const record = data as Record<string, unknown>;
-  const raw =
-    record.responseLanguage ??
-    record.response_language ??
-    record.locale ??
-    record.language ??
-    record.lcsp_locale;
-  return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
-}
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
@@ -558,22 +539,7 @@ export class AssessmentRuntimeAuthority {
           data: { status: RULE_AUDIT_STATUSES.RUNNING },
         });
       }
-      const [latestCommand] = await Promise.all([
-        tx.outboxMessage?.findFirst
-          ? tx.outboxMessage.findFirst({
-              where: {
-                aggregateId: input.assessmentId,
-                eventType: ASSESSMENT_ROOT_COMMAND_TYPES["ROOT_REQUESTED"],
-              },
-              orderBy: { createdAt: "desc" },
-              select: { payload: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      const persistedLanguage =
-        extractSavedLocale(latestCommand?.payload) ??
-        extractSavedLocale(previousTurn?.contextJson);
-
+      // Claim context carries execution authority and pins. Language comes from the Root policy.
       await tx.assessmentRuntimeTurn.upsert({
         where: { id: executionId },
         create: {
@@ -586,9 +552,6 @@ export class AssessmentRuntimeAuthority {
           state: Controls.running,
           contextJson: {
             startCaseRevision: caseRow?.caseRevision ?? 0,
-            ...(persistedLanguage
-              ? { responseLanguage: persistedLanguage }
-              : {}),
             ...(input.runtimeRunId ? { runtimeRunId: input.runtimeRunId } : {}),
             ...(row.currentAuditRequestId
               ? {
@@ -618,9 +581,6 @@ export class AssessmentRuntimeAuthority {
               previousTurn?.contextJson as Record<string, unknown> | null
             )?.startCaseRevision !== "number"
               ? { startCaseRevision: caseRow?.caseRevision ?? 0 }
-              : {}),
-            ...(persistedLanguage
-              ? { responseLanguage: persistedLanguage }
               : {}),
             ...(input.runtimeRunId ? { runtimeRunId: input.runtimeRunId } : {}),
             ...(row.currentAuditRequestId

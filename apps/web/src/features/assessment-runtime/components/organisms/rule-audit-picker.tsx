@@ -5,8 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
   ASSESSMENT_AUDIT_MODES,
-  AUTHORED_LOCALIZATION_CODES,
-  AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_PROGRESS_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
@@ -231,34 +229,6 @@ export function RuleAuditPicker({
       </p>
     );
   if (
-    catalog.isError &&
-    catalog.error instanceof Error &&
-    catalog.error.message === AUTHORED_LOCALIZATION_CODES.INCOMPLETE
-  )
-    return (
-      <section
-        className="mx-auto w-full max-w-3xl"
-        aria-label={copy("ruleAudit.title")}
-        data-slot="rule-audit-picker"
-      >
-        <Card>
-          <CardHeader className="gap-2 pb-4">
-            <CardTitle className="text-lg">
-              <h2>{copy("ruleAudit.title")}</h2>
-            </CardTitle>
-            <CardDescription>{copy("ruleAudit.description")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Alert>
-              <AlertDescription>
-                {copy("ruleAudit.localizationReviewRequired")}
-              </AlertDescription>
-            </Alert>
-          </CardContent>
-        </Card>
-      </section>
-    );
-  if (
     catalog.isError ||
     !data ||
     data.auditMode !== ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
@@ -278,22 +248,15 @@ export function RuleAuditPicker({
   const selectedIds = activeRun
     ? (latest?.rules.map((rule) => rule.assessmentRuleId) ?? [])
     : draftSelectedIds;
-  // Selection operates on canonical IDs, not on the readiness of display translations.
+  // Selection uses canonical IDs from the pinned rule catalog.
   const canSelect =
     !discoveryPending &&
     data.total > 0 &&
     data.excludedRuleCount === 0 &&
     // A failed or cancelled run no longer locks the picker; the customer may start a new scope instead of retrying.
     !activeRun;
-  // Only the BFF's explicit, pending canonical fallback is safe to run without an approved translation.
-  // Failed/review-required localization remains a blocker; the API still validates scope, pins and admission.
-  const canonicalFallbackReady =
-    data.localizationFallback === true &&
-    data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.PENDING;
-  const canStart =
-    canSelect &&
-    (data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.READY ||
-      canonicalFallbackReady);
+  // Audit admission uses the pinned rule selection and current run state.
+  const canStart = canSelect;
   // Figma 77: the progress view shows only the run (progress + current run); Figma 76 is the selection view.
   // A new audit still cannot start mid-run because `canStart` stays false until the request completes.
   const tracking =
@@ -521,21 +484,17 @@ export function RuleAuditPicker({
     };
   });
   const activeGroup = activeGroupId
-    ? groupSummaryCards.find((g) => g.groupId === activeGroupId) ?? null
+    ? (groupSummaryCards.find((g) => g.groupId === activeGroupId) ?? null)
     : null;
   const activeGroupItems = activeGroup
-    ? items.filter((item) => activeGroup.ruleIds.includes(item.assessmentRuleId))
+    ? items.filter((item) =>
+        activeGroup.ruleIds.includes(item.assessmentRuleId),
+      )
     : items;
   const filtersActive =
     search.trim() !== "" ||
     activeSource !== RULE_FILTER_ALL ||
     activeOutcome !== RULE_FILTER_ALL;
-  // Readiness explains the audit gate, while fallback explains the text shown in the list.
-  const localizationState = data.localizationState;
-  const localizationNotReady =
-    localizationState &&
-    localizationState !== AUTHORED_LOCALIZATION_READINESS_STATES.READY;
-
   return (
     <section
       className="w-full space-y-4"
@@ -667,22 +626,6 @@ export function RuleAuditPicker({
               }
             />
           ) : null}
-          {/* Why: Only show localization alert when readiness actually blocks execution (FAILED / REVIEW_REQUIRED), omitting pending fallback notes. */}
-          {!tracking &&
-          (localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.FAILED ||
-            localizationState ===
-              AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED) ? (
-            <Alert role="status">
-              <AlertDescription>
-                {copy(
-                  localizationState ===
-                    AUTHORED_LOCALIZATION_READINESS_STATES.FAILED
-                    ? "ruleAudit.localizationFailed"
-                    : "ruleAudit.localizationReviewRequired",
-                )}
-              </AlertDescription>
-            </Alert>
-          ) : null}
           {!tracking && data.excludedRuleCount > 0 ? (
             <Alert>
               <AlertDescription>
@@ -735,7 +678,9 @@ export function RuleAuditPicker({
                   concept:
                     catalogRule?.concept ?? copy("decision.missingRuleTitle"),
                   // Context follows the pinned rule throughout the run, including while it is queued.
-                  legalReferences: catalogRule ? legalReferenceLinks(catalogRule, assessmentId) : [],
+                  legalReferences: catalogRule
+                    ? legalReferenceLinks(catalogRule, assessmentId)
+                    : [],
                   qualifiers: catalogRule?.qualifiers,
                   investigationGoals: catalogRule?.investigationGoals,
                   // Previously investigating rules are queued while their checkpoint resumes.
@@ -833,7 +778,10 @@ export function RuleAuditPicker({
                             size="sm"
                             onClick={() => setActiveGroupId(null)}
                           >
-                            <ChevronLeftIcon data-icon="inline-start" aria-hidden="true" />
+                            <ChevronLeftIcon
+                              data-icon="inline-start"
+                              aria-hidden="true"
+                            />
                             <span>{copy("ruleAudit.backToGroups")}</span>
                           </Button>
                           <p className="text-xs text-muted-foreground">

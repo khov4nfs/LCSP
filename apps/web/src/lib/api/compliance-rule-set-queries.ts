@@ -631,9 +631,14 @@ function normalizePreparationSourceUnitsFilters(
  * Side effects:
  * - Registers a React Query subscription; fetching occurs through its loader.
  */
-export function useComplianceRuleSetResultQuery(ruleSetVersionId: string) {
+export function useComplianceRuleSetResultQuery(
+  ruleSetVersionId: string,
+  { refetchOnMount = true }: { refetchOnMount?: boolean } = {},
+) {
   return useQuery({
     queryKey: [...historyKey, "result", ruleSetVersionId],
+    // An expanded diff row can reuse the cached version while still loading it on a cache miss.
+    refetchOnMount,
     /**
      * Business purpose: Retrieve the requested Rule Set result for the Admin query cache.
      *

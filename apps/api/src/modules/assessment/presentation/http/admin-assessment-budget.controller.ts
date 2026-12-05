@@ -48,8 +48,6 @@ export class AdminAssessmentBudgetController {
     @Req() req: AuthenticatedRequest,
     @Body(adminExtensionPipe()) body: AdminBudgetExtensionRequest,
   ) {
-    const locale =
-      (req.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     // Why: Forward idempotencyKey and expectedVersion validated by adminBudgetExtensionRequestSchema
     // so replay detection, conflict rejection, and deterministic AuditEvent IDs operate end-to-end.
     // How: Maps validated DTO fields 1:1 into ControlAssessmentRuntimeCommand without controller logic.
@@ -62,7 +60,6 @@ export class AdminAssessmentBudgetController {
           ASSESSMENT_RUNTIME_CONTROL_ACTIONS.resume,
           body.targetRunId,
           req.correlationId ?? assessmentId,
-          locale,
           body.budgetExtension,
           body.idempotencyKey,
           body.expectedVersion,

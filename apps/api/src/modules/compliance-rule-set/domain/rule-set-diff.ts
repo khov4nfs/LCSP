@@ -1,29 +1,23 @@
 // rule-set-diff.ts
 import {
   RULE_SET_DIFF_CHANGE_KINDS as K,
-  type RuleSetDiffChangeKind,
+  type RuleSetDiff,
 } from "@lcsp/contracts/compliance-rule-set";
+import type { RuleCatalogGroupId } from "@lcsp/contracts/assessment-domain";
 
 export interface RuleFingerprint {
   assessmentRuleId: string;
   contentDigest: string;
   concept: string;
+  // Historical data can omit the group declaration.
+  mainGroup?: RuleCatalogGroupId;
 }
 
-export interface RuleSetDiffResult {
-  added: number;
-  removed: number;
-  changed: number;
-  unchanged: number;
-  overlap: number;
-  entries: Array<{
-    assessmentRuleId: string;
-    concept: string;
-    kind: RuleSetDiffChangeKind;
-    baseDigest: string | null;
-    candidateDigest: string | null;
-  }>;
-}
+// The comparison's internal result becomes the shared payload after adding the version IDs.
+export type RuleSetDiffResult = Omit<
+  RuleSetDiff,
+  "baseRuleSetVersionId" | "candidateRuleSetVersionId"
+>;
 
 /**
  * Business purpose: Show an Admin exactly which Assessment Rules a Rule Set publication adds, removes or changes relative to another Rule Set.
@@ -32,6 +26,7 @@ export interface RuleSetDiffResult {
  * - Rules are matched by assessmentRuleId; a rule is CHANGED only when its content digest differs.
  * - Output depends only on the two inputs, never on their order, so a preview and a later comparison agree.
  * - An identifier repeated inside one side is a data defect and is rejected rather than silently collapsed.
+ * - Removed rows keep the base version's group; added and changed rows use the candidate rule's group.
  *
  * Execution flow:
  * 1. Index each side by assessmentRuleId.
@@ -61,6 +56,7 @@ export function diffRuleSets(
     overlap: 0,
     entries: [],
   };
+  // Keep group metadata on the same side as the displayed concept so removed rules retain their historical group.
   for (const id of ids) {
     const before = baseById.get(id);
     const after = candidateById.get(id);
@@ -70,6 +66,7 @@ export function diffRuleSets(
       result.entries.push({
         assessmentRuleId: id,
         concept: after.concept,
+        mainGroup: after.mainGroup,
         kind: K.ADDED,
         baseDigest: null,
         candidateDigest: after.contentDigest,
@@ -79,6 +76,7 @@ export function diffRuleSets(
       result.entries.push({
         assessmentRuleId: id,
         concept: before.concept,
+        mainGroup: before.mainGroup,
         kind: K.REMOVED,
         baseDigest: before.contentDigest,
         candidateDigest: null,
@@ -89,6 +87,7 @@ export function diffRuleSets(
         result.entries.push({
           assessmentRuleId: id,
           concept: after.concept,
+          mainGroup: after.mainGroup,
           kind: K.CHANGED,
           baseDigest: before.contentDigest,
           candidateDigest: after.contentDigest,

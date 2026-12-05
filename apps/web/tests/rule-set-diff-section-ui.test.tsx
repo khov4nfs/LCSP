@@ -25,8 +25,6 @@ const uuid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RULE_SET = uuid(2);
 const diffUrl = `/api/admin/compliance-rule-sets/${RULE_SET}/diff`;
-const compareLabel = () =>
-  resolveAppMessage("pages.complianceRuleSets.diff.compareAction");
 
 const diff: RuleSetDiff = {
   baseRuleSetVersionId: uuid(1),
@@ -34,11 +32,11 @@ const diff: RuleSetDiff = {
   added: 1,
   removed: 0,
   changed: 0,
-  unchanged: 2,
-  overlap: 2,
+  unchanged: 0,
+  overlap: 0,
   entries: [
     {
-      assessmentRuleId: "rule-added",
+      assessmentRuleId: `src-${"a".repeat(64)}:check-consent`,
       concept: "Added concept",
       kind: K.ADDED,
       baseDigest: null,
@@ -74,47 +72,31 @@ afterEach(() => {
   for (const client of clients.splice(0)) client.clear();
 });
 
-function renderSection(initialOpen: boolean) {
+function renderSection(active: boolean) {
   return render(
     <QueryClientProvider client={newClient()}>
-      <RuleSetDiffSection ruleSetVersionId={RULE_SET} initialOpen={initialOpen} />
+      <RuleSetDiffSection ruleSetVersionId={RULE_SET} active={active} />
     </QueryClientProvider>,
   );
 }
 
-function toggleOf(el: HTMLElement) {
-  return el.querySelector<HTMLButtonElement>('button[aria-expanded]');
-}
-
 describe("RuleSetDiffSection", () => {
-  it("is collapsed by default, requests nothing, and loads the comparison when opened", async () => {
+  it("makes no request while its tab is inactive", async () => {
     const stub = stubFetch(() => Response.json({ ok: true, data: diff }));
     restoreFetch = stub.restore;
     const el = renderSection(false);
     await settle();
 
-    const toggle = toggleOf(el);
-    assert.ok(toggle);
-    assert.equal(toggle.getAttribute("aria-expanded"), "false");
-    assert.equal(toggle.textContent?.trim(), compareLabel());
     assert.equal(stub.urls.length, 0);
     assert.equal(el.querySelector('[data-testid="rule-set-diff-panel"]'), null);
-
-    click(toggle);
-    await settle();
-
-    assert.deepEqual(stub.urls, [diffUrl]);
-    assert.equal(toggle.getAttribute("aria-expanded"), "true");
-    assert.ok(el.querySelector('[data-testid="rule-set-diff-panel"]'));
-    assert.match(el.textContent ?? "", /Added concept/);
   });
 
   it("shows the loading copy while the comparison is in flight", async () => {
     const original = globalThis.fetch;
-    globalThis.fetch = (() => new Promise<Response>(() => undefined)) as typeof fetch;
+    globalThis.fetch = (() =>
+      new Promise<Response>(() => undefined)) as typeof fetch;
     restoreFetch = () => void (globalThis.fetch = original);
-    const el = renderSection(false);
-    click(toggleOf(el));
+    const el = renderSection(true);
     await settle();
     assert.ok(
       (el.textContent ?? "").includes(
@@ -123,15 +105,17 @@ describe("RuleSetDiffSection", () => {
     );
   });
 
-  it("requests the comparison immediately when it starts open", async () => {
+  it("loads the change rows when the comparison tab is active", async () => {
     const stub = stubFetch(() => Response.json({ ok: true, data: diff }));
     restoreFetch = stub.restore;
     const el = renderSection(true);
     await settle();
 
-    assert.equal(toggleOf(el)?.getAttribute("aria-expanded"), "true");
     assert.deepEqual(stub.urls, [diffUrl]);
     assert.ok(el.querySelector('[data-testid="rule-set-diff-panel"]'));
+    assert.match(el.textContent ?? "", /Added concept/);
+    assert.doesNotMatch(el.textContent ?? "", /src-[a-f0-9]{64}:check-consent/);
+    assert.ok(!el.querySelector('[data-testid="diff-zero-overlap"]'));
   });
 
   it("shows the error copy when the comparison cannot be loaded", async () => {
@@ -153,69 +137,34 @@ describe("RuleSetDiffSection", () => {
     assert.equal(el.querySelector('[data-testid="rule-set-diff-panel"]'), null);
   });
 
-  it("collapses again when the toggle is pressed twice", async () => {
-    const stub = stubFetch(() => Response.json({ ok: true, data: diff }));
+  it("retries a failed comparison without changing tabs", async () => {
+    let fail = true;
+    const stub = stubFetch(() =>
+      fail
+        ? Response.json(
+            {
+              ok: false,
+              problem: { code: "UPSTREAM_UNAVAILABLE", status: 503 },
+            },
+            { status: 503 },
+          )
+        : Response.json({ ok: true, data: diff }),
+    );
     restoreFetch = stub.restore;
     const el = renderSection(true);
     await settle();
-    click(toggleOf(el));
+    const retry = el.querySelector("button");
+    assert.ok(retry);
+    fail = false;
+    click(retry);
     await settle();
-    assert.equal(toggleOf(el)?.getAttribute("aria-expanded"), "false");
-    assert.equal(el.querySelector('[data-testid="rule-set-diff-panel"]'), null);
+    assert.deepEqual(stub.urls, [diffUrl, diffUrl]);
+    assert.match(el.textContent ?? "", /Added concept/);
   });
 });
 
-describe("ComplianceRuleSetHistoryTable comparison link", () => {
-  it("links every row to its result page with the compare flag and keeps the view-result link", () => {
-    const ruleSets: ComplianceRuleSetHistory["ruleSets"] = [uuid(5), uuid(6)].map(
-      (id, index) => ({
-        ruleSetVersionId: id,
-        version: `RS-${index + 1}`,
-        legalSourceVersionId: uuid(9),
-        legalSourceVersion: "2026.11",
-        ruleSetDigest: String(index).repeat(64),
-        lifecycleState:
-          index === 0
-            ? ARTIFACT_LIFECYCLE_STATES.ACTIVE
-            : ARTIFACT_LIFECYCLE_STATES.SUPERSEDED,
-        activatedAt: null,
-        supersededAt: null,
-        createdAt: "2026-11-24T00:00:00.000Z",
-        legalRequirementCount: 1,
-        assessmentRuleCount: 2,
-      }),
-    );
-    const el = render(
-      <ComplianceRuleSetHistoryTable ruleSets={ruleSets} />,
-    );
-
-    const compareLinks = [
-      ...el.querySelectorAll<HTMLAnchorElement>("tbody a"),
-    ].filter((a) => a.textContent?.trim() === compareLabel());
-    assert.deepEqual(
-      compareLinks.map((a) => a.getAttribute("href")),
-      [
-        `/admin/compliance-rule-sets/${uuid(5)}?compare=1`,
-        `/admin/compliance-rule-sets/${uuid(6)}?compare=1`,
-      ],
-    );
-
-    const viewLabel = resolveAppMessage("pages.complianceRuleSets.viewResult");
-    const viewLinks = [
-      ...el.querySelectorAll<HTMLAnchorElement>("tbody a"),
-    ].filter((a) => a.textContent?.trim() === viewLabel);
-    assert.deepEqual(
-      viewLinks.map((a) => a.getAttribute("href")),
-      [
-        `/admin/compliance-rule-sets/${uuid(5)}`,
-        `/admin/compliance-rule-sets/${uuid(6)}`,
-      ],
-    );
-  });
-});
-
-describe("ComplianceRuleSetHistoryTable comparison link by lifecycle", () => {
-  it("offers the comparison only for ACTIVE and SUPERSEDED rows, never for BUILDING or INVALID ones", () => {
+describe("ComplianceRuleSetHistoryTable result navigation", () => {
+  it("offers exactly one inspection link per version across lifecycle states", () => {
     const states = [
       ARTIFACT_LIFECYCLE_STATES.ACTIVE,
       ARTIFACT_LIFECYCLE_STATES.SUPERSEDED,
@@ -239,15 +188,18 @@ describe("ComplianceRuleSetHistoryTable comparison link by lifecycle", () => {
     );
     const el = render(<ComplianceRuleSetHistoryTable ruleSets={ruleSets} />);
 
-    const compareLinks = [
-      ...el.querySelectorAll<HTMLAnchorElement>("tbody a"),
-    ].filter((a) => a.textContent?.trim() === compareLabel());
+    // Each version opens the same page for groups and any available comparison.
+    const links = [...el.querySelectorAll<HTMLAnchorElement>("tbody a")];
+    const viewLabel = resolveAppMessage("pages.complianceRuleSets.viewResult");
     assert.deepEqual(
-      compareLinks.map((a) => a.getAttribute("href")),
-      [
-        `/admin/compliance-rule-sets/${uuid(20)}?compare=1`,
-        `/admin/compliance-rule-sets/${uuid(21)}?compare=1`,
-      ],
+      links.map((link) => [
+        link.textContent?.trim(),
+        link.getAttribute("href"),
+      ]),
+      ruleSets.map(({ ruleSetVersionId }) => [
+        viewLabel,
+        `/admin/compliance-rule-sets/${ruleSetVersionId}`,
+      ]),
     );
   });
 });

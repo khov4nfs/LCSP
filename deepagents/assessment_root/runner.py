@@ -579,14 +579,10 @@ def run_assessment_root(
         if claim.get("checkpointThreadId", claim["threadId"]) != expected_checkpoint_thread_id:
             raise NativeCheckpointAuthorizationError("server checkpoint thread does not match the authorized audit request")
         # The factory hydrates the pinned repository for THIS thread and returns the backend
-        from orchestration.context import LCSPRunContext, resolve_response_language
+        from orchestration.context import LCSPRunContext
 
-        response_language = resolve_response_language(
-            context.get("responseLanguage")
-            or context.get("locale")
-            or claim.get("locale")
-            or claim.get("responseLanguage")
-        )
+        # Legacy claim/context language fields are tolerated while output stays Vietnamese.
+        response_language = "vi"
         backend, activation = backend_factory(claim, context)
         run = RootRun(
             client=client,

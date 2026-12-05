@@ -120,7 +120,7 @@ describe("Human Resolution transport", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it("dispatches GetHumanRequestsQuery with x-lcsp-locale header when provided", async () => {
+  it("dispatches GetHumanRequestsQuery without presentation locale even when a header is provided", async () => {
     execute.mockResolvedValueOnce([] as never);
     const response = await supertest(server)
       .get(`/assessments/${assessmentId}/human-requests`)
@@ -132,7 +132,6 @@ describe("Human Resolution transport", () => {
       expect.objectContaining({
         assessmentId,
         actor,
-        locale: "vi",
       }),
     );
   });
@@ -149,7 +148,6 @@ describe("Human Resolution transport", () => {
       expect.objectContaining({
         assessmentId,
         actor,
-        locale: null,
       }),
     );
   });

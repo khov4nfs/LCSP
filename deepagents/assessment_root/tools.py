@@ -566,11 +566,7 @@ class RootRun:
         for row in context.get("coverage", []):
             self.decision_revisions[row["assessmentRuleId"]] = int(row["decisionRevision"])
             self.rule_versions[row["assessmentRuleId"]] = row["assessmentRuleVersion"]
-        if context.get("responseLanguage") or context.get("locale"):
-            from orchestration.context import resolve_response_language
-            self.response_language = resolve_response_language(
-                context.get("responseLanguage") or context.get("locale") or self.response_language
-            )
+        # Refreshing case data preserves the output language selected by the runner.
 
 
 # ---- argument schemas (semantic content only) ---------------------------------------------------

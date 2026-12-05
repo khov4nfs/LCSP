@@ -1,7 +1,5 @@
 // Keep owner scoping and telemetry-only totals after storage consolidation.
 import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
-import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
-import { HttpException } from "@nestjs/common";
 import { expect, it, jest } from "@jest/globals";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -88,19 +86,13 @@ function fixture() {
     },
     modelUsageReceipt: { aggregate },
   };
-  const localization = authoredLocalizationFixture();
-  const loader = new AssessmentDetailLoader(
-    {
-      $transaction: (work: (tx: unknown) => unknown) =>
-        Promise.resolve(work(tx)),
-    } as unknown as PrismaService,
-    localization.projection,
-  );
+  const loader = new AssessmentDetailLoader({
+    $transaction: (work: (tx: unknown) => unknown) => Promise.resolve(work(tx)),
+  } as unknown as PrismaService);
   return {
     loader,
     row,
     aggregate,
-    localization,
     findUnique,
     findMany,
     count,
@@ -243,8 +235,8 @@ it("[RED][ASM-ADMIN-02] returns only safe assessment metadata to ADMIN", async (
   expect(result).not.toHaveProperty("usage");
 });
 
-it("projects decision customer-visible rationales to VI while preserving technical invariants", async () => {
-  const { loader, row, localization } = fixture();
+it("preserves original decision rationales and factual answers", async () => {
+  const { loader, row } = fixture();
   const decisionData = {
     assessmentRuleId: "RULE-SEC-01",
     assessmentRuleVersion: "v1",
@@ -445,228 +437,62 @@ it("projects decision customer-visible rationales to VI while preserving technic
     artifacts: [],
   } as never;
 
-  const { requestedTexts } = localization;
-  const translations = {
-    "All access controls are properly implemented in the service.":
-      "Tất cả kiểm soát truy cập đều được triển khai đúng cách trong dịch vụ.",
-    "Token authentication satisfies requirement.":
-      "Xác thực mã thông báo đáp ứng yêu cầu.",
-    "Data retention policy is enforced across all customer records.":
-      "Chính sách lưu giữ dữ liệu được thực thi trên tất cả hồ sơ khách hàng.",
-    "Deployment region: whether production is EU-hosted":
-      "Khu vực triển khai: liệu môi trường production có được lưu trữ tại EU không",
-  };
-  for (const [text, vi] of Object.entries(translations))
-    localization.seed(text, vi);
+  const resultEn = await loader.load(input);
+  const decisionEn = resultEn.case?.decisions[0]?.decision;
+  expect(decisionEn?.rationale).toBe(
+    "All access controls are properly implemented in the service.",
+  );
+  expect(decisionEn?.criteria[0]?.rationale).toBe(
+    "Token authentication satisfies requirement.",
+  );
+  const factEn = resultEn.case?.facts[0];
+  expect(factEn?.statement).toBe(
+    "Data retention policy is enforced across all customer records.",
+  );
+  const humanFactEn = resultEn.case?.facts[1];
+  expect(humanFactEn?.statement).toBe(
+    "Deployment region: whether production is EU-hosted: Singapore",
+  );
+  const legacyFactEn = resultEn.case?.facts[2];
+  expect(legacyFactEn?.statement).toBe(
+    "Legacy unlinked fact: custom user answer",
+  );
+  const corruptFactEn = resultEn.case?.facts[3];
+  expect(corruptFactEn?.statement).toBe(
+    "Corrupt statement does not match prefix: user answer",
+  );
+  const emptyAnswersFactEn = resultEn.case?.facts[4];
+  expect(emptyAnswersFactEn?.statement).toBe(
+    "Disaster recovery location: Tokyo",
+  );
+  const doesNotKnowFactEn = resultEn.case?.facts[5];
+  expect(doesNotKnowFactEn?.statement).toBe("Backup retention period: 30 days");
+  const malformedAnswerFactEn = resultEn.case?.facts[6];
+  expect(malformedAnswerFactEn?.statement).toBe("Encryption at rest: AES-256");
 
-  {
-    // 1. Read with VI locale
-    const resultVi = await loader.load({ ...input, locale: "vi" });
-    const decisionVi = resultVi.case?.decisions[0]?.decision;
-    expect(decisionVi?.rationale).toBe(
-      "Tất cả kiểm soát truy cập đều được triển khai đúng cách trong dịch vụ.",
-    );
-    expect(decisionVi?.criteria[0]?.rationale).toBe(
-      "Xác thực mã thông báo đáp ứng yêu cầu.",
-    );
-    // Invariants preserved
-    expect(decisionVi?.applicability).toBe("APPLICABLE");
-    expect(decisionVi?.compliance).toBe("COMPLIANT");
-    expect(decisionVi?.criteria[0]?.criterionId).toBe("CRIT-AUTH-01");
-    expect(decisionVi?.criteria[0]?.outcome).toBe("MET");
-
-    // Accepted facts preserve their canonical statements in both presentation locales
-    const factVi = resultVi.case?.facts[0];
-    expect(factVi?.statement).toBe(
-      "Data retention policy is enforced across all customer records.",
-    );
-    // Fact technical invariants preserved
-    expect(factVi?.factId).toBe("77777777-7777-4777-8777-777777777777");
-    expect(factVi?.kind).toBe("FACT");
-    expect(factVi?.authority).toBe(ASSESSMENT_FACT_AUTHORITIES.EVIDENCE_CITED);
-    expect(factVi?.state).toBe("ACCEPTED");
-    expect(factVi?.evidenceIds).toEqual([
-      "88888888-8888-4888-8888-888888888888",
-    ]);
-
-    // HUMAN_PROVIDED fact: unresolvedFact contains ": " but is resolved structurally from humanRequests;
-    // all generated text re-projects while exact customer answer remains byte-for-byte unchanged
-    const humanFactVi = resultVi.case?.facts[1];
-    expect(humanFactVi?.statement).toBe(
-      "Deployment region: whether production is EU-hosted: Singapore",
-    );
-    expect(humanFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-    // Legacy/corrupt HUMAN_PROVIDED facts fail closed: canonical statement unchanged and absent from projection
-    const legacyFactVi = resultVi.case?.facts[2];
-    expect(legacyFactVi?.statement).toBe(
-      "Legacy unlinked fact: custom user answer",
-    );
-    expect(legacyFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-
-    const corruptFactVi = resultVi.case?.facts[3];
-    expect(corruptFactVi?.statement).toBe(
-      "Corrupt statement does not match prefix: user answer",
-    );
-    expect(corruptFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-
-    const emptyAnswersFactVi = resultVi.case?.facts[4];
-    expect(emptyAnswersFactVi?.statement).toBe(
-      "Disaster recovery location: Tokyo",
-    );
-    expect(emptyAnswersFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-
-    const doesNotKnowFactVi = resultVi.case?.facts[5];
-    expect(doesNotKnowFactVi?.statement).toBe(
-      "Backup retention period: 30 days",
-    );
-    expect(doesNotKnowFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-
-    const malformedAnswerFactVi = resultVi.case?.facts[6];
-    expect(malformedAnswerFactVi?.statement).toBe(
-      "Encryption at rest: AES-256",
-    );
-    expect(malformedAnswerFactVi?.authority).toBe(
-      ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED,
-    );
-
-    // User answer is absent from projection requests; all generated text was requested
-    expect(requestedTexts).not.toContain(
-      "Deployment region: whether production is EU-hosted",
-    );
-    expect(requestedTexts).not.toContain("Singapore");
-    expect(requestedTexts).not.toContain(
-      "whether production is EU-hosted: Singapore",
-    );
-    expect(requestedTexts).not.toContain(
-      "Deployment region: whether production is EU-hosted: Singapore",
-    );
-    expect(requestedTexts).not.toContain(
-      "Legacy unlinked fact: custom user answer",
-    );
-    expect(requestedTexts).not.toContain("Legacy unlinked fact");
-    expect(requestedTexts).not.toContain("custom user answer");
-    expect(requestedTexts).not.toContain(
-      "Corrupt statement does not match prefix: user answer",
-    );
-    expect(requestedTexts).not.toContain(
-      "Corrupt statement does not match prefix",
-    );
-    expect(requestedTexts).not.toContain(
-      "Expected prefix that statement does not match",
-    );
-    expect(requestedTexts).not.toContain("Disaster recovery location: Tokyo");
-    expect(requestedTexts).not.toContain("Disaster recovery location");
-    expect(requestedTexts).not.toContain("Tokyo");
-    expect(requestedTexts).not.toContain("Backup retention period: 30 days");
-    expect(requestedTexts).not.toContain("Backup retention period");
-    expect(requestedTexts).not.toContain("30 days");
-    expect(requestedTexts).not.toContain("Encryption at rest: AES-256");
-    expect(requestedTexts).not.toContain("Encryption at rest");
-    expect(requestedTexts).not.toContain("AES-256");
-
-    // 2. Read with EN locale - preserves canonical English
-    const resultEn = await loader.load({ ...input, locale: "en" });
-    const decisionEn = resultEn.case?.decisions[0]?.decision;
-    expect(decisionEn?.rationale).toBe(
-      "All access controls are properly implemented in the service.",
-    );
-    expect(decisionEn?.criteria[0]?.rationale).toBe(
-      "Token authentication satisfies requirement.",
-    );
-    const factEn = resultEn.case?.facts[0];
-    expect(factEn?.statement).toBe(
-      "Data retention policy is enforced across all customer records.",
-    );
-    const humanFactEn = resultEn.case?.facts[1];
-    expect(humanFactEn?.statement).toBe(
-      "Deployment region: whether production is EU-hosted: Singapore",
-    );
-    const legacyFactEn = resultEn.case?.facts[2];
-    expect(legacyFactEn?.statement).toBe(
-      "Legacy unlinked fact: custom user answer",
-    );
-    const corruptFactEn = resultEn.case?.facts[3];
-    expect(corruptFactEn?.statement).toBe(
-      "Corrupt statement does not match prefix: user answer",
-    );
-    const emptyAnswersFactEn = resultEn.case?.facts[4];
-    expect(emptyAnswersFactEn?.statement).toBe(
-      "Disaster recovery location: Tokyo",
-    );
-    const doesNotKnowFactEn = resultEn.case?.facts[5];
-    expect(doesNotKnowFactEn?.statement).toBe(
-      "Backup retention period: 30 days",
-    );
-    const malformedAnswerFactEn = resultEn.case?.facts[6];
-    expect(malformedAnswerFactEn?.statement).toBe(
-      "Encryption at rest: AES-256",
-    );
-
-    // 3. Switch back to VI locale on same persisted fact row
-    const resultVi2 = await loader.load({ ...input, locale: "vi" });
-    const factVi2 = resultVi2.case?.facts[0];
-    expect(factVi2?.statement).toBe(
-      "Data retention policy is enforced across all customer records.",
-    );
-    const humanFactVi2 = resultVi2.case?.facts[1];
-    expect(humanFactVi2?.statement).toBe(
-      "Deployment region: whether production is EU-hosted: Singapore",
-    );
-    const legacyFactVi2 = resultVi2.case?.facts[2];
-    expect(legacyFactVi2?.statement).toBe(
-      "Legacy unlinked fact: custom user answer",
-    );
-    const corruptFactVi2 = resultVi2.case?.facts[3];
-    expect(corruptFactVi2?.statement).toBe(
-      "Corrupt statement does not match prefix: user answer",
-    );
-    const emptyAnswersFactVi2 = resultVi2.case?.facts[4];
-    expect(emptyAnswersFactVi2?.statement).toBe(
-      "Disaster recovery location: Tokyo",
-    );
-    const doesNotKnowFactVi2 = resultVi2.case?.facts[5];
-    expect(doesNotKnowFactVi2?.statement).toBe(
-      "Backup retention period: 30 days",
-    );
-    const malformedAnswerFactVi2 = resultVi2.case?.facts[6];
-    expect(malformedAnswerFactVi2?.statement).toBe(
-      "Encryption at rest: AES-256",
-    );
-
-    // Canonical persisted fact rows remain unchanged
-    const storedFacts = (
-      row.domainCase as unknown as { facts: Array<{ statement: string }> }
-    ).facts;
-    expect(storedFacts[0]?.statement).toBe(
-      "Data retention policy is enforced across all customer records.",
-    );
-    expect(storedFacts[1]?.statement).toBe(
-      "Deployment region: whether production is EU-hosted: Singapore",
-    );
-    expect(storedFacts[2]?.statement).toBe(
-      "Legacy unlinked fact: custom user answer",
-    );
-    expect(storedFacts[3]?.statement).toBe(
-      "Corrupt statement does not match prefix: user answer",
-    );
-    expect(storedFacts[4]?.statement).toBe("Disaster recovery location: Tokyo");
-    expect(storedFacts[5]?.statement).toBe("Backup retention period: 30 days");
-    expect(storedFacts[6]?.statement).toBe("Encryption at rest: AES-256");
-  }
+  // Canonical persisted fact rows remain unchanged
+  const storedFacts = (
+    row.domainCase as unknown as { facts: Array<{ statement: string }> }
+  ).facts;
+  expect(storedFacts[0]?.statement).toBe(
+    "Data retention policy is enforced across all customer records.",
+  );
+  expect(storedFacts[1]?.statement).toBe(
+    "Deployment region: whether production is EU-hosted: Singapore",
+  );
+  expect(storedFacts[2]?.statement).toBe(
+    "Legacy unlinked fact: custom user answer",
+  );
+  expect(storedFacts[3]?.statement).toBe(
+    "Corrupt statement does not match prefix: user answer",
+  );
+  expect(storedFacts[4]?.statement).toBe("Disaster recovery location: Tokyo");
+  expect(storedFacts[5]?.statement).toBe("Backup retention period: 30 days");
+  expect(storedFacts[6]?.statement).toBe("Encryption at rest: AES-256");
 });
 
-it("falls back to canonical rule concepts when rule concept localization is PENDING", async () => {
-  const { loader, row, localization } = fixture();
+it("returns original pinned rule concepts without translation records", async () => {
+  const { loader, row } = fixture();
   (row as Record<string, unknown>).domainCase = {
     caseRevision: 1,
     auditRequestRevision: 1,
@@ -708,21 +534,7 @@ it("falls back to canonical rule concepts when rule concept localization is PEND
       ],
     },
   };
-  const conflict = new HttpException(
-    {
-      ok: false,
-      problem: {
-        code: "AUTHORED_LOCALIZATION_INCOMPLETE",
-        meta: { locale: "vi", fieldPath: "/concept", state: "PENDING" },
-      },
-    },
-    409,
-  );
-  jest
-    .spyOn(localization.projection, "projectRuleConcepts")
-    .mockRejectedValueOnce(conflict);
-
-  const result = await loader.load({ ...input, locale: "vi" });
+  const result = await loader.load(input);
   expect(result.case?.coverage[0]?.concept).toBe(
     "Risk management for high-risk AI",
   );

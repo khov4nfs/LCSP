@@ -383,7 +383,6 @@ export function AssessmentChatView({
       data-customer-state={state}
       data-page-view={view}
     >
-      {/* Why: Do not render the top-level localizationFallback alert banner above the assessment workspace header. */}
       {/* Announces state changes and a new question, never the technical event stream. */}
       <p role="status" aria-live="polite" className="sr-only">
         {copy(`state.${state}`)}

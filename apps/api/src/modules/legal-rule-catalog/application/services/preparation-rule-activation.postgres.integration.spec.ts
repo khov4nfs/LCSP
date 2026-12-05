@@ -41,7 +41,6 @@ import { LegalSourceSnapshotLoader } from "../../../compliance-rule-set/infrastr
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
-import { AuthoredLocalizationService } from "../../../../platform/localization/authored-localization.service.js";
 import {
   legalSourceFactory,
   FIXTURE_DOCUMENT_ID,
@@ -109,10 +108,7 @@ describeDatabase(
       activation,
       fixtureSourceAuthority,
     );
-    const readModel = new ComplianceRuleSetReadModelLoader(
-      db,
-      new AuthoredLocalizationService(db),
-    );
+    const readModel = new ComplianceRuleSetReadModelLoader(db);
     const runtimePreparation = new AssessmentRuntimePreparation(
       {} as never,
       outbox,
@@ -738,6 +734,12 @@ describeDatabase(
         actorId,
         correlationId,
       );
+      // Publication writes the pinned originals and groups without creating translation work.
+      await expect(
+        prisma.authoredLocalizationRequest.count({
+          where: { scopeId: first.ruleSetVersionId },
+        }),
+      ).resolves.toBe(0);
       const persistedFirst =
         await prisma.complianceRuleSetVersion.findUniqueOrThrow({
           where: { id: first.ruleSetVersionId },

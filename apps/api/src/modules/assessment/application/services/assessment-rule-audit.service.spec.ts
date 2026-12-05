@@ -1,4 +1,3 @@
-import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { randomUUID } from "node:crypto";
 import { jest } from "@jest/globals";
 import {
@@ -138,7 +137,6 @@ function submitFixture() {
     prisma as unknown as PrismaService,
     { enqueue: enqueued } as unknown as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     noOpAuditWriter(),
   );
   jest
@@ -257,7 +255,6 @@ function exportRaceFixture(error: Error, winner: ExportWinner | null) {
     } as unknown as PrismaService,
     {} as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     noOpAuditWriter(),
   );
   return { service, findFirst, transaction };
@@ -293,7 +290,6 @@ it("[RED][ASM-EXPORT-01] replays the winning export after an exact-key P2002 rac
     } as unknown as PrismaService,
     {} as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     noOpAuditWriter(),
   );
 
@@ -522,7 +518,6 @@ it("reloads a race winner through an owner-scoped metadata allowlist", async () 
     } as unknown as PrismaService,
     {} as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     noOpAuditWriter(),
   );
 
@@ -625,7 +620,6 @@ it("[RED][ASM-RBAC-01] returns no sensitive export bytes when business audit per
     prisma: PrismaService,
     outbox: OutboxRepository,
     support: AssessmentCaseSupport,
-    localization: ConstructorParameters<typeof AssessmentRuleAuditService>[3],
     auditWriter: AuditWriterService,
   ) => AssessmentRuleAuditService;
   const service = new ServiceWithAudit(
@@ -636,7 +630,6 @@ it("[RED][ASM-RBAC-01] returns no sensitive export bytes when business audit per
     } as unknown as PrismaService,
     {} as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     { write } as unknown as AuditWriterService,
   );
 
@@ -935,7 +928,6 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
     prisma as unknown as PrismaService,
     {} as OutboxRepository,
     {} as AssessmentCaseSupport,
-    authoredLocalizationFixture().service,
     noOpAuditWriter(),
   );
 

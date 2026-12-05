@@ -48,15 +48,12 @@ export class AssessmentHumanResolutionController {
     @Param("assessmentId", idPipe()) assessmentId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    const locale =
-      (req.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     return resultEnvelope(
       await this.queries.execute(
         new GetHumanRequestsQuery(
           assessmentId,
           req.rbacContext,
           req.correlationId || randomUUID(),
-          locale,
         ),
       ),
     );
@@ -77,8 +74,6 @@ export class AssessmentHumanResolutionController {
     body: AnswerAssessmentHumanRequest,
     @Req() req: AuthenticatedRequest,
   ) {
-    const locale =
-      (req.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     return resultEnvelope(
       await this.commands.execute(
         new AnswerHumanRequestCommand(
@@ -87,7 +82,6 @@ export class AssessmentHumanResolutionController {
           req.rbacContext,
           body,
           req.correlationId || randomUUID(),
-          locale,
         ),
       ),
     );

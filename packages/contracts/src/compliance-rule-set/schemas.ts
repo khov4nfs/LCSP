@@ -7,7 +7,6 @@ import {
   RULE_SET_PREPARATION_STAGES,
 } from "./direct-draft.ts";
 import { z } from "zod";
-import { authoredLocalizationStatusSchema } from "../assessment-domain/localization.ts";
 import { assessmentCumulativeUsageSchema } from "../assessment-domain/budget.ts";
 import {
   claimInventoryBindingSchema,
@@ -196,9 +195,7 @@ function refineLegalRequirementMaterialConditions(requirement: {
     requirement.applicabilityLogic?.materialConditionIndices ?? [];
   return (
     new Set(indices).size === indices.length &&
-    indices.every(
-      (index) => index < requirement.applicabilityConditions.length,
-    )
+    indices.every((index) => index < requirement.applicabilityConditions.length)
   );
 }
 
@@ -799,7 +796,6 @@ export const complianceRuleSetResolvedSourceSchema = z
 /** The single runtime reader contract: the explicit ACTIVE rule set. */
 export const complianceRuleSetReadModelSchema = z
   .object({
-    localization: authoredLocalizationStatusSchema.optional(),
     claimInventory: claimInventoryBindingSchema.optional(),
     semanticGraph: legalSemanticGraphSchema.optional(),
     ruleSetVersionId: z.string().uuid(),

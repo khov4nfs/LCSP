@@ -101,10 +101,7 @@ const server = createServer(async (request, response) => {
   if (
     url.pathname.startsWith("/admin/legal-rule-catalog") ||
     (token.startsWith(catalogFixtureAdminPrefix) &&
-      ([
-        "/admin/localization",
-        "/workspace/runtime-events",
-      ].includes(url.pathname) ||
+      (url.pathname === "/workspace/runtime-events" ||
         /^\/admin\/compliance-rule-sets\/preparations\/[^/]+\/activity$/.test(
           url.pathname,
         )))
@@ -186,7 +183,8 @@ const server = createServer(async (request, response) => {
     if (token === "billing-e2e-admin-error") {
       return problem(response, 503, "BILLING_REPORT_UNAVAILABLE");
     }
-    const provider = url.searchParams.get("provider")?.trim().toLowerCase() ?? "";
+    const provider =
+      url.searchParams.get("provider")?.trim().toLowerCase() ?? "";
     const resolvedModel =
       url.searchParams.get("resolvedModel")?.trim().toLowerCase() ?? "";
     const scope = url.searchParams.get("scope")?.trim() ?? "";
@@ -200,9 +198,12 @@ const server = createServer(async (request, response) => {
       const p = (rowProvider ?? "").toLowerCase();
       const m = (rowModel ?? "").toLowerCase();
       const key = normalizedScopeKey.toLowerCase();
-      const providerOk = !provider || p.includes(provider) || key.includes(provider);
+      const providerOk =
+        !provider || p.includes(provider) || key.includes(provider);
       const modelOk =
-        !resolvedModel || m.includes(resolvedModel) || key.includes(resolvedModel);
+        !resolvedModel ||
+        m.includes(resolvedModel) ||
+        key.includes(resolvedModel);
       return providerOk && modelOk;
     };
 

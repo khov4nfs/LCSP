@@ -115,6 +115,7 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] Verify form schemas reside strictly in `schemas/` directories.
 - [ ] Verify explanatory comments are added on all changed code, especially BFF proxies, server actions, and core form state logic.
 - [ ] Verify all display text uses `@lcsp/i18n` translation keys.
+- [ ] For Assessment, switch EN and VI in the browser. Interface labels should change while the stored rule, question and report content stays the same. Verify the rule selection can be submitted from a catalog with no translation readiness fields.
 - [ ] For ADMIN live telemetry, verify the browser uses a dedicated `/api/admin/**` SSE route, forwards one `x-correlation-id` across the BFF, and never subscribes to customer `/api/workspace/runtime-events`.
 - [ ] Catalog browser fixtures must provide the pinned Legal Source document before rules can load; keep import disabled until that dependency resolves.
 - [ ] For legal-relation excerpts, verify that a sentence crossing a PDF page break renders continuously while quoted numbered items and lettered points retain separate lines. Cover both hierarchy and fallback content.

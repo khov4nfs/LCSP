@@ -15,10 +15,6 @@ import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
-  AUTHORED_LOCALIZATION_CODES,
-  AUTHORED_LOCALIZATION_ENTITIES,
-  AUTHORED_LOCALIZATION_STATES,
-  AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
@@ -46,7 +42,7 @@ import {
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
-import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import {
   AssessmentAuditMode,
   AssessmentDiscoveryRunStatus,
@@ -57,7 +53,6 @@ import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
-import { AuthoredLocalizationService } from "../../../../platform/localization/authored-localization.service.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { validateRuleDecision } from "../../domain/decision-validator.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
@@ -232,20 +227,19 @@ export class AssessmentRuleAuditService {
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxRepository,
     private readonly support: AssessmentCaseSupport,
-    private readonly localization: AuthoredLocalizationService,
     private readonly auditWriter: AuditWriterService,
   ) {}
 
   /**
    * Business purpose: Give an owner a complete, paged choice of pinned legal rules and current progress.
    * Business rules:
-   * - The catalog uses the assessment's immutable pins. An opted-in workspace may receive the canonical page while translation is pending.
+   * - The catalog uses the assessment's immutable pins.
    * Execution flow:
    * 1. Verify owner and ready pins.
    * 2. Read the ordered page, linked legal titles and qualifiers, rule investigation goals, and persisted request/decision state.
-   * 3. Use reviewed translations or mark an eligible pending page as canonical.
+   * 3. Return original rule content with current selection and progress information.
    * Failure cases:
-   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY. Translation integrity and provider failures propagate.
+   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY.
    * Side effects:
    * - None; all data is read from canonical assessment tables.
    */
@@ -255,8 +249,6 @@ export class AssessmentRuleAuditService {
     correlationId: string,
     offset: number,
     limit: number,
-    locale: string | null = null,
-    allowPendingLocalizationFallback = false,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const { assessment, domainCase, ruleSet } = await this.readyCase(
@@ -406,87 +398,11 @@ export class AssessmentRuleAuditService {
           ...(row.dependencies?.map((d) => d.assessmentRuleId) ?? []),
         ]),
       );
-      let localizationFallback = false;
-      const localizedRules = await Promise.all(
-        visibleRules.map(async (rule) => {
-          if (!locale) return rule;
-          const narratives = await this.localization.projectDocument(
-            {
-              concept: rule.concept,
-              legalIntent: rule.legalIntent,
-              // Activation indexes authored fields at their persisted paths, including the nested rule contract.
-              contract: {
-                investigationGoals: z.array(z.string()).safeParse(
-                  (rule.contract as Prisma.JsonObject | null)?.investigationGoals,
-                ).data ?? [],
-              },
-            },
-            locale,
-            ruleSet.id,
-            {
-              entityType: AUTHORED_LOCALIZATION_ENTITIES.ASSESSMENT_RULE,
-              entityId: rule.assessmentRuleId,
-              canonicalRevision: rule.contentDigest,
-            },
-          );
-          const legalRequirementLinks = await Promise.all(
-            rule.legalRequirementLinks.map(async (link) => ({
-              ...link,
-              legalRequirement: {
-                ...link.legalRequirement,
-                ...(await this.localization.projectDocument(
-                  {
-                    title: link.legalRequirement.title,
-                    qualifiers: link.legalRequirement.qualifiers,
-                  },
-                  locale,
-                  ruleSet.id,
-                  {
-                    entityType:
-                      AUTHORED_LOCALIZATION_ENTITIES.LEGAL_REQUIREMENT,
-                    entityId: link.legalRequirement.legalRequirementId,
-                    canonicalRevision: link.legalRequirement.contentDigest,
-                  },
-                )),
-              },
-            })),
-          );
-          return { ...rule, ...narratives, legalRequirementLinks };
-        }),
-      ).catch((error: unknown) => {
-        // Only pending field-level conflicts can return the entire canonical page.
-        const body =
-          error instanceof HttpException &&
-          error.getStatus() === HttpStatus.CONFLICT
-            ? (error.getResponse() as {
-                problem?: {
-                  code?: string;
-                  meta?: { state?: string; fieldPath?: string };
-                };
-              })
-            : undefined;
-        if (
-          !allowPendingLocalizationFallback ||
-          body?.problem?.code !== AUTHORED_LOCALIZATION_CODES.INCOMPLETE ||
-          body.problem.meta?.state !== AUTHORED_LOCALIZATION_STATES.PENDING ||
-          typeof body.problem.meta.fieldPath !== "string"
-        )
-          throw error;
-        localizationFallback = true;
-        return visibleRules;
-      });
-      const localizationState = localizationFallback
-        ? AUTHORED_LOCALIZATION_READINESS_STATES.PENDING
-        : typeof this.localization.scopeReadiness === "function"
-          ? await this.localization.scopeReadiness(ruleSet.id, locale)
-          : AUTHORED_LOCALIZATION_READINESS_STATES.READY;
       return ruleAuditCatalogSchema.parse({
         groups,
         groupingState: groupingComplete
           ? RULE_CATALOG_REVIEW_STATES.APPROVED
           : RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED,
-        localizationState,
-        ...(localizationFallback ? { localizationFallback } : {}),
         excludedRuleCount: total - selectableTotal,
         assessmentId,
         auditMode: domainCase.auditMode,
@@ -504,7 +420,7 @@ export class AssessmentRuleAuditService {
           offset + visibleRules.length < selectableTotal
             ? offset + visibleRules.length
             : null,
-        rules: localizedRules.map((rule) => {
+        rules: visibleRules.map((rule) => {
           const row = covered.get(rule.assessmentRuleId);
           const membership = byMembership.get(rule.assessmentRuleId);
           return {
@@ -531,14 +447,25 @@ export class AssessmentRuleAuditService {
               ),
             ),
             // Published context comes only from the pinned rule and its explicitly linked requirements.
-            qualifiers: [...new Set(rule.legalRequirementLinks.flatMap(({ legalRequirement }) =>
-              Array.isArray(legalRequirement.qualifiers)
-                ? legalRequirement.qualifiers.filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
-                : [],
-            ))],
-            investigationGoals: z.array(z.string()).safeParse(
-              (rule.contract as Prisma.JsonObject | null)?.investigationGoals,
-            ).data ?? [],
+            qualifiers: [
+              ...new Set(
+                rule.legalRequirementLinks.flatMap(({ legalRequirement }) =>
+                  Array.isArray(legalRequirement.qualifiers)
+                    ? legalRequirement.qualifiers.filter(
+                        (value): value is string =>
+                          typeof value === "string" && Boolean(value.trim()),
+                      )
+                    : [],
+                ),
+              ),
+            ],
+            investigationGoals:
+              z
+                .array(z.string())
+                .safeParse(
+                  (rule.contract as Prisma.JsonObject | null)
+                    ?.investigationGoals,
+                ).data ?? [],
             legalRequirements: rule.legalRequirementLinks.map((link) => ({
               legalRequirementId: link.legalRequirement.legalRequirementId,
               title: link.legalRequirement.title,

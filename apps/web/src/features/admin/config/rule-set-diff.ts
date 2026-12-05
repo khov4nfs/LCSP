@@ -10,6 +10,14 @@ export const DIFF_FILTERS = {
 } as const;
 export type DiffFilter = (typeof DIFF_FILTERS)[keyof typeof DIFF_FILTERS];
 
+// Legacy diff rows without a group still get a review tab.
+export const DIFF_UNGROUPED = "UNGROUPED";
+// Local display states for the version review tabs.
+export const RULE_SET_REVIEW_TABS = {
+  GROUPS: "GROUPS",
+  COMPARISON: "COMPARISON",
+} as const;
+
 /** Show twenty changes per page to reduce navigation through long comparisons. */
 export const RULE_SET_DIFF_PAGE_SIZE = 20;
 

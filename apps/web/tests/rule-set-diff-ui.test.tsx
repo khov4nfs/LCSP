@@ -173,25 +173,19 @@ describe("RuleSetDiffPanel", () => {
     assert.match(el.textContent ?? "", /Removed concept/);
   });
 
-  it("shows the zero-overlap note only when a base exists and no rule ids are shared", () => {
-    const zero = renderNode(createElement(RuleSetDiffPanel, { diff: buildDiff({ overlap: 0 }) }));
-    assert.ok(zero.querySelector('[data-testid="diff-zero-overlap"]'));
+  it("shows added and removed rules without a zero-overlap note", () => {
+    const zero = renderNode(
+      createElement(RuleSetDiffPanel, {
+        diff: buildDiff({ overlap: 0, unchanged: 0 }),
+      }),
+    );
+    // Previous-version comparisons still list changes when the versions share no rule IDs.
+    assert.ok(!zero.querySelector('[data-testid="diff-zero-overlap"]'));
+    assert.match(zero.textContent ?? "", /Added concept/);
+    assert.match(zero.textContent ?? "", /Removed concept/);
+  });
 
-    act(() => {
-      activeRoot!.unmount();
-    });
-    activeRoot = null;
-    activeContainer?.remove();
-
-    const shared = renderNode(createElement(RuleSetDiffPanel, { diff: buildDiff({ overlap: 4 }) }));
-    assert.equal(shared.querySelector('[data-testid="diff-zero-overlap"]'), null);
-
-    act(() => {
-      activeRoot!.unmount();
-    });
-    activeRoot = null;
-    activeContainer?.remove();
-
+  it("explains when the version has no predecessor", () => {
     const noBase = renderNode(
       createElement(RuleSetDiffPanel, {
         diff: buildDiff({ overlap: 0, baseRuleSetVersionId: null }),

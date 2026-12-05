@@ -1,5 +1,9 @@
 # LCSP Deep Agent Response Localization Architecture
 
+> This describes the historical response transformation design. The Assessment Root no longer
+> uses the transform middleware. See [the Assessment cutover](../developer/authored-localization-en-vi.md)
+> for current Assessment behavior.
+
 ## Overview
 
 The LCSP Deep Agent architecture enforces user/system response language control (e.g. `en`, `vi`) so that final user-visible agent responses strictly follow the configured system/user setting, regardless of the language detected in individual prompt queries.

@@ -403,7 +403,6 @@ test("UI-03 & UI-04: buildLegalRulePresentationModel formats verbatim rule and s
       nextOffset: null,
       groups: [],
       groupingState: "APPROVED" as const,
-      localizationState: "READY" as const,
       excludedRuleCount: 0,
       rules: [
         {
@@ -599,8 +598,6 @@ test("UI-03, UI-05, UI-06, UI-07, UI-09: ConversationDecisionTurn renders the en
     offset: 0,
     nextOffset: null,
     total: 1,
-    localizationFallback: false,
-    localizationState: "READY",
     groupingState: "APPROVED",
     groups: [],
     excludedRuleCount: 0,

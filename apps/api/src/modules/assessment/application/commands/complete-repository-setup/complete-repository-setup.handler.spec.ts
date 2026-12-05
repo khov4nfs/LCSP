@@ -89,7 +89,7 @@ function context(
   };
 }
 const command = (owner = "owner", snapshotIds?: string[]) =>
-  new CompleteRepositorySetupCommand(id, owner, "corr", null, snapshotIds);
+  new CompleteRepositorySetupCommand(id, owner, "corr", snapshotIds);
 
 describe("canonical repository setup", () => {
   it("prepares only through the existing authority in one transaction", async () => {

@@ -1,5 +1,3 @@
-import { AuthoredLocalizationService } from "../../../../platform/localization/authored-localization.service.js";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { randomUUID } from "node:crypto";
 import {
   Controller,
@@ -59,9 +57,15 @@ export class AssessmentArtifactController {
   constructor(
     private readonly queries: QueryBus,
     private readonly pdfRenderer: AssessmentPdfRenderer,
-    private readonly localization: AuthoredLocalizationService,
   ) {}
 
+  /**
+   * Business purpose: Download the verified JSON artifact from the owner's completed assessment.
+   * Business rules: The report query checks ownership, lifecycle, and artifact integrity.
+   * Execution flow: 1. Read verified bytes. 2. Stream them with the artifact digest.
+   * Failure cases: Query failures propagate as standard API problems.
+   * Side effects: Reads storage and writes private download headers.
+   */
   @Get(":artifactId/download")
   async download(
     @Param("assessmentId", idPipe()) assessmentId: string,
@@ -69,8 +73,6 @@ export class AssessmentArtifactController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const locale =
-      (req.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     const report = await this.queries.execute(
       new GetAssessmentReportQuery(
         assessmentId,
@@ -78,7 +80,6 @@ export class AssessmentArtifactController {
         req.rbacContext.userId,
         req.rbacContext.role,
         req.correlationId || randomUUID(),
-        locale,
       ),
     );
     response.setHeader("Cache-Control", "private, no-store");
@@ -98,7 +99,7 @@ export class AssessmentArtifactController {
   /**
    * Business purpose: Download the authorized immutable assessment report as a PDF with validated provider source citations.
    * Business rules: The report query verifies the pinned artifact; source links use only the exact snapshot provenance returned by that query and never Agent-supplied URLs.
-   * Execution flow: 1. Load the owner-authorized report. 2. Apply approved localization and validate its versioned contract. 3. Render the corresponding PDF with safe repository source context and set integrity headers.
+   * Execution flow: 1. Load the owner-authorized report. 2. Validate the original artifact against its versioned contract. 3. Render the corresponding PDF with safe repository source context and set integrity headers.
    * Failure cases: Missing or invalid report data returns the established API problem; unsafe source context suppresses links inside the PDF.
    * Side effects: Performs read-only database/storage operations and uses the local PDF renderer; no assessment or evidence is changed.
    */
@@ -118,19 +119,8 @@ export class AssessmentArtifactController {
       ),
     );
     const canonical: unknown = JSON.parse(report.content.toString("utf8"));
-    const locale = req.headers?.["x-lcsp-locale"];
-    const document: unknown =
-      typeof locale === "string"
-        ? await this.localization.localizedReportDocument(
-            assessmentId,
-            artifactId,
-            report.contentSha256,
-            canonical,
-            resolveResponseLanguage(locale),
-          )
-        : canonical;
     const parsed =
-      assessmentFinalReportArtifactVersionedSchema.safeParse(document);
+      assessmentFinalReportArtifactVersionedSchema.safeParse(canonical);
     if (!parsed.success) {
       throw problemException(
         ASSESSMENT_DOMAIN_ERROR_CODES.FINAL_REPORT_INVALID,

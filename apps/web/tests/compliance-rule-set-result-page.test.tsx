@@ -12,6 +12,7 @@ import {
 } from "./support/dom.ts";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
   complianceRuleSetResultSchema,
@@ -88,60 +89,128 @@ test("the result page shows the stored version, its Legal Source provenance and 
   }
 });
 
-test("requirements and assessment rules are inspectable with their source-stated conditions, exceptions and sources", async () => {
+test("assessment rules show linked limits without a separate legal requirement list", async () => {
   const stub = installFetch({ [ROUTE]: result });
   try {
     const rendered = open();
     await settle();
     const text = rendered.textContent ?? "";
     const requirement = result.ruleSet.legalRequirements[0];
-    assert.ok(text.includes(requirement.title));
-    assert.ok(text.includes(requirement.proposition));
-    for (const condition of requirement.applicabilityConditions)
-      assert.ok(text.includes(condition));
-    for (const exception of requirement.exceptions)
-      assert.ok(text.includes(exception));
-    for (const source of requirement.sources) {
-      assert.ok(text.includes(source.documentId));
-      assert.ok(text.includes(source.locator));
-    }
+    assert.ok(!text.includes(requirement.title));
+    assert.ok(!text.includes(requirement.proposition));
+    assert.equal(
+      byText(rendered, "button", "Compare source excerpts & prepared rules"),
+      null,
+    );
+    // The rule disclosure shows the linked limits and original investigation goals only.
     const rule = result.ruleSet.assessmentRules[0];
-    assert.ok(text.includes(rule.concept));
-    assert.ok(text.includes(rule.legalIntent));
-    assert.ok(text.includes(rule.applicabilityGuidance));
-    for (const criterion of rule.criteria)
-      assert.ok(text.includes(criterion.statement));
+    const ruleRow = [...rendered.querySelectorAll("details")].find(
+      (row) =>
+        row.querySelector("summary")?.textContent?.trim() === rule.concept,
+    );
+    assert.ok(ruleRow);
+    assert.deepEqual(
+      [...ruleRow.querySelectorAll("dt")].map((label) => label.textContent),
+      ["Limits", "Investigation goals"],
+    );
+    assert.deepEqual(
+      [...ruleRow.querySelectorAll("li")].map((item) => item.textContent),
+      [...requirement.qualifiers, ...rule.investigationGoals],
+    );
   } finally {
     stub.restore();
   }
 });
 
-test("a requirement that states no exception says so instead of rendering blank", async () => {
+test("a rule without linked limits shows the empty label and retains its investigation goals", async () => {
   const bare = structuredClone(result);
-  bare.ruleSet.legalRequirements[0].exceptions = [];
   bare.ruleSet.legalRequirements[0].qualifiers = [];
   const stub = installFetch({ [ROUTE]: bare });
   try {
     const rendered = open();
     await settle();
-    assert.match(rendered.textContent ?? "", /None stated/);
+    const ruleRow = rendered.querySelector("details");
+    assert.match(ruleRow?.textContent ?? "", /None stated/);
+    assert.ok(
+      ruleRow?.textContent?.includes(
+        bare.ruleSet.assessmentRules[0].investigationGoals[0],
+      ),
+    );
   } finally {
     stub.restore();
   }
 });
 
-test("the result page links to the grouped view of the same version", async () => {
-  const stub = installFetch({ [ROUTE]: result });
+test("the result page switches rule groups and shows only their linked limits", async () => {
+  // A standalone requirement cannot create an empty rule tab or leak its limits into a rule.
+  const grouped = structuredClone(result);
+  const [rule] = grouped.ruleSet.assessmentRules;
+  const [requirement] = grouped.ruleSet.legalRequirements;
+  grouped.ruleSet.assessmentRules = [
+    { ...rule, mainGroup: RULE_CATALOG_GROUP_IDS.CONSENT_AND_NOTICE },
+    {
+      ...rule,
+      assessmentRuleId: "OVERSIGHT-RULE",
+      mainGroup: RULE_CATALOG_GROUP_IDS.HUMAN_OVERSIGHT_INTERVENTION,
+      concept: "Oversight rule",
+      legalRequirementIds: ["OVERSIGHT-REQUIREMENT"],
+    },
+  ];
+  grouped.ruleSet.legalRequirements.push(
+    {
+      ...requirement,
+      legalRequirementId: "OVERSIGHT-REQUIREMENT",
+      title: "Oversight requirement",
+      qualifiers: ["Oversight limit"],
+    },
+    {
+      ...requirement,
+      legalRequirementId: "UNLINKED-REQUIREMENT",
+      title: "Unlinked requirement",
+      qualifiers: ["Unlinked limit"],
+    },
+  );
+  const stub = installFetch({ [ROUTE]: grouped });
   try {
     const rendered = open();
     await settle();
-    const link = [...rendered.querySelectorAll("a")].find(
-      (anchor) =>
-        anchor.getAttribute("href") ===
-        `/admin/compliance-rule-sets/${ID}/groups`,
+    // The top tabs switch review modes; the nested tabs select individual groups.
+    const reviewTabs = [
+      ...rendered.querySelectorAll(
+        '[role="tablist"][aria-label="Rule set result"] [role="tab"]',
+      ),
+    ];
+    assert.deepEqual(
+      reviewTabs.map((tab) => tab.textContent),
+      ["Rules by group", "Changes from the previous version"],
     );
-    assert.ok(link, "links to the groups page");
-    assert.match(link.textContent ?? "", /View by group/);
+    assert.equal(reviewTabs[0]?.getAttribute("aria-selected"), "true");
+    const tabs = [
+      ...rendered.querySelectorAll(
+        '[role="tablist"][aria-orientation="vertical"] [role="tab"]',
+      ),
+    ];
+    assert.equal(tabs.length, 2);
+    assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
+    assert.ok(rendered.textContent?.includes(requirement.qualifiers[0]));
+    assert.doesNotMatch(
+      rendered.textContent ?? "",
+      /Oversight rule|Oversight limit|Unlinked limit/,
+    );
+
+    click(tabs[1]);
+    assert.match(rendered.textContent ?? "", /Oversight rule/);
+    assert.match(rendered.textContent ?? "", /Oversight limit/);
+    assert.ok(!rendered.textContent?.includes(requirement.qualifiers[0]));
+    assert.doesNotMatch(
+      rendered.textContent ?? "",
+      /Oversight requirement|Unlinked requirement|Unlinked limit/,
+    );
+    assert.equal(
+      stub.calls.filter((call) => `${call.method} ${call.url}` === ROUTE)
+        .length,
+      1,
+    );
   } finally {
     stub.restore();
   }
@@ -175,7 +244,9 @@ test("the comparison section is offered for ACTIVE and SUPERSEDED versions only"
       const rendered = open();
       await settle();
       assert.equal(
-        rendered.querySelector('[data-testid="rule-set-diff-section"]') !== null,
+        [...rendered.querySelectorAll('[role="tab"]')].some(
+          (tab) => tab.textContent === "Changes from the previous version",
+        ),
         offered,
         lifecycleState,
       );

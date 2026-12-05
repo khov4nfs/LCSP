@@ -86,15 +86,12 @@ export class AssessmentController {
     @Body(pipe(completeAssessmentRepositorySetupRequestSchema.default({})))
     body: CompleteAssessmentRepositorySetupRequest,
   ) {
-    const locale =
-      (request.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     return resultEnvelope(
       await this.commandBus.execute(
         new CompleteRepositorySetupCommand(
           assessmentId,
           request.rbacContext.userId,
           request.correlationId || randomUUID(),
-          locale,
           body.snapshotIds,
         ),
       ),
@@ -220,8 +217,6 @@ export class AssessmentController {
     @Param("assessmentId", idPipe()) assessmentId: string,
     @Req() request: AuthenticatedRequest,
   ) {
-    const locale =
-      (request.headers?.["x-lcsp-locale"] as string | undefined) ?? null;
     return resultEnvelope(
       await this.queryBus.execute(
         new GetAssessmentQuery(
@@ -229,7 +224,6 @@ export class AssessmentController {
           request.rbacContext.userId,
           request.rbacContext.role,
           request.correlationId || randomUUID(),
-          locale,
         ),
       ),
     );
@@ -251,9 +245,6 @@ export class AssessmentController {
           request.rbacContext.role,
           page,
           request.correlationId || randomUUID(),
-          typeof request.headers?.["x-lcsp-locale"] === "string"
-            ? request.headers["x-lcsp-locale"]
-            : null,
         ),
       ),
     );
