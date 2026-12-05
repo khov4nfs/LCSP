@@ -3643,7 +3643,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         tool(request_finalization, _NoArgs, "request_finalization",
              "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit; FULL_RULE_SET may enter FINALIZING. The gate never chooses or repairs legal conclusions."),
         tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
-             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report."),
+             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. Never infer a risk level from compliance results; risk authority belongs to independently verified server records."),
     ]
 
 

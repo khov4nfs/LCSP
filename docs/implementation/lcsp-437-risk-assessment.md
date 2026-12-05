@@ -28,3 +28,7 @@ This increment implements a shared read-only risk projection and a deterministic
 ## Verification
 
 Reader regression tests cover absent review, distinct severity using a synthetic matrix, reproducibility, stale/duplicate/unrelated or missing evidence and partial scope. PDF characterization checks historical absence. These tests require execution in the repository environment before review; no production evaluation is claimed.
+
+## Increment 2 — statutory precedence and artifact availability
+
+The [policy candidate](./lcsp-437-risk-policy-candidate.md) records the official legal sources and proposed engineering rubric. The shared classifier is a pure reviewed-predicate calculation, not a production risk authority. New V3/V4 artifacts now persist a server-owned explicit `NOT_ASSESSED` risk snapshot; the strict schema rejects a claimed assessed level. Legacy immutable bytes and matching BUILDING hashes are preserved. Existing Web/PDF projections show the same missing-authority status. The new candidate corpus has 12 executable predicate cases and is separately digest-pinned in the Harness production inventory, with promotion explicitly disabled. Root final-report tool guidance preserves the native HITL fact boundary and prohibits speculative risk conclusions. A dedicated risk-review HITL task, catalogue-row evaluation, independently approved rubric, actual persisted risk levels and live comparative validation remain open. No release approval is implied.
