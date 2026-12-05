@@ -2783,7 +2783,7 @@ SELECT
         ) coverage ON true
         WHERE a."ownerId" = ${input.sessionUserId}
           AND (${input.freshness ?? null}::text IS NULL OR freshness."freshnessStatus" = ${input.freshness ?? null}::text)
-          AND (${input.assessmentId ?? null}::text IS NULL OR e."assessmentId" = ${input.assessmentId ?? null}::text)
+          AND (${input.assessmentId ?? null}::text IS NULL OR a."id" = ${input.assessmentId ?? null}::text)
       ),
       normalized AS (
         SELECT
