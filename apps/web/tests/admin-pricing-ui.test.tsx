@@ -191,6 +191,24 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     const liveRegions = root.querySelectorAll('[aria-live="polite"]');
     assert.equal(liveRegions.length, 1);
 
+    // Operational summary renders all four counts in distinct color-coded shadcn Badges
+    const summaryContainer = root.querySelector(
+      '[data-testid="pricing-operational-summary"]',
+    );
+    assert.ok(summaryContainer, "Expected operational summary container");
+    const summaryBadges = Array.from(
+      summaryContainer.querySelectorAll('[data-slot="badge"]'),
+    );
+    assert.equal(summaryBadges.length, 4);
+    const badgeColorSignatures = new Set(
+      summaryBadges.map((badge) => badge.getAttribute("class") ?? ""),
+    );
+    assert.equal(
+      badgeColorSignatures.size,
+      4,
+      "Each operational summary badge should have a distinct color treatment",
+    );
+
     // Coverage table keeps only version tags (v2/v1) without Covered prefix, scope caption, or header unit explanation
     const coverageTable = root.querySelector(
       '[data-testid="admin-pricing-coverage-table"]',
