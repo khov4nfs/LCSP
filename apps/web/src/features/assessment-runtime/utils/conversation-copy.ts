@@ -40,3 +40,28 @@ export function copy(
     text = text.replaceAll(`{${name}}`, String(value));
   return text;
 }
+
+/**
+ * Business purpose: Format canonical report enum values into customer-readable labels with safe pass-through for unknown strings.
+ *
+ * Business rules:
+ * - Look up keys inside `pages.assessmentConversation.report.<prefix>.<value>` without leaking raw key paths.
+ *
+ * Execution flow:
+ * 1. Resolve `<prefix>.<value>` through `copy()`.
+ * 2. Return the raw value when no translation exists for that enum code.
+ *
+ * Failure cases:
+ * - Unmapped enum codes return the original input value untouched.
+ *
+ * Side effects:
+ * - None: pure read-only message lookup.
+ */
+// Why: Both ReportRepositorySet and AssessmentReportView need identical canonical enum formatting without repeating unresolved-key guards.
+// How: Centralize the report enum lookup beside copy() and compare against the qualified report namespace prefix.
+// Invariant: Missing keys never render raw dotted key paths to users.
+export function formatReportEnum(prefix: string, value: string): string {
+  const key = `${prefix}.${value}`;
+  const resolved = copy(key);
+  return resolved === `${PREFIX}report.${key}` ? value : resolved;
+}

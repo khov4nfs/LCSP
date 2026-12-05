@@ -1406,6 +1406,24 @@ export type PagesMessages = {
         impact: string;
         exposure: string;
         levels: { LOW: string; MEDIUM: string; HIGH: string; CRITICAL: string };
+        legalBasis: string;
+        rubricTitle: string;
+        rubricIntro: string;
+        rubricExposure: string;
+        rubricImpact: string;
+        rubricDimensions: { LOW: string; MEDIUM: string; HIGH: string };
+        predicatesTitle: string;
+        predicates: {
+          isAiSystem: string;
+          mediumRiskCondition: string;
+          mediumRiskExclusion: string;
+          catalogueMembership: string;
+        };
+        predicateFindings: {
+          ESTABLISHED: string;
+          REFUTED: string;
+          UNKNOWN: string;
+        };
       };
       sections: {
         result: string;
@@ -1424,23 +1442,32 @@ export type PagesMessages = {
         legalSource: string;
         ruleSet: string;
         total: string;
+        totalRules: string;
         compliant: string;
         nonCompliant: string;
         notApplicable: string;
         na: string;
         noFindings: string;
+        noNonCompliant: string;
+        nonCompliantPresent: string;
         conditions: string;
         facts: string;
         evidence: string;
         obligation: string;
+        obligations: string;
         rule: string;
         applicability: string;
+        applicabilityGuidance: string;
         compliance: string;
         rationale: string;
         legalBasis: string;
         observedFacts: string;
+        criteria: string;
         references: string;
         actions: string;
+        action: string;
+        issue: string;
+        prefix: string;
         limitations: string;
         unavailable: string;
         empty: string;
@@ -1476,7 +1503,18 @@ export type PagesMessages = {
           PARTIAL_COVERAGE_RECORDED: string;
           VISIBILITY_UNKNOWN: string;
         };
+        entireRepository: string;
+        scopeMode: string;
+        scopeVisibility: string;
+        contextRelationKinds: {
+          DEFINITION: string;
+          SCOPE: string;
+          QUALIFIER: string;
+          EXCEPTION: string;
+          CROSS_REFERENCE: string;
+        };
       };
+      disclaimer: string;
       v1Compatibility: string;
     };
     provenance: {
@@ -5317,6 +5355,14 @@ export type PagesMessages = {
       findings: string;
       requests: string;
       sourceEvidence: string;
+      report: string;
+    };
+    report: {
+      emptyTitle: string;
+      emptyBody: string;
+      interimTitle: string;
+      interimBody: string;
+      openInterimReport: string;
     };
     overview: {
       resultsTitle: string;

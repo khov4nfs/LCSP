@@ -1,5 +1,8 @@
-# Noto Sans
+# Bundled Report Typography Fonts
 
-`NotoSans-Regular.ttf` is the Noto Sans font distributed under the SIL Open Font License 1.1.
-The asset is sourced from the Google Fonts Noto Sans distribution and is bundled so PDF
-generation does not depend on a developer workstation or a network font request.
+All Noto font binaries in this directory (`NotoSerif-Regular.ttf`, `NotoSerif-Italic.ttf`,
+`NotoSerif-SemiBold.ttf`, `NotoSerif-Bold.ttf`, `NotoSans-Regular.ttf`,
+`NotoSans-SemiBold.ttf`, `NotoSans-Bold.ttf`, `NotoSansMono-Regular.ttf`) are distributed
+under the SIL Open Font License 1.1 from the official Google Noto Fonts distribution so PDF
+rendering matches the approved editorial specification identically across Linux containers
+and Windows developer workstations without external network requests.
