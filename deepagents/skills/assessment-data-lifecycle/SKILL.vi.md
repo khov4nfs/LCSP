@@ -13,3 +13,7 @@ Khi rule được chọn liên quan thu thập, truy cập, truyền, lưu hoặ
 
 ## Không có thẩm quyền
 Không tìm thấy policy trong Git hoặc truy vấn từ khóa rỗng KHÔNG chứng minh tổ chức không có tài liệu bên ngoài Git.
+
+
+## Quy tắc Tự chủ Ưu tiên Bằng chứng
+- Kiểm tra triệt để mã nguồn, cấu hình, accepted facts và phản chứng trước khi cân nhắc HITL. Không hỏi người dùng thông tin kỹ thuật có thể quan sát trong repository hoặc yêu cầu xác nhận kết luận đã đủ bằng chứng.

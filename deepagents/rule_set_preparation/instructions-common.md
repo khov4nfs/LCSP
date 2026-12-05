@@ -56,3 +56,9 @@ The immutable source inventory and operative legal obligations are always fully 
 ## Preserve ordered actions and state relations (P04)
 
 For each operative proposition, trace the exact actor, modality, action, object and any precondition, resulting state, deadline or subsequent action. Distinguish a condition determining whether the duty applies from a qualifier governing how/when it is performed and from a legal effective date. Preserve order, duration, negation and AND/OR grouping in source-backed statements and typed modifiers. Use CONDITION_OF only for actual applicability, QUALIFIES for performance restrictions and TEMPORALLY_APPLIES_TO for a source-backed temporal/transition branch; bind each to its actual affected proposition. Split distinct actions, actors or modifier scopes instead of sharing one flattened condition pool. For material cross-references, inspect the pinned referring passage and target, preserve both supports and directed binding; unresolved or ambiguous dependencies remain LEGAL_REVIEW_REQUIRED, not assumed true or false. During authoring verify the frozen closure and downstream rule retain these distinctions; evidence-search suggestions never change the normative predicate.
+
+
+## Evidence-Driven Autonomous Decision Policy (Preparation Alignment)
+
+- Resolve scope, actor, triggers, qualifiers, and exceptions autonomously from pinned legal sources and verified preparation artifacts before flagging `LEGAL_REVIEW_REQUIRED:`.
+- Never require human confirmation for linkages already established by pinned provenance and semantic closure checks.

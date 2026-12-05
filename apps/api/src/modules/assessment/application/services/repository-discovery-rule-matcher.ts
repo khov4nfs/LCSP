@@ -34,6 +34,22 @@ const MATCH_ENGINEERING_ALIASES: Readonly<Record<string, string>> = {
   expired: "expire",
   expires: "expire",
   expiring: "expire",
+  // Semantic engineering aliases for autonomous rule candidate prioritization (Task 06)
+  oversight: "review",
+  supervision: "review",
+  approval: "review",
+  logging: "log",
+  logs: "log",
+  telemetry: "log",
+  audit: "log",
+  anonymize: "privacy",
+  anonymization: "privacy",
+  redact: "privacy",
+  redaction: "privacy",
+  masking: "privacy",
+  disclosure: "transparency",
+  watermark: "transparency",
+  labeling: "transparency",
 };
 
 const MATCH_STOP_WORDS = new Set([

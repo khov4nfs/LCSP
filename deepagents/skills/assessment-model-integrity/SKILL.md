@@ -14,3 +14,7 @@ Relevant ML inference is observed and selected criteria require understanding it
 
 ## Non-authority
 Never invent model metadata, deployment weights, validation statistics or legal duties from keyword hits or search hints.
+
+
+## Autonomous Evidence-First Rule
+- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.

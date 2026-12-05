@@ -861,6 +861,55 @@ class RepositoryScanner:
             self._record_lockfile(rel_path, "PACKAGE_LOCK")
         elif filename == "yarn.lock":
             self._record_lockfile(rel_path, "YARN_LOCK")
+        elif filename in {"schema.prisma", "alembic.ini"}:
+            self._record_technical_signal_fact(
+                full_path,
+                rel_path,
+                f"Database schema configuration detected at {rel_path} (does not prove live database deployment).",
+            )
+        elif suffix == ".tf" or filename in {"chart.yaml", "kustomization.yaml"}:
+            self._record_technical_signal_fact(
+                full_path,
+                rel_path,
+                f"Infrastructure/deployment configuration detected at {rel_path} (does not prove live production deployment).",
+            )
+
+    def _record_technical_signal_fact(
+        self, full_path: Path, rel_path: str, statement: str
+    ) -> None:
+        """Business purpose: Record a bounded technical observation from database or IaC config files.
+
+        Business rules:
+        - Reads only the first line for exact 1-indexed excerpt hashing.
+        - Never infers live production deployment from configuration presence alone.
+
+        Execution flow:
+        1. Read the first non-empty or first line of the file.
+        2. Append an EVIDENCE_CITED candidate fact with exact line and sha256 excerpt.
+
+        Failure cases:
+        - Unreadable files are skipped without halting the repository scan.
+
+        Side effects:
+        - Appends one entry to self.candidate_facts.
+        """
+        try:
+            text = full_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return
+        lines = text.splitlines()
+        first_line = (lines[0].strip() if lines else "") or rel_path
+        self.candidate_facts.append({
+            "statement": statement,
+            "kind": "FACT",
+            "authority": "EVIDENCE_CITED",
+            "evidence": {
+                "path": rel_path,
+                "startLine": 1,
+                "endLine": 1,
+                "excerptSha256": _excerpt_sha256(first_line),
+            },
+        })
 
     def _record_lockfile(self, rel_path: str, manifest_type: str) -> None:
         """Business purpose:
