@@ -567,3 +567,27 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The new cancel endpoint was absent from the explicit route allowlist; inherited tests still required retired assessment locale forwarding, omitted parsed direction defaults and declared a zero-argument query mock. An AI configuration E2E fixture also backdated an initial price despite forward-only creation.
 - **Resolution & Invariant**: Add only the reviewed cancel route; keep original-content BFF assertions across locale switches; supply canonical parsed filter values and type mocks with their actual call signature. Create immediate-price fixtures through applyImmediately, preserving DB-clock and replay assertions. Never restore retired production behavior to satisfy stale tests.
 - **Verification**: Reproduce each failure locally, then run the route-surface and Legal Relation suites, locale BFF tests, API typecheck and changed-test lint.
+
+### [2026-12-06] [BILLING/PHYSICAL-SLOT-VS-PRICING] Separate completed usage from unresolved provider execution
+- **Context / Symptom**: A completed model call with token evidence could block the customer wallet indefinitely when its pinned tariff could not price a bucket.
+- **Root Cause**: Pricing failure reused OUTCOME_UNKNOWN and wallet concurrency counted it as active provider work; encrypted response replay also required monetary settlement.
+- **Resolution & Invariant**: Record PRICING_PENDING with the immutable callback fingerprint and secret-free usage evidence, retaining price pins/exposure without a zero-price receipt or debit. Release only physical concurrency, refuse same-operation redispatch, preserve exact replay and permit recovery of the already-produced answer. Unknown evidence and exposure-integrity failures remain held; completed usage cannot be relabeled no-usage.
+- **Verification**: RED PostgreSQL slot test and Python response recovery test, followed by ON/OFF HTTP replay/new-operation/single-slot/no-debit checks and settlement/recovery regression suites.
+
+### [2026-12-06] [RECONCILIATION/OPERATIONAL-QUEUE] Show customer impact independently from financial review
+- **Context / Symptom**: Reconciliation exposed opaque identifiers, raw microcredit exposure and a no-usage action for completed unpriced usage; the default dialog header also placed business labels side by side.
+- **Root Cause**: The queue projected technical identifiers rather than owner/assessment/receipt context, and the form did not gate the action by admission state. Shared dialog headers use a horizontal flex layout.
+- **Resolution & Invariant**: Batch persisted business labels and explicit usage, filter attention/resolved on the server before pagination, derive physical impact only from recognized admission states, keep unknown costs unavailable, hide invalid no-usage choices, and stack dialog identity with bounded scrollable content.
+- **Verification**: RED-to-GREEN form/table and header tests; desktop/390px/320px Chromium flows plus live local seeded-page checks in Vietnamese. Demo identities are namespaced, read-only with respect to real wallets, and seed refuses non-local targets.
+
+### [2026-12-06] [RECONCILIATION/ACCOUNT-VS-WALLET-WAIT] Explain slot contention without implying account suspension
+- **Context / Symptom**: The reconciliation modal's blocked-call label was read as a user account ban or a system-wide block.
+- **Root Cause**: Physical invocation status, financial review and the scope of the wallet slot were not explained separately.
+- **Resolution & Invariant**: Use business execution statuses, state explicitly that further AI calls sharing the wallet wait while the account remains active, and distinguish unpriced completed usage with no debit. Show the real consumed timestamp only when present; keep technical review states collapsed.
+- **Verification**: RED-to-GREEN status/hint presentation tests plus desktop and narrow-screen Chromium assertions for same-wallet waiting, pricing pending, no-usage eligibility and stacked dialog identity.
+
+### [2026-12-06] [BILLING/COMPLETION-VS-USAGE] Missing usage does not imply an executing model call
+- **Context / Symptom**: A fully returned response without usage held the wallet slot as though the provider outcome were unknown.
+- **Root Cause**: Missing financial evidence was collapsed into OUTCOME_UNKNOWN; wallet admission also had a one-call pilot cap.
+- **Resolution & Invariant**: Persist USAGE_PENDING with the callback fingerprint, release only physical concurrency, retain EVIDENCE_PENDING without debit/receipt, and forbid same-operation redispatch. Recovery replays explicit completion only with its authenticated saved answer. Timeout/crash without completion and stronger integrity holds remain held. Wallet admission serializes at most three active invocations under the wallet lock.
+- **Verification**: RED worker missing-usage and contract cap tests plus PostgreSQL RED completion test; GREEN completion replay/no-debit/conflicting-callback tests, four-request race, held-slot sweeper coverage and Chromium desktop/mobile reconciliation inspection.

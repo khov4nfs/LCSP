@@ -122,6 +122,10 @@ export const ADMISSION_STATES = {
   OUTCOME_UNKNOWN: "OUTCOME_UNKNOWN",
   CONFIRMED_NO_USAGE: "CONFIRMED_NO_USAGE",
   SETTLED: "SETTLED",
+  // Completed provider usage is durable but unpriced; frees concurrency without claiming financial settlement.
+  PRICING_PENDING: "PRICING_PENDING",
+  // A returned response releases physical concurrency, while unknown usage remains uncharged and under review.
+  USAGE_PENDING: "USAGE_PENDING",
   BILLING_INTEGRITY_REVIEW: "BILLING_INTEGRITY_REVIEW",
   COMPENSATED: "COMPENSATED",
 } as const;
@@ -314,7 +318,20 @@ export type ReconciliationDecisionAction =
 /**
  * Admin query parameters for listing BillingReconciliationCase records.
  */
+// Queue tabs filter on the server before pagination so resolved rows cannot hide actionable work.
+export const RECONCILIATION_QUEUE_VIEWS = {attention: "ATTENTION", resolved: "RESOLVED"} as const;
+export type ReconciliationQueueView = (typeof RECONCILIATION_QUEUE_VIEWS)[keyof typeof RECONCILIATION_QUEUE_VIEWS];
+
+// Business labels are projected from persisted owners, assessments and receipts; absent evidence remains unknown.
+export const reconciliationOperationalContextSchema = z.object({
+  customerName: z.string().nullable(), customerEmail: z.string().nullable(), assessmentName: z.string().nullable(),
+  resolvedModel: z.string(), reason: z.string().nullable(), totalTokens: z.string().regex(/^\d+$/).nullable(),
+  debitedMicrocredits: z.string().regex(/^\d+$/).nullable(),
+});
+export type ReconciliationOperationalContext = z.infer<typeof reconciliationOperationalContextSchema>;
+
 export const billingAdminReconciliationCaseListQuerySchema = z.object({
+  view: z.nativeEnum(RECONCILIATION_QUEUE_VIEWS).optional(),
   state: z
     .enum([
       RECONCILIATION_CASE_STATES.OPEN,
@@ -339,6 +356,8 @@ export type BillingAdminReconciliationCaseListQuery = z.infer<
  * Summary representation of a BillingReconciliationCase in admin queue.
  */
 export const billingReconciliationCaseItemSchema = z.object({
+  // Optional for compatible rollouts; older APIs render unknown labels rather than raw IDs.
+  operational: reconciliationOperationalContextSchema.optional(),
   caseId: z.string().trim().min(1).max(200),
   invocationId: z.string().trim().min(1).max(200),
   admissionId: z.string().trim().min(1).max(200),
@@ -374,6 +393,8 @@ export type BillingReconciliationCaseItem = z.infer<
  * Detailed representation of a BillingReconciliationCase with full evidence linkage.
  */
 export const billingReconciliationCaseDetailResponseSchema = z.object({
+  // Optional for compatible rollouts; older APIs render unknown labels rather than raw IDs.
+  operational: reconciliationOperationalContextSchema.optional(),
   caseId: z.string().trim().min(1).max(200),
   invocationId: z.string().trim().min(1).max(200),
   admissionId: z.string().trim().min(1).max(200),

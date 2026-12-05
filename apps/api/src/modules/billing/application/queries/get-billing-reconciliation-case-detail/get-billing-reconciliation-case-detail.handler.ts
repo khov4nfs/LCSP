@@ -1,3 +1,4 @@
+import { loadReconciliationOperationalContext } from "../../shared/reconciliation-operational-context.js";
 import { findReconciliation } from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Rationale ("Why"): Enables Admin investigation of a disputed or unknown model invocation case.
@@ -165,7 +166,11 @@ export class GetBillingReconciliationCaseDetailHandler implements IQueryHandler<
       }
     }
 
+    const contexts = await loadReconciliationOperationalContext(this.prisma, [
+      r.admissionId,
+    ]);
     return {
+      operational: contexts.get(r.admissionId),
       caseId: r.caseId,
       invocationId: r.invocationId,
       admissionId: r.admissionId,

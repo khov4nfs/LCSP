@@ -495,7 +495,7 @@ describe("Admin settlement authority", () => {
     },
   );
 
-  it("retains the slot when admin usage evidence is missing", async () => {
+  it("releases completed admin usage pending evidence without a receipt", async () => {
     const { handler, payload, tx } = settlementFixture(false);
     const result = await handler.execute(
       new SettleBillableInvocationUsageCommand({
@@ -505,14 +505,14 @@ describe("Admin settlement authority", () => {
     );
     expect(result).toMatchObject({
       settled: false,
-      slotReleased: false,
-      state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+      slotReleased: true,
+      state: ADMISSION_STATES.USAGE_PENDING,
     });
     expect(tx.modelUsageReceipt.create).not.toHaveBeenCalled();
     expect(tx.billableInvocationAdmission.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          reconciliationState: RECONCILIATION_CASE_STATES.OPEN,
+          reconciliationState: RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
         }),
       }),
     );

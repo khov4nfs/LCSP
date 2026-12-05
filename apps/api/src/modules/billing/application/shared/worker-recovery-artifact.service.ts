@@ -30,6 +30,7 @@ export class WorkerRecoveryArtifactService {
    * Business purpose: Keep worker recovery ciphertext in the server database so a replacement worker can resume.
    * Business rules:
    * - The worker key guards this route; every write must match its existing admission and no terminal answer may be overwritten.
+   * - Response promotion requires a settled receipt or fingerprinted PRICING_PENDING completion; capability deletion cannot erase server-owned financial evidence.
    * Execution flow: 1. Validate admission identity. 2. Persist or retrieve bounded ciphertext. 3. Return only scoped records.
    * Failure cases:
    * - Missing admission, mismatched identity, expired material or conflicting terminal mutation fails closed.
@@ -191,9 +192,23 @@ export class WorkerRecoveryArtifactService {
       const admission =
         await this.prisma.billableInvocationAdmission.findUnique({
           where: { id: input.admissionId! },
-          select: { state: true, usageReceipt: { select: { id: true } } },
+          select: {
+            state: true,
+            settlementFingerprint: true,
+            usageReceipt: { select: { id: true } },
+          },
         });
-      if (admission?.state !== "SETTLED" || !admission.usageReceipt) {
+      // Completed unpriced usage is replayable only after the server durably pinned its evidence fingerprint.
+      if (
+        !admission ||
+        !(
+          (admission.state === AdmissionState.SETTLED &&
+            admission.usageReceipt) ||
+          ((admission.state === AdmissionState.PRICING_PENDING ||
+            admission.state === AdmissionState.USAGE_PENDING) &&
+            admission.settlementFingerprint)
+        )
+      ) {
         fail(BILLING_ERROR_CODES.admissionInvalidState, HttpStatus.CONFLICT);
       }
       const result = await this.prisma.workerRecoveryArtifact.updateMany({
@@ -234,6 +249,9 @@ export class WorkerRecoveryArtifactService {
           });
         const terminalStates: ReadonlySet<AdmissionState> = new Set([
           AdmissionState.SETTLED,
+          // Capability recovery is complete once usage is durable, even while pricing review remains open.
+          AdmissionState.PRICING_PENDING,
+          AdmissionState.USAGE_PENDING,
           AdmissionState.CONFIRMED_NO_USAGE,
           AdmissionState.EXPIRED,
           AdmissionState.REVOKED,

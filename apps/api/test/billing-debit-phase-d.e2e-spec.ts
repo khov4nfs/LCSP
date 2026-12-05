@@ -1132,6 +1132,9 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       "Exposure ceiling must match originally admitted exposure without leakage or reduction",
     );
 
+    // The expired unknown call still holds one slot. Fill the other two to prove the fourth call is blocked.
+    await requestAdmissionHelper("req-d5b-other-2");
+    await requestAdmissionHelper("req-d5b-other-3");
     // 4. Concurrency slot must REMAIN BLOCKED: next request fails with 409 Conflict
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
@@ -2853,12 +2856,12 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const result =
       successBody<BillableInvocationSettlementResponse>(settlementRes);
     assert.equal(result.settled, false);
-    assert.equal(result.slotReleased, false);
+    assert.equal(result.slotReleased, true);
     const storedAdmission =
       await prisma.billableInvocationAdmission.findUniqueOrThrow({
         where: { id: admission.admissionId },
       });
-    assert.equal(storedAdmission.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
+    assert.equal(storedAdmission.state, ADMISSION_STATES.PRICING_PENDING);
     assert.ok(storedAdmission.maximumExposureMicrocredits > 0n);
     assert.equal(
       await prisma.modelUsageReceipt.findUnique({

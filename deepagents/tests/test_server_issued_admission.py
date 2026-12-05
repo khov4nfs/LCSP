@@ -390,14 +390,15 @@ def test_in_flight_admission_recovery_only_delivers_evidence_no_redispatch(monke
     )
 
 
-def test_settled_admission_replay_never_consumes_or_redispatches(monkeypatch):
+@pytest.mark.parametrize("completed_state", ["SETTLED", "PRICING_PENDING", "USAGE_PENDING"])
+def test_settled_admission_replay_never_consumes_or_redispatches(monkeypatch, completed_state):
     # Why: A graph crash can replay the same logical step after the provider call was already settled.
     # How: Return the server's idempotent SETTLED admission for that step at the real middleware boundary.
     # Invariant: A terminal replay cannot consume again, invoke the provider, or create fresh exposure.
     client = MockWorkerApiClient()
     client.preset_admission_response = {
         **MockWorkerApiClient().request_invocation_admission({}),
-        "state": "SETTLED",
+        "state": completed_state,
     }
     monkeypatch.setattr(
         "tools.common.capabilities.platform.api_client.WorkerApiClient",

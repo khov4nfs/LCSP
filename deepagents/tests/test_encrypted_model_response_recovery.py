@@ -403,6 +403,24 @@ def test_crash_sweeper_marks_paid_response_replayable_after_server_settlement(tm
     assert store.get_terminal_model_response("run-1", "step-1") == {"content": "paid answer"}
 
 
+@pytest.mark.parametrize("server_state", ["SETTLED", "PRICING_PENDING", "USAGE_PENDING"])
+def test_completed_response_recovery_releases_slot_without_repeating_provider(tmp_path, server_state):
+    # Completed usage may await a price, but its answer must survive restart without another inference.
+    store = CapabilityRecoveryStore(tmp_path / "pending.db", WorkerEnvelopeKeyring("v1", b"a" * 32))
+    store.record_in_flight_admission({"admissionId": "adm-pending", "invocationId": "inv-pending", "runId": "run-pending", "capabilityToken": "a" * 48, "attemptOrdinal": 1})
+    store.record_model_response("adm-pending", "inv-pending", "run-pending", "step-pending", {"content": "existing answer"}, datetime.now(timezone.utc) + timedelta(minutes=5))
+    store.record_usage_evidence("inv-pending", {"providerCompletionState": "COMPLETED"} if server_state == "USAGE_PENDING" else {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2})
+
+    class Client:
+        def settle_invocation_usage(self, payload):
+            assert payload["providerCompletionState"] == "COMPLETED"
+            return {"state": server_state, "settled": server_state == "SETTLED", "slotReleased": True, "debitMode": "ON", "paymentRequired": False}
+
+    recover_in_flight_capabilities(store.db_path, store.keyring, Client(), store)
+    assert store.get_terminal_model_response("run-pending", "step-pending") == {"content": "existing answer"}
+    assert store.get_in_flight_admission("adm-pending") is None
+
+
 def test_store_restart_purges_expired_ciphertext(tmp_path):
     # Why: A read TTL alone leaves customer output on disk after the recovery window.
     # How: Reopen the store and require startup cleanup of expired ciphertext.

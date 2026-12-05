@@ -51,8 +51,10 @@ export type BillingErrorCode =
 
 // Why: An unsupported priced token bucket cannot be silently settled under a platform sponsorship snapshot.
 // How: Keep the persisted reconciliation reason in the shared billing value set for API and audit consumers.
-// Invariant: A completed provider response with incomplete pricing authority retains its slot and exposure.
+// Invariant: Completed usage retains financial evidence and exposure while PRICING_PENDING releases physical concurrency.
 export const BILLING_INTEGRITY_REASONS = {
+  // Stable reason for completed usage whose immutable price pin cannot be resolved; used by reconciliation UI.
+  missingPinnedTariffSnapshot: "MISSING_PINNED_TARIFF_SNAPSHOT",
   unsupportedPricedBucket: "UNSUPPORTED_PRICED_BUCKET",
 } as const;
 
