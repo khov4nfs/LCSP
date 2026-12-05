@@ -5703,7 +5703,7 @@ export const viPages = {
       validation: "Vui lòng kiểm tra trường bắt buộc và các liên kết model.",
     },
     pricing: {
-      workbench: { models: "tuyến model", gaps: "model chưa có giá", assignments: "kỳ đang/sắp áp dụng", snapshots: "phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
+      workbench: { models: "Tuyến model", gaps: "Model chưa có giá", assignments: "Kỳ đang/sắp áp dụng", snapshots: "Phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
       navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
       title: "Bảng giá mô hình",
       description:

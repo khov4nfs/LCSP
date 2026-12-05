@@ -77,11 +77,11 @@ export function AdminPricingOperationalSummary({
           variant="outline"
           render={<div />}
           className={cn(
-            "h-auto gap-2 rounded-full px-3 py-1 text-xs font-medium",
+            "h-auto gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
             item.badgeClassName,
           )}
         >
-          <dt>{resolveAppMessage(item.labelKey)}</dt>
+          <dt>{`${resolveAppMessage(item.labelKey)}:`}</dt>
           <dd className="text-sm font-bold tabular-nums">{item.value}</dd>
         </Badge>
       ))}

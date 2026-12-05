@@ -5680,7 +5680,7 @@ export const enPages = {
       validation: "Please check the required fields and model references.",
     },
     pricing: {
-      workbench: { models: "model routes", gaps: "without a price", assignments: "effective periods", snapshots: "price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
+      workbench: { models: "Model routes", gaps: "Without a price", assignments: "Effective periods", snapshots: "Price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
       navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
       description:

@@ -200,6 +200,15 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
       summaryContainer.querySelectorAll('[data-slot="badge"]'),
     );
     assert.equal(summaryBadges.length, 4);
+    assert.deepEqual(
+      summaryBadges.map((badge) => badge.textContent?.trim()),
+      [
+        "Model routes:5",
+        "Effective periods:4",
+        "Price versions:5",
+        "Without a price:1",
+      ],
+    );
     const badgeColorSignatures = new Set(
       summaryBadges.map((badge) => badge.getAttribute("class") ?? ""),
     );
