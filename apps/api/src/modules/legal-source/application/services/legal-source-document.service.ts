@@ -45,6 +45,11 @@ import {
 } from "../../domain/official-legal-authority.js";
 import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
+import {
+  dateBasedDocumentEffectStatus,
+  extractDocumentCommencement,
+  UNSTATED_DOCUMENT_EFFECT_STATUS,
+} from "../../domain/legal-source-document-commencement.js";
 
 import {
   toPrismaLegalSourceDocumentCorpusRole,
@@ -79,7 +84,6 @@ import {
   type FetchedDocument,
 } from "./safe-url-fetcher.service.js";
 
-const NOT_STATED = "NOT_STATED";
 const MAX_CHUNK_CONTENT = 200_000;
 const PERSISTED_CHUNK_BATCH = 500;
 /** Re-applying legal-relation effects rebuilds the draft graph, which outlasts Prisma's 5 s default. */
@@ -107,6 +111,23 @@ interface NewDocument {
   structureProfile: string;
   sourceEffectStatus?: string;
   effectiveDate?: string;
+}
+
+/**
+ * Business purpose: Read the document provenance used to preserve reviews and track ingestion intent.
+ * Business rules:
+ * - Only a stored JSON object can carry legal-effect metadata or a fenced rechunk request.
+ * Execution flow:
+ * 1. Check the stored JSON shape and return an object.
+ * Failure cases:
+ * - Null and legacy non-object provenance yield an empty object.
+ * Side effects:
+ * - Pure read. Callers copy the object before changing it.
+ */
+function readDocumentProvenance(value: Prisma.JsonValue): Prisma.JsonObject {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value
+    : {};
 }
 
 /**
@@ -326,13 +347,13 @@ export class LegalSourceDocumentService {
    *
    * Business rules:
    * - Only a READY document of a DRAFT version with a stored original blob and media type is eligible; non-READY documents use retry instead.
-   * - The document's identity, original blob, corpus role and legal-effect metadata are preserved; only derived chunks, the structural index and the extraction record are discarded.
+   * - Keep the original and corpus role. Replace the reviewed document date and default status only when the current attempt obtains an unambiguous or officially verified commencement.
    * - Incrementing ingestionAttempt makes any in-flight result from the previous attempt stale.
    *
    * Execution flow:
    * 1. Lock the DRAFT version and load the document under the same transaction.
    * 2. Reject documents that are not READY or lack a stored original.
-   * 3. Invalidate derived chunks/index, reset the document to PENDING with a new attempt and enqueue ingestion.
+   * 3. Invalidate derived chunks/index, record the new attempt's permission to refresh effect, and enqueue ingestion.
    * 4. Audit the re-chunk request and return the refreshed document view.
    *
    * Failure cases:
@@ -379,6 +400,7 @@ export class LegalSourceDocumentService {
         document,
         input,
         "LEGAL_SOURCE_DOCUMENT_RECHUNKED",
+        true,
       );
     });
   }
@@ -389,6 +411,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - The caller must hold the DRAFT version lock and have verified the document is eligible for its own use case.
    * - Derived structure is never reused across attempts; the new attempt number fences out older worker results.
+   * - Only explicit rechunk refreshes date and effect. A retry of that same unfinished attempt carries its intent forward.
    *
    * Execution flow:
    * 1. Drop the version's structural index and the document's chunks.
@@ -408,8 +431,14 @@ export class LegalSourceDocumentService {
     document: Prisma.LegalSourceDocumentGetPayload<object>,
     input: { actorId: string; correlationId: string },
     auditEventType: string,
+    refreshEffect = false,
   ): Promise<LegalSourceDocumentView> {
     const attempt = document.ingestionAttempt + 1;
+    const provenance = readDocumentProvenance(document.provenance);
+    // Bind overwrite permission to the next attempt before enqueueing the worker.
+    const refreshOnResult =
+      refreshEffect ||
+      provenance.rechunkEffectAttempt === document.ingestionAttempt;
     await this.dropStructuralIndex(tx, version);
     await tx.legalDocumentChunk.deleteMany({
       where: { legalSourceDocumentId: document.id },
@@ -424,6 +453,9 @@ export class LegalSourceDocumentService {
         ingestionAttempt: attempt,
         extraction: Prisma.DbNull,
         ingestedAt: null,
+        ...(refreshOnResult
+          ? { provenance: { ...provenance, rechunkEffectAttempt: attempt } }
+          : {}),
       },
     });
     await this.enqueueIngestion(tx, {
@@ -437,6 +469,7 @@ export class LegalSourceDocumentService {
       documentRowId: document.id,
       documentId: document.documentId,
       attempt,
+      ...(refreshOnResult ? { refreshEffect: true } : {}),
     });
     return this.view(tx, document.id, true);
   }
@@ -582,7 +615,7 @@ export class LegalSourceDocumentService {
    * Execution flow:
    * 1. Validate target document and override locators.
    * 2. Apply the document default effect to all chunks, then grouped provision overrides, then confirmed legal-relation effects.
-   * 3. Update provenance/effective date, invalidate derived graphs, rebuild structural index and audit the change.
+   * 3. Update provenance and any reviewed date, invalidate derived graphs, rebuild structural index and audit the change.
    *
    * Failure cases:
    * - Missing/non-READY document returns 404, immutable version conflicts, unknown override locator returns ingestionResultInvalid 422; transaction failure rolls back the metadata changes.
@@ -701,12 +734,13 @@ export class LegalSourceDocumentService {
           },
         });
       }
-      const previous =
-        document.provenance &&
-        typeof document.provenance === "object" &&
-        !Array.isArray(document.provenance)
-          ? document.provenance
-          : {};
+      const previous = readDocumentProvenance(document.provenance);
+      // An explicit date decision (including clearing the date) supersedes automated evidence.
+      // Status-only edits retain the evidence explaining a previously extracted date.
+      const reviewedProvenance = { ...previous };
+      if (input.request.effectiveDate !== undefined) {
+        delete reviewedProvenance.extractedCommencement;
+      }
       await tx.legalSourceDocument.update({
         where: { id: document.id },
         data: {
@@ -719,7 +753,7 @@ export class LegalSourceDocumentService {
               }
             : {}),
           provenance: {
-            ...previous,
+            ...reviewedProvenance,
             provisionStatuses: input.request.provisionStatuses,
             legalEffectMetadata: {
               status: input.request.status,
@@ -1050,12 +1084,13 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Ignore stale attempts, non-draft versions and already READY documents; failed outcomes cannot become successful extraction.
    * - Accepted pages/chunks require matching hashes, unique locators, bounded content and valid status-override locators.
+   * - Initial ingestion fills an unreviewed missing date. A fenced rechunk may replace a reviewed default with an unambiguous or officially verified date and recalculate the chunk default, preserving provision overrides.
    * - A usable official heading replaces a file-name title or a legacy masthead in an accepted extraction.
    *
    * Execution flow:
    * 1. Lock and recheck document/attempt eligibility.
    * 2. Persist failure state or validate extracted text and all chunks before replacing derived data.
-   * 3. Write chunks in bounded batches, save the display title, mark the document READY and rebuild a valid structural index when possible.
+   * 3. Resolve any authorized date and effect refresh, write chunks in bounded batches, and save commencement evidence with READY before applying confirmed relations and rebuilding the index.
    *
    * Failure cases:
    * - Missing document returns 404; invalid text/chunk hash, duplicate locator, oversized/NUL content or unknown status locator returns ingestionResultInvalid 422; transaction errors roll back writes.
@@ -1144,7 +1179,10 @@ export class LegalSourceDocumentService {
           );
         }
       }
-      const provenance = document.provenance as {
+      const nextProvenance = { ...readDocumentProvenance(document.provenance) };
+      const provenance = nextProvenance as {
+        rechunkEffectAttempt?: number;
+        extractedCommencement?: { date: string };
         legalEffectMetadata?: {
           status?: LegalEffectStatus;
           sourceRef?: string | null;
@@ -1153,14 +1191,8 @@ export class LegalSourceDocumentService {
           string,
           { status: LegalEffectStatus; sourceRef?: string }
         >;
-      } | null;
-      const provisionStatuses = provenance?.provisionStatuses ?? {};
-      // Preserve document-level legalEffectMetadata across rechunk/re-ingestion when no per-locator override exists.
-      const defaultEffectStatus =
-        provenance?.legalEffectMetadata?.status ??
-        LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN;
-      const defaultEffectSourceRef =
-        provenance?.legalEffectMetadata?.sourceRef ?? null;
+      };
+      const provisionStatuses = provenance.provisionStatuses ?? {};
       if (
         Object.keys(provisionStatuses).some((locator) => !locators.has(locator))
       ) {
@@ -1173,6 +1205,65 @@ export class LegalSourceDocumentService {
           },
         );
       }
+
+      // A caller's rechunk permission applies only to the accepted attempt. The
+      // old decision stays in force unless a usable date is actually obtained.
+      const refreshEffect =
+        provenance.rechunkEffectAttempt === input.result.attempt;
+      const official = verifiedOfficialPublicationMetadata(
+        document.blobSha256 ?? "",
+      );
+      const candidate =
+        pages &&
+        !input.result.extraction.gaps?.length &&
+        !official &&
+        (refreshEffect ||
+          (!provenance.legalEffectMetadata &&
+            (!document.effectiveDate ||
+              Boolean(provenance.extractedCommencement))))
+          ? extractDocumentCommencement(pages, chunks)
+          : undefined;
+      const commencement =
+        candidate &&
+        (refreshEffect ||
+          !document.effectiveDate ||
+          document.effectiveDate.toISOString().slice(0, 10) === candidate.date)
+          ? candidate
+          : undefined;
+      const date =
+        (refreshEffect ? official?.effectiveDate : undefined) ??
+        commencement?.date;
+      const effectiveDate = date
+        ? new Date(`${date}T00:00:00.000Z`)
+        : undefined;
+      const ingestedAt = new Date();
+      const refreshedStatus =
+        refreshEffect && effectiveDate
+          ? dateBasedDocumentEffectStatus(effectiveDate, ingestedAt)
+          : undefined;
+      const defaultEffectStatus =
+        refreshedStatus ??
+        provenance.legalEffectMetadata?.status ??
+        LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN;
+      const defaultEffectSourceRef = refreshedStatus
+        ? commencement
+          ? [commencement.excerpt, commencement.signingDateSource?.excerpt]
+              .filter(Boolean)
+              .join(" ")
+          : (identifyOfficialLegalDocument(document.blobSha256 ?? "")
+              ?.sourcePage ?? null)
+        : (provenance.legalEffectMetadata?.sourceRef ?? null);
+
+      // Consume the intent on success, even if the file had no usable date.
+      // Retaining a separate extracted citation lets the document view advance
+      // from FUTURE at midnight without turning the default into a manual review.
+      if (refreshEffect) delete nextProvenance.rechunkEffectAttempt;
+      if (refreshedStatus) {
+        delete nextProvenance.legalEffectMetadata;
+        delete nextProvenance.extractedCommencement;
+      }
+      if (commencement) nextProvenance.extractedCommencement = commencement;
+
       await discardDraftDocumentGraphs(tx, version.id);
       await tx.legalDocumentChunk.deleteMany({
         where: { legalSourceDocumentId: document.id },
@@ -1185,28 +1276,34 @@ export class LegalSourceDocumentService {
         await tx.legalDocumentChunk.createMany({
           data: chunks
             .slice(start, start + PERSISTED_CHUNK_BATCH)
-            .map((chunk) => ({
-              id: managedChunkId(
-                version.id,
-                document.documentId,
-                chunk.locator,
-              ),
-              legalSourceVersionId: version.id,
-              legalSourceDocumentId: document.id,
-              documentId: document.documentId,
-              locator: chunk.locator,
-              content: chunk.content,
-              contentSha256: chunk.contentSha256,
-              hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
-              legalStatus: "UNKNOWN",
-              legalEffectStatus:
-                provisionStatuses[chunk.locator]?.status ?? defaultEffectStatus,
-              legalStatusSourceRef:
-                provisionStatuses[chunk.locator]?.sourceRef ??
-                defaultEffectSourceRef,
-              pageStart: chunk.pageStart,
-              pageEnd: chunk.pageEnd,
-            })),
+            .map((chunk) => {
+              // A locator-level review must remain explicit when relations are rebuilt.
+              const override = Object.hasOwn(provisionStatuses, chunk.locator)
+                ? provisionStatuses[chunk.locator]
+                : undefined;
+              return {
+                id: managedChunkId(
+                  version.id,
+                  document.documentId,
+                  chunk.locator,
+                ),
+                legalSourceVersionId: version.id,
+                legalSourceDocumentId: document.id,
+                documentId: document.documentId,
+                locator: chunk.locator,
+                content: chunk.content,
+                contentSha256: chunk.contentSha256,
+                hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
+                legalStatus: "UNKNOWN",
+                legalEffectStatus: override?.status ?? defaultEffectStatus,
+                recordedLegalEffectStatus: override?.status ?? null,
+                legalStatusSourceRef: override
+                  ? (override.sourceRef ?? null)
+                  : defaultEffectSourceRef,
+                pageStart: chunk.pageStart,
+                pageEnd: chunk.pageEnd,
+              };
+            }),
         });
       }
       const extractedTitle = extractDocumentHeaderTitle(
@@ -1220,9 +1317,17 @@ export class LegalSourceDocumentService {
             States.READY,
           ),
           ingestionFailureCode: null,
-          ingestedAt: new Date(),
+          ingestedAt,
           structureProfile: input.result.extraction.structureProfile,
           extraction: input.result.extraction,
+          // Commit the date and its citation together before relation effects and index rebuild.
+          ...(effectiveDate ? { effectiveDate } : {}),
+          ...(refreshEffect || commencement
+            ? { provenance: nextProvenance }
+            : {}),
+          ...(refreshedStatus
+            ? { sourceEffectStatus: UNSTATED_DOCUMENT_EFFECT_STATUS }
+            : {}),
           // Persist the extracted header title once during ingestion so UI queries read it directly from DB.
           ...(extractedTitle !== document.title
             ? { title: extractedTitle }
@@ -1426,7 +1531,9 @@ export class LegalSourceDocumentService {
           title,
           sourceUrl: official?.sourcePage ?? input.sourceUrl,
           sourceSha256: `sha256:${sha256}`,
-          sourceEffectStatus: input.sourceEffectStatus ?? NOT_STATED,
+          // An absent declared status remains eligible for a date-based display projection.
+          sourceEffectStatus:
+            input.sourceEffectStatus ?? UNSTATED_DOCUMENT_EFFECT_STATUS,
           effectiveDate: effectiveDate
             ? new Date(`${effectiveDate}T00:00:00.000Z`)
             : null,

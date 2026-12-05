@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_SOURCE_CHUNK_STATUSES,
+  LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
+} from "@lcsp/contracts/legal-source";
 
 // Transport/UI fixtures only; these are not legal evidence or admission results.
 const fixture = JSON.parse(
@@ -21,6 +24,115 @@ function versionResponse(url: URL) {
     ? fixture.versionList
     : fixture.version;
 }
+
+// Open the real admin dialog with an inferred status supplied by the API fixture.
+test("legal effect modal uses the date-based default and evidence", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "lcsp_session",
+      value: "billing-e2e-admin",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  const readyDocument = fixture.version.documents[2];
+  await page.route("**/api/admin/legal-source**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data:
+          route.request().method() === "PATCH"
+            ? readyDocument
+            : fixture.version,
+      },
+    }),
+  );
+
+  await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Technical processing stub 3" })
+    .getByRole("button", { name: "Edit legal effect" })
+    .click();
+
+  const modal = page.getByRole("dialog", {
+    name: "Set provision legal effect",
+  });
+  await expect(modal.getByLabel("Effective date")).toHaveValue("2026-08-28");
+  await expect(modal.getByLabel("Legal effect", { exact: true })).toHaveValue(
+    LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+  );
+  const { excerpt, signingDateSource } =
+    readyDocument.provenance.extractedCommencement;
+  const sourceRef = `${excerpt} ${signingDateSource.excerpt}`;
+  await expect(modal.getByLabel("Status source reference")).toHaveValue(
+    sourceRef,
+  );
+
+  // Saving uses the same reviewed-update contract as a manually entered status.
+  const saved = page.waitForRequest(
+    (request) =>
+      request.method() === "PATCH" && request.url().endsWith("/effect"),
+  );
+  await modal.getByRole("button", { name: "Save legal effect" }).click();
+  expect((await saved).postDataJSON()).toMatchObject({
+    status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+    effectiveDate: "2026-08-28",
+    sourceRef,
+  });
+  await expect(modal).toHaveCount(0);
+});
+
+// Confirm the existing rechunk flow exposes the replacement behavior and sends one request.
+test("rechunk confirmation explains the legal effect refresh", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    {
+      name: "lcsp_session",
+      value: "billing-e2e-admin",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.route("**/api/admin/legal-source**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data:
+          route.request().method() === "POST"
+            ? fixture.version.documents[2]
+            : fixture.version,
+      },
+    }),
+  );
+
+  await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Technical processing stub 3" })
+    .getByRole("button", { name: "Re-chunk", exact: true })
+    .click();
+  const confirmation = page.getByRole("dialog", {
+    name: "Re-chunk this document?",
+  });
+  await expect(confirmation).toContainText(
+    "replaces the saved date and recalculates the default legal status",
+  );
+  const requested = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/rechunk"),
+  );
+  await confirmation
+    .getByRole("button", { name: "Re-chunk", exact: true })
+    .click();
+  await requested;
+  await expect(confirmation).toHaveCount(0);
+});
 
 test("version lifecycle review, document dialogs, provenance and mobile layout", async ({
   page,

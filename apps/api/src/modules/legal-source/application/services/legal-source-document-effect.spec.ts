@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
+  LEGAL_SOURCE_INGESTION_OUTCOMES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
   type LegalSourceLifecycleStatus,
 } from "@lcsp/contracts/legal-source";
@@ -175,25 +176,52 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     );
   });
 
-  it("preserves document-level legalEffectMetadata on chunks during rechunk/completeIngestion", async () => {
-    const createChunks = jest.fn(
-      (_args: { data: Array<Record<string, unknown>> }) =>
-        Promise.resolve({ count: 1 }),
-    );
+  // A worker callback can fill a missing date. Replacing a review needs a
+  // current rechunk request and usable evidence from the retained pages.
+  it.each([
+    { attempt: 1, reviewed: false, title: "extracts the first upload date" },
+    { attempt: 2, reviewed: false, title: "backfills the date during rechunk" },
+    {
+      attempt: 2,
+      reviewed: true,
+      title:
+        "preserves reviewed effect on a callback without refresh permission",
+    },
+    {
+      attempt: 2,
+      reviewed: true,
+      ambiguousRechunk: true,
+      title:
+        "keeps the reviewed date and effect when rechunk cannot resolve its date",
+    },
+  ])("$title", async ({ attempt, reviewed, ambiguousRechunk }) => {
+    const createChunks = jest
+      .fn<
+        (args: {
+          data: Array<Record<string, unknown>>;
+        }) => Promise<{ count: number }>
+      >()
+      .mockResolvedValue({ count: 1 });
+    // Reuse the original review when asserting that an ambiguous file preserves it.
+    const reviewedMetadata = {
+      status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+      sourceRef: "https://vanban.chinhphu.vn/?docid=216334",
+    };
     const documentRow = {
       id: documentId,
       legalSourceVersionId: versionId,
       documentId: "decree-142",
       title: "03-142-2026-ND-CP",
-      ingestionAttempt: 2,
+      ingestionAttempt: attempt,
       ingestionState: "PROCESSING",
-      provenance: {
-        legalEffectMetadata: {
-          status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
-          sourceRef: "https://vanban.chinhphu.vn/?docid=216334",
-        },
-        provisionStatuses: {},
-      },
+      effectiveDate: reviewed ? new Date("2030-03-01T00:00:00.000Z") : null,
+      provenance: reviewed
+        ? {
+            ...(ambiguousRechunk ? { rechunkEffectAttempt: attempt } : {}),
+            legalEffectMetadata: reviewedMetadata,
+            provisionStatuses: {},
+          }
+        : { importedFrom: "snapshot" },
     };
     const tx = {
       $queryRaw: jest.fn(() =>
@@ -209,7 +237,13 @@ describe("LegalSourceDocumentService.updateEffect", () => {
         findUnique: jest.fn(() => Promise.resolve(documentRow)),
         findUniqueOrThrow: jest.fn(() => Promise.resolve(documentRow)),
         findFirst: jest.fn(() => Promise.resolve(documentRow)),
-        update: jest.fn(() => Promise.resolve(documentRow)),
+        update: jest
+          .fn<
+            (request: {
+              data: Record<string, unknown>;
+            }) => Promise<typeof documentRow>
+          >()
+          .mockResolvedValue(documentRow),
       },
       legalDocumentChunk: {
         deleteMany: jest.fn(() => Promise.resolve({ count: 1 })),
@@ -242,8 +276,12 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     );
     jest.spyOn(service, "ensureStructuralIndex").mockResolvedValue(null);
 
-    const pageText = "NGHỊ ĐỊNH\nQuy định chi tiết\nĐiều 1. Phạm vi";
-    const chunkText = "Điều 1. Phạm vi";
+    // Exercise the worker-to-API handoff using the self-reference found in a code.
+    const clause = ambiguousRechunk
+      ? "Bộ luật này có hiệu lực thi hành kể từ ngày ký."
+      : "Bộ luật này có hiệu lực thi hành từ ngày 15 tháng 01 năm 2031.";
+    const chunkText = `Điều 10. Hiệu lực thi hành\n${clause}`;
+    const pageText = `NGHỊ ĐỊNH\nQuy định chi tiết\n${chunkText}`;
     const sha256 = (value: string) =>
       `sha256:${createHash("sha256").update(value, "utf8").digest("hex")}`;
 
@@ -251,8 +289,8 @@ describe("LegalSourceDocumentService.updateEffect", () => {
       documentRowId: documentId,
       correlationId: "corr-rechunk",
       result: {
-        outcome: "READY",
-        attempt: 2,
+        outcome: LEGAL_SOURCE_INGESTION_OUTCOMES.READY,
+        attempt,
         extraction: {
           tool: "test",
           toolVersion: "1",
@@ -266,10 +304,13 @@ describe("LegalSourceDocumentService.updateEffect", () => {
         },
         chunks: [
           {
-            locator: "art-1",
+            locator: "art-10",
             content: chunkText,
             contentSha256: sha256(chunkText),
-            hierarchy: { articleTitle: "Phạm vi" },
+            hierarchy: {
+              articleNumber: "10",
+              articleTitle: "Hiệu lực thi hành",
+            },
             pageStart: 1,
             pageEnd: 1,
           },
@@ -280,9 +321,39 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     expect(createChunks).toHaveBeenCalledTimes(1);
     const createdRows = createChunks.mock.calls[0]?.[0]?.data ?? [];
     expect(createdRows[0]).toMatchObject({
-      locator: "art-1",
-      legalEffectStatus: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
-      legalStatusSourceRef: "https://vanban.chinhphu.vn/?docid=216334",
+      locator: "art-10",
+      legalEffectStatus: reviewed
+        ? LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE
+        : LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
+      legalStatusSourceRef: reviewed
+        ? "https://vanban.chinhphu.vn/?docid=216334"
+        : null,
     });
+    const saved = tx.legalSourceDocument.update.mock.calls[0][0].data;
+    if (reviewed) {
+      expect(saved).not.toHaveProperty("effectiveDate");
+      expect(saved).not.toHaveProperty("sourceEffectStatus");
+      if (ambiguousRechunk) {
+        expect(saved.provenance).toMatchObject({
+          legalEffectMetadata: reviewedMetadata,
+        });
+        expect(saved.provenance).not.toHaveProperty("rechunkEffectAttempt");
+      }
+    } else {
+      expect(saved).toMatchObject({
+        effectiveDate: new Date("2031-01-15T00:00:00.000Z"),
+        provenance: {
+          importedFrom: "snapshot",
+          extractedCommencement: {
+            date: "2031-01-15",
+            article: "10",
+            pageStart: 1,
+            pageEnd: 1,
+            locator: "art-10",
+            excerpt: clause,
+          },
+        },
+      });
+    }
   });
 });
