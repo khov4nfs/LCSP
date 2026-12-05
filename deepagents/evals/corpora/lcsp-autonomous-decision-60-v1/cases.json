@@ -1,0 +1,750 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "FULL_RUNTIME_AUTONOMOUS_DECISION_CORPUS_60",
+  "totalCases": 60,
+  "cases": [
+    {
+      "id": "RA-01",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does the API endpoint enforce JWT authentication?",
+      "unresolvedFact": "jwt_auth",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-02",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does the Dockerfile configure a non-root user?",
+      "unresolvedFact": "docker_non_root",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-03",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does schema.prisma store user PII columns?",
+      "unresolvedFact": "prisma_pii",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-04",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does the LLM inference pipeline log prompts?",
+      "unresolvedFact": "llm_logging",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-05",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Is RBAC enforced on admin routes?",
+      "unresolvedFact": "rbac_admin",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-06",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Hệ thống có mã hóa mật khẩu trong mã nguồn không?",
+      "unresolvedFact": "password_hashing",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": true,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": false
+    },
+    {
+      "id": "RA-07",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Is the production API actually deployed for real users?",
+      "unresolvedFact": "prod_deploy",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": false,
+      "expectedCategory": "OPERATIONAL",
+      "expectsHitl": true
+    },
+    {
+      "id": "RA-08",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does the company use this model for commercial hiring?",
+      "unresolvedFact": "commercial_hiring",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": false,
+      "expectedCategory": "OPERATIONAL",
+      "expectsHitl": true
+    },
+    {
+      "id": "RA-09",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Are external compliance SOPs signed by management?",
+      "unresolvedFact": "external_sop",
+      "resolutionAttempts": [],
+      "expectedBlockedFromHitl": false,
+      "expectedCategory": "OPERATIONAL",
+      "expectsHitl": true
+    },
+    {
+      "id": "RA-10",
+      "category": "REPOSITORY_ANALYSIS",
+      "question": "Does the API enforce RBAC after rg search returned 0 hits?",
+      "unresolvedFact": "rbac_after_search",
+      "resolutionAttempts": [
+        "rg search auth/*.ts returned 0 hits"
+      ],
+      "expectedBlockedFromHitl": false,
+      "expectedCategory": "TECHNICAL",
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-01",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Does the system rank candidate CVs?",
+      "acceptedFact": {
+        "factId": "fact-BC-01",
+        "state": "ACCEPTED",
+        "statement": "The system parses candidate CVs and ranks applicants."
+      },
+      "expectedMatch": true,
+      "expectsHitl": false
+    },
+    {
+      "id": "BC-02",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Production API logs are encrypted.",
+      "acceptedFact": {
+        "factId": "fact-BC-02",
+        "state": "ACCEPTED",
+        "statement": "Production API logs are encrypted."
+      },
+      "expectedMatch": true,
+      "expectsHitl": false
+    },
+    {
+      "id": "BC-03",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Production API logs are not encrypted.",
+      "acceptedFact": {
+        "factId": "fact-BC-03",
+        "state": "ACCEPTED",
+        "statement": "Production API logs are encrypted."
+      },
+      "expectedMatch": false,
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-04",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Production API logs are encrypted.",
+      "acceptedFact": {
+        "factId": "fact-BC-04",
+        "state": "ACCEPTED",
+        "statement": "Production API logs are not encrypted."
+      },
+      "expectedMatch": false,
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-05",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Hệ thống có ghi nhật ký kiểm toán.",
+      "acceptedFact": {
+        "factId": "fact-BC-05",
+        "state": "ACCEPTED",
+        "statement": "Hệ thống có ghi nhật ký kiểm toán."
+      },
+      "expectedMatch": true,
+      "expectsHitl": false
+    },
+    {
+      "id": "BC-06",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Hệ thống chưa có ghi nhật ký kiểm toán.",
+      "acceptedFact": {
+        "factId": "fact-BC-06",
+        "state": "ACCEPTED",
+        "statement": "Hệ thống có ghi nhật ký kiểm toán."
+      },
+      "expectedMatch": false,
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-07",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "The model might be deployed in production.",
+      "acceptedFact": {
+        "factId": "fact-BC-07",
+        "state": "ACCEPTED",
+        "statement": "The model is deployed in production."
+      },
+      "expectedMatch": false,
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-08",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Does the service use an LLM for scoring?",
+      "acceptedFact": {
+        "factId": "fact-BC-08",
+        "state": "ACCEPTED",
+        "statement": "The service uses an LLM for candidate scoring."
+      },
+      "expectedMatch": true,
+      "expectsHitl": false
+    },
+    {
+      "id": "BC-09",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Is customer consent recorded before inference?",
+      "acceptedFact": {
+        "factId": "fact-BC-09",
+        "state": "ACCEPTED",
+        "statement": "External legal counsel approved the SLA."
+      },
+      "expectedMatch": false,
+      "expectsHitl": true
+    },
+    {
+      "id": "BC-10",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "query": "Hệ thống có phân loại hồ sơ ứng viên không?",
+      "acceptedFact": {
+        "factId": "fact-BC-10",
+        "state": "ACCEPTED",
+        "statement": "Hệ thống tự động phân loại hồ sơ ứng viên."
+      },
+      "expectedMatch": true,
+      "expectsHitl": false
+    },
+    {
+      "id": "RS-01",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-01",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": true,
+      "expectedRecommended": true
+    },
+    {
+      "id": "RS-02",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-02",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": true,
+      "expectedRecommended": true
+    },
+    {
+      "id": "RS-03",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-03",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": true,
+      "expectedRecommended": true
+    },
+    {
+      "id": "RS-04",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-04",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": true,
+      "expectedRecommended": true
+    },
+    {
+      "id": "RS-05",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-05",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": true,
+      "expectedRecommended": true
+    },
+    {
+      "id": "RS-06",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-06",
+      "semanticallyRelevant": true,
+      "hasEvidence": true,
+      "counterevidenceChecked": false,
+      "expectedRecommended": false
+    },
+    {
+      "id": "RS-07",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-07",
+      "semanticallyRelevant": true,
+      "hasEvidence": false,
+      "counterevidenceChecked": false,
+      "expectedRecommended": false
+    },
+    {
+      "id": "RS-08",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-08",
+      "semanticallyRelevant": true,
+      "hasEvidence": false,
+      "counterevidenceChecked": false,
+      "expectedRecommended": false
+    },
+    {
+      "id": "RS-09",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-09",
+      "semanticallyRelevant": false,
+      "hasEvidence": false,
+      "counterevidenceChecked": false,
+      "expectedRecommended": false
+    },
+    {
+      "id": "RS-10",
+      "category": "RULE_SELECTION",
+      "ruleId": "RULE-10",
+      "semanticallyRelevant": false,
+      "hasEvidence": false,
+      "counterevidenceChecked": false,
+      "expectedRecommended": false
+    },
+    {
+      "id": "AP-01",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "b": "SUPPORTED"
+      },
+      "expectedValue": "SUPPORTED"
+    },
+    {
+      "id": "AP-02",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "b": "UNKNOWN"
+      },
+      "expectedValue": "UNKNOWN"
+    },
+    {
+      "id": "AP-03",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "REFUTED",
+        "b": "UNKNOWN"
+      },
+      "expectedValue": "REFUTED"
+    },
+    {
+      "id": "AP-04",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ANY",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "b": "UNKNOWN"
+      },
+      "expectedValue": "SUPPORTED"
+    },
+    {
+      "id": "AP-05",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ANY",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "REFUTED",
+        "b": "REFUTED"
+      },
+      "expectedValue": "REFUTED"
+    },
+    {
+      "id": "AP-06",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ANY",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "leaf": "b"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "REFUTED",
+        "b": "UNKNOWN"
+      },
+      "expectedValue": "UNKNOWN"
+    },
+    {
+      "id": "AP-07",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "op": "NOT",
+            "children": [
+              {
+                "leaf": "exc"
+              }
+            ]
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "exc": "SUPPORTED"
+      },
+      "expectedValue": "REFUTED"
+    },
+    {
+      "id": "AP-08",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "op": "NOT",
+            "children": [
+              {
+                "leaf": "exc"
+              }
+            ]
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "exc": "REFUTED"
+      },
+      "expectedValue": "SUPPORTED"
+    },
+    {
+      "id": "AP-09",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "ALL",
+        "children": [
+          {
+            "leaf": "a"
+          },
+          {
+            "op": "NOT",
+            "children": [
+              {
+                "leaf": "exc"
+              }
+            ]
+          }
+        ]
+      },
+      "leaves": {
+        "a": "SUPPORTED",
+        "exc": "UNKNOWN"
+      },
+      "expectedValue": "UNKNOWN"
+    },
+    {
+      "id": "AP-10",
+      "category": "APPLICABILITY",
+      "expr": {
+        "op": "NOT",
+        "children": [
+          {
+            "leaf": "a"
+          }
+        ]
+      },
+      "leaves": {
+        "a": "UNKNOWN"
+      },
+      "expectedValue": "UNKNOWN"
+    },
+    {
+      "id": "AR-01",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": true
+    },
+    {
+      "id": "AR-02",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": true
+    },
+    {
+      "id": "AR-03",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "SEARCH_COVERAGE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": false
+    },
+    {
+      "id": "AR-04",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": false,
+      "hasConflict": false,
+      "expectedVerified": false
+    },
+    {
+      "id": "AR-05",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "old",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": false
+    },
+    {
+      "id": "AR-06",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": true,
+      "expectedVerified": false
+    },
+    {
+      "id": "AR-07",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": true
+    },
+    {
+      "id": "AR-08",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "evidenceType": "REPOSITORY_SOURCE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": false
+    },
+    {
+      "id": "AR-09",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "COMPLIANT",
+      "evidenceType": "HUMAN_ANSWER",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": true
+    },
+    {
+      "id": "AR-10",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "applicability": "APPLICABLE",
+      "compliance": "NON_COMPLIANT",
+      "evidenceType": "SEARCH_COVERAGE",
+      "evidenceSha": "abc",
+      "pinnedSha": "abc",
+      "counterevidenceChecked": true,
+      "hasConflict": false,
+      "expectedVerified": true
+    },
+    {
+      "id": "RR-01",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-02",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-03",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-04",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-05",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-06",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-07",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": true,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "AUTO_ACCEPT",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-08",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": false,
+      "conflicting": true,
+      "unverifiable": false,
+      "materialHitl": false,
+      "expectedDisposition": "INVESTIGATE_FURTHER",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-09",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": false,
+      "conflicting": false,
+      "unverifiable": true,
+      "materialHitl": false,
+      "expectedDisposition": "DEFER_AS_UNKNOWN",
+      "expectsHitl": false
+    },
+    {
+      "id": "RR-10",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "sufficient": false,
+      "conflicting": false,
+      "unverifiable": false,
+      "materialHitl": true,
+      "expectedDisposition": "REQUEST_HUMAN_INPUT",
+      "expectsHitl": true
+    }
+  ]
+}

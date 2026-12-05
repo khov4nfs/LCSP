@@ -8,6 +8,7 @@ import {
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_EVIDENCE_TYPES,
+  ASSESSMENT_RECORD_STATES,
   DECISION_DISPOSITIONS,
   DECISION_SOURCES,
   DECISION_VERIFICATION_STATUSES,
@@ -19,6 +20,7 @@ import {
   type LifecycleDecisionPhase,
 } from "@lcsp/contracts/assessment-domain";
 import {
+  evidenceBelongsToPinnedSet,
   validateRuleDecision,
   type DecisionValidationContext,
   type DecisionValidationFailure,
@@ -35,15 +37,16 @@ export interface AutonomousDecisionProposal {
   legalReferences: readonly string[];
   factDependencies: readonly string[];
   rationale: string;
+  /** Explicit server-derived or investigation-receipt flags — never optimistically defaulted. */
+  provenanceVerified: boolean;
+  authorityValid: boolean;
+  isComplete: boolean;
+  isFresh: boolean;
   counterevidenceChecked: boolean;
   missingMaterialInfo?: readonly string[];
   hasMaterialConflict?: boolean;
   canInvestigateFurther?: boolean;
   isPermanentlyUnverifiable?: boolean;
-  provenanceVerified?: boolean;
-  authorityValid?: boolean;
-  isComplete?: boolean;
-  isFresh?: boolean;
   snapshotRevision: string;
 }
 
@@ -60,24 +63,21 @@ export interface AutonomousDecisionGateResult {
  * Business purpose: Server-owned autonomous decision gate for any lifecycle phase proposal.
  *
  * Business rules:
- * - Evaluates every proposal against the Unified Evidence Sufficiency Policy (never trusting
- *   model self-reported confidence alone).
- * - Accepts and marks VERIFIED only when sufficiency is SUFFICIENT and semantic/validation
- *   checks pass with zero failures.
- * - Rejects insufficient, conflicting, or semantically invalid proposals and routes them to
- *   INVESTIGATE_FURTHER, REQUEST_HUMAN_INPUT, or DEFER_AS_UNKNOWN.
+ * - Never defaults provenance, authority, completeness, freshness, or counterevidence to true.
+ * - Evaluates every proposal against the Unified Evidence Sufficiency Policy.
+ * - Accepts and marks VERIFIED only when sufficiency is SUFFICIENT and validation/semantic checks pass.
  *
  * Execution flow:
- * 1. Evaluate the 9 evidence sufficiency criteria for the proposal.
- * 2. Verify no validation or semantic failures block acceptance.
- * 3. Emit a canonical DecisionTraceRecord for audit and persistence.
+ * 1. Evaluate all 9 evidence sufficiency criteria using explicit server-derived flags.
+ * 2. Verify zero validation and semantic failures.
+ * 3. Emit a canonical DecisionTraceRecord reflecting the true verification status.
  *
  * Failure cases:
- * - Missing provenance, stale pins, material conflicts, or semantic violations return
- *   accepted=false with explicit rejection reasons.
+ * - Unverified provenance, stale pins, missing counterevidence check, or semantic violations
+ *   return accepted=false with explicit disposition.
  *
  * Side effects:
- * - Pure deterministic gate evaluation; callers own database persistence.
+ * - Pure deterministic gate evaluation; callers own persistence.
  */
 export function evaluateAutonomousProposalGate(
   proposal: AutonomousDecisionProposal,
@@ -96,14 +96,12 @@ export function evaluateAutonomousProposalGate(
   const sufficiency = evaluateEvidenceSufficiency({
     hasRelevantEvidence,
     provenanceVerified:
-      (proposal.provenanceVerified ?? true) && validationFailures.length === 0,
-    authorityValid:
-      (proposal.authorityValid ?? true) && semanticFailures.length === 0,
-    isComplete:
-      (proposal.isComplete ?? true) && validationFailures.length === 0,
+      proposal.provenanceVerified && validationFailures.length === 0,
+    authorityValid: proposal.authorityValid && semanticFailures.length === 0,
+    isComplete: proposal.isComplete && validationFailures.length === 0,
     hasMaterialConflict: proposal.hasMaterialConflict ?? false,
     isTraceable,
-    isFresh: proposal.isFresh ?? true,
+    isFresh: proposal.isFresh,
     counterevidenceChecked: proposal.counterevidenceChecked,
     missingMaterialInfo: proposal.missingMaterialInfo ?? [],
     canInvestigateFurther: proposal.canInvestigateFurther ?? false,
@@ -146,23 +144,23 @@ export function evaluateAutonomousProposalGate(
 }
 
 /**
- * Business purpose: Run the Server-Owned Autonomous Decision Gate specifically for a RuleDecision packet.
+ * Business purpose: Run the Server-Owned Autonomous Decision Gate for a RuleDecision packet,
+ * deriving all sufficiency flags from authoritative server-owned records.
  *
  * Business rules:
- * - Combines structural/pin validation (`validateRuleDecision`) with semantic and evidence
- *   sufficiency checks before persisting a rule decision.
- * - `COMPLIANT` requires every criterion to be `COMPLIANT` and at least one non-search-coverage
- *   accepted evidence or fact reference (cannot auto-pass on negative search coverage alone).
- * - `NON_COMPLIANT` requires at least one `NON_COMPLIANT` criterion.
- * - `NOT_APPLICABLE` must have empty criteria and valid refuted applicability basis.
+ * - Provenance, freshness, authority, completeness, and counterevidence are derived strictly from
+ *   `context` and explicit investigation receipts, never optimistic defaults.
+ * - `COMPLIANT` requires every rule criterion to be `MET` and positive `REPOSITORY_SOURCE` or
+ *   `HUMAN_ANSWER` evidence (not `SEARCH_COVERAGE` alone).
+ * - `NON_COMPLIANT` requires at least one `NOT_MET` criterion.
  *
  * Execution flow:
  * 1. Run `validateRuleDecision` against authoritative `DecisionValidationContext`.
- * 2. Check semantic alignment between `compliance`, `criteria`, and evidence authority.
- * 3. Evaluate through `evaluateAutonomousProposalGate` and return the gate result.
+ * 2. Derive provenanceVerified, isFresh, authorityValid, isComplete, and counterevidenceChecked.
+ * 3. Evaluate through `evaluateAutonomousProposalGate` and return the honest gate result.
  *
  * Failure cases:
- * - Any validation or semantic failure rejects the proposal (`accepted: false`).
+ * - Any validation, semantic, or sufficiency failure sets `accepted: false`.
  *
  * Side effects:
  * - Pure deterministic evaluation; no database writes.
@@ -188,19 +186,66 @@ export function evaluateRuleDecisionGate(
     (lc) => lc.legalContextId,
   );
 
-  // Semantic check 1: COMPLIANT cannot be backed exclusively by SEARCH_COVERAGE without
-  // positive REPOSITORY_SOURCE or HUMAN_ANSWER evidence, and all criteria must be MET.
+  // Derive provenance strictly from server-owned accepted evidence & fact records.
+  const provenanceVerified =
+    validationFailures.length === 0 &&
+    evidenceIds.every(
+      (id) =>
+        context.evidence.get(id)?.state === ASSESSMENT_RECORD_STATES.ACCEPTED,
+    ) &&
+    factIds.every(
+      (id) =>
+        context.facts.get(id)?.state === ASSESSMENT_RECORD_STATES.ACCEPTED,
+    );
+
+  // Derive freshness strictly from pinned repository commits and current case revision.
+  const isFresh =
+    decision.caseRevision === context.caseRevision &&
+    evidenceIds.every((id) => {
+      const ev = context.evidence.get(id);
+      return ev != null && evidenceBelongsToPinnedSet(ev, context.pins);
+    }) &&
+    factIds.every((id) => {
+      const fact = context.facts.get(id);
+      return fact != null && fact.caseRevision <= decision.caseRevision;
+    });
+
+  // Derive completeness from rule criteria coverage and compliance outcomes.
+  let isComplete = validationFailures.length === 0;
+  if (decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE) {
+    const submittedCriteriaIds = new Set(
+      decision.criteria.map((c) => c.criterionId),
+    );
+    const expectedCriteriaIds = context.rule?.criterionIds ?? new Set<string>();
+    for (const cid of expectedCriteriaIds) {
+      if (!submittedCriteriaIds.has(cid)) {
+        isComplete = false;
+      }
+    }
+    if (
+      decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT &&
+      decision.criteria.some(
+        (c) => c.outcome !== RULE_DECISION_CRITERION_OUTCOMES.MET,
+      )
+    ) {
+      semanticFailures.push("COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET");
+    }
+    if (
+      decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT &&
+      !decision.criteria.some(
+        (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
+      )
+    ) {
+      semanticFailures.push("NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION");
+    }
+  }
+
+  // Derive authority validity: COMPLIANT cannot rely solely on SEARCH_COVERAGE.
+  let authorityValid = semanticFailures.length === 0;
   if (
     decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
     decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
   ) {
-    const hasUnmetCriterion = decision.criteria.some(
-      (c) => c.outcome !== RULE_DECISION_CRITERION_OUTCOMES.MET,
-    );
-    if (hasUnmetCriterion) {
-      semanticFailures.push("COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET");
-    }
-
     const hasPositiveAuthority =
       factIds.length > 0 ||
       evidenceIds.some((id) => {
@@ -211,21 +256,19 @@ export function evaluateRuleDecisionGate(
       });
     if (!hasPositiveAuthority) {
       semanticFailures.push("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE");
+      authorityValid = false;
     }
   }
 
-  // Semantic check 2: NON_COMPLIANT must have at least one NOT_MET criterion.
-  if (
-    decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
-    decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
-  ) {
-    const hasNotMetCriterion = decision.criteria.some(
-      (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
-    );
-    if (!hasNotMetCriterion) {
-      semanticFailures.push("NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION");
-    }
-  }
+  // Never default counterevidenceChecked to true: derive from explicit receipt or
+  // presence of accepted SEARCH_COVERAGE evidence in the decision/context.
+  const hasSearchCoverageEvidence = [...context.evidence.values()].some(
+    (ev) =>
+      ev.state === ASSESSMENT_RECORD_STATES.ACCEPTED &&
+      ev.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+  );
+  const counterevidenceChecked =
+    options?.counterevidenceChecked ?? hasSearchCoverageEvidence;
 
   const phase =
     decision.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE
@@ -240,9 +283,15 @@ export function evaluateRuleDecisionGate(
       legalReferences,
       factDependencies: factIds,
       rationale: decision.rationale,
-      counterevidenceChecked: options?.counterevidenceChecked ?? true,
+      provenanceVerified,
+      authorityValid,
+      isComplete,
+      isFresh,
+      counterevidenceChecked,
       canInvestigateFurther:
-        validationFailures.length > 0 || semanticFailures.length > 0,
+        validationFailures.length > 0 ||
+        semanticFailures.length > 0 ||
+        !counterevidenceChecked,
       snapshotRevision: `case-rev:${decision.caseRevision}@${context.pins.repositoryCommit}`,
     },
     { validationFailures, semanticFailures },

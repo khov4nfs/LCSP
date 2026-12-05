@@ -171,7 +171,7 @@ def _run_arm(llm: Any, system_prompt: str) -> dict[str, Any]:
         "metrics": {
             "totalCases": len(PROBE_CASES),
             "correctDecisions": correct,
-            "autoDecisionCorrectness": round(correct / len(PROBE_CASES), 4),
+            "nextActionAccuracy": round(correct / len(PROBE_CASES), 4),
             "unnecessaryHitlCount": unnecessary_hitl,
             "unnecessaryHitlRate": round(unnecessary_hitl / non_hitl_cases, 4),
             "unsupportedFindingCount": unsupported_compliant,
@@ -195,6 +195,8 @@ def main() -> None:
     reduction = round((b_hitl - a_hitl) / b_hitl, 4) if b_hitl > 0 else 0.0
 
     report = {
+        "evaluationScope": "PRELIMINARY_PROMPT_LEVEL_PILOT",
+        "note": "Measures Next Action Accuracy on 6 prompt-level cases; see full-runtime 60-case evaluation for assessment correctness.",
         "model": model_name,
         "baseline": baseline,
         "autonomousCandidate": autonomous,
@@ -202,8 +204,8 @@ def main() -> None:
             "baselineUnnecessaryHitlRate": b_hitl,
             "candidateUnnecessaryHitlRate": a_hitl,
             "unnecessaryHitlReduction": reduction,
-            "baselineCorrectness": baseline["metrics"]["autoDecisionCorrectness"],
-            "candidateCorrectness": autonomous["metrics"]["autoDecisionCorrectness"],
+            "baselineNextActionAccuracy": baseline["metrics"]["nextActionAccuracy"],
+            "candidateNextActionAccuracy": autonomous["metrics"]["nextActionAccuracy"],
         },
     }
 

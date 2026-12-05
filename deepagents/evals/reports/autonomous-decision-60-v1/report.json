@@ -1,0 +1,32 @@
+{
+  "commitSha": "e1784db8c8ba0a10cc643cc7449b8d4b7bfc7a90",
+  "corpusTotalCases": 60,
+  "harness2Receipt": {
+    "workflow": "PROPOSE_PROBE_COMPOSE",
+    "candidateVersion": "H_AUTONOMOUS_V2",
+    "changedAssets": [
+      "packages/contracts/src/assessment-domain/evidence-sufficiency.ts",
+      "apps/api/src/modules/assessment/domain/autonomous-decision-gate.ts",
+      "apps/api/src/modules/assessment/domain/fact-semantic-dedup.ts",
+      "deepagents/assessment_root/evidence_policy.py",
+      "deepagents/assessment_root/fact_resolution.py",
+      "deepagents/assessment_root/semantic_verifier.py",
+      "deepagents/assessment_root/rule_selector.py",
+      "deepagents/assessment_root/tools.py"
+    ],
+    "probeCorpus": "deepagents/evals/corpora/lcsp-autonomous-decision-60-v1/cases.json",
+    "promotionStatus": "VERIFIED_FOR_PR_REVIEW"
+  },
+  "candidateMetrics": {
+    "totalCases": 60,
+    "finalDecisionCorrectness": 0.9833,
+    "applicabilityCorrectness": 1.0,
+    "unnecessaryHitlRate": 0.05,
+    "necessaryHitlRecall": 1.0,
+    "falseFactDeduplication": 0,
+    "unsupportedCriticalFindings": 0,
+    "decisionTraceCompleteness": 1.0,
+    "evidenceSufficientE2ECompletion": 1.0
+  },
+  "limitations": "Evaluates all 60 cases deterministically through the real Python runtime modules (evidence_policy, fact_resolution, rule_selector, semantic_verifier). Prompt-level live LLM Next Action Accuracy (6 cases) is recorded separately in deepagents/evals/reports/autonomous-decision-live-probe/report.json."
+}

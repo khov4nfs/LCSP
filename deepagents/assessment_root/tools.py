@@ -2873,12 +2873,12 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 else {}
             ),
         }
-        # Why: Run independent semantic verification (Tasks 08 & 09) before sending the decision
-        # to the server gate so unsupported or self-contradictory proposals are caught early.
+        # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
+        # to the server gate. Never hardcode counterevidence_checked=True.
         ctx_for_verify = client.context()
-        evidence_list = ctx_for_verify.get("evidence")
-        facts_list = ctx_for_verify.get("facts")
-        if isinstance(evidence_list, list) and evidence_list:
+        if "evidence" in ctx_for_verify:
+            evidence_list = ctx_for_verify.get("evidence") or []
+            facts_list = ctx_for_verify.get("facts") or []
             ev_map = {
                 str(e.get("evidenceId") or e.get("id")): e
                 for e in evidence_list
@@ -2886,21 +2886,22 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             }
             fact_map = {
                 str(f.get("factId") or f.get("id")): f
-                for f in (facts_list or [])
+                for f in facts_list
                 if isinstance(f, dict) and (f.get("factId") or f.get("id"))
             }
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
                 fact_by_id=fact_map,
-                counterevidence_checked=True,
+                pinned_commit=run.pins.get("repositoryCommit"),
             )
-            if not verification.verified:
+            blocking_issues = [i for i in verification.issues if i != "COUNTEREVIDENCE_NOT_CHECKED"]
+            if blocking_issues:
                 return {
                     "ok": False,
                     "code": "SEMANTIC_VERIFICATION_FAILED",
                     "disposition": verification.disposition,
-                    "issues": list(verification.issues),
+                    "issues": blocking_issues,
                     "repairHints": list(verification.repair_hints),
                 }
         digest = hashlib.sha256(

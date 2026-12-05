@@ -30,15 +30,107 @@ const STOP_WORDS = new Set([
   "whether",
   "with",
   "system",
+  "hệ",
+  "thống",
+  "có",
+  "được",
+  "hay",
+  "là",
+  "của",
+  "và",
+  "trong",
+  "cho",
+  "để",
+  "này",
+  "khi",
+  "nào",
+  "đang",
+  "thực",
+  "tế",
+  "liệu",
 ]);
+
+const NEGATION_TOKENS = new Set([
+  "not",
+  "no",
+  "never",
+  "without",
+  "disabled",
+  "false",
+  "lack",
+  "lacks",
+  "lacking",
+  "absent",
+  "none",
+  "neither",
+  "nor",
+  "cannot",
+  "cant",
+  "dont",
+  "doesnt",
+  "isnt",
+  "arent",
+  "wasnt",
+  "werent",
+  "wont",
+  "shouldnt",
+  "không",
+  "chưa",
+  "thiếu",
+  "tắt",
+  "vô",
+  "hiệu",
+]);
+
+const UNCERTAINTY_TOKENS = new Set([
+  "may",
+  "might",
+  "could",
+  "possibly",
+  "perhaps",
+  "unclear",
+  "unknown",
+  "unverified",
+  "partially",
+  "sometimes",
+  "tạm",
+  "chắc",
+  "rõ",
+]);
+
+export type StatementPolarity = "POSITIVE" | "NEGATIVE" | "UNCERTAIN";
+
+/**
+ * Extract statement polarity in English and Vietnamese so opposite-polarity
+ * statements (e.g. 'encrypted' vs 'not encrypted') are never treated as equivalent.
+ */
+export function extractStatementPolarity(text: string): StatementPolarity {
+  const lowered = text.toLowerCase();
+  const rawTokens = lowered.replace(/'/g, "").match(/[\p{L}\p{N}_]+/gu) ?? [];
+  if (rawTokens.some((tok) => UNCERTAINTY_TOKENS.has(tok))) {
+    return "UNCERTAIN";
+  }
+  let negCount = rawTokens.filter((tok) => NEGATION_TOKENS.has(tok)).length;
+  if (
+    lowered.includes("không có") ||
+    lowered.includes("chưa có") ||
+    lowered.includes("n't")
+  ) {
+    negCount = Math.max(negCount, 1);
+  }
+  return negCount % 2 === 1 ? "NEGATIVE" : "POSITIVE";
+}
 
 function normalizedTokens(text: string): Set<string> {
   const tokens = new Set<string>();
-  const matches = text.toLowerCase().match(/[a-z0-9_]+/g) ?? [];
+  const matches = text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [];
   for (const raw of matches) {
-    if (raw.length <= 2 || STOP_WORDS.has(raw)) continue;
+    if (raw.length <= 2 || STOP_WORDS.has(raw) || NEGATION_TOKENS.has(raw)) {
+      continue;
+    }
+    const isAscii = /^[a-z0-9_]+$/.test(raw);
     const tok =
-      raw.length > 4 && raw.endsWith("s") && !raw.endsWith("ss")
+      isAscii && raw.length > 4 && raw.endsWith("s") && !raw.endsWith("ss")
         ? raw.slice(0, -1)
         : raw;
     tokens.add(tok);
@@ -48,22 +140,12 @@ function normalizedTokens(text: string): Set<string> {
 
 /**
  * Business purpose: Detect when a proposed human-request fact is already answered by an ACCEPTED
- * case fact on the same assessment snapshot (Task 10).
+ * case fact with matching subject AND matching polarity (P0-03).
  *
  * Business rules:
- * - Compares normalized content tokens using overlap coefficient against accepted facts.
- * - Requires a high overlap threshold (>= 0.75) and at least 3 shared tokens to avoid false positives.
- *
- * Execution flow:
- * 1. Tokenize the proposed unresolvedFact/question text.
- * 2. Score overlap against each ACCEPTED fact statement.
- * 3. Return the best matching factId and statement, or null.
- *
- * Failure cases:
- * - Short or non-overlapping queries return null without blocking valid requests.
- *
- * Side effects:
- * - Pure read-only comparison.
+ * - Lexical overlap retrieves candidates only; polarity MUST match and UNCERTAIN statements
+ *   never suppress a human request.
+ * - Supports both English and Vietnamese Unicode tokenization.
  */
 export function findSemanticDuplicateAcceptedFact(
   queryText: string,
@@ -72,9 +154,14 @@ export function findSemanticDuplicateAcceptedFact(
 ): { factId: string; statement: string; score: number } | null {
   const queryTokens = normalizedTokens(queryText);
   if (queryTokens.size < 3) return null;
+  const queryPolarity = extractStatementPolarity(queryText);
+  if (queryPolarity === "UNCERTAIN") return null;
 
   let best: { factId: string; statement: string; score: number } | null = null;
   for (const fact of acceptedFacts) {
+    if (extractStatementPolarity(fact.statement) !== queryPolarity) {
+      continue;
+    }
     const factTokens = normalizedTokens(fact.statement);
     if (factTokens.size < 3) continue;
     let shared = 0;
