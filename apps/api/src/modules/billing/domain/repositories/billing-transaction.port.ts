@@ -68,6 +68,8 @@ export type UsageRecord = {
   assessmentId: string | null;
   runId: string | null;
   agentRole: string;
+  operationType?: string | null;
+  durationMs?: number | null;
   provider: string;
   model: string;
   invocationId: string;
@@ -239,6 +241,9 @@ export interface LlmUsagePort {
     cacheWrite1hTokens?: bigint;
     visibleOutputTokens?: bigint;
     agentRole: string;
+    // Persist observed operations separately from the agent identity.
+    operationType?: string;
+    durationMs?: number;
     provider: string;
     model: string;
     invocationId: string;

@@ -90,7 +90,7 @@ test("operational timing and error rates distinguish missing evidence from measu
   assert.equal(formatUsageErrorRate(100,5,"en"), "5%");
 });
 
-test("agent ranking lists declared roles even when the period has no calls", async () => {
+test("agent ranking keeps every supported role visible with zero calls in an empty interval", async () => {
   const React = await import("react");
   const {renderToString} = await import("react-dom/server");
   const {AdminUsageRanking} = await import("../src/features/admin/components/organisms/admin-usage-ranking.tsx");
@@ -98,21 +98,22 @@ test("agent ranking lists declared roles even when the period has no calls", asy
   const html = renderToString(React.createElement(AdminUsageRanking, {rows: [], dimension: USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE, metric: USAGE_CHART_METRICS.credits, title:"Agent consumption", onSelect:()=>{}}));
   assert.match(html, /data-testid="usage-donut-chart"/);
   assert.match(html, /Repository research/);
-  assert.match(html, /Assessment claims/);
+  assert.match(html, /Legal claim extraction/);
+  assert.match(html, /0 Credits debited/);
 });
 
 test("declared group completion preserves observed money, unknown settlement and custom identities", async () => {
-  const {completeUsageGroups} = await import("../src/features/admin/utils/admin-usage-groups.ts");
+  const {usageGroupsWithInventory} = await import("../src/features/admin/utils/admin-usage-groups.ts");
   const dimension=USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE;
   const observed={dimension,key:"custom-worker",summary:{...report.summary,debitedMicrocredits:undefined}};
-  const all=completeUsageGroups([observed],dimension);
+  const all=usageGroupsWithInventory([observed],dimension);
   assert.equal(all.find(row=>row.key==="custom-worker"),observed);
   assert.equal(all.some(row=>row.key==="default"),false);
   assert.equal(all.find(row=>row.key==="assessment-root")?.summary.calls,0);
-  assert.equal(all.find(row=>row.key==="assessment-root")?.summary.debitedMicrocredits,"0");
-  const features=completeUsageGroups([],USAGE_ANALYTICS_DIMENSIONS.FEATURE);
+  const features=usageGroupsWithInventory([],USAGE_ANALYTICS_DIMENSIONS.FEATURE);
   assert.ok(features.some(row=>row.key==="SUMMARIZATION"));
-  assert.ok(features.some(row=>row.key==="RESPONSE_TRANSFORM"));
+  assert.ok(features.some(row=>row.key==="SOURCE_READER"));
+  assert.ok(features.every(row=>row.summary.calls===0));
 });
 
 test("donut comparisons keep unavailable charges distinct from zero-use categories", async () => {
@@ -126,7 +127,7 @@ test("donut comparisons keep unavailable charges distinct from zero-use categori
   ];
   const html=renderToString(React.createElement(AdminUsageDonutChart,{rows,metric:USAGE_CHART_METRICS.credits,title:"Agent consumption",onSelect:()=>{}}));
   assert.match(html,/Assessment orchestration: — Credits debited/);
-  assert.match(html,/Assessment claims: 0 Credits debited/);
+  assert.match(html,/Legal claim extraction: 0 Credits debited/);
   assert.equal((html.match(/<circle/g)??[]).length,1);
   assert.doesNotMatch(html,/NaN|Infinity/);
 });
@@ -148,6 +149,24 @@ test("user analysis keeps vertical columns instead of category donuts", async ()
   const html=renderToString(React.createElement(AdminUsageRanking,{rows:[],dimension:USAGE_ANALYTICS_DIMENSIONS.USER,metric:USAGE_CHART_METRICS.tokens,title:"Top users",onSelect:()=>{}}));
   assert.match(html,/data-testid="usage-column-chart"/);
   assert.doesNotMatch(html,/data-testid="usage-donut-chart"/);
+});
+
+test("model analysis keeps operational detail beside the donut without a redundant lower breakdown", async () => {
+  const React = await import("react");
+  const { renderToString } = await import("react-dom/server");
+  const { AdminUsageRanking } = await import("../src/features/admin/components/organisms/admin-usage-ranking.tsx");
+  setAppLocale("en");
+  const html = renderToString(React.createElement(AdminUsageRanking, {
+    rows: [{ dimension: USAGE_ANALYTICS_DIMENSIONS.MODEL, key: "sample-model", summary: report.summary }],
+    dimension: USAGE_ANALYTICS_DIMENSIONS.MODEL,
+    metric: USAGE_CHART_METRICS.tokens,
+    title: "Models",
+    onSelect: () => {},
+  }));
+  assert.doesNotMatch(html, /usage-token-composition|Cache read/);
+  assert.match(html, /Error rate/);
+  assert.doesNotMatch(html, /<table/);
+  assert.doesNotMatch(html, /NaN|Infinity/);
 });
 
 test("overview top users is a five-account list with exact totals and no invented rank changes", async () => {

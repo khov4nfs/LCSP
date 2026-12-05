@@ -258,6 +258,29 @@ def test_preparation_claim_author_factory_consumes_component_bundle(monkeypatch)
         assert {tool.name for tool in child["tools"]} <= {"commit_claims", "list_preparation_skills", "load_preparation_skill"}
 
 
+def test_claim_author_summary_keeps_child_role_and_summary_feature(monkeypatch):
+    import rule_set_preparation.agent as module
+    from rule_set_preparation.tools import RuleSetPreparationContext
+    from middleware.usage_metering import AgentRoleMiddleware, active_agent_role, active_model_operation
+
+    captured = []
+    def summary(model, **kwargs):
+        middleware = AgentRoleMiddleware(kwargs["role"], operation_type="SUMMARIZATION")
+        captured.append(middleware)
+        return middleware
+    monkeypatch.setattr(module, "preparation_filesystem", lambda *args, **kwargs: object())
+    monkeypatch.setattr(module, "governed_summarization_middleware", summary)
+    context = RuleSetPreparationContext(run_id="offline", api=object(), response_language="en")
+    baseline = registered_instruction_reference()
+    with root_research_instruction_scope(baseline, instruction_content_digest(baseline)):
+        child = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
+    assert captured[0] in child["middleware"]
+    observed = captured[0].wrap_model_call(object(), lambda request: (active_agent_role(), active_model_operation()))
+    assert observed == ("claim-author", "SUMMARIZATION")
+    assert active_agent_role() is None
+    assert active_model_operation() is None
+
+
 def test_unified_root_composition_spans_prompt_and_components():
     from harness_optimization.components import UNIFIED_ROOT_COMPONENTS
     from harness_optimization.registry import ResearchVersion

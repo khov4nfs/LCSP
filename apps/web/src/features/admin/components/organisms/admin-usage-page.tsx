@@ -22,6 +22,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useAdminUsageQuery } from "@/lib/api/admin-usage-queries";
 import { Button } from "@/components/ui/button";
+import { AdminUsageAssessmentChip } from "../molecules/admin-usage-assessment-chip";
 import { AdminUsageFiltersForm } from "../molecules/admin-usage-filters";
 import { AdminUsageMetrics } from "../molecules/admin-usage-metrics";
 import { AdminUsageInvocations } from "./admin-usage-invocations";
@@ -75,6 +76,22 @@ export function AdminUsagePage() {
     useAdminUsageQuery(query);
   const m = (key: string) =>
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
+  const selectedAssessmentName = data?.breakdowns.find((row) => row.dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT && row.key === query.assessmentId)?.label
+    ?? data?.items.find((item) => item.assessmentId === query.assessmentId)?.assessmentName
+    ?? m("assessmentUnavailable");
+  /**
+   * Business purpose: Remove only the selected assessment from the usage report.
+   * Business rules:
+   * - Date, user, model and status filters remain unchanged; pagination restarts at page one.
+   * Execution flow: 1. Copy current scope. 2. Clear the assessment key. 3. Reload the first page through the existing query hook.
+   * Failure cases:
+   * - An absent assessment remains unfiltered; API authorization is unchanged.
+   * Side effects:
+   * - Updates local query state and triggers an authenticated read; never mutates billing records.
+   */
+  function clearAssessmentScope() {
+    setQuery((current) => ({ ...current, assessmentId: undefined, page: 1 }));
+  }
   /**
    * Business purpose: Investigate physical failures from the error-rate metric with the correct warning scope.
    * Business rules:
@@ -165,17 +182,20 @@ export function AdminUsagePage() {
         <div>
           <h1 className="text-3xl font-semibold">{m("title")}</h1>
         </div>
+        {/* Keep primary tools equal in height with visible labels and consistent icon spacing. */}
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/usage/settings"
-            className="inline-flex size-9 items-center justify-center rounded-md border border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             aria-label={m("alertSettings")}
           >
             <SettingsIcon className="size-4" aria-hidden="true" />
+            {m("alertSettings")}
           </Link>
+          {query.assessmentId ? <AdminUsageAssessmentChip name={selectedAssessmentName} onClear={clearAssessmentScope} /> : null}
           <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
             <DialogTrigger
-              render={<Button type="button" variant="outline" size="sm" />}
+              render={<Button type="button" variant="outline" className="h-10 gap-2" />}
             >
               <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
               {resolveAppMessage("pages.admin.actions.usageFilters")}
@@ -184,16 +204,18 @@ export function AdminUsagePage() {
             <DialogContent
               closeLabel={m("close")}
               aria-describedby={undefined}
-              className="max-h-[min(90dvh,48rem)]"
+              className="max-h-[min(90dvh,48rem)] max-w-3xl"
             >
               <DialogHeader>
                 <DialogTitle>
                   {resolveAppMessage("pages.admin.actions.usageFilters")}
                 </DialogTitle>
               </DialogHeader>
-              <DialogBody className="min-h-0 overflow-y-auto">
+              <DialogBody className="min-h-0 overflow-hidden p-0">
                 <AdminUsageFiltersForm
                   query={query}
+                  providers={data?.breakdowns.filter((row) => row.dimension === USAGE_ANALYTICS_DIMENSIONS.PROVIDER).map((row) => row.key)}
+                  models={data?.breakdowns.filter((row) => row.dimension === USAGE_ANALYTICS_DIMENSIONS.MODEL).map((row) => row.key)}
                   assessments={data?.breakdowns.filter(
                     (row) =>
                       row.dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT,
@@ -218,6 +240,7 @@ export function AdminUsagePage() {
           </Dialog>
           <ActionButton
             icon={RefreshCwIcon}
+            className="h-10"
             variant="outline"
             busy={isFetching}
             busyLabel={resolveAppMessage("pages.admin.actions.refreshing")}
@@ -372,35 +395,6 @@ export function AdminUsagePage() {
               />
             </TabsContent>
             <TabsContent value={USAGE_DASHBOARD_TABS.history}>
-              <label className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-                <span>{m("assessmentId")}</span>
-                <select
-                  className="min-h-10 max-w-full rounded-md border border-input bg-background px-3"
-                  aria-label={m("assessmentId")}
-                  value={query.assessmentId ?? ""}
-                  onChange={(event) =>
-                    setQuery((current) => ({
-                      ...current,
-                      assessmentId: event.target.value || undefined,
-                      page: 1,
-                    }))
-                  }
-                >
-                  <option value="">{m("allAssessments")}</option>
-                  {data.breakdowns
-                    .filter(
-                      (row) =>
-                        row.dimension ===
-                          USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT &&
-                        row.key !== "UNKNOWN",
-                    )
-                    .map((row) => (
-                      <option key={row.key} value={row.key}>
-                        {row.label ?? m("assessmentUnavailable")}
-                      </option>
-                    ))}
-                </select>
-              </label>
               <AdminUsageInvocations items={data.items} />
               <AdminPagination
                 page={data.page}

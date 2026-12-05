@@ -44,20 +44,16 @@ export const DEFAULT_USAGE_FILTERS = {
   maxDurationMs: "",
 } as const;
 
-// History answers who, where, result and charge; priced token buckets stay in inspection.
+// Keep model and execution context together; total tokens expose expensive attempts without opening every row.
 export const USAGE_INVOCATION_COLUMNS = [
-  "occurredAt", "context", "agentRole", "model", "status", "creditsUsed", "durationMs", "details",
+  "occurredAt", "context", "model", "agentRole", "status", "totalTokens", "creditsUsed", "durationMs",
 ] as const;
+// Removing the action column reserves space for readable numeric headers; the whole row opens inspection.
+export const USAGE_HISTORY_COLUMN_WIDTHS = [14, 16, 14, 13, 11, 8, 13, 11] as const;
 export const USAGE_INVOCATION_DETAILS = [
   "invocationId",
   "runId",
   "assessmentId",
-  "agentRole",
-  "provider",
-  "model",
-  "failureClass",
-  "operationType",
-  "durationMs",
 ] as const;
 export const USAGE_BREAKDOWN_COLUMNS = [
   "group",
@@ -66,7 +62,6 @@ export const USAGE_BREAKDOWN_COLUMNS = [
   "knownSubtotal",
   "incompleteCostInvocations",
 ] as const;
-
 // The operational dialog omits provider-specific cache TTL variants unless investigating raw telemetry.
 export const USAGE_DETAIL_TOKEN_FIELDS = [
   "inputTokensIncludingCache",
@@ -118,10 +113,21 @@ export const USAGE_FEATURE_LABEL_KEYS: Readonly<Record<string, string>> = {
   [USAGE_OPERATION_TYPES.unknown]: "UNKNOWN",
 };
 
-// Existing chart tokens distinguish categories; zero categories stay in the legend without a fake slice.
+// Teal, mint and blue mirror the requested reference; dark labels carry contrast independently of slice colors.
 export const USAGE_DONUT_COLORS = [
-  "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)",
+  "#26baa9", "#98dfb9", "#86bddc", "#99d9dc", "#b9c9e4",
   "color-mix(in oklab, var(--chart-1) 65%, var(--background))",
   "color-mix(in oklab, var(--chart-2) 65%, var(--background))",
   "color-mix(in oklab, var(--chart-5) 65%, var(--background))",
 ] as const;
+
+// Group filters by the operator's task; latency remains optional rather than crowding the primary scope.
+export const USAGE_FILTER_GROUPS = [
+  { label: "filterPeriod", fields: ["from", "to"] },
+  { label: "filterScope", fields: ["userEmail", "assessmentId"] },
+  { label: "filterExecution", fields: ["provider", "model", "attemptStatus", "agentRole", "operationType"] },
+] as const;
+export const USAGE_LATENCY_FILTER_FIELDS = ["minDurationMs", "maxDurationMs"] as const;
+
+// Native selects mirror the Input primitive's shape and focus treatment, with one responsive height for every filter control.
+export const USAGE_FILTER_CONTROL_CLASS_NAME = "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 md:text-sm dark:bg-input/30";

@@ -161,6 +161,9 @@ export const billingLlmUsageReportSchema = z
     runId: nonEmptyText,
     invocationId: flexibleText,
     agentRole: nonEmptyText,
+    // Recorded execution classification must survive telemetry callbacks, including failed attempts without settlement.
+    operationType: nonEmptyText.max(100).optional(),
+    durationMs: z.number().int().nonnegative().max(2147483647).optional(),
     provider: nonEmptyText,
     model: nonEmptyText,
     effectiveRuntimeModel: effectiveRuntimeModelSchema.optional(),
