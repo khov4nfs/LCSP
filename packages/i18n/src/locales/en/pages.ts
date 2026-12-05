@@ -1513,7 +1513,13 @@ export const enPages = {
           ASSESSED: "Assessed",
         },
         notAssessedExplanation:
-          "This report has no independently verified risk assessment. Compliance results and remediation priorities do not establish a risk level.",
+          "No evidence-bound risk assessment is available. Compliance results alone do not establish risk severity.",
+        automaticExplanation: "Agent-estimated risk based on accepted evidence and the LCSP engineering rubric; not statutory classification or independent certification.",
+        highestKnown: "Highest known finding risk",
+        findingLevel: "Finding risk",
+        impact: "Impact",
+        exposure: "Exposure",
+        levels: { LOW: "Low", MEDIUM: "Medium", HIGH: "High", CRITICAL: "Critical" },
       },
       sections: {
         result: "01 — Assessment result",

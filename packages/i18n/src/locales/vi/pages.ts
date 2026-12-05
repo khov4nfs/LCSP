@@ -1514,7 +1514,13 @@ export const viPages = {
           ASSESSED: "Đã đánh giá",
         },
         notAssessedExplanation:
-          "Báo cáo chưa có đánh giá rủi ro được xác minh độc lập. Kết quả tuân thủ và ưu tiên khắc phục không xác lập mức độ rủi ro.",
+          "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.",
+        automaticExplanation: "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
+        highestKnown: "Rủi ro cao nhất đã xác định",
+        findingLevel: "Rủi ro của phát hiện",
+        impact: "Tác động",
+        exposure: "Mức độ phơi nhiễm",
+        levels: { LOW: "Thấp", MEDIUM: "Trung bình", HIGH: "Cao", CRITICAL: "Nghiêm trọng" },
       },
       sections: {
         result: "01 — KẾT QUẢ ĐÁNH GIÁ",

@@ -34,6 +34,7 @@ import {
   RISK_DIMENSION_LEVELS,
   UNASSESSED_REPORT_RISK_SNAPSHOT,
   deriveReportRiskAssessment,
+  deriveAutomaticReportRiskAssessment,
   type ComplianceRiskReview,
   type ComplianceRiskRubric,
   type AssessmentFinalReportV3,
@@ -587,4 +588,33 @@ test("LCSP-437: persisted risk availability preserves legacy reads and refuses u
       aggregateFindingRisk: { status: RISK_ASSESSMENT_STATUSES.ASSESSED, riskLevel: COMPLIANCE_RISK_LEVELS.HIGH },
     },
   }).success, false);
+});
+
+test("LCSP-437: agent reasoning is automatically bound and persists distinct severity without human approval", () => {
+  const report = createV3Fixture({ compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT });
+  const rule = report.ruleDetails[0];
+  const dimension = {
+    level: RISK_DIMENSION_LEVELS.HIGH,
+    rationale: "Synthetic evidence supports the tested dimension.",
+    factIds: [FACT_HUMAN_ID],
+    evidenceIds: [EVIDENCE_REPO_ID, EVIDENCE_HUMAN_ID],
+  };
+  const proposal = { assessmentRuleId: rule.assessmentRuleId, riskBasis: { impact: dimension, exposure: dimension } };
+  const calculated = deriveAutomaticReportRiskAssessment(report, [proposal]);
+  assert.equal(calculated.findings[0].riskLevel, COMPLIANCE_RISK_LEVELS.CRITICAL);
+  const stored = assessmentFinalReportV3Schema.parse({ ...report, riskAssessment: calculated });
+  assert.deepEqual(buildAssessmentReportPresentation(stored).riskAssessment, calculated);
+  assert.equal(assessmentFinalReportV3Schema.safeParse({
+    ...stored, riskAssessment: {
+      ...calculated,
+      findings: [{ ...calculated.findings[0], riskLevel: COMPLIANCE_RISK_LEVELS.LOW }],
+    },
+  }).success, false);
+  const unsupported = deriveAutomaticReportRiskAssessment(report, [{
+    ...proposal,
+    riskBasis: { impact: { ...dimension, evidenceIds: [EVIDENCE_COVERAGE_ID] }, exposure: dimension },
+  }]);
+  assert.equal(unsupported.findings[0].riskLevel, null);
+  assert.equal(unsupported.findings[0].status, RISK_ASSESSMENT_STATUSES.UNKNOWN);
+  assert.equal(unsupported.findings[0].reviewedBasis, null);
 });
