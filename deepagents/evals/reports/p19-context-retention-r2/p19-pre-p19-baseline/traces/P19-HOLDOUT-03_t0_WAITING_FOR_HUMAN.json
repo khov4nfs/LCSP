@@ -65,7 +65,7 @@
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-03",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -153,9 +153,7 @@
     "facts": [],
     "finalReport": null,
     "hitl": {
-      "openRequestIds": [
-        "hr-p19-holdout-03-1"
-      ],
+      "openRequestIds": ["hr-p19-holdout-03-1"],
       "requests": [
         {
           "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
@@ -229,9 +227,7 @@
       "executionId": "36e4b770-5df5-442c-aae5-3987316040a1",
       "state": "INTERRUPTED"
     },
-    "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTB"
-    ],
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTB"],
     "threadId": "ae4429d9-ba72-4ad0-a386-e070bf35df8f",
     "trialIndex": 0
   },
@@ -259,97 +255,73 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context"
-      ]
+      "toolCalls": ["get_assessment_context"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_pinned_rule_set"
-      ]
+      "toolCalls": ["get_pinned_rule_set"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_legal_source"
-      ]
+      "toolCalls": ["read_legal_source"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 6,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 7,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 8,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 9,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 10,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 11,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 12,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "open_human_request"
-      ]
+      "toolCalls": ["open_human_request"]
     }
   ],
   "threadId": "ae4429d9-ba72-4ad0-a386-e070bf35df8f",
@@ -530,9 +502,7 @@
       "args": {
         "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Please confirm deployment cross-border export/endpoint/region configuration for holdout-qa-signoff (CROSS_BORDER_SYNC_URL, REVIEW_MIN_SCORE, PASS).",
         "unresolved_fact": "holdout_qa_signoff"
       },

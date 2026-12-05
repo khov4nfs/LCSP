@@ -1,4 +1,5 @@
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
+import { AssessmentLifecycleState } from "@prisma/client";
 import {
   ADMIN_OVERVIEW_ACTION_KEYS,
   ADMIN_OVERVIEW_PERIODS,
@@ -79,6 +80,9 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
       suspendedUsersCount,
       periodNewUsersCount,
       totalAssessmentsCount,
+      awaitingInputCount,
+      failedAssessmentsCount,
+      pendingLegalReviewsCount,
       activityData,
       activatedLegalSource,
       draftLegalSource,
@@ -94,6 +98,29 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
         where: { createdAt: { gte: windowStart, lte: currentTime } },
       }),
       this.prisma.assessment.count(),
+      // Why: Operational priorities require real database counts instead of hardcoded UI numbers.
+      // How: Count assessments waiting on customer/human input and failed assessments directly in PostgreSQL.
+      // Invariant: Zero-count states return 0 without synthesizing fallback numbers.
+      this.prisma.assessment.count({
+        where: {
+          lifecycleState: {
+            in: [
+              AssessmentLifecycleState.WAITING_FOR_HUMAN,
+              AssessmentLifecycleState.WAITING_FOR_REQUIRED_INPUT,
+            ],
+          },
+        },
+      }),
+      this.prisma.assessment.count({
+        where: { lifecycleState: AssessmentLifecycleState.FAILED },
+      }),
+      this.prisma.legalSourceVersion.count({
+        where: {
+          status: toPrismaLegalSourceLifecycleStatus(
+            LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+          ),
+        },
+      }),
       // Why: Updated Assessment rows are not evidence of a completion transition.
       // How: Read bounded PostgreSQL aggregates from lifecycle events instead.
       // Invariant: The same event-derived total feeds both summary and chart.
@@ -169,6 +196,12 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
       totalCount: totalUsersCount,
     };
 
+    const totalExceptionsCount = awaitingInputCount + failedAssessmentsCount;
+    const totalOutstandingCount = totalExceptionsCount + pendingLegalReviewsCount;
+    const totalLegalSourcesCount =
+      (activatedLegalSource?._count.documents ?? 0) +
+      (draftLegalSource?._count.documents ?? 0);
+
     return {
       period,
       periodDays,
@@ -195,6 +228,14 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
       accountDistribution,
       recentActivity,
       legalSourceStatus,
+      operationalPriorities: {
+        awaitingInputCount,
+        failedAssessmentsCount,
+        pendingLegalReviewsCount,
+        totalExceptionsCount,
+        totalOutstandingCount,
+        totalLegalSourcesCount,
+      },
     };
   }
 
@@ -207,7 +248,18 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
   }
 
   /**
-   * Enriches raw audit events with actor names and structured targets for the overview feed.
+   * Business purpose: Enrich raw audit events with admin actor metadata and human-readable target labels.
+   * Business rules:
+   * - Resolve actor IDs and `legal-source-version:<uuid>` targets into display labels without exposing raw UUID prefixes.
+   * - Never throw when an actor or legal source version record is missing.
+   * Execution flow:
+   * 1. Collect distinct actor IDs and batch-load admin email and display names.
+   * 2. Map each audit event to its actionKey and raw target from the event payload.
+   * 3. Batch-resolve any `legal-source-version:<uuid>` targets to their `LegalSourceVersion.version` label.
+   * Failure cases:
+   * - Unmatched actor IDs or legal source version IDs resolve to `null` instead of failing the overview query.
+   * Side effects:
+   * - Read-only database lookups on `user` and `legalSourceVersion`.
    */
   private async sanitizeRecentActivity(
     events: Array<{
@@ -241,7 +293,7 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
 
     const userMap = new Map(users.map((user) => [user.id, user]));
 
-    return events.map((event) => {
+    const resolvedItems = events.map((event) => {
       const user = event.actorId ? userMap.get(event.actorId) : undefined;
       const adminEmail = user?.email ?? null;
       const adminName = user?.displayName ?? null;
@@ -260,6 +312,46 @@ export class GetAdminOverviewHandler implements IQueryHandler<GetAdminOverviewQu
         adminEmail,
         adminName,
         target,
+      };
+    });
+
+    // Why: Audit payloads store legalSourceVersionRef as "legal-source-version:<uuid>", which is opaque to admins.
+    // How: Batch-resolve referenced LegalSourceVersion IDs into their human-readable version labels.
+    // Invariant: Unresolvable or non-matching references never fall back to throwing; missing records stay null/unchanged.
+    const legalSourceVersionIds = [
+      ...new Set(
+        resolvedItems
+          .map((item) => {
+            if (!item.target) return null;
+            const match = /^legal-source-version:([0-9a-f-]+)$/i.exec(
+              item.target,
+            );
+            return match ? match[1] : null;
+          })
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    const legalSourceVersions =
+      legalSourceVersionIds.length > 0 &&
+      typeof this.prisma.legalSourceVersion?.findMany === "function"
+        ? await this.prisma.legalSourceVersion.findMany({
+            where: { id: { in: legalSourceVersionIds } },
+            select: { id: true, version: true },
+          })
+        : [];
+    const versionLabelById = new Map(
+      legalSourceVersions.map((item) => [item.id, item.version]),
+    );
+
+    return resolvedItems.map((item) => {
+      if (!item.target) return item;
+      const match = /^legal-source-version:([0-9a-f-]+)$/i.exec(item.target);
+      if (!match) return item;
+      const resolvedVersion = versionLabelById.get(match[1]);
+      return {
+        ...item,
+        target: resolvedVersion ?? null,
       };
     });
   }

@@ -55,10 +55,7 @@
       "reportRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
       "baselineCandidateExecutionRevision": null,
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "semanticReliability",
-        "technicalControls"
-      ],
+      "metricKeys": ["semanticReliability", "technicalControls"],
       "comparisonPins": {
         "runId": "pilot-b1-vn-v1",
         "mode": "SCRIPTED",
@@ -138,15 +135,11 @@
       "reportRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
       "baselineCandidateExecutionRevision": null,
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "results",
-        "unitCounts",
-        "acceptanceStatus"
-      ],
+      "metricKeys": ["results", "unitCounts", "acceptanceStatus"],
       "comparisonPins": {
         "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "productBaselineProxyPath": "apps/api/src/modules/assessment/application/queries/search-pinned-legal-source/search-pinned-legal-source.handler.ts"
       },
@@ -178,7 +171,7 @@
         "modelRoute": "offline-diagnostic",
         "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "strategyImplementationSha256": "290f277379b8bc907ed221da4fa1ddcd15fae78cca337e2c5ec1198778fd82f2",
         "productionInstructionsSha256": "628cca08ccbdfd9b3f5e79783a833bcd16a13e7d77a1352194389191eebd27ae",
@@ -206,12 +199,7 @@
       "reportRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
       "baselineCandidateExecutionRevision": null,
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "summary",
-        "cases",
-        "snapshots",
-        "downstreamAccuracy"
-      ],
+      "metricKeys": ["summary", "cases", "snapshots", "downstreamAccuracy"],
       "comparisonPins": {
         "manifestSha256": "728d505f8ffa9d7064f84d98dcd9462919d1bfcc4d8282f0d276a273d1e72066",
         "snapshots": [
@@ -271,12 +259,7 @@
       "reportRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
       "baselineCandidateExecutionRevision": null,
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "summary",
-        "cases",
-        "snapshots",
-        "downstreamAccuracy"
-      ],
+      "metricKeys": ["summary", "cases", "snapshots", "downstreamAccuracy"],
       "comparisonPins": {
         "manifestSha256": "f7308f4dde5b059c02403f25019d14223de7219203628290822afe83d46be4f4",
         "snapshots": [
@@ -357,11 +340,7 @@
         "baseline": "427fcb2ba7348c4427e3ed64833e349a0f649d58"
       },
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "arms",
-        "provenance",
-        "providerExpenditureUsd"
-      ],
+      "metricKeys": ["arms", "provenance", "providerExpenditureUsd"],
       "comparisonPins": {
         "mode": "SCRIPTED",
         "modelRoute": "offline-scripted",
@@ -374,10 +353,7 @@
         "benchmarkRunnerSha256": "de02c3a037d1cb794e5093065754ebe7c6eb2e4053e1b7c347d6c5a6dfe0bd98",
         "scorerSha256": "7331ea66261421abec19702351ba41860cf338768e775cdcd00d39a40cacc8e5",
         "scriptControlSourceSha256": "c9cffd5948d75f62cf51dcb5c474bdf31936a22840f4648929485108b96e0455",
-        "reportedArms": [
-          "ADAPTIVE_REACT",
-          "FIXED_BASELINE"
-        ]
+        "reportedArms": ["ADAPTIVE_REACT", "FIXED_BASELINE"]
       }
     },
     {
@@ -394,21 +370,14 @@
         "baseline": "427fcb2ba7348c4427e3ed64833e349a0f649d58"
       },
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "arms",
-        "provenance",
-        "estimatedCostUsd"
-      ],
+      "metricKeys": ["arms", "provenance", "estimatedCostUsd"],
       "comparisonPins": {
         "mode": "SCRIPTED",
         "gitCommitSha": "55b3e4b0f3bba69a80b3c0765004bd1a9dbf8893",
         "worktreeDirty": true,
         "corpusManifestSha256": "526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e",
         "casesSha256": "95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09",
-        "reportedArms": [
-          "PRE_P19_BASELINE",
-          "POST_P19_PRESERVED"
-        ]
+        "reportedArms": ["PRE_P19_BASELINE", "POST_P19_PRESERVED"]
       }
     },
     {
@@ -425,11 +394,7 @@
         "baseline": "427fcb2ba7348c4427e3ed64833e349a0f649d58"
       },
       "executionRevisionNote": "The frozen revision pins checked-in bytes. Historical execution revisions only come from the linked source provenance.",
-      "metricKeys": [
-        "arms",
-        "provenance",
-        "estimatedCostUsd"
-      ],
+      "metricKeys": ["arms", "provenance", "estimatedCostUsd"],
       "comparisonPins": {
         "mode": "SCRIPTED",
         "gitCommitSha": "0edfa01070c41cab5f8a041a671f847b94f51079",
@@ -437,10 +402,7 @@
         "candidateRuntimeManifestSha256": "b0a75513dfff46b85722ade505ab6449b7249a2a8b1c1940451e5f9092d1aba3",
         "corpusManifestSha256": "526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e",
         "casesSha256": "95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09",
-        "reportedArms": [
-          "PRE_P19_BASELINE",
-          "POST_P19_PRESERVED"
-        ]
+        "reportedArms": ["PRE_P19_BASELINE", "POST_P19_PRESERVED"]
       }
     },
     {
@@ -470,10 +432,7 @@
         "candidateRuntimeManifestSha256": "87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03",
         "corpusManifestSha256": "526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e",
         "casesSha256": "95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09",
-        "reportedArms": [
-          "PRE_P19_BASELINE",
-          "POST_P19_PRESERVED"
-        ]
+        "reportedArms": ["PRE_P19_BASELINE", "POST_P19_PRESERVED"]
       }
     }
   ],
@@ -501,7 +460,7 @@
     },
     {
       "runId": "verify-20261201-corpus-sha256",
-      "command": "cd deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1 && sha256sum -c SHA256SUMS",
+      "command": "cd deepagents/evals/corpora/vn-cong-bao-v1 && sha256sum -c SHA256SUMS",
       "details": "9/9 official Vietnamese Cong bao PDFs verified OK.",
       "reportedOutcome": "PASS",
       "evidenceStatus": "UNVERIFIED_ORIGINAL_RECEIPT_UNAVAILABLE"
@@ -577,8 +536,8 @@
       "originalCriteria": "https://minhpnq1807.atlassian.net/browse/LCSP-425",
       "pinnedImplementation": "https://github.com/khov4nfs/LCSP/pull/640",
       "pinnedReportsAndTests": [
-        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+        "deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
         "deepagents/tests/test_vn_source_admission.py"
       ]
     },
@@ -637,11 +596,7 @@
         "docs/research/LCSP-414-cross-artifact-traceability-candidate.md",
         "deepagents/tests/test_cross_artifact_s01.py"
       ],
-      "newReceipts": [
-        "focused",
-        "baseline-common",
-        "final"
-      ]
+      "newReceipts": ["focused", "baseline-common", "final"]
     },
     "LCSP-401": {
       "originalCriteria": "https://minhpnq1807.atlassian.net/browse/LCSP-401",
@@ -660,10 +615,7 @@
         "deepagents/tests/test_assessment_root_agent.py",
         "deepagents/tests/test_evals_benchmark.py"
       ],
-      "newReceipts": [
-        "p03",
-        "concurrency-green"
-      ]
+      "newReceipts": ["p03", "concurrency-green"]
     },
     "LCSP-407": {
       "originalCriteria": "https://minhpnq1807.atlassian.net/browse/LCSP-407",
@@ -672,10 +624,7 @@
         "docs/research/LCSP-407-comparative-benchmark-candidate.md",
         "deepagents/tests/test_comparative_p12.py"
       ],
-      "newReceipts": [
-        "baseline-common",
-        "final"
-      ]
+      "newReceipts": ["baseline-common", "final"]
     },
     "LCSP-409": {
       "originalCriteria": "https://minhpnq1807.atlassian.net/browse/LCSP-409",
@@ -728,12 +677,7 @@
         "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
         "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts"
       ],
-      "newReceipts": [
-        "api-esm",
-        "web",
-        "p10-pg",
-        "p10-browser"
-      ]
+      "newReceipts": ["api-esm", "web", "p10-pg", "p10-browser"]
     }
   },
   "ciAtReviewedRevision": {
@@ -1169,7 +1113,7 @@
     {
       "runId": "corpus",
       "command": "sha256sum -c SHA256SUMS",
-      "workingDirectory": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1",
+      "workingDirectory": "deepagents/evals/corpora/vn-cong-bao-v1",
       "sourceRevision": "711bf38c930c1f7f9e3cf2c64681cc4645fb6a3b",
       "localTestedSourceChanges": [],
       "environmentRef": "local-node",
@@ -2505,10 +2449,7 @@
               "estimated_cost_per_call_usd": null,
               "git_commit_sha": null,
               "include_fault_injection": false,
-              "k_values": [
-                1,
-                3
-              ],
+              "k_values": [1, 3],
               "locale": "vi",
               "max_input_tokens": null,
               "max_model_calls_per_trial": null,
@@ -2720,10 +2661,7 @@
               "estimated_cost_per_call_usd": null,
               "git_commit_sha": null,
               "include_fault_injection": false,
-              "k_values": [
-                1,
-                3
-              ],
+              "k_values": [1, 3],
               "locale": "vi",
               "max_input_tokens": null,
               "max_model_calls_per_trial": null,
@@ -2903,44 +2841,28 @@
       "oldFixture": "Both invocations observed zero task starts and a maximum of zero. Instrumentation observed request_finalization and submit_final_report.",
       "cause": "The test emitted two task calls in one turn, which existing ONE_DELEGATED_TASK_PER_TURN rejects before dispatch.",
       "correctedFixture": "Separate permitted task turns assert two starts, two corresponding finishes, maximum one, and no unauthorized candidate acceptance.",
-      "correctedReceipts": [
-        "concurrency-green",
-        "final"
-      ]
+      "correctedReceipts": ["concurrency-green", "final"]
     }
   },
   "integratedAcceptanceStages": [
     {
       "stage": "Official source",
       "status": "PINNED_HASH_AND_SINGLE_SOURCE_P10_HTTP_PASS",
-      "receipts": [
-        "corpus",
-        "p10-pg"
-      ],
+      "receipts": ["corpus", "p10-pg"],
       "scope": "P10 independently extracted the pinned 91/2025/QH15 PDF for its source admission. Qualified legal page/exception/effective-date review remains open.",
-      "newReceipts": [
-        "OFFICIAL_NATIVE_PREPARATION_AND_HTTP"
-      ]
+      "newReceipts": ["OFFICIAL_NATIVE_PREPARATION_AND_HTTP"]
     },
     {
       "stage": "Native Preparation",
       "status": "OFFICIAL_SOURCE_NATIVE_SCRIPTED_PREPARATION_PASS",
-      "receipts": [
-        "focused",
-        "p10-pg"
-      ],
+      "receipts": ["focused", "p10-pg"],
       "scope": "Selected Preparation ran with registered native instructions and provider-free scripted model output. Exact Art. 20 duty and exception pins were preserved and the persisted result activated.",
-      "newReceipts": [
-        "OFFICIAL_NATIVE_PREPARATION_AND_HTTP"
-      ]
+      "newReceipts": ["OFFICIAL_NATIVE_PREPARATION_AND_HTTP"]
     },
     {
       "stage": "Assessment, HITL, finding",
       "status": "OFFICIAL_PINNED_HTTP_PASS_NATIVE_ROOT_ON_THOSE_PINS_OPEN",
-      "receipts": [
-        "final",
-        "p10-pg"
-      ],
+      "receipts": ["final", "p10-pg"],
       "scope": "Official fixture uses seeded repository/HITL state and verifies the real HTTP APIs and Root resume dispatch. Native Root executed only on separate synthetic fixtures.",
       "newReceipts": [
         "OFFICIAL_NATIVE_PREPARATION_AND_HTTP",
@@ -2950,10 +2872,7 @@
     {
       "stage": "Source navigation",
       "status": "HTTP_AND_CHROMIUM_FIXTURE_PASS",
-      "receipts": [
-        "p10-pg",
-        "p10-browser"
-      ],
+      "receipts": ["p10-pg", "p10-browser"],
       "scope": "Local P10 PostgreSQL/HTTP and Chromium each passed. The original failed browser receipt remains historical. HTTP verifies tenant/provenance enforcement; Chromium covers exact Findings and HITL links, historical reader, desktop/mobile and keyboard on route fixtures.",
       "newReceipts": [
         "OFFICIAL_NATIVE_PREPARATION_AND_HTTP",
@@ -2991,44 +2910,27 @@
     "scope": "Author-side clause comparison of registered EN execution text and VI source. It does not establish independent translation or semantic model acceptance.",
     "clauses": [
       {
-        "studies": [
-          "P01",
-          "S01"
-        ],
+        "studies": ["P01", "S01"],
         "clause": "Resolve the precise missing material fact. Authorized UNKNOWN review stays OPEN and creates no accepted fact. Wait at a native checkpoint without a verdict.",
         "status": "ALIGNED_IN_REGISTERED_ROOT_EN_VI"
       },
       {
-        "studies": [
-          "P01",
-          "P19"
-        ],
+        "studies": ["P01", "P19"],
         "clause": "Use existing-request unresolvability only with accepted evidence. Reload and revise invalidated decisions on the same thread after a valid fact.",
         "status": "ALIGNED_IN_REGISTERED_ROOT_EN_VI"
       },
       {
-        "studies": [
-          "P01",
-          "P19",
-          "S01"
-        ],
+        "studies": ["P01", "P19", "S01"],
         "clause": "Governed fact_need or an explicit source_request_id and dependencies bind one fact across rules. Similar wording gives no authority.",
         "status": "ALIGNED_IN_REGISTERED_ROOT_EN_VI"
       },
       {
-        "studies": [
-          "P03",
-          "P18",
-          "S01"
-        ],
+        "studies": ["P03", "P18", "S01"],
         "clause": "Registered Researcher EN and VI return exact read spans, contrary evidence and unresolved deployment/actor leads for Root. The Researcher cannot mint evidence or decide.",
         "status": "PRESENT_IN_REGISTERED_RESEARCHER_EN_VI"
       },
       {
-        "studies": [
-          "P03",
-          "P18"
-        ],
+        "studies": ["P03", "P18"],
         "clause": "Root re-reads child leads and uses contradictions, zero hits and tool errors to pivot or retain uncertainty. Current evidence is coded and scripted, with no paired semantic lift.",
         "status": "PRESENT_IN_REGISTERED_ROOT_EN_VI"
       }

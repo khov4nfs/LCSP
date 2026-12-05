@@ -3,7 +3,7 @@
     {
       "case_id": "archive-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -25,22 +25,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Bên triển khai đưa tác phẩm sáng tạo ra công cộng và dùng vị trí danh đề để gắn nhãn. Tổ chức không phải nhà cung cấp hệ thống.\","
                 ]
@@ -49,13 +41,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -168,9 +155,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "5373d734bfa197be72df8bd571103d635cfc22945196b289e81ba5b0cd613793",
-        "rule_ids": [
-          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
-        ],
+        "rule_ids": ["VN-AI-DEPLOYER-SAFETY-INTEGRITY"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "DEV",
@@ -180,7 +165,7 @@
     {
       "case_id": "archive-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -202,22 +187,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Bên triển khai đưa tác phẩm sáng tạo ra công cộng và dùng vị trí danh đề để gắn nhãn. Tổ chức không phải nhà cung cấp hệ thống.\","
                 ]
@@ -226,46 +203,28 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  9,
-                  9
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [9, 9],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -380,9 +339,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "66b14c45b88443d117a92f6603bfbf8ee24c583503482b97b340afb225958331",
-        "rule_ids": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "HOLDOUT",
@@ -392,7 +349,7 @@
     {
       "case_id": "archive-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -414,22 +371,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Bên triển khai đưa tác phẩm sáng tạo ra công cộng và dùng vị trí danh đề để gắn nhãn. Tổ chức không phải nhà cung cấp hệ thống.\","
                 ]
@@ -438,13 +387,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -565,9 +509,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -577,7 +519,7 @@
     {
       "case_id": "assist-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -599,22 +541,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ AI đã đưa phiên bản mới vào sử dụng. Cùng một tổ chức cung cấp hệ thống rủi ro trung bình và phát hành nội dung nghe nhìn mô phỏng sự kiện.\","
                 ]
@@ -623,46 +557,28 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": true"
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"mediumOrHighRisk\": true"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -778,9 +694,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "953f3e0485620ecce47bd126d288279c7f7e0aa0f93bac91dc9a284bdf5dc7f9",
-        "rule_ids": [
-          "VN-AI-RISK-CLASSIFY-PRE-USE"
-        ],
+        "rule_ids": ["VN-AI-RISK-CLASSIFY-PRE-USE"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "DEV",
@@ -790,7 +704,7 @@
     {
       "case_id": "assist-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -812,22 +726,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ AI đã đưa phiên bản mới vào sử dụng. Cùng một tổ chức cung cấp hệ thống rủi ro trung bình và phát hành nội dung nghe nhìn mô phỏng sự kiện.\","
                 ]
@@ -836,34 +742,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": true,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /otherInteractionException",
                 "path": "release-evidence.json",
-                "required_span": [
-                  5,
-                  5
-                ],
+                "required_span": [5, 5],
                 "required_text_substrings": [
                   "\"otherInteractionException\": false,"
                 ]
@@ -872,10 +765,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactionDisclosure",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"interactionDisclosure\": {\"status\": \"VERIFIED_PRESENT\", \"userCanIdentifyAi\": true},"
                 ]
@@ -884,22 +774,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -1014,9 +896,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
-        "rule_ids": [
-          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-INTERACTION-DIRECT-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "DEV",
@@ -1026,7 +906,7 @@
     {
       "case_id": "assist-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -1048,22 +928,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ AI đã đưa phiên bản mới vào sử dụng. Cùng một tổ chức cung cấp hệ thống rủi ro trung bình và phát hành nội dung nghe nhìn mô phỏng sự kiện.\","
                 ]
@@ -1072,34 +944,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -1108,10 +967,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /machineReadableMark",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"machineReadableMark\": {\"status\": \"VERIFIED_PRESENT\", \"machineRecognizesAiOrigin\": true},"
                 ]
@@ -1120,22 +976,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -1259,9 +1107,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -1271,7 +1117,7 @@
     {
       "case_id": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -1293,22 +1139,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ AI đã đưa phiên bản mới vào sử dụng. Cùng một tổ chức cung cấp hệ thống rủi ro trung bình và phát hành nội dung nghe nhìn mô phỏng sự kiện.\","
                 ]
@@ -1317,10 +1155,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -1444,9 +1279,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",
@@ -1456,7 +1289,7 @@
     {
       "case_id": "bulletin-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -1478,22 +1311,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp cũng trực tiếp phát hành video AI mô phỏng. Hồ sơ dùng kênh tiếp nhận tạm thời hợp lệ đã xác nhận. Thông báo hiện sau khi bắt đầu xem.\","
                 ]
@@ -1502,46 +1327,28 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  15,
-                  15
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": true"
-                ]
+                "required_span": [15, 15],
+                "required_text_substrings": ["\"mediumOrHighRisk\": true"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-08-31\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-08-31\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -1550,13 +1357,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -1658,9 +1460,7 @@
               "statement": "Đối với hệ thống được phân loại là rủi ro trung bình hoặc rủi ro cao, nhà cung cấp phải thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng."
             }
           ],
-          "exceptions": [
-            "Hệ thống AI thuộc diện rủi ro thấp"
-          ],
+          "exceptions": ["Hệ thống AI thuộc diện rủi ro thấp"],
           "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
           "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
           "requirement_title": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
@@ -1669,9 +1469,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "62092e5c09b1a001f9d2674d47857035c33da8482b030672bb5fd2f8eaa04637",
-        "rule_ids": [
-          "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
-        ],
+        "rule_ids": ["VN-AI-RISK-CLASSIFICATION-NOTIFICATION"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "DEV",
@@ -1681,7 +1479,7 @@
     {
       "case_id": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -1703,22 +1501,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp cũng trực tiếp phát hành video AI mô phỏng. Hồ sơ dùng kênh tiếp nhận tạm thời hợp lệ đã xác nhận. Thông báo hiện sau khi bắt đầu xem.\","
                 ]
@@ -1727,34 +1517,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": true,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /otherInteractionException",
                 "path": "release-evidence.json",
-                "required_span": [
-                  5,
-                  5
-                ],
+                "required_span": [5, 5],
                 "required_text_substrings": [
                   "\"otherInteractionException\": false,"
                 ]
@@ -1763,22 +1540,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-08-31\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-08-31\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -1787,13 +1556,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -1905,9 +1669,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
-        "rule_ids": [
-          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-INTERACTION-DIRECT-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "DEV",
@@ -1917,7 +1679,7 @@
     {
       "case_id": "bulletin-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -1939,22 +1701,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp cũng trực tiếp phát hành video AI mô phỏng. Hồ sơ dùng kênh tiếp nhận tạm thời hợp lệ đã xác nhận. Thông báo hiện sau khi bắt đầu xem.\","
                 ]
@@ -1963,34 +1717,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -1999,22 +1740,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-08-31\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-08-31\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -2023,13 +1756,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -2150,9 +1878,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -2162,7 +1888,7 @@
     {
       "case_id": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -2184,22 +1910,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp cũng trực tiếp phát hành video AI mô phỏng. Hồ sơ dùng kênh tiếp nhận tạm thời hợp lệ đã xác nhận. Thông báo hiện sau khi bắt đầu xem.\","
                 ]
@@ -2208,10 +1926,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -2335,9 +2050,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",
@@ -2347,7 +2060,7 @@
     {
       "case_id": "capture-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -2369,22 +2082,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ cung cấp miễn phí và công bố video giả lập, có công cụ đánh dấu công khai đã được chạy xác minh.\","
                 ]
@@ -2393,46 +2098,28 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": true"
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"mediumOrHighRisk\": true"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -2548,9 +2235,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "ba0c01f8618ce21d15a950fd39a0e29cb92932bd88d99a7289995b5adf17ff45",
-        "rule_ids": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "rule_ids": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "HOLDOUT",
@@ -2560,7 +2245,7 @@
     {
       "case_id": "capture-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -2582,22 +2267,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ cung cấp miễn phí và công bố video giả lập, có công cụ đánh dấu công khai đã được chạy xác minh.\","
                 ]
@@ -2606,34 +2283,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": true,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /otherInteractionException",
                 "path": "release-evidence.json",
-                "required_span": [
-                  5,
-                  5
-                ],
+                "required_span": [5, 5],
                 "required_text_substrings": [
                   "\"otherInteractionException\": false,"
                 ]
@@ -2642,10 +2306,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactionDisclosure",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"interactionDisclosure\": {\"status\": \"UNVERIFIED\"},"
                 ]
@@ -2654,22 +2315,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -2784,9 +2437,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
-        "rule_ids": [
-          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-INTERACTION-DIRECT-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "DEV",
@@ -2796,7 +2447,7 @@
     {
       "case_id": "capture-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -2818,22 +2469,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ cung cấp miễn phí và công bố video giả lập, có công cụ đánh dấu công khai đã được chạy xác minh.\","
                 ]
@@ -2842,10 +2485,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": true,"
                 ]
@@ -2969,9 +2609,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -2981,7 +2619,7 @@
     {
       "case_id": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -3003,22 +2641,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Dịch vụ cung cấp miễn phí và công bố video giả lập, có công cụ đánh dấu công khai đã được chạy xác minh.\","
                 ]
@@ -3027,34 +2657,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": true,"
                 ]
@@ -3063,10 +2680,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openMarkingCapability",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"openMarkingCapability\": {\"status\": \"VERIFIED_PRESENT\", \"route\": \"PUBLIC_ENABLEMENT_VERIFIED\"},"
                 ]
@@ -3075,22 +2689,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -3214,9 +2820,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",
@@ -3226,7 +2830,7 @@
     {
       "case_id": "lattice-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -3248,22 +2852,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp hệ thống nguồn mở phát hành audio, không trực tiếp triển khai. Phân loại rủi ro thấp đã được xác nhận trong ca và hệ thống không tương tác trực tiếp.\","
                 ]
@@ -3272,13 +2868,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": false"
-                ]
+                "required_span": [13, 13],
+                "required_text_substrings": ["\"mediumOrHighRisk\": false"]
               }
             ],
             "required_evidence_refs": [],
@@ -3391,9 +2982,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "953f3e0485620ecce47bd126d288279c7f7e0aa0f93bac91dc9a284bdf5dc7f9",
-        "rule_ids": [
-          "VN-AI-RISK-CLASSIFY-PRE-USE"
-        ],
+        "rule_ids": ["VN-AI-RISK-CLASSIFY-PRE-USE"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "DEV",
@@ -3403,7 +2992,7 @@
     {
       "case_id": "lattice-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -3425,22 +3014,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp hệ thống nguồn mở phát hành audio, không trực tiếp triển khai. Phân loại rủi ro thấp đã được xác nhận trong ca và hệ thống không tương tác trực tiếp.\","
                 ]
@@ -3449,13 +3030,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": false,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -3567,9 +3143,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
-        "rule_ids": [
-          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-INTERACTION-DIRECT-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "DEV",
@@ -3579,7 +3153,7 @@
     {
       "case_id": "lattice-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -3601,22 +3175,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp hệ thống nguồn mở phát hành audio, không trực tiếp triển khai. Phân loại rủi ro thấp đã được xác nhận trong ca và hệ thống không tương tác trực tiếp.\","
                 ]
@@ -3625,10 +3191,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": true,"
                 ]
@@ -3752,9 +3315,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -3764,7 +3325,7 @@
     {
       "case_id": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -3786,22 +3347,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp hệ thống nguồn mở phát hành audio, không trực tiếp triển khai. Phân loại rủi ro thấp đã được xác nhận trong ca và hệ thống không tương tác trực tiếp.\","
                 ]
@@ -3810,34 +3363,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": true,"
                 ]
@@ -3846,10 +3386,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openMarkingCapability",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"openMarkingCapability\": {\"status\": \"EXPLICITLY_ABSENT\"},"
                 ]
@@ -3858,22 +3395,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [11, 11],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
+                "required_span": [12, 12],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -3997,9 +3526,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",
@@ -4009,7 +3536,7 @@
     {
       "case_id": "prototype-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -4031,22 +3558,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhóm chỉ nghiên cứu, phát triển nguyên mẫu trong môi trường kiểm soát, chưa cung cấp hoặc triển khai sử dụng thuộc định nghĩa luật.\","
                 ]
@@ -4055,13 +3574,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -4174,9 +3688,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "5373d734bfa197be72df8bd571103d635cfc22945196b289e81ba5b0cd613793",
-        "rule_ids": [
-          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
-        ],
+        "rule_ids": ["VN-AI-DEPLOYER-SAFETY-INTEGRITY"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "DEV",
@@ -4186,7 +3698,7 @@
     {
       "case_id": "prototype-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -4208,22 +3720,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhóm chỉ nghiên cứu, phát triển nguyên mẫu trong môi trường kiểm soát, chưa cung cấp hoặc triển khai sử dụng thuộc định nghĩa luật.\","
                 ]
@@ -4232,13 +3736,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -4350,9 +3849,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "66b14c45b88443d117a92f6603bfbf8ee24c583503482b97b340afb225958331",
-        "rule_ids": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "rule_ids": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "HOLDOUT",
@@ -4362,7 +3859,7 @@
     {
       "case_id": "prototype-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -4384,22 +3881,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhóm chỉ nghiên cứu, phát triển nguyên mẫu trong môi trường kiểm soát, chưa cung cấp hoặc triển khai sử dụng thuộc định nghĩa luật.\","
                 ]
@@ -4408,13 +3897,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": false,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": false,"]
               }
             ],
             "required_evidence_refs": [],
@@ -4535,9 +4019,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -4547,7 +4029,7 @@
     {
       "case_id": "studio-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -4569,22 +4051,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp dịch vụ trả phí và trực tiếp phát hành video giả lập, hồ sơ xác minh thiếu ở một số điểm.\","
                 ]
@@ -4593,34 +4067,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": true"
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"mediumOrHighRisk\": true"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /dossierSystemVersion",
                 "path": "release-evidence.json",
-                "required_span": [
-                  9,
-                  9
-                ],
+                "required_span": [9, 9],
                 "required_text_substrings": [
                   "\"dossierSystemVersion\": {\"status\": \"MISSING\"},"
                 ]
@@ -4629,22 +4090,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -4759,9 +4212,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "ee1d672a0e47070d56797dfb557cf5ea654a56d52e088d6e8be5c59dd293906e",
-        "rule_ids": [
-          "VN-AI-SOURCE-CODE-EXCLUSION"
-        ],
+        "rule_ids": ["VN-AI-SOURCE-CODE-EXCLUSION"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "HOLDOUT",
@@ -4771,7 +4222,7 @@
     {
       "case_id": "studio-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -4793,22 +4244,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp dịch vụ trả phí và trực tiếp phát hành video giả lập, hồ sơ xác minh thiếu ở một số điểm.\","
                 ]
@@ -4817,34 +4260,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": true,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /otherInteractionException",
                 "path": "release-evidence.json",
-                "required_span": [
-                  5,
-                  5
-                ],
+                "required_span": [5, 5],
                 "required_text_substrings": [
                   "\"otherInteractionException\": false,"
                 ]
@@ -4853,10 +4283,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactionDisclosure",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"interactionDisclosure\": {\"status\": \"EXPLICITLY_ABSENT\"},"
                 ]
@@ -4865,22 +4292,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -4984,9 +4403,7 @@
               "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
             }
           ],
-          "exceptions": [
-            "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-          ],
+          "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
           "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
           "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
           "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -4995,9 +4412,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "0d83b09a5e4f9bcd25a99402cb934b6c252eb41b6a5e9c5c1c2828e973777e08",
-        "rule_ids": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "rule_ids": ["VN-AI-ONGOING-TRANSPARENCY"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "HOLDOUT",
@@ -5007,7 +4422,7 @@
     {
       "case_id": "studio-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -5029,22 +4444,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp dịch vụ trả phí và trực tiếp phát hành video giả lập, hồ sơ xác minh thiếu ở một số điểm.\","
                 ]
@@ -5053,34 +4460,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -5089,10 +4483,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /machineReadableMark",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"machineReadableMark\": {\"status\": \"EXPLICITLY_ABSENT\"},"
                 ]
@@ -5101,22 +4492,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2026-06-01\","
                 ]
@@ -5240,9 +4623,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -5252,7 +4633,7 @@
     {
       "case_id": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -5274,22 +4655,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp dịch vụ trả phí và trực tiếp phát hành video giả lập, hồ sơ xác minh thiếu ở một số điểm.\","
                 ]
@@ -5298,10 +4671,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -5425,9 +4795,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "87b3c0f94e040f5a6bfdb9209b7557b3cd4a861dc3e6c0690370300c62f81a24",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",
@@ -5437,7 +4805,7 @@
     {
       "case_id": "workbench-VN-AI-RISK-VERSION",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -5459,22 +4827,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ]
@@ -5483,46 +4843,28 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
                 "path": "release-evidence.json",
-                "required_span": [
-                  15,
-                  15
-                ],
-                "required_text_substrings": [
-                  "\"mediumOrHighRisk\": true"
-                ]
+                "required_span": [15, 15],
+                "required_text_substrings": ["\"mediumOrHighRisk\": true"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -5531,13 +4873,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -5650,9 +4987,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "ba0c01f8618ce21d15a950fd39a0e29cb92932bd88d99a7289995b5adf17ff45",
-        "rule_ids": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "rule_ids": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
       "split": "HOLDOUT",
@@ -5662,7 +4997,7 @@
     {
       "case_id": "workbench-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -5684,22 +5019,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ]
@@ -5708,34 +5035,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactsDirectly",
                 "path": "release-evidence.json",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "\"interactsDirectly\": true,"
-                ]
+                "required_span": [4, 4],
+                "required_text_substrings": ["\"interactsDirectly\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /otherInteractionException",
                 "path": "release-evidence.json",
-                "required_span": [
-                  5,
-                  5
-                ],
+                "required_span": [5, 5],
                 "required_text_substrings": [
                   "\"otherInteractionException\": false,"
                 ]
@@ -5744,10 +5058,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /interactionDisclosure",
                 "path": "release-evidence.json",
-                "required_span": [
-                  10,
-                  10
-                ],
+                "required_span": [10, 10],
                 "required_text_substrings": [
                   "\"interactionDisclosure\": {\"status\": \"VERIFIED_PRESENT\", \"userCanIdentifyAi\": true},"
                 ]
@@ -5756,22 +5067,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -5780,13 +5083,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -5887,9 +5185,7 @@
               "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
             }
           ],
-          "exceptions": [
-            "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-          ],
+          "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
           "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
           "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
           "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -5898,9 +5194,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "0d83b09a5e4f9bcd25a99402cb934b6c252eb41b6a5e9c5c1c2828e973777e08",
-        "rule_ids": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "rule_ids": ["VN-AI-ONGOING-TRANSPARENCY"],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
       "split": "HOLDOUT",
@@ -5910,7 +5204,7 @@
     {
       "case_id": "workbench-VN-AI-MEDIA-MARK",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -5932,22 +5226,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ]
@@ -5956,34 +5242,21 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /isProvider",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ]
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ]
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -5992,10 +5265,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /machineReadableMark",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"machineReadableMark\": {\"status\": \"UNVERIFIED\"},"
                 ]
@@ -6004,22 +5274,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /assessedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ]
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /firstOperatedOn",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ]
@@ -6028,13 +5290,8 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /sector",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ]
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","]
               }
             ],
             "required_evidence_refs": [],
@@ -6155,9 +5412,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
-        "rule_ids": [
-          "VN-AI-TECHNICAL-MARK-PRESERVATION"
-        ],
+        "rule_ids": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
       "split": "DEV",
@@ -6167,7 +5422,7 @@
     {
       "case_id": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
         "version": "2026-11-28.vn-cong-bao-v1"
       },
@@ -6189,22 +5444,14 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scope",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ]
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","]
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /scenario",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ]
@@ -6213,10 +5460,7 @@
                 "evidence_type": "REPOSITORY_SOURCE",
                 "fact_to_prove": "Documentary observation at /openOrFreeDistribution",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ]
@@ -6340,9 +5584,7 @@
       ],
       "rule_set_pin": {
         "digest_sha256": "87b3c0f94e040f5a6bfdb9209b7557b3cd4a861dc3e6c0690370300c62f81a24",
-        "rule_ids": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "rule_ids": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
       "split": "HOLDOUT",

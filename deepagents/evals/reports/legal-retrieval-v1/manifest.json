@@ -1,5 +1,5 @@
 {
-  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusId": "vn-cong-bao-v1",
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
   "indexInventorySha256": "443ba649bec256bb020e6ae43e10456217571b092318d5cc504012358fc8367f",
@@ -10,12 +10,7 @@
       "b": 0.75,
       "k1": 1.5
     },
-    "kValues": [
-      1,
-      3,
-      5,
-      10
-    ],
+    "kValues": [1, 3, 5, 10],
     "productSearchLimits": {
       "maxResults": 15,
       "maxTerms": 6,

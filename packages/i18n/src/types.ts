@@ -4210,6 +4210,21 @@ export type PagesMessages = {
         noPublished: string;
         noDraft: string;
       };
+      operationalPriorities: {
+        title: string;
+        description: string;
+        viewAction: string;
+        awaitingInputTitle: string;
+        awaitingInputCategory: string;
+        failedAssessmentsTitle: string;
+        failedAssessmentsCategory: string;
+        pendingLegalReviewsTitle: string;
+        pendingLegalReviewsCategory: string;
+        assessmentExceptionsLabel: string;
+        assessmentExceptionsContext: string;
+        legalSourcesLabel: string;
+        legalSourcesContext: string;
+      };
       loading: string;
       error: string;
       retry: string;

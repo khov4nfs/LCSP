@@ -4,9 +4,7 @@
   "packagedAt": "2026-12-03T08:12:07.857604+00:00",
   "checkoutCommit": "8add8a48be687d9c920096dc124ede15def0e4d4",
   "source": "Scoped local PostgreSQL and checked-in research archive",
-  "assessmentIds": [
-    "4a8339a6-69d9-41af-86d4-559da86fb50f"
-  ],
+  "assessmentIds": ["4a8339a6-69d9-41af-86d4-559da86fb50f"],
   "databaseRowCounts": {
     "scope": 1,
     "AssessmentCaseRepository": 1,
@@ -105,29 +103,29 @@
       "status": "AVAILABLE"
     },
     {
-      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS",
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/SHA256SUMS",
       "sha256": "9a502c0e604db1405d36d92046ec796b0d765a08236f134507bd9545e59ff73f",
       "bytes": 785,
       "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
-      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS",
+      "source": "Checked-in archive deepagents/evals/corpora/vn-cong-bao-v1/SHA256SUMS",
       "recordCount": null,
       "status": "AVAILABLE"
     },
     {
-      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
       "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
       "bytes": 6800,
       "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
-      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "source": "Checked-in archive deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
       "recordCount": 1,
       "status": "AVAILABLE"
     },
     {
-      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json",
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/manifest.json",
       "sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "bytes": 4897,
       "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
-      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json",
+      "source": "Checked-in archive deepagents/evals/corpora/vn-cong-bao-v1/manifest.json",
       "recordCount": 1,
       "status": "AVAILABLE"
     },
@@ -897,20 +895,20 @@
       "status": "AVAILABLE"
     },
     {
-      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
       "sha256": "2ebadb48938e545bc692341507fdd6e13293e57aef50e2f49bffccee22c6201b",
       "bytes": 3037,
       "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
-      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+      "source": "Checked-in archive deepagents/evals/corpora/vn-cong-bao-v1/README.md",
       "recordCount": null,
       "status": "AVAILABLE"
     },
     {
-      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
       "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
       "bytes": 6800,
       "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
-      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "source": "Checked-in archive deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
       "recordCount": 1,
       "status": "AVAILABLE"
     },

@@ -4,7 +4,7 @@
       "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -28,7 +28,7 @@
       "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -52,7 +52,7 @@
       "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -76,7 +76,7 @@
       "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -100,7 +100,7 @@
       "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -124,7 +124,7 @@
       "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -148,7 +148,7 @@
       "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -172,7 +172,7 @@
       "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -196,7 +196,7 @@
       "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -220,7 +220,7 @@
       "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -244,7 +244,7 @@
       "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -268,7 +268,7 @@
       "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -292,7 +292,7 @@
       "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -316,7 +316,7 @@
       "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -340,7 +340,7 @@
       "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -364,7 +364,7 @@
       "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -388,7 +388,7 @@
       "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -412,7 +412,7 @@
       "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -436,7 +436,7 @@
       "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -460,7 +460,7 @@
       "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -484,7 +484,7 @@
       "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -508,7 +508,7 @@
       "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -532,7 +532,7 @@
       "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -556,7 +556,7 @@
       "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -580,7 +580,7 @@
       "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -604,7 +604,7 @@
       "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -628,7 +628,7 @@
       "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-risk-version",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -652,7 +652,7 @@
       "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-interaction-disclosure",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -676,7 +676,7 @@
       "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-media-mark",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -700,7 +700,7 @@
       "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-open-mark-enablement",
       "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -726,6 +726,6 @@
   "cohortSha256": "5f64a3c8622cf196138ed060e6591b5ed3ede82efe8db66c5413a7f960697468",
   "cohortVersion": "LCSP-400-P14-SHARED-COHORT-V2",
   "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
-  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusId": "vn-cong-bao-v1",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1"
 }

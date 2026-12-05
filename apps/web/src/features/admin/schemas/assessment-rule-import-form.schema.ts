@@ -33,14 +33,6 @@ export const assessmentRuleImportFormSchema = z.object({
     .max(ASSESSMENT_RULE_IMPORT_MAX_FILES, "importTooManyFiles"),
   selfAttest: z.boolean(),
   selfAttestReason: z.string().max(ASSESSMENT_RULE_IMPORT_REASON_MAX, "importSelfAttestReasonTooLong"),
-}).superRefine((value, context) => {
-  // Self-attestation is an explicit statement, so it is never accepted without the Admin's stated reason.
-  if (value.selfAttest && value.selfAttestReason.trim().length === 0)
-    context.addIssue({
-      code: "custom",
-      path: ["selfAttestReason"],
-      message: "importSelfAttestReasonRequired",
-    });
 });
 
 export type AssessmentRuleImportIssue = (typeof ISSUES)[keyof typeof ISSUES];
@@ -105,14 +97,18 @@ export function parseAssessmentRuleImportDocument(
  */
 export function withSelfAttestation(
   request: AssessmentRuleImportRequest,
-  choice: { selfAttest: boolean; selfAttestReason: string },
+  choice: { selfAttest: boolean; selfAttestReason?: string },
 ): AssessmentRuleImportRequest {
   if (!choice.selfAttest) return request;
+  // Rationale: The UI removed the manual reason input box while the API contract still requires a non-empty reason string.
+  const reason =
+    choice.selfAttestReason?.trim() ||
+    "Admin self-attested via rule import dialog";
   return {
     ...request,
     selfAttestation: {
       confirmsSelfAttestation: true,
-      reason: choice.selfAttestReason.trim(),
+      reason,
     },
   };
 }

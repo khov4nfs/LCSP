@@ -32,6 +32,7 @@ function overviewPrisma() {
       },
       assessment: { count: assessmentCount, findMany: assessmentFindMany },
       legalSourceVersion: {
+        count: jest.fn<() => Promise<number>>().mockResolvedValue(0),
         findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue(null),
       },
       auditEvent: {
@@ -57,14 +58,14 @@ describe("Admin overview RED regressions", () => {
   it("A-02 does not classify a later update as completion in the selected period", async () => {
     const { prisma, assessmentCount } = overviewPrisma();
     // Why: Assessment.updatedAt changes for reasons other than a COMPLETE transition.
-    // How: Reject a completed-in-period count predicate based on updatedAt.
+    // How: Reject a completed-in-period count predicate based on updatedAt; only total, awaiting-input, and failed counts query Assessment.
     // Invariant: Completion metrics must be keyed to a durable completion event or timestamp.
-    assessmentCount.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+    assessmentCount.mockResolvedValueOnce(0).mockResolvedValueOnce(0).mockResolvedValueOnce(0).mockResolvedValueOnce(1);
     const result = await new GetAdminOverviewHandler(prisma).execute(
       new GetAdminOverviewQuery(ADMIN_OVERVIEW_PERIODS.p7d),
       now,
     );
     expect(result.summary.assessments.periodCompletedCount).toBe(0);
-    expect(assessmentCount).toHaveBeenCalledTimes(1);
+    expect(assessmentCount).toHaveBeenCalledTimes(3);
   });
 });

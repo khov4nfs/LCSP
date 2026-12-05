@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-lattice-vn-ai-open-mark-enablement-1"
-    ],
+    "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -304,9 +302,7 @@
       "state": "SUCCEEDED",
       "threadId": "b6edb6cd-6f28-4768-bfd9-6639e4052397"
     },
-    "targetRuleIds": [
-      "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-    ],
+    "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
     "threadId": "b6edb6cd-6f28-4768-bfd9-6639e4052397",
     "trialIndex": 1
   },

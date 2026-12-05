@@ -2967,7 +2967,7 @@ def _build_vn_provision_lineage(
     """Business purpose: Build provision-level Công báo chunk lineage and disclose any fixture excerpt mismatches honestly.
 
     Business rules:
-    - Looks up each checkpoint payload and benchmark case provision directly inside `lcsp-402-vn-cong-bao-v1` chunks.
+    - Looks up each checkpoint payload and benchmark case provision directly inside `vn-cong-bao-v1` chunks.
     - Reports exact SHA-256 and exact text match status without equating abridged fixture summaries with full chunks.
     - Stamps `goldReviewStatus="UNREVIEWED_SEEDED_FIXTURE"` on every seeded entry.
 
@@ -3324,7 +3324,7 @@ def run_p19_context_retention_ablation(
             "independentRepoHoldoutSupported": independent_holdout,
             "casesSha256": _sha256_file(cases_path),
             "checkpointFixturesSha256": _sha256_file(checkpoint_fixtures_path),
-            "corpusManifestSha256": _sha256_file(DEEPAGENTS_ROOT / "evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json"),
+            "corpusManifestSha256": _sha256_file(DEEPAGENTS_ROOT / "evals/corpora/vn-cong-bao-v1/manifest.json"),
             "vnCorpusProvenance": vn_provenance_rows,
             "vnProvisionLineage": vn_provision_lineage,
             "repoSnapshotHashes": {

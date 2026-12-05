@@ -2,7 +2,7 @@
   "acceptanceStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY",
   "approvalAuthorityLimitation": "Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; independent human legal reviewer authentication remains out-of-band.",
   "baselineScopeNote": "Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); actual production-baseline vs candidate LIVE comparison remains deferred.",
-  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusId": "vn-cong-bao-v1",
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",

@@ -2,7 +2,7 @@
 
 Why:
     LCSP legal benchmarks must only admit official Vietnamese law from the
-    checked-in Công báo corpus (lcsp-402-vn-cong-bao-v1) under DEVELOPMENT_ONLY
+    checked-in Công báo corpus (vn-cong-bao-v1) under DEVELOPMENT_ONLY
     activity scope. Foreign laws (GDPR, EU AI Act, CRA, EUR-Lex), synthetic
     legal stubs (SYNTHETIC_PINNED_LAW, vn-pdpl-2025), and forged jurisdiction
     labels must fail closed before scoring or execution.
@@ -35,7 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from tools.legal.managed_documents.ingest import ingest_document
 
 
-OFFICIAL_CORPUS_ID = "lcsp-402-vn-cong-bao-v1"
+OFFICIAL_CORPUS_ID = "vn-cong-bao-v1"
 OFFICIAL_CORPUS_VERSION = "2026-11-28.vn-cong-bao-v1"
 # Independent trusted manifest digest for the checked-in official Công báo corpus (LCSP-402/425).
 TRUSTED_OFFICIAL_MANIFEST_SHA256 = "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"

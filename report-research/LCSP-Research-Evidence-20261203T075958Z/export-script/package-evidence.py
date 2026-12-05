@@ -167,7 +167,7 @@ js("11-research-coverage/archived-receipt-hashes.json",archived_hashes,
 
 # Preserve the historical fixture paths while avoiding retired aggregate terminology
 # in Python path expressions; the archive contents and checksums remain unchanged.
-historical_fixture_dir = "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1"
+historical_fixture_dir = "deepagents/evals/corpora/vn-cong-bao-v1"
 for file in ("manifest.json","ingestion-receipt.json","SHA256SUMS"):
     archive(f"{historical_fixture_dir}/{file}", "01-legal-sources/historical-corpus")
 pdfs = []

@@ -16,7 +16,7 @@ const sha256Ref = (value: string | Buffer) =>
 function loadOfficialCorpusFixture() {
   const corpusDir = resolve(
     process.cwd(),
-    "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1",
+    "deepagents/evals/corpora/vn-cong-bao-v1",
   );
   const manifest = JSON.parse(
     readFileSync(resolve(corpusDir, "manifest.json"), "utf8"),
@@ -479,7 +479,8 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                   resolutionState: "RESOLVED",
                   currentDecisionId: "99999999-9999-4999-8999-999999999991",
                   decisionRevision: 1,
-                  concept: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+                  concept:
+                    "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                 },
               ],
               decisions: [
@@ -763,7 +764,8 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                 assessmentRuleId: "RULE-IMPACT-DOCS",
                 assessmentRuleVersion: "1.0.0",
                 membership: null,
-                concept: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+                concept:
+                  "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                 summary:
                   "Kiểm tra nghĩa vụ theo Khoản 2 và trường hợp miễn trừ theo Khoản 6 Điều 20.",
                 legalRequirements: [
@@ -915,7 +917,9 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await expect(findingBtn).toBeVisible();
   await findingBtn.click();
   await expect(
-    page.getByText("Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới").first(),
+    page
+      .getByText("Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới")
+      .first(),
   ).toBeVisible();
   await expect(
     page.getByText(/(Article 20|Điều 20).*(Clause 2|Khoản 2)/i).first(),
@@ -943,12 +947,19 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
     new RegExp(`assessmentId=${ASSESSMENT_ID}`),
   );
   // The duty stays primary and the exact exception remains available on demand.
-  const additionalSources = findingArticle.getByText(/Additional legal sources/i, { exact: true });
+  const additionalSources = findingArticle.getByText(
+    /Additional legal sources/i,
+    { exact: true },
+  );
   await additionalSources.click();
-  const exception = findingArticle.locator('[data-slot="raw-legal-rule-viewer"]').filter({
-    hasText: /Khoản 6|Clause 6/i,
-  });
-  await expect(exception).toContainText(/không phải thực hiện quy định về đánh giá tác động/i);
+  const exception = findingArticle
+    .locator('[data-slot="raw-legal-rule-viewer"]')
+    .filter({
+      hasText: /Khoản 6|Clause 6/i,
+    });
+  await expect(exception).toContainText(
+    /không phải thực hiện quy định về đánh giá tác động/i,
+  );
   const exceptionHref = `/laws/${V1_DOC_ROW_ID}?locator=art-20%3A%3Acl-6&assessmentId=${ASSESSMENT_ID}`;
   await expect(exception.locator(`a[href="${exceptionHref}"]`)).toBeVisible();
   await expect(findingArticle).not.toContainText(
@@ -968,11 +979,19 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await page.goto(`/assessments/${ASSESSMENT_ID}`);
   await page.getByRole("tab", { name: /Findings/i }).click();
   await findingBtn.click();
-  await expect(findingArticle.locator('[data-citation-status="UNVERIFIED"]')).toBeVisible();
-  await expect(findingArticle.locator('a[href*="locator=art-20%3A%3Acl-2"]')).toHaveCount(0);
+  await expect(
+    findingArticle.locator('[data-citation-status="UNVERIFIED"]'),
+  ).toBeVisible();
+  await expect(
+    findingArticle.locator('a[href*="locator=art-20%3A%3Acl-2"]'),
+  ).toHaveCount(0);
   await additionalSources.click();
   await exception.locator(`a[href="${exceptionHref}"]`).click();
-  await expect(page.locator('[data-locator="art-20::cl-6"][data-highlighted-locator="true"]')).toBeVisible();
+  await expect(
+    page.locator(
+      '[data-locator="art-20::cl-6"][data-highlighted-locator="true"]',
+    ),
+  ).toBeVisible();
   primaryFindingVerified = true;
 
   // Return to Information requests and keyboard-activate pinned citation deep link (art-20::cl-2)
@@ -1077,9 +1096,13 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await findingBtn.click();
   await additionalSources.click();
   await expect(exception.locator(`a[href="${exceptionHref}"]`)).toBeVisible();
-  expect(await page.evaluate(() =>
-    document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  )).toBe(false);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
 
   await page.goto(
     `/laws/${V1_DOC_ROW_ID}?locator=art-20::cl-2&assessmentId=${ASSESSMENT_ID}`,
@@ -1117,7 +1140,9 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   });
   // After the server resolves the first request, the master-detail view advances to the remaining open question.
   await expect(
-    page.locator(`[data-human-request="${REQ_1_ID}"][data-request-state="OPEN"]`),
+    page.locator(
+      `[data-human-request="${REQ_1_ID}"][data-request-state="OPEN"]`,
+    ),
   ).toHaveCount(0);
 
   // Unknown (doesNotKnow) path on remaining OPEN request (REQ_2_ID)

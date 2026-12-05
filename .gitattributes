@@ -13,9 +13,9 @@ deepagents/tests/fixtures/compliance_rule_set_context/*.txt -text
 # checkout; PDF/source contents and JSON semantics remain unchanged.
 /deepagents/evals/fixtures/policy-baseline/*/release-evidence.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /deepagents/evals/fixtures/policy-baseline/legal-context.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/deepagents/evals/corpora/vn-cong-bao-v1/manifest.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Corpus admission hashes the original serialized extraction, including line endings.
-/output/lcsp-402-ingestion/*.ingestion.json -text
+/output/ingestion/*.ingestion.json -text
 /deepagents/evals/fixtures/benchmark/repos/** text eol=lf
 /deepagents/evals/legal_reasoning/actual-preparation/** text eol=lf

@@ -81,7 +81,7 @@
         "input": {
           "legalSourceVersionId": "36900000-0000-4000-8000-000000000002",
           "legalSourceVersion": "2026.10-VN",
-          "indexId": "lcsp-402-vn-cong-bao-v1",
+          "indexId": "vn-cong-bao-v1",
           "indexContentHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "citations": [
             {
@@ -114,7 +114,7 @@
         "input": {
           "legalSourceVersionId": "36900000-0000-4000-8000-000000000002",
           "legalSourceVersion": "2026.10-VN",
-          "indexId": "lcsp-402-vn-cong-bao-v1",
+          "indexId": "vn-cong-bao-v1",
           "indexContentHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
           "citations": [
             {

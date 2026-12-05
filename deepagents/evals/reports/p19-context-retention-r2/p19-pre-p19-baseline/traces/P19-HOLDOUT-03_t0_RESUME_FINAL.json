@@ -237,7 +237,7 @@
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-03",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -451,9 +451,7 @@
       "executionId": "b7574552-511a-4e72-8294-ccf0506003ef",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTB"
-    ],
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTB"],
     "threadId": "ae4429d9-ba72-4ad0-a386-e070bf35df8f",
     "trialIndex": 0
   },
@@ -481,33 +479,25 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context_page"
-      ]
+      "toolCalls": ["get_assessment_context_page"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",
@@ -523,9 +513,7 @@
       "args": {
         "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Please confirm deployment cross-border export/endpoint/region configuration for holdout-qa-signoff (CROSS_BORDER_SYNC_URL, REVIEW_MIN_SCORE, PASS).",
         "unresolved_fact": "holdout_qa_signoff"
       },

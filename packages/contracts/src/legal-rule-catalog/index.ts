@@ -732,6 +732,26 @@ export const assessmentRuleImportResultSchema = z.strictObject({
       assessmentRuleCount: z.number().int().min(0),
       // True when an identical prepared result already existed and nothing was written.
       replayed: z.boolean(),
+      // Hydrated statutory provision text and assessment rule summaries for dry-run inspection.
+      sourceContent: z.string().min(1).optional(),
+      sourceHierarchy: z
+        .strictObject({
+          article: z.string().min(1).optional(),
+          clause: z.string().min(1).optional(),
+          point: z.string().min(1).optional(),
+        })
+        .optional(),
+      assessmentRules: z
+        .array(
+          z.strictObject({
+            assessmentRuleId: z.string().trim().min(1),
+            concept: z.string().trim().min(1),
+            mainGroup: z.string().trim().min(1).optional(),
+            qualifiers: z.array(z.string()).default([]),
+            investigationGoals: z.array(z.string()).default([]),
+          }),
+        )
+        .optional(),
     }),
   ),
   excludedItems: z.array(assessmentRuleImportExcludedItemSchema),
