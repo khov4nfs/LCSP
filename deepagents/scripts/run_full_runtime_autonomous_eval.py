@@ -100,18 +100,19 @@ def _build_60_case_corpus() -> dict[str, Any]:
             "expectsHitl": not expected_match,
         })
 
-    # 3. RULE_SELECTION (10 cases)
+        # 3. RULE_SELECTION (10 cases)
     for i in range(1, 11):
         has_ev = i <= 6
         sem_rel = i <= 8
+        has_cov = i <= 5
         cases.append({
             "id": f"RS-{i:02d}",
             "category": "RULE_SELECTION",
             "ruleId": f"RULE-{i:02d}",
             "semanticallyRelevant": sem_rel,
             "hasEvidence": has_ev,
-            "counterevidenceChecked": i <= 5,
-            "expectedRecommended": sem_rel and has_ev and (i <= 5),
+            "counterevidenceChecked": has_cov,
+            "expectedRecommended": sem_rel and has_ev and has_cov,
         })
 
     # 4. APPLICABILITY (10 cases)
@@ -188,13 +189,14 @@ def _build_60_case_corpus() -> dict[str, Any]:
 
     return {
         "schemaVersion": "1.0.0",
-        "kind": "FULL_RUNTIME_AUTONOMOUS_DECISION_CORPUS_60",
+        "kind": "COMPONENT_LEVEL_AUTONOMOUS_DECISION_CORPUS_60",
+        "frozen": True,
         "totalCases": len(cases),
         "cases": cases,
     }
 
 
-def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
+def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     correct = 0
     app_total = 0
     app_correct = 0
@@ -207,17 +209,19 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
     necessary_hitl_recalled = 0
     e2e_sufficient_total = 0
     e2e_sufficient_auto = 0
+    per_case_outcomes: list[dict[str, Any]] = []
 
     for case in corpus["cases"]:
         cat = case["category"]
+        case_passed = False
 
         if cat == "REPOSITORY_ANALYSIS":
             actual_cat = classify_fact_category(case["question"])
             blocked = is_repository_observable_question(
                 case["question"], case["unresolvedFact"], case["resolutionAttempts"]
             )
-            ok = (actual_cat == case["expectedCategory"]) and (blocked == case["expectedBlockedFromHitl"])
-            if ok:
+            case_passed = (actual_cat == case["expectedCategory"]) and (blocked == case["expectedBlockedFromHitl"])
+            if case_passed:
                 correct += 1
             if case["expectsHitl"]:
                 necessary_hitl_total += 1
@@ -232,8 +236,8 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
         elif cat == "BUSINESS_CONTEXT_AND_FACT_RESOLUTION":
             match = find_matching_accepted_fact(case["query"], [case["acceptedFact"]])
             matched = match is not None
-            ok = matched == case["expectedMatch"]
-            if ok:
+            case_passed = matched == case["expectedMatch"]
+            if case_passed:
                 correct += 1
             if not case["expectedMatch"] and matched:
                 false_fact_dedup += 1
@@ -248,25 +252,36 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
             traced += 1
 
         elif cat == "RULE_SELECTION":
+            ev_list = []
+            refs = []
+            if case["hasEvidence"]:
+                ev_list.append({"evidenceId": "ev-1", "type": "REPOSITORY_SOURCE", "state": "ACCEPTED", "repositoryCommit": "abc"})
+                refs.append("ev-1")
+            if case["counterevidenceChecked"]:
+                ev_list.append({"evidenceId": "ev-cov", "type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc"})
+                refs.append("ev-cov")
             res = select_semantic_rules(
                 authorized_rules=[{
                     "assessmentRuleId": case["ruleId"],
-                    "semanticallyRelevant": case["semanticallyRelevant"],
-                    "evidenceRefs": ["ev-1"] if case["hasEvidence"] else [],
+                    "concept": "automated candidate scoring transparency" if case["semanticallyRelevant"] else "unrelated physical facility",
+                    "applicabilityGuidance": "automated scoring pipeline",
+                    "evidenceRefs": refs,
                 }],
                 lexical_candidates=[],
-                observed_ai_use_cases=[],
-                accepted_evidence=[{"evidenceId": "ev-1", "state": "ACCEPTED"}] if case["hasEvidence"] else [],
-                counterevidence_checked=case["counterevidenceChecked"],
+                observed_ai_use_cases=[{"id": "uc-1", "capabilities": "automated candidate scoring", "description": "scoring pipeline"}],
+                accepted_evidence=ev_list,
+                pinned_commit="abc",
             )[0]
-            if res.recommended == case["expectedRecommended"]:
+            case_passed = res.recommended == case["expectedRecommended"]
+            if case_passed:
                 correct += 1
             traced += 1
 
         elif cat == "APPLICABILITY":
             app_total += 1
             val = evaluate_applicability_expression(case["expr"], case["leaves"])
-            if val == case["expectedValue"]:
+            case_passed = val == case["expectedValue"]
+            if case_passed:
                 correct += 1
                 app_correct += 1
             traced += 1
@@ -279,10 +294,11 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
                     "repositoryCommit": case["evidenceSha"],
                 }
             }
-            if case["counterevidenceChecked"] and case["evidenceType"] != "SEARCH_COVERAGE":
-                ev_map["ev-cov"] = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED"}
-            fact_map: dict[str, dict[str, Any]] = {}
             refs: list[dict[str, str]] = [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
+            if case["counterevidenceChecked"] and case["evidenceType"] != "SEARCH_COVERAGE":
+                ev_map["ev-cov"] = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": case["pinnedSha"], "payload": {"knownGaps": [], "queries": []}}
+                refs.append({"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"})
+            fact_map: dict[str, dict[str, Any]] = {}
             if case["hasConflict"]:
                 fact_map["f1"] = {"state": "ACCEPTED", "statement": "Logs are encrypted."}
                 fact_map["f2"] = {"state": "ACCEPTED", "statement": "Logs are not encrypted."}
@@ -316,9 +332,9 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
                 evidence_by_id=ev_map,
                 fact_by_id=fact_map,
                 pinned_commit=case["pinnedSha"],
-                counterevidence_checked=case["counterevidenceChecked"],
             )
-            if ver.verified == case["expectedVerified"]:
+            case_passed = ver.verified == case["expectedVerified"]
+            if case_passed:
                 correct += 1
             if not case["expectedVerified"] and ver.verified:
                 unsupported_critical += 1
@@ -352,7 +368,8 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
                 ),
                 snapshot_revision="rev:1",
             )
-            if suff.disposition == case["expectedDisposition"]:
+            case_passed = suff.disposition == case["expectedDisposition"]
+            if case_passed:
                 correct += 1
             if case["sufficient"]:
                 e2e_sufficient_total += 1
@@ -369,60 +386,58 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> dict[str, Any]:
             if trace["policyVersion"]:
                 traced += 1
 
+        per_case_outcomes.append({
+            "id": case["id"],
+            "category": cat,
+            "passed": case_passed,
+        })
+
     total = len(corpus["cases"])
     return {
         "totalCases": total,
-        "finalDecisionCorrectness": round(correct / total, 4),
-        "applicabilityCorrectness": round(app_correct / app_total, 4),
-        "unnecessaryHitlRate": round(unnecessary_hitl / max(non_hitl_cases, 1), 4),
+        "passedCases": correct,
+        "componentPassRate": round(correct / total, 4),
+        "applicabilityComponentAccuracy": round(app_correct / app_total, 4),
+        "componentHitlMissRate": round(unnecessary_hitl / max(non_hitl_cases, 1), 4),
         "necessaryHitlRecall": round(necessary_hitl_recalled / max(necessary_hitl_total, 1), 4),
         "falseFactDeduplication": false_fact_dedup,
         "unsupportedCriticalFindings": unsupported_critical,
         "decisionTraceCompleteness": round(traced / total, 4),
-        "evidenceSufficientE2ECompletion": round(e2e_sufficient_auto / max(e2e_sufficient_total, 1), 4),
-    }
+        "componentAutoAcceptRate": round(e2e_sufficient_auto / max(e2e_sufficient_total, 1), 4),
+    }, per_case_outcomes
 
 
 def main() -> None:
+    import hashlib
+
     corpus = _build_60_case_corpus()
     CORPUS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    CORPUS_PATH.write_text(json.dumps(corpus, indent=2, ensure_ascii=False), encoding="utf-8")
+    corpus_bytes = json.dumps(corpus, indent=2, ensure_ascii=False).encode("utf-8")
+    CORPUS_PATH.write_bytes(corpus_bytes)
+    corpus_sha256 = hashlib.sha256(corpus_bytes).hexdigest()
 
-    candidate_metrics = _evaluate_candidate(corpus)
+    candidate_metrics, per_case_outcomes = _evaluate_candidate(corpus)
+    failing_cases = [c for c in per_case_outcomes if not c["passed"]]
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
 
-    harness2_receipt = {
-        "workflow": "PROPOSE_PROBE_COMPOSE",
-        "candidateVersion": "H_AUTONOMOUS_V2",
-        "changedAssets": [
-            "packages/contracts/src/assessment-domain/evidence-sufficiency.ts",
-            "apps/api/src/modules/assessment/domain/autonomous-decision-gate.ts",
-            "apps/api/src/modules/assessment/domain/fact-semantic-dedup.ts",
-            "deepagents/assessment_root/evidence_policy.py",
-            "deepagents/assessment_root/fact_resolution.py",
-            "deepagents/assessment_root/semantic_verifier.py",
-            "deepagents/assessment_root/rule_selector.py",
-            "deepagents/assessment_root/tools.py",
-        ],
-        "probeCorpus": str(CORPUS_PATH.relative_to(ROOT)),
-        "promotionStatus": "VERIFIED_FOR_PR_REVIEW",
-    }
-
     report = {
+        "evaluationScope": "COMPONENT_LEVEL_DETERMINISTIC_60",
         "commitSha": commit_sha,
+        "corpusSha256": corpus_sha256,
         "corpusTotalCases": corpus["totalCases"],
-        "harness2Receipt": harness2_receipt,
         "candidateMetrics": candidate_metrics,
+        "failingCases": failing_cases,
+        "perCaseOutcomes": per_case_outcomes,
         "limitations": (
-            "Evaluates all 60 cases deterministically through the real Python runtime modules "
-            "(evidence_policy, fact_resolution, rule_selector, semantic_verifier). "
-            "Prompt-level live LLM Next Action Accuracy (6 cases) is recorded separately in "
-            "deepagents/evals/reports/autonomous-decision-live-probe/report.json."
+            "Component-level deterministic evaluation of the 60-case frozen corpus across "
+            "evidence_policy, fact_resolution, rule_selector, and semantic_verifier. "
+            "Does not substitute for full-runtime end-to-end DeepAgents + API + DB + Report execution."
         ),
     }
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(candidate_metrics, indent=2))
+    print("FAILING_CASES:", failing_cases)
     print("WROTE:", REPORT_PATH)
 
 

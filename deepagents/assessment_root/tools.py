@@ -2899,13 +2899,12 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 fact_by_id=fact_map,
                 pinned_commit=run.pins.get("repositoryCommit"),
             )
-            blocking_issues = [i for i in verification.issues if i != "COUNTEREVIDENCE_NOT_CHECKED"]
-            if blocking_issues:
+            if not verification.verified:
                 return {
                     "ok": False,
                     "code": "SEMANTIC_VERIFICATION_FAILED",
                     "disposition": verification.disposition,
-                    "issues": blocking_issues,
+                    "issues": list(verification.issues),
                     "repairHints": list(verification.repair_hints),
                 }
         digest = hashlib.sha256(

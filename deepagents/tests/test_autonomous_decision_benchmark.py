@@ -58,12 +58,18 @@ def test_autonomous_decision_benchmark_metrics() -> None:
             "applicability": "APPLICABLE",
             "compliance": "COMPLIANT",
             "rationale": "Verified control in src/oversight.py.",
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}],
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
             "criteria": [
                 {
                     "criterionId": "crit-1",
                     "outcome": "MET",
-                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}],
+                    "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
                 }
             ],
         },

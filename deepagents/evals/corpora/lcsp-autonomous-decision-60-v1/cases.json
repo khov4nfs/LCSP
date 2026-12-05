@@ -1,6 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "kind": "FULL_RUNTIME_AUTONOMOUS_DECISION_CORPUS_60",
+  "kind": "COMPONENT_LEVEL_AUTONOMOUS_DECISION_CORPUS_60",
+  "frozen": true,
   "totalCases": 60,
   "cases": [
     {

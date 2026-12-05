@@ -20,6 +20,11 @@ _NEGATIVE_RATIONALE_MARKERS = (
     "chưa có", "thiếu", "không tìm thấy",
 )
 
+_ENTAILMENT_STOP_WORDS = frozenset({
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+    "must", "shall", "should", "have", "has", "not", "rule", "criterion",
+})
+
 
 @dataclass(frozen=True)
 class SemanticVerificationResult:
@@ -114,6 +119,7 @@ def verify_rule_decision_proposal(
             crit_id = str(crit.get("criterionId") or "")
             crit_outcome = str(crit.get("outcome") or "")
             crit_rationale = str(crit.get("rationale") or "").strip()
+            crit_statement = str(crit.get("statement") or "").strip()
             crit_refs = crit.get("references") or []
             if crit_outcome in {"MET", "NOT_MET"} and not crit_refs:
                 issues.append(f"CRITERION_MISSING_EVIDENCE:{crit_id}")
@@ -122,6 +128,23 @@ def verify_rule_decision_proposal(
                 has_material_conflict = True
                 issues.append(f"CRITERION_MET_CONTRADICTS_RATIONALE:{crit_id}")
                 repair_hints.append(f"Criterion {crit_id} is marked MET but rationale states missing/absent implementation.")
+            # Criterion-level legal entailment check when criterion statement and source excerpt/claim are available.
+            if crit_statement and crit_refs and crit_outcome in {"MET", "NOT_MET"}:
+                stmt_terms = {
+                    t for t in crit_statement.lower().split()
+                    if len(t) > 3 and t not in _ENTAILMENT_STOP_WORDS
+                }
+                ev_texts: list[str] = [crit_rationale.lower()]
+                for ref in crit_refs:
+                    eid = ref.get("evidenceId")
+                    if eid and eid in evidence_by_id:
+                        payload = evidence_by_id[eid].get("payload") or {}
+                        if isinstance(payload, dict):
+                            ev_texts.append(str(payload.get("excerpt") or payload.get("claim") or "").lower())
+                combined_ev = " ".join(ev_texts)
+                if stmt_terms and not any(term in combined_ev for term in stmt_terms):
+                    issues.append(f"CRITERION_EVIDENCE_LACKS_ENTAILMENT:{crit_id}")
+                    repair_hints.append(f"Cite evidence content that directly addresses criterion {crit_id} requirements.")
 
         if compliance == "COMPLIANT":
             if any(c.get("outcome") != "MET" for c in criteria):
@@ -150,13 +173,28 @@ def verify_rule_decision_proposal(
             issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
             repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
 
-    # Never default counterevidence_checked to True; require explicit flag or SEARCH_COVERAGE evidence.
-    has_search_coverage = any(
-        ev.get("type") == "SEARCH_COVERAGE" and ev.get("state") in (None, "ACCEPTED")
-        for ev in evidence_by_id.values()
+    # Bind counterevidence verification to SEARCH_COVERAGE referenced by THIS decision/criteria,
+    # matching current pinned commit with zero knownGaps and zero truncated queries.
+    def _is_valid_bound_coverage(ev: dict[str, Any]) -> bool:
+        if ev.get("type") != "SEARCH_COVERAGE" or ev.get("state") not in (None, "ACCEPTED"):
+            return False
+        if pinned_commit and ev.get("repositoryCommit") and ev.get("repositoryCommit") != pinned_commit:
+            return False
+        payload = ev.get("payload")
+        if isinstance(payload, dict):
+            if payload.get("knownGaps"):
+                return False
+            queries = payload.get("queries")
+            if isinstance(queries, list) and any(isinstance(q, dict) and q.get("truncated") for q in queries):
+                return False
+        return True
+
+    has_bound_search_coverage = any(
+        eid in evidence_by_id and _is_valid_bound_coverage(evidence_by_id[eid])
+        for eid in evidence_ids
     )
     resolved_counterevidence = (
-        counterevidence_checked if counterevidence_checked is not None else has_search_coverage
+        counterevidence_checked if counterevidence_checked is not None else has_bound_search_coverage
     )
     if not resolved_counterevidence:
         issues.append("COUNTEREVIDENCE_NOT_CHECKED")

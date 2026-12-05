@@ -116,8 +116,8 @@ def test_semantic_verifier_rejects_missing_counterevidence_stale_commit_and_cont
     assert stale.verified is False
     assert "STALE_OR_INVALID_EVIDENCE:ev-src" in stale.issues
 
-    # 3. Valid with SEARCH_COVERAGE + matching commit -> verified
-    ok = verify_rule_decision_proposal(
+    # 3. Unreferenced SEARCH_COVERAGE in evidence_by_id must NOT pass counterevidence check!
+    unreferenced_ce = verify_rule_decision_proposal(
         {
             "applicability": "APPLICABLE",
             "compliance": "COMPLIANT",
@@ -135,6 +135,35 @@ def test_semantic_verifier_rejects_missing_counterevidence_stale_commit_and_cont
         evidence_by_id={
             "ev-src": {"type": "REPOSITORY_SOURCE", "state": "ACCEPTED", "repositoryCommit": "abc"},
             "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED"},
+        },
+        fact_by_id={},
+        pinned_commit="abc",
+    )
+    assert unreferenced_ce.verified is False
+    assert "COUNTEREVIDENCE_NOT_CHECKED" in unreferenced_ce.issues
+
+    # 4. Valid with rule-bound SEARCH_COVERAGE + matching commit -> verified
+    ok = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "COMPLIANT",
+            "rationale": "Human oversight gate verified in inference pipeline.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "crit-1",
+                    "outcome": "MET",
+                    "rationale": "Verified explicit human approval gate.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-src": {"type": "REPOSITORY_SOURCE", "state": "ACCEPTED", "repositoryCommit": "abc"},
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
         },
         fact_by_id={},
         pinned_commit="abc",
