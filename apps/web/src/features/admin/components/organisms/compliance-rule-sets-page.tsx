@@ -5,11 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
 import type { MessageKey } from "@lcsp/i18n";
-import {
-  COLLECTION_METRIC_TONES,
-  COLLECTION_METRIC_VARIANTS,
-  CollectionMetricCard,
-} from "@/components/molecules/collection-metric-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -121,19 +116,11 @@ function ComplianceRuleSetsContent({
   const active = history.data.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
-  const activeCount = history.data.ruleSets.filter(
-    (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
-  ).length;
-  const supersededCount = Math.max(
-    0,
-    history.data.ruleSets.length - activeCount,
-  );
   const hasUnresolvedPreparation = history.data.preparations.some((run) =>
     (RULE_SET_PREPARATION_UNRESOLVED_STATES as readonly string[]).includes(
       run.executionState,
     ),
   );
-  const latestPreparation = history.data.preparations[0];
 
   const viewTabs: Array<{
     id: ComplianceRuleSetView;
@@ -178,53 +165,6 @@ function ComplianceRuleSetsContent({
           </Button>
         }
       />
-
-      {activeView === COMPLIANCE_RULE_SET_VIEWS.RULE_SETS ? (
-        <section
-          aria-label={t("pages.complianceRuleSets.versionsTitle")}
-          className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          <CollectionMetricCard
-            variant={COLLECTION_METRIC_VARIANTS.spotlight}
-            label={t("pages.complianceRuleSets.title")}
-            value={history.data.ruleSets.length}
-            context={t("pages.complianceRuleSets.versionsTitle")}
-            segments={[
-              {
-                key: "active",
-                count: activeCount,
-                toneClassName: "bg-bento-accent",
-              },
-              {
-                key: "superseded",
-                count: supersededCount,
-                toneClassName: "bg-muted-foreground/50",
-              },
-            ]}
-          />
-          <CollectionMetricCard
-            variant={COLLECTION_METRIC_VARIANTS.indicator}
-            tone={COLLECTION_METRIC_TONES.success}
-            label={t("pages.complianceRuleSets.states.ACTIVE")}
-            value={active ? active.version : "—"}
-            context={`${active?.assessmentRuleCount ?? 0} ${t("pages.complianceRuleSets.assessmentRules")}`}
-          />
-          <CollectionMetricCard
-            variant={COLLECTION_METRIC_VARIANTS.indicator}
-            tone={COLLECTION_METRIC_TONES.primary}
-            label={t("pages.complianceRuleSets.requirements")}
-            value={active?.legalRequirementCount ?? 0}
-            context={history.data.preparation.legalSourceVersion ?? "—"}
-          />
-          <CollectionMetricCard
-            variant={COLLECTION_METRIC_VARIANTS.indicator}
-            tone={COLLECTION_METRIC_TONES.warning}
-            label={t("pages.complianceRuleSets.preparations")}
-            value={history.data.preparations.length}
-            context={`${t("pages.complianceRuleSets.sourceVersion")}: ${latestPreparation?.legalSourceVersion ?? "—"}`}
-          />
-        </section>
-      ) : null}
 
       <nav
         aria-label={t("pages.complianceRuleSets.title")}
@@ -277,6 +217,7 @@ function ComplianceRuleSetsContent({
         </section>
       ) : (
         <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
+          {/* The active card and history table provide the version overview without a second set of counters. */}
           <ComplianceRuleSetActiveCard ruleSet={active} />
 
           <section

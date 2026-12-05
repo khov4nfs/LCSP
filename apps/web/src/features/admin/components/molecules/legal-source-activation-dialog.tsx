@@ -17,7 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { MessageKey } from "@lcsp/i18n";
 import { LegalRelationEffectSummaryNotice } from "./legal-relation-effect-summary-notice";
 import { LegalSourceReadinessChecklist } from "./legal-source-readiness-checklist";
-import { legalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
 
 export function LegalSourceActivationDialog({
   open,
@@ -46,7 +46,7 @@ export function LegalSourceActivationDialog({
         <DialogBody>
           <p className="font-medium">
             {t("pages.legalSources.versionLabel")}:{" "}
-            {legalLibraryVersionLabel(version.version)}
+            {formatLegalLibraryVersionLabel(version.version)}
           </p>
           {activeVersionUnknown ? (
             <p

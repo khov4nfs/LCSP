@@ -131,6 +131,13 @@ export function LegalRuleCatalogWorkflow({
   const availableCatalogs = (catalogs.data ?? []).filter(
     (catalog) => !scoped || catalog.legalSourceVersionId === sourceId,
   );
+  // Keep the visible label consistent in the closed selector and its options. Revisions still guard writes.
+  const catalogItems = availableCatalogs.map((catalog, index) => ({
+    value: catalog.id,
+    label: scoped
+      ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1}`
+      : catalog.version,
+  }));
   const catalogId =
     availableCatalogs.find((catalog) => catalog.id === selectedCatalogId)?.id ||
     availableCatalogs.find(
@@ -182,6 +189,16 @@ export function LegalRuleCatalogWorkflow({
     sourceDocuments.find((document) => document.documentId === filterPreferences.documentId) ??
     sourceDocuments[0];
   const filters = { ...filterPreferences, documentId: activeDocument?.documentId };
+  // Keep the short labels independent of row statuses. Eligible still selects results that can be activated.
+  const preparationFilterItems = [
+    { value: LEGAL_RULE_FILTER_ALL, label: t("allStates") },
+    { value: STATES.INELIGIBLE, label: t("filterIneligible") },
+    {
+      value: LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
+      label: t("preparedWithAssessmentRules"),
+    },
+    { value: STATES.FAILED, label: t("state_FAILED") },
+  ];
   // Keep each catalog page compact (10 rules) so pagination controls stay reachable without long vertical scrolling.
   const rules = useLegalRules(activeDocument ? catalogId : "", {
     ...filters,
@@ -851,7 +868,8 @@ export function LegalRuleCatalogWorkflow({
           ) : (
             <>
               <Select
-                value={catalogId}
+                items={catalogItems}
+                value={catalogId || null}
                 disabled={busy}
                 onValueChange={(id) => {
                   setSelectedCatalogId(id ?? "");
@@ -869,20 +887,12 @@ export function LegalRuleCatalogWorkflow({
                   className="h-8 min-w-0 max-w-full sm:min-w-36"
                   aria-label={t("catalog")}
                 >
-                  <SelectValue placeholder={t("chooseCatalog")}>
-                    {currentCatalog
-                      ? scoped
-                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} (v${currentCatalog.revision})`
-                        : `${currentCatalog.version} (v${currentCatalog.revision})`
-                      : t("chooseCatalog")}
-                  </SelectValue>
+                  <SelectValue placeholder={t("chooseCatalog")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableCatalogs.map((catalog, index) => (
-                    <SelectItem key={catalog.id} value={catalog.id}>
-                      {scoped
-                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} (v${catalog.revision})`
-                        : `${catalog.version} (v${catalog.revision})`}
+                  {catalogItems.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1051,6 +1061,7 @@ export function LegalRuleCatalogWorkflow({
                 />
               </div>
               <Select
+                items={preparationFilterItems}
                 disabled={selectingAllForActivation}
                 value={
                   filters.withAssessmentRules
@@ -1063,28 +1074,14 @@ export function LegalRuleCatalogWorkflow({
                   className="w-full sm:w-60"
                   aria-label={t("status")}
                 >
-                  <SelectValue>
-                    {filters.withAssessmentRules
-                      ? t("preparedWithAssessmentRules")
-                      : filters.state
-                        ? t(`state_${filters.state}`)
-                        : t("allStates")}
-                  </SelectValue>
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={LEGAL_RULE_FILTER_ALL}>
-                    {t("allStates")}
-                  </SelectItem>
-                  {Object.values(STATES).map((state) => (
-                    <SelectItem key={state} value={state}>
-                      {t(`state_${state}`)}
+                  {preparationFilterItems.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
                     </SelectItem>
                   ))}
-                  <SelectItem
-                    value={LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES}
-                  >
-                    {t("preparedWithAssessmentRules")}
-                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>

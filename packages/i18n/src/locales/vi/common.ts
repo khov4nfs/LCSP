@@ -7,6 +7,7 @@ export const viCommon = {
     more: "Xem thêm",
     close: "Đóng",
     loading: "Đang tải",
+    numberedVersion: "Phiên bản {version}",
     notAvailable: "Không khả dụng",
     none: "Không có",
   },

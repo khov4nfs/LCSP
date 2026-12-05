@@ -27,9 +27,10 @@ export class ComplianceRuleSetHistoryLoader {
    * Business rules:
    * - Preparation coverage and source-analysis revision come from the newest persisted review frontier for each run.
    * - A run without a persisted frontier has no source-analysis revision; the loader must not infer one.
+   * - Display numbers rank all stored versions oldest first, with the version ID breaking timestamp ties.
    *
    * Execution flow:
-   * 1. Read Rule Sets, Preparation runs, each run's latest frontier, and server-derived start availability in one transaction.
+   * 1. Read recent Rule Sets and their full history count alongside preparation data in one transaction.
    * 2. Project persisted run, coverage, draft, and frontier revision data through the shared history contract.
    *
    * Failure cases:
@@ -41,13 +42,16 @@ export class ComplianceRuleSetHistoryLoader {
   async load() {
     return this.prisma.$transaction(
       async (tx) => {
+        // Count in the same snapshot so numbers do not change when the recent window advances.
+        const versionCount = await tx.complianceRuleSetVersion.count();
         const [ruleSets, preparations, preparation] = await Promise.all([
           tx.complianceRuleSetVersion.findMany({
             include: {
               legalSourceVersion: { select: { version: true } },
               _count: { select: { rules: true, assessmentRules: true } },
             },
-            orderBy: { createdAt: "desc" },
+            // Use the reverse of detail's chronology so numbers remain consistent across both routes.
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
             take: 100,
           }),
           tx.ruleSetPreparationRun.findMany({
@@ -135,9 +139,11 @@ export class ComplianceRuleSetHistoryLoader {
         }
         return complianceRuleSetHistorySchema.parse({
           preparation,
-          ruleSets: ruleSets.map((row) => ({
+          ruleSets: ruleSets.map((row, index) => ({
             ruleSetVersionId: row.id,
             version: row.version,
+            // Start from the full count because this list only includes the latest 100 versions.
+            versionNumber: versionCount - index,
             legalSourceVersionId: row.legalSourceVersionId,
             legalSourceVersion: row.legalSourceVersion.version,
             ruleSetDigest: row.ruleSetDigest,

@@ -7,6 +7,7 @@ export const enCommon = {
     more: "More",
     close: "Close",
     loading: "Loading",
+    numberedVersion: "Version {version}",
     notAvailable: "Not available",
     none: "None",
   },

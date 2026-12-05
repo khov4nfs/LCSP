@@ -193,7 +193,7 @@ describe("ComplianceRuleSetHistoryTable result navigation", () => {
     const viewLabel = resolveAppMessage("pages.complianceRuleSets.viewResult");
     assert.deepEqual(
       links.map((link) => [
-        link.textContent?.trim(),
+        link.getAttribute("aria-label"),
         link.getAttribute("href"),
       ]),
       ruleSets.map(({ ruleSetVersionId }) => [

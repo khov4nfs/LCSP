@@ -1,5 +1,8 @@
 "use client";
 
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatRuleSetVersionLabel } from "../../utils/legal-source-version-label";
+
 import { useRef, useState } from "react";
 import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
@@ -228,7 +231,7 @@ export function RuleSetPreparationList({
                 {t("pages.complianceRuleSets.recovery.latestRunLabel")}
               </p>
               <p className="text-2xl font-semibold tracking-tight">
-                {selectedRun.legalSourceVersion} ·{" "}
+                {formatLegalLibraryVersionLabel(selectedRun.legalSourceVersion)} ·{" "}
                 {canonicalExecutionLabel(selectedRun.executionState)}
               </p>
             </div>
@@ -268,8 +271,13 @@ export function RuleSetPreparationList({
               {selectedIsLive && activeRuleSet ? (
                 <p className="text-xs text-muted-foreground">
                   {t("pages.complianceRuleSets.replacingActiveVersion")}{" "}
-                  <span className="font-medium">{activeRuleSet.version}</span>.{" "}
-                  {t("pages.complianceRuleSets.activeVersionRemainsInUse")}
+                  <span className="font-medium">
+                    {formatRuleSetVersionLabel(
+                      activeRuleSet.version,
+                      activeRuleSet.versionNumber,
+                    )}
+                  </span>
+                  . {t("pages.complianceRuleSets.activeVersionRemainsInUse")}
                 </p>
               ) : selectedRun.retryable && activeRuleSet ? (
                 <p className="text-xs text-muted-foreground">
@@ -423,7 +431,7 @@ export function RuleSetPreparationList({
                       onClick={() => setSelectedRunId(run.preparationRunId)}
                     >
                       <span className="font-semibold text-foreground">
-                        {run.legalSourceVersion} ·{" "}
+                        {formatLegalLibraryVersionLabel(run.legalSourceVersion)} ·{" "}
                         {t("pages.complianceRuleSets.attempt")} {run.attempt}
                       </span>
                       <span className="text-xs font-normal text-muted-foreground">
@@ -568,7 +576,7 @@ export function RuleSetPreparationList({
                   )}
                 </dt>
                 <dd className="wrap-break-word font-medium">
-                  {selectedRun.legalSourceVersion}
+                  {formatLegalLibraryVersionLabel(selectedRun.legalSourceVersion)}
                 </dd>
               </div>
               <div className="min-w-0">

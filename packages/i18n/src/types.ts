@@ -33,6 +33,7 @@ export type CommonMessages = {
     more: string;
     close: string;
     loading: string;
+    numberedVersion: string;
     notAvailable: string;
     none: string;
   };
@@ -646,6 +647,7 @@ export type PagesMessages = {
     };
     result: {
       title: string;
+      technicalDetails: string;
       backToHistory: string;
       legalSource: string;
       chunkCount: string;

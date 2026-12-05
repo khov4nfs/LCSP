@@ -54,25 +54,35 @@ function open() {
   );
 }
 
-test("the result page shows the stored version, its Legal Source provenance and documents", async () => {
-  const stub = installFetch({ [ROUTE]: result });
+test("the result page uses the display number once and keeps technical data collapsed", async () => {
+  const stub = installFetch({
+    [ROUTE]: {
+      ...result,
+      versionNumber: 3,
+      legalSourceVersion: {
+        ...result.legalSourceVersion,
+        version: "legal-library.v5",
+      },
+    },
+  });
   try {
     const rendered = open();
     await settle();
     const text = rendered.textContent ?? "";
-    assert.match(
-      text,
-      new RegExp(result.ruleSet.version.replaceAll(".", "\\.")),
-    );
+    assert.equal(rendered.querySelector("h1")?.textContent, "Version 3");
+    assert.equal(text.split("Version 3").length, 2);
     assert.match(text, /Active/);
-    assert.match(
-      text,
-      new RegExp(result.legalSourceVersion.version.replaceAll(".", "\\.")),
-    );
+    assert.match(text, /Version 5/);
     for (const document of result.legalSourceVersion.documents) {
-      assert.ok(text.includes(document.documentId), document.documentId);
+      assert.ok(text.includes(document.title), document.title);
     }
-    assert.ok(text.includes(result.ruleSet.ruleSetDigest));
+    const technical = [...rendered.querySelectorAll("details")].find((detail) =>
+      detail
+        .querySelector("summary")
+        ?.textContent?.includes("Technical details"),
+    );
+    assert.equal(technical?.open, false);
+    assert.ok(technical?.textContent?.includes(result.ruleSet.ruleSetDigest));
     assert.ok(
       [...rendered.querySelectorAll("a")].some(
         (link) => link.getAttribute("href") === "/admin/compliance-rule-sets",

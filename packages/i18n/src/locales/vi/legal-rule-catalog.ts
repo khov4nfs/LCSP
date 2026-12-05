@@ -54,7 +54,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   prepareCatalogSelection: "Chuẩn bị quy tắc đã chọn ở mọi văn bản",
   activateCatalogSelection: "Kích hoạt kết quả đã chọn ở mọi văn bản",
   status: "Trạng thái chuẩn bị",
-  allStates: "Tất cả trạng thái",
+  allStates: "Tất cả",
+  filterIneligible: "Không đủ điều kiện",
   empty: "Không có quy tắc khớp bộ lọc.",
   emptyCatalogRulesTitle: "Danh mục chưa có quy tắc nào",
   emptyCatalogRules:
@@ -171,7 +172,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   invalidCitation: "Nhập mã tài liệu và vị trí điều khoản (cách nhau bằng dấu |) trên mỗi dòng có nội dung.",
   invalidSource: "Nhập mã định danh phiên bản nguồn pháp lý hợp lệ.",
   // Dùng thuật ngữ tiếng Việt thống nhất cho Quy tắc đánh giá.
-  preparedWithAssessmentRules: "Đã chuẩn bị và có quy tắc đánh giá",
+  preparedWithAssessmentRules: "Đủ điều kiện",
   assessmentRuleCount: "Số quy tắc đánh giá",
   selectForActivation: "Chọn để kích hoạt",
   activateSelectedAssessmentRules: "Kích hoạt quy tắc đánh giá đã chọn",

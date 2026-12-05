@@ -14,12 +14,13 @@ setAppLocale("en");
 const ID = "00000000-0000-4000-8000-000000000001";
 const active: ComplianceRuleSetRow = {
   ruleSetVersionId: ID,
-  version: "v1",
+  version: "legal-library.v5.p1",
+  versionNumber: 3,
   legalSourceVersionId: "00000000-0000-4000-8000-000000000002",
   ruleSetDigest: "a".repeat(64),
   lifecycleState: ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   activatedAt: "2026-12-01T00:00:00.000Z",
-  legalSourceVersion: "source-1",
+  legalSourceVersion: "legal-library.v5",
   createdAt: "2026-12-01T00:00:00.000Z",
   supersededAt: null,
   legalRequirementCount: 3,
@@ -38,6 +39,11 @@ test("the active rule set card links only to the result page; grouped view is re
   assert.ok(hrefs.includes(`/admin/compliance-rule-sets/${ID}`));
   assert.ok(!hrefs.includes(`/admin/compliance-rule-sets/${ID}/groups`));
   assert.doesNotMatch(rendered.textContent ?? "", /View by group/);
+  // The active version appears once, its source uses a friendly label, and hashes stay out of the overview.
+  const text = rendered.textContent ?? "";
+  assert.equal(text.split("Version 3").length, 2);
+  assert.match(text, /Version 5/);
+  assert.doesNotMatch(text, /legal-library|[a-f0-9]{64}/);
 });
 
 test("without an active rule set the card offers no grouped view", () => {

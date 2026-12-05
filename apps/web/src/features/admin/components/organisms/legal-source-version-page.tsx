@@ -30,7 +30,7 @@ import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
 import { summarizeLegalRelationEffects } from "../../utils/legal-relation-effect-summary";
 import {
   LEGAL_LIBRARY_VERSION_LIST_HREF,
-  legalLibraryVersionLabel,
+  formatLegalLibraryVersionLabel,
 } from "../../utils/legal-library-version-overview";
 import { LegalSourceLifecycleBadge } from "../atoms/legal-source-lifecycle-badge";
 import { LegalSourceActivationDialog } from "../molecules/legal-source-activation-dialog";
@@ -96,7 +96,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
 
   // Why: the URL stays on /admin/legal-source-versions/:id while the admin switches tabs and opens
   // rule detail, so the header trail must be extended from page state.
-  // How: this level contributes "Version vX" and, for non-build tabs, the tab name with sibling
+  // How: this level contributes the short numbered version label and, for non-build tabs, the tab name with sibling
   // tabs in a dropdown; the build tab's own crumb and inspected rule are contributed by
   // LegalRuleCatalogWorkflow (deeper orders).
   // Invariant: nothing is registered until the version is loaded, so no placeholder crumb flashes.
@@ -106,7 +106,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
       ? [
           {
             key: "version",
-            label: `${t("pages.legalSources.versionLabel")} ${legalLibraryVersionLabel(query.data.version)}`,
+            label: formatLegalLibraryVersionLabel(query.data.version),
             onSelect: () => setTab(VERSION_TABS.documents),
           },
           ...(tab === VERSION_TABS.build
@@ -167,11 +167,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   }
 
   const version = query.data;
-  const versionLabel = legalLibraryVersionLabel(version.version);
-  const versionHeading = formatAppMessage(
-    "pages.legalSources.versionHeading" as MessageKey,
-    { version: versionLabel },
-  );
+  const versionLabel = formatLegalLibraryVersionLabel(version.version);
   const basedOnVersion = version.basedOnVersionId
     ? libraryVersions.data?.items.find(
         (item) => item.id === version.basedOnVersionId,
@@ -251,14 +247,10 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
       <header className="space-y-3">
         {/* Why: the "version list" back link was removed; the breadcrumb's "Nguồn pháp lý" crumb links to the list. */}
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-2">
-            {/* Omit redundant versionHeading h1 because the breadcrumb and version metadata row already show the version label. */}
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span>
-                {t("pages.legalSources.versionLabel")} {versionLabel}
-              </span>
-              <LegalSourceLifecycleBadge status={version.status} />
-            </div>
+          {/* Show the version and its lifecycle once above the workspace tabs. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="text-lg font-semibold">{versionLabel}</h1>
+            <LegalSourceLifecycleBadge status={version.status} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Place file upload action in the header bar alongside activation and draft controls. */}
@@ -423,7 +415,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             <LegalRuleCatalogWorkflow
               key={version.id}
               sourceId={version.id}
-              sourceVersionName={versionHeading}
+              sourceVersionName={versionLabel}
               breadcrumbActive={tab === VERSION_TABS.build}
             />
           </Suspense>
@@ -447,7 +439,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             {basedOnVersion ? (
               <SummaryValue
                 labelKey="pages.legalLifecycle.basedOn"
-                value={legalLibraryVersionLabel(basedOnVersion.version)}
+                value={formatLegalLibraryVersionLabel(basedOnVersion.version)}
               />
             ) : null}
             <div className="flex flex-col gap-1">
@@ -502,7 +494,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         version={version}
         activeVersion={
           activeLibraryVersion
-            ? legalLibraryVersionLabel(activeLibraryVersion.version)
+            ? formatLegalLibraryVersionLabel(activeLibraryVersion.version)
             : undefined
         }
         activeVersionLoading={libraryVersions.isPending}
@@ -521,7 +513,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         pendingKey="pages.legalSources.discarding"
         pending={discard.isPending}
         disabled={!version.canDiscard || query.isFetching || query.isError}
-        context={versionHeading}
+        context={versionLabel}
         destructive
         onConfirm={() => void discardVersion()}
       />

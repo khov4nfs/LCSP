@@ -10,7 +10,7 @@ import { appLocale } from "@/lib/locale";
 import { LegalSourceLifecycleBadge } from "../atoms/legal-source-lifecycle-badge";
 import {
   legalLibraryVersionHref,
-  legalLibraryVersionLabel,
+  formatLegalLibraryVersionLabel,
 } from "../../utils/legal-library-version-overview";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
@@ -72,14 +72,14 @@ export function LegalSourceVersionsTable({
                     onClick={(event) => event.stopPropagation()}
                     className="font-medium text-primary underline-offset-4 hover:underline"
                   >
-                    {legalLibraryVersionLabel(version.version)}
+                    {formatLegalLibraryVersionLabel(version.version)}
                   </Link>
                 </td>
                 <td className="px-4 py-3">
                   <LegalSourceLifecycleBadge status={version.status} />
                 </td>
                 <td className="px-4 py-3">
-                  {legalLibraryVersionLabel(
+                  {formatLegalLibraryVersionLabel(
                     versions.find(
                       (item) => item.id === version.basedOnVersionId,
                     )?.version ?? "—",
