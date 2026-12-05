@@ -74,7 +74,12 @@ export function PricingAssignmentStatusBadge({
       variant="secondary"
       className={cn("rounded-sm border border-border", className)}
     >
-      <ArchiveIcon aria-hidden="true" />
+      {/* Cancelled periods remain distinct from expired or replaced history. */}
+      {status === PRICING_ASSIGNMENT_STATUSES.cancelled ? (
+        <BanIcon aria-hidden="true" />
+      ) : (
+        <ArchiveIcon aria-hidden="true" />
+      )}
       <span>{label}</span>
     </Badge>
   );

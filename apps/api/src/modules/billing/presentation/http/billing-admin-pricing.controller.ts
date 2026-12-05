@@ -1,4 +1,9 @@
 import {
+  cancelModelTariffAssignmentSchema,
+  type CancelModelTariffAssignmentInput,
+} from "@lcsp/contracts/billing";
+import { CancelModelTariffAssignmentCommand } from "../../application/commands/cancel-model-tariff-assignment/cancel-model-tariff-assignment.command.js";
+import {
   createModelTariffSnapshotSchema,
   type CreateModelTariffSnapshotInput,
 } from "@lcsp/contracts/billing";
@@ -221,6 +226,53 @@ export class BillingAdminPricingController {
         new PreviewModelPricingQuery(body),
       );
       return resultEnvelope(data);
+    } catch (error) {
+      mapModelPricingError(error, req);
+    }
+  }
+
+  /**
+   * Business purpose: Let an Admin cancel a price that has not started, preserving its historical record.
+   * Business rules:
+   * - Admin RBAC applies to this global pricing resource; strict input accepts only the expected version and session identity owns the action.
+   * Execution flow: 1. Validate ID and body. 2. Dispatch cancellation with authenticated identity. 3. Return the standard envelope.
+   * Failure cases:
+   * - Missing, stale or started assignments use canonical pricing problem mappings.
+   * Side effects:
+   * - Delegates atomic period cancellation, predecessor restoration and audit; no wallet mutation.
+   */
+  @Post("assignments/:id/cancel")
+  @HttpCode(HttpStatus.OK)
+  async cancelAssignment(
+    @Param(
+      "id",
+      new ZodValidationPipe(
+        billingResourceIdSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    id: string,
+    @Body(
+      new ZodValidationPipe(
+        cancelModelTariffAssignmentSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: CancelModelTariffAssignmentInput,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    // Cancellation authority remains on the server even when the browser has an outdated history row.
+    try {
+      return resultEnvelope(
+        await this.commandBus.execute(
+          new CancelModelTariffAssignmentCommand({
+            ...body,
+            assignmentId: id,
+            actorId: req.rbacContext.userId,
+            correlationId: req.correlationId ?? "billing-pricing-request",
+          }),
+        ),
+      );
     } catch (error) {
       mapModelPricingError(error, req);
     }

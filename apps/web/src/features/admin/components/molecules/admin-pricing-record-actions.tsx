@@ -1,5 +1,5 @@
 "use client";
-import { CheckIcon, CopyIcon, EyeIcon } from "lucide-react";
+import { BanIcon, CheckIcon, CopyIcon, EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -8,7 +8,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { resolveAppMessage } from "@/lib/i18n";
-import type { PricingDetailTarget } from "../../types/admin-pricing.types";
+import type { AdminPricingRecordActionsProps } from "../../types/admin-pricing.types";
 
 // Rationale (Why): Render icon-only row actions paired with accessible shadcn Tooltips and aria-labels so tables stay compact without losing action clarity.
 export function AdminPricingRecordActions({
@@ -17,13 +17,8 @@ export function AdminPricingRecordActions({
   copiedId,
   onInspect,
   onCopyId,
-}: {
-  kind: PricingDetailTarget["kind"];
-  id?: string | null;
-  copiedId?: string | null;
-  onInspect: () => void;
-  onCopyId?: (id: string) => void;
-}) {
+  onCancel,
+}: AdminPricingRecordActionsProps) {
   const inspectLabel = resolveAppMessage("pages.admin.pricing.labels.inspect");
   const copied = !!id && copiedId === id;
   const copyLabel = resolveAppMessage(
@@ -50,6 +45,30 @@ export function AdminPricingRecordActions({
           />
           <TooltipContent>{inspectLabel}</TooltipContent>
         </Tooltip>
+        {/* Cancellation is offered only when the history container supplies a future-period action. */}
+        {onCancel ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-destructive"
+                  aria-label={resolveAppMessage(
+                    "pages.admin.pricing.labels.cancelSchedule",
+                  )}
+                  onClick={onCancel}
+                >
+                  <BanIcon aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipContent>
+              {resolveAppMessage("pages.admin.pricing.labels.cancelSchedule")}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
         {id && onCopyId ? (
           <Tooltip>
             <TooltipTrigger

@@ -11,6 +11,11 @@ export const AI_PRICE_FIELDS = [
   { name: "cacheWrite", label: "cacheWritePrice" },
   { name: "reasoning", label: "reasoningPrice" },
 ] as const;
+// Optional TTL overrides are explicit controls; the default write price otherwise covers every write bucket.
+export const AI_CACHE_TTL_PRICE_FIELDS = [
+  { name: "cacheWrite5m", label: "cacheWrite5m" },
+  { name: "cacheWrite1h", label: "cacheWrite1h" },
+] as const;
 export const AI_FIELD_LABEL_KEYS = {
   name: "name",
   id: "id",
@@ -47,3 +52,43 @@ export const AI_ROLE_LABEL_KEYS = {
 // Bound list height independently from how many routes are configured.
 export const AI_SETTINGS_PAGE_SIZE = 10;
 export const AI_SETTINGS_FORM_ID = "admin-ai-settings-form";
+
+// Keep comparison bucket identities aligned with the existing exact-rate contract.
+export const AI_PRICE_COMPARISON_FIELDS = [
+  { name: "input", label: "inputPrice", rate: "inputMicrocreditsPerMillion" },
+  {
+    name: "output",
+    label: "outputPrice",
+    rate: "outputMicrocreditsPerMillion",
+  },
+  {
+    name: "cache",
+    label: "cachePrice",
+    rate: "cachedInputMicrocreditsPerMillion",
+    policy: "cachedInputPolicy",
+  },
+  {
+    name: "cacheWrite",
+    label: "cacheWritePrice",
+    rate: "cacheWriteMicrocreditsPerMillion",
+    policy: "cacheWritePolicy",
+  },
+  {
+    name: "cacheWrite5m",
+    label: "cacheWrite5m",
+    rate: "cacheWrite5mMicrocreditsPerMillion",
+    policy: "cacheWritePolicy",
+  },
+  {
+    name: "cacheWrite1h",
+    label: "cacheWrite1h",
+    rate: "cacheWrite1hMicrocreditsPerMillion",
+    policy: "cacheWritePolicy",
+  },
+  {
+    name: "reasoning",
+    label: "reasoningPrice",
+    rate: "reasoningMicrocreditsPerMillion",
+    policy: "reasoningPolicy",
+  },
+] as const;

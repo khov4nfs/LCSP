@@ -61,15 +61,15 @@ export function readSafeModelUsageDebitMode(
 }
 
 /**
- * Business purpose: Derive the canonical `PricingAssignmentStatus` (`SCHEDULED` | `ACTIVE` | `SUPERSEDED`) for an assignment at a reference UTC timestamp.
+ * Business purpose: Derive the canonical `PricingAssignmentStatus` including scheduled, active, ended and cancelled periods for an assignment at a reference UTC timestamp.
  *
  * Business rules:
- * - Assignments that were cancelled, superseded, or whose half-open `effectiveTo <= referenceTime` has elapsed are `SUPERSEDED`.
+ * - Cancelled assignments are CANCELLED; only elapsed half-open intervals (`effectiveTo <= referenceTime`) are SUPERSEDED. A future successor never terminates the current interval early.
  * - Assignments starting strictly in the future (`effectiveFrom > referenceTime`) are `SCHEDULED`.
  * - All remaining assignments (`effectiveFrom <= referenceTime < effectiveTo`) are `ACTIVE`.
  *
  * Execution flow:
- * 1. Check cancellation, supersede linkage, and `effectiveTo <= referenceTime`.
+ * 1. Check cancellation and whether the exclusive end has elapsed.
  * 2. Check `effectiveFrom > referenceTime` for `SCHEDULED`.
  * 3. Otherwise return `ACTIVE`.
  *
@@ -84,15 +84,15 @@ export function deriveAssignmentStatus(
   referenceTime: Date,
 ): PricingAssignmentStatus {
   // Why: Half-open `[effectiveFrom, effectiveTo)` assignments transition at DB UTC instants without requiring background cron mutations.
-  // How: Evaluates supersede/cancellation flags first, then compares UTC milliseconds against `referenceTime`.
+  // How: Evaluate cancellation and actual interval boundaries; successor linkage records scheduling intent only.
   // Invariants: Matches SQL active-window filter `cancelledAt IS NULL AND effectiveFrom <= t AND (effectiveTo IS NULL OR effectiveTo > t)`.
   const refMs = referenceTime.getTime();
+  // Withdrawn future prices remain distinguishable from expired or replaced periods.
+  if (assignment.cancelledAt !== null)
+    return PRICING_ASSIGNMENT_STATUSES.cancelled;
   if (
-    assignment.cancelledAt !== null ||
-    assignment.supersededAt !== null ||
-    assignment.supersededByAssignmentId !== null ||
-    (assignment.effectiveTo !== null &&
-      assignment.effectiveTo.getTime() <= refMs)
+    assignment.effectiveTo !== null &&
+    assignment.effectiveTo.getTime() <= refMs
   ) {
     return PRICING_ASSIGNMENT_STATUSES.superseded;
   }
