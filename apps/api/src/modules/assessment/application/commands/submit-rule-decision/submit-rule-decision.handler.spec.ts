@@ -534,8 +534,14 @@ describe("SubmitRuleDecisionHandler", () => {
   });
 
   it("gate invariant: rejects decision missing rule-bound counterevidence without persisting decision, trace, coverage, or event", async () => {
-    const { handler, decision, createdDecisions, createdTraces, support, events } =
-      createFixture({ omitCounterevidence: true });
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture({ omitCounterevidence: true });
 
     const command = new SubmitRuleDecisionCommand(
       assessmentId,
@@ -558,8 +564,14 @@ describe("SubmitRuleDecisionHandler", () => {
   });
 
   it("gate invariant: unrelated SEARCH_COVERAGE in context.evidence cannot authorize a decision", async () => {
-    const { handler, decision, createdDecisions, createdTraces, support, events } =
-      createFixture({ unrelatedCounterevidence: true });
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture({ unrelatedCounterevidence: true });
 
     const command = new SubmitRuleDecisionCommand(
       assessmentId,
@@ -582,8 +594,14 @@ describe("SubmitRuleDecisionHandler", () => {
   });
 
   it("transactional trace: accepted gate decision persists both decision and VERIFIED trace atomically", async () => {
-    const { handler, decision, createdDecisions, createdTraces, support, events } =
-      createFixture();
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture();
 
     const command = new SubmitRuleDecisionCommand(
       assessmentId,
