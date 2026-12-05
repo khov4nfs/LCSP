@@ -2531,6 +2531,8 @@ model AssessmentCase {
   assessmentId         String                       @id
   caseRevision         Int                          @default(0)
   auditRequestRevision Int                          @default(0)
+  /// Server-owned, snapshot-bound independent Risk Assessment phase; null for legacy cases.
+  riskAssessmentPhase Json?
   auditMode             AssessmentAuditMode          @default(LEGACY_FULL)
   ruleSetVersionId     String?
   repositorySnapshotId String?

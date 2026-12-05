@@ -1,3 +1,4 @@
+import { statutoryRiskSnapshotSchema, statutoryRiskMatchesReport } from "./statutory-risk-snapshot.ts";
 import { z } from "zod";
 import { decisionDependencyGraphIsComplete } from "../assessment/decision-dependencies.ts";
 
@@ -1923,6 +1924,7 @@ const assessmentFinalReportV3BaseSchema = z
     outcomeSummary: outcomeSummarySchemaV3,
     // Optional for historical immutable artifacts and exact BUILDING replay.
     riskAssessment: reportRiskSnapshotSchema.optional(),
+    statutoryRiskClassification: statutoryRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
@@ -1937,6 +1939,7 @@ export type AssessmentFinalReportV3 = z.infer<typeof assessmentFinalReportV3Base
 export const assessmentFinalReportV3Schema = assessmentFinalReportV3BaseSchema
   .superRefine(validateAssessmentFinalReportV3Invariants)
   .superRefine((report, context) => {
+    if (report.statutoryRiskClassification && !statutoryRiskMatchesReport(report.statutoryRiskClassification, report.pins.legalSourceVersionId, report.evidenceIndex)) context.addIssue({ code: "custom", path: ["statutoryRiskClassification"], message: "Statutory risk does not reproduce from the report" });
     if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the report" });
   });
 
@@ -2082,6 +2085,13 @@ export const ASSESSMENT_FINAL_REPORT_V3_FIELD_PATH_CLASSIFICATIONS: ReadonlyArra
       c2ProtectedKeysRecommendation: null,
       notes:
         "Pinned snapshot, scan job, commit, rule-set, and legal-source version metadata.",
+    },
+    {
+      pathPattern: "/statutoryRiskClassification/*",
+      classification: ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.PROTECTED_DATA,
+      b1AuthoredFieldsIncluded: false,
+      c2ProtectedKeysRecommendation: "statutoryRiskClassification",
+      notes: "Server-bound legal predicates and computed statutory classification.",
     },
     {
       pathPattern: "/riskAssessment/*",

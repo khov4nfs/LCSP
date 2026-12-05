@@ -69,6 +69,7 @@ function citedRange(
 }
 
 export interface AssessmentFinalizationSnapshot {
+  riskAssessmentPhase?: unknown;
   caseRevision: number;
   pins: {
     ruleSetVersionId: string;
@@ -242,6 +243,7 @@ export class AssessmentCompletionGate {
         repositorySetDigest: true,
         repositoryCount: true,
         pinnedAt: true,
+        riskAssessmentPhase: true,
       },
     });
     if (
@@ -708,6 +710,7 @@ export class AssessmentCompletionGate {
       return this.result(assessment.lifecycleState, blockers, null);
     }
     const finalizationSnapshot: AssessmentFinalizationSnapshot = {
+      riskAssessmentPhase: assessmentCase.riskAssessmentPhase,
       caseRevision: assessmentCase.caseRevision,
       pins: {
         ...pins,
