@@ -315,7 +315,7 @@ export function AdminUsageTrend({
                         data-testid="usage-trend-area"
                         d={`${d} L${end},180 L${start},180 Z`}
                         fill={`url(#${fillId})`}
-                        stroke="none"
+                        className="stroke-none"
                       />
                       <path
                         d={d}

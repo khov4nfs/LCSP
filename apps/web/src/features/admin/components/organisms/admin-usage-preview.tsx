@@ -7,6 +7,7 @@ import { AdminUsageMetrics } from "../molecules/admin-usage-metrics";
 import { useState } from "react";
 import {
   USAGE_ANALYTICS_DIMENSIONS,
+  MODEL_ATTEMPT_STATUSES,
   type AdminUsageAnalytics,
 } from "@lcsp/contracts/billing";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export function AdminUsagePreview({
             {alerts
               ? `${alerts.from.slice(0, 10)} · UTC`
               : null}{" "}
-            · {failures.length} {usageMessage("FAILED")}
+            · {failures.length} {usageMessage(MODEL_ATTEMPT_STATUSES.FAILED)}
           </p>
           <AdminUsageInvocations items={failures} />
         </section>

@@ -301,5 +301,8 @@ test("peak label identifies the selected metric and bucket interval with readabl
   sample.breakdowns.filter((row) => row.dimension === USAGE_ANALYTICS_DIMENSIONS.DAY).forEach((row) => {row.summary.debitedMicrocredits = "317691966438";});
   const html = renderToString(React.createElement(AdminUsageTrend, {report: sample, metric: USAGE_CHART_METRICS.credits}));
   assert.match(html, /317,691.97/);
-  assert.match(html.replace(/<!--.*?-->/g, ""), /credits\/day/);
+  // Read visible text with an HTML parser; regex comment removal is not an HTML parser or sanitizer.
+  const { JSDOM } = await import("jsdom");
+  const document = new JSDOM(html).window.document;
+  assert.match(document.body.textContent ?? "", /credits\/day/);
 });
