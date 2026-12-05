@@ -947,10 +947,23 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
     }
 
 
+class RiskDimensionProposalArgs(_Args):
+    level: Literal["LOW", "MEDIUM", "HIGH"]
+    rationale: str = Field(min_length=1, description="Explain this dimension from the specific accepted evidence, including contrary evidence. Do not invent operating facts.")
+    fact_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs already bound to this rule's current decision. Search coverage alone is insufficient.")
+
+
+class FindingRiskProposalArgs(_Args):
+    impact: RiskDimensionProposalArgs
+    exposure: RiskDimensionProposalArgs
+
+
 class FinalReportFindingArgs(_Args):
     assessment_rule_id: str
     summary: str = Field(min_length=1)
     recommendations: list[str] = Field(default_factory=list)
+    risk_basis: FindingRiskProposalArgs | None = Field(default=None, description="For confirmed non-compliance, reason about impact and exposure separately using existing accepted evidence. Null if materially unresolved or not a finding. Never ask the customer to rate risk.")
 
 
 class SubmitFinalReportArgs(_Args):
@@ -3541,8 +3554,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Side effects:
         - A valid API submission persists the final report and completes its supported lifecycle.
         """
-        # Keep risk authority out of the model-authored report request. Native HITL
-        # answers are facts, not approvals of a statutory or engineering risk rating.
+        # Send dimension reasoning, not the final severity or an approval. The API
+        # rebinds the accepted decision and evidence and calculates the matrix result.
         args = SubmitFinalReportArgs.model_validate(
             {"summary": summary, "findings": findings}
         )
@@ -3551,6 +3564,16 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "assessmentRuleId": finding.assessment_rule_id,
                 "summary": finding.summary,
                 "recommendations": finding.recommendations,
+                **({"riskBasis": {
+                    "impact": {"level": finding.risk_basis.impact.level,
+                               "rationale": finding.risk_basis.impact.rationale,
+                               "factIds": finding.risk_basis.impact.fact_ids,
+                               "evidenceIds": finding.risk_basis.impact.evidence_ids},
+                    "exposure": {"level": finding.risk_basis.exposure.level,
+                                 "rationale": finding.risk_basis.exposure.rationale,
+                                 "factIds": finding.risk_basis.exposure.fact_ids,
+                                 "evidenceIds": finding.risk_basis.exposure.evidence_ids},
+                } if finding.risk_basis else None} if "risk_basis" in finding.model_fields_set else {}),
             }
             for finding in args.findings
         }
@@ -3647,7 +3670,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         tool(request_finalization, _NoArgs, "request_finalization",
              "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit; FULL_RULE_SET may enter FINALIZING. The gate never chooses or repairs legal conclusions."),
         tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
-             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. Never infer a risk level from compliance results; risk authority belongs to independently verified server records."),
+             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. For each confirmed non-compliance, provide evidence-bound risk_basis impact and exposure reasoning, or null if unresolved. The API computes severity. Never ask the customer to approve a rating."),
     ]
 
 

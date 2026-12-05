@@ -72,6 +72,7 @@ import {
   assessmentFinalReportV3Schema,
   assessmentFinalReportV4Schema,
   UNASSESSED_REPORT_RISK_SNAPSHOT,
+  deriveAutomaticReportRiskAssessment,
   type AssessmentFinalReportV3,
   type AssessmentFinalReportV4,
 } from "@lcsp/contracts/assessment-report";
@@ -632,7 +633,11 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     if (existing?.contentSha256 !== legacyHash) {
       const withRisk = {
         ...report,
-        riskAssessment: UNASSESSED_REPORT_RISK_SNAPSHOT,
+        // The authenticated Root reasons from accepted evidence; only the server
+        // calculates and persists severity under the owner-authorized rubric.
+        riskAssessment: command.request.findings.some((finding) => finding.riskBasis !== undefined)
+          ? deriveAutomaticReportRiskAssessment(report, command.request.findings)
+          : UNASSESSED_REPORT_RISK_SNAPSHOT,
       };
       report =
         report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
