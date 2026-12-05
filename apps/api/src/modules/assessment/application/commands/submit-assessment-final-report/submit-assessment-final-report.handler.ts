@@ -648,20 +648,17 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     const legacyHash = `sha256:${sha256Hex(canonicalJson(report))}`;
     const riskPhase = completedRiskPhase(command.assessmentId, snapshot);
     if (riskPhase || existing?.contentSha256 !== legacyHash) {
+      // Recheck effective sources at publication; never silently change the
+      // statutory conclusion accepted in the separately persisted phase.
+      if (riskPhase) {
+        const verified = await verifyStatutoryRisk(tx, snapshot, riskPhase.statutory.predicates, riskPhase.asOfDate);
+        if (canonicalJson(verified) !== canonicalJson(riskPhase.statutory)) {
+          throw problemException(ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED, command.correlationId, { status: HttpStatus.CONFLICT, meta: { blockers: "RISK_ASSESSMENT_REQUIRED" } });
+        }
+        report = { ...report, statutoryRiskClassification: riskPhase.statutory };
+      }
       const withRisk = {
         ...report,
-        // The authenticated Root reasons from accepted evidence; only the server
-        // calculates and persists severity under the owner-authorized rubric.
-        ...(riskPhase
-          ? {
-              statutoryRiskClassification: await verifyStatutoryRisk(
-                tx,
-                snapshot,
-                riskPhase.statutory.predicates,
-                riskPhase.asOfDate,
-              ),
-            }
-          : {}),
         riskAssessment: riskPhase
           ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings)
           : command.request.findings.some(

@@ -189,6 +189,7 @@ export type AssessmentReportV1Presentation = {
 export type AssessmentReportV3Presentation = {
   // Derived from immutable report data; missing risk authority remains unassessed.
   riskAssessment: ReportRiskAssessment;
+  statutoryRiskClassification?: AssessmentFinalReportV3["statutoryRiskClassification"];
   version: typeof ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION;
   header: {
     assessmentId: string;
@@ -794,6 +795,7 @@ function buildV3Presentation(
   return {
     // A compliance decision and recommendation priority are not a verified risk review.
     riskAssessment: reportRiskPresentation(artifact),
+    ...(artifact.statutoryRiskClassification ? { statutoryRiskClassification: artifact.statutoryRiskClassification } : {}),
     version: artifact.schemaVersion,
     header: {
       assessmentId: artifact.assessmentId,
@@ -945,6 +947,7 @@ function buildV4Presentation(
     ...base,
     // Inspect all pinned repositories rather than the V3 primary-repository projection.
     riskAssessment: reportRiskPresentation(artifact),
+    ...(artifact.statutoryRiskClassification ? { statutoryRiskClassification: artifact.statutoryRiskClassification } : {}),
     version: artifact.schemaVersion,
     header: {
       ...base.header,

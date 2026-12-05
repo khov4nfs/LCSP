@@ -1332,6 +1332,8 @@ export type PagesMessages = {
           NOT_ASSESSED: string;
           UNKNOWN: string;
           ASSESSED: string;
+          CLASSIFIED: string;
+          NOT_APPLICABLE: string;
         };
         notAssessedExplanation: string;
         automaticExplanation: string;

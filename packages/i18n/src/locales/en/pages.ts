@@ -1434,6 +1434,8 @@ export const enPages = {
           NOT_ASSESSED: "Not assessed",
           UNKNOWN: "Undetermined",
           ASSESSED: "Assessed",
+          CLASSIFIED: "Classified",
+          NOT_APPLICABLE: "Not applicable",
         },
         notAssessedExplanation:
           "No evidence-bound risk assessment is available. Compliance results alone do not establish risk severity.",

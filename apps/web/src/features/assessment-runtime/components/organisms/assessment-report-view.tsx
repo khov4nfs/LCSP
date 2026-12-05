@@ -850,7 +850,9 @@ function V3Report({
           <dl className="mt-2 grid gap-2 sm:grid-cols-2">
             <Field
               label={copy("risk.statutory")}
-              value={copy("risk.status." + model.riskAssessment.statutoryAiRisk)}
+              value={model.statutoryRiskClassification?.riskLevel
+                ? copy("risk.levels." + model.statutoryRiskClassification.riskLevel)
+                : copy("risk.status." + model.riskAssessment.statutoryAiRisk)}
             />
             <Field
               label={copy("risk.findings")}
