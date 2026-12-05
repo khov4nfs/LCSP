@@ -1334,6 +1334,12 @@ export type PagesMessages = {
           ASSESSED: string;
         };
         notAssessedExplanation: string;
+        automaticExplanation: string;
+        highestKnown: string;
+        findingLevel: string;
+        impact: string;
+        exposure: string;
+        levels: { LOW: string; MEDIUM: string; HIGH: string; CRITICAL: string };
       };
       sections: {
         result: string;

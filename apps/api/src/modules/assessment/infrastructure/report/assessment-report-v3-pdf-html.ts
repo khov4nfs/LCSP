@@ -317,7 +317,11 @@ export function assessmentReportV3Html(
             .map((rec) => inline(rec))
             .join("; ")}</div>`
         : "";
-      return `<div class="obligation-detail-card" style="margin-bottom:4mm;border-bottom:1px solid #cbd9e0;padding-bottom:3mm"><h3>${ruleHeader}${inline(rule.assessmentRuleId)} · ${inline(title)}</h3>${reqs}${legalRefs}${rationale}${recs}</div>`;
+      const risk = model.riskAssessment?.findings.find((finding) => finding.assessmentRuleId === rule.assessmentRuleId);
+      const riskDetail = risk
+        ? `<div><strong>Rủi ro của phát hiện:</strong> ${inline(risk.riskLevel ?? (risk.status === "UNKNOWN" ? "Chưa xác định" : "Chưa đánh giá"))}${risk.reviewedBasis ? `<div>Tác động: ${inline(risk.reviewedBasis.impact.level)} — ${inline(risk.reviewedBasis.impact.rationale)}</div><div>Mức độ phơi nhiễm: ${inline(risk.reviewedBasis.exposure.level)} — ${inline(risk.reviewedBasis.exposure.rationale)}</div>` : ""}</div>`
+        : "";
+      return `<div class="obligation-detail-card" style="margin-bottom:4mm;border-bottom:1px solid #cbd9e0;padding-bottom:3mm"><h3>${ruleHeader}${inline(rule.assessmentRuleId)} · ${inline(title)}</h3>${reqs}${legalRefs}${rationale}${riskDetail}${recs}</div>`;
     })
     .join("");
 
@@ -379,7 +383,13 @@ export function assessmentReportV3Html(
       : riskStatus === RISK_ASSESSMENT_STATUSES.UNKNOWN
         ? "Chưa xác định"
         : "Chưa đánh giá";
-  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: Chưa đánh giá<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskText)}<br>Báo cáo chưa có đánh giá rủi ro được xác minh độc lập. Kết quả tuân thủ và ưu tiên khắc phục không xác lập mức độ rủi ro.</div>`;
+  const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
+  const knownRisk = !riskAggregate?.riskLevel && riskAggregate?.highestKnownRiskLevel
+    ? `<br>Rủi ro cao nhất đã xác định: ${inline(riskAggregate.highestKnownRiskLevel)}` : "";
+  const riskExplanation = model.riskAssessment?.rubricVersion
+    ? "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập."
+    : "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.";
+  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: Chưa đánh giá<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskAggregate?.riskLevel ?? riskText)}${knownRisk}<br>${inline(riskExplanation)}</div>`;
 
   const publicationText = options.preview
     ? "Bản xem trước; chưa phát hành"
