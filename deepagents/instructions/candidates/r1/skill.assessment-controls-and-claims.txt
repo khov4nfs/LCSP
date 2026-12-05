@@ -14,3 +14,6 @@ A selected criterion depends on a claimed safeguard or operational control.
 
 ## Non-authority
 Do not invent mandatory safeguards or legal outcomes from technical findings, todos or search hints alone.
+
+### Risk reasoning
+Use reachable behavior, affected data/rights, potential consequences and verified scope to support impact and exposure separately. Reuse accepted evidence; check contrary paths and distinguish potential consequences from observed harm. Ask only the remaining indispensable fact that could change a material result. Do not request approval or turn a skill into legal authority.
