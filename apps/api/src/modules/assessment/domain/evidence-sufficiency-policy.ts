@@ -73,34 +73,48 @@ export function evaluateEvidenceSufficiency(
       passed: input.hasRelevantEvidence,
       ...(input.hasRelevantEvidence
         ? {}
-        : { reason: "No relevant evidence or accepted fact linked to target." }),
+        : {
+            reason: "No relevant evidence or accepted fact linked to target.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.PROVENANCE,
       passed: input.provenanceVerified,
       ...(input.provenanceVerified
         ? {}
-        : { reason: "Evidence provenance or accepted state could not be verified." }),
+        : {
+            reason:
+              "Evidence provenance or accepted state could not be verified.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.AUTHORITY,
       passed: input.authorityValid,
       ...(input.authorityValid
         ? {}
-        : { reason: "Evidence authority does not match the required claim type." }),
+        : {
+            reason:
+              "Evidence authority does not match the required claim type.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.COMPLETENESS,
       passed: input.isComplete,
       ...(input.isComplete
         ? {}
-        : { reason: "Required criteria or material applicability conditions are incomplete." }),
+        : {
+            reason:
+              "Required criteria or material applicability conditions are incomplete.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.CONSISTENCY,
       passed: !input.hasMaterialConflict,
       ...(input.hasMaterialConflict
-        ? { reason: "Unresolved material contradiction detected across evidence or facts." }
+        ? {
+            reason:
+              "Unresolved material contradiction detected across evidence or facts.",
+          }
         : {}),
     },
     {
@@ -108,21 +122,30 @@ export function evaluateEvidenceSufficiency(
       passed: input.isTraceable,
       ...(input.isTraceable
         ? {}
-        : { reason: "Decision lacks explicit evidence or legal reference traceability." }),
+        : {
+            reason:
+              "Decision lacks explicit evidence or legal reference traceability.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.FRESHNESS,
       passed: input.isFresh,
       ...(input.isFresh
         ? {}
-        : { reason: "Evidence snapshot or case revision is stale relative to current pins." }),
+        : {
+            reason:
+              "Evidence snapshot or case revision is stale relative to current pins.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.COUNTEREVIDENCE,
       passed: input.counterevidenceChecked,
       ...(input.counterevidenceChecked
         ? {}
-        : { reason: "Counterevidence, bypass paths, and alternative controls were not checked." }),
+        : {
+            reason:
+              "Counterevidence, bypass paths, and alternative controls were not checked.",
+          }),
     },
     {
       criterion: EVIDENCE_SUFFICIENCY_CRITERIA.MATERIALITY,
