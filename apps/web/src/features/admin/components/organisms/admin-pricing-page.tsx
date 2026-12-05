@@ -73,12 +73,12 @@ import { filterAdminPricingOverview } from "../../utils/admin-pricing-format";
  * - Reads through BFF/query cache and updates filters; the composed price form performs explicit Admin writes.
  */
 export function AdminPricingPage() {
+  // Subscribe to locale changes so snapshot tables and detail dialogs re-render formatted timestamps.
   const locale = useSyncExternalStore(
     subscribeToAppLocale,
     getAppLocaleSnapshot,
     getAppLocaleSnapshot,
   );
-
   const [filters, setFilters] = useState<AdminPricingFilters>(
     DEFAULT_ADMIN_PRICING_FILTERS,
   );
@@ -303,11 +303,8 @@ export function AdminPricingPage() {
 
       {data && filtered && !isError ? (
         <div className="space-y-5">
-          <AdminPricingPostureBanner
-            debitMode={data.debitMode}
-            dbUtcNow={data.dbUtcNow}
-            locale={locale}
-          />
+          {/* Omit dbUtcNow from the posture banner per UI cleanup; server UTC remains in snapshot/assignment timestamps. */}
+          <AdminPricingPostureBanner debitMode={data.debitMode} />
 
           <AdminPricingOperationalSummary
             models={data.allowlistedModels.length}

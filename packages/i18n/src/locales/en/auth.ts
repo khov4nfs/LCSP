@@ -18,6 +18,11 @@ export const enAuth = {
       title: "Email verification required",
       detail: "You need to verify your email before continuing.",
     },
+    emailVerificationInvalid: {
+      title: "Verification link invalid",
+      detail:
+        "This email verification link is invalid or has expired. Request a new one below.",
+    },
     sessionInvalid: {
       title: "Session unavailable",
       detail: "The session is invalid or has expired.",

@@ -31,6 +31,28 @@ export const signUpSchema = z.object({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
 /**
+ * Validation schema and input type for confirming an email verification token.
+ * Rationale (Why): Ensures token payloads submitted from web BFF or direct API clients contain a non-empty opaque token.
+ */
+export const confirmEmailVerificationSchema = z.object({
+  token: z.string().trim().min(1),
+});
+export type ConfirmEmailVerificationInput = z.infer<
+  typeof confirmEmailVerificationSchema
+>;
+
+/**
+ * Validation schema and input type for requesting a new verification email after sign-up.
+ * Rationale (Why): Enforces canonical email shape validation before constant-time account lookup.
+ */
+export const resendEmailVerificationSchema = z.object({
+  email: z.string().trim().email(),
+});
+export type ResendEmailVerificationInput = z.infer<
+  typeof resendEmailVerificationSchema
+>;
+
+/**
  * Validation schema and input type for session revocation by session token.
  */
 export const revokeSessionSchema = z.object({

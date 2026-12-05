@@ -15,21 +15,22 @@ export function WorkflowSteps() {
       title: t("pages.marketing.home.workflowStep1Title"),
       desc: t("pages.marketing.home.workflowStep1Description"),
       Icon: GitBranchIcon,
-      badge: "Commit Scope Locked",
+      // Resolve milestone badge via @lcsp/i18n instead of hardcoded English copy.
+      badge: t("pages.marketing.home.workflowBadgeScopeLocked"),
     },
     {
       num: t("pages.marketing.home.workflowStep2Number"),
       title: t("pages.marketing.home.workflowStep2Title"),
       desc: t("pages.marketing.home.workflowStep2Description"),
       Icon: NetworkIcon,
-      badge: "Targeted Inquiries",
+      badge: t("pages.marketing.home.workflowBadgeInquiries"),
     },
     {
       num: t("pages.marketing.home.workflowStep3Number"),
       title: t("pages.marketing.home.workflowStep3Title"),
       desc: t("pages.marketing.home.workflowStep3Description"),
       Icon: CheckCircle2Icon,
-      badge: "Automated PR & Checks",
+      badge: t("pages.marketing.home.workflowBadgeAutomatedChecks"),
     },
   ];
 
@@ -71,7 +72,7 @@ export function WorkflowSteps() {
 
             <div className="mt-6 flex items-center gap-2 pt-4 border-t border-border/60 text-xs text-muted-foreground">
               <Icon className="size-4 text-brand" />
-              <span>Step {num} verifiable milestone</span>
+              <span>{t("pages.marketing.home.workflowStepMilestone").replace("{step}", num)}</span>
             </div>
           </div>
         ))}

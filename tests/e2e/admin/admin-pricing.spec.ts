@@ -76,13 +76,11 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     const pricingPage = page.getByTestId("admin-pricing-page");
     await expect(pricingPage).toBeVisible();
 
-    // Posture banner: MODEL_USAGE_DEBIT=OFF + Read-only notice + DB UTC clock
+    // Posture banner: localized debit mode + Read-only notice without DB UTC clock line
     const debitBadge = page.getByTestId("pricing-debit-mode-badge");
-    await expect(debitBadge).toContainText(/MODEL_USAGE_DEBIT\s+OFF/);
+    await expect(debitBadge).toContainText(/Live wallet deduction disabled/);
     await expect(pricingPage).toContainText("Immutable price history");
-    await expect(page.getByTestId("pricing-db-utc-now").locator("time")).toHaveAttribute(
-      "datetime", "2026-11-26T00:00:00.000Z",
-    );
+    await expect(page.getByTestId("pricing-db-utc-now")).toHaveCount(0);
 
     // Coverage precedence table: EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT -> Coverage gap
     const coverageTable = page.getByTestId("admin-pricing-coverage-table");

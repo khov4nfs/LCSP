@@ -202,7 +202,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   reason_CITATION_INVALID:
     "Trích dẫn bắt buộc bị thiếu, không hợp lệ hoặc hiện chưa có hiệu lực.",
   reason_CATALOG_EMPTY: "Danh mục này chưa có quy tắc được nhập.",
-  deleteCatalog: "Xóa danh mục",
+  // Shortened menu action label per UI layout requirement so icon and label remain on one row.
+  deleteCatalog: "Xóa",
   deleteCatalogTitle: "Xóa danh mục quy tắc pháp lý",
   deleteCatalogDescription:
     "Bạn có chắc chắn muốn xóa danh mục này? Tất cả các quy tắc đã soạn, phạm vi chọn và kết quả chuẩn bị thuộc danh mục sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.",
@@ -295,9 +296,10 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Quá trình phân tích chưa hoàn tất thành công. Chưa xác định được nguyên nhân cụ thể.",
   failureGenericGuidance:
     "Bấm 'Phân tích lại quy tắc này' để thử lại hoặc kiểm tra nhật ký hoạt động bên dưới.",
-  importAssessmentRules: "Nhập quy tắc đánh giá",
-  exportStructure: "Xuất dữ liệu quy tắc",
-  exportingStructure: "Đang xuất dữ liệu...",
+  // Shortened catalog menu action labels so icon and text sit cleanly on a single row.
+  importAssessmentRules: "Nhập",
+  exportStructure: "Xuất",
+  exportingStructure: "Đang xuất...",
   importDialogTitle: "Nhập quy tắc đánh giá từ tệp dữ liệu",
   importDialogDescription:
     "Tải lên một hoặc nhiều tệp quy tắc đánh giá đã soạn cho danh mục này. Hãy kiểm tra trước; không có gì được ghi cho đến khi bạn xác nhận. Kết quả nhập mới chỉ ở trạng thái đã chuẩn bị — cần kích hoạt riêng.",
@@ -469,7 +471,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   resultLegalComparisonDescription:
     "Đối chiếu trích dẫn nguồn pháp luật Việt Nam đã ghim với các yêu cầu và tiêu chí kỹ thuật được chuẩn bị.",
   resultHistoricalScopeReadonlyNote:
-    "Phạm vi kinh doanh cố định của LCSP là DEVELOPMENT_ONLY (LCSP-424). Luồng gửi, phê duyệt và thu hồi Phạm vi độc lập đã được gỡ bỏ; mục chỉ đọc này hiển thị hồ sơ lịch sử nếu còn lưu trên quy tắc.",
+    "Phạm vi nghiệp vụ cố định của LCSP là Chỉ dành cho phát triển (LCSP-424). Luồng gửi, phê duyệt và thu hồi Phạm vi độc lập đã được gỡ bỏ; mục chỉ đọc này hiển thị hồ sơ lịch sử nếu còn lưu trên quy tắc.",
   resultNoHistoricalScopeRecord:
     "Không có hồ sơ ủy quyền phạm vi lịch sử nào được lưu trên quy tắc pháp lý này.",
   resultRegenerationQueuedBadge: "Lần thử {attempt} · Đang xếp hàng",
@@ -480,4 +482,23 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importCandidateEligible: "Đủ điều kiện",
   importCandidateIneligible: "Không đủ điều kiện",
   importCandidateZeroRules: "0 quy tắc đánh giá",
+  provisionsCount: "{count} điều khoản",
+  scopeAuthStates: {
+    DRAFT: "Bản nháp",
+    APPROVED: "Đã phê duyệt",
+    REJECTED: "Đã từ chối",
+  },
+  scopeAuthStages: {
+    DEVELOPMENT: "Phát triển",
+    NON_DEVELOPMENT: "Ngoài phát triển",
+    LEGAL_REVIEW_REQUIRED: "Cần rà soát pháp lý",
+  },
+  scopeAuthModalities: {
+    OBLIGATION: "Nghĩa vụ bắt buộc",
+    PROHIBITION: "Hành vi bị cấm",
+    PERMISSION: "Được phép",
+    MUST: "Bắt buộc",
+    MUST_NOT: "Không được phép",
+    MAY: "Có thể",
+  },
 };

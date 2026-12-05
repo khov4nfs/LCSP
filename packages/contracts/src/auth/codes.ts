@@ -4,6 +4,7 @@ export const AUTH_ERROR_CODES = {
   invalidCredentials: "INVALID_CREDENTIALS",
   invalidInviteState: "INVALID_INVITE_STATE",
   emailVerificationRequired: "EMAIL_VERIFICATION_REQUIRED",
+  emailVerificationInvalid: "EMAIL_VERIFICATION_INVALID",
   sessionInvalid: "SESSION_INVALID",
   temporaryLock: "TEMPORARY_LOCKED",
   authzStateGateBlocked: "AUTHZ_STATE_GATE_BLOCKED",

@@ -1,6 +1,15 @@
 import type { CommonMessages } from "../../types.ts";
 
 export const enCommon = {
+  appDescription: "Legal Compliance Support Platform",
+  ui: {
+    breadcrumbAria: "Breadcrumb",
+    more: "More",
+    close: "Close",
+    loading: "Loading",
+    notAvailable: "Not available",
+    none: "None",
+  },
   actions: {
     signIn: "Sign in",
     verifyEmail: "Verify email",

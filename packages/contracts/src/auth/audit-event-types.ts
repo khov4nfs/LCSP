@@ -6,6 +6,9 @@ import {
 export const AUTH_AUDIT_EVENT_TYPES = {
   authSignUpSuccess: "AUTH_SIGN_UP_SUCCESS",
   authSignUpFailed: "AUTH_SIGN_UP_FAILED",
+  authEmailVerificationRequested: "AUTH_EMAIL_VERIFICATION_REQUESTED",
+  authEmailVerified: "AUTH_EMAIL_VERIFIED",
+  authEmailVerificationFailed: "AUTH_EMAIL_VERIFICATION_FAILED",
   authSignInSuccess: "AUTH_SIGN_IN_SUCCESS",
   authSignInFailed: "AUTH_SIGN_IN_FAILED",
   authSessionRevoked: "AUTH_SESSION_REVOKED",

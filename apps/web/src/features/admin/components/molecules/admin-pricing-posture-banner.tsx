@@ -1,21 +1,13 @@
 import type { ModelUsageDebitMode } from "@lcsp/contracts/billing";
-import type { Locale } from "@lcsp/contracts/shared";
-import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
 import { resolveAppMessage } from "@/lib/i18n";
 import { PRICING_DEBIT_MODE_LABEL_KEYS } from "../../config/admin-pricing.config";
 
 type Props = {
   debitMode: ModelUsageDebitMode;
-  dbUtcNow: string;
-  locale: Locale;
 };
 
-export function AdminPricingPostureBanner({
-  debitMode,
-  dbUtcNow,
-  locale,
-}: Props) {
-  // Report actual runtime posture without a warning-colored pill for every mode or duplicate technical timestamps.
+export function AdminPricingPostureBanner({ debitMode }: Props) {
+  // Report actual runtime posture without warning pills or the redundant database UTC timestamp line.
   return (
     <section
       aria-label={resolveAppMessage("pages.admin.pricing.postureBannerAria")}
@@ -33,12 +25,6 @@ export function AdminPricingPostureBanner({
         </span>
         <span>{resolveAppMessage("pages.admin.pricing.readOnlyBadge")}</span>
       </div>
-      <span data-testid="pricing-db-utc-now">
-        <span>{resolveAppMessage("pages.admin.pricing.dbUtcNowLabel")}: </span>
-        <time dateTime={dbUtcNow}>
-          {formatLocaleDateTimeWithYear(dbUtcNow, locale)}
-        </time>
-      </span>
     </section>
   );
 }

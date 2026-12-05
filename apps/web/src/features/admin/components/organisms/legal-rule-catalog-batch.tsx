@@ -27,7 +27,10 @@ import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
 import { useRef, useState } from "react";
 import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import { formatLocator } from "../../utils/legal-rule-formatter";
+import {
+  formatLocator,
+  resolvePreparationFailureDetails,
+} from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, and confirmed live run cancellation (Figma Frames 112 & 113).
@@ -179,8 +182,13 @@ export function LegalRuleCatalogBatch({
                     label={canonicalExecutionLabel(item.executionState)}
                   />
                   {item.failureCode ? (
-                    <span className="font-mono text-xs text-destructive">
-                      {item.failureCode}
+                    // Resolve raw preparation failure codes (e.g. CITATION_INVALID) into human-readable localized titles.
+                    <span className="text-xs text-destructive">
+                      {resolvePreparationFailureDetails({
+                        failureCode: item.failureCode,
+                        executionState: item.executionState,
+                        t,
+                      })?.title ?? item.failureCode}
                     </span>
                   ) : null}
                 </div>

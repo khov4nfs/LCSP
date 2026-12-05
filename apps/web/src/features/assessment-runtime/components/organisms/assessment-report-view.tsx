@@ -32,6 +32,13 @@ import { copy } from "../../utils/conversation-copy";
 import { AssessmentReportActions } from "../molecules/assessment-report-actions";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 
+// Translate report evidence types and criterion outcomes to localized copy while preserving safe fallback for unrecognized values.
+function formatReportEnum(prefix: string, value: string): string {
+  const key = `${prefix}.${value}`;
+  const resolved = copy(key);
+  return resolved === `pages.assessmentConversation.report.${key}` ? value : resolved;
+}
+
 type ReportSourceContext = {
   provider: CredentialProvider;
   canonicalRepositoryUrl: string;
@@ -353,7 +360,7 @@ function V2Report({
                     <ul className="list-disc pl-5">
                       {item.evidence.map((evidence) => (
                         <li key={evidence.evidenceId}>
-                          {evidence.type}
+                          {formatReportEnum("provenance.evidenceTypes", evidence.type)}
                           {evidence.safeLocator ? " · " : ""}
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
@@ -514,7 +521,7 @@ function V2Report({
                       key={evidence.evidenceId}
                       className="break-words text-sm"
                     >
-                      {evidence.type}
+                      {formatReportEnum("provenance.evidenceTypes", evidence.type)}
                       {evidence.safeLocator ? " · " : ""}
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
@@ -533,7 +540,8 @@ function V2Report({
               {detail.criterionDecisions.length
                 ? detail.criterionDecisions.map((criterion) => (
                     <p key={criterion.criterionId} className="text-sm">
-                      {criterion.statement} · {criterion.outcome} ·{" "}
+                      {criterion.statement} ·{" "}
+                      {formatReportEnum("decision.outcomes", criterion.outcome)} ·{" "}
                       {criterion.rationale}
                     </p>
                   ))
@@ -906,7 +914,7 @@ function V3Report({
                             .repositoryKey
                             ? `[${(evidence as { repositoryKey?: string | null }).repositoryKey}] `
                             : ""}
-                          {evidence.type}
+                          {formatReportEnum("provenance.evidenceTypes", evidence.type)}
                           {evidence.safeLocator ? " · " : ""}
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
@@ -1049,7 +1057,7 @@ function V3Report({
                       .repositoryKey
                       ? `[${(evidence as { repositoryKey?: string | null }).repositoryKey}] `
                       : ""}
-                    {evidence.type}
+                    {formatReportEnum("provenance.evidenceTypes", evidence.type)}
                     {evidence.safeLocator ? " · " : ""}
                     <EvidenceSourceLocator
                       evidenceType={evidence.type}

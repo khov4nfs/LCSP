@@ -8,6 +8,7 @@ import { AuditWriterService } from "../../platform/audit/audit-writer.service.ts
 import { MailModule } from "../../platform/mail/mail.module.ts";
 import { AUTH_COMMAND_HANDLERS } from "./application/commands/index.ts";
 import { AUTH_AUDIT_EVENT_WRITER } from "./application/ports/audit/audit-event-writer.port.ts";
+import { AUTH_EMAIL_VERIFICATION_NOTIFIER } from "./application/ports/notification/email-verification-notifier.ts";
 import { AUTH_RECOVERY_NOTIFIER } from "./application/ports/notification/recovery-notifier.ts";
 import {
   AUTH_MFA_ENROLLMENT_REPOSITORY,
@@ -19,6 +20,7 @@ import { AuthAuditService } from "./application/services/auth/auth-audit.service
 import { AuthSupportService } from "./application/services/auth/auth-support.service.ts";
 import { AUTH_OAUTH_PROVIDER_RESOLVER } from "./application/ports/oauth/oauth-provider.port.ts";
 import { AUTH_MFA_SECRET_CIPHER } from "./application/ports/security/mfa-secret-cipher.port.ts";
+import { EmailVerificationNotifierService } from "./infrastructure/notification/email-verification-notifier.service.ts";
 import { RecoveryEmailNotifierService } from "./infrastructure/notification/recovery-email-notifier.service.ts";
 import { GoogleOAuthProvider } from "./infrastructure/oauth/google-oauth.provider.ts";
 import { OAuthProviderRegistry } from "./infrastructure/oauth/oauth-provider.registry.ts";
@@ -33,6 +35,10 @@ import { AUTH_CONTROLLERS } from "./presentation/http/index.ts";
     ...AUTH_PERSISTENCE_PROVIDERS,
     AuthSupportService,
     SessionManagementService,
+    {
+      provide: AUTH_EMAIL_VERIFICATION_NOTIFIER,
+      useClass: EmailVerificationNotifierService,
+    },
     {
       provide: AUTH_RECOVERY_NOTIFIER,
       useClass: RecoveryEmailNotifierService,

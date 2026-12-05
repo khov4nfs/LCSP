@@ -18,6 +18,7 @@ import {
 } from "@/components/molecules/collection-metric-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -374,7 +375,7 @@ export function ComplianceRuleSetResultPage({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="outline">
-                      {document.sourceEffectStatus}
+                      {formatLegalEffectStatus(document.sourceEffectStatus)}
                     </Badge>
                     <span className="text-xs text-muted-foreground">
                       {t("pages.complianceRuleSets.result.chunkCount")}:{" "}
@@ -557,7 +558,8 @@ export function ComplianceRuleSetResultPage({
                         {doc.title}
                       </p>
                       <p className="font-mono text-muted-foreground break-all">
-                        {doc.documentId} · {doc.sourceEffectStatus}
+                        {doc.documentId} ·{" "}
+                        {formatLegalEffectStatus(doc.sourceEffectStatus)}
                       </p>
                     </div>
                   ))}

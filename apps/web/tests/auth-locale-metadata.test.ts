@@ -5,6 +5,7 @@ import test from "node:test";
 const authPagePaths = [
   "src/app/(auth)/sign-in/page.tsx",
   "src/app/(auth)/sign-up/page.tsx",
+  "src/app/(auth)/verify-email/page.tsx",
   "src/app/(auth)/mfa/verify/page.tsx",
   "src/app/(auth)/mfa/enroll/page.tsx",
   "src/app/(auth)/recovery/request/page.tsx",

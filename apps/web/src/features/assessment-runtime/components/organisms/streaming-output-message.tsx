@@ -177,7 +177,10 @@ export function StreamingOutputMessage({
             variant="outline"
             className="border-status-info-border text-status-info"
           >
-            Preview
+            {/* Resolve preview badge via @lcsp/i18n instead of hardcoded English. */}
+            {resolveAppMessage(
+              "pages.assessmentWorkspace.selectedAudit.previewBadge",
+            )}
           </Badge>
         </div>
       ) : null}

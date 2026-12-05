@@ -100,7 +100,7 @@ export function FeaturesHeroSection({
           <span>{t("pages.marketing.features.eyebrow")}</span>
           <span className="text-[#3A3A38]/40">•</span>
           <span className="text-[#1A3C2B]/80">
-            {locale === "vi" ? "KIẾN TRÚC HỆ THỐNG" : "TECHNICAL BLUEPRINT"}
+            {t("pages.marketing.features.showcaseBlueprintEyebrow")}
           </span>
         </div>
 
@@ -175,7 +175,7 @@ export function EnhancedRepositoryEvidencePreview() {
                 <span className="w-8 select-none text-[#FF8C69] font-bold">185</span>
                 <span>decision = provider.score(tx);</span>
                 <span className="ml-auto text-[9px] text-[#1A3C2B] font-mono uppercase tracking-widest self-center bg-white px-1.5 py-0.5 rounded-[2px] border border-[#FF8C69]/40 font-bold">
-                  {locale === "vi" ? "THIẾU KIỂM SOÁT" : "MISSING GUARD"}
+                  {t("pages.marketing.features.showcaseMissingGuard")}
                 </span>
               </div>
               <div className="text-[#3A3A38] flex">
@@ -300,26 +300,17 @@ export function EnhancedHumanContextPreview() {
     {
       id: "auto",
       key: "pages.marketing.features.choiceAutomatic",
-      detail:
-        locale === "vi"
-          ? "Đã lưu vào nhật ký: Áp dụng biện pháp kiểm soát tự động đối với luồng xử lý này."
-          : "Recorded: Automated control applied to this execution path.",
+      detail: t("pages.marketing.features.showcaseRecordedAuto"),
     },
     {
       id: "manual",
       key: "pages.marketing.features.choiceManual",
-      detail:
-        locale === "vi"
-          ? "Đã lưu vào nhật ký: Yêu cầu con người rà soát thủ công khi rủi ro vượt ngưỡng."
-          : "Recorded: Manual oversight required when risk score exceeds threshold.",
+      detail: t("pages.marketing.features.showcaseRecordedManual"),
     },
     {
       id: "unreviewed",
       key: "pages.marketing.features.choiceNone",
-      detail:
-        locale === "vi"
-          ? "Cảnh báo: Không có bước rà soát bổ sung sẽ kích hoạt cờ đỏ trong kết quả phân tích khoảng thiếu."
-          : "Warning: Absence of review triggers a flagged item in gap analysis.",
+      detail: t("pages.marketing.features.showcaseWarningAbsence"),
     },
   ];
 
@@ -339,7 +330,7 @@ export function EnhancedHumanContextPreview() {
           {t("pages.marketing.features.contextNeeded")}
         </span>
         <span className="font-mono text-[10px] uppercase tracking-wider text-[#3A3A38]/70 font-semibold">
-          {locale === "vi" ? "LÀM RÕ BỐI CẢNH" : "CLARIFICATION TURN"}
+          {t("pages.marketing.features.showcaseClarificationTurn")}
         </span>
       </div>
 
@@ -379,7 +370,9 @@ export function EnhancedHumanContextPreview() {
                 "text-[10px] font-mono tracking-wider uppercase",
                 isSelected ? "text-[#1A3C2B] opacity-100" : "opacity-0 group-hover:opacity-60 text-[#3A3A38]"
               )}>
-                {isSelected ? (locale === "vi" ? "[ĐÃ CHỌN]" : "[ACTIVE]") : (locale === "vi" ? "CHỌN" : "SELECT")}
+                {isSelected
+                  ? t("pages.marketing.features.showcaseActiveChoice")
+                  : t("pages.marketing.features.showcaseSelectChoice")}
               </span>
             </button>
           );
@@ -389,7 +382,7 @@ export function EnhancedHumanContextPreview() {
       {/* Dynamic feedback panel reflecting the selected choice */}
       <div className="mt-4 rounded-[2px] border border-[#3A3A38]/20 bg-[#FAF9F6] p-3 text-xs text-[#3A3A38]">
         <span className="font-mono font-bold text-[#1A3C2B] mr-2 uppercase tracking-wide">
-          {locale === "vi" ? "NHẬT KÝ KIỂM TOÁN:" : "AUDIT RECORD:"}
+          {t("pages.marketing.features.showcaseAuditRecord")}
         </span>
         <span className="font-sans text-xs">{currentOption.detail}</span>
       </div>
@@ -420,7 +413,7 @@ export function EnhancedFindingPreview() {
           {reviewed ? <CheckCircle2 className="h-3 w-3 text-[#1A3C2B]" /> : <AlertTriangle className="h-3 w-3 text-[#FF8C69]" />}
           <span>
             {reviewed
-              ? (locale === "vi" ? "ĐÃ DUYỆT RÀ SOÁT" : "REVIEW CONFIRMED")
+              ? t("pages.marketing.features.showcaseReviewConfirmed")
               : t("pages.marketing.features.findingLabel")}
           </span>
         </span>
@@ -441,8 +434,8 @@ export function EnhancedFindingPreview() {
             : "bg-[#FF8C69]/30 border-[#FF8C69]/50 text-[#1A3C2B]"
         )}>
           {reviewed
-            ? (locale === "vi" ? "ĐANG KHẮC PHỤC" : "REMEDIATION PENDING")
-            : (locale === "vi" ? "MỨC ĐỘ CAO" : "HIGH IMPACT")}
+            ? t("pages.marketing.features.showcaseRemediationPending")
+            : t("pages.marketing.features.showcaseHighImpact")}
         </span>
         <span className="text-[#3A3A38]/40">•</span>
         <span className="text-[#3A3A38]">{t("pages.marketing.features.findingMeta")}</span>
@@ -466,13 +459,13 @@ export function EnhancedFindingPreview() {
         ) : (
           <div className="font-mono text-xs">
             <div className="text-[#1A3C2B] font-bold mb-1 uppercase tracking-wider text-[10px]">
-              {locale === "vi" ? "CÂY THỰC THI MÃ NGUỒN AST:" : "AST CALL TREE TRAVERSAL:"}
+              {t("pages.marketing.features.showcaseAstTraversal")}
             </div>
             <div className="text-[#3A3A38]/80">↳ FunctionDeclaration: processTransaction()</div>
             <div className="text-[#3A3A38]/80 pl-4">↳ IfStatement (test: riskScore &gt; threshold)</div>
             <div className="text-[#FF8C69] pl-8 font-bold">
               ↳ DirectExecution: provider.score(tx) [
-              {locale === "vi" ? "CHƯA CÓ RÀ SOÁT" : "MISSING OVERSIGHT"}
+              {t("pages.marketing.features.showcaseMissingOversight")}
               ]
             </div>
           </div>
@@ -493,7 +486,7 @@ export function EnhancedFindingPreview() {
           <Code2 className="h-3.5 w-3.5" />
           <span>
             {viewMode === "ast"
-              ? (locale === "vi" ? "XEM TÓM TẮT" : "VIEW SUMMARY")
+              ? t("pages.marketing.features.showcaseViewSummary")
               : t("pages.marketing.features.openSource")}
           </span>
         </button>
@@ -511,7 +504,7 @@ export function EnhancedFindingPreview() {
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>
             {reviewed
-              ? (locale === "vi" ? "ĐÃ DUYỆT ✓" : "APPROVED ✓")
+              ? t("pages.marketing.features.showcaseApproved")
               : t("pages.marketing.features.reviewFinding")}
           </span>
         </button>
@@ -529,23 +522,21 @@ export function EnhancedRemediationPreview() {
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#1A3C2B]/30 bg-[#9EFFBF]/30 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-widest text-[#1A3C2B] font-bold">
           <ShieldCheck className="h-3 w-3 text-[#1A3C2B]" />
-          {locale === "vi" ? "KẾT QUẢ TÁI KIỂM TOÁN" : "VERIFICATION RESULT"}
+          {t("pages.marketing.features.showcaseVerificationResult")}
         </span>
         <span className="font-mono text-xs text-[#3A3A38]/70">PR #104 · commit 4f2a1b9</span>
       </div>
 
       <div className="mt-4 rounded-[2px] border border-[#3A3A38]/20 bg-[#FAF9F6] p-4 font-mono text-[12px] leading-relaxed">
         <div className="text-muted-foreground select-none pb-1.5 text-[11px] flex items-center justify-between border-b border-[#3A3A38]/10 mb-2">
-          <span>{locale === "vi" ? "// Phạm vi sửa đổi được quét lại:" : "// Re-scanned scope after developer fix:"}</span>
-          <span className="text-emerald-700 font-bold">{locale === "vi" ? "✓ ĐÃ ĐẠT CHUẨN" : "✓ COMPLIANT"}</span>
+          <span>{t("pages.marketing.features.showcaseRescannedComment")}</span>
+          <span className="text-emerald-700 font-bold">{t("pages.marketing.features.showcaseCompliantCheck")}</span>
         </div>
         <div className="bg-[#9EFFBF]/25 -mx-4 px-4 py-1.5 text-[#1A3C2B] border-l-2 border-[#1A3C2B] font-medium">
-          <span>✓ {locale === "vi" ? "Quy tắc: Giám sát con người đối với quyết định rủi ro cao" : "Rule: Human oversight for high-risk decisions"}</span>
+          <span>✓ {t("pages.marketing.features.showcaseRuleHumanOversight")}</span>
         </div>
         <div className="mt-2 text-xs text-[#3A3A38]/80 font-sans">
-          {locale === "vi"
-            ? "Mạch bằng chứng gốc được bảo lưu: Commit mới khắc phục vi phạm mà không làm mất lịch sử đánh giá ban đầu."
-            : "Original audit trail preserved: New commit resolves finding while retaining full initial assessment lineage."}
+          {t("pages.marketing.features.showcaseAuditTrailPreserved")}
         </div>
       </div>
 

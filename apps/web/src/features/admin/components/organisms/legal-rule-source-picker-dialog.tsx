@@ -33,6 +33,7 @@ import {
   useImportLegalRuleSourceProvisions,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { ApiRequestError, apiValidated } from "@/lib/api/api-request";
+import { formatAppMessage } from "@/lib/i18n";
 import { legalLibraryCatalogSourceOptions } from "../../utils/legal-library-version-overview";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
@@ -469,7 +470,10 @@ export function LegalRuleSourcePickerDialog({
                                   : "text-muted-foreground"
                               }`}
                             >
-                              {doc.chunkCount} điều khoản
+                              {/* Resolve provision count label via @lcsp/i18n instead of hardcoded Vietnamese text. */}
+                              {formatAppMessage("pages.legalRuleCatalog.provisionsCount", {
+                                count: doc.chunkCount,
+                              })}
                             </p>
                           </div>
                         </div>

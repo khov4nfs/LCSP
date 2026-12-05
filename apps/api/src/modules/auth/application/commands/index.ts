@@ -1,4 +1,5 @@
 import { RevokeAllSessionsHandler } from "./revoke-all-sessions/revoke-all-sessions.handler.ts";
+import { ConfirmEmailVerificationHandler } from "./confirm-email-verification/confirm-email-verification.handler.ts";
 import { ConfirmPasswordRecoveryHandler } from "./confirm-password-recovery/confirm-password-recovery.handler.ts";
 import { DisableMfaHandler } from "./disable-mfa/disable-mfa.handler.ts";
 import { EnrollMfaHandler } from "./enroll-mfa/enroll-mfa.handler.ts";
@@ -10,6 +11,7 @@ import { OAuthStartHandler } from "./oauth-start/oauth-start.handler.ts";
 import { ReauthenticatePasswordHandler } from "./reauthenticate-password/reauthenticate-password.handler.ts";
 import { RecordMfaRecoveryCodeAccessHandler } from "./record-mfa-recovery-code-access/record-mfa-recovery-code-access.handler.ts";
 import { RequestPasswordRecoveryHandler } from "./request-password-recovery/request-password-recovery.handler.ts";
+import { ResendEmailVerificationHandler } from "./resend-email-verification/resend-email-verification.handler.ts";
 import { RevokeOwnedSessionHandler } from "./revoke-owned-session/revoke-owned-session.handler.ts";
 import { RevokeSessionHandler } from "./revoke-session/revoke-session.handler.ts";
 import { SignInHandler } from "./sign-in/sign-in.handler.ts";
@@ -20,6 +22,8 @@ import { UpdateProfileHandler } from "./update-profile/update-profile.handler.ts
 import { VerifyMfaOtpHandler } from "./verify-mfa-otp/verify-mfa-otp.handler.ts";
 import { VerifyMfaRecoveryCodeHandler } from "./verify-mfa-recovery-code/verify-mfa-recovery-code.handler.ts";
 
+export * from "./confirm-email-verification/confirm-email-verification.command.ts";
+export * from "./confirm-email-verification/confirm-email-verification.handler.ts";
 export * from "./confirm-password-recovery/confirm-password-recovery.command.ts";
 export * from "./confirm-password-recovery/confirm-password-recovery.handler.ts";
 export * from "./disable-mfa/disable-mfa.command.ts";
@@ -42,6 +46,8 @@ export * from "./record-mfa-recovery-code-access/record-mfa-recovery-code-access
 export * from "./record-mfa-recovery-code-access/record-mfa-recovery-code-access.handler.ts";
 export * from "./request-password-recovery/request-password-recovery.command.ts";
 export * from "./request-password-recovery/request-password-recovery.handler.ts";
+export * from "./resend-email-verification/resend-email-verification.command.ts";
+export * from "./resend-email-verification/resend-email-verification.handler.ts";
 export * from "./revoke-owned-session/revoke-owned-session.command.ts";
 export * from "./revoke-owned-session/revoke-owned-session.handler.ts";
 export * from "./revoke-session/revoke-session.command.ts";
@@ -60,6 +66,7 @@ export * from "./verify-mfa-recovery-code/verify-mfa-recovery-code.command.ts";
 export * from "./verify-mfa-recovery-code/verify-mfa-recovery-code.handler.ts";
 
 export const AUTH_COMMAND_HANDLERS = [
+  ConfirmEmailVerificationHandler,
   ConfirmPasswordRecoveryHandler,
   DisableMfaHandler,
   EnrollMfaHandler,
@@ -71,6 +78,7 @@ export const AUTH_COMMAND_HANDLERS = [
   ReauthenticatePasswordHandler,
   RecordMfaRecoveryCodeAccessHandler,
   RequestPasswordRecoveryHandler,
+  ResendEmailVerificationHandler,
   RevokeOwnedSessionHandler,
   RevokeAllSessionsHandler,
   RevokeSessionHandler,

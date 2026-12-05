@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { usageAgentLabel } from "../../utils/admin-usage-labels";
 
 type AdminPricingAllowlistTableProps = {
   models: readonly ModelPricingAllowlistedModelView[];
@@ -141,8 +142,9 @@ export function AdminPricingAllowlistTable({
               <TableBody>
                 {visible.map((entry) => (
                   <TableRow key={`${entry.role}:${entry.routeKey}`}>
-                    <TableCell className="font-mono text-xs text-foreground">
-                      {entry.role}
+                    {/* Resolve internal agent role keys (e.g. claim-author, default) to human-readable localized labels. */}
+                    <TableCell className="text-xs font-medium text-foreground">
+                      {usageAgentLabel(entry.role)}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {entry.routeKey}

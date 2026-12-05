@@ -24,7 +24,7 @@ export const enPages = {
     resumePermitted: "Resume permitted",
     yes: "Yes",
     no: "No",
-    notReported: "NOT_REPORTED - unavailable evidence",
+    notReported: "Not reported — unavailable evidence",
     canonicalState:
       "Connectivity is telemetry only. The backend execution state determines the run outcome.",
     failure: "Safe failure diagnostics",
@@ -37,7 +37,7 @@ export const enPages = {
     persistedCounts:
       "Persisted counters and observed stream snapshots are separate evidence. Missing counters are not zero.",
     billingUnavailable:
-      "Persisted billing / reconciled provider cost: NOT_AVAILABLE in this view. No estimated charge is asserted.",
+      "Persisted billing / reconciled provider cost: not available in this view. No estimated charge is asserted.",
     observedUsage:
       "Observed stream usage only; partial history and missing token metadata may undercount real provider attempts or billing.",
     partial: "Partial telemetry: some progress counters were not reported.",
@@ -65,8 +65,8 @@ export const enPages = {
       ACTIVATION: "Activation / reviewed completion",
     },
     statuses: {
-      NOT_REPORTED: "NOT_REPORTED",
-      NOT_STARTED: "NOT_STARTED",
+      NOT_REPORTED: "Not reported",
+      NOT_STARTED: "Not started",
       RUNNING: "RUNNING",
       COMPLETED: "COMPLETED",
       FAILED: "FAILED",
@@ -399,6 +399,55 @@ export const enPages = {
         NO_RELEVANT_SEMANTIC_CLAIMS: "No relevant semantic claims",
         CONTEXT_ONLY: "Context only",
         REQUIRES_REFERENCE_RESOLUTION: "Requires reference resolution",
+      },
+      claimTypes: {
+        DUTY: "Duty",
+        PROHIBITION: "Prohibition",
+        PERMISSION: "Permission",
+        DEFINITION: "Definition",
+        SCOPE: "Scope",
+        QUALIFIER: "Qualifier",
+        EXCEPTION: "Exception",
+        CROSS_REFERENCE: "Cross-reference",
+        CONDITION: "Condition",
+        TEMPORAL_RULE: "Temporal rule",
+        TRANSITION_RULE: "Transition rule",
+        CONTEXT: "Context",
+      },
+      claimStates: {
+        RELEVANT: "Relevant",
+        INTENTIONALLY_NON_OPERATIVE: "Intentionally non-operative",
+      },
+      semanticAuthorities: {
+        LEGAL_NORMATIVE: "Legal normative",
+        DEFINITION: "Definition",
+        CONTEXT: "Context",
+        ASSESSMENT_GUIDANCE: "Assessment guidance",
+        EVIDENCE_GUIDANCE: "Evidence guidance",
+      },
+      assessabilities: {
+        REPOSITORY_VERIFIABLE: "Verifiable in repository",
+        EXTERNAL_FULFILLMENT: "External fulfillment",
+        MIXED: "Mixed verification",
+        NON_ASSESSABLE: "Not assessable from repository",
+      },
+      relationKinds: {
+        DEFINITION: "Definition",
+        SCOPE: "Scope",
+        QUALIFIER: "Qualifier",
+        EXCEPTION: "Exception",
+        CROSS_REFERENCE: "Cross-reference",
+        CONDITION: "Condition",
+        INCORPORATES: "Incorporates",
+        TEMPORALLY_LIMITS: "Temporally limits",
+        CONDITION_OF: "Condition of",
+        QUALIFIES: "Qualifies",
+        EXCEPTION_TO: "Exception to",
+        TEMPORALLY_APPLIES_TO: "Temporally applies to",
+        DEFINED_BY: "Defined by",
+        PRESERVES: "Preserves",
+        EVIDENCE_SLICE_OF: "Evidence slice of",
+        CONTEXT_FOR: "Context for",
       },
     },
     catalog: {
@@ -817,7 +866,7 @@ export const enPages = {
       activeVersionLabel: "Current active version",
       targetVersionLabel: "Target historical version",
       targetEligibleDescription:
-        "Eligible historical version · Fixed DEVELOPMENT_ONLY business scope · Requires server integrity & official corpus validation.",
+        "Eligible historical version · Fixed development-only business scope · Requires server integrity & official corpus validation.",
       historicalRetainedNotice:
         "Historical assessments continue to reference the rule set recorded at their run time.",
       versionHistoryTitle: "Version comparison",
@@ -1440,6 +1489,9 @@ export const enPages = {
       lastUpdated: "Last updated",
       commit: "Commit: {commit}",
       revisionValue: "Revision {revision}",
+      defaultRuleTitle: "Compliance rule",
+      defaultLegalBasis: "Legal basis",
+      defaultSourceCode: "Source code",
     },
     report: {
       title: "Assessment report",
@@ -1498,6 +1550,28 @@ export const enPages = {
         repositoryKey: "Repository",
         repositoryScope: "Scope and visibility",
         repositoryEvidence: "Evidence cited from this repository",
+        actionPriorities: {
+          HIGH: "High",
+          MEDIUM: "Medium",
+          LOW: "Low",
+        },
+        sourceScopeModes: {
+          WHOLE_REPOSITORY: "Whole repository",
+          SUBTREE: "Selected directory",
+          UNKNOWN: "Unspecified scope",
+        },
+        sourceVisibilityStates: {
+          KNOWN_FULL: "Full visibility",
+          KNOWN_LIMITED: "Limited visibility",
+          UNKNOWN: "Unknown visibility",
+        },
+        limitationReasons: {
+          EXCLUDED_PATHS: "Some paths were excluded from analysis",
+          SEARCH_TRUNCATED: "Search results were truncated",
+          UNREADABLE_OR_BINARY_FILES: "Unreadable or binary files were skipped",
+          PARTIAL_COVERAGE_RECORDED: "Only partial search coverage was recorded",
+          VISIBILITY_UNKNOWN: "Repository visibility could not be fully verified",
+        },
       },
       v1Compatibility:
         "Historical V1 report — only fields present in the original artifact are shown.",
@@ -1529,6 +1603,93 @@ export const enPages = {
       integrityVerified: "Provenance integrity cryptographically verified",
       contentFingerprint: "Canonical content fingerprint (SHA-256)",
       checksum: "SHA-256 Checksum",
+      generatedAt: "Generated",
+      schemaVersion: "Schema",
+      correlationId: "Correlation",
+      commit: "Commit",
+      snapshotId: "Snapshot ID",
+      scanJob: "Scan job",
+      pinnedAt: "Pinned at",
+      version: "Version",
+      legalSourceVersion: "Legal source version",
+      legalRequirements: "Legal requirements",
+      threadId: "Thread ID",
+      executionId: "Execution ID",
+      executionState: "Execution state",
+      eventSequence: "Event sequence",
+      noHumanResolutions:
+        "No human resolution questions were required for this assessment.",
+      unresolvedFact: "Unresolved fact",
+      humanAuthoredAnswers: "Human-authored answers",
+      markedAsUnknown: "Marked as unknown",
+      answeredAt: "Answered at",
+      noAcceptedFacts: "No facts accepted.",
+      revisionShort: "Rev {rev}",
+      citedEvidenceCount: "Cited evidence: {count} reference(s)",
+      noAcceptedEvidence: "No evidence accepted.",
+      noDecisionsRecorded: "No rule decisions recorded yet.",
+      noEventsRecorded: "No events recorded.",
+      notAvailableShort: "N/A",
+      none: "None",
+      humanResolutionStatuses: {
+        OPEN: "Open",
+        RESOLVED: "Resolved",
+        SUPERSEDED: "Superseded",
+        CANCELLED: "Cancelled",
+      },
+      factAuthorities: {
+        EVIDENCE_CITED: "Evidence-cited",
+        HUMAN_PROVIDED: "Human-provided",
+      },
+      evidenceTypes: {
+        REPOSITORY_SOURCE: "Repository source",
+        SEARCH_COVERAGE: "Search coverage",
+        HUMAN_ANSWER: "Human answer",
+      },
+      eventTypes: {
+        ACTIVITY_RECORDED: "Activity recorded",
+        ASSESSMENT_LIFECYCLE_CHANGED: "Lifecycle changed",
+        EXECUTION_STATE_CHANGED: "Execution state changed",
+        EVIDENCE_ACCEPTED: "Evidence accepted",
+        DECISION_ACCEPTED: "Decision accepted",
+        HUMAN_RESOLUTION_CHANGED: "Human inquiry updated",
+        ARTIFACT_CHANGED: "Artifact updated",
+      },
+      actorTypes: {
+        RUNTIME: "Runtime",
+        ASSESSMENT_ROOT: "Assessment engine",
+        SUBAGENT: "Subagent",
+        TOOL: "Tool",
+        API: "API service",
+      },
+      artifactKinds: {
+        FINAL_REPORT: "Final report",
+      },
+      artifactLifecycleStates: {
+        BUILDING: "Building",
+        ACTIVE: "Active",
+        SUPERSEDED: "Superseded",
+        INVALID: "Invalid",
+      },
+      executionStates: {
+        QUEUED: "Queued",
+        RUNNING: "Running",
+        PAUSED: "Paused",
+        INTERRUPTED: "Interrupted",
+        FAILED: "Failed",
+        CANCELLED: "Cancelled",
+        SUCCEEDED: "Succeeded",
+      },
+      applicability: {
+        APPLICABLE: "Applicable",
+        NOT_APPLICABLE: "Not applicable",
+      },
+      compliance: {
+        COMPLIANT: "Compliant",
+        NON_COMPLIANT: "Non-compliant",
+        UNDECIDED: "Undecided",
+        NOT_APPLICABLE: "Not applicable",
+      },
     },
   },
   agenticAssessment: {
@@ -2336,6 +2497,90 @@ export const enPages = {
         "Create your LCSP account to explore the assessment workspace.",
       finalCtaCreateAccount: "Create account",
       finalCtaSignIn: "Sign in",
+      wordHighlightLead: "Evidence-Led Guarantee",
+      wordHighlightStatement:
+        "LCSP turns ambiguous statutory articles into deterministic AST proof that is cryptographically verifiable and audit-ready across every commit.",
+      wordHighlightSourceNote:
+        "NIST AI Risk Management Framework & EU AI Act Annex IV Compliance",
+      bentoAstBadge: "AST · SHA-256",
+      bentoPinnedCommit: "PINNED 9f31ca2",
+      bentoAiBoundary: "AI Call Boundary",
+      bentoTargetedInquiry: "Targeted Inquiry",
+      bentoInternalPolicy: "Internal Policy",
+      bentoPrVerified: "PR #142 · VERIFIED",
+      bentoPassedGates: "PASSED 4/4 GATES",
+      providerCloudEnterprise: "Active / Cloud & Enterprise",
+      providerSaasSelfManaged: "Active / SaaS & Self-Managed",
+      providerCloudDataCenter: "Active / Cloud & Data Center",
+      providerServicesServer: "Active / Services & Server",
+      workflowStepMilestone: "Step {step} verifiable milestone",
+      workflowBadgeScopeLocked: "Commit Scope Locked",
+      workflowBadgeInquiries: "Targeted Inquiries",
+      workflowBadgeAutomatedChecks: "Automated PR & Checks",
+      howPipelineNote: "Deterministic Pipeline • Zero Hallucinations",
+      howStepSpec: "Step {step} specification",
+      howIntegratesNote: "Integrates in under 5 minutes via GitHub App or CLI",
+      howTagSourceSync: "Source Sync",
+      howTagAstParsing: "AST Parsing",
+      howTagEvidenceVerdict: "Evidence Verdict",
+      howTagCiGate: "CI/CD Gate",
+      figmaHeroConstellationAlt: "LCSP Evidence Constellation signature graphic",
+      figmaHeroCopyRepoLabel: "Copy repository",
+      figmaHeroTooltipCompliant: "Compliant",
+      figmaHeroTooltipNonCompliant: "Non-compliant",
+      figmaHeroTooltipInReview: "In review",
+      figmaHeroTooltipUnresolved: "Unresolved",
+      figmaHeroAstLinePinned: "AST line pinned",
+      figmaHeroClickToInspect: "Click to inspect",
+      figmaHeroPinnedTag: "✓ PINNED",
+      figmaHeroLiveEngine: "Live AST Proof Engine",
+      figmaHeroScrollExplore: "Scroll to explore",
+      whyEyebrow: "Core Value Proposition",
+      whyStatutoryTitle: "Statutory Article",
+      whyStatutorySource: "Telecommunications Act & Decree 147/2024",
+      whyStatutoryExcerpt:
+        "Extracts Article 24 §1(c): Mandatory audit log retention for at least two statutory years.",
+      whyStatutoryBadge: "Legal Source",
+      whyContextTitle: "Software Context",
+      whyContextRepo: "Repository: acme/notice-service",
+      whyContextExcerpt:
+        "Abstract Syntax Tree (AST) parser detected `retention_days = 90` in `config/retention.py`.",
+      whyContextBadge: "AST Extracted",
+      whyVerdictTitle: "Verdict & Conclusion",
+      whyVerdictStatus: "Evidence Verdict: Non-compliant",
+      whyVerdictExcerpt:
+        "Retention period of 90 days fails statutory 2-year minimum requirement. Generates pull request remediation.",
+      whyVerdictBadge: "Verified Proof",
+      capSectionTitle: "Audit Capabilities",
+      capTabClarification: "Context Clarification",
+      capTabReevaluation: "Targeted Re-Evaluation",
+      capFixedDiffBadge: "Remediated: 730d",
+      capPreviewDiffLink: "Preview code fix",
+      capClarificationSubtitle: "Targeted questions when code alone lacks context.",
+      capReevaluationSubtitle:
+        "Fast-track selective verification on new commits.",
+      capCommitPrTitle: "Commit 4f2a1b9 • PR #104: Fix data retention",
+      capCompliantPrefix: "COMPLIANT:",
+      capCompliantDetail:
+        "Retention period satisfies the statutory minimum requirement.",
+      capQuestionHeading: "Context Verification Question",
+      capAwaitingInput: "Awaiting Input",
+      capQuestionBody:
+        "Are these account audit logs replicated or transferred to foreign cloud regions?",
+      capUserReply:
+        "Stored exclusively in local Hanoi & HCMC Tier-3 clusters.",
+      capRecordedAst: "Context recorded into deterministic AST proof tree.",
+      capCiCheckPassed: "CI Check: PASSED",
+      capRuleRetention: "✓ Rule: Account record retention period",
+      capRulePassedPct: "100% Passed",
+      capEvalTime: "✓ Evaluation time: 1.2s",
+      capSavesOverhead: "Saves 98% scan overhead",
+      capReevalNote:
+        "Evaluates only the rules impacted by the changed commit without costly full-repository rescans.",
+      capExamineHint: "Click items on the right to examine capabilities",
+      capModesReady: "3 / 3 Modes Ready",
+      capInvestigateSource:
+        "Investigate precise source code evidence connected to statutory mandates.",
     },
     features: {
       eyebrow: "Features",
@@ -2419,6 +2664,32 @@ export const enPages = {
       verificationResolved: "Resolved",
       verificationGate: "Gate",
       verificationPassed: "Passed",
+      showcaseBlueprintEyebrow: "TECHNICAL BLUEPRINT",
+      showcaseMissingGuard: "MISSING GUARD",
+      showcaseRecordedAuto:
+        "Recorded: Automated control applied to this execution path.",
+      showcaseRecordedManual:
+        "Recorded: Manual oversight required when risk score exceeds threshold.",
+      showcaseWarningAbsence:
+        "Warning: Absence of review triggers a flagged item in gap analysis.",
+      showcaseClarificationTurn: "CLARIFICATION TURN",
+      showcaseActiveChoice: "[ACTIVE]",
+      showcaseSelectChoice: "SELECT",
+      showcaseAuditRecord: "AUDIT RECORD:",
+      showcaseReviewConfirmed: "REVIEW CONFIRMED",
+      showcaseRemediationPending: "REMEDIATION PENDING",
+      showcaseHighImpact: "HIGH IMPACT",
+      showcaseAstTraversal: "AST CALL TREE TRAVERSAL:",
+      showcaseMissingOversight: "MISSING OVERSIGHT",
+      showcaseViewSummary: "VIEW SUMMARY",
+      showcaseApproved: "APPROVED ✓",
+      showcaseVerificationResult: "VERIFICATION RESULT",
+      showcaseRescannedComment: "// Re-scanned scope after developer fix:",
+      showcaseCompliantCheck: "✓ COMPLIANT",
+      showcaseRuleHumanOversight:
+        "Rule: Human oversight for high-risk decisions",
+      showcaseAuditTrailPreserved:
+        "Original audit trail preserved: New commit resolves finding while retaining full initial assessment lineage.",
     },
     pricing: {
       eyebrow: "Pay as you go",
@@ -2490,6 +2761,74 @@ export const enPages = {
       ctaTitle: "Add credits when you need them.",
       ctaDescription:
         "Top up by card, use credits across LCSP, and reload whenever you need more.",
+      prepaidBalanceEyebrow: "PREPAID BALANCE",
+      vndCreditsTag: "VND CREDITS",
+      vndHeroTitle: "Pay only for what you use.",
+      vndHeroDescription:
+        "LCSP uses prepaid VND credits. Top up conveniently, spend balance as assessments run, and reload whenever you need.",
+      vndHeroBullet1: "Prepaid VND wallet",
+      vndHeroBullet2: "No monthly subscription",
+      vndHeroBullet3: "100% transparent per run",
+      presetAmountsEyebrow: "PRESET TOP-UP AMOUNTS",
+      presetAmountsTitle: "Choose a top-up amount",
+      presetAmountsDescription:
+        "Credits are added to your LCSP balance immediately after a successful payment.",
+      presetSmallTitle: "Small top-up",
+      presetSmallDescription:
+        "A flexible prepaid amount for exploratory assessments and verification.",
+      presetSmallBalance: "100,000 VND added to your LCSP balance",
+      presetSmallCta: "Add 100,000 VND",
+      presetStandardTitle: "Standard top-up",
+      presetStandardTag: "STANDARD",
+      presetStandardDescription:
+        "Ideal balance for active repository scans and targeted remediation runs.",
+      presetStandardBalance: "1,000,000 VND added to your LCSP balance",
+      presetStandardCta: "Add 1,000,000 VND",
+      presetLargeTitle: "Larger top-up",
+      presetLargeTag: "HIGH VOLUME",
+      presetLargeDescription:
+        "Designed for larger repositories with continuous evidence tracking.",
+      presetLargeBalance: "5,000,000 VND added to your LCSP balance",
+      presetLargeCta: "Add 5,000,000 VND",
+      secureGatewayLabel: "Secure payment gateway",
+      bankAndCardsLabel: "Bank transfer & domestic/international cards",
+      creditsNeverExpireLabel: "Credits do not expire",
+      customVndTitle: "Need a custom top-up amount?",
+      customVndDescription:
+        "Enter any custom top-up amount. Supports from 10,000 VND to 10,000,000 VND.",
+      customVndPlaceholder: "e.g. 500,000...",
+      customVndButton: "Start topping up",
+      transparentModelEyebrow: "TRANSPARENT BALANCE MODEL",
+      vndStep1Title: "Create order & Transfer VND",
+      vndStep1Description:
+        "Select a preset VND amount or enter a custom amount. Transfer securely via QR or card.",
+      vndStep1Highlight: "Instant balance confirmation",
+      vndStep2Title: "Use balance as work runs",
+      vndStep2Description:
+        "Automated AST scanning and legal compliance audits draw directly from your prepaid wallet.",
+      vndStep2Highlight: "Precise AST evidence tracking",
+      vndStep3Title: "Reload whenever you need",
+      vndStep3Description:
+        "Top up manually anytime or set a notification balance threshold in your Billing settings.",
+      vndStep3Highlight: "No lock-in or recurring fees",
+      faqVndEyebrow: "PREPAID QUESTIONS",
+      faqVndTitle: "Credit & Payment Questions",
+      faqVndDescription:
+        "Key details about bank top-ups, custom amounts, and reloading your balance.",
+      faqVndPayGoAnswer:
+        "Add prepaid VND credits to your balance, then LCSP draws from that balance as repository assessments and remediation work run.",
+      faqVndCustomAnswer:
+        "Yes. Choose 100,000 VND, 1,000,000 VND, 5,000,000 VND, or enter any custom amount between 10,000 VND and 10,000,000 VND.",
+      faqVndHiddenFeesQuestion: "Are there any hidden subscription fees?",
+      faqVndHiddenFeesAnswer:
+        "No. LCSP operates entirely on a transparent prepaid balance model. You only pay for the assessments you run, with no monthly subscription.",
+      faqVndAutoReloadAnswer:
+        "Yes. In your Billing settings, you can set a balance threshold and configure notifications or automated reloading to prevent interruptions.",
+      enterpriseBillingTitle: "Enterprise Billing Support",
+      enterpriseBillingDescription:
+        "Contact our team for VAT invoicing, enterprise compliance agreements, or corporate transfer arrangements.",
+      enterpriseBillingCta: "Speak to an advisor",
+      readyToAuditEyebrow: "GET AUDIT READY",
     },
   },
   authShell: {
@@ -2538,6 +2877,9 @@ export const enPages = {
     forgotPassword: "Forgot password?",
     showPassword: "Show password",
     hidePassword: "Hide password",
+    verifiedTitle: "Email verified",
+    verifiedDetail: "Your email is verified. Sign in to access your workspace.",
+    verifyEmailAction: "Resend verification email",
     errors: {
       // Keep provider callback failures generic so no upstream or session detail is disclosed.
       oauthFailedTitle: "Google sign-in could not be completed",
@@ -2726,6 +3068,45 @@ export const enPages = {
       requestFailedTitle: "Unable to recover password",
       requestFailedDetail:
         "Password recovery could not be completed right now.",
+    },
+  },
+  verifyEmail: {
+    metadataTitle: "Verify your email | LCSP",
+    metadataDescription:
+      "Confirm your email address before signing in to your LCSP workspace.",
+    homeAriaLabel: "LCSP home",
+    formEyebrow: "Email verification",
+    formTitle: "Verify your email address",
+    formDescription:
+      "Confirm your inbox link to activate sign-in for your new account.",
+    sentTitle: "Check your inbox",
+    sentDescription:
+      "We sent a verification link to your email address. Open that link to verify your account before signing in.",
+    verifyingTitle: "Verifying your email",
+    verifyingDescription: "Confirming your verification link. Please wait.",
+    verifiedTitle: "Email verified",
+    verifiedDescription:
+      "Your account is now verified and ready for sign-in.",
+    continueToSignIn: "Continue to sign in",
+    resendTitle: "Need a new verification link?",
+    resendDescription:
+      "Enter your registered email address and we will send a fresh verification link.",
+    emailLabel: "Email",
+    emailPlaceholder: "Enter your email address",
+    emailDescription: "Use the email connected to your LCSP account.",
+    resendSubmit: "Send verification email",
+    resending: "Sending verification email",
+    resentSuccessTitle: "Verification email sent",
+    resentSuccessDetail:
+      "If an unverified account exists for that email, a fresh verification link has been sent.",
+    backToSignIn: "Back to sign in",
+    accessHelp: "Email verification links expire automatically for your security.",
+    errors: {
+      emailRequired: "Enter your work email.",
+      emailInvalid: "Enter a valid work email.",
+      requestFailedTitle: "Unable to verify email",
+      requestFailedDetail:
+        "The verification request could not be completed right now.",
     },
   },
   workspace: {
@@ -3000,6 +3381,14 @@ export const enPages = {
       secondsUnit: "seconds",
       historicalReportWarning:
         "This report is preserved as a historical result. Reassess the repository to confirm its current status.",
+      paginationAria: "Pagination",
+      tokensInOut: "{prompt} in / {completion} out",
+      anomalyTypes: {
+        EXECUTION_FAILED: "Execution failed",
+        EXECUTION_PAUSED: "Execution paused",
+        EXECUTION_INTERRUPTED: "Execution interrupted",
+        ABNORMAL_RUNTIME_DURATION: "Abnormal duration",
+      },
       summary: {
         compliant:
           "At least one evaluated requirement is compliant at the assessed commit.",
@@ -3412,6 +3801,7 @@ export const enPages = {
         previousPage: "Previous page",
         nextPage: "Next page",
         statusLabel: "Status",
+        creditedPaymentsCount: "{count} credited payments",
         statuses: {
           pendingPayment: "Pending",
           credited: "Credited",
@@ -4324,6 +4714,8 @@ export const enPages = {
       REPEALED: "Repealed",
       FUTURE: "Future effective date",
       UNKNOWN: "Undetermined",
+      NOT_STATED: "Not stated",
+      IN_FORCE: "In force",
     },
     ingestionStates: {
       PENDING: "Pending",
@@ -4660,6 +5052,44 @@ export const enPages = {
       sectionsAria: "Admin sections",
       logoLabel: "LCSP Admin",
       soonLabel: "Soon",
+      adminBreadcrumb: "Admin",
+    },
+    providers: {
+      ANTHROPIC: "Anthropic",
+      OPENAI: "OpenAI",
+      GOOGLE_GENAI: "Google Gemini",
+      SEPAY: "SePay",
+    },
+    quickActions: {
+      trigger: "Quick actions",
+      title: "Quick actions",
+      description: "Jump to a workspace destination.",
+      items: {
+        operations: {
+          label: "Operations overview",
+          description: "Review operational indicators",
+        },
+        users: {
+          label: "User accounts",
+          description: "Manage platform accounts",
+        },
+        legalSources: {
+          label: "Legal sources",
+          description: "Manage source versions, documents and rules",
+        },
+        translation: {
+          label: "Translation review",
+          description: "Review translation candidates",
+        },
+        aiUsage: {
+          label: "AI usage",
+          description: "Review model token usage",
+        },
+        billing: {
+          label: "Billing",
+          description: "Review payments and exceptions",
+        },
+      },
     },
     overview: {
       title: "Overview",
@@ -4737,6 +5167,49 @@ export const enPages = {
         emptyDescription: "No administrative actions have been recorded yet.",
         errorTitle: "Unable to load activity",
         errorDescription: "Failed to load recent administrative activity.",
+        areas: {
+          users: "User accounts",
+          legalSources: "Legal sources",
+          operations: "Operations",
+        },
+        statuses: {
+          suspended: "Suspended",
+          restored: "Restored",
+          invited: "Invited",
+          published: "Published",
+          completed: "Completed",
+        },
+        nextActions: {
+          viewUser: "View user",
+          viewSource: "View source",
+          viewEvent: "View event",
+        },
+        tableColumns: {
+          event: "Assessment / event",
+          area: "Area",
+          status: "Status",
+          updated: "Updated",
+          nextAction: "Next action",
+        },
+        fallbackEvent: "Operational event",
+        showingCount: "Showing {count} recent events",
+        viewHistory: "View activity history",
+      },
+      operationalPriorities: {
+        title: "Operational priorities",
+        description: "{count} outstanding items across distinct queues",
+        awaitingInputTitle: "{count} awaiting customer input",
+        awaitingInputCategory: "Assessment queue",
+        failedAssessmentsTitle: "{count} failed assessments",
+        failedAssessmentsCategory: "Execution exceptions",
+        legalReviewsTitle: "{count} legal reviews pending",
+        legalReviewsCategory: "Translation & preparation review",
+        viewAction: "View",
+        assessmentExceptionsLabel: "Assessment exceptions",
+        assessmentExceptionsContext:
+          "{awaiting} awaiting input · {failed} failed",
+        legalSourcesLabel: "Legal sources",
+        legalSourcesContext: "Published and draft documents",
       },
       legalSourceStatus: {
         title: "Legal source status",
@@ -4840,6 +5313,7 @@ export const enPages = {
       tableAriaLabel: "User accounts table",
       columns: {
         user: "User",
+        email: "Email",
         role: "Role",
         status: "Status",
         created: "Created",
@@ -4847,6 +5321,18 @@ export const enPages = {
         lastActive: "Last sign in",
         assessments: "Assessments",
         actions: "Actions",
+      },
+      allAccountsTitle: "All accounts",
+      showingRecords: "Showing {shown} of {total} records",
+      insights: {
+        allAccounts: "All accounts",
+        activeSuspendedSummary: "{active} active · {suspended} suspended",
+        activeTitle: "Active",
+        activeDescription: "Can access the service",
+        suspendedTitle: "Suspended",
+        suspendedDescription: "Access restricted",
+        newAccountsTitle: "New accounts",
+        newAccountsDescription: "Created in last 30 days",
       },
       viewAction: "View",
       viewUserAria: "View {name}",
@@ -4904,7 +5390,18 @@ export const enPages = {
           creditSpend30d: "Credit spend · 30 days",
           openFindings: "Open findings",
         },
+        contexts: {
+          completedCount: "{count} completed",
+          latestExecution: "Latest execution",
+          last30DaysUsage: "Last 30 days usage",
+          reviewResults: "Review assessment results",
+        },
         unavailable: "—",
+      },
+      recentAssessment: {
+        title: "Recent assessment activity",
+        viewAssessment: "View assessment",
+        noActivity: "No recent assessment recorded",
       },
       statusPill: {
         active: "Active",
@@ -5197,12 +5694,12 @@ export const enPages = {
       readOnlyBadge: "Immutable price history",
       readOnlyNotice:
         "Create or replace prices using the form. Existing snapshot values are never overwritten.",
-      postureBannerAria: "Model usage debit posture and UTC reference",
-      debitModeLabel: "MODEL_USAGE_DEBIT",
+      postureBannerAria: "Model usage debit posture",
+      debitModeLabel: "Wallet debit mode",
       debitModeValues: {
-        ON: "ON: Wallet deduction enabled",
-        OFF: "OFF: Live wallet deduction disabled",
-        SHADOW: "SHADOW: Shadow calculation only",
+        ON: "Wallet deduction enabled",
+        OFF: "Live wallet deduction disabled",
+        SHADOW: "Shadow calculation only",
       },
       dbUtcNowLabel: "Database UTC now",
       statusAnnouncement: {
@@ -5241,9 +5738,9 @@ export const enPages = {
       sections: {
         coverageTitle: "Effective pricing coverage",
         coverageDescription:
-          "Evaluated strictly from EXACT_MODEL to PROVIDER_DEFAULT to GLOBAL_DEFAULT for runtime-allowlisted models only.",
+          "Evaluated strictly in order from exact model, to provider default, to global default for runtime-allowlisted models only.",
         coverageCaption:
-          "Effective model pricing coverage ordered by EXACT_MODEL, PROVIDER_DEFAULT, and GLOBAL_DEFAULT precedence.",
+          "Effective model pricing coverage ordered by exact model, provider default, and global default precedence.",
         coverageTableRegionAria: "Effective pricing coverage table",
         assignmentsTitle: "Versioned tariff assignments",
         assignmentsDescription:
@@ -5645,6 +6142,7 @@ export const enPages = {
       reviewResult: "Review result",
       viewProgress: "View progress",
       previewLiveOutput: "Preview live output",
+      previewBadge: "Preview",
     },
   },
 } as const satisfies PagesMessages;

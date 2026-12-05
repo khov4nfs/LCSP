@@ -82,7 +82,11 @@ export function AdminUserIdentityHero({
             : "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
         )}
       >
-        {isActive ? "Active" : "Suspended"}
+        {resolveAppMessage(
+          (isActive
+            ? "pages.admin.usersList.statuses.ACTIVE"
+            : "pages.admin.usersList.statuses.SUSPENDED") as MessageKey,
+        )}
       </span>
     </div>
   );

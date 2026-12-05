@@ -212,7 +212,8 @@ export const enLegalRuleCatalog = {
   reason_CITATION_INVALID:
     "A required citation is missing, invalid or not currently effective.",
   reason_CATALOG_EMPTY: "This catalog has no authored rules.",
-  deleteCatalog: "Delete catalog",
+  // Shortened menu action label to match Vietnamese compact menu item layout.
+  deleteCatalog: "Delete",
   deleteCatalogTitle: "Delete Legal Rule catalog",
   deleteCatalogDescription:
     "Are you sure you want to delete this catalog? All authored rules, selections, and preparation results within this catalog will be permanently deleted. This action cannot be undone.",
@@ -280,8 +281,9 @@ export const enLegalRuleCatalog = {
     "Preparation did not complete successfully. The specific cause has not been established.",
   failureGenericGuidance:
     "Click 'Regenerate this rule' to retry or inspect run activity logs below.",
-  importAssessmentRules: "Import Assessment Rules",
-  exportStructure: "Export rule data",
+  // Shortened catalog menu action labels to stay single-line beside their icons.
+  importAssessmentRules: "Import",
+  exportStructure: "Export",
   exportingStructure: "Exporting...",
   importDialogTitle: "Import Assessment Rules",
   importDialogDescription:
@@ -454,7 +456,7 @@ export const enLegalRuleCatalog = {
   resultLegalComparisonDescription:
     "Compare pinned Vietnamese legal source citations side-by-side against prepared requirements and technical criteria.",
   resultHistoricalScopeReadonlyNote:
-    "DEVELOPMENT_ONLY is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
+    "Development only is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
   resultNoHistoricalScopeRecord:
     "No historical scope authorization record exists for this Legal Rule.",
   resultRegenerationQueuedBadge: "Attempt {attempt} · Queued",
@@ -465,7 +467,27 @@ export const enLegalRuleCatalog = {
   importCandidateEligible: "Eligible",
   importCandidateIneligible: "Not eligible",
   importCandidateZeroRules: "0 assessment rules",
+  provisionsCount: "{count} provisions",
+  scopeAuthStates: {
+    DRAFT: "Draft",
+    APPROVED: "Approved",
+    REJECTED: "Rejected",
+  },
+  scopeAuthStages: {
+    DEVELOPMENT: "Development",
+    NON_DEVELOPMENT: "Non-development",
+    LEGAL_REVIEW_REQUIRED: "Legal review required",
+  },
+  scopeAuthModalities: {
+    OBLIGATION: "Obligation",
+    PROHIBITION: "Prohibition",
+    PERMISSION: "Permission",
+    MUST: "Must",
+    MUST_NOT: "Must not",
+    MAY: "May",
+  },
 } as const;
-export type LegalRuleCatalogMessages = {
-  [K in keyof typeof enLegalRuleCatalog]: string;
-};
+type WidenMessages<T> = T extends string
+  ? string
+  : { [K in keyof T]: WidenMessages<T[K]> };
+export type LegalRuleCatalogMessages = WidenMessages<typeof enLegalRuleCatalog>;

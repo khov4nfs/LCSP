@@ -182,9 +182,9 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     );
     assert.equal(calls[0]?.method, "GET");
 
-    // Posture banner + zero alert on healthy load
-    assert.match(text, /MODEL_USAGE_DEBIT/);
-    assert.match(text, /OFF/);
+    // Posture banner + zero alert on healthy load (no raw keyword prefix, no dbUtcNow clock line)
+    assert.match(text, /Live wallet deduction disabled/);
+    assert.equal(root.querySelector('[data-testid="pricing-db-utc-now"]'), null);
     assert.equal(root.querySelectorAll('[role="alert"]').length, 0);
 
     // Single polite live region

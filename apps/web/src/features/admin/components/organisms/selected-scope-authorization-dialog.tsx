@@ -20,7 +20,16 @@ import {
   useScopeAuthorization,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { useState } from "react";
+import type { MessageKey } from "@lcsp/i18n";
+import { resolveAppMessage } from "@/lib/i18n";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+
+// Map persisted historical scope authorization enums to localized labels with safe fallback.
+function formatCatalogEnum(namespace: string, value: string): string {
+  const key = `pages.legalRuleCatalog.${namespace}.${value}` as MessageKey;
+  const resolved = resolveAppMessage(key);
+  return resolved === key ? value : resolved;
+}
 
 /**
  * Business purpose: Provide a strictly read-only historical inspector for legacy or escalated SelectedRuleScopeAuthorization audit records stored on a Legal Rule.
@@ -84,7 +93,7 @@ export function HistoricalScopeAuthorizationInspector({
               <SelectContent>
                 {list.data.authorizations.map((item) => (
                   <SelectItem key={item.scopeKey} value={item.scopeKey}>
-                    {`${item.state} · ${t("revision")} ${item.revision}`}
+                    {`${formatCatalogEnum("scopeAuthStates", item.state)} · ${t("revision")} ${item.revision}`}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -102,7 +111,7 @@ export function HistoricalScopeAuthorizationInspector({
           <div className="grid gap-2 sm:grid-cols-2">
             <div>
               <span className="font-medium">{t("scopeAuthStateLabel")}:</span>{" "}
-              {detail.data.state}
+              {formatCatalogEnum("scopeAuthStates", detail.data.state)}
             </div>
             <div>
               <span className="font-medium">
@@ -157,7 +166,8 @@ export function HistoricalScopeAuthorizationInspector({
                 {req.operativePropositions?.map((op, idx) => (
                   <div key={idx} className="text-muted-foreground">
                     {t("scopeAuthActorLabel")}: {op.actor} ·{" "}
-                    {t("scopeAuthModalityLabel")}: {op.modality} ·{" "}
+                    {t("scopeAuthModalityLabel")}:{" "}
+                    {formatCatalogEnum("scopeAuthModalities", op.modality)} ·{" "}
                     {t("scopeAuthActionLabel")}: {op.action}
                   </div>
                 ))}
@@ -188,7 +198,7 @@ export function HistoricalScopeAuthorizationInspector({
                   <span className="font-medium">
                     {t("scopeAuthStageLabel")}:
                   </span>{" "}
-                  {decision.stage}
+                  {formatCatalogEnum("scopeAuthStages", decision.stage)}
                 </div>
                 {decision.technicalDeliverable ? (
                   <div>

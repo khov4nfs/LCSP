@@ -1,6 +1,6 @@
 export type SignUpResponse = {
   user_id: string;
-  session_token: string;
+  verification_required: true;
   expires_at: string;
   correlationId: string;
 };

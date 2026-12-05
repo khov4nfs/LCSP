@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLocaleActivityTime } from "@/lib/date-format";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import {
@@ -45,11 +45,17 @@ export function AdminRecentActivityCard({
       case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
       case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
       case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
-        return "User accounts";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.areas.users" as MessageKey,
+        );
       case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
-        return "Legal sources";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.areas.legalSources" as MessageKey,
+        );
       default:
-        return "Operations";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.areas.operations" as MessageKey,
+        );
     }
   };
 
@@ -72,15 +78,25 @@ export function AdminRecentActivityCard({
   const resolveStatusLabel = (item: AdminRecentActivityItem): string => {
     switch (item.actionKey) {
       case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
-        return "Suspended";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.suspended" as MessageKey,
+        );
       case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
-        return "Restored";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.restored" as MessageKey,
+        );
       case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
-        return "Invited";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.invited" as MessageKey,
+        );
       case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
-        return "Published";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.published" as MessageKey,
+        );
       default:
-        return "Completed";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.completed" as MessageKey,
+        );
     }
   };
 
@@ -91,11 +107,26 @@ export function AdminRecentActivityCard({
       case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
       case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
       case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
-        return { label: "View user", href: "/admin/users" };
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewUser" as MessageKey,
+          ),
+          href: "/admin/users",
+        };
       case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
-        return { label: "View source", href: "/admin/legal-source-versions" };
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewSource" as MessageKey,
+          ),
+          href: "/admin/legal-source-versions",
+        };
       default:
-        return { label: "View event", href: "/admin/overview" };
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewEvent" as MessageKey,
+          ),
+          href: "/admin/overview",
+        };
     }
   };
 
@@ -188,11 +219,31 @@ export function AdminRecentActivityCard({
           <div>
             {/* Table Header (#1711:9049) */}
             <div className="flex min-h-9.5 items-center bg-[#E8EEF3] px-4 text-xs font-semibold text-[#435367]">
-              <div className="w-70 shrink-0">Assessment / event</div>
-              <div className="w-45 shrink-0">Area</div>
-              <div className="w-40 shrink-0">Status</div>
-              <div className="w-42.5 shrink-0">Updated</div>
-              <div className="flex-1 text-right">Next action</div>
+              <div className="w-70 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.event" as MessageKey,
+                )}
+              </div>
+              <div className="w-45 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.area" as MessageKey,
+                )}
+              </div>
+              <div className="w-40 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.status" as MessageKey,
+                )}
+              </div>
+              <div className="w-42.5 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.updated" as MessageKey,
+                )}
+              </div>
+              <div className="flex-1 text-right">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.nextAction" as MessageKey,
+                )}
+              </div>
             </div>
 
             {/* Table Rows (#1682:1255) */}
@@ -205,7 +256,10 @@ export function AdminRecentActivityCard({
                     event={
                       item.target
                         ? item.target
-                        : item.eventType || "Operational event"
+                        : item.eventType ||
+                          resolveAppMessage(
+                            "pages.admin.overview.recentActivity.fallbackEvent" as MessageKey,
+                          )
                     }
                     area={resolveAreaLabel(item)}
                     statusBadge={
@@ -227,12 +281,21 @@ export function AdminRecentActivityCard({
 
       {/* Table Footer / Pagination summary (#1711:9050) */}
       <div className="mt-3 flex items-center justify-between text-xs text-[#48586A]">
-        <span>Showing {Math.min(items.length, 6)} recent events</span>
+        <span>
+          {formatAppMessage(
+            "pages.admin.overview.recentActivity.showingCount" as MessageKey,
+            { count: Math.min(items.length, 6) },
+          )}
+        </span>
         <Link
           href="/admin/overview"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#11545B] hover:text-[#0b383d] transition-colors"
         >
-          <span>View activity history</span>
+          <span>
+            {resolveAppMessage(
+              "pages.admin.overview.recentActivity.viewHistory" as MessageKey,
+            )}
+          </span>
           <span aria-hidden="true">›</span>
         </Link>
       </div>

@@ -30,8 +30,8 @@ export function AuthShell({ children, homeLabelKey }: AuthShellProps) {
     resolveMessage(locale, key);
 
   return (
-    // Lock the auth shell to a single viewport height (100dvh) so desktop/laptop auth screens fit without page-level vertical scroll.
-    <main className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+    // Use min-h-dvh instead of h-dvh overflow-hidden so short laptop viewports can scroll cleanly without clipping top headings or panel footers.
+    <main className="flex min-h-dvh flex-col bg-background text-foreground">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-border px-6 sm:px-8 xl:px-11">
         <Link href="/" aria-label={t(homeLabelKey)} className="inline-flex items-center">
           <LCSPLogo variant="lockup" size="md" />
@@ -76,11 +76,12 @@ export function AuthShell({ children, homeLabelKey }: AuthShellProps) {
           </Link>
         </nav>
       </header>
-      {/* Keep the two-column composition at xl within the remaining viewport height without page-level y-scroll. */}
-      <div className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-1 gap-6 px-4 py-4 sm:px-8 xl:grid-cols-[minmax(0,590px)_minmax(0,1fr)] xl:gap-12 xl:py-5">
+      {/* Keep the two-column composition at xl while allowing natural vertical flow when content exceeds short laptop viewports. */}
+      <div className="mx-auto grid w-full max-w-screen-2xl flex-1 grid-cols-1 gap-6 px-4 py-4 sm:px-8 xl:grid-cols-[minmax(0,590px)_minmax(0,1fr)] xl:gap-12 xl:py-5">
         <AuthBrandPanel />
-        <section className="flex min-h-0 min-w-0 flex-col items-center overflow-y-auto pt-4 xl:justify-center xl:pt-0 xl:pr-14">
-          <div className="flex w-full flex-1 items-center justify-center">
+        {/* Center the form with my-auto rather than justify-center/items-center so overflow never shifts the h1 heading above scrollTop 0. */}
+        <section className="flex min-w-0 flex-col items-center py-4 xl:py-2 xl:pr-14">
+          <div className="my-auto flex w-full justify-center">
             {children}
           </div>
           <footer className="mt-4 w-full shrink-0 pb-2 text-center text-xs leading-4 text-muted-foreground">

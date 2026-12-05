@@ -2,9 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, Clock, FileText, CheckCircle2, ChevronRight, ArrowUpRight } from "lucide-react";
+import type { MessageKey } from "@lcsp/i18n";
+import { AlertCircle } from "lucide-react";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { AdminSectionCardHeader } from "./admin-overview-primitives";
 import { cn } from "@/lib/utils";
 
@@ -31,29 +33,45 @@ export function AdminOperationalPrioritiesCard({
   const defaultItems: AdminPriorityQueueItem[] = items ?? [
     {
       id: "awaiting-input",
-      title: "12 awaiting customer input",
-      category: "Assessment queue",
+      title: formatAppMessage(
+        "pages.admin.overview.operationalPriorities.awaitingInputTitle" as MessageKey,
+        { count: 12 },
+      ),
+      category: resolveAppMessage(
+        "pages.admin.overview.operationalPriorities.awaitingInputCategory" as MessageKey,
+      ),
       count: 12,
       href: "/admin/overview",
       tone: "warning",
     },
     {
       id: "failed-assessments",
-      title: "6 failed assessments",
-      category: "Execution exceptions",
+      title: formatAppMessage(
+        "pages.admin.overview.operationalPriorities.failedAssessmentsTitle" as MessageKey,
+        { count: 6 },
+      ),
+      category: resolveAppMessage(
+        "pages.admin.overview.operationalPriorities.failedAssessmentsCategory" as MessageKey,
+      ),
       count: 6,
       href: "/admin/overview",
       tone: "danger",
     },
     {
       id: "legal-reviews",
-      title: "4 legal reviews pending",
-      category: "Translation / preparation review",
+      title: formatAppMessage(
+        "pages.admin.overview.operationalPriorities.legalReviewsTitle" as MessageKey,
+        { count: 4 },
+      ),
+      category: resolveAppMessage(
+        "pages.admin.overview.operationalPriorities.legalReviewsCategory" as MessageKey,
+      ),
       count: 4,
       href: "/admin/legal-source-versions",
       tone: "warning",
     },
   ];
+  const totalOutstanding = defaultItems.reduce((sum, item) => sum + item.count, 0);
 
   return (
     <div
@@ -68,8 +86,13 @@ export function AdminOperationalPrioritiesCard({
         <div className="relative pl-3">
           <div className="absolute left-0 top-1 bottom-1 w-1 rounded-full bg-[#D97706]" />
           <AdminSectionCardHeader
-            title="Operational priorities"
-            description="22 outstanding items across distinct queues"
+            title={resolveAppMessage(
+              "pages.admin.overview.operationalPriorities.title" as MessageKey,
+            )}
+            description={formatAppMessage(
+              "pages.admin.overview.operationalPriorities.description" as MessageKey,
+              { count: totalOutstanding },
+            )}
             titleClassName="text-lg font-bold text-[#101C29]"
             descriptionClassName="text-xs text-[#48586A]"
           />
@@ -99,7 +122,11 @@ export function AdminOperationalPrioritiesCard({
                 href={item.href}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#11545B] hover:text-[#0b383d] transition-colors"
               >
-                <span>View</span>
+                <span>
+                  {resolveAppMessage(
+                    "pages.admin.overview.operationalPriorities.viewAction" as MessageKey,
+                  )}
+                </span>
                 <span aria-hidden="true">›</span>
               </Link>
             </div>
@@ -110,16 +137,25 @@ export function AdminOperationalPrioritiesCard({
       {/* KPI Cards at bottom */}
       <div className="mt-4 space-y-2 pt-2 border-t border-[#D6DFE7]">
         <NextMetricCard
-          label="Assessment exceptions"
+          label={resolveAppMessage(
+            "pages.admin.overview.operationalPriorities.assessmentExceptionsLabel" as MessageKey,
+          )}
           value={totalExceptions ?? 18}
-          context="12 awaiting input · 6 failed"
+          context={formatAppMessage(
+            "pages.admin.overview.operationalPriorities.assessmentExceptionsContext" as MessageKey,
+            { awaiting: 12, failed: 6 },
+          )}
           variant={NEXT_METRIC_VARIANTS.attention}
           href="/admin/overview"
         />
         <NextMetricCard
-          label="Legal sources"
+          label={resolveAppMessage(
+            "pages.admin.overview.operationalPriorities.legalSourcesLabel" as MessageKey,
+          )}
           value={totalLegalSources ?? 184}
-          context="Published and draft documents"
+          context={resolveAppMessage(
+            "pages.admin.overview.operationalPriorities.legalSourcesContext" as MessageKey,
+          )}
           variant={NEXT_METRIC_VARIANTS.ready}
           href="/admin/legal-source-versions"
         />

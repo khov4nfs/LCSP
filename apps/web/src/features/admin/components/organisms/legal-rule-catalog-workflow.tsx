@@ -889,9 +889,11 @@ export function LegalRuleCatalogWorkflow({
                 >
                   <MoreVerticalIcon className="size-4" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                {/* Size the menu to its content instead of the 28px icon trigger so icons and text stay on one row. */}
+                <DropdownMenuContent align="end" className="w-auto min-w-36">
                   {/* Export full source structure & exact locators for external preparation and JSON import. */}
                   <DropdownMenuItem
+                    className="whitespace-nowrap"
                     disabled={!rules.data || exporting}
                     onClick={async () => {
                       setExporting(true);
@@ -922,6 +924,7 @@ export function LegalRuleCatalogWorkflow({
                     {t(exporting ? "exportingStructure" : "exportStructure")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
+                    className="whitespace-nowrap"
                     disabled={!rules.data}
                     onClick={() => setImportOpen(true)}
                   >
@@ -930,7 +933,7 @@ export function LegalRuleCatalogWorkflow({
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
+                    className="whitespace-nowrap text-destructive focus:text-destructive"
                     disabled={
                       deleteMutation.isPending || selectingAllForActivation
                     }

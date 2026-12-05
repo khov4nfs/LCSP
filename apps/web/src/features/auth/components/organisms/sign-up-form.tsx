@@ -54,17 +54,20 @@ function RegularSignUpForm() {
 
   async function onSubmit(values: SignUpFormValues) {
     setSubmissionError(null);
+    const normalizedEmail = values.email.trim().toLowerCase();
     const outcome = await signUpMutation
       .mutateAsync({
         display_name: values.display_name.trim(),
-        email: values.email.trim().toLowerCase(),
+        email: normalizedEmail,
         password: values.password,
       })
       .catch(() => ({ kind: API_OUTCOME_KINDS.error }));
 
-    if (outcome.kind === API_OUTCOME_KINDS.authenticated) {
+    if (outcome.kind === API_OUTCOME_KINDS.verificationRequired) {
       form.reset();
-      router.replace("/workspace");
+      router.replace(
+        `${API_REDIRECT_LOCATIONS.verifyEmail}?sent=1&email=${encodeURIComponent(normalizedEmail)}`,
+      );
       return;
     }
 

@@ -15,6 +15,7 @@ test("auth route locale cookies reach server rendering on a fresh request", () =
   const expectedRoutes = [
     "/sign-in",
     "/sign-up",
+    "/verify-email",
     "/mfa/verify",
     "/mfa/enroll",
     "/recovery/request",
@@ -64,6 +65,7 @@ test("all public auth routes remain accessible without a session and forward the
     const publicRoutes = [
       "/sign-in",
       "/sign-up",
+      "/verify-email",
       "/mfa/verify",
       "/mfa/enroll",
       "/recovery/request",

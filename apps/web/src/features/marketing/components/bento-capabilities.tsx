@@ -45,7 +45,9 @@ export function BentoCapabilities() {
                 <Code2Icon className="size-3.5" />
                 {t("pages.marketing.home.bentoCard1Badge")}
               </span>
-              <span className="text-xs text-[#3A3A38]/70 font-mono font-bold">AST · SHA-256</span>
+              <span className="text-xs text-[#3A3A38]/70 font-mono font-bold">
+                {t("pages.marketing.home.bentoAstBadge")}
+              </span>
             </div>
             <h3 className="mt-4 text-xl font-bold text-[#1A3C2B]">
               {t("pages.marketing.home.bentoCard1Title")}
@@ -62,7 +64,9 @@ export function BentoCapabilities() {
                 <span className="size-2 rounded-full bg-[#1A3C2B] inline-block" />
                 <span className="font-semibold text-[#1A3C2B]">callgraph.evidence.json</span>
               </span>
-              <span className="text-[11px] text-[#1A3C2B] font-bold">PINNED 9f31ca2</span>
+              <span className="text-[11px] text-[#1A3C2B] font-bold">
+                {t("pages.marketing.home.bentoPinnedCommit")}
+              </span>
             </div>
             <div className="mt-3 space-y-1.5 text-xs text-[#3A3A38]">
               <div>
@@ -73,7 +77,9 @@ export function BentoCapabilities() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[#1A3C2B] font-bold">→ client</span>.chat.completions.create(&#123; ... &#125;)
-                <span className="rounded-[2px] border border-[#1A3C2B]/30 bg-[#9EFFBF]/30 px-1.5 py-0.5 text-[10px] text-[#1A3C2B] font-bold">AI Call Boundary</span>
+                <span className="rounded-[2px] border border-[#1A3C2B]/30 bg-[#9EFFBF]/30 px-1.5 py-0.5 text-[10px] text-[#1A3C2B] font-bold">
+                  {t("pages.marketing.home.bentoAiBoundary")}
+                </span>
               </div>
             </div>
           </div>
@@ -99,7 +105,7 @@ export function BentoCapabilities() {
           <div className="mt-6 rounded-[2px] border border-[#3A3A38]/20 bg-white p-3.5 text-xs">
             <div className="font-bold text-[#1A3C2B] flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider">
               <CheckCircle2Icon className="size-3.5 text-[#FF8C69]" />
-              <span>Targeted Inquiry</span>
+              <span>{t("pages.marketing.home.bentoTargetedInquiry")}</span>
             </div>
             <p className="mt-1 text-[#3A3A38] text-[11px] leading-relaxed">
               {t("pages.marketing.home.bentoCard2Detail")}
@@ -125,7 +131,7 @@ export function BentoCapabilities() {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2 text-xs">
-            {["EU AI Act", "ISO 42001", "NIST AI RMF", "Internal Policy"].map((badge) => (
+            {["EU AI Act", "ISO 42001", "NIST AI RMF", t("pages.marketing.home.bentoInternalPolicy")].map((badge) => (
               <span
                 key={badge}
                 className="rounded-[2px] border border-[#3A3A38]/20 bg-white px-2.5 py-1 text-[11px] font-mono text-[#1A3C2B] font-bold"
@@ -148,7 +154,9 @@ export function BentoCapabilities() {
                 <GitPullRequestIcon className="size-3.5" />
                 {t("pages.marketing.home.bentoCard4Badge")}
               </span>
-              <span className="text-xs text-[#1A3C2B] font-mono font-bold">PR #142 · VERIFIED</span>
+              <span className="text-xs text-[#1A3C2B] font-mono font-bold">
+                {t("pages.marketing.home.bentoPrVerified")}
+              </span>
             </div>
             <h3 className="mt-4 text-xl font-bold text-[#1A3C2B]">
               {t("pages.marketing.home.bentoCard4Title")}
@@ -161,7 +169,7 @@ export function BentoCapabilities() {
           <div className="mt-6 flex items-center justify-between rounded-[2px] border border-[#3A3A38]/20 bg-white px-4 py-3 text-xs font-mono">
             <span className="text-[#3A3A38]">remediation-branch: fix/eu-ai-act-guard</span>
             <span className="rounded-[2px] border border-[#1A3C2B] bg-[#9EFFBF]/30 px-2 py-0.5 text-[10px] text-[#1A3C2B] font-bold">
-              PASSED 4/4 GATES
+              {t("pages.marketing.home.bentoPassedGates")}
             </span>
           </div>
         </div>

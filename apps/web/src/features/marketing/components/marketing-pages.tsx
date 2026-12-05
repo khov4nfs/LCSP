@@ -254,15 +254,11 @@ function ProductMarketingPageContent() {
         {/* Frame 05: Who it is for + Git Provider Logos (Figma 1662:659 / 1766:13037) */}
         <FigmaWhoSection />
 
-        {/* tasteskill 2.5 Dealt Moment: Word Highlight Statement */}
+        {/* Resolve statement banner copy via @lcsp/i18n instead of inline locale ternaries. */}
         <WordHighlightStatement
-          lead="Evidence-Led Guarantee"
-          statement={
-            locale === "vi"
-              ? "LCSP biến các điều luật pháp lý trừu tượng thành bằng chứng AST toán học không thể làm giả và sẵn sàng kiểm toán trong từng commit."
-              : "LCSP turns ambiguous statutory articles into deterministic AST proof that is cryptographically verifiable and audit-ready across every commit."
-          }
-          sourceNote="NIST AI Risk Management Framework & EU AI Act Annex IV Compliance"
+          lead={t("pages.marketing.home.wordHighlightLead")}
+          statement={t("pages.marketing.home.wordHighlightStatement")}
+          sourceNote={t("pages.marketing.home.wordHighlightSourceNote")}
         />
 
         {/* Frame 06: FAQ (Figma 1662:659 / 1767:12966) */}
