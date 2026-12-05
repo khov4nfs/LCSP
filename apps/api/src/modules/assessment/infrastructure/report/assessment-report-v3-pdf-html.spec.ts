@@ -46,6 +46,8 @@ describe("Assessment report V3 HTML characterization", () => {
     // How: Render a minimal V3 projection containing untrusted markup and a newline.
     // Invariant: Neither script tags nor quote characters become active HTML.
     const html = assessmentReportV3Html(model as never);
+    // A historical report must not imply low risk from zero recorded findings.
+    expect(html).toContain("Rủi ro tuân thủ của các phát hiện: Chưa đánh giá");
     expect(html).toContain(
       "<ul><li>&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;<br>next</li></ul>",
     );

@@ -9,6 +9,7 @@ import type {
 import {
   ASSESSMENT_REPORT_ACTION_PRIORITIES,
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
+  RISK_ASSESSMENT_STATUSES,
 } from "@lcsp/contracts/assessment-report";
 import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
 import {
@@ -368,6 +369,16 @@ export function assessmentReportV3Html(
         ],
       ])
     : [];
+  // The web and PDF consume the same projection; legacy models never imply low risk.
+  const riskStatus = model.riskAssessment?.aggregateFindingRisk.status ??
+    RISK_ASSESSMENT_STATUSES.NOT_ASSESSED;
+  const riskText = riskStatus === RISK_ASSESSMENT_STATUSES.ASSESSED
+    ? "Đã đánh giá"
+    : riskStatus === RISK_ASSESSMENT_STATUSES.UNKNOWN
+      ? "Chưa xác định"
+      : "Chưa đánh giá";
+  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: Chưa đánh giá<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskText)}<br>Báo cáo chưa có đánh giá rủi ro được xác minh độc lập. Kết quả tuân thủ và ưu tiên khắc phục không xác lập mức độ rủi ro.</div>`;
+
   const publicationText = options.preview
     ? "Bản xem trước; chưa phát hành"
     : "Đã phát hành";
@@ -402,7 +413,7 @@ export function assessmentReportV3Html(
     model.summary.applicableNonCompliant
   }</strong><span>Áp dụng · Chưa đáp ứng</span></div><div class="kpi"><strong>${
     model.summary.notApplicable
-  }</strong><span>Không áp dụng</span></div></div>${repositorySection}<h2>01 — KẾT QUẢ ĐÁNH GIÁ</h2><p>${inline(
+  }</strong><span>Không áp dụng</span></div></div>${riskSection}${repositorySection}<h2>01 — KẾT QUẢ ĐÁNH GIÁ</h2><p>${inline(
     model.summary.applicableNonCompliant
       ? "Danh sách các nghĩa vụ chưa đáp ứng được xếp theo độ ưu tiên giải quyết."
       : "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi khảo sát.",

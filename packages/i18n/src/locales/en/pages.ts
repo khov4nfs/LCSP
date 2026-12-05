@@ -1425,6 +1425,19 @@ export const enPages = {
       basedOn: "Based on",
       loading: "Loading the report",
       failed: "The report could not be loaded.",
+      // A missing review is not a low-risk conclusion.
+      risk: {
+        title: "Risk assessment",
+        statutory: "AI system risk classification",
+        findings: "Compliance risk of assessed findings",
+        status: {
+          NOT_ASSESSED: "Not assessed",
+          UNKNOWN: "Undetermined",
+          ASSESSED: "Assessed",
+        },
+        notAssessedExplanation:
+          "This report has no independently verified risk assessment. Compliance results and remediation priorities do not establish a risk level.",
+      },
       sections: {
         result: "01 — Assessment result",
         applicabilityFacts: "02 — Facts related to applicability conditions",

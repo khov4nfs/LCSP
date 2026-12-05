@@ -28,6 +28,13 @@ import {
   assessmentFinalReportArtifactVersionedSchema,
   assessmentFinalReportV3Schema,
   buildAssessmentReportPresentation,
+  COMPLIANCE_RISK_LEVELS,
+  RISK_ASSESSMENT_STATUSES,
+  RISK_ASSESSMENT_LIMITATIONS,
+  RISK_DIMENSION_LEVELS,
+  deriveReportRiskAssessment,
+  type ComplianceRiskReview,
+  type ComplianceRiskRubric,
   type AssessmentFinalReportV3,
 } from "@lcsp/contracts/assessment-report";
 import { LEGAL_REQUIREMENT_COVERAGE_STATES } from "@lcsp/contracts/compliance-rule-set";
@@ -443,3 +450,121 @@ test("C2: buildAssessmentReportPresentation rejects unsupported schema versions 
   );
 });
 
+// A synthetic matrix proves deterministic evaluation; it is not a production rubric.
+const testRiskRubric: ComplianceRiskRubric = {
+  version: "test-only-v1",
+  matrix: {
+    LOW: {
+      LOW: COMPLIANCE_RISK_LEVELS.LOW,
+      MEDIUM: COMPLIANCE_RISK_LEVELS.LOW,
+      HIGH: COMPLIANCE_RISK_LEVELS.MEDIUM,
+    },
+    MEDIUM: {
+      LOW: COMPLIANCE_RISK_LEVELS.LOW,
+      MEDIUM: COMPLIANCE_RISK_LEVELS.MEDIUM,
+      HIGH: COMPLIANCE_RISK_LEVELS.HIGH,
+    },
+    HIGH: {
+      LOW: COMPLIANCE_RISK_LEVELS.MEDIUM,
+      MEDIUM: COMPLIANCE_RISK_LEVELS.HIGH,
+      HIGH: COMPLIANCE_RISK_LEVELS.CRITICAL,
+    },
+  },
+};
+
+function riskReview(report: AssessmentFinalReportV3): ComplianceRiskReview {
+  const rule = report.ruleDetails[0];
+  const dimension = {
+    level: RISK_DIMENSION_LEVELS.HIGH,
+    rationale: "Synthetic independently reviewed evidence basis.",
+    factIds: [FACT_HUMAN_ID],
+    evidenceIds: [EVIDENCE_HUMAN_ID, EVIDENCE_REPO_ID],
+  };
+  return {
+    artifactId: report.artifactId,
+    assessmentId: report.assessmentId,
+    caseRevision: report.caseRevision,
+    decisionFingerprint: report.decisionFingerprint,
+    legalSourceVersionId: report.pins.legalSourceVersionId,
+    ruleSetDigest: report.pins.ruleSetDigest,
+    rubricVersion: testRiskRubric.version,
+    findings: [
+      {
+        assessmentRuleId: rule.assessmentRuleId,
+        decisionId: rule.decisionId,
+        decisionRevision: rule.decisionRevision,
+        impact: dimension,
+        exposure: dimension,
+        legalBasis: rule.sourceRefs,
+      },
+    ],
+  };
+}
+
+test("LCSP-437: historical report never converts compliance outcome into severity", () => {
+  for (const compliance of [
+    RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
+    RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+  ]) {
+    const report = createV3Fixture({ compliance });
+    const before = JSON.stringify(report);
+    const model = buildAssessmentReportPresentation(report);
+    assert.equal(model.riskAssessment.aggregateFindingRisk.status, RISK_ASSESSMENT_STATUSES.NOT_ASSESSED);
+    assert.equal(model.riskAssessment.aggregateFindingRisk.riskLevel, null);
+    assert.equal(model.riskAssessment.statutoryAiRisk, RISK_ASSESSMENT_STATUSES.NOT_ASSESSED);
+    assert.equal(model.riskAssessment.findings.length, report.outcomeSummary.applicableNonCompliant);
+    assert.equal(JSON.stringify(report), before);
+  }
+});
+
+test("LCSP-437: reviewed dimensions resolve distinct severity through a pinned matrix", () => {
+  const report = createV3Fixture({ compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT });
+  const review = riskReview(report);
+  const first = deriveReportRiskAssessment(report, review, testRiskRubric);
+  assert.equal(first.aggregateFindingRisk.riskLevel, COMPLIANCE_RISK_LEVELS.CRITICAL);
+  assert.deepEqual(first, deriveReportRiskAssessment(report, review, testRiskRubric));
+  const rating = review.findings[0];
+  const second = deriveReportRiskAssessment(report, {
+    ...review,
+    findings: [{
+      ...rating,
+      impact: { ...rating.impact, level: RISK_DIMENSION_LEVELS.LOW },
+      exposure: { ...rating.exposure, level: RISK_DIMENSION_LEVELS.LOW },
+    }],
+  }, testRiskRubric);
+  assert.equal(second.aggregateFindingRisk.riskLevel, COMPLIANCE_RISK_LEVELS.LOW);
+  assert.equal(second.statutoryAiRisk, RISK_ASSESSMENT_STATUSES.NOT_ASSESSED);
+});
+
+test("LCSP-437: stale, duplicate, unrelated or missing risk evidence fails closed", () => {
+  const report = createV3Fixture({ compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT });
+  const review = riskReview(report);
+  const finding = review.findings[0];
+  const invalidReviews: ComplianceRiskReview[] = [
+    { ...review, caseRevision: report.caseRevision + 1 },
+    { ...review, rubricVersion: "wrong-version" },
+    { ...review, findings: [finding, finding] },
+    { ...review, findings: [] },
+    { ...review, findings: [{ ...finding, impact: { ...finding.impact, evidenceIds: [] } }] },
+    { ...review, findings: [{ ...finding, impact: { ...finding.impact, evidenceIds: [EVIDENCE_COVERAGE_ID] } }] },
+    { ...review, findings: [{ ...finding, legalBasis: [{ ...finding.legalBasis[0], locator: "unrelated-article" }] }] },
+  ];
+  for (const candidate of invalidReviews) {
+    const result = deriveReportRiskAssessment(report, candidate, testRiskRubric);
+    assert.equal(result.aggregateFindingRisk.status, RISK_ASSESSMENT_STATUSES.UNKNOWN);
+    assert.equal(result.aggregateFindingRisk.riskLevel, null);
+    assert.equal(result.findings[0].riskLevel, null);
+  }
+});
+
+test("LCSP-437: a selected subtree cannot establish a complete aggregate", () => {
+  const report = createV3Fixture({
+    compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+    sourcePathPrefix: "apps",
+  });
+  const result = deriveReportRiskAssessment(report, riskReview(report), testRiskRubric);
+  assert.equal(result.aggregateFindingRisk.status, RISK_ASSESSMENT_STATUSES.UNKNOWN);
+  assert.equal(result.aggregateFindingRisk.riskLevel, null);
+  assert.equal(result.aggregateFindingRisk.highestKnownRiskLevel, COMPLIANCE_RISK_LEVELS.CRITICAL);
+  assert.ok(result.aggregateFindingRisk.limitations.includes(RISK_ASSESSMENT_LIMITATIONS.LIMITED_SOURCE_SCOPE));
+});
