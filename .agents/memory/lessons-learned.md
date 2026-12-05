@@ -11,6 +11,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-06] [WEB-CONTRACTS/BILLING] Keep Node crypto outside shared billing imports
+- **Context / Symptom**: Authenticated Usage and Model Reconciliation pages returned HTTP 500 in Webpack with an unhandled `node:crypto` scheme.
+- **Root Cause**: The shared billing entry re-exported modules that combined browser schemas with Node-only hashes and HMAC signing. Webpack visited those dependencies while resolving the client import graph.
+- **Resolution & Invariant**: Keep schemas and values on the shared billing entry. Use the Node-only billing subpath for admission and settlement cryptography. Verify both Admin pages under Webpack and exercise the server contracts.
+
 ### [2026-12-06] [WEB/WINDOWS-DEV] Avoid the Turbopack PostCSS subprocess on Windows
 - **Context / Symptom**: The running Windows dev server returned HTTP 500 for localized pages and sign-in because the PostCSS subprocess stopped responding while evaluating `globals.css`.
 - **Root Cause**: The default Next.js dev bundler used Turbopack's PostCSS subprocess. The live process failed while a fresh process compiled the same styles, so the underlying reason for the subprocess exit was unconfirmed.

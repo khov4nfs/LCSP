@@ -13,9 +13,10 @@ import {
   RECONCILIATION_CASE_STATES,
   RECONCILIATION_DECISION_ACTIONS,
   TOKEN_BUCKET_POLICIES,
-  deriveAdmissionCapabilityDigest,
   type BillableInvocationAdmissionRequest,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { deriveAdmissionCapabilityDigest } from "@lcsp/contracts/billing/server";
 import type { ConfigService } from "@nestjs/config";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import {

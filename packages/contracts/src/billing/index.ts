@@ -18,6 +18,8 @@ export * from "./admin-reporting.ts";
 // Invariants: `packages/contracts/src/index.ts` re-exports `./billing/index.ts`, exposing these on root `@lcsp/contracts` as well.
 export * from "./microcredit-pricing.ts";
 export * from "./model-pricing-admin.ts";
+// These shared schemas have no Node dependencies. Credential hashing and signing
+// are exposed through @lcsp/contracts/billing/server for Node callers.
 export * from "./usage-settlement.ts";
 export * from "./admission.ts";
 export * from "./worker-recovery.ts";

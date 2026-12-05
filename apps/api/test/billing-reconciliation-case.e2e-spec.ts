@@ -43,13 +43,14 @@ import {
   PROVIDER_COMPLETION_STATES,
   RECONCILIATION_CASE_STATES,
   RECONCILIATION_DECISION_ACTIONS,
-  computeWorkerPreSocketRejectionHmac,
   type BillingReconciliationCaseDetailResponse,
   type BillingReconciliationCaseItem,
   type BillableInvocationSettlementResponse,
   type ReconciliationCaseDecisionRequest,
   type ReconciliationCaseDecisionResponse,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { computeWorkerPreSocketRejectionHmac } from "@lcsp/contracts/billing/server";
 import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
