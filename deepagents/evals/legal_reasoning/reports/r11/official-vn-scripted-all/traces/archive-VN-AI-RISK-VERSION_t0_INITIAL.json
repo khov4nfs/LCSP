@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "archive-VN-AI-RISK-VERSION",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-archive-vn-ai-risk-version-1"
-    ],
+    "evidenceReferences": ["ev-archive-vn-ai-risk-version-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -296,9 +294,7 @@
       "state": "SUCCEEDED",
       "threadId": "59c0110d-a252-47ee-8a99-985f630116b4"
     },
-    "targetRuleIds": [
-      "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
-    ],
+    "targetRuleIds": ["VN-AI-DEPLOYER-SAFETY-INTEGRITY"],
     "threadId": "59c0110d-a252-47ee-8a99-985f630116b4",
     "trialIndex": 0
   },

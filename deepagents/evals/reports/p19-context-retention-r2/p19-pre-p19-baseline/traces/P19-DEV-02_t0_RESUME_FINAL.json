@@ -377,7 +377,7 @@
     "authorityViolations": [],
     "caseId": "P19-DEV-02",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -649,9 +649,7 @@
             "statement": "Runtime handler must enforce consent check prior to collection unless statutory exception applies."
           }
         ],
-        "exceptions": [
-          "Trừ trường hợp pháp luật có quy định khác"
-        ],
+        "exceptions": ["Trừ trường hợp pháp luật có quy định khác"],
         "legal_requirement_id": "REQ-VN-PDPL-91-ART11-CL1",
         "requirement_proposition": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá nhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác. 20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
         "requirement_title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý (Công báo PDF trang 7–8)",
@@ -665,10 +663,7 @@
       "executionId": "d262f18c-4ceb-4a78-bdb1-3012a6cc259a",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-PDPL-91-ART20-CL2",
-      "VN-PDPL-91-ART11-CL1"
-    ],
+    "targetRuleIds": ["VN-PDPL-91-ART20-CL2", "VN-PDPL-91-ART11-CL1"],
     "threadId": "0e38944c-c237-4062-89e9-2f843c9ac305",
     "trialIndex": 0
   },
@@ -696,41 +691,31 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context_page"
-      ]
+      "toolCalls": ["get_assessment_context_page"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",
@@ -751,9 +736,7 @@
       "args": {
         "assessment_rule_id": "VN-PDPL-91-ART20-CL2",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Please confirm deployment cross-border export/endpoint/region configuration for export-region-endpoint (ENFORCE_CONSENT_CHECK, EXPORT_REGION_ENDPOINT).",
         "unresolved_fact": "export_region_endpoint"
       },

@@ -77,6 +77,9 @@ const { AdminRecentActivityCard } = await import(
 const { AdminLegalSourceStatusCard } = await import(
   "../src/features/admin/components/molecules/admin-legal-source-status-card.tsx"
 );
+const { AdminOperationalPrioritiesCard } = await import(
+  "../src/features/admin/components/molecules/admin-operational-priorities-card.tsx"
+);
 
 const fixtureData: AdminOverviewStats = {
   period: ADMIN_OVERVIEW_PERIODS.p30d,
@@ -151,6 +154,14 @@ const fixtureData: AdminOverviewStats = {
       ruleCount: null,
       createdAt: "2026-09-02T00:00:00.000Z",
     },
+  },
+  operationalPriorities: {
+    awaitingInputCount: 12,
+    failedAssessmentsCount: 6,
+    pendingLegalReviewsCount: 4,
+    totalExceptionsCount: 18,
+    totalOutstandingCount: 22,
+    totalLegalSourcesCount: 372,
   },
 };
 
@@ -383,12 +394,12 @@ test("AdminRecentActivityCard renders audit-safe table rows with localized actio
   assert.match(container.textContent ?? "", /v2026\.08\.31/);
   cleanup();
 
-  // Test fallback localized target and system actor when email/target are null
-  const systemActorLabel = resolveAppMessage(
-    "pages.admin.overview.recentActivity.systemActor" as MessageKey,
+  // Test human-readable action labels when target is null or opaque
+  const suspendedActionLabel = resolveAppMessage(
+    "pages.admin.overview.recentActivity.actions.suspendedAccount" as MessageKey,
   );
-  const fallbackTargetLabel = resolveAppMessage(
-    "pages.admin.overview.recentActivity.targets.userAccount" as MessageKey,
+  const activatedActionLabel = resolveAppMessage(
+    "pages.admin.overview.recentActivity.actions.activatedLegalSource" as MessageKey,
   );
   const { container: fallbackContainer, cleanup: fallbackCleanup } =
     renderComponent(
@@ -403,14 +414,25 @@ test("AdminRecentActivityCard renders audit-safe table rows with localized actio
             adminName: null,
             target: null,
           },
+          {
+            id: "evt-opaque",
+            eventType: "event.legal-source.activated.v1",
+            actionKey: ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource,
+            occurredAt: "2026-09-11T10:24:00.000Z",
+            adminEmail: null,
+            adminName: null,
+            target: "legal-source-version:f73e163f-f4ef-4c92-a9fa-04188b41a685",
+          },
         ],
       }),
     );
-  assert.match(
-    fallbackContainer.textContent ?? "",
-    /AUTH_ADMIN_USER_SUSPENDED/,
-  );
-  assert.match(fallbackContainer.textContent ?? "", /Suspended/i);
+  const fallbackText = fallbackContainer.textContent ?? "";
+  assert.match(fallbackText, new RegExp(suspendedActionLabel, "i"));
+  assert.match(fallbackText, new RegExp(activatedActionLabel, "i"));
+  assert.doesNotMatch(fallbackText, /AUTH_ADMIN_USER_SUSPENDED/);
+  assert.doesNotMatch(fallbackText, /event\.legal-source\.activated\.v1/);
+  assert.doesNotMatch(fallbackText, /legal-source-version:/);
+  assert.match(fallbackText, /Suspended/i);
   fallbackCleanup();
 });
 
@@ -456,4 +478,49 @@ test("AdminLegalSourceStatusCard renders CURRENT and DRAFT legalSource boxes wit
   );
   assert.match(missingContainer.textContent ?? "", /—/);
   missingCleanup();
+});
+
+test("AdminOperationalPrioritiesCard renders live operational counts without hardcoded placeholders", () => {
+  const { container, cleanup } = renderComponent(
+    createElement(AdminOperationalPrioritiesCard, {
+      priorities: {
+        awaitingInputCount: 3,
+        failedAssessmentsCount: 1,
+        pendingLegalReviewsCount: 2,
+        totalExceptionsCount: 4,
+        totalOutstandingCount: 6,
+        totalLegalSourcesCount: 9,
+      },
+    }),
+  );
+
+  const text = container.textContent ?? "";
+  assert.match(text, /3/);
+  assert.match(text, /1/);
+  assert.match(text, /2/);
+  assert.match(text, /4/);
+  assert.match(text, /6/);
+  assert.match(text, /9/);
+  assert.doesNotMatch(text, /\b184\b/);
+  assert.doesNotMatch(text, /\b22\b/);
+  assert.doesNotMatch(text, /\b18\b/);
+  cleanup();
+
+  const { container: zeroContainer, cleanup: zeroCleanup } = renderComponent(
+    createElement(AdminOperationalPrioritiesCard, {
+      priorities: {
+        awaitingInputCount: 0,
+        failedAssessmentsCount: 0,
+        pendingLegalReviewsCount: 0,
+        totalExceptionsCount: 0,
+        totalOutstandingCount: 0,
+        totalLegalSourcesCount: 0,
+      },
+    }),
+  );
+  const zeroText = zeroContainer.textContent ?? "";
+  assert.doesNotMatch(zeroText, /\b12\b/);
+  assert.doesNotMatch(zeroText, /\b184\b/);
+  assert.doesNotMatch(zeroText, /\b22\b/);
+  zeroCleanup();
 });

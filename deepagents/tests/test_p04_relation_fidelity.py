@@ -25,7 +25,7 @@ def _load(name):
 def test_p04_review_candidates_are_pinned_source_excerpts():
     source = _load("xtrareg_vn_cong_bao_v1_source.json")
     review = _load("p04_vn_relation_review_candidates.json")
-    corpus = json.loads((FIXTURES.parent / "corpora" / "lcsp-402-vn-cong-bao-v1" /
+    corpus = json.loads((FIXTURES.parent / "corpora" / "vn-cong-bao-v1" /
                          "manifest.json").read_text(encoding="utf-8"))
     assert review["status"] == "UNREVIEWED_NOT_GOLD"
     assert review["legalSourceVersionId"] == source["legalSourceVersionId"]

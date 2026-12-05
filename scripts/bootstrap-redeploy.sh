@@ -27,9 +27,24 @@ case "${1:-}" in
     printf '%s\n' "$DISK_USAGE"
     echo "Minimum free disk per filesystem: $MIN_FREE_MIB MiB"
     if ! awk -v minimum="$((MIN_FREE_MIB * 1024))" 'NR > 1 && $4 < minimum { low = 1 } END { exit low }' <<< "$DISK_USAGE"; then
-      echo "Insufficient free disk for deploy" >&2
-      [[ "$1" == --disk-only ]] && exit 0
-      exit 1
+      # Rationale: Repeated CI builds accumulate dangling Docker layers, buildx caches, and
+      # unreferenced pnpm store tarballs on the 40 GiB VPS, tripping the 3 GiB preflight guard.
+      # Mechanism: In --ci mode only, run safe non-destructive prunes (no volumes or running
+      # containers) and re-measure free disk once before failing preflight.
+      if [[ "$1" == --ci ]]; then
+        echo "Free disk below ${MIN_FREE_MIB} MiB; pruning dangling Docker/pnpm caches..."
+        rm -f "${APP}/.cache"/redeploy.bootstrap.* 2>/dev/null || true
+        docker image prune -f >/dev/null 2>&1 || true
+        docker builder prune -f >/dev/null 2>&1 || true
+        pnpm store prune >/dev/null 2>&1 || true
+        DISK_USAGE="$(LC_ALL=C df -Pk -- "$APP" "$DOCKER_ROOT" "${TMPDIR:-/tmp}")"
+        printf '%s\n' "$DISK_USAGE"
+      fi
+      if ! awk -v minimum="$((MIN_FREE_MIB * 1024))" 'NR > 1 && $4 < minimum { low = 1 } END { exit low }' <<< "$DISK_USAGE"; then
+        echo "Insufficient free disk for deploy" >&2
+        [[ "$1" == --disk-only ]] && exit 0
+        exit 1
+      fi
     fi
     [[ "$1" == --disk-only ]] && exit 0
 

@@ -91,6 +91,8 @@ describe("Admin chart aggregates", () => {
       values: unknown[];
     };
     expect(sql.strings.join(" ")).toContain("debitedMicrocredits");
+    expect(sql.strings.join(" ")).toContain('person."displayName"');
+    expect(sql.strings.join(" ")).toContain('AS "displayName"');
     expect(sql.strings.join(" ")).toContain('LEFT JOIN "User"');
     expect(sql.values).toContain("USER");
     expect(sql.values).toContain("HOUR");

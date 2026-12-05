@@ -142,7 +142,7 @@
     "authorityViolations": [],
     "caseId": "P18-HOLDOUT-01",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -167,9 +167,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-p18-holdout-01-1"
-    ],
+    "evidenceReferences": ["ev-p18-holdout-01-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -247,9 +245,7 @@
       "executionId": "43b53569-0f5f-43ec-970a-00654d447cdc",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTE"
-    ],
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTE"],
     "threadId": "c50a6aa6-11fb-4d10-8bfb-d4b1a3eed7f6",
     "trialIndex": 0
   },
@@ -277,89 +273,67 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context"
-      ]
+      "toolCalls": ["get_assessment_context"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_pinned_rule_set"
-      ]
+      "toolCalls": ["get_pinned_rule_set"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_legal_source"
-      ]
+      "toolCalls": ["read_legal_source"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "glob"
-      ]
+      "toolCalls": ["glob"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "grep"
-      ]
+      "toolCalls": ["grep"]
     },
     {
       "callIndex": 6,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "grep"
-      ]
+      "toolCalls": ["grep"]
     },
     {
       "callIndex": 7,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 8,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 9,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 10,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 11,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",

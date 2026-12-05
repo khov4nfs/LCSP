@@ -32,7 +32,7 @@ from evals.source_admission import OFFICIAL_CORPUS_VERSION
 from tools.legal.managed_documents.ingest import ingest_document
 
 FIXTURES = Path(__file__).parent / "fixtures" / "policy-baseline"
-CORPUS = Path(__file__).parent / "corpora" / "lcsp-402-vn-cong-bao-v1"
+CORPUS = Path(__file__).parent / "corpora" / "vn-cong-bao-v1"
 ARTIFACT = "release-evidence.json"
 SCOPE_PATH = f"{ARTIFACT}#/scope"
 VERDICTS = {

@@ -1,5 +1,6 @@
 import { isOfficialCorpusAdmitted } from "../../domain/official-legal-authority.js";
 import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
+import { projectDocumentEffectStatus } from "../../domain/legal-source-document-commencement.js";
 import type {
   LegalRetrievalIndex,
   LegalSourceDocument,
@@ -78,6 +79,7 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
  * - Retry is available only for a draft document that is not READY; removal is available only while its version is a draft.
  * - A source blob is reported as present only when the document has a blob digest.
  * - An eligible legacy title is resolved from retained page-one text without rewriting the document or its chunks.
+ * - An unreviewed date supplies the default status for the document display, changing from FUTURE to EFFECTIVE on the start day in Vietnam.
  *
  * Execution flow:
  * 1. Resolve the display title and map persisted lifecycle and provenance fields into the legal-source document contract.
@@ -92,9 +94,11 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 export function toDocumentView(
   row: DocumentRow,
   versionIsDraft: boolean,
+  now = new Date(),
 ): LegalSourceDocumentView {
   const state = fromPrismaLegalSourceDocumentIngestionState(row.ingestionState);
   const extraction = asRecord(row.extraction);
+  const provenance = asRecord(row.provenance);
   return {
     id: row.id,
     documentId: row.documentId,
@@ -109,12 +113,18 @@ export function toDocumentView(
     byteLength: row.byteLength,
     sourceUrl: row.sourceUrl,
     sourceSha256: row.sourceSha256,
-    sourceEffectStatus: row.sourceEffectStatus,
+    // Project the start day at read time so the display never freezes on FUTURE.
+    sourceEffectStatus: projectDocumentEffectStatus(
+      row.sourceEffectStatus,
+      row.effectiveDate,
+      asRecord(provenance?.legalEffectMetadata) !== null,
+      now,
+    ),
     corpusRole: fromPrismaLegalSourceDocumentCorpusRole(row.corpusRole),
     effectiveDate: iso(row.effectiveDate),
     structureProfile: row.structureProfile,
     chunkCount: row._count.chunks,
-    provenance: asRecord(row.provenance),
+    provenance,
     extraction,
     createdAt: row.createdAt.toISOString(),
     ingestedAt: iso(row.ingestedAt),

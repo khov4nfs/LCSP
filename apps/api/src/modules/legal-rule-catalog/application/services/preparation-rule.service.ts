@@ -71,7 +71,10 @@ import {
   type CatalogClient,
 } from "./legal-rule-catalog.service.js";
 import { validateSelectedOutput } from "./selected-output-validation.js";
-import { matchesCurrentPreparationInput } from "./legal-rule-catalog-shared.js";
+import {
+  DRAFT_PREPARATION_TRANSACTION,
+  matchesCurrentPreparationInput,
+} from "./legal-rule-catalog-shared.js";
 
 const batchItemSchema = z.strictObject({
   ruleId: z.string().uuid(),
@@ -102,6 +105,9 @@ const unresolvedPreparationStates = new Set<string>(
 // Invariant: Concurrent submit requests for legal rule preparation are partitioned safely from other advisory locks.
 const ADVISORY_NAMESPACE_PREPARATION = 0x4c435350;
 
+// Selected-rule execution can preview a validated draft throughout its lifecycle; activation owns a separate source check.
+const DRAFT_PREPARATION_OPTIONS = { allowDraftSource: true };
+
 @Injectable()
 export class PreparationRuleService {
   constructor(
@@ -121,6 +127,7 @@ export class PreparationRuleService {
    * Business rules:
    * - The selection belongs to this actor; stale catalog/source pins reject. Replays return the same batch and charges cannot be redispatched.
    * - Completed revisions remain in history. Identical in-flight work is shared, and conflicting in-flight work is rejected.
+   * - A validated draft can be prepared for Admin review under the same source pin checks.
    * Execution flow:
    * 1. Lock request identity
    * 2. Replay or revalidate selection
@@ -172,6 +179,7 @@ export class PreparationRuleService {
           tx,
           selection.catalogVersionId,
           cid,
+          DRAFT_PREPARATION_OPTIONS,
         );
         const byId = new Map(current.items.map((item) => [item.id, item]));
         for (const input of inputs) {
@@ -189,7 +197,7 @@ export class PreparationRuleService {
           )
             catalogFailure(E.STALE, cid);
         }
-        await this.catalogs.hydrate(tx, inputs, cid);
+        await this.catalogs.hydrate(tx, inputs, cid, DRAFT_PREPARATION_OPTIONS);
         const batch = await tx.preparationRuleBatch.create({
           data: {
             selectionId: selection.id,
@@ -932,6 +940,7 @@ export class PreparationRuleService {
   /**
    * Business purpose: Regenerate exactly one canonical rule, retaining its previous result and default source/catalog pins.
    * Business rules:
+   * - Validated draft sources may be used for a new preview revision when their pins pass the same checks.
    * - Expected latest result prevents concurrent extra attempts; the request key replays. Fresh inputs require an explicit choice.
    * Execution flow:
    * 1. Lock artifact
@@ -1000,11 +1009,23 @@ export class PreparationRuleService {
           tx,
           input.catalogVersionId,
           cid,
+          DRAFT_PREPARATION_OPTIONS,
         );
         const latest = items.find((item) => item.id === ruleId)?.input;
         if (!latest) catalogFailure(E.INELIGIBLE, cid);
-        input = (await this.catalogs.hydrate(tx, [latest], cid, true))[0];
-      } else await this.catalogs.hydrate(tx, [input], cid);
+        input = (
+          await this.catalogs.hydrate(tx, [latest], cid, {
+            ...DRAFT_PREPARATION_OPTIONS,
+            includeReferenceContext: true,
+          })
+        )[0];
+      } else
+        await this.catalogs.hydrate(
+          tx,
+          [input],
+          cid,
+          DRAFT_PREPARATION_OPTIONS,
+        );
       const selection = await tx.preparationRuleSelection.create({
         data: {
           catalogVersionId: input.catalogVersionId,
@@ -1043,13 +1064,14 @@ export class PreparationRuleService {
         data: { items: [{ ruleId, resultId: result.id, skipped: false }] },
       });
       return batch.id;
-    });
+    }, DRAFT_PREPARATION_TRANSACTION);
     return this.batch(id, cid);
   }
 
   /**
    * Business purpose: Retry failed/interrupted selected items while retaining successful batch results.
    * Business rules:
+   * - Draft preview retries require the original index and citation pins to remain valid.
    * - One failed revision gets at most one retry; successful items never receive another attempt.
    * Execution flow:
    * 1. Lock batch and artifacts
@@ -1111,7 +1133,12 @@ export class PreparationRuleService {
         if (!existing && latest.id !== result.id)
           catalogFailure(E.CONFLICT, cid);
         const input = preparationRuleInputSchema.parse(result.inputSnapshot);
-        await this.catalogs.hydrate(tx, [input], cid);
+        await this.catalogs.hydrate(
+          tx,
+          [input],
+          cid,
+          DRAFT_PREPARATION_OPTIONS,
+        );
         const retry =
           existing ??
           (await this.createResult(
@@ -1139,6 +1166,7 @@ export class PreparationRuleService {
   /**
    * Business purpose: Admit exactly one worker for a selected rule using its persisted source snapshot.
    * Business rules:
+   * - Draft preview runs may be claimed only while their exact validated index and source pins remain available.
    * - Only QUEUED can claim; automatic takeover cannot repeat paid work. Interrupted items need explicit retry.
    * Execution flow:
    * 1. Lock run
@@ -1165,7 +1193,12 @@ export class PreparationRuleService {
         data: { executionState: A.RUNNING, startedAt: new Date() },
       });
       try {
-        await this.catalogs.hydrate(tx, [input], cid);
+        await this.catalogs.hydrate(
+          tx,
+          [input],
+          cid,
+          DRAFT_PREPARATION_OPTIONS,
+        );
       } catch (error) {
         if (!(error instanceof Error) || !("getStatus" in error)) throw error;
         await tx.preparationRuleResult.update({

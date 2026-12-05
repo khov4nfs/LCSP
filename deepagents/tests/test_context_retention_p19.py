@@ -664,7 +664,7 @@ def test_p19_official_vn_corpus_and_cli_ablation_report(tmp_path: Path) -> None:
     assert cr_mod.P19_LIVE_EXECUTION_ENABLED is False
 
     corpus = load_verified_vn_corpus()
-    assert corpus.corpus_id == "lcsp-402-vn-cong-bao-v1"
+    assert corpus.corpus_id == "vn-cong-bao-v1"
     for doc_num in ("91-2025-QH15", "134-2025-QH15", "05-2026-TT-BKHCN"):
         assert doc_num in corpus.documents
 

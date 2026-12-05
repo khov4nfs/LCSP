@@ -10,7 +10,11 @@ export type UsageFiltersProps = {
   emails?: string[];
   onApply: (filters: AdminUsageFilters) => void;
 };
-export type UsageMetricsProps = { summary: UsageAnalyticsSummary };
+export type UsageMetricsProps = {
+  summary: UsageAnalyticsSummary;
+  alerts?: UsageWarningProps;
+  onViewErrors?: () => void;
+};
 export type UsageInvocation = AdminUsageAnalytics["items"][number];
 export type UsageInvocationsProps = { items: UsageInvocation[] };
 
@@ -30,4 +34,10 @@ export interface UsageNavigationState {
   tab: string;
   metric: UsageChartMetric;
   modelGroup: string;
+}
+
+// Warning presentation accepts validated data without fetching or modifying shared policy.
+export interface UsageWarningProps {
+  settings: import("@lcsp/contracts/billing").UsageAlertSettings;
+  today: UsageAnalyticsSummary;
 }

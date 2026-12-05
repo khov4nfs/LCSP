@@ -1,13 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-import { PrismaPg } from "@prisma/adapter-pg";
-import {
-  LegalRetrievalIndexStatus,
-  LegalSourceDocumentIngestionState,
-  Prisma,
-  PrismaClient,
-} from "@prisma/client";
 import {
   afterAll,
   beforeAll,
@@ -17,10 +10,17 @@ import {
   it,
   jest,
 } from "@jest/globals";
+import { PrismaPg } from "@prisma/adapter-pg";
+import {
+  LegalRetrievalIndexStatus,
+  LegalSourceDocumentIngestionState,
+  Prisma,
+  PrismaClient,
+} from "@prisma/client";
 
 import { OFFICIAL_LEGAL_CORPUS } from "../../domain/official-legal-authority.js";
-import { LegalSourceService } from "./legal-source.service.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
+import { LegalSourceService } from "./legal-source.service.js";
 
 const rawUrl = process.env.DATABASE_URL ?? "";
 const url = rawUrl ? new URL(rawUrl) : null;
@@ -296,7 +296,7 @@ database("Legal Source lifecycle PostgreSQL race", () => {
     const official = OFFICIAL_LEGAL_CORPUS[0];
     const original = readFileSync(
       new URL(
-        "../../../../../../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/01-134-2025-QH15.pdf",
+        "../../../../../../../deepagents/evals/corpora/vn-cong-bao-v1/01-134-2025-QH15.pdf",
         import.meta.url,
       ),
     );

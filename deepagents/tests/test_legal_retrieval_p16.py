@@ -1,4 +1,4 @@
-"""P16 LegalBench-RAG tests on official Vietnamese Công báo corpus (lcsp-402-vn-cong-bao-v1)."""
+"""P16 LegalBench-RAG tests on official Vietnamese Công báo corpus (vn-cong-bao-v1)."""
 
 from __future__ import annotations
 

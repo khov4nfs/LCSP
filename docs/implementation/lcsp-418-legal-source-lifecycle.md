@@ -22,19 +22,19 @@ PM follow-up: confirmation now shows only the localized `Type "{slug}" to confir
 
 All frame IDs below belong to `eQOlQ9FcIGOOjlCqDZEQWd`. Existing routes are preserved; related prototype states are composed as dialogs/sections rather than introducing parallel routes.
 
-| Figma Light / grayscale | Production route or state |
-| --- | --- |
-| 51: `1662:4431` / `1560:295` | `/admin/legal-sources/[sourceId]` |
-| 108: `1968:14407` / `1970:40907` | `/admin/legal-source-versions/[versionId]` |
+| Figma Light / grayscale          | Production route or state                                                 |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| 51: `1662:4431` / `1560:295`     | `/admin/legal-sources/[sourceId]`                                         |
+| 108: `1968:14407` / `1970:40907` | `/admin/legal-source-versions/[versionId]`                                |
 | 109: `1968:14509` / `1970:41190` | Documents section on the version route; existing provision inspector link |
-| 110: `1968:14611` / `1970:41766` | Review activation dialog; technical checks and admission blocker |
-| 111: `1968:14713` / `1970:42189` | Permanent deletion impact dialog on the source route |
-| `1971:17259` / `1971:34065` | Create draft dialog; navigate to the server-assigned version |
-| `1971:17396` / `1971:34211` | Eligible deletion, reason and exact source-slug confirmation |
-| `1971:17533` / `1971:34357` | Server receipt result on the source route |
-| `1970:15734` / `1970:41330` | File upload dialog |
-| `1970:15872` / `1970:41476` | URL import dialog |
-| `1970:16010` / `1970:41622` | Server submission acknowledgement and polled document statuses |
+| 110: `1968:14611` / `1970:41766` | Review activation dialog; technical checks and admission blocker          |
+| 111: `1968:14713` / `1970:42189` | Permanent deletion impact dialog on the source route                      |
+| `1971:17259` / `1971:34065`      | Create draft dialog; navigate to the server-assigned version              |
+| `1971:17396` / `1971:34211`      | Eligible deletion, reason and exact source-slug confirmation              |
+| `1971:17533` / `1971:34357`      | Server receipt result on the source route                                 |
+| `1970:15734` / `1970:41330`      | File upload dialog                                                        |
+| `1970:15872` / `1970:41476`      | URL import dialog                                                         |
+| `1970:16010` / `1970:41622`      | Server submission acknowledgement and polled document statuses            |
 
 The ticket's `1971-17533l` URL has a trailing letter; the valid `1971:17533` frame was inspected. Canonical management row `1684:2613` and Field `1711:8138` were inspected before adapting the existing table rows and form fields. Figma's illustrative labels, documents and sample values are not production data.
 
@@ -42,19 +42,19 @@ The ticket's `1971-17533l` URL has a trailing letter; the valid `1971:17533` fra
 
 Paths below are relative to `apps/web/src/features/admin/components/`.
 
-| Logical design component | Existing/new implementation |
-| --- | --- |
-| LegalSourceVersionDetail | `organisms/legal-source-version-page.tsx` |
-| VersionList / management row | `organisms/legal-source-versions-table.tsx` |
-| LegalDocumentTable / management row | `organisms/legal-source-document-table.tsx`, `molecules/legal-source-document-row.tsx` |
-| DocumentUploadDialog, UrlImportDialog | `molecules/legal-source-document-dialog.tsx`, composed with existing upload/import form molecules |
-| Field | Existing `legal-source-form-fields.tsx`, shadcn Input/Label, RHF context and feature Zod schemas |
-| DocumentProcessingStatus | `molecules/legal-source-document-processing-status.tsx`, existing ingestion badge and retry mutation |
-| ReadinessChecklist | `molecules/legal-source-readiness-checklist.tsx` |
-| ActivationConfirmDialog | `molecules/legal-source-activation-dialog.tsx` |
-| DeletionImpactPanel | `molecules/legal-source-deletion-impact-panel.tsx` |
-| ConfirmDestructiveDialog | Existing `legal-source-delete-dialog.tsx`, `legal-source-confirm-dialog.tsx` |
-| Deletion result / provenance | `molecules/legal-source-deletion-result.tsx`, `molecules/legal-source-document-provenance.tsx` |
+| Logical design component              | Existing/new implementation                                                                          |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| LegalSourceVersionDetail              | `organisms/legal-source-version-page.tsx`                                                            |
+| VersionList / management row          | `organisms/legal-source-versions-table.tsx`                                                          |
+| LegalDocumentTable / management row   | `organisms/legal-source-document-table.tsx`, `molecules/legal-source-document-row.tsx`               |
+| DocumentUploadDialog, UrlImportDialog | `molecules/legal-source-document-dialog.tsx`, composed with existing upload/import form molecules    |
+| Field                                 | Existing `legal-source-form-fields.tsx`, shadcn Input/Label, RHF context and feature Zod schemas     |
+| DocumentProcessingStatus              | `molecules/legal-source-document-processing-status.tsx`, existing ingestion badge and retry mutation |
+| ReadinessChecklist                    | `molecules/legal-source-readiness-checklist.tsx`                                                     |
+| ActivationConfirmDialog               | `molecules/legal-source-activation-dialog.tsx`                                                       |
+| DeletionImpactPanel                   | `molecules/legal-source-deletion-impact-panel.tsx`                                                   |
+| ConfirmDestructiveDialog              | Existing `legal-source-delete-dialog.tsx`, `legal-source-confirm-dialog.tsx`                         |
+| Deletion result / provenance          | `molecules/legal-source-deletion-result.tsx`, `molecules/legal-source-document-provenance.tsx`       |
 
 New component props live in feature `types/legal-source-lifecycle.types.ts`; purpose options live in feature config. EN/VI lifecycle copy lives in `packages/i18n`. No page-specific branding or navigation replacement was introduced. The shared shell's pre-existing differences from Figma remain outside this follow-up.
 
@@ -63,7 +63,7 @@ New component props live in feature `types/legal-source-lifecycle.types.ts`; pur
 Reviewed `packages/contracts/src/legal-source/{management,lifecycle}.ts`, the legal-source admin controller, management/document/deletion services, and existing BFF/query modules.
 
 - Existing server contracts cover source/version identity and lineage, draft creation/discard, file bytes/import safety, per-document processing/retry, structural index status, final activation checks, deletion etags/blockers, reason, idempotency and durable receipts. Existing polling and backend authorization remain intact.
-- Management responses **do not expose** admission to `lcsp-402-vn-cong-bao-v1`, Vietnamese jurisdiction verification, document number/issuing authority, fixed legal as-of date, or an LCSP-424/425 admission decision. Worker-owned official snapshot registration does not provide a document/version admission field in this UI contract. These facts are not inferred from a URL, corpus role, ingestion status or hash.
+- Management responses **do not expose** admission to `vn-cong-bao-v1`, Vietnamese jurisdiction verification, document number/issuing authority, fixed legal as-of date, or an LCSP-424/425 admission decision. Worker-owned official snapshot registration does not provide a document/version admission field in this UI contract. These facts are not inferred from a URL, corpus role, ingestion status or hash.
 - The UI displays actual available source URL/hash/effective date, identities and provision-inspector links, with explicit missing-provenance notices. Activation submission is unavailable even when `canActivate` is technically true until an authoritative admission contract is implemented and reviewed. No admission field or client jurisdiction filter was invented.
 - The create-version endpoint assigns the label; the illustrative editable version-label control was not added. The existing same-source base selection is used.
 - No live API/database, admitted official corpus or durable audit store was available for this delivery. Actual persistence, server race/retention decisions, ingestion worker completion, activation, and deletion audit trails are **not verified** here. Do not mark the ticket implemented/accepted on the strength of UI fixtures. Resume those checks against a controlled real backend after LCSP-424/425 admission support exists.

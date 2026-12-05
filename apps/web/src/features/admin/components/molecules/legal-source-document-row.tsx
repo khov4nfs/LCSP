@@ -299,10 +299,12 @@ export function LegalSourceDocumentRow({
             ) : null}
           </div>
         </TooltipProvider>
+        {/* Re-chunk can replace saved document effect when the worker finds a verified start date. */}
         <LegalSourceConfirmDialog
           open={confirmRechunk}
           onOpenChange={setConfirmRechunk}
           titleKey="pages.legalSources.rechunkTitle"
+          descriptionKey="pages.legalSources.rechunkDescription"
           confirmKey="pages.legalSources.confirmRechunk"
           pendingKey="pages.legalSources.rechunkingDocument"
           pending={rechunk.isPending}

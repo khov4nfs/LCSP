@@ -168,7 +168,7 @@ describePostgres(
 
       const corpusDir = resolve(
         process.cwd(),
-        "../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1",
+        "../../deepagents/evals/corpora/vn-cong-bao-v1",
       );
       const manifestRaw = readFileSync(
         resolve(corpusDir, "manifest.json"),

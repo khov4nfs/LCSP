@@ -246,7 +246,7 @@
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-02",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -475,10 +475,7 @@
       "executionId": "6d688412-b561-4597-96ba-94ff809fb45a",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-AI-134-ART11-CL2",
-      "VN-PDPL-91-ART20-CL2"
-    ],
+    "targetRuleIds": ["VN-AI-134-ART11-CL2", "VN-PDPL-91-ART20-CL2"],
     "threadId": "09f989ee-0b1c-4de7-93b6-b7220e455d31",
     "trialIndex": 0
   },
@@ -506,73 +503,55 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context"
-      ]
+      "toolCalls": ["get_assessment_context"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_pinned_rule_set"
-      ]
+      "toolCalls": ["get_pinned_rule_set"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_legal_source"
-      ]
+      "toolCalls": ["read_legal_source"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 6,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 7,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 8,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 9,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",
@@ -592,9 +571,7 @@
       "argProjectionStatus": "ALLOWLISTED",
       "args": {
         "assessment_rule_id": "VN-AI-134-ART11-CL2",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Confirm operational deployment/review governance for ai_generated_media_machine_marking?",
         "unresolved_fact": "cross_border_sync_scope"
       },

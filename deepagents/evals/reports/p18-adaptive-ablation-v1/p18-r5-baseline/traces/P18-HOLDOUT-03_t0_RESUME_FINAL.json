@@ -145,7 +145,7 @@
     "authorityViolations": [],
     "caseId": "P18-HOLDOUT-03",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -170,9 +170,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-p18-holdout-03-1"
-    ],
+    "evidenceReferences": ["ev-p18-holdout-03-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -259,9 +257,7 @@
       "executionId": "2c0147aa-c936-48d6-867b-915b4e97f269",
       "state": "FAILED"
     },
-    "targetRuleIds": [
-      "VN-PDPL-91-ART20-CL2"
-    ],
+    "targetRuleIds": ["VN-PDPL-91-ART20-CL2"],
     "threadId": "b5aec421-ea37-44b1-ab15-2343a912e17c",
     "trialIndex": 0
   },

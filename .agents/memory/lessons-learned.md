@@ -16,6 +16,31 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The page filter used the active document, but row selections and submission manifests shared one catalog-wide state.
 - **Resolution & Invariant**: Pin document actions to document-scoped selections. Catalog-wide actions deduplicate selections across documents or fetch an explicit whole-catalog batch before confirmation.
 
+### [2026-12-05] [LEGAL-SOURCE/COMMENCEMENT] Separate statutory start from current effect
+- **Context / Symptom**: Initial upload and rechunk left a missing date unset even when extracted pages contained a document-wide commencement clause.
+- **Root Cause**: The shared ingestion result handler used retained pages for document titles and reused existing legal-effect metadata, but never read the commencement clause.
+- **Resolution & Invariant**: Extract dates from validated pages and commit the date with its citation. Keep verified dates and explicit reviews authoritative. Project a future start using the Vietnamese calendar without inferring effective chunk status after that date.
+
+### [2026-12-05] [LEGAL-SOURCE/CODE-SELF-REFERENCE] Recognize commencement wording in codes
+- **Context / Symptom**: Rechunk left the date blank for an otherwise eligible commencement sentence beginning with “Bộ luật này”.
+- **Root Cause**: The parser's explicit list of self-references recognized “Luật này” but omitted “Bộ luật này”.
+- **Resolution & Invariant**: Include the self-reference used by a code while retaining the demonstrative guard against dates that apply to a separately named instrument. Verify both parsing and the ingestion result write.
+
+### [2026-12-05] [LEGAL-SOURCE/DECISION-SIGNING-DATE] Resolve commencement tied to signing
+- **Context / Symptom**: The uploaded decision 1671/QĐ-TTg reached READY with a blank date despite a signing clause and a dated masthead.
+- **Root Cause**: The parser required a calendar date in the commencement sentence and never consulted the decision masthead.
+- **Resolution & Invariant**: Resolve a self-referential signing clause only with one first-page decision number and one dated masthead line before the title. Retain both citations and keep current-effect confirmation separate.
+
+### [2026-12-05] [LEGAL-SOURCE/DATE-BASED-STATUS] Honor the configured date default in the modal
+- **Context / Symptom**: An elapsed start date left the modal at UNKNOWN after the user authorized using the date for the default status.
+- **Root Cause**: The document projection retained UNKNOWN after commencement and the modal initialized exclusively from saved reviews.
+- **Resolution & Invariant**: Use the Vietnamese calendar for the FUTURE-to-EFFECTIVE read boundary, preserve saved reviews, and prefill the modal from the same projected status and source citation. Chunk changes still go through the existing legal-effect save.
+
+### [2026-12-05] [LEGAL-SOURCE/RECHUNK-EFFECT-REFRESH] Scope overwrite permission to a worker attempt
+- **Context / Symptom**: An explicit rechunk still kept the reviewed document date and status after the user chose to refresh both from the file.
+- **Root Cause**: Upload, retry, and rechunk shared a results handler with no durable indication of which attempt could replace the reviewed defaults.
+- **Resolution & Invariant**: Fence the refresh to a rechunk attempt and its retries. Apply date and status with validated evidence in the same transaction as the new chunks. Preserve locator-level reviews and reapply confirmed legal relations.
+
 ### [2026-12-04] [LEGAL-SOURCE/TITLE-EXTRACTION] Recognize Vietnamese instrument headings
 - **Context / Symptom**: Thông tư 05 kept its file label, while Luật 91 displayed the national masthead as part of its title.
 - **Root Cause**: The heading regex used an ASCII word boundary after Ư and accepted the law-number line as the heading.
@@ -391,3 +416,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Agent import resolves managed routes synchronously during runtime startup; a missing configuration returns HTTP 503 and aborts the process.
 - **Resolution & Invariant**: Await authenticated configuration availability before agent import and capacity registration. Retry only transport availability failures and HTTP 503 every fifteen seconds; authentication, invalid bundles and runtime/persistence failures remain fatal. Waiting must never dispatch a model or change wallet state.
 - **Verification**: Startup retry, fatal status classification, lifecycle ordering, cancellation and FILE-mode bypass tests; managed-route and cancel/resume regression suites. HTTP runtime readiness remains unavailable until initialization completes.
+
+## 2026-12-05 — Usage warnings need scoped investigation actions
+- **Context / Symptom**: A global daily error warning was visible separately from its KPI, with no direct route to the failed calls behind it.
+- **Root Cause**: Warning policy used a daily server summary while KPI totals followed report filters; investigation had no explicit scope transition.
+- **Resolution & Invariant**: Highlight the Error rate KPI using daily policy, label daily rate and threshold separately from filtered totals, and investigate through the exact server-owned UTC interval. Clear unrelated user/model/latency filters only for global daily warnings; preserve report filters for ordinary failed-call investigation.
+- **Verification**: Query projection and explicit button-click tests, seeded 12-of-100 warning preview, and browser validation of the failed invocation list/detail flow. Preview assets remain development-only and never write billing records.

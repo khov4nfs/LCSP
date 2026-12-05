@@ -103,9 +103,7 @@
       "materializationRevision": "legal-graph-v2",
       "sourceDigest": "00a0010319ed7b3b165200ab9f219e8e011b9fdc199460989059dce5cdd33f26",
       "graphDigest": "d7e0cac1d0b99663d7d15bf2c0951485fe553328bcb68229f1c431c590eb1db1",
-      "inputModes": [
-        "EXTRACTED_TEXT"
-      ],
+      "inputModes": ["EXTRACTED_TEXT"],
       "createdAt": "2026-11-30T22:56:17.097Z"
     }
   ],
@@ -125,5 +123,5 @@
   ],
   "identityPolicy": "Use recorded provenance.documentNumber and officialPublication when present. No title-based inference.",
   "unrecordedFieldsUse": "NOT_RECORDED",
-  "historicalCorpus": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json"
+  "historicalCorpus": "01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/manifest.json"
 }

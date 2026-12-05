@@ -2,7 +2,7 @@
   "jurisdiction": "VIETNAM",
   "officialCorpus": {
     "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
-    "corpusId": "lcsp-402-vn-cong-bao-v1",
+    "corpusId": "vn-cong-bao-v1",
     "ingestionReceiptSha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "selectorsSha256": "2c15ef2ea538fe7ad3279e9a751590164633f84bd63b920ac43e09e7486e642c",

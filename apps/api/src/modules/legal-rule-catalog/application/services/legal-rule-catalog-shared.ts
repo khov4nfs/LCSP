@@ -12,6 +12,12 @@ import {
 
 export type CatalogClient = Prisma.TransactionClient;
 
+// Selecting fresh draft inputs can build the same complete graph as Legal Source materialization.
+export const DRAFT_PREPARATION_TRANSACTION = {
+  maxWait: 10_000,
+  timeout: 120_000,
+} as const;
+
 // Persisted run key namespace identifies model-free imports, including historical revisions.
 export const IMPORTED_RULE_RUN_KEY_PREFIX = "imported-rule:";
 
