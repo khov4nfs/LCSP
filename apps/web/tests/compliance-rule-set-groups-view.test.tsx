@@ -1,5 +1,5 @@
 // The DOM globals must exist before the UI primitives are loaded, so this import stays first.
-import { render } from "./support/dom.ts";
+import { click, render } from "./support/dom.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -52,44 +52,51 @@ const rules = [
   rule("R-OLD", "Legacy rule"),
 ];
 
-test("rules are shown under their groups in taxonomy order with counts and an ungrouped section last", () => {
+test("the sidebar orders groups by taxonomy with counts and puts ungrouped last", () => {
   const rendered = render(
     <ComplianceRuleSetGroupsView rules={rules} locale="en" />,
   );
-  const sections = [...rendered.querySelectorAll("[data-rule-group]")];
+  const tabs = [...rendered.querySelectorAll('[role="tab"]')];
   assert.deepEqual(
-    sections.map((section) => section.getAttribute("data-rule-group")),
-    ["CONSENT_AND_NOTICE", "HUMAN_OVERSIGHT_INTERVENTION", "UNGROUPED"],
+    tabs.map((tab) => tab.getAttribute("aria-label")),
+    [
+      `${RULE_CATALOG_GROUP_DEFINITIONS.CONSENT_AND_NOTICE.nameEn} · Rules: 2`,
+      `${RULE_CATALOG_GROUP_DEFINITIONS.HUMAN_OVERSIGHT_INTERVENTION.nameEn} · Rules: 1`,
+      "Ungrouped · Rules: 1",
+    ],
   );
-  const text = rendered.textContent ?? "";
-  assert.ok(
-    text.includes(RULE_CATALOG_GROUP_DEFINITIONS.CONSENT_AND_NOTICE.nameEn),
-  );
-  assert.ok(text.includes("Rules: 2"));
-  assert.ok(text.includes("Ungrouped"));
-  for (const concept of [
-    "Oversight rule",
-    "Consent rule one",
-    "Consent rule two",
-    "Legacy rule",
-  ])
-    assert.ok(text.includes(concept), concept);
 });
 
-test("summary chips link to the matching group sections", () => {
+test("selecting a group replaces the visible rules", () => {
   const rendered = render(
     <ComplianceRuleSetGroupsView rules={rules} locale="en" />,
   );
-  const hrefs = [...rendered.querySelectorAll("nav a")].map((link) =>
-    link.getAttribute("href"),
+  // Follow the accessible tab and panel relationship used in the browser.
+  const tabs = [...rendered.querySelectorAll('[role="tab"]')];
+  assert.equal(
+    rendered
+      .querySelector('[role="tablist"]')
+      ?.getAttribute("aria-orientation"),
+    "vertical",
   );
-  assert.deepEqual(hrefs, [
-    "#rule-group-CONSENT_AND_NOTICE",
-    "#rule-group-HUMAN_OVERSIGHT_INTERVENTION",
-    "#rule-group-UNGROUPED",
-  ]);
-  for (const href of hrefs)
-    assert.ok(rendered.querySelector(href as string), `${href} target exists`);
+  assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
+  assert.match(rendered.textContent ?? "", /Consent rule one/);
+  assert.match(rendered.textContent ?? "", /Consent rule two/);
+  assert.doesNotMatch(rendered.textContent ?? "", /Oversight rule|Legacy rule/);
+
+  click(tabs[1]);
+  const panel = rendered.querySelector('[role="tabpanel"]');
+  assert.equal(tabs[1]?.getAttribute("aria-selected"), "true");
+  assert.equal(tabs[1]?.getAttribute("aria-controls"), panel?.id);
+  assert.match(panel?.textContent ?? "", /Oversight rule/);
+  assert.doesNotMatch(
+    rendered.textContent ?? "",
+    /Consent rule one|Legacy rule/,
+  );
+
+  click(tabs[2]);
+  assert.match(rendered.textContent ?? "", /Legacy rule/);
+  assert.doesNotMatch(rendered.textContent ?? "", /Oversight rule/);
 });
 
 test("group names follow the locale of the view", () => {
