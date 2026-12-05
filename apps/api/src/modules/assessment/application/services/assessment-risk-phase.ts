@@ -7,7 +7,10 @@ import {
   type RiskPhaseSubmission,
   type AssessmentCompletionGateResult,
 } from "@lcsp/contracts/assessment-domain";
-import { RULE_DECISION_APPLICABILITIES, RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
+import {
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+} from "@lcsp/contracts/assessment";
 import {
   calculateStatutoryRisk,
   statutoryRiskSnapshotSchema,
@@ -32,7 +35,10 @@ const phaseSchema = z.discriminatedUnion("state", [
   }),
 ]);
 type Phase = z.infer<typeof phaseSchema>;
-type CompletedPhase = Extract<Phase, { state: typeof RISK_PHASE_STATES.COMPLETED }>;
+type CompletedPhase = Extract<
+  Phase,
+  { state: typeof RISK_PHASE_STATES.COMPLETED }
+>;
 type Predicate = RiskPhaseSubmission["statutory"]["isAiSystem"];
 type SourceRole = keyof typeof VN_STATUTORY_SOURCE_PINS;
 
@@ -43,14 +49,29 @@ type SourceRole = keyof typeof VN_STATUTORY_SOURCE_PINS;
  * Failure cases: Invalid data cannot produce a partial token.
  * Side effects: None.
  */
-export function riskPhaseToken(assessmentId: string, snapshot: AssessmentFinalizationSnapshot, asOfDate: string): string {
-  return `sha256:${sha256Hex(canonicalJson({
-    assessmentId, asOfDate, caseRevision: snapshot.caseRevision, pins: snapshot.pins,
-    source: snapshot.legalProvenance.source,
-    decisions: [...snapshot.decisions].sort((a,b) => a.decisionId.localeCompare(b.decisionId)),
-    evidence: [...snapshot.evidence].sort((a,b) => a.evidenceId.localeCompare(b.evidenceId)),
-    facts: [...snapshot.facts].sort((a,b) => a.factId.localeCompare(b.factId)),
-  }))}`;
+export function riskPhaseToken(
+  assessmentId: string,
+  snapshot: AssessmentFinalizationSnapshot,
+  asOfDate: string,
+): string {
+  return `sha256:${sha256Hex(
+    canonicalJson({
+      assessmentId,
+      asOfDate,
+      caseRevision: snapshot.caseRevision,
+      pins: snapshot.pins,
+      source: snapshot.legalProvenance.source,
+      decisions: [...snapshot.decisions].sort((a, b) =>
+        a.decisionId.localeCompare(b.decisionId),
+      ),
+      evidence: [...snapshot.evidence].sort((a, b) =>
+        a.evidenceId.localeCompare(b.evidenceId),
+      ),
+      facts: [...snapshot.facts].sort((a, b) =>
+        a.factId.localeCompare(b.factId),
+      ),
+    }),
+  )}`;
 }
 
 /**
@@ -60,10 +81,18 @@ export function riskPhaseToken(assessmentId: string, snapshot: AssessmentFinaliz
  * Failure cases: Missing or stale phase returns null.
  * Side effects: None.
  */
-export function completedRiskPhase(assessmentId: string, snapshot: AssessmentFinalizationSnapshot): CompletedPhase | null {
+export function completedRiskPhase(
+  assessmentId: string,
+  snapshot: AssessmentFinalizationSnapshot,
+): CompletedPhase | null {
   const parsed = phaseSchema.safeParse(snapshot.riskAssessmentPhase);
-  if (!parsed.success || parsed.data.state !== RISK_PHASE_STATES.COMPLETED ||
-      parsed.data.token !== riskPhaseToken(assessmentId, snapshot, parsed.data.asOfDate)) return null;
+  if (
+    !parsed.success ||
+    parsed.data.state !== RISK_PHASE_STATES.COMPLETED ||
+    parsed.data.token !==
+      riskPhaseToken(assessmentId, snapshot, parsed.data.asOfDate)
+  )
+    return null;
   return parsed.data;
 }
 
@@ -82,26 +111,62 @@ export async function verifyStatutoryRisk(
 ): Promise<StatutoryRiskSnapshot> {
   const legalSourceVersionId = snapshot.legalProvenance.source.id;
   const documents = await tx.legalSourceDocument.findMany({
-    where: { legalSourceVersionId, corpusRole: "OPERATIVE", ingestionState: "READY", sourceEffectStatus: "EFFECTIVE" },
+    where: {
+      legalSourceVersionId,
+      corpusRole: "OPERATIVE",
+      ingestionState: "READY",
+      sourceEffectStatus: "EFFECTIVE",
+    },
     select: { documentId: true, sourceSha256: true, effectiveDate: true },
   });
   const sources: Array<z.infer<typeof statutoryRiskSourceSchema>> = [];
   for (const role of Object.keys(VN_STATUTORY_SOURCE_PINS) as SourceRole[]) {
     const hash = VN_STATUTORY_SOURCE_PINS[role];
-    const matches = documents.filter(d => d.sourceSha256.replace(/^sha256:/, "") === hash);
+    const matches = documents.filter(
+      (d) => d.sourceSha256.replace(/^sha256:/, "") === hash,
+    );
     const document = matches.length === 1 ? matches[0] : undefined;
-    if (document?.effectiveDate && document.effectiveDate.toISOString().slice(0,10) <= asOfDate) {
-      sources.push({ role, documentId: document.documentId, originalSha256: hash, effectiveDate: document.effectiveDate.toISOString().slice(0,10) });
+    if (
+      document?.effectiveDate &&
+      document.effectiveDate.toISOString().slice(0, 10) <= asOfDate
+    ) {
+      sources.push({
+        role,
+        documentId: document.documentId,
+        originalSha256: hash,
+        effectiveDate: document.effectiveDate.toISOString().slice(0, 10),
+      });
     }
   }
-  const allPredicates = [statutory.isAiSystem, statutory.mediumRiskCondition, statutory.mediumRiskExclusion, ...statutory.catalogueRows.map(row => row.predicate)];
-  const documentIds = sources.map(source => source.documentId);
-  const locators = [...new Set(allPredicates.flatMap(predicate => predicate.legalRefs.map(ref => ref.locator)))];
+  const allPredicates = [
+    statutory.isAiSystem,
+    statutory.mediumRiskCondition,
+    statutory.mediumRiskExclusion,
+    ...statutory.catalogueRows.map((row) => row.predicate),
+  ];
+  const documentIds = sources.map((source) => source.documentId);
+  const locators = [
+    ...new Set(
+      allPredicates.flatMap((predicate) =>
+        predicate.legalRefs.map((ref) => ref.locator),
+      ),
+    ),
+  ];
   const chunks = await tx.legalDocumentChunk.findMany({
-    where: { legalSourceVersionId, documentId: { in: documentIds }, locator: { in: locators }, legalStatus: "EFFECTIVE", legalEffectStatus: "EFFECTIVE" },
+    where: {
+      legalSourceVersionId,
+      documentId: { in: documentIds },
+      locator: { in: locators },
+      legalStatus: "EFFECTIVE",
+      legalEffectStatus: "EFFECTIVE",
+    },
     select: { documentId: true, locator: true, contentSha256: true },
   });
-  const ids = new Set(snapshot.evidence.filter(e => e.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE).map(e => e.evidenceId));
+  const ids = new Set(
+    snapshot.evidence
+      .filter((e) => e.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE)
+      .map((e) => e.evidenceId),
+  );
   /**
    * Business purpose: Limit accepted predicates to exact legal citations and current evidence.
    * Business rules: A material finding requires positive supporting evidence and the relevant source roles.
@@ -110,26 +175,71 @@ export async function verifyStatutoryRisk(
    * Side effects: None.
    */
   const normalize = (predicate: Predicate, roles: SourceRole[]): Predicate => {
-    const refs = predicate.legalRefs.filter(ref => chunks.some(chunk => chunk.documentId === ref.documentId && chunk.locator === ref.locator && chunk.contentSha256 === ref.contentSha256));
-    const evidenceIds = [...new Set(predicate.evidenceIds.filter(id => ids.has(id)))];
-    const supported = predicate.finding !== "UNKNOWN" &&
-      refs.length === predicate.legalRefs.length && evidenceIds.length > 0 &&
+    const refs = predicate.legalRefs.filter((ref) =>
+      chunks.some(
+        (chunk) =>
+          chunk.documentId === ref.documentId &&
+          chunk.locator === ref.locator &&
+          chunk.contentSha256 === ref.contentSha256,
+      ),
+    );
+    const evidenceIds = [
+      ...new Set(predicate.evidenceIds.filter((id) => ids.has(id))),
+    ];
+    const supported =
+      predicate.finding !== "UNKNOWN" &&
+      refs.length === predicate.legalRefs.length &&
+      evidenceIds.length > 0 &&
       evidenceIds.length === predicate.evidenceIds.length &&
-      roles.every(role => refs.some(ref => sources.some(source => source.role === role && source.documentId === ref.documentId)));
-    return supported ? { ...predicate, evidenceIds, legalRefs: refs } :
-      { finding: "UNKNOWN", rationale: predicate.finding === "UNKNOWN" ? predicate.rationale : "Insufficient verified evidence or effective legal citations.", evidenceIds: [], legalRefs: [] };
+      roles.every((role) =>
+        refs.some((ref) =>
+          sources.some(
+            (source) =>
+              source.role === role && source.documentId === ref.documentId,
+          ),
+        ),
+      );
+    return supported
+      ? { ...predicate, evidenceIds, legalRefs: refs }
+      : {
+          finding: "UNKNOWN",
+          rationale:
+            predicate.finding === "UNKNOWN"
+              ? predicate.rationale
+              : "Insufficient verified evidence or effective legal citations.",
+          evidenceIds: [],
+          legalRefs: [],
+        };
   };
-  const allowedRows = new Set<string>(VN_HIGH_RISK_CATALOGUE.map(row => row.id));
-  const validRows = statutory.catalogueRows.every(row => allowedRows.has(row.rowId)) &&
-    new Set(statutory.catalogueRows.map(row => row.rowId)).size === statutory.catalogueRows.length;
+  const allowedRows = new Set<string>(
+    VN_HIGH_RISK_CATALOGUE.map((row) => row.id),
+  );
+  const validRows =
+    statutory.catalogueRows.every((row) => allowedRows.has(row.rowId)) &&
+    new Set(statutory.catalogueRows.map((row) => row.rowId)).size ===
+      statutory.catalogueRows.length;
   const predicates = {
     isAiSystem: normalize(statutory.isAiSystem, ["LAW"]),
-    catalogueRows: validRows ? statutory.catalogueRows.map(row => ({ rowId: row.rowId, predicate: normalize(row.predicate, ["DECREE", "DECISION"]) })) : [],
+    catalogueRows: validRows
+      ? statutory.catalogueRows.map((row) => ({
+          rowId: row.rowId,
+          predicate: normalize(row.predicate, ["DECREE", "DECISION"]),
+        }))
+      : [],
     mediumRiskCondition: normalize(statutory.mediumRiskCondition, ["DECREE"]),
     mediumRiskExclusion: normalize(statutory.mediumRiskExclusion, ["DECREE"]),
   };
-  const input = { asOfDate, legalSourceVersionId, effectiveSourcesVerified: sources.length === 3 && validRows, sources, predicates };
-  return statutoryRiskSnapshotSchema.parse({ ...input, ...calculateStatutoryRisk(input) });
+  const input = {
+    asOfDate,
+    legalSourceVersionId,
+    effectiveSourcesVerified: sources.length === 3 && validRows,
+    sources,
+    predicates,
+  };
+  return statutoryRiskSnapshotSchema.parse({
+    ...input,
+    ...calculateStatutoryRisk(input),
+  });
 }
 
 /**
@@ -146,20 +256,61 @@ export async function advanceRiskPhase(
   submission: RiskPhaseSubmission | undefined,
 ): Promise<NonNullable<AssessmentCompletionGateResult["riskPhase"]>> {
   const current = phaseSchema.safeParse(snapshot.riskAssessmentPhase);
-  const matches = current.success && current.data.token === riskPhaseToken(assessmentId, snapshot, current.data.asOfDate);
-  const asOfDate = matches ? current.data.asOfDate : new Date(Date.now() + 7 * 3600_000).toISOString().slice(0,10);
+  const matches =
+    current.success &&
+    current.data.token ===
+      riskPhaseToken(assessmentId, snapshot, current.data.asOfDate);
+  const asOfDate = matches
+    ? current.data.asOfDate
+    : new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   const token = riskPhaseToken(assessmentId, snapshot, asOfDate);
   const started = { state: RISK_PHASE_STATES.STARTED, token, asOfDate };
-  if (matches && current.data.state === RISK_PHASE_STATES.COMPLETED) return { state: current.data.state, token };
-  const expected = snapshot.decisions.filter(({ decision }) => decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
-    decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT).map(({ decision }) => decision.assessmentRuleId).sort();
-  const supplied = submission?.findings.map(finding => finding.assessmentRuleId).sort() ?? [];
-  if (!matches || !submission || submission.token !== token || canonicalJson(expected) !== canonicalJson(supplied)) {
-    if (!matches) await tx.assessmentCase.update({ where: { assessmentId }, data: { riskAssessmentPhase: started } });
+  if (matches && current.data.state === RISK_PHASE_STATES.COMPLETED)
+    return { state: current.data.state, token };
+  const expected = snapshot.decisions
+    .filter(
+      ({ decision }) =>
+        decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE &&
+        decision.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT,
+    )
+    .map(({ decision }) => decision.assessmentRuleId)
+    .sort();
+  const supplied =
+    submission?.findings.map((finding) => finding.assessmentRuleId).sort() ??
+    [];
+  if (
+    !matches ||
+    !submission ||
+    submission.token !== token ||
+    canonicalJson(expected) !== canonicalJson(supplied)
+  ) {
+    if (!matches)
+      await tx.assessmentCase.update({
+        where: { assessmentId },
+        data: { riskAssessmentPhase: started },
+      });
     return { state: RISK_PHASE_STATES.STARTED, token };
   }
-  const statutory = await verifyStatutoryRisk(tx, snapshot, submission.statutory, asOfDate);
-  const completed = phaseSchema.parse({ state: RISK_PHASE_STATES.COMPLETED, token, asOfDate, findings: submission.findings, statutory });
-  await tx.assessmentCase.update({ where: { assessmentId }, data: { riskAssessmentPhase: JSON.parse(canonicalJson(completed)) as Prisma.InputJsonValue } });
+  const statutory = await verifyStatutoryRisk(
+    tx,
+    snapshot,
+    submission.statutory,
+    asOfDate,
+  );
+  const completed = phaseSchema.parse({
+    state: RISK_PHASE_STATES.COMPLETED,
+    token,
+    asOfDate,
+    findings: submission.findings,
+    statutory,
+  });
+  await tx.assessmentCase.update({
+    where: { assessmentId },
+    data: {
+      riskAssessmentPhase: JSON.parse(
+        canonicalJson(completed),
+      ) as Prisma.InputJsonValue,
+    },
+  });
   return { state: RISK_PHASE_STATES.COMPLETED, token };
 }
