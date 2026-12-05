@@ -11,10 +11,10 @@ import {
 } from "./usage-settlement.ts";
 
 /**
- * Concurrency guard: pilot limits each wallet to 1 in-flight billable model call (AD-07, ADR-028).
+ * Concurrency guard: each wallet allows up to 3 in-flight billable model calls (AD-07, ADR-028).
  * This limits concurrent model invocations in flight, NOT the number of open assessments.
  */
-export const PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET = 1;
+export const PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET = 3;
 
 /**
  * Default admission capability time-to-live before transitioning to EXPIRED if not consumed.

@@ -339,8 +339,8 @@ def test_partial_response_is_recorded_without_inventing_missing_tokens():
     assert len(client.payloads) == 1
     assert client.payloads[0].inputTokensIncludingCache == "1"
     assert client.payloads[0].outputTokens is None
-    # Partial usage lacking outputTokens cannot settle as COMPLETED; server receives OUTCOME_UNKNOWN.
-    assert client.settlements[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    # A returned response is COMPLETED, but missing output usage must not become a zero-token receipt.
+    assert client.settlements[0]["providerCompletionState"] == "COMPLETED"
 
 
 def _settle_with_unreported_usage(op_id: str):
@@ -359,7 +359,7 @@ def _settle_with_unreported_usage(op_id: str):
 
 def test_zero_usage_stays_unverified_without_the_development_flag(monkeypatch):
     monkeypatch.delenv("LCSP_DEV_ESTIMATE_MISSING_USAGE", raising=False)
-    assert _settle_with_unreported_usage("op-zero-off")["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    assert _settle_with_unreported_usage("op-zero-off")["providerCompletionState"] == "COMPLETED"
 
 
 def test_development_flag_settles_an_estimate_when_the_gateway_reports_no_usage(monkeypatch):
@@ -373,7 +373,7 @@ def test_development_flag_settles_an_estimate_when_the_gateway_reports_no_usage(
 def test_development_flag_is_ignored_in_production(monkeypatch):
     monkeypatch.setenv("LCSP_DEV_ESTIMATE_MISSING_USAGE", "1")
     monkeypatch.setenv("NODE_ENV", "production")
-    assert _settle_with_unreported_usage("op-zero-prod")["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    assert _settle_with_unreported_usage("op-zero-prod")["providerCompletionState"] == "COMPLETED"
 
 
 def test_failed_provider_attempt_posts_no_usage():

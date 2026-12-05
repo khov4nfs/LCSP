@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BILLING_ERROR_CODES,
+  type ReconciliationQueueView,
   billingReconciliationCaseDetailResponseSchema,
   reconciliationCaseDecisionResponseSchema,
   compensateBillingDebitResponseSchema,
@@ -17,7 +18,7 @@ import { apiQueryKeys } from "./query-keys";
 /**
  * Business purpose: Subscribe to the Admin's read-only model invocation reconciliation queue.
  * Business rules:
- * - Only contract-validated case rows may be displayed; each page is cached separately.
+ * - Only contract-validated case rows may be displayed; each server-filtered view/page is cached separately.
  * Execution flow:
  * 1. Query the BFF with a positive page number.
  * 2. Reject error envelopes and parse the complete paginated payload.
@@ -26,9 +27,12 @@ import { apiQueryKeys } from "./query-keys";
  * Side effects:
  * - One read-only BFF request per cache miss or refresh.
  */
-export function useAdminModelReconciliationCasesQuery(page: number) {
+export function useAdminModelReconciliationCasesQuery(
+  page: number,
+  view?: ReconciliationQueueView,
+) {
   return useQuery({
-    queryKey: apiQueryKeys.admin.modelReconciliationCases({ page }),
+    queryKey: apiQueryKeys.admin.modelReconciliationCases({ page, view }),
     /**
      * Business purpose: Fetch a validated Admin case queue for one page.
      * Business rules:
@@ -45,7 +49,7 @@ export function useAdminModelReconciliationCasesQuery(page: number) {
       // How: Parse the response after the shared API envelope helper succeeds.
       // Invariant: No fallback case data is manufactured for live billing state.
       const response = await apiRequest(
-        `/api/admin/billing/reconciliation/cases?page=${page}`,
+        `/api/admin/billing/reconciliation/cases?page=${page}${view ? `&view=${view}` : ""}`,
       );
       if (!response.ok) {
         throw new Error(

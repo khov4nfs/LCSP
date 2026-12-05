@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { BillingReconciliationCaseDetailResponse } from "@lcsp/contracts/billing";
+import { ADMISSION_STATES, type BillingReconciliationCaseDetailResponse } from "@lcsp/contracts/billing";
 import { AdminModelReconciliationDecisionForm } from "../src/features/admin/components/molecules/admin-model-reconciliation-decision-form.tsx";
 
 const detail = {
@@ -47,3 +47,22 @@ test("Admin manual decision form does not submit or claim provider evidence even
   assert.doesNotMatch(html, /value="CONFIRM_NO_USAGE"[^>]*disabled/);
   assert.doesNotMatch(html, /name="providerLogArtifactId"/);
 });
+
+for (const state of [ADMISSION_STATES.PRICING_PENDING, ADMISSION_STATES.USAGE_PENDING]) {
+test(`completed ${state} must not offer a no-usage decision`, () => {
+  const html = renderToStaticMarkup(
+    <AdminModelReconciliationDecisionForm
+      detail={
+        {
+          ...detail,
+          admission: { state },
+        } as BillingReconciliationCaseDetailResponse
+      }
+      onSubmit={async () => {}}
+      isSubmitting={false}
+    />,
+  );
+  assert.doesNotMatch(html, /value="CONFIRM_NO_USAGE"/);
+});
+
+}

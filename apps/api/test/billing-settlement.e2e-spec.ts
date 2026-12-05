@@ -257,6 +257,12 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     return successBody<BillableInvocationAdmissionResponse>(res);
   }
 
+  // Hold the other physical slots so these tests prove unknown outcomes still count against the three-call limit.
+  async function occupyOtherWalletSlots(): Promise<void> {
+    await requestAdmissionHelper(`other-slot-${crypto.randomUUID()}`);
+    await requestAdmissionHelper(`other-slot-${crypto.randomUUID()}`);
+  }
+
   // Helper to consume ADMITTED invocation to IN_FLIGHT
   async function consumeAdmissionHelper(
     admission: BillableInvocationAdmissionResponse,
@@ -572,7 +578,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   // -------------------------------------------------------------------------
   // RED Test 2B: Missing Token Usage Evidence Rejection
   // -------------------------------------------------------------------------
-  it("RED Test 2B: COMPLETED with missing token evidence transitions to OUTCOME_UNKNOWN, retains exposure, and keeps slot blocked", async () => {
+  it("RED Test 2B: COMPLETED with missing token evidence releases completed missing usage without charging", async () => {
     const admission = await requestAdmissionHelper("req-settle-missing-tokens");
     await consumeAdmissionHelper(admission);
 
@@ -594,17 +600,17 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(settleRes.status, 200);
     const body = successBody<BillableInvocationSettlementResponse>(settleRes);
     assert.equal(body.settled, false);
-    assert.equal(body.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
-    assert.equal(body.slotReleased, false);
+    assert.equal(body.state, ADMISSION_STATES.USAGE_PENDING);
+    assert.equal(body.slotReleased, true);
 
-    // Verify reconciliation case opened in OPEN state
+    // Completed missing usage stays open for evidence without inventing a billable receipt.
     const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(reconCase, "BillingReconciliationCase must be created");
-    assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.OPEN);
+    assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.EVIDENCE_PENDING);
 
-    // Concurrency slot must remain BLOCKED: next request on same wallet fails with 429/409
+    // A new logical operation may proceed because physical completion released its slot.
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -623,10 +629,44 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         outputTokensUpperBound: 1000,
       });
 
-    assert.ok(
-      blockedRes.status === 429 || blockedRes.status === 409,
-      `Expected 429 or 409 due to retained exposure holding concurrency slot, got ${blockedRes.status}`,
+    assert.equal(blockedRes.status, 201);
+    assert.equal(body.calculatedMicrocredits, null);
+    assert.equal(body.debitedMicrocredits, "0");
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { invocationId: admission.invocationId },
+      }),
+      0,
     );
+    const replay = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(settlePayload);
+    assert.deepEqual(successBody(replay), body);
+    // Completed work is never redispatched, even when its usage and financial settlement remain pending.
+    const sameOperation = await httpRequest(app)
+      .post("/internal/billing/admission/request")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionRequestId: "req-missing-tokens-retry",
+        logicalOperationId: "op-req-settle-missing-tokens",
+        attemptOrdinal: 2,
+        runId: defaultRunId,
+        assessmentId,
+        executionLeaseToken: defaultLeaseToken,
+        agentRole: "assessment-root",
+        operationType: "SYNTHESIS",
+        requestedProvider: "anthropic",
+        requestedModel: "nghi/claude-sonnet-4.6",
+        inputTokensUpperBound: 1000,
+        outputTokensUpperBound: 1000,
+      });
+    assert.equal(sameOperation.status, 409);
+    const changed = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ ...settlePayload, inputTokens: 20, outputTokens: 10 });
+    assert.equal(changed.status, 409);
   });
 
   // -------------------------------------------------------------------------
@@ -772,13 +812,13 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(response.status, 200);
     const result = successBody<BillableInvocationSettlementResponse>(response);
     assert.equal(result.settled, false);
-    assert.equal(result.slotReleased, false);
+    assert.equal(result.slotReleased, true);
     const retained = await prisma.billableInvocationAdmission.findUniqueOrThrow(
       {
         where: { id: admission.admissionId },
       },
     );
-    assert.equal(retained.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
+    assert.equal(retained.state, ADMISSION_STATES.PRICING_PENDING);
     assert.ok(retained.maximumExposureMicrocredits > 0n);
     assert.equal(
       await prisma.modelUsageReceipt.findUnique({
@@ -796,6 +836,87 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       (reconCase.conflictingPayload as { reason?: string } | null)?.reason,
       BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
     );
+  });
+
+  it("retains split cache-write usage with missing TTL price and releases only physical concurrency", async () => {
+    // Legacy price snapshots can have the aggregate write price without the TTL bucket reported by the provider.
+    const admission = await requestAdmissionHelper("req-incomplete-ttl-price");
+    await consumeAdmissionHelper(admission);
+    const incomplete = await prisma.customerModelTariffSnapshot.create({
+      data: {
+        scope: MODEL_PRICING_SCOPES.exactModel,
+        provider: "anthropic",
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        version: 99,
+        accountingUnitVersion: 1,
+        inputMicrocreditsPerMillion: 3000000n,
+        outputMicrocreditsPerMillion: 15000000n,
+        reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
+        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
+        cacheWritePolicy: TOKEN_BUCKET_POLICIES.separateRate,
+        cacheWriteMicrocreditsPerMillion: 3000000n,
+        idempotencyKey: "legacy-incomplete-ttl",
+        requestFingerprint: "legacy-incomplete-ttl",
+        publishedBy: "system-test",
+        auditReason: "Legacy incomplete TTL rate fixture",
+      },
+    });
+    await prisma.billableInvocationAdmission.update({
+      where: { id: admission.admissionId },
+      data: { tariffSnapshotId: incomplete.id },
+    });
+    const payload = {
+      admissionId: admission.admissionId,
+      invocationId: admission.invocationId,
+      capabilityToken: admission.capabilityToken,
+      attemptOrdinal: 1,
+      providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+      inputTokens: 10,
+      outputTokens: 2,
+      cacheWriteTokens: 5,
+      cacheWrite1hTokens: 5,
+      cacheWrite5mTokens: 0,
+      totalTokens: 17,
+    };
+    const res = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(payload);
+    assert.equal(res.status, 200);
+    const result = successBody<BillableInvocationSettlementResponse>(res);
+    assert.equal(result.slotReleased, true);
+    assert.equal(result.state, ADMISSION_STATES.PRICING_PENDING);
+    assert.equal(result.calculatedMicrocredits, null);
+    const record = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.admissionId },
+    });
+    const metadata = record.reconciliationData as {
+      conflictingPayload: {
+        reason: string;
+        cacheWrite1hTokens: number;
+        cacheWrite5mTokens: number;
+      };
+    };
+    assert.equal(
+      metadata.conflictingPayload.reason,
+      BILLING_ERROR_CODES.modelPricingIncompleteRates,
+    );
+    assert.equal(metadata.conflictingPayload.cacheWrite1hTokens, 5);
+    assert.equal(metadata.conflictingPayload.cacheWrite5mTokens, 0);
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    assert.equal(
+      await prisma.creditLedgerEntry.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    await requestAdmissionHelper("next-after-incomplete-ttl");
   });
 
   it("RED Test 2H: split cache-write rates survive settlement and immutable receipt", async () => {
@@ -867,7 +988,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   // -------------------------------------------------------------------------
   // RED Test 2E: Missing Pinned Tariff Snapshot Routes to INTEGRITY_REVIEW
   // -------------------------------------------------------------------------
-  it("RED Test 2E: missing pinned tariff snapshot transitions to OUTCOME_UNKNOWN, routes to INTEGRITY_REVIEW, and holds slot", async () => {
+  it("RED Test 2E: missing pinned tariff snapshot preserves usage in PRICING_PENDING review and releases the physical slot", async () => {
     const admission = await requestAdmissionHelper(
       "req-settle-missing-tariff-snapshot",
     );
@@ -898,8 +1019,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(settleRes.status, 200);
     const body = successBody<BillableInvocationSettlementResponse>(settleRes);
     assert.equal(body.settled, false);
-    assert.equal(body.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
-    assert.equal(body.slotReleased, false);
+    assert.equal(body.state, ADMISSION_STATES.PRICING_PENDING);
+    assert.equal(body.slotReleased, true);
 
     // Verify reconciliation case opened in INTEGRITY_REVIEW
     const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
@@ -917,7 +1038,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       "MISSING_PINNED_TARIFF_SNAPSHOT",
     );
 
-    // Concurrency slot must remain BLOCKED: next request fails with 429/409
+    // Pricing remains open; a different logical operation may use the freed physical slot.
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -936,10 +1057,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         outputTokensUpperBound: 1000,
       });
 
-    assert.ok(
-      blockedRes.status === 429 || blockedRes.status === 409,
-      `Expected 429 or 409 due to retained exposure holding concurrency slot, got ${blockedRes.status}`,
-    );
+    assert.equal(blockedRes.status, 201);
 
     // Verify zero ModelUsageReceipt persisted in SETTLED state
     const receipt = await prisma.modelUsageReceipt.findUnique({
@@ -1018,6 +1136,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     );
 
     // Concurrency slot must remain BLOCKED: next request fails with 429/409
+    await occupyOtherWalletSlots();
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -1308,6 +1427,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       outputTokensUpperBound: 1000,
     };
 
+    await occupyOtherWalletSlots();
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -1372,6 +1492,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.ok(dbAdm && dbAdm.maximumExposureMicrocredits > 0n);
 
     // Verify wallet concurrency slot is STILL BLOCKED
+    await occupyOtherWalletSlots();
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -1546,6 +1667,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     if (consumeRaceRes.status === 200) {
       // Consume won: state must be IN_FLIGHT and concurrency slot remains held
       assert.equal(dbAdmRace?.state, ADMISSION_STATES.IN_FLIGHT);
+      await occupyOtherWalletSlots();
       const blockedRaceAttempt = await httpRequest(app)
         .post("/internal/billing/admission/request")
         .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -1604,6 +1726,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(body.slotReleased, false);
 
     // Concurrency slot must remain BLOCKED
+    await occupyOtherWalletSlots();
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)

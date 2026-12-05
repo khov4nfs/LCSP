@@ -21,6 +21,7 @@ import {
   PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
+  type AdmissionState,
   type BillableInvocationSettlementRequest,
   type MicrocreditTariffRates,
   type MicrocreditUsageBuckets,
@@ -60,6 +61,39 @@ export type SettleUsageExecutionResult = {
   paymentRequired: boolean;
   settledAt: string | null;
 };
+
+/**
+ * Business purpose: Acknowledge a durable completed response whose usage or monetary price is unresolved.
+ * Business rules:
+ * - Physical concurrency is released; no settlement, zero-price claim or wallet debit is implied.
+ * Execution flow: 1. Preserve issuance authority. 2. Return unknown cost and the released physical slot.
+ * Failure cases:
+ * - This projection grants no authority to record usage; the transactional caller must persist it first.
+ * Side effects:
+ * - Pure response projection without database or provider writes.
+ */
+function pricingPendingResult(
+  admission: {
+    rolloutMode: string;
+    debitMode: string;
+  },
+  state: AdmissionState = ADMISSION_STATES.PRICING_PENDING,
+): SettleUsageExecutionResult {
+  // A nullable cost is distinct from a free call; the open case retains the original token evidence.
+  return {
+    settled: false,
+    state,
+    rolloutMode: admission.rolloutMode,
+    debitMode: admission.debitMode,
+    calculatedMicrocredits: null,
+    debitedMicrocredits: "0",
+    shadowMicrocredits: null,
+    chargedMicrocredits: "0",
+    slotReleased: true,
+    paymentRequired: false,
+    settledAt: null,
+  };
+}
 
 /**
  * Business purpose: Recognize the narrow provider quota refusal that cannot consume model usage.
@@ -230,8 +264,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    *      If incoming payload matches original settlement fingerprint, return existing result idempotently without duplicate receipt.
    *      If payload conflicts with original settlement, reject with 409 Conflict.
    *   3. If COMPLETED but token usage evidence is missing/invalid:
-   *      Must NOT transition to SETTLED or release slot. Keeps case in OUTCOME_UNKNOWN with full exposure and open reconciliation case.
-   *   4. For customer or sponsored work, missing pricing or unsupported token buckets retain exposure and create an integrity review.
+   *      Must NOT transition to SETTLED or debit. USAGE_PENDING releases physical concurrency while EVIDENCE_PENDING retains the unresolved financial evidence; stronger integrity holds remain held.
+   *   4. For completed customer or sponsored work, missing usage persists USAGE_PENDING; missing pricing or unsupported buckets persist PRICING_PENDING, retain exposure, and release physical concurrency for review.
    *      For metered admin work, preserve verified usage and leave the calculated cost unknown when pricing is unavailable.
    *   5. For customer or sponsored work, if COMPLETED and calculated usage exceeds admitted maximumExposureMicrocredits (ADR-028 Line 138):
    *      Does NOT silently expand debt or settle. Retains bounded exposure, holds concurrency slot, and enters BILLING_INTEGRITY_REVIEW.
@@ -350,7 +384,9 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
       admission.state !== ADMISSION_STATES.IN_FLIGHT &&
       admission.state !== ADMISSION_STATES.DISPATCH_UNKNOWN &&
       admission.state !== ADMISSION_STATES.OUTCOME_UNKNOWN &&
-      admission.state !== ADMISSION_STATES.SETTLED
+      admission.state !== ADMISSION_STATES.SETTLED &&
+      admission.state !== ADMISSION_STATES.PRICING_PENDING &&
+      admission.state !== ADMISSION_STATES.USAGE_PENDING
     ) {
       throw problemException(
         BILLING_ERROR_CODES.admissionInvalidState,
@@ -510,13 +546,14 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             | "version"
             | "settlementFingerprint"
             | "reconciliationCaseId"
+            | "reconciliationState"
             | "rolloutMode"
             | "debitMode"
             | "settledAt"
           >
         >
       >`
-        SELECT id, state, version, "settlementFingerprint", "reconciliationCaseId", "rolloutMode", "debitMode", "settledAt"
+        SELECT id, state, version, "settlementFingerprint", "reconciliationCaseId", "reconciliationState", "rolloutMode", "debitMode", "settledAt"
         FROM "BillableInvocationAdmission"
         WHERE id = ${admission.id}
         FOR UPDATE
@@ -590,18 +627,81 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         }
       }
 
+      // An identical completed callback replays its durable evidence; late conflicting callbacks cannot price or replace it.
+      if (
+        lockedAdmission.state === ADMISSION_STATES.PRICING_PENDING ||
+        lockedAdmission.state === ADMISSION_STATES.USAGE_PENDING
+      ) {
+        if (lockedAdmission.settlementFingerprint !== settlementFingerprint) {
+          throw problemException(
+            BILLING_ERROR_CODES.admissionAlreadySettled,
+            correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
+        }
+        return pricingPendingResult(admission, lockedAdmission.state);
+      }
+
       // Branch A: COMPLETED -> Confirmed usage settlement
       if (
         payload.providerCompletionState === PROVIDER_COMPLETION_STATES.COMPLETED
       ) {
         // Invariant: Mandatory usage evidence check.
         // A COMPLETED claim without explicit inputTokens and outputTokens cannot be accepted as confirmed usage.
-        // Missing token evidence must NOT transition to SETTLED or release the concurrency slot.
+        // Physical completion releases a slot without claiming usage, a price, or monetary settlement.
         const hasValidTokens =
           typeof payload.inputTokens === "number" &&
           typeof payload.outputTokens === "number" &&
           payload.inputTokens >= 0 &&
           payload.outputTokens >= 0;
+
+        if (
+          !hasValidTokens &&
+          lockedAdmission.reconciliationState !==
+            RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW
+        ) {
+          // A completed response is different from a timeout: freeze its identity and keep financial evidence open.
+          // Never weaken a prior exposure-integrity hold or fabricate a zero-token receipt.
+          const evidence = {
+            providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+            providerResponseId: payload.providerResponseId,
+            reportedAttemptOrdinal: payload.attemptOrdinal,
+            toolCallIds: payload.toolCallIds ?? [],
+            reportedAt: now.toISOString(),
+          };
+          await tx.billableInvocationAdmission.update({
+            where: { id: admission.id },
+            data: {
+              state: ADMISSION_STATES.USAGE_PENDING,
+              settlementFingerprint,
+              inFlightLeaseExpiresAt: null,
+              emittedToolCallIds: payload.toolCallIds ?? [],
+              version: { increment: 1 },
+            },
+          });
+          await upsertReconciliation(tx, {
+            where: { invocationId: admission.invocationId },
+            create: {
+              caseId: `case-${admission.invocationId}`,
+              invocationId: admission.invocationId,
+              admissionId: admission.id,
+              state: RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
+              provider: admission.resolvedProvider,
+              providerCorrelationId: admission.correlationId,
+              conflictingPayload: evidence,
+              version: 1,
+            },
+            update: {
+              state: RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
+              conflictingPayload: evidence,
+              version: { increment: 1 },
+            },
+          });
+          return pricingPendingResult(
+            admission,
+            ADMISSION_STATES.USAGE_PENDING,
+          );
+        }
 
         if (!hasValidTokens) {
           // Missing token usage: transition to OUTCOME_UNKNOWN, retain exposure, open reconciliation case, keep slot blocked
@@ -679,19 +779,54 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           });
         }
 
-        // Missing pricing holds monetary settlement. Admin metering can store confirmed usage without a price.
-        const adminMetered =
-          admission.fundingPrincipal ===
-          ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
-        if (!rates && !adminMetered) {
+        /**
+         * Business purpose: Retain completed usage for pricing review without blocking the customer's next physical call.
+         * Business rules:
+         * - Only COMPLETED with explicit valid token evidence enters this branch; unknown outcomes remain held.
+         * - Preserve the original tariff pins, exposure and fingerprint; never debit, invent a price or permit redispatch.
+         * Execution flow:
+         * 1. Record physical completion and immutable callback identity.
+         * 2. Store secret-free usage in the case.
+         * 3. Acknowledge a released slot and unknown cost after the transaction commits.
+         * Failure cases:
+         * - Persistence failure rolls back completion and evidence together; retries cannot overwrite the original evidence.
+         * Side effects:
+         * - Updates admission and its reconciliation metadata atomically; creates no monetary receipt or ledger entry.
+         */
+        const recordPricingPending = async (
+          reason: string,
+        ): Promise<SettleUsageExecutionResult> => {
+          // Financial review remains open, but no provider request is still executing after verified completion.
+          // Explicit evidence allowlist keeps the capability token and unrelated worker claims out of Admin case data.
+          const evidence = {
+            reason,
+            reportedAttemptOrdinal: payload.attemptOrdinal,
+            providerCompletionState: payload.providerCompletionState,
+            inputTokens: payload.inputTokens,
+            outputTokens: payload.outputTokens,
+            totalTokens: payload.totalTokens,
+            cachedInputTokens: payload.cachedInputTokens,
+            cacheWriteTokens: payload.cacheWriteTokens,
+            cacheWrite5mTokens: payload.cacheWrite5mTokens,
+            cacheWrite1hTokens: payload.cacheWrite1hTokens,
+            reasoningTokens: payload.reasoningTokens,
+            providerResponseId: payload.providerResponseId,
+            durationMs: payload.durationMs,
+            finishReason: payload.finishReason,
+            responseStatus: payload.responseStatus,
+            toolCallIds: payload.toolCallIds ?? [],
+            reportedAt: now.toISOString(),
+          };
           await tx.billableInvocationAdmission.update({
             where: { id: admission.id },
             data: {
-              state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+              state: ADMISSION_STATES.PRICING_PENDING,
+              settlementFingerprint,
+              inFlightLeaseExpiresAt: null,
+              emittedToolCallIds: payload.toolCallIds ?? [],
               version: { increment: 1 },
             },
           });
-
           await upsertReconciliation(tx, {
             where: { invocationId: admission.invocationId },
             create: {
@@ -701,50 +836,32 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
               provider: admission.resolvedProvider,
               providerCorrelationId: admission.correlationId,
-              conflictingPayload: {
-                reason: "MISSING_PINNED_TARIFF_SNAPSHOT",
-                reportedAttemptOrdinal: payload.attemptOrdinal,
-                providerCompletionState: payload.providerCompletionState,
-                inputTokens: payload.inputTokens,
-                outputTokens: payload.outputTokens,
-                reportedAt: now.toISOString(),
-              },
+              conflictingPayload: evidence,
               conflictDetectedAt: now,
               version: 1,
             },
             update: {
               state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-              conflictingPayload: {
-                reason: "MISSING_PINNED_TARIFF_SNAPSHOT",
-                reportedAttemptOrdinal: payload.attemptOrdinal,
-                providerCompletionState: payload.providerCompletionState,
-                inputTokens: payload.inputTokens,
-                outputTokens: payload.outputTokens,
-                reportedAt: now.toISOString(),
-              },
+              conflictingPayload: evidence,
               conflictDetectedAt: now,
               version: { increment: 1 },
             },
           });
-
-          return {
-            settled: false,
-            state: ADMISSION_STATES.OUTCOME_UNKNOWN,
-            rolloutMode: admission.rolloutMode,
-            debitMode,
-            calculatedMicrocredits: "0",
-            debitedMicrocredits: "0",
-            shadowMicrocredits: null,
-            chargedMicrocredits: "0",
-            slotReleased: false,
-            paymentRequired: false,
-            settledAt: null,
-          };
+          return pricingPendingResult(admission);
+        };
+        // Missing pricing holds monetary settlement. Admin metering can store confirmed usage without a price.
+        const adminMetered =
+          admission.fundingPrincipal ===
+          ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
+        if (!rates && !adminMetered) {
+          return recordPricingPending(
+            BILLING_INTEGRITY_REASONS.missingPinnedTariffSnapshot,
+          );
         }
 
         // Why: Customer and platform tariffs can both forbid a provider-reported priced bucket.
         // How: Compare nonzero reported buckets with the pinned tariff policy before settlement.
-        // Invariant: Unsupported usage holds exposure and slot for audited reconciliation, never HTTP 500 or silent zero pricing.
+        // Invariant: Unsupported pricing retains usage for review and releases physical concurrency; it never becomes a silent zero-price charge.
         const reportedCacheWrite =
           (payload.cacheWriteTokens ?? 0) > 0 ||
           (payload.cacheWrite5mTokens ?? 0) > 0 ||
@@ -756,92 +873,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             reportedCacheWrite) ||
           (rates?.reasoningPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
             (payload.reasoningTokens ?? 0) > 0);
-        /**
-         * Business purpose: Preserve an unresolved billable invocation when its pinned tariff cannot price actual provider usage.
-         * Business rules:
-         * - Neither customer nor platform usage may settle or release exposure under missing bucket authority.
-         * Execution flow:
-         * 1. Mark outcome unknown.
-         * 2. Persist provider evidence and the pricing reason in integrity review.
-         * 3. Return a held-slot result.
-         * Failure cases:
-         * - Database failure rolls back the entire transition; no partial receipt or customer debit is written.
-         * Side effects:
-         * - Updates admission and reconciliation case within the caller's transaction.
-         */
-        const failClosedPricing = async (
-          reason: string,
-        ): Promise<SettleUsageExecutionResult> => {
-          // Why: A pricing calculator failure must not become an HTTP 500 that loses the provider's completed evidence.
-          // How: Commit the unresolved state and case together, preserving the existing exposure and slot.
-          // Invariant: No receipt, debit, or terminal state is created when the tariff cannot price usage.
-          await tx.billableInvocationAdmission.update({
-            where: { id: admission.id },
-            data: {
-              state: ADMISSION_STATES.OUTCOME_UNKNOWN,
-              version: { increment: 1 },
-            },
-          });
-          await upsertReconciliation(tx, {
-            where: { invocationId: admission.invocationId },
-            create: {
-              caseId: `case-${admission.invocationId}`,
-              invocationId: admission.invocationId,
-              admissionId: admission.id,
-              state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-              provider: admission.resolvedProvider,
-              providerCorrelationId: admission.correlationId,
-              conflictingPayload: {
-                reason,
-                inputTokens: payload.inputTokens,
-                cachedInputTokens: payload.cachedInputTokens ?? 0,
-                cacheWriteTokens: payload.cacheWriteTokens ?? 0,
-                cacheWrite5mTokens: payload.cacheWrite5mTokens ?? 0,
-                cacheWrite1hTokens: payload.cacheWrite1hTokens ?? 0,
-                reasoningTokens: payload.reasoningTokens ?? 0,
-                outputTokens: payload.outputTokens,
-                totalTokens: payload.totalTokens,
-                providerResponseId: payload.providerResponseId ?? null,
-                reportedAt: now.toISOString(),
-              },
-              conflictDetectedAt: now,
-              version: 1,
-            },
-            update: {
-              state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-              conflictingPayload: {
-                reason,
-                inputTokens: payload.inputTokens,
-                cachedInputTokens: payload.cachedInputTokens ?? 0,
-                cacheWriteTokens: payload.cacheWriteTokens ?? 0,
-                cacheWrite5mTokens: payload.cacheWrite5mTokens ?? 0,
-                cacheWrite1hTokens: payload.cacheWrite1hTokens ?? 0,
-                reasoningTokens: payload.reasoningTokens ?? 0,
-                outputTokens: payload.outputTokens,
-                totalTokens: payload.totalTokens,
-                providerResponseId: payload.providerResponseId ?? null,
-                reportedAt: now.toISOString(),
-              },
-              conflictDetectedAt: now,
-              version: { increment: 1 },
-            },
-          });
-          return {
-            settled: false,
-            state: ADMISSION_STATES.OUTCOME_UNKNOWN,
-            rolloutMode: admission.rolloutMode,
-            debitMode,
-            calculatedMicrocredits: "0",
-            debitedMicrocredits: "0",
-            shadowMicrocredits: null,
-            chargedMicrocredits: "0",
-            slotReleased: false,
-            paymentRequired: false,
-            settledAt: null,
-          };
-        };
         if (unsupportedPricedBuckets && !adminMetered) {
-          return failClosedPricing(
+          return recordPricingPending(
             BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
           );
         }
@@ -891,7 +924,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               throw error;
             }
             if (!adminMetered) {
-              return failClosedPricing(
+              return recordPricingPending(
                 BILLING_ERROR_CODES.modelPricingIncompleteRates,
               );
             }
