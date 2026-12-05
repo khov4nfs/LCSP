@@ -125,6 +125,7 @@ function buildHandler(
     pinOf("api", 1, "snapshot-api", "c".repeat(40)),
   ];
   const snapshot = {
+    riskAssessmentPhase: { state: "LEGACY_FINALIZING" },
     caseRevision: 1,
     pins: {
       ruleSetVersionId: ruleSetId,

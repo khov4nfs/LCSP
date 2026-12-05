@@ -1,5 +1,6 @@
 import {
   completedRiskPhase,
+  isLegacyFinalizingRiskPhase,
   verifyStatutoryRisk,
 } from "../../services/assessment-risk-phase.js";
 import {
@@ -552,7 +553,7 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     }
     const snapshot: CompletionSnapshot = inspection.snapshot;
     if (
-      snapshot.riskAssessmentPhase != null &&
+      !isLegacyFinalizingRiskPhase(snapshot.riskAssessmentPhase) &&
       !completedRiskPhase(command.assessmentId, snapshot)
     ) {
       throw problemException(
@@ -672,18 +673,20 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
           statutoryRiskClassification: riskPhase.statutory,
         };
       }
+      const computedRisk = riskPhase ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings) : null;
+      if (riskPhase && computedRisk && canonicalJson(computedRisk.findings.map(f => ({ assessmentRuleId: f.assessmentRuleId, riskLevel: f.riskLevel })).sort((a,b) => a.assessmentRuleId.localeCompare(b.assessmentRuleId))) !== canonicalJson([...riskPhase.findingLevels].sort((a,b) => a.assessmentRuleId.localeCompare(b.assessmentRuleId)))) {
+        throw problemException(ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED, command.correlationId, { status: HttpStatus.CONFLICT, meta: { blockers: "RISK_ASSESSMENT_REQUIRED" } });
+      }
       const withRisk = {
         ...report,
-        riskAssessment: riskPhase
-          ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings)
-          : command.request.findings.some(
+        riskAssessment: computedRisk ?? (command.request.findings.some(
                 (finding) => finding.riskBasis !== undefined,
               )
             ? deriveAutomaticReportRiskAssessment(
                 report,
                 command.request.findings,
               )
-            : UNASSESSED_REPORT_RISK_SNAPSHOT,
+            : UNASSESSED_REPORT_RISK_SNAPSHOT),
       };
       report =
         report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
