@@ -96,7 +96,7 @@ describe("ResendEmailVerificationHandler", () => {
       authAudit as never,
       users as never,
       verifications as never,
-      notifier as never,
+      notifier,
     );
 
     const result = await handler.execute(
