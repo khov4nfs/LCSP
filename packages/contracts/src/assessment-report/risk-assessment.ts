@@ -49,6 +49,7 @@ type RiskLimitation =
 
 type Report = AssessmentFinalReportV3 | AssessmentFinalReportV4;
 type Rule = AssessmentFinalReportV3["ruleDetails"][number];
+type RuleEvidenceType = AssessmentFinalReportV3["evidenceIndex"][number]["type"];
 type LegalBasis = Pick<
   Rule["sourceRefs"][number],
   "legalSourceVersionId" | "legalSourceVersion" | "documentId" | "locator" | "contentSha256"
@@ -157,7 +158,9 @@ function dimensionHasBasis(
   rule: Rule,
   dimension: ReviewedDimension,
 ): boolean {
-  const evidence = new Map(report.evidenceIndex.map((item) => [item.evidenceId, item]));
+  // Use the shared evidence fields explicitly: V4 adds repository identity to V3 evidence.
+  const evidence = new Map<string, RuleEvidenceType>();
+  for (const item of report.evidenceIndex) evidence.set(item.evidenceId, item.type);
   const facts = new Set(report.factIndex.map((item) => item.factId));
   return (
     Object.values(RISK_DIMENSION_LEVELS).includes(dimension.level) &&
@@ -168,7 +171,7 @@ function dimensionHasBasis(
     dimension.factIds.every((id) => rule.factIds.includes(id) && facts.has(id)) &&
     dimension.evidenceIds.every((id) => rule.evidenceIds.includes(id) && evidence.has(id)) &&
     dimension.evidenceIds.some(
-      (id) => evidence.get(id)?.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+      (id) => evidence.get(id) !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
     )
   );
 }

@@ -6,3 +6,6 @@ export * from "./presentation-model.ts";
 
 // Risk calculations share the report contract without altering persisted legacy artifacts.
 export * from "./risk-assessment.ts";
+
+// Statutory classification uses distinct legal categories and reviewed predicates.
+export * from "./vn-ai-risk-classification.ts";

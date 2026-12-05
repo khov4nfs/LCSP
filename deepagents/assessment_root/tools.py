@@ -3532,6 +3532,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Business rules:
         - The API binds accepted decisions, pins and provenance; omitted findings must remain omissions.
         - Narrative is authored by the Root and must not substitute for accepted compliance evidence.
+        - Risk levels and approvals are not authored narrative. Only server-verified risk authority may determine them.
         Execution flow:
         1. Validate the narrative arguments and serialize the supplied per-rule findings.
         2. Submit those findings unchanged to the authoritative report validation endpoint.
@@ -3540,6 +3541,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Side effects:
         - A valid API submission persists the final report and completes its supported lifecycle.
         """
+        # Keep risk authority out of the model-authored report request. Native HITL
+        # answers are facts, not approvals of a statutory or engineering risk rating.
         args = SubmitFinalReportArgs.model_validate(
             {"summary": summary, "findings": findings}
         )
