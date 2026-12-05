@@ -1085,7 +1085,8 @@ class _ModelCallTelemetry:
                             "admissionId": self._admission.get("admissionId"),
                             "invocationId": self._admission.get("invocationId"),
                             "capabilityToken": self._admission.get("capabilityToken", ""),
-                            "extensionSeconds": 900,
+                            # Why: 120s grace period with 10s heartbeat interval detects crashed workers within 2m instead of 15m.
+                            "extensionSeconds": 120,
                         })
                     except Exception:
                         pass

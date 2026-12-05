@@ -275,7 +275,8 @@ export class HeartbeatBillableInvocationAdmissionHandler implements ICommandHand
         );
       }
 
-      const extensionSeconds = payload.extensionSeconds ?? 900;
+      // Why: Default to 120s (2 minutes) so crashed workers are swept promptly while 10s heartbeats keep active runs alive.
+      const extensionSeconds = payload.extensionSeconds ?? 120;
       const extensionMs = extensionSeconds * 1000;
       const requestedDeadlineMs = dbUtcNow.getTime() + extensionMs;
 
