@@ -1,4 +1,8 @@
 import type {
+  CancelModelTariffAssignmentRepoInput,
+  CancelModelTariffAssignmentRepoResult,
+} from "../../domain/repositories/model-pricing.port.js";
+import type {
   CreateModelTariffSnapshotRepoInput,
   CreateModelTariffSnapshotRepoResult,
 } from "../../domain/repositories/model-pricing.port.js";
@@ -308,8 +312,8 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
    * Business purpose: Publish an immutable price directly, with no mutable draft row.
    * Business rules:
    * - Serialize retries by idempotency key and versions by scope; preserve database interval/immutability constraints.
-   * - An explicit replacement closes/cancels only its matching scope assignment and cannot rewrite past pricing.
-   * Execution flow: 1. Pin a canonical fingerprint. 2. Replay or reject an existing key. 3. Insert snapshot, assignment and audit atomically.
+   * - Every new interval starts at or after database UTC; an explicit replacement closes/cancels only its matching scope assignment.
+   * Execution flow: 1. Pin a canonical fingerprint. 2. Replay or reject an existing key. 3. Lock scope and reject past starts using live database time. 4. Preserve any successor boundary and insert snapshot, assignment and audit atomically.
    * Failure cases:
    * - Changed payloads conflict; an interval conflict or audit failure rolls back every insert.
    * Side effects:
@@ -325,7 +329,7 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
       idempotencyKey,
       effectiveFrom: requestedEffectiveFrom,
       applyImmediately,
-      effectiveTo,
+      effectiveTo: requestedEffectiveTo,
       auditReason,
       replacesAssignmentId,
       ...price
@@ -339,7 +343,7 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
             effectiveFrom: applyImmediately
               ? null
               : requestedEffectiveFrom.toISOString(),
-            effectiveTo: effectiveTo?.toISOString() ?? null,
+            effectiveTo: requestedEffectiveTo?.toISOString() ?? null,
             auditReason,
             actorId,
             replacesAssignmentId: replacesAssignmentId ?? null,
@@ -351,15 +355,11 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
       .digest("hex");
     return this.runTxWithRetry(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('direct-model-tariff'), hashtext(${idempotencyKey}))`;
-      const dbUtcNow = await this.readDbUtcNow(tx);
-      // This timestamp is transaction-authoritative; a UI “apply now” cannot become retroactive during network latency.
-      const effectiveFrom = applyImmediately
-        ? dbUtcNow
-        : requestedEffectiveFrom;
       const existing = await tx.customerModelTariffSnapshot.findUnique({
         where: { idempotencyKey },
       });
       if (existing) {
+        const dbUtcNow = await this.readCurrentDbUtcNow(tx);
         if (existing.requestFingerprint !== fingerprint)
           throw new BillingIdempotencyConflictError(
             "Idempotency key already used for another price",
@@ -379,6 +379,17 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
           idempotentReplay: true,
         };
       }
+      // Both key and scope locks can wait. New interval authority uses the live database clock after both.
+      await this.acquireScopeLock(tx, input.normalizedScopeKey);
+      const dbUtcNow = await this.readCurrentDbUtcNow(tx);
+      const effectiveFrom = applyImmediately
+        ? dbUtcNow
+        : requestedEffectiveFrom;
+      let effectiveTo = requestedEffectiveTo;
+      let successorFields: Pick<
+        CustomerModelTariffAssignment,
+        "supersededByAssignmentId" | "supersededBy" | "supersededAt"
+      > | null = null;
       if (
         !Number.isFinite(effectiveFrom.getTime()) ||
         (effectiveTo &&
@@ -386,7 +397,12 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
             effectiveTo <= effectiveFrom))
       )
         throw new ModelPricingInvalidIntervalError("Invalid price interval");
-      await this.acquireScopeLock(tx, input.normalizedScopeKey);
+      // Replays above retain their original result; every new interval must start at or after database time.
+      // Validate before scope mutation/inserts so a backdated request cannot create historical price authority.
+      if (effectiveFrom < dbUtcNow)
+        throw new ModelPricingInvalidIntervalError(
+          "New pricing cannot take effect in the past",
+        );
       // A replacement must close/cancel the old interval before inserting the new one.
       // Keep all writes in this transaction so failed validation/audit/overlap restores the old authority.
       const assignmentId = randomUUID();
@@ -403,7 +419,6 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
           );
         if (
           previous.cancelledAt ||
-          previous.supersededByAssignmentId ||
           (previous.effectiveTo && previous.effectiveTo <= dbUtcNow)
         )
           throw new ModelPricingInvalidStateError(
@@ -413,11 +428,30 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
           effectiveFrom < dbUtcNow ||
           (previous.effectiveFrom <= dbUtcNow &&
             effectiveFrom <= previous.effectiveFrom) ||
-          (previous.effectiveTo && effectiveFrom > previous.effectiveTo)
+          (previous.effectiveTo && effectiveFrom >= previous.effectiveTo)
         )
           throw new ModelPricingInvalidIntervalError(
             "Replacement cannot rewrite past pricing or exceed its interval",
           );
+        // A current interval may already have a future successor. Replace only its remaining span,
+        // preserving the successor boundary/link rather than opening a conflicting unbounded price.
+        if (previous.effectiveTo) {
+          if (effectiveTo && effectiveTo > previous.effectiveTo)
+            throw new ModelPricingInvalidIntervalError(
+              "Replacement cannot extend beyond the existing price period",
+            );
+          effectiveTo ??= previous.effectiveTo;
+          if (effectiveTo.getTime() === previous.effectiveTo.getTime())
+            successorFields = {
+              supersededByAssignmentId: previous.supersededByAssignmentId,
+              supersededBy: previous.supersededBy,
+              supersededAt: previous.supersededAt,
+            };
+        } else if (previous.supersededByAssignmentId) {
+          throw new ModelPricingInvalidStateError(
+            "Price successor has no effective boundary",
+          );
+        }
         const cancelScheduled = effectiveFrom <= previous.effectiveFrom;
         await tx.customerModelTariffAssignment.update({
           where: { id: previous.id },
@@ -462,6 +496,7 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
           normalizedScopeKey: input.normalizedScopeKey,
           effectiveFrom,
           effectiveTo,
+          ...(successorFields ?? {}),
           createdBy: actorId,
           auditReason,
         },
@@ -496,6 +531,103 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
   }
 
   /**
+   * Business purpose: Cancel a future price period while retaining price history and continuous predecessor coverage.
+   * Business rules:
+   * - Only a period strictly after the database clock can be cancelled; version guards reject stale confirmations. Already-cancelled requests are replayed without writes.
+   * - Restore only a non-cancelled same-scope predecessor ending exactly at this period's start, up to the cancelled period's former end; unrelated gaps and later schedules stay intact.
+   * Execution flow: 1. Discover scope. 2. Lock scope and reload authoritative rows/time. 3. Validate future start and version. 4. Cancel target before extending predecessor. 5. Write one audit in the same transaction.
+   * Failure cases:
+   * - Missing, started or stale periods reject; overlap or audit failure rolls back both interval updates.
+   * Side effects:
+   * - Updates assignment cancellation/version and possibly predecessor end/linkage; appends an audit without touching snapshots, wallets or ledger.
+   */
+  async cancelScheduledAssignment(
+    input: CancelModelTariffAssignmentRepoInput,
+  ): Promise<CancelModelTariffAssignmentRepoResult> {
+    return this.runTxWithRetry(async (tx) => {
+      // The first read locates the lock only. All decisions use fresh reads after scope serialization.
+      const locator = await tx.customerModelTariffAssignment.findUnique({
+        where: { id: input.assignmentId },
+      });
+      if (!locator)
+        throw new ModelPricingNotFoundError("Price period was not found");
+      await this.acquireScopeLock(tx, locator.normalizedScopeKey);
+      const target = await tx.customerModelTariffAssignment.findFirst({
+        where: {
+          id: input.assignmentId,
+          normalizedScopeKey: locator.normalizedScopeKey,
+        },
+      });
+      if (!target)
+        throw new ModelPricingNotFoundError("Price period was not found");
+      // clock_timestamp is read after waiting for the lock; transaction-start NOW could allow cancellation after activation.
+      const dbUtcNow = await this.readCurrentDbUtcNow(tx);
+      if (target.cancelledAt)
+        return {
+          assignment: toAssignmentRecord(target),
+          dbUtcNow,
+          alreadyCancelled: true,
+        };
+      if (target.effectiveFrom <= dbUtcNow)
+        throw new ModelPricingInvalidStateError(
+          "Only a future price period may be cancelled",
+        );
+      if (target.version !== input.expectedVersion)
+        throw new ModelPricingInvalidStateError(
+          "Price period changed; reload before cancelling",
+        );
+      const predecessor = await tx.customerModelTariffAssignment.findFirst({
+        where: {
+          normalizedScopeKey: target.normalizedScopeKey,
+          id: { not: target.id },
+          cancelledAt: null,
+          effectiveTo: target.effectiveFrom,
+        },
+        orderBy: { effectiveFrom: "desc" },
+      });
+      // Remove target coverage before extending its predecessor to respect the non-deferrable overlap constraint.
+      const cancelled = await tx.customerModelTariffAssignment.update({
+        where: { id: target.id },
+        data: { cancelledAt: dbUtcNow, version: { increment: 1 } },
+      });
+      if (predecessor)
+        await tx.customerModelTariffAssignment.update({
+          where: { id: predecessor.id },
+          data: {
+            effectiveTo: target.effectiveTo,
+            supersededByAssignmentId: target.supersededByAssignmentId,
+            supersededBy: target.supersededBy,
+            supersededAt: target.supersededAt,
+            version: { increment: 1 },
+          },
+        });
+      await this.auditWriter.writeInTxReturningId(
+        {
+          eventType: MODEL_PRICING_AUDIT_EVENT_TYPES.assignmentCancelled,
+          actorId: input.actorId,
+          correlationId: input.correlationId,
+          resourceType: AUDIT_RESOURCE_TYPES.customerModelTariff,
+          resourceId: target.id,
+          decision: AUDIT_DECISIONS.allow,
+          result: AUDIT_EVENT_RESULTS.success,
+          reasonCode: MODEL_PRICING_AUDIT_EVENT_TYPES.assignmentCancelled,
+          payload: {
+            assignmentId: target.id,
+            restoredAssignmentId: predecessor?.id ?? null,
+            restoredEffectiveTo: target.effectiveTo?.toISOString() ?? null,
+          },
+        },
+        tx,
+      );
+      return {
+        assignment: toAssignmentRecord(cancelled),
+        dbUtcNow,
+        alreadyCancelled: false,
+      };
+    });
+  }
+
+  /**
    * Business purpose: Atomically supersede an active or scheduled assignment with a new replacement assignment without ever mutating historical snapshots.
    *
    * Business rules:
@@ -508,8 +640,8 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
    * - Never updates or deletes any `CustomerModelTariffSnapshot` row.
    *
    * Execution flow:
-   * 1. Query DB UTC `NOW()` and check `supersedeIdempotencyKey` for replay or conflict.
-   * 2. Verify canonical `requestFingerprint`, target assignment existence/state/version, and acquire `pg_advisory_xact_lock`.
+   * 1. Query current DB UTC and check `supersedeIdempotencyKey` for replay or conflict.
+   * 2. Verify fingerprint, lock the target scope, then reload target state/version and live database time.
    * 3. Resolve replacement authority from an existing immutable replacementSnapshotId.
    * 4. Update the target assignment first (`effectiveTo` or `cancelledAt`), insert replacement assignment, and write `MODEL_PRICING_ASSIGNMENT_SUPERSEDED` audit event.
    *
@@ -523,7 +655,7 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
     input: SupersedeModelTariffAssignmentRepoInput,
   ): Promise<SupersedeModelTariffAssignmentRepoResult> {
     return this.runTxWithRetry(async (tx) => {
-      const dbUtcNow = await this.readDbUtcNow(tx);
+      let dbUtcNow = await this.readCurrentDbUtcNow(tx);
 
       const canonicalFingerprint = computeModelPricingRequestFingerprint({
         action: MODEL_PRICING_FINGERPRINT_ACTIONS.supersedeAssignment,
@@ -604,7 +736,15 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
         );
       }
 
-      const target = toAssignmentRecord(targetRow);
+      // A concurrent cancellation can win while this operation waits; reload only after scope serialization.
+      await this.acquireScopeLock(tx, targetRow.normalizedScopeKey);
+      const lockedTargetRow = await tx.customerModelTariffAssignment.findUnique(
+        { where: { id: input.assignmentId } },
+      );
+      if (!lockedTargetRow)
+        throw new ModelPricingNotFoundError("Price period was not found");
+      dbUtcNow = await this.readCurrentDbUtcNow(tx);
+      const target = toAssignmentRecord(lockedTargetRow);
       if (
         target.supersededByAssignmentId !== null ||
         target.cancelledAt !== null
@@ -637,8 +777,6 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
           "Supersede effectiveFrom cannot exceed the target assignment effectiveTo boundary",
         );
       }
-
-      await this.acquireScopeLock(tx, target.normalizedScopeKey);
 
       // Replacements now use existing immutable snapshots only.
 
@@ -777,6 +915,29 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
         idempotentReplay: false,
       };
     });
+  }
+
+  /**
+   * Business purpose: Read authoritative pricing time after serialization waits have completed.
+   * Business rules:
+   * - Use PostgreSQL clock_timestamp, not transaction-start NOW or the application clock; missing/invalid clock data aborts the operation.
+   * Execution flow: 1. Query the live database instant. 2. Validate the returned timestamp. 3. Return it for interval validation/projection.
+   * Failure cases:
+   * - Missing or malformed database time throws before monetary authority can be changed.
+   * Side effects:
+   * - Read-only SQL query inside the existing transaction.
+   */
+  private async readCurrentDbUtcNow(
+    tx: Prisma.TransactionClient,
+  ): Promise<Date> {
+    // A transaction can start before an effective boundary while waiting for a lock; NOW would stay stale.
+    const rows = await tx.$queryRaw<
+      Array<{ dbUtcNow: Date }>
+    >`SELECT clock_timestamp() AS "dbUtcNow"`;
+    const now = rows[0]?.dbUtcNow;
+    if (!(now instanceof Date) || !Number.isFinite(now.getTime()))
+      throw new Error("Database clock unavailable");
+    return now;
   }
 
   private async readDbUtcNow(

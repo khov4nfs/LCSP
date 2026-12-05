@@ -110,11 +110,18 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
+
+- [ ] For cache-write pricing, verify aggregate/5m/1h effective rates all appear in review and match the request; inactive TTL draft fields cannot block flat mode, and bounded replacements show/pin their existing end.
+
+- [ ] For future-price cancellation, verify no mutation before explicit confirmation, retained context after failure, expected-version submission, cancelled history retention and desktop/mobile reflow.
 - [ ] Run fast scoped test for changed file: `pnpm exec tsx --tsconfig apps/web/tsconfig.test.json --test <path-to-test>` (~1s)
 - [ ] Check for unneeded arbitrary Tailwind classes: `rg '-\[' apps/web/src`
 - [ ] Verify form schemas reside strictly in `schemas/` directories.
 - [ ] Verify explanatory comments are added on all changed code, especially BFF proxies, server actions, and core form state logic.
 - [ ] Verify all display text uses `@lcsp/i18n` translation keys.
+- [ ] For form validation changes, verify field accessible names remain stable after errors appear; connect separate error text using aria-describedby and aria-invalid.
+- [ ] For fields labeled UTC, verify formatting under a non-UTC process/browser time zone.
+- [ ] For async dialog saves, close and reopen during a pending request; late feedback must not close or overwrite the newer draft.
 - [ ] For ADMIN live telemetry, verify the browser uses a dedicated `/api/admin/**` SSE route, forwards one `x-correlation-id` across the BFF, and never subscribes to customer `/api/workspace/runtime-events`.
 - [ ] Catalog browser fixtures must provide the pinned Legal Source document before rules can load; keep import disabled until that dependency resolves.
 - [ ] For document-scoped catalog actions, select rules in one tab and verify that preparation and activation in another tab cannot include them. Verify catalog-wide manifests separately.

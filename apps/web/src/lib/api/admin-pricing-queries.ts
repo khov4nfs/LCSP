@@ -1,8 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BILLING_ERROR_CODES,
+  cancelModelTariffAssignmentSchema,
+  cancelModelTariffAssignmentResponseSchema,
+  type CancelModelTariffAssignmentInput,
   adminModelPricingOverviewQuerySchema,
   adminModelPricingOverviewResponseSchema,
   type AdminModelPricingOverviewQuery,
@@ -75,5 +78,64 @@ export function useAdminModelPricingOverviewQuery(
       }
       return adminModelPricingOverviewResponseSchema.parse(response.payload);
     },
+  });
+}
+
+/**
+ * Business purpose: Cancel an upcoming price period and refresh all affected coverage/history reads.
+ * Business rules:
+ * - Send only the ID and expected version; never retry automatically or change rates in the browser.
+ * Execution flow: 1. Validate the cancellation input. 2. POST through the authenticated BFF. 3. Validate the returned state. 4. Invalidate pricing reads.
+ * Failure cases:
+ * - Stale/started periods and network failures remain explicit mutation errors.
+ * Side effects:
+ * - One cancellation command may restore a predecessor period; no wallet changes or model calls.
+ */
+export function useCancelAdminPriceSchedule() {
+  const cache = useQueryClient();
+  return useMutation({
+    retry: false,
+    /**
+     * Business purpose: Send an explicit administrator cancellation confirmation.
+     * Business rules:
+     * - Canonical schema rejects extra payload fields; only the server decides whether the period is still future.
+     * Execution flow: 1. Validate input. 2. Send POST. 3. Parse the canonical response.
+     * Failure cases:
+     * - Preserve server failure code for the dialog without exposing raw diagnostics.
+     * Side effects:
+     * - Issues one authenticated cancellation request.
+     */
+    mutationFn: async ({
+      id,
+      ...input
+    }: CancelModelTariffAssignmentInput & { id: string }) => {
+      const response = await apiRequest(
+        `/api/admin/billing/model-pricing/assignments/${encodeURIComponent(id)}/cancel`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(cancelModelTariffAssignmentSchema.parse(input)),
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? BILLING_ERROR_CODES.validationFailed,
+        );
+      return cancelModelTariffAssignmentResponseSchema.parse(response.payload);
+    },
+    /**
+     * Business purpose: Refresh restored coverage and the cancelled history row together.
+     * Business rules:
+     * - Invalidate every filter variant, not just the currently visible page.
+     * Execution flow: 1. Invalidate the pricing query namespace.
+     * Failure cases:
+     * - Read failures remain query errors, never synthetic success data.
+     * Side effects:
+     * - Refreshes browser pricing metadata.
+     */
+    onSuccess: () =>
+      cache.invalidateQueries({
+        queryKey: ["admin", "billing", "model-pricing"],
+      }),
   });
 }

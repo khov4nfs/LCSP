@@ -5062,6 +5062,43 @@ export type PagesMessages = {
       streaming: string;
       remove: string;
       choose: string;
+      modelUnavailableForPricing: string;
+      backToEditing: string;
+      confirmPriceUpdate: string;
+      confirmPriceSchedule: string;
+      confirmPriceDescription: string;
+      comparePrices: string;
+      currentPrice: string;
+      newPrice: string;
+      firstPrice: string;
+      notSet: string;
+      policyRate: string;
+      applyPrice: string;
+      schedulePrice: string;
+      appliedPrice: string;
+      scheduledPrice: string;
+      immediateTime: string;
+      overlapError: string;
+      stalePriceError: string;
+      intervalPriceError: string;
+      connectionPriceError: string;
+      incompletePriceError: string;
+      identityPriceError: string;
+      tokenPrices: string;
+      modelSection: string;
+      scheduleSection: string;
+      amountError: string;
+      requiredError: string;
+      timeError: string;
+      localTimezone: string;
+      currentPolicies: string;
+      preservedPolicies: string;
+      optionalRatesHint: string;
+      priceEndsAt: string;
+      cacheWriteTtlOverrides: string;
+      cacheWriteTtlHint: string;
+      cacheWrite5m: string;
+      cacheWrite1h: string;
       priceTitle: string;
       priceHint: string;
       inputPrice: string;
@@ -5082,6 +5119,8 @@ export type PagesMessages = {
       validation: string;
     };
     pricing: {
+      changePrice: string;
+      addPrice: string;
       workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
       navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
       title: string;
@@ -5119,6 +5158,7 @@ export type PagesMessages = {
         snapshotsSubtitle: string;
       };
       filters: {
+        allProviders: string;
         title: string;
         provider: string;
         providerPlaceholder: string;
@@ -5195,6 +5235,16 @@ export type PagesMessages = {
         actions: string;
       };
       labels: {
+        cancelSchedule: string;
+        cancelTitle: string;
+        cancelDescription: string;
+        keepSchedule: string;
+        confirmCancel: string;
+        cancelling: string;
+        cancelFailed: string;
+        cancelledNotice: string;
+
+        notAssigned: string;
         covered: string;
         coverageGap: string;
         openEnded: string;
@@ -5216,6 +5266,7 @@ export type PagesMessages = {
         GLOBAL_DEFAULT: string;
       };
       assignmentStatuses: {
+        CANCELLED: string;
         SCHEDULED: string;
         ACTIVE: string;
         SUPERSEDED: string;
@@ -5232,6 +5283,9 @@ export type PagesMessages = {
         UNSUPPORTED: string;
       };
       dialog: {
+        technicalDetails: string;
+        priceDetails: string;
+        overviewHeading: string;
         close: string;
         coverageTitle: string;
         assignmentTitle: string;

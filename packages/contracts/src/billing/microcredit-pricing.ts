@@ -53,7 +53,9 @@ export type ModelPricingScope =
 /**
  * Lifecycle states of a normalized model-pricing assignment interval.
  */
+// Cancellation keeps the historical version while distinguishing an intentionally withdrawn future period.
 export const PRICING_ASSIGNMENT_STATUSES = {
+  cancelled: "CANCELLED",
   scheduled: "SCHEDULED",
   active: "ACTIVE",
   superseded: "SUPERSEDED",
@@ -729,9 +731,7 @@ export function normalizeModelPricingScopeKey(
 
   if (scope === MODEL_PRICING_SCOPES.providerDefault) {
     if (trimmedModel.length > 0) {
-      throw new Error(
-        "PROVIDER_DEFAULT scope must not specify resolvedModel",
-      );
+      throw new Error("PROVIDER_DEFAULT scope must not specify resolvedModel");
     }
     return `${MODEL_PRICING_SCOPES.providerDefault}:${normalizedProvider}`;
   }

@@ -4,6 +4,8 @@ import {
   parseDecimalToMicrocredits,
   MODEL_PRICING_SCOPES,
   TOKEN_BUCKET_POLICIES,
+  formatMicrocreditsToDecimal,
+  type ModelTariffRateScheduleView,
 } from "@lcsp/contracts/billing";
 import {
   AI_RUNTIME_PROVIDER,
@@ -19,16 +21,41 @@ export const adminModelPriceFormSchema = z
     output: credits,
     cache: credits.or(z.literal("")),
     cacheWrite: credits.or(z.literal("")),
+    cacheWriteTtlOverrides: z.boolean().optional(),
+    cacheWrite5m: z.string().optional(),
+    cacheWrite1h: z.string().optional(),
     reasoning: credits.or(z.literal("")),
     effectiveFrom: z.string(),
     replacesAssignmentId: z.string(),
     auditReason: z.string().trim().min(1).max(500),
     idempotencyKey: z.string().min(1),
   })
+  // Explicit overrides require a complete schedule; blank disabled fields inherit the common write rate.
+  .refine((form) => !form.cacheWriteTtlOverrides || form.cacheWrite !== "", {
+    path: ["cacheWrite"],
+  })
+  .refine(
+    (form) =>
+      !form.cacheWriteTtlOverrides ||
+      credits.safeParse(form.cacheWrite5m).success,
+    {
+      path: ["cacheWrite5m"],
+    },
+  )
+  .refine(
+    (form) =>
+      !form.cacheWriteTtlOverrides ||
+      credits.safeParse(form.cacheWrite1h).success,
+    {
+      path: ["cacheWrite1h"],
+    },
+  )
   .refine(
     (form) =>
       form.applyImmediately ||
-      Number.isFinite(new Date(form.effectiveFrom).getTime()),
+      // The browser gives early feedback; the transaction clock remains authoritative at save time.
+      (Number.isFinite(new Date(form.effectiveFrom).getTime()) &&
+        new Date(form.effectiveFrom).getTime() >= Date.now()),
     { path: ["effectiveFrom"] },
   );
 export type AdminModelPriceFormData = z.infer<typeof adminModelPriceFormSchema>;
@@ -36,7 +63,8 @@ export type AdminModelPriceFormData = z.infer<typeof adminModelPriceFormSchema>;
  * Business purpose: Convert human-readable credit rates into the canonical immutable-price request.
  * Business rules:
  * - The selected enabled model determines provider identity; only exact integer microcredit conversion is used.
- * Execution flow: 1. Resolve model/connection. 2. Convert decimal rates. 3. Convert local time to ISO. 4. Validate shared request.
+ * - Unchanged policies are preserved; generic cache-write prices cover aggregate/5m/1h unless explicit TTL overrides are enabled.
+ * Execution flow: 1. Resolve model/connection. 2. Convert decimal rates. 3. Materialize flat or explicit cache-write TTL prices. 4. Convert local time to ISO and validate shared request.
  * Failure cases:
  * - Missing model, invalid amount or interval rejects before any financial mutation.
  * Side effects:
@@ -45,6 +73,7 @@ export type AdminModelPriceFormData = z.infer<typeof adminModelPriceFormSchema>;
 export function toAdminModelPriceRequest(
   form: AdminModelPriceFormData,
   view: AiConfigurationView,
+  currentRates?: ModelTariffRateScheduleView | null,
 ) {
   const model = view.models.find((m) => m.id === form.modelId && m.enabled);
   const connection = view.connections.find(
@@ -52,6 +81,44 @@ export function toAdminModelPriceRequest(
   );
   if (!model || !connection) throw new Error("Invalid configured model");
 
+  // Unchanged optional buckets retain their existing policy and TTL rates instead of being reset by blank legacy fields.
+  const sameCache =
+    currentRates &&
+    form.cache ===
+      (currentRates.cachedInputMicrocreditsPerMillion === null
+        ? ""
+        : formatMicrocreditsToDecimal(
+            BigInt(currentRates.cachedInputMicrocreditsPerMillion),
+          ));
+  const write = form.cacheWrite
+    ? parseDecimalToMicrocredits(form.cacheWrite).toString()
+    : null;
+  // Materialize the effective TTL prices once; review and persistence use the same canonical values.
+  const write5m =
+    write === null
+      ? null
+      : form.cacheWriteTtlOverrides
+        ? parseDecimalToMicrocredits(form.cacheWrite5m ?? "").toString()
+        : write;
+  const write1h =
+    write === null
+      ? null
+      : form.cacheWriteTtlOverrides
+        ? parseDecimalToMicrocredits(form.cacheWrite1h ?? "").toString()
+        : write;
+  const sameWrite =
+    currentRates &&
+    write === currentRates.cacheWriteMicrocreditsPerMillion &&
+    write5m === currentRates.cacheWrite5mMicrocreditsPerMillion &&
+    write1h === currentRates.cacheWrite1hMicrocreditsPerMillion;
+  const sameReasoning =
+    currentRates &&
+    form.reasoning ===
+      (currentRates.reasoningMicrocreditsPerMillion === null
+        ? ""
+        : formatMicrocreditsToDecimal(
+            BigInt(currentRates.reasoningMicrocreditsPerMillion),
+          ));
   return createModelTariffSnapshotSchema.parse({
     scope: MODEL_PRICING_SCOPES.exactModel,
     provider: AI_RUNTIME_PROVIDER[connection.protocol],
@@ -62,24 +129,32 @@ export function toAdminModelPriceRequest(
     outputMicrocreditsPerMillion: parseDecimalToMicrocredits(
       form.output,
     ).toString(),
-    cachedInputPolicy: form.cache
-      ? TOKEN_BUCKET_POLICIES.separateRate
-      : TOKEN_BUCKET_POLICIES.unsupported,
+    cachedInputPolicy: sameCache
+      ? currentRates.cachedInputPolicy
+      : form.cache
+        ? TOKEN_BUCKET_POLICIES.separateRate
+        : TOKEN_BUCKET_POLICIES.unsupported,
     cachedInputMicrocreditsPerMillion: form.cache
       ? parseDecimalToMicrocredits(form.cache).toString()
       : null,
-    cacheWritePolicy: form.cacheWrite
-      ? TOKEN_BUCKET_POLICIES.separateRate
-      : TOKEN_BUCKET_POLICIES.unsupported,
+    cacheWritePolicy: sameWrite
+      ? currentRates.cacheWritePolicy
+      : form.cacheWrite
+        ? TOKEN_BUCKET_POLICIES.separateRate
+        : TOKEN_BUCKET_POLICIES.unsupported,
     cacheWriteMicrocreditsPerMillion: form.cacheWrite
       ? parseDecimalToMicrocredits(form.cacheWrite).toString()
       : null,
-    reasoningPolicy: form.reasoning
-      ? TOKEN_BUCKET_POLICIES.separateRate
-      : TOKEN_BUCKET_POLICIES.includedInOutput,
+    reasoningPolicy: sameReasoning
+      ? currentRates.reasoningPolicy
+      : form.reasoning
+        ? TOKEN_BUCKET_POLICIES.separateRate
+        : TOKEN_BUCKET_POLICIES.includedInOutput,
     reasoningMicrocreditsPerMillion: form.reasoning
       ? parseDecimalToMicrocredits(form.reasoning).toString()
       : null,
+    cacheWrite5mMicrocreditsPerMillion: write5m,
+    cacheWrite1hMicrocreditsPerMillion: write1h,
     applyImmediately: form.applyImmediately,
     effectiveFrom: form.applyImmediately
       ? "1970-01-01T00:00:00.000Z"

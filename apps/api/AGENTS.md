@@ -114,6 +114,12 @@ const doc = await prisma.document.findFirst({
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- [ ] For pricing lifecycle/time changes, keep current intervals ACTIVE until their actual exclusive end even with a successor; verify post-lock clock_timestamp guards, remaining-span edits preserving the successor and cancellation of that successor on PostgreSQL.
+
+- [ ] For future-price cancellation, validate version and a fresh database clock after scope locking, restore only adjacent same-scope predecessor coverage atomically, preserve later schedules, and verify replay plus transaction rollback on PostgreSQL.
+
+- [ ] For price creation, reject past starts using transaction database time before any inserts, including creation without replacement; keep successful idempotent replay valid after the original start passes.
+
 - [ ] For legal-source commencement, verify that only the fenced rechunk attempt or its retry can replace reviewed document defaults using validated evidence. Keep verified dates, locator-level reviews and confirmed legal relations authoritative.
 - [ ] Customer usage charge displays must read owner-bound SETTLEMENT debits, never telemetry observations or USD reference estimates; retain null for missing settlement and zero only for a confirmed zero debit.
 - [ ] Debit ON target-policy changes must keep schema, direct config and runtime rollout authority aligned; test wrong host/port/environment/database rejection, default OFF and the production test-override ban.
