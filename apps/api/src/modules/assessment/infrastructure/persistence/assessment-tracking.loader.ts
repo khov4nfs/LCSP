@@ -2941,7 +2941,8 @@ SELECT
           typeof contract?.mainGroup === "string" ? contract.mainGroup : null;
         const investigationGoals = Array.isArray(contract?.investigationGoals)
           ? contract.investigationGoals.filter(
-              (goal): goal is string => typeof goal === "string" && goal.trim().length > 0,
+              (goal): goal is string =>
+                typeof goal === "string" && goal.trim().length > 0,
             )
           : [];
         const qualifiers = Array.from(
@@ -2949,7 +2950,8 @@ SELECT
             rule.legalRequirementLinks.flatMap((link) =>
               Array.isArray(link.legalRequirement.qualifiers)
                 ? link.legalRequirement.qualifiers.filter(
-                    (q): q is string => typeof q === "string" && q.trim().length > 0,
+                    (q): q is string =>
+                      typeof q === "string" && q.trim().length > 0,
                   )
                 : [],
             ),
