@@ -109,7 +109,13 @@ def verify_rule_decision_proposal(
             issues.append("NOT_APPLICABLE_MUST_HAVE_EMPTY_CRITERIA")
             repair_hints.append("Set criteria to [] when applicability is NOT_APPLICABLE.")
         basis_entries = decision.get("applicabilityBasis") or []
-        if any(b.get("finding") == "NOT_ESTABLISHED" for b in basis_entries):
+        has_not_established = any(b.get("finding") == "NOT_ESTABLISHED" for b in basis_entries)
+        has_decisive_refutation = any(
+            (b.get("kind") in {"APPLICABILITY_CONDITION", "OPERATIVE_SCOPE"} and b.get("finding") == "REFUTED")
+            or (b.get("kind") == "EXCEPTION" and b.get("finding") == "ESTABLISHED")
+            for b in basis_entries
+        )
+        if has_not_established and not has_decisive_refutation:
             issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
             repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
 

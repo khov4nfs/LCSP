@@ -50,6 +50,7 @@ import {
 } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
 import { OpenHumanRequestsBatchCommand } from "./open-human-requests-batch.command.js";
 import { evidenceBelongsToPinnedSet } from "../../../domain/decision-validator.js";
+import { findSemanticDuplicateAcceptedFact } from "../../../domain/fact-semantic-dedup.js";
 import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 
 @CommandHandler(OpenHumanRequestsBatchCommand)
@@ -159,6 +160,25 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
         sourceRequestId: string | null;
       };
       const validatedItems: ValidatedItem[] = [];
+      const factDelegate = (
+        tx as {
+          assessmentCaseFact?: {
+            findMany: (args: {
+              where: Record<string, unknown>;
+              select: Record<string, boolean>;
+            }) => Promise<Array<{ factId: string; statement: string }>>;
+          };
+        }
+      ).assessmentCaseFact;
+      const acceptedFacts = factDelegate?.findMany
+        ? await factDelegate.findMany({
+            where: {
+              assessmentId: input.assessmentId,
+              state: ASSESSMENT_RECORD_STATES.ACCEPTED,
+            },
+            select: { factId: true, statement: true },
+          })
+        : [];
 
       for (const request of requests) {
         const dependencies = canonicalHumanRequestDependencies(
@@ -223,6 +243,24 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
             throw invalid(
               ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
               input.correlationId,
+            );
+          }
+        }
+        // Why: Reject duplicate human questions when an ACCEPTED fact on the current snapshot
+        // already resolves the same semantic statement (Task 10).
+        if (!request.sourceRequestId && !request.factNeed && acceptedFacts.length > 0) {
+          const duplicateFact = findSemanticDuplicateAcceptedFact(
+            `${request.question} ${request.unresolvedFact}`,
+            acceptedFacts,
+          );
+          if (duplicateFact) {
+            throw problemException(
+              ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
+              input.correlationId,
+              {
+                status: HttpStatus.UNPROCESSABLE_ENTITY,
+                meta: { duplicateOfFactId: duplicateFact.factId },
+              },
             );
           }
         }
