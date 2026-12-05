@@ -1,0 +1,28 @@
+{
+  "id": "MULTI_RULE_REUSE_1",
+  "group": "MULTI_RULE_FACT_REUSE",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 120004.2,
+  "error": "TimeoutError: exceeded 120s",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 120s",
+      "latencyMs": 120004.2,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-before/traces/cand_MULTI_RULE_REUSE_1.json"
+}

@@ -349,6 +349,8 @@ class FactResolutionMatch:
     evidence_ids: tuple[str, ...] = ()
     operational_scope: str = "UNSPECIFIED"
     temporal_scope: str = "CURRENT"
+    # Canonical CONFIRMED_FACT ID when available (None for FactNeeds lacking a linked factId).
+    fact_id: str | None = None
 
 
 def find_matching_accepted_fact(
@@ -428,6 +430,7 @@ def find_matching_accepted_fact(
                     evidence_ids=tuple(str(e) for e in (fact.get("evidenceIds") or []) if e),
                     operational_scope=fact_prop["operationalScope"],
                     temporal_scope=fact_prop["temporalScope"],
+                    fact_id=str(fact.get("factId") or fact.get("id") or "") or None,
                 )
 
     for need in fact_needs or []:
@@ -463,6 +466,8 @@ def find_matching_accepted_fact(
                     evidence_ids=tuple(str(e) for e in (need.get("evidenceIds") or []) if e),
                     operational_scope=need_prop["operationalScope"],
                     temporal_scope=need_prop["temporalScope"],
+                    # Preserve distinct FactNeed identity vs CONFIRMED_FACT ID so tools never emit a FactNeed ID as CONFIRMED_FACT.
+                    fact_id=str(need.get("resolvedFactId") or need.get("factId") or "") or None,
                 )
 
     return best

@@ -1,0 +1,28 @@
+{
+  "id": "MULTI_RULE_REUSE_1",
+  "group": "MULTI_RULE_FACT_REUSE",
+  "passed": false,
+  "classification": "UNNECESSARY_HITL",
+  "expectsHitl": false,
+  "triggeredHitl": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 77272.2,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "UNNECESSARY_HITL",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 77272.2,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after/traces/cand_MULTI_RULE_REUSE_1.json"
+}

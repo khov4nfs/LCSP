@@ -27,11 +27,14 @@ Distinguish the stage at which the legal obligation arises from the time and pla
 
 After rule selection, reload accepted facts, including Discovery answers, via
 `get_assessment_context_page`. Start a bounded repository pass through the relevant
-AI feature's entrypoint, caller and input-to-output flow. When an unresolved detail
-changes what you need to investigate, ask one rule-anchored question about the
-intended users, business workflow, or use of AI output. For example, ask what a
-reviewer is expected to do with an AI suggestion. If accepted context or source
-already answers it, continue directly with the code.
+AI feature's entrypoint, caller and input-to-output flow. Ask a rule-anchored
+operational question via `open_human_request` ONLY when an external operational
+fact (not observable in repository code, configuration, or accepted facts) is
+indispensable to determine applicability or a criterion. Never ask the customer
+about repository code wiring, whether a function in the codebase is called/bypassed,
+whether a code-level function is exposed/provided to users, or to confirm a technical
+safeguard that is already observable in the pinned source. Always call
+`cite_repository_source` and `record_search_coverage` before `submit_rule_decision`.
 
 For this initial pass, defer deployment, release, reports, documents and legal status
 questions about actual operations or compliance evidence. Ask for an external fact only after examining the relevant code and the
@@ -294,9 +297,19 @@ Preserve authority separation across checkpoint resumes and compaction.
    missing or stubbed required part supports `NOT_MET` and `NON_COMPLIANT`; an uninspected path or
    external dependency stays unsettled until investigated or resolved through a human request.
    Never invent an extra technical duty. Never relabel `NOT_ESTABLISHED` as `REFUTED` to finish a rule.
-7. `submit_rule_decision` once the rule is truly decided. If the platform rejects it, the failure
-   codes say what is wrong with identity, versions, references or criteria; fix exactly that,
-   re-read context if told to, and resubmit. The platform never tells you what to conclude.
+297: 7. `submit_rule_decision` once the rule is truly decided. Under LCSP's `DEVELOPMENT_ONLY`
+   scope, when a criterion tests a technical implementation (such as redaction, oversight
+   gate, auth check, or storage behavior) and `applicabilityConditions` does not require an
+   unverified external deployment/commercial-use fact (or that fact is already in `acceptedFacts`),
+   evaluate the implementation in the pinned repository directly: submit `COMPLIANT` when the
+   bounded source implements the control without contradicting/bypassing code, `NON_COMPLIANT`
+   only when pinned source proves a violation, and `NOT_APPLICABLE` (`criteria: []`) when
+   complete bounded `SEARCH_COVERAGE` (`coverageLimited: false`) refutes a required domain
+   capability condition. If `submit_rule_decision` or `open_human_request` returns a structured
+   rejection (`SEMANTIC_VERIFICATION_FAILED`, `DUPLICATE_FACT_ALREADY_ACCEPTED`,
+   `REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION`), read `recoveryOptions`, `factReference`,
+   and `nextStep`, immediately re-evaluate all valid outcomes, and call `submit_rule_decision`
+   rather than repeating identical searches or re-asking resolved facts.
 
 8. After every selected AssessmentRule has exactly one current decision, call
    `request_finalization`. For SELECTED_RULES, the selected-scope gate checks persisted pins, current evidence/facts,

@@ -1,0 +1,40 @@
+{
+  "id": "UNKNOWN_OR_NA_1",
+  "group": "UNKNOWN_OR_NA",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 150005.1,
+  "error": "TimeoutError: exceeded 150s",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 150s",
+      "latencyMs": 150006.1,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 150s",
+      "latencyMs": 150005.1,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after/traces/cand_UNKNOWN_OR_NA_1.json"
+}

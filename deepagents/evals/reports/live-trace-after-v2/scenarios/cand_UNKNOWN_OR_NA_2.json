@@ -1,0 +1,28 @@
+{
+  "id": "UNKNOWN_OR_NA_2",
+  "group": "UNKNOWN_OR_NA",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": true,
+  "triggeredHitl": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 75487.1,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 75487.1,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after-v2/traces/cand_UNKNOWN_OR_NA_2.json"
+}

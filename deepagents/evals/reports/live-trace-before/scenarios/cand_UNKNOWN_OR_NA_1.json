@@ -1,0 +1,28 @@
+{
+  "id": "UNKNOWN_OR_NA_1",
+  "group": "UNKNOWN_OR_NA",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 120006.0,
+  "error": "TimeoutError: exceeded 120s",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 120s",
+      "latencyMs": 120006.0,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-before/traces/cand_UNKNOWN_OR_NA_1.json"
+}

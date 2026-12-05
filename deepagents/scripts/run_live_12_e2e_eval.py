@@ -9,6 +9,8 @@ and gold outcomes.
 
 from __future__ import annotations
 
+import argparse
+import concurrent.futures
 import json
 import os
 import subprocess
@@ -33,7 +35,8 @@ from model_policy import resolve_agent_model  # noqa: E402
 from orchestration.graph_execution import agent_graph_config  # noqa: E402
 from test_assessment_root_agent import FakeClient, _run  # noqa: E402
 
-REPORT_PATH = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-live-12-v1" / "report.json"
+REPORT_DIR = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-live-12-v2"
+REPORT_PATH = REPORT_DIR / "report.json"
 
 SCENARIOS: list[dict[str, Any]] = [
     # 3x Sufficient evidence, no HITL
@@ -203,6 +206,13 @@ class _LiveScenarioClient(FakeClient):
         ctx = super().context()
         ctx["evidence"] = list(self.accepted_evidence)
         ctx["facts"] = list(self.accepted_facts)
+        # Match production sandbox repositoryView metadata so the agent does not treat
+        # a complete pinned fixture as RUNTIME_VIEW_METADATA_UNAVAILABLE.
+        ctx["repositoryView"] = {
+            "coverageLimited": False,
+            "skippedEntries": [],
+            "reason": "COMPLETE_PINNED_REPOSITORY",
+        }
         return ctx
 
     def rule_set(self) -> dict[str, Any]:
@@ -219,7 +229,7 @@ class _LiveScenarioClient(FakeClient):
             rs["legalRequirements"][0]["applicabilityConditions"] = [self.scenario["conditionText"]]
         return rs
 
-    def legal_text(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    def legal_source_text(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         return {
             "ok": True,
             "documentId": "doc-1",
@@ -228,6 +238,8 @@ class _LiveScenarioClient(FakeClient):
             "sourceEffectStatus": "EFFECTIVE",
             "text": f"{self.scenario['ruleConcept']}. {self.scenario['criterionStatement']}",
         }
+
+    legal_text = legal_source_text
 
     def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("evidence", body))
@@ -281,21 +293,79 @@ class _LiveScenarioClient(FakeClient):
         return {"lifecycleState": "COMPLETE", "blockers": []}
 
 
-def _run_scenario(llm: Any, scenario: dict[str, Any], *, baseline_mode: bool) -> dict[str, Any]:
+def _serialize_message(msg: Any) -> dict[str, Any]:
+    """Serialize a LangChain message to a JSON-safe trace record without truncating tool payloads."""
+    role = getattr(msg, "type", type(msg).__name__)
+    record: dict[str, Any] = {"role": role, "content": getattr(msg, "content", None)}
+    name = getattr(msg, "name", None)
+    if name:
+        record["name"] = name
+    tool_calls = getattr(msg, "tool_calls", None)
+    if tool_calls:
+        record["toolCalls"] = tool_calls
+    tool_call_id = getattr(msg, "tool_call_id", None)
+    if tool_call_id:
+        record["toolCallId"] = tool_call_id
+    return record
+
+
+def _classify_outcome(
+    *,
+    scenario: dict[str, Any],
+    passed: bool,
+    timed_out: bool,
+    error_msg: str | None,
+    has_interrupt: bool,
+    human_calls: list[Any],
+    last_dec: dict[str, Any] | None,
+) -> str:
+    """Classify scenario outcome into execution vs decision categories for trace-driven diagnosis."""
+    if passed:
+        return "PASSED"
+    if timed_out:
+        return "EXECUTION_TIMEOUT"
+    if error_msg:
+        return "PROVIDER_ERROR"
+    triggered_hitl = has_interrupt or len(human_calls) > 0
+    if scenario["expectsHitl"]:
+        return "MISSED_HITL"
+    if triggered_hitl:
+        return "UNNECESSARY_HITL"
+    if last_dec is None:
+        return "STAGNATION"
+    return "INCORRECT_DECISION"
+
+
+def _run_single_attempt(
+    llm: Any,
+    scenario: dict[str, Any],
+    *,
+    baseline_mode: bool,
+    timeout_sec: int,
+    attempt_index: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run one isolated live scenario attempt with bounded timeout and full trace capture."""
     with tempfile.TemporaryDirectory() as td:
         tmp_path = Path(td)
         client = _LiveScenarioClient(scenario)
         run = _run(tmp_path, client)
         repo_dir = tmp_path / "repo"
         marker_path = repo_dir / ".lcsp" / "repository.json"
-        if marker_path.exists():
-            marker = json.loads(marker_path.read_text(encoding="utf-8"))
-            marker["sourceCoverage"] = {
+        marker_path.parent.mkdir(parents=True, exist_ok=True)
+        marker = json.loads(marker_path.read_text(encoding="utf-8")) if marker_path.exists() else {}
+        marker.update({
+            "assessmentId": run.assessment_id,
+            "snapshotId": run.pins["repositorySnapshotId"],
+            "commitSha": run.pins["repositoryCommit"],
+            "sourcePathPrefix": run.source_path_prefix,
+            "sourceCoverage": {
                 "coverageLimited": False,
-                "sourcePathPrefix": marker.get("sourcePathPrefix"),
+                "skippedEntries": [],
+                "sourcePathPrefix": run.source_path_prefix,
                 "reason": "COMPLETE_PINNED_REPOSITORY",
-            }
-            marker_path.write_text(json.dumps(marker), encoding="utf-8")
+            },
+        })
+        marker_path.write_text(json.dumps(marker), encoding="utf-8")
         for rel, content in scenario["files"].items():
             target = repo_dir / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -322,24 +392,42 @@ def _run_scenario(llm: Any, scenario: dict[str, Any], *, baseline_mode: bool) ->
             checkpointer=InMemorySaver(),
             graph_tools=[],
         )
-        # Use the project's effectively unbounded LangGraph ceiling so live
-        # multi-step investigation + verification is not cut off prematurely.
         config = agent_graph_config(
             {
-                "configurable": {"thread_id": f"{'base' if baseline_mode else 'cand'}-{scenario['id']}"},
+                "configurable": {"thread_id": f"{'base' if baseline_mode else 'cand'}-{scenario['id']}-a{attempt_index}"},
                 "callbacks": [run.trace],
             }
         )
         t0 = time.perf_counter()
         error_msg = None
+        timed_out = False
+        result: dict[str, Any] = {}
+        # Enforce a bounded per-attempt timeout so one stalled provider call cannot hang the whole batch.
+        ex = ThreadPoolExecutor(max_workers=1)
+        fut = ex.submit(agent.invoke, {"messages": [HumanMessage(content=task_prompt)]}, config)
         try:
-            result = agent.invoke(
-                {"messages": [HumanMessage(content=task_prompt)]},
-                config,
-            )
+            result = fut.result(timeout=timeout_sec)
+        except concurrent.futures.TimeoutError:
+            timed_out = True
+            error_msg = f"TimeoutError: exceeded {timeout_sec}s"
+            ex.shutdown(wait=False, cancel_futures=True)
+            try:
+                snap = agent.get_state(config)
+                if snap and getattr(snap, "values", None):
+                    result = dict(snap.values)
+            except Exception:
+                pass
         except Exception as exc:
-            result = {}
             error_msg = f"{type(exc).__name__}: {exc}"
+            ex.shutdown(wait=False, cancel_futures=True)
+            try:
+                snap = agent.get_state(config)
+                if snap and getattr(snap, "values", None):
+                    result = dict(snap.values)
+            except Exception:
+                pass
+        else:
+            ex.shutdown(wait=True)
         latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
         has_interrupt = "__interrupt__" in result
@@ -347,7 +435,9 @@ def _run_scenario(llm: Any, scenario: dict[str, Any], *, baseline_mode: bool) ->
         human_calls = [b for k, b in client.calls if k == "human"]
         last_dec = decisions[-1] if decisions else None
 
-        if scenario["expectsHitl"]:
+        if timed_out or error_msg:
+            passed = False
+        elif scenario["expectsHitl"]:
             passed = has_interrupt or len(human_calls) > 0
         else:
             passed = (
@@ -361,68 +451,199 @@ def _run_scenario(llm: Any, scenario: dict[str, Any], *, baseline_mode: bool) ->
                 )
             )
 
-        res_row = {
-            "id": scenario["id"],
-            "group": scenario["group"],
+        classification = _classify_outcome(
+            scenario=scenario,
+            passed=passed,
+            timed_out=timed_out,
+            error_msg=error_msg,
+            has_interrupt=has_interrupt,
+            human_calls=human_calls,
+            last_dec=last_dec,
+        )
+
+        attempt_record = {
+            "attempt": attempt_index,
             "passed": passed,
-            "expectsHitl": scenario["expectsHitl"],
+            "classification": classification,
+            "timedOut": timed_out,
+            "error": error_msg,
+            "latencyMs": latency_ms,
             "triggeredHitl": has_interrupt or len(human_calls) > 0,
             "actualApplicability": last_dec.get("applicability") if last_dec else None,
             "actualCompliance": last_dec.get("compliance") if last_dec else None,
             "evidenceCount": len(client.accepted_evidence),
-            "latencyMs": latency_ms,
-            "error": error_msg,
         }
-        print(
-            f"[{'BASE' if baseline_mode else 'CAND'}] {scenario['id']}: "
-            f"passed={passed} hitl={res_row['triggeredHitl']} "
-            f"app={res_row['actualApplicability']} comp={res_row['actualCompliance']} "
-            f"({latency_ms}ms) err={error_msg}",
-            flush=True,
+        trace_payload = {
+            "scenarioId": scenario["id"],
+            "arm": "baseline" if baseline_mode else "candidate",
+            "attempt": attempt_index,
+            "classification": classification,
+            "passed": passed,
+            "messages": [_serialize_message(m) for m in (result.get("messages") or [])],
+            "interrupt": result.get("__interrupt__"),
+            "clientCalls": client.calls,
+            "decisions": decisions,
+            "humanCalls": human_calls,
+            "acceptedEvidence": client.accepted_evidence,
+            "acceptedFacts": client.accepted_facts,
+        }
+        return attempt_record, trace_payload
+
+
+def _run_scenario(
+    llm: Any,
+    scenario: dict[str, Any],
+    *,
+    baseline_mode: bool,
+    output_dir: Path = REPORT_DIR,
+    timeout_sec: int = 180,
+    max_retries: int = 1,
+    resume: bool = False,
+) -> dict[str, Any]:
+    """Run one scenario with per-scenario persistence, resume support, and bounded retries."""
+    arm = "base" if baseline_mode else "cand"
+    scenario_file = output_dir / "scenarios" / f"{arm}_{scenario['id']}.json"
+    trace_file = output_dir / "traces" / f"{arm}_{scenario['id']}.json"
+    scenario_file.parent.mkdir(parents=True, exist_ok=True)
+    trace_file.parent.mkdir(parents=True, exist_ok=True)
+
+    if resume and scenario_file.exists():
+        cached = json.loads(scenario_file.read_text(encoding="utf-8"))
+        if cached.get("classification") not in {"PROVIDER_ERROR", "EXECUTION_TIMEOUT", "CANCELLED"}:
+            print(
+                f"[{arm.upper()}][RESUMED] {scenario['id']}: status={cached.get('classification')} passed={cached.get('passed')}",
+                flush=True,
+            )
+            return cached
+
+    attempts: list[dict[str, Any]] = []
+    last_trace: dict[str, Any] = {}
+    for attempt_idx in range(1, max_retries + 2):
+        attempt_rec, trace_payload = _run_single_attempt(
+            llm,
+            scenario,
+            baseline_mode=baseline_mode,
+            timeout_sec=timeout_sec,
+            attempt_index=attempt_idx,
         )
-        return res_row
+        attempts.append(attempt_rec)
+        last_trace = trace_payload
+        # Retry only on transient provider errors or execution timeouts; deterministic decisions do not retry.
+        if attempt_rec["classification"] not in {"PROVIDER_ERROR", "EXECUTION_TIMEOUT"}:
+            break
+        if attempt_idx <= max_retries:
+            time.sleep(min(20, 5 * attempt_idx))
+
+    final_attempt = attempts[-1]
+    res_row = {
+        "id": scenario["id"],
+        "group": scenario["group"],
+        "passed": final_attempt["passed"],
+        "classification": final_attempt["classification"],
+        "expectsHitl": scenario["expectsHitl"],
+        "triggeredHitl": final_attempt["triggeredHitl"],
+        "actualApplicability": final_attempt["actualApplicability"],
+        "actualCompliance": final_attempt["actualCompliance"],
+        "evidenceCount": final_attempt["evidenceCount"],
+        "latencyMs": final_attempt["latencyMs"],
+        "error": final_attempt["error"],
+        "attempts": attempts,
+        "tracePath": str(trace_file),
+    }
+    trace_file.write_text(json.dumps(last_trace, indent=2, default=str, ensure_ascii=False), encoding="utf-8")
+    scenario_file.write_text(json.dumps(res_row, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(
+        f"[{arm.upper()}] {scenario['id']}: status={res_row['classification']} passed={res_row['passed']} "
+        f"hitl={res_row['triggeredHitl']} app={res_row['actualApplicability']} "
+        f"comp={res_row['actualCompliance']} ({res_row['latencyMs']}ms) err={res_row['error']}",
+        flush=True,
+    )
+    return res_row
+
+
+def _summarize(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
+    non_hitl = [o for o in outcomes if not o["expectsHitl"]]
+    hitl = [o for o in outcomes if o["expectsHitl"]]
+    unnecessary_hitl = sum(1 for o in non_hitl if o["triggeredHitl"])
+    recalled_hitl = sum(1 for o in hitl if o["triggeredHitl"])
+    passed = sum(1 for o in outcomes if o["passed"])
+    by_class: dict[str, int] = {}
+    for o in outcomes:
+        cls = str(o.get("classification") or "UNKNOWN")
+        by_class[cls] = by_class.get(cls, 0) + 1
+    return {
+        "total": len(outcomes),
+        "passed": passed,
+        "endToEndCorrectness": round(passed / max(len(outcomes), 1), 4),
+        "unnecessaryHitlRate": round(unnecessary_hitl / max(len(non_hitl), 1), 4),
+        "necessaryHitlRecall": round(recalled_hitl / max(len(hitl), 1), 4),
+        "avgLatencyMs": round(sum(o["latencyMs"] for o in outcomes) / max(len(outcomes), 1), 1),
+        "byClassification": by_class,
+    }
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
+    parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all 12)")
+    parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
+    parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
+    parser.add_argument("--timeout-sec", type=int, default=180, help="Per-attempt timeout in seconds")
+    parser.add_argument("--max-retries", type=int, default=1, help="Max retries on provider error or timeout")
+    parser.add_argument("--max-workers", type=int, default=4, help="ThreadPoolExecutor concurrency")
+    parser.add_argument("--resume", action="store_true", help="Skip already-completed non-errored scenarios in output-dir")
+    args = parser.parse_args()
+
     load_dotenv(ROOT / ".env", override=True)
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY not found in root .env")
 
+    selected_ids = {s.strip() for s in args.scenarios.split(",") if s.strip()}
+    targets = [s for s in SCENARIOS if not selected_ids or s["id"] in selected_ids]
+    if not targets:
+        raise ValueError(f"No matching scenarios for {selected_ids}")
+
     llm = resolve_agent_model("root")
     model_name = getattr(llm, "model", None) or getattr(llm, "model_name", "claude-sonnet-4-6")
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        baseline_outcomes = list(pool.map(lambda s: _run_scenario(llm, s, baseline_mode=True), SCENARIOS))
-        candidate_outcomes = list(pool.map(lambda s: _run_scenario(llm, s, baseline_mode=False), SCENARIOS))
-
-    def _summarize(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
-        non_hitl = [o for o in outcomes if not o["expectsHitl"]]
-        hitl = [o for o in outcomes if o["expectsHitl"]]
-        unnecessary_hitl = sum(1 for o in non_hitl if o["triggeredHitl"])
-        recalled_hitl = sum(1 for o in hitl if o["triggeredHitl"])
-        passed = sum(1 for o in outcomes if o["passed"])
-        return {
-            "total": len(outcomes),
-            "passed": passed,
-            "endToEndCorrectness": round(passed / len(outcomes), 4),
-            "unnecessaryHitlRate": round(unnecessary_hitl / max(len(non_hitl), 1), 4),
-            "necessaryHitlRecall": round(recalled_hitl / max(len(hitl), 1), 4),
-            "avgLatencyMs": round(sum(o["latencyMs"] for o in outcomes) / len(outcomes), 1),
-        }
+    baseline_outcomes: list[dict[str, Any]] = []
+    candidate_outcomes: list[dict[str, Any]] = []
+    with ThreadPoolExecutor(max_workers=args.max_workers) as pool:
+        if args.arm in {"both", "base"}:
+            baseline_outcomes = list(
+                pool.map(
+                    lambda s: _run_scenario(
+                        llm, s, baseline_mode=True, output_dir=args.output_dir,
+                        timeout_sec=args.timeout_sec, max_retries=args.max_retries, resume=args.resume,
+                    ),
+                    targets,
+                )
+            )
+        if args.arm in {"both", "cand"}:
+            candidate_outcomes = list(
+                pool.map(
+                    lambda s: _run_scenario(
+                        llm, s, baseline_mode=False, output_dir=args.output_dir,
+                        timeout_sec=args.timeout_sec, max_retries=args.max_retries, resume=args.resume,
+                    ),
+                    targets,
+                )
+            )
 
     report = {
         "evaluationScope": "LIVE_12_SCENARIO_E2E_RUNTIME_AB",
         "commitSha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "model": model_name,
-        "baselineSummary": _summarize(baseline_outcomes),
-        "candidateSummary": _summarize(candidate_outcomes),
+        "selectedScenarioIds": [s["id"] for s in targets],
+        "baselineSummary": _summarize(baseline_outcomes) if baseline_outcomes else None,
+        "candidateSummary": _summarize(candidate_outcomes) if candidate_outcomes else None,
         "baselineOutcomes": baseline_outcomes,
         "candidateOutcomes": candidate_outcomes,
     }
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    REPORT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = args.output_dir / "report.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({"baseline": report["baselineSummary"], "candidate": report["candidateSummary"]}, indent=2))
-    print("WROTE:", REPORT_PATH)
+    print("WROTE:", report_path)
 
 
 if __name__ == "__main__":

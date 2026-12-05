@@ -3549,8 +3549,10 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             }
             if necessity.matched_fact and necessity.matched_fact.record_id:
                 mf = necessity.matched_fact
+                # Only emit CONFIRMED_FACT factReference when a canonical factId exists (never a FactNeed ID).
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
                 resp.update({
-                    "matchedFactId": mf.record_id,
+                    "matchedFactId": mf.fact_id or mf.record_id,
                     "matchedSourceKind": mf.source_kind,
                     "statement": mf.statement,
                     "authority": mf.authority,
@@ -3558,13 +3560,22 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                     "evidenceIds": list(mf.evidence_ids),
                     "operationalScope": mf.operational_scope,
                     "temporalScope": mf.temporal_scope,
-                    "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
                     "nextStep": (
                         "Consume this accepted fact directly via factReference in submit_rule_decision "
                         "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
                         "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
                     ),
                 })
+            elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                resp["nextStep"] = (
+                    "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                    "If you have already read the bounded repository and recorded SEARCH_COVERAGE, "
+                    "evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision "
+                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, NOT_APPLICABLE if applicability is refuted, or UNKNOWN)."
+                )
             return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
@@ -3647,8 +3658,9 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 }
                 if necessity.matched_fact and necessity.matched_fact.record_id:
                     mf = necessity.matched_fact
+                    fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
                     resp_b.update({
-                        "matchedFactId": mf.record_id,
+                        "matchedFactId": mf.fact_id or mf.record_id,
                         "matchedSourceKind": mf.source_kind,
                         "statement": mf.statement,
                         "authority": mf.authority,
@@ -3656,12 +3668,19 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                         "evidenceIds": list(mf.evidence_ids),
                         "operationalScope": mf.operational_scope,
                         "temporalScope": mf.temporal_scope,
-                        "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                        **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
                         "nextStep": (
                             "Consume this accepted fact directly via factReference in submit_rule_decision "
                             "instead of opening a duplicate human request."
+                            if fact_ref
+                            else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
                         ),
                     })
+                elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                    resp_b["nextStep"] = (
+                        "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                        "If bounded repository evidence and SEARCH_COVERAGE are recorded, call submit_rule_decision."
+                    )
                 return resp_b
             content = {
                 "assessmentRuleId": item.assessment_rule_id,
@@ -3761,8 +3780,9 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             }
             if necessity.matched_fact and necessity.matched_fact.record_id:
                 mf = necessity.matched_fact
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
                 resp.update({
-                    "matchedFactId": mf.record_id,
+                    "matchedFactId": mf.fact_id or mf.record_id,
                     "matchedSourceKind": mf.source_kind,
                     "statement": mf.statement,
                     "authority": mf.authority,
@@ -3770,11 +3790,13 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                     "evidenceIds": list(mf.evidence_ids),
                     "operationalScope": mf.operational_scope,
                     "temporalScope": mf.temporal_scope,
-                    "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
                     "nextStep": (
                         "Consume this accepted fact directly via factReference in submit_rule_decision "
                         "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
                         "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
                     ),
                 })
             return resp

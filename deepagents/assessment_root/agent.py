@@ -263,10 +263,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         if "DUPLICATE_FACT_ALREADY_ACCEPTED" in recent_tool_text:
             base_msg += (
                 "\n\n[FACT_CONSUMPTION_GUIDANCE] An equivalent accepted fact already exists. "
-                "Consume its factReference ({type:'CONFIRMED_FACT', id: matchedFactId}) directly in "
+                "Consume its factReference ({type:'CONFIRMED_FACT', id: ...}) or linked evidenceIds directly in "
                 "submit_rule_decision and evaluate remaining criteria from pinned source code."
             )
-        elif "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text or self._stagnant_turns >= 2:
+        elif (
+            "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text
+            or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
+            or self._stagnant_turns >= 2
+        ):
             base_msg += (
                 "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
                 "DEVELOPMENT_ONLY scope across all valid outcomes: COMPLIANT (if source implements the control), "
