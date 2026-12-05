@@ -9,13 +9,14 @@ import {
   Languages,
   Cpu,
   Receipt,
-  Sparkles,
+  ZapIcon,
 } from "lucide-react";
 
 import { QuickActionRow } from "@/components/molecules/quick-action-row";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -104,27 +105,31 @@ export function AdminQuickActionsDialog({ className }: { className?: string }) {
     <>
       <Button
         variant="outline"
-        size="sm"
+        size="icon-sm"
         onClick={() => setOpen(true)}
+        aria-label="Quick actions"
         data-figma-node="1828:13707"
         data-figma-name="Action / Quick actions"
         className={cn(
-          "h-8 cursor-pointer gap-1.5 rounded-lg border-border bg-background px-3 text-xs font-semibold text-foreground shadow-xs hover:bg-muted",
+          "cursor-pointer rounded-lg border-border bg-background text-foreground shadow-xs hover:bg-muted",
           className,
         )}
       >
-        <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
-        <span>{triggerLabel}</span>
+        <ZapIcon aria-hidden="true" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
+        {/* Why: DialogContent previously added p-6, which inset DialogHeader (which already has
+            bg-primary/6 and px-6 py-5) and left the close button outside the header band.
+            How: rely on DialogHeader + DialogBody padding directly, and stack DialogHeader as
+            flex-col so title and description align vertically instead of side-by-side. */}
         <DialogContent
           data-figma-node="1828:13667"
           data-figma-name="Prototype overlay / Next quick actions · Admin"
           data-component="AdminQuickActionsDialog"
-          className="max-w-146 rounded-2xl border-border bg-background p-6 shadow-2xl"
+          className="max-w-146"
         >
-          <DialogHeader className="space-y-1">
+          <DialogHeader className="flex-col gap-1">
             <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
               {titleLabel}
             </DialogTitle>
@@ -133,24 +138,26 @@ export function AdminQuickActionsDialog({ className }: { className?: string }) {
             </DialogDescription>
           </DialogHeader>
 
-          <nav
-            aria-label={titleLabel}
-            className="mt-4 grid max-h-95 grid-cols-1 gap-2.5 overflow-y-auto pr-1"
-          >
-            {QUICK_ACTIONS.map((action) => {
-              const Icon = action.icon;
-              return (
-                <QuickActionRow
-                  key={action.id}
-                  href={action.href}
-                  label={resolveAppMessage(action.labelKey)}
-                  description={resolveAppMessage(action.descriptionKey)}
-                  icon={<Icon className="size-4" aria-hidden="true" />}
-                  onClick={() => setOpen(false)}
-                />
-              );
-            })}
-          </nav>
+          <DialogBody className="max-h-[min(65dvh,34rem)] overflow-y-auto">
+            <nav
+              aria-label={titleLabel}
+              className="flex flex-col gap-2.5"
+            >
+              {QUICK_ACTIONS.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <QuickActionRow
+                    key={action.id}
+                    href={action.href}
+                    label={resolveAppMessage(action.labelKey)}
+                    description={resolveAppMessage(action.descriptionKey)}
+                    icon={<Icon className="size-4" aria-hidden="true" />}
+                    onClick={() => setOpen(false)}
+                  />
+                );
+              })}
+            </nav>
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </>

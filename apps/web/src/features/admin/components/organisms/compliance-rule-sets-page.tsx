@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
@@ -21,7 +20,6 @@ import {
   type ComplianceRuleSetView,
 } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetRow } from "../../types/compliance-rule-sets.types";
-import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "../../config/legal-library-version.config";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
@@ -171,14 +169,7 @@ function ComplianceRuleSetsContent({
       data-component="ComplianceRuleSetsPage"
       data-figma-node="1662:4788"
     >
-      <Link
-        className="w-fit text-sm font-medium text-primary underline underline-offset-4"
-        href={LEGAL_LIBRARY_VERSION_LIST_HREF}
-        data-testid="compliance-back-to-legal-sources"
-      >
-        {t("pages.complianceRuleSets.backToLegalSources")}
-      </Link>
-
+      {/* Why: the "back to legal sources" link was removed; the breadcrumb (Nguồn pháp lý > Rule sets) already links back. */}
       <AdminPageHeader
         title={t("pages.complianceRuleSets.title")}
         description={t("pages.complianceRuleSets.description")}

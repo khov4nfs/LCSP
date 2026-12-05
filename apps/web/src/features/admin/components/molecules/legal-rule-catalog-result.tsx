@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState } from "react";
-import { ArrowLeftIcon } from "lucide-react";
 import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
 import {
   preparationRuleBatchSchema,
@@ -12,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog,
@@ -469,14 +469,15 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
 export function LegalRuleResultDialog({
   ruleId,
   initialResultId,
-  onClose,
   onBatch,
+  breadcrumbActive = true,
 }: {
   ruleId: string;
   catalogId?: string;
   initialResultId?: string;
-  onClose: () => void;
   onBatch: (id: string) => void;
+  /** False while the owning tab is hidden so the rule title is not shown in the header trail. */
+  breadcrumbActive?: boolean;
 }) {
   const history = usePreparationRuleHistory(ruleId);
   const regenerate = useLegalRuleCommand(`/rules/${ruleId}/regenerate`, preparationRuleBatchSchema);
@@ -509,12 +510,23 @@ export function LegalRuleResultDialog({
   const awaitingBatch = Boolean(requestedBatchId && latest?.batchId !== requestedBatchId);
   // Keep the displayed badge and its batch link on the inspected revision.
   const displayedAttempt = selectedId ? selected : latest;
+  // Why: the inspected rule is the deepest level of the Build flow and is not in the URL.
+  // How: registers the rule title as the current (last) crumb at order 30, after the Build tab crumb.
+  useAdminBreadcrumbTrail(
+    30,
+    breadcrumbActive
+      ? [
+          {
+            key: "rule",
+            label: selected ? formatLocator(selected.input.title) : t("viewResult"),
+          },
+        ]
+      : null,
+  );
   return (
     <section className="min-w-0 space-y-5" aria-label={t("viewResult")} data-testid="preparation-result-page">
       <header className="space-y-3 border-b pb-4">
-        <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-          <ArrowLeftIcon className="mr-2 size-4" />{t("backToRuleList")}
-        </Button>
+        {/* Why: the "back to rule list" button was removed; the breadcrumb's Build-rules crumb (onSelect) closes this detail view. */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <h2 className="text-lg font-semibold wrap-break-word">{selected ? formatLocator(selected.input.title) : t("viewResult")}</h2>

@@ -1,27 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftIcon } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import type { MessageKey } from "@lcsp/i18n";
 import { PanelState, PANEL_STATES } from "@/components/molecules/panel-state";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ApiRequestError } from "@/lib/api/api-request";
 import {
   useAdminCapacityChangeMutation,
   useAdminCapacityQuery,
 } from "@/lib/api/admin-capacity-queries";
 import { resolveAppMessage } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import {
   CAPACITY_CHANGE_OUTCOMES,
   CAPACITY_ERROR_MESSAGE_KEYS,
   CAPACITY_FLOW_STEPS,
   CAPACITY_PAGE_TITLE_KEYS,
-  CAPACITY_ROUTES,
 } from "../../config/admin-capacity.config";
 import {
   createCapacityFormSchema,
@@ -154,13 +150,7 @@ export function AdminCapacityPage() {
 
   return (
     <div className="space-y-6" data-component="AdminCapacityPage">
-      <Link
-        href={CAPACITY_ROUTES.operations}
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-2")}
-      >
-        <ArrowLeftIcon aria-hidden="true" />
-        {t("pages.admin.capacity.backToOperations")}
-      </Link>
+      {/* Why: the "back to operations" link was removed; the header breadcrumb (Theo dõi > Năng lực) links to /admin/tracking. */}
       <AdminPageHeader
         title={t(CAPACITY_PAGE_TITLE_KEYS[step])}
         description={t("pages.admin.capacity.description")}

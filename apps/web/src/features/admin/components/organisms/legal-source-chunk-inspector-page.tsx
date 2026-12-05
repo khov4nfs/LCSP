@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,6 +15,8 @@ import {
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import { LEGAL_SOURCE_CHUNK_PAGE_SIZES } from "../../config/legal-source-display.config";
+import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
+import { legalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
 import { LegalProvisionHeading } from "../molecules/legal-provision-heading";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
 import { LegalRelationsPanel } from "./legal-relations-panel";
@@ -43,6 +44,24 @@ export function LegalSourceChunkInspectorPage({
     (item) => item.id === documentRowId,
   );
 
+  // Why: this screen is two levels below the version list (version > chunk inspector), but the
+  // header trail only knew the outer section. How: contributes "Version vX" as a link back to the
+  // version page and the inspector title as the current page; nothing is registered until the
+  // version label is known. Invariant: the back target is the same route as the in-page back link.
+  useAdminBreadcrumbTrail(
+    10,
+    version.data
+      ? [
+          {
+            key: "version",
+            label: `${t("pages.legalSources.versionLabel")} ${legalLibraryVersionLabel(version.data.version)}`,
+            href: `/admin/legal-source-versions/${encodeURIComponent(versionId)}`,
+          },
+          { key: "inspector", label: t("pages.legalSources.chunkInspectorTitle") },
+        ]
+      : null,
+  );
+
   if (query.isPending) return <Skeleton className="h-72 w-full" />;
   if (query.isError) {
     return (
@@ -61,12 +80,7 @@ export function LegalSourceChunkInspectorPage({
   const totalPages = Math.max(1, Math.ceil(chunks.total / chunks.pageSize));
   return (
     <div className="flex flex-col gap-6 pb-12">
-      <Link
-        href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}`}
-        className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-      >
-        {t("pages.legalSources.backToVersion")}
-      </Link>
+      {/* Why: the "back to version" link was removed; the breadcrumb (… > Phiên bản vX > Kiểm tra điều khoản) links to the version page. */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">

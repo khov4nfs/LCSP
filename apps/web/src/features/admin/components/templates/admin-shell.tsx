@@ -1,9 +1,8 @@
 "use client";
 
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { PanelLeftIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
-import Link from "next/link";
 import { LCSPLogo } from "@/components/atoms/lcsp-logo";
 import {
   LCSP_LOGO_SIZES,
@@ -19,10 +18,12 @@ import {
 } from "@/components/ui/sheet";
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
+import { AdminBreadcrumbProvider } from "../../hooks/use-admin-breadcrumb-trail";
 import { useAdminDesktop } from "../../hooks/use-admin-desktop";
 import type { AdminShellProps } from "../../types/admin-shell.types";
 import { AdminSidebar } from "./admin-sidebar";
 import { resolveAdminBreadcrumb } from "../../config/admin-sidebar.config";
+import { AdminBreadcrumb } from "../molecules/admin-breadcrumb";
 import { AdminQuickActionsDialog } from "../molecules/admin-quick-actions-dialog";
 
 export function AdminShell({ children }: AdminShellProps) {
@@ -37,8 +38,11 @@ export function AdminShell({ children }: AdminShellProps) {
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   return (
-    // Inherit the active ThemeProvider mode uniformly across all admin routes;
-    // never force a route-local `.dark` class on /admin/billing.
+    // Provider scopes the in-page breadcrumb registrations (tabs, detail views) to this shell so the
+    // header trail can follow navigation that does not change the URL.
+    <AdminBreadcrumbProvider>
+      {/* Inherit the active ThemeProvider mode uniformly across all admin routes;
+          never force a route-local `.dark` class on /admin/billing. */}
     <div
       className="flex h-dvh w-full overflow-hidden bg-sidebar text-foreground antialiased selection:bg-primary/20"
       data-admin-shell
@@ -46,34 +50,15 @@ export function AdminShell({ children }: AdminShellProps) {
       data-locale={locale}
     >
       {desktop ? <AdminSidebar /> : null}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:border lg:border-border lg:overflow-hidden">
+      {/* Why: the content pane used to be inset (lg:my-2 lg:mr-2) inside a rounded, bordered card, so dashboards never reached the viewport edges.
+          How: the pane is now a flush, borderless column filling the whole shell (flex-1 + min-h-0/min-w-0) and clips its own overflow so only <main> can scroll.
+          Invariant: the shell stays h-dvh/overflow-hidden, so no page-level scrollbar can appear next to the <main> one. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
         {desktop ? (
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <Link
-                href="/admin"
-                className="shrink-0 text-muted-foreground hover:text-foreground"
-              >
-                {resolveAppMessage("pages.admin.sidebar.adminBreadcrumb")}
-              </Link>
-              {breadcrumb.map((crumb) => (
-                <Fragment key={crumb.labelKey}>
-                  <span aria-hidden="true">/</span>
-                  {crumb.href ? (
-                    <Link
-                      href={crumb.href}
-                      className="shrink-0 text-muted-foreground hover:text-foreground"
-                    >
-                      {resolveAppMessage(crumb.labelKey)}
-                    </Link>
-                  ) : (
-                    <span aria-current="page" className="truncate font-medium">
-                      {resolveAppMessage(crumb.labelKey)}
-                    </span>
-                  )}
-                </Fragment>
-              ))}
-            </div>
+            {/* Why/How: breadcrumb now composed from the shared shadcn Breadcrumb primitives
+                (see AdminBreadcrumb) instead of hand-rolled links and "/" spans. */}
+            <AdminBreadcrumb crumbs={breadcrumb} />
             <AdminQuickActionsDialog />
           </header>
         ) : null}
@@ -121,12 +106,18 @@ export function AdminShell({ children }: AdminShellProps) {
         <main
           key={locale}
           data-admin-content
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-7 lg:py-5"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain"
         >
-          {/* Allow admin dashboard content to span the full available viewport width inside the padded main area instead of capping at 1160px, eliminating horizontal side gaps on wide screens while keeping vertical scroll and shrink-0 behavior intact. */}
-          <div className="w-full min-w-0 shrink-0">{children}</div>
+          {/* Why: dashboards must use the full width and height of the content pane with no surrounding padding or margin.
+              How: <main> carries no padding and is the single vertical scroll container; the wrapper is flex-1 so short pages fill the height and long pages grow past it and scroll inside <main>.
+              Invariant: pages must not add their own overflow-y/height-locked wrappers, or a second scrollbar would appear. */}
+          {/* Why: with the pane padding removed, dashboard content touched the viewport edges.
+              How: padding lives on this inner wrapper, inside the single scroll container, so content is inset while <main> still fills the full pane.
+              Invariant: padding is not on <main>, so the scrollbar stays flush with the pane edge and there is still exactly one scroll. */}
+          <div className="w-full min-w-0 flex-1 p-4 sm:p-6 lg:p-7">{children}</div>
         </main>
       </div>
     </div>
+    </AdminBreadcrumbProvider>
   );
 }

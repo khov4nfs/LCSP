@@ -3,9 +3,11 @@
 import type { MessageKey } from "@lcsp/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ExternalLinkIcon } from "lucide-react";
 
 import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -16,14 +18,15 @@ import {
   useAssessmentPinnedLegalSourceChunksQuery,
   useLegalLibraryChunkPageQuery,
 } from "@/lib/api/legal-source-queries";
-import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { appLocale } from "@/lib/locale";
+import { LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS } from "@/features/admin/config/legal-source-display.config";
+import { LegalProvisionHeading } from "@/features/admin/components/molecules/legal-provision-heading";
+import { LegalRuleReferencePreview } from "@/features/admin/components/molecules/legal-rule-reference-preview";
 import { legalLibraryVersionLabel } from "@/features/admin/utils/legal-library-version-overview";
-import {
-  formatHumanReadableLocator,
-  normalizeLegalExcerptForDisplay,
-} from "@/features/assessment-runtime/utils/legal-rule-presentation";
+import { formatHumanReadableLocator } from "@/features/assessment-runtime/utils/legal-rule-presentation";
 import { cn } from "@/lib/utils";
+import { useWorkspaceBreadcrumbTrail } from "@/features/workspace/hooks/use-workspace-breadcrumb-trail";
 import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
 import { LEGAL_LIBRARY_CHUNK_PAGE_SIZES } from "../../config/legal-library.config";
 import { ProvisionSearch } from "../molecules/provision-search";
@@ -98,6 +101,14 @@ function LegalDocumentReader({
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [initialLocator, activeItems]);
 
+  const documentTitle = isPinnedAssessmentMode
+    ? pinnedQuery.data?.document.title
+    : activeDocument?.title;
+  useWorkspaceBreadcrumbTrail(
+    10,
+    documentTitle ? [{ key: "document", label: documentTitle }] : null,
+  );
+
   if (isPinnedAssessmentMode) {
     if (pinnedQuery.isPending) return <Skeleton className="h-72 w-full" />;
     if (pinnedQuery.isError) {
@@ -156,67 +167,81 @@ function LegalDocumentReader({
   const originalPath = isPinnedAssessmentMode
     ? `/api/assessments/${encodeURIComponent(assessmentId!)}/legal-sources/${encodeURIComponent(document.id)}/original`
     : `/laws/${encodeURIComponent(document.id)}/file`;
+  const effectStatusKey =
+    LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS[
+      document.sourceEffectStatus as keyof typeof LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS
+    ];
+  const effectStatusLabel = effectStatusKey
+    ? t(effectStatusKey)
+    : document.sourceEffectStatus;
+  const formattedEffectiveDate = (() => {
+    if (!document.effectiveDate) return "—";
+    const parsed = new Date(document.effectiveDate);
+    return Number.isNaN(parsed.getTime())
+      ? document.effectiveDate
+      : new Intl.DateTimeFormat(appLocale, { dateStyle: "medium" }).format(
+          parsed,
+        );
+  })();
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/laws"
-        className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-      >
-        {t("pages.legalLibrary.pageTitle")}
-      </Link>
-      <header className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          {formatAppMessage("pages.legalLibrary.versionEyebrow" as MessageKey, {
-            version: legalLibraryVersionLabel(sourceVersion),
-          })}
-        </p>
-        <h1 className="text-3xl font-semibold">{document.title}</h1>
-        <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">
-              {t("pages.legalLibrary.sourceEffectStatusLabel")}
-            </dt>
-            <dd>{formatLegalEffectStatus(document.sourceEffectStatus)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {t("pages.legalLibrary.effectiveDateLabel")}
-            </dt>
-            <dd>{document.effectiveDate ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {t("pages.legalLibrary.chunkCountLabel")}
-            </dt>
-            <dd>{document.chunkCount}</dd>
-          </div>
-        </dl>
-        {document.hasOriginal ? (
-          <div className="flex gap-2">
+      {/* Why: the redundant "Thư viện pháp lý" back link was removed; the shell header breadcrumb
+          (Workspace > Thư viện pháp lý > <document title>) already links back to /laws. */}
+      <header className="flex flex-col gap-4">
+        <div className="space-y-1.5">
+          <p className="text-sm text-muted-foreground">
+            {formatAppMessage("pages.legalLibrary.versionEyebrow" as MessageKey, {
+              version: legalLibraryVersionLabel(sourceVersion),
+            })}
+          </p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            {document.title}
+          </h1>
+        </div>
+        {/* Why: replace raw enum/ISO metadata and auto-mounted iframe with a clean metadata bar
+            and explicit "Open original" button that opens /laws/:id/file in a new tab on demand. */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5">
+          <dl className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
+            <div className="space-y-1">
+              <dt className="text-xs text-muted-foreground">
+                {t("pages.legalLibrary.sourceEffectStatusLabel")}
+              </dt>
+              <dd>
+                <Badge variant="secondary">{effectStatusLabel}</Badge>
+              </dd>
+            </div>
+            <div className="space-y-1">
+              <dt className="text-xs text-muted-foreground">
+                {t("pages.legalLibrary.effectiveDateLabel")}
+              </dt>
+              <dd className="font-medium text-foreground">
+                {formattedEffectiveDate}
+              </dd>
+            </div>
+            <div className="space-y-1">
+              <dt className="text-xs text-muted-foreground">
+                {t("pages.legalLibrary.chunkCountLabel")}
+              </dt>
+              <dd className="font-medium text-foreground tabular-nums">
+                {document.chunkCount.toLocaleString(appLocale)}
+              </dd>
+            </div>
+          </dl>
+          {document.hasOriginal ? (
             <Button
               variant="outline"
+              size="sm"
               nativeButton={false}
               render={
                 <a href={originalPath} target="_blank" rel="noreferrer" />
               }
             >
+              <ExternalLinkIcon data-icon="inline-start" aria-hidden="true" />
               {t("pages.legalLibrary.openOriginal")}
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
-      {document.hasOriginal ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
-            {t("pages.legalLibrary.originalViewerTitle")}
-          </h2>
-          <iframe
-            src={originalPath}
-            title={t("pages.legalLibrary.originalViewerTitle")}
-            className="h-dvh min-h-96 w-full rounded-lg border bg-background"
-          />
-        </section>
-      ) : null}
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-lg font-semibold">
@@ -297,32 +322,39 @@ function LegalDocumentReader({
                       isHighlighted && "border-primary ring-2 ring-primary/20",
                     )}
                   >
-                    <CardContent className="flex flex-col gap-4">
-                      {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping hierarchy or a safe semantic locator fallback when hierarchy is empty. */}
-                      {isHighlighted && assessmentId ? (
-                        <>
-                          <PinnedProvisionContext assessmentId={assessmentId} documentRowId={documentRowId} locator={chunk.locator} />
-                          <h3 className="font-semibold">{formatHumanReadableLocator(chunk.locator.split("::").at(-1) ?? chunk.locator)}</h3>
-                        </>
-                      ) : Object.values(chunk.hierarchy).some(isDisplayValue) ? (
-                        <div>
-                          <p className="text-sm text-muted-foreground">
-                            {t("pages.legalLibrary.hierarchyLabel")}
-                          </p>
-                          <p className="text-sm">
-                            {Object.values(chunk.hierarchy)
-                              .filter(isDisplayValue)
-                              .join(" › ")}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="text-sm font-medium text-foreground">
-                          {formatHumanReadableLocator(chunk.locator)}
-                        </p>
-                      )}
-                      <pre className="whitespace-pre-wrap rounded-lg bg-muted/50 p-4 font-sans text-sm leading-6">
-                        {normalizeLegalExcerptForDisplay(chunk.content)}
-                      </pre>
+                    <CardContent className="grid min-w-0 gap-4 md:grid-cols-2">
+                      {/* Why: render hierarchical Vietnamese provision headings ("Điều / Khoản / Điểm")
+                          and cross-reference context using the shared LegalProvisionHeading +
+                          LegalRuleReferencePreview layout instead of flat joined hierarchy breadcrumbs. */}
+                      <div className="min-w-0">
+                        {isHighlighted && assessmentId ? (
+                          <div className="mb-3">
+                            <PinnedProvisionContext
+                              assessmentId={assessmentId}
+                              documentRowId={documentRowId}
+                              locator={chunk.locator}
+                            />
+                          </div>
+                        ) : null}
+                        <LegalProvisionHeading
+                          versionId=""
+                          documentRowId={documentRowId}
+                          locator={chunk.locator}
+                          digest={chunk.contentSha256}
+                          hierarchy={chunk.hierarchy}
+                          content={chunk.content}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <LegalRuleReferencePreview
+                          defaultOpen
+                          provision={{
+                            documentTitle: "",
+                            description: chunk.content,
+                            referenceContext: chunk.referenceContext,
+                          }}
+                        />
+                      </div>
                     </CardContent>
                   </Card>
                 );
@@ -396,8 +428,4 @@ function LegalDocumentUnavailable() {
       </Link>
     </section>
   );
-}
-
-function isDisplayValue(value: unknown): value is string | number {
-  return typeof value === "string" || typeof value === "number";
 }

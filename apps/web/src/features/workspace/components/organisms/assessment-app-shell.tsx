@@ -26,6 +26,10 @@ import {
 } from "@/lib/locale";
 
 import { buildShellBreadcrumb } from "../../utils/shell-breadcrumb";
+import {
+  WorkspaceBreadcrumbProvider,
+  useWorkspaceBreadcrumbTrail,
+} from "../../hooks/use-workspace-breadcrumb-trail";
 
 import type {
   AppShellNavigationItem,
@@ -127,14 +131,19 @@ export function AssessmentAppShell({
     activeAssessmentItem?.label ??
     activeWorkspaceItem?.label ??
     getFallbackHeaderTitle(pathname, locale);
-  // Figma header shows one line: "<workspace> / <current page or assessment>".
+  // Keep the top-level section crumb ("Assessments") in headerBreadcrumb and register
+  // the active assessment or creation route as a deeper crumb so the trail shows
+  // "Workspace > Assessments > <name>".
   const headerBreadcrumb = buildShellBreadcrumb({
     rootLabel:
       workspaceSection?.label ?? t("pages.appShell.workspaceNavigation"),
-    currentLabel: assessment
-      ? formatAssessmentDisplayName(assessment.name)
-      : headerTitle,
+    currentLabel: headerTitle,
   });
+  const deeperAssessmentCrumb = assessment
+    ? [{ key: "assessment", label: formatAssessmentDisplayName(assessment.name) }]
+    : pathname === "/assessments/new"
+      ? [{ key: "new-assessment", label: t("pages.appShell.newAssessment") }]
+      : null;
   const effectiveShellState: AssessmentShellState = {
     ...shellState,
     screen: routeScreen,
@@ -190,8 +199,10 @@ export function AssessmentAppShell({
   );
 
   return (
-    // The fixed shell contains overflow so only its designated content pane scrolls.
-    <div
+    <WorkspaceBreadcrumbProvider>
+      <WorkspaceBreadcrumbTrailSync order={5} items={deeperAssessmentCrumb} />
+      {/* The fixed shell contains overflow so only its designated content pane scrolls. */}
+      <div
       className="fixed inset-0 flex min-h-0 w-full overflow-hidden bg-background"
       data-shell-screen={effectiveShellState.screen}
       data-left-sidebar={effectiveShellState.leftSidebar}
@@ -258,6 +269,20 @@ export function AssessmentAppShell({
 
           <ShellHeaderMain
             breadcrumb={headerBreadcrumb}
+            currentHref={
+              activeWorkspaceItem?.href ??
+              (pathname.startsWith("/laws")
+                ? "/laws"
+                : pathname.startsWith("/assessments")
+                  ? "/assessments"
+                  : undefined)
+            }
+            siblings={workspaceSection?.items.map((item) => ({
+              key: item.href,
+              label: item.label,
+              href: item.href,
+              active: isNavigationItemActive(pathname, item),
+            }))}
             actions={
               <>
                 <NotificationBell />
@@ -320,7 +345,19 @@ export function AssessmentAppShell({
         onOpenSettings={() => openSettings(SETTINGS_SECTION_IDS.general)}
       />
     </div>
+    </WorkspaceBreadcrumbProvider>
   );
+}
+
+function WorkspaceBreadcrumbTrailSync({
+  order,
+  items,
+}: {
+  order: number;
+  items: Parameters<typeof useWorkspaceBreadcrumbTrail>[1];
+}) {
+  useWorkspaceBreadcrumbTrail(order, items);
+  return null;
 }
 
 function isNavigationItemActive(
