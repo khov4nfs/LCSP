@@ -142,8 +142,11 @@ export function AuthTextField({
           </span>
         ) : null}
         {isPasswordField ? (
+          // Rationale (Why): Keep keyboard Tab flow moving straight between credential inputs and the submit button instead of stopping on inline eye icons.
+          // Mechanism (How): Setting tabIndex={-1} removes the visibility toggle from sequential Tab order while preserving pointer clicks and aria-label semantics.
           <button
             type="button"
+            tabIndex={-1}
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={resolveMessage(
               locale,

@@ -75,6 +75,25 @@ test("AuthTextField toggles password visibility and aria-label when type='passwo
   assert.equal(toggleButton.getAttribute("aria-label"), "Hiển thị mật khẩu");
 });
 
+test("AuthTextField password visibility toggle uses tabIndex=-1 so Tab moves directly to the next field", async () => {
+  const root = render(
+    <AuthTextField
+      id="sign-up-password"
+      type="password"
+      label="Mật khẩu"
+      description="Nhập mật khẩu"
+    />,
+  );
+  await settle();
+
+  const toggleButton = root.querySelector(
+    'button[aria-label="Hiển thị mật khẩu"]',
+  ) as HTMLButtonElement | null;
+  assert.ok(toggleButton, "Expected show password button");
+  assert.equal(toggleButton.tabIndex, -1);
+  assert.equal(toggleButton.getAttribute("tabindex"), "-1");
+});
+
 test("sign-up locale switching updates copy and persists without losing the entered email", async () => {
   act(() => setAppLocale("en"));
   const root = renderWithProviders(

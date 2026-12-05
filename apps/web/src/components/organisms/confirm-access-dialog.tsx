@@ -232,8 +232,10 @@ function ConfirmAccessDialogContent({
                       }
                       {...passwordForm.register("password")}
                     />
+                    {/* Skip the inline visibility toggle in Tab order so keyboard focus advances directly to the action button. */}
                     <button
                       type="button"
+                      tabIndex={-1}
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={resolveMessage(
                         appLocale,
