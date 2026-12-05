@@ -239,6 +239,10 @@ export class BillingUsageKernel {
           existing.provider !== i.provider ||
           existing.model !== i.model ||
           existing.agentRole !== i.agentRole ||
+          // A physical invocation cannot change feature on replay; missing legacy metadata may be filled once.
+          (existing.operationType != null &&
+            i.operationType !== undefined &&
+            existing.operationType !== i.operationType) ||
           existing.assessmentId !== (i.assessmentId ?? null) ||
           existing.runId !== i.runId ||
           existing.occurredAt.getTime() !== i.occurredAt.getTime()
@@ -267,6 +271,8 @@ export class BillingUsageKernel {
                 );
             }
             return usage.update(existing.id, {
+              operationType: i.operationType,
+              durationMs: i.durationMs,
               attemptStatus: i.attemptStatus,
               failureClass: i.failureClass,
               providerResponseId: i.providerResponseId,
@@ -347,6 +353,9 @@ export class BillingUsageKernel {
         assessmentId: i.assessmentId,
         runId: i.runId,
         agentRole: i.agentRole,
+        // Failed and completed telemetry both retain the operation independently of financial settlement.
+        operationType: i.operationType,
+        durationMs: i.durationMs,
         provider: i.provider,
         model: i.model,
         invocationId: i.invocationId,

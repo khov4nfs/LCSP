@@ -4320,6 +4320,21 @@ export type PagesMessages = {
     actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
       context: string;
+      allValues: string;
+      searchAssessments: string;
+      assessmentSearchHint: string;
+      invalidLatencyRange: string;
+      invalidLatency: string;
+      historyDetails: string;
+      removeAssessmentFilter: string;
+      filterPeriod: string;
+      filterScope: string;
+      filterExecution: string;
+      filterLatency: string;
+      requestSummary: string;
+      executionContext: string;
+      tokenBreakdown: string;
+      copyReference: string;
       // Peak labels identify both the measurement unit and aggregation interval.
       creditUnit: string;
       tokenUnit: string;

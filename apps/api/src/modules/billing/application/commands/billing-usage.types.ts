@@ -11,6 +11,9 @@ export type LlmUsageRecordInput = {
   runId: string;
   invocationId: string;
   agentRole: string;
+  // Optional for older workers; never fill historical classifications with a current runtime default.
+  operationType?: string;
+  durationMs?: number;
   provider: string;
   model: string;
   effectiveRuntimeModel?: EffectiveRuntimeModel;

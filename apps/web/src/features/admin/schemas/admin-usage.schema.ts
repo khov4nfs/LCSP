@@ -26,6 +26,17 @@ export const adminUsageFiltersSchema = z
     maxDurationMs: z.string().regex(/^\d*$/),
     attemptStatus: z.union([z.enum(MODEL_ATTEMPT_STATUSES), z.literal("")]),
   })
+  // Attribute inverted latency to its upper bound so the form can explain the correction beside the range.
+  .refine(
+    (x) =>
+      !x.minDurationMs ||
+      !x.maxDurationMs ||
+      Number(x.minDurationMs) <= Number(x.maxDurationMs),
+    {
+      path: ["maxDurationMs"],
+      message: "pages.admin.usage.invalidLatencyRange",
+    },
+  )
   .refine((x) => adminUsageQuerySchema.safeParse(toUsageQuery(x)).success);
 export type AdminUsageFilters = z.infer<typeof adminUsageFiltersSchema>;
 /**

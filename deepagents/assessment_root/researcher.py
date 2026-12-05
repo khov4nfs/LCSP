@@ -79,6 +79,12 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
     Side effects:
     - Constructs a subagent configuration; native invocation may read the pinned repository and perform governed model inference.
     """
+    from middleware.usage_metering import AgentRoleMiddleware
+
+    # A native child must own its role; copying the parent's role middleware misattributes every research call to Root.
+    child_middleware = [AgentRoleMiddleware(RESEARCHER_NAME), *(
+        item for item in middleware if not isinstance(item, AgentRoleMiddleware)
+    )]
     return {
         "name": RESEARCHER_NAME,
         "description": (
@@ -93,6 +99,6 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
         "mode": "isolated",
         # Explicit empty/read-only tool set: no governed assessment tool is ever inherited.
         "tools": list(graph_tools),
-        "middleware": [*middleware, __import__("middleware.approved_instructions", fromlist=["ApprovedInstructionMiddleware"]).ApprovedInstructionMiddleware(["repository-researcher.system", "runtime.response-language"], presentation_context=lambda: {"response_language": locale})],
+        "middleware": [*child_middleware, __import__("middleware.approved_instructions", fromlist=["ApprovedInstructionMiddleware"]).ApprovedInstructionMiddleware(["repository-researcher.system", "runtime.response-language"], presentation_context=lambda: {"response_language": locale})],
         "permissions": read_only_permissions(),
     }
