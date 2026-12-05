@@ -1,15 +1,13 @@
-import {
-  RULE_DECISION_APPLICABILITIES,
-  RULE_DECISION_COMPLIANCE_OUTCOMES,
-} from "@lcsp/contracts/assessment";
 import type {
   AssessmentReportV3Presentation,
   AssessmentReportV4Presentation,
 } from "@lcsp/contracts/assessment-report";
 import {
-  ASSESSMENT_REPORT_ACTION_PRIORITIES,
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
+  COMPLIANCE_RISK_LEVELS,
+  LCSP_AUTOMATIC_RISK_RUBRIC,
   RISK_ASSESSMENT_STATUSES,
+  RISK_DIMENSION_LEVELS,
 } from "@lcsp/contracts/assessment-report";
 import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
@@ -22,6 +20,7 @@ import {
   localizedApplicability,
   localizedCompliance,
   localizedContextRelationKind,
+  localizedCriterionOutcome,
   localizedEvidenceType,
   localizedScopeLimitationReason,
   localizedSourceScopeMode,
@@ -34,303 +33,540 @@ import {
   type RepositoryReportSource,
 } from "./assessment-report-source-link.js";
 import {
+  escapeReportHtml,
   reportInline as inline,
   reportList as list,
 } from "./assessment-report-pdf-html-common.js";
+import {
+  V3_REPORT_CSS,
+  V3_TEMPLATE_COPY,
+  formatCatalogueDomain,
+  formatReportDate,
+  riskSpan,
+  type TemplateCopy,
+} from "./assessment-report-v3-template-copy.js";
 
 /** The V3 layout also renders the multi-repository (V4) model, which adds the pinned set to the same sections. */
 export type ReportModel =
   AssessmentReportV3Presentation | AssessmentReportV4Presentation;
+
+export type ReportMetadata = {
+  systemName?: string | null;
+  systemDescription?: string | null;
+  issuedAt?: string | null;
+};
 
 type RenderOptions = {
   preview?: boolean;
   translations?: ReportTranslationCatalog;
   repositorySource?: RepositoryReportSource | null;
   locale?: ResponseLanguage;
+  reportMeta?: ReportMetadata;
+  tocPageNumbers?: Readonly<Record<string, number>>;
+  fontFaceCss?: string;
 };
 
-// Why: V3 and V4 PDF layout chrome previously used hardcoded Vietnamese strings, causing English PDF exports to display mixed Vietnamese headers and badges.
-// How: Centralize all V3/V4 document copy into a ResponseLanguage-keyed dictionary while keeping Vietnamese strings unchanged as the default fallback.
-// Invariant: Canonical findings, scope declarations, and HTML escaping semantics remain identical across languages.
-const V3_COPY = {
-  [RESPONSE_LANGUAGES.vi]: {
-    eyebrowSingle: "LCSP · Báo cáo đánh giá nghĩa vụ pháp lý V3",
-    eyebrowMulti: "LCSP · Báo cáo đánh giá nghĩa vụ pháp lý V3",
-    title: "Báo cáo đánh giá nghĩa vụ pháp lý",
-    leadSingle:
-      "Kết quả đánh giá V3 tuân thủ chuẩn xác định danh và ràng buộc phạm vi khảo sát bất biến.",
-    leadMulti:
-      "Kết quả đánh giá V3 tuân thủ chuẩn xác định danh và ràng buộc phạm vi khảo sát bất biến.",
-    highPriority: "Ưu tiên cao",
-    mediumPriority: "Ưu tiên trung bình",
-    lowPriority: "Ưu tiên thấp",
-    scopeWarningPrefix: "CẢNH BÁO PHẠM VI MÃ NGUỒN:",
-    scopeWarningLead:
-      "Báo cáo này được thực hiện trong phạm vi khảo sát giới hạn",
-    scopeWarningReasonsPrefix: "Lý do giới hạn:",
-    emptyFacts: "Không có dữ kiện bổ sung.",
-    emptyEvidence: "Không có bằng chứng kiểm chứng.",
-    relatedContextsPrefix: "Bối cảnh liên quan:",
-    legalRefsPrefix: "Căn cứ pháp lý:",
-    rationalePrefix: "Giải thích kết quả:",
-    recommendationsPrefix: "Kiến nghị khắc phục:",
-    repositoriesHeading: "Kho mã nguồn được đánh giá",
-    repositoriesLead: (count: number) =>
-      `Hồ sơ này đánh giá đồng thời ${count} kho mã nguồn như một hệ thống thống nhất; mỗi bằng chứng ghi rõ kho mã mà nó thuộc về.`,
-    repositoriesHeaders: [
-      "Kho mã nguồn",
-      "Thư mục kiểm tra",
-      "Phạm vi và độ khả kiến",
-    ],
-    entireRepository: "Toàn bộ kho mã",
-    entireRepositoryLower: "toàn bộ kho mã",
-    entireRepositoryNull: "Toàn bộ kho mã",
-    repositoryTracePrefix: "Kho mã",
-    repositoryScopeTracePrefix: "Phạm vi",
-    previewPublication: "Bản xem trước; chưa phát hành",
-    publishedPublication: "Đã phát hành",
-    previewBanner: "BẢN XEM TRƯỚC — DỮ LIỆU MINH HỌA",
-    metaScopeLabel: "Phạm vi khảo sát",
-    metaRepositoriesValue: (count: number) =>
-      `${count} kho mã nguồn (xem bảng bên dưới)`,
-    metaSubdirectoryPrefix: "Thư mục con:",
-    metaTotalRulesLabel: "Tổng quy tắc",
-    metaTotalRulesValue: (count: number) => `${count} nghĩa vụ đã ghi nhận`,
-    metaSourceLabel: "Nguồn đánh giá",
-    metaRuleSetPrefix: "Bộ quy tắc:",
-    metaLegalSourcePrefix: "Nguồn:",
-    metaStatusLabel: "Trạng thái báo cáo",
-    statusNonCompliant: "Đã ghi nhận nghĩa vụ áp dụng chưa đáp ứng.",
-    statusCompliant:
-      "Chưa ghi nhận nghĩa vụ áp dụng chưa đáp ứng trong phạm vi khảo sát.",
-    statusDisclaimer:
-      "Trạng thái “Không áp dụng” chỉ phạm vi, không đồng nghĩa với “Đáp ứng”.",
-    kpiTotal: "Tổng quy tắc",
-    kpiCompliant: "Áp dụng · Đáp ứng",
-    kpiNonCompliant: "Áp dụng · Chưa đáp ứng",
-    kpiNotApplicable: "Không áp dụng",
-    section01Heading: "01 — KẾT QUẢ ĐÁNH GIÁ",
-    section01NonCompliantLead:
-      "Danh sách các nghĩa vụ chưa đáp ứng được xếp theo độ ưu tiên giải quyết.",
-    section01CompliantLead:
-      "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi khảo sát.",
-    section01Headers: ["Nghĩa vụ", "Kết quả đã ghi nhận", "Kiến nghị"],
-    section01Empty: "Không có phát hiện chưa đáp ứng.",
-    section02Heading: "02 — DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
-    section02Headers: [
-      "Nghĩa vụ",
-      "Khả năng áp dụng",
-      "Dữ kiện được ghi nhận",
-      "Bằng chứng kiểm chứng",
-    ],
-    section03Heading: "03 — DANH MỤC NGHĨA VỤ ĐƯỢC ĐÁNH GIÁ",
-    section03Headers: [
-      "Nghĩa vụ và bối cảnh",
-      "Khả năng áp dụng",
-      "Kết quả",
-      "Giải thích",
-    ],
-    section04Heading: "04 — CHI TIẾT TỪNG NGHĨA VỤ",
-    section05Heading: "05 — KẾ HOẠCH HÀNH ĐỘNG",
-    section05Headers: ["Mức độ", "Nghĩa vụ liên quan", "Hành động khắc phục"],
-    section05Empty: "Chưa ghi nhận hành động khắc phục nào.",
-    section06Heading: "06 — PHẠM VI, GIỚI HẠN VÀ NGUỒN TRUY VẾT",
-    section06Lead:
-      "Hồ sơ đánh giá được ghim với phiên bản nguồn và kho mã cụ thể.",
-    emptyListText: "Chưa có thông tin được ghi nhận.",
-    appendixPinsHeading: "Thông tin cơ sở đánh giá và phạm vi",
-    appendixPinsHeaders: ["Hạng mục", "Nội dung"],
-    pinFields: {
-      legalSourceVersion: "Phiên bản nguồn pháp lý",
-      ruleSetVersion: "Phiên bản bộ quy tắc",
-      sourcePathPrefix: "Thư mục kiểm tra",
-      scopeMode: "Chế độ phạm vi",
-      scopeVisibility: "Độ khả kiến",
-    },
-    appendixSourcesHeading: "Nguồn pháp lý và vị trí căn cứ",
-    appendixSourcesHeaders: ["Nghĩa vụ", "Văn bản nguồn", "Vị trí quy định"],
-  },
-  [RESPONSE_LANGUAGES.en]: {
-    eyebrowSingle: "LCSP · Legal obligation evaluation report V3",
-    eyebrowMulti:
-      "LCSP · Multi-repository legal obligation evaluation report V4",
-    title: "Legal obligation evaluation report",
-    leadSingle:
-      "Assessment results follow pinned provenance and immutable inspection scope boundaries.",
-    leadMulti:
-      "Multi-repository assessment results preserve pinned provenance and immutable inspection scope boundaries.",
-    highPriority: "High priority",
-    mediumPriority: "Medium priority",
-    lowPriority: "Low priority",
-    scopeWarningPrefix: "SOURCE SCOPE WARNING:",
-    scopeWarningLead:
-      "This report was produced under a limited inspection scope",
-    scopeWarningReasonsPrefix: "Limitation reasons:",
-    emptyFacts: "No additional facts recorded.",
-    emptyEvidence: "No verified evidence recorded.",
-    relatedContextsPrefix: "Related contexts:",
-    legalRefsPrefix: "Legal basis:",
-    rationalePrefix: "Decision rationale:",
-    recommendationsPrefix: "Remediation guidance:",
-    repositoriesHeading: "Evaluated repositories",
-    repositoriesLead: (count: number) =>
-      `This dossier evaluates ${count} repositories together as one unified system; every evidence entry identifies the repository it belongs to.`,
-    repositoriesHeaders: [
-      "Repository",
-      "Inspected directory",
-      "Scope and visibility",
-    ],
-    entireRepository: "Entire repository",
-    entireRepositoryLower: "entire repository",
-    entireRepositoryNull: "Entire repository",
-    repositoryTracePrefix: "Repository",
-    repositoryScopeTracePrefix: "Scope",
-    previewPublication: "Preview; unpublished",
-    publishedPublication: "Published",
-    previewBanner: "PREVIEW — SAMPLE DATA",
-    metaScopeLabel: "Inspection scope",
-    metaRepositoriesValue: (count: number) =>
-      `${count} repositories (see table below)`,
-    metaSubdirectoryPrefix: "Subdirectory:",
-    metaTotalRulesLabel: "Total rules",
-    metaTotalRulesValue: (count: number) => `${count} recorded obligations`,
-    metaSourceLabel: "Assessment baseline",
-    metaRuleSetPrefix: "Rule set:",
-    metaLegalSourcePrefix: "Legal source:",
-    metaStatusLabel: "Report status",
-    statusNonCompliant: "Applicable non-compliant obligations were recorded.",
-    statusCompliant:
-      "No applicable non-compliant obligations were recorded within the inspection scope.",
-    statusDisclaimer:
-      "“Not applicable” indicates scope only and does not imply “Compliant”.",
-    kpiTotal: "Total rules",
-    kpiCompliant: "Applicable · Compliant",
-    kpiNonCompliant: "Applicable · Non-compliant",
-    kpiNotApplicable: "Not applicable",
-    section01Heading: "01 — EVALUATION RESULTS",
-    section01NonCompliantLead:
-      "Non-compliant obligations are listed in resolution priority order.",
-    section01CompliantLead:
-      "No non-compliant obligations were recorded within the inspection scope.",
-    section01Headers: ["Obligation", "Recorded outcome", "Recommendations"],
-    section01Empty: "No non-compliant findings recorded.",
-    section02Heading: "02 — APPLICABILITY FACTS",
-    section02Headers: [
-      "Obligation",
-      "Applicability",
-      "Recorded facts",
-      "Verified evidence",
-    ],
-    section03Heading: "03 — EVALUATED OBLIGATIONS",
-    section03Headers: [
-      "Obligation and context",
-      "Applicability",
-      "Outcome",
-      "Rationale",
-    ],
-    section04Heading: "04 — OBLIGATION DETAILS",
-    section05Heading: "05 — ACTION PLAN",
-    section05Headers: ["Priority", "Related obligation", "Remediation action"],
-    section05Empty: "No remediation actions recorded.",
-    section06Heading: "06 — SCOPE, LIMITATIONS & TRACEABILITY",
-    section06Lead:
-      "This assessment dossier is pinned to the specified legal source versions and repositories.",
-    emptyListText: "No recorded information.",
-    appendixPinsHeading: "Assessment baseline and scope",
-    appendixPinsHeaders: ["Item", "Value"],
-    pinFields: {
-      legalSourceVersion: "Legal source version",
-      ruleSetVersion: "Rule set version",
-      sourcePathPrefix: "Inspected directory",
-      scopeMode: "Scope mode",
-      scopeVisibility: "Scope visibility",
-    },
-    appendixSourcesHeading: "Legal sources and citation locators",
-    appendixSourcesHeaders: ["Obligation", "Source document", "Citation"],
-  },
-} as const;
+type ReportFactEvidence =
+  AssessmentReportV3Presentation["applicabilityFacts"][number]["evidence"][number] & {
+    repositoryKey?: string | null;
+  };
+type ReportApplicabilityFact = Omit<
+  AssessmentReportV3Presentation["applicabilityFacts"][number],
+  "evidence"
+> & { evidence: ReportFactEvidence[] };
+type ReportObligationDetail = Omit<
+  AssessmentReportV3Presentation["obligationDetails"][number],
+  "evidence"
+> & { evidence: ReportFactEvidence[] };
+type LegalRefSource = ReportObligationDetail["legalReferences"][number];
 
-// Why: Both PDF versions must escape customer narrative identically.
-// How: Use the shared renderer helpers without changing V3-specific table and badge formatting.
-// Invariant: Generated V3 HTML remains byte-for-byte equivalent for the same presentation.
-const table = (headers: string[], rows: string[][], className = "") =>
-  `<table class="${className}"><thead><tr>${headers.map((item) => `<th>${inline(item)}</th>`).join("")}</tr></thead><tbody>${rows
-    .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
+type IndexedLegalRef = {
+  code: string;
+  documentName: string;
+  locatorText: string;
+  ruleCodes: string[];
+};
+
+type IndexedEvidence = {
+  code: string;
+  repositoryName: string | null;
+  typeLabel: string;
+  locatorHtml: string;
+  locatorText: string;
+};
+
+const padCode = (prefix: string, index: number) =>
+  `${prefix}-${String(index + 1).padStart(2, "0")}`;
+
+const metaTable = (rows: Array<[string, string]>, className = "meta") =>
+  `<table class="${className}"><tbody>${rows
+    .map(
+      ([label, val]) =>
+        `<tr><th scope="row">${inline(label)}</th><td>${val}</td></tr>`,
+    )
     .join("")}</tbody></table>`;
-const badge = (
-  label: string,
-  variant: "positive" | "negative" | "neutral" | "warning",
-) => `<span class="badge ${variant}">${inline(label)}</span>`;
 
-const priorityBadge = (priority: string, locale: ResponseLanguage) => {
-  const copy = V3_COPY[locale];
-  if (priority === ASSESSMENT_REPORT_ACTION_PRIORITIES.HIGH)
-    return badge(copy.highPriority, "negative");
-  if (priority === ASSESSMENT_REPORT_ACTION_PRIORITIES.MEDIUM)
-    return badge(copy.mediumPriority, "warning");
-  return badge(copy.lowPriority, "neutral");
+const dataTable = (
+  headers: Array<{ label: string; className?: string }>,
+  rows: string[][],
+  className = "",
+  footerRow = "",
+) =>
+  `<table class="${escapeReportHtml(className)}"><thead><tr>${headers
+    .map(
+      (h) =>
+        `<th${h.className ? ` class="${escapeReportHtml(h.className)}"` : ""}>${inline(h.label)}</th>`,
+    )
+    .join("")}</tr></thead><tbody>${rows
+    .map(
+      (cols) =>
+        `<tr>${cols
+          .map(
+            (cell, idx) =>
+              `<td${headers[idx]?.className ? ` class="${escapeReportHtml(headers[idx].className)}"` : ""}>${cell}</td>`,
+          )
+          .join("")}</tr>`,
+    )
+    .join("")}${footerRow}</tbody></table>`;
+
+const statutoryDocumentTitle = (
+  documentId: string,
+  role: string,
+  locale: ResponseLanguage,
+  copy: TemplateCopy,
+): string => {
+  if (documentId.includes("134")) {
+    return locale === RESPONSE_LANGUAGES.vi
+      ? "Luật Công nghiệp công nghệ số số 134/2025/QH15"
+      : "Law on Digital Technology Industry No. 134/2025/QH15";
+  }
+  if (documentId.includes("142")) {
+    return locale === RESPONSE_LANGUAGES.vi
+      ? "Nghị định số 142/2026/NĐ-CP"
+      : "Decree No. 142/2026/ND-CP";
+  }
+  if (documentId.includes("33")) {
+    return locale === RESPONSE_LANGUAGES.vi
+      ? "Quyết định số 33/2026/QĐ-TTg"
+      : "Decision No. 33/2026/QD-TTg";
+  }
+  const mapped = legalDocumentDisplayName(documentId, undefined);
+  if (mapped !== documentId) return mapped;
+  return copy.statutorySourceRoles[role] ?? documentId;
 };
-
-// The V3 and V4 models expose different array types for these sections; reading each through one array of the
-// union element keeps iteration callbacks typed instead of collapsing to `any`.
-type ReportObligationDetail = ReportModel["obligationDetails"][number];
-type ReportApplicabilityFact = ReportModel["applicabilityFacts"][number];
-type ReportFactEvidence = ReportApplicabilityFact["evidence"][number];
 
 /**
- * Business purpose: Produce valid, safe, and self-contained HTML for rendering Assessment Final Report V3 and V4 as a business-readable customer PDF.
+ * Business purpose: Build a stable, business-readable cross-reference index mapping technical artifact items to `PL-xx`, `NV-xx`, `BC-xx`, and `KN-xx` codes.
  *
  * Business rules:
- * - Render only accepted findings, canonical verdicts, authoritative source scope, and bounded action plans without recalculating compliance.
- * - Present business-meaningful repository names, obligation titles, localized scope/visibility states, and readable legal citations while omitting raw internal UUIDs, commit SHAs, content hashes, and rule/requirement codes.
- * - Treat all persisted narrative, facts, locators, and limitation text as untrusted data and strictly escape them for HTML output.
- * - Forbid script execution, active markup, or remote resource loading through strict CSP and isolated styling.
+ * - Never expose internal UUIDs, hashes, commit SHAs, or raw `RULE-*`/`REQ-*`/`LAW-*` IDs in customer-facing cross-references.
+ * - Preserve deterministic order from the canonical report artifact arrays.
  *
  * Execution flow:
- * 1. Resolve active language copy and build lookup maps from technical repository keys and rule IDs to human-readable titles.
- * 2. Format source scope banners, repository table, executive summary, applicability facts, evaluated obligations, and obligation details.
- * 3. Render bounded action plan derived from verified recommendations.
- * 4. Render scope limitations, version baseline, and readable legal citations in section 06.
- * 5. Return complete HTML document with embedded styles and security headers.
+ * 1. Assign `NV-01..n` to evaluated rules across `obligationDetails`.
+ * 2. Deduplicate legal references into `PL-01..n` linked back to referencing `NV-xx` obligations.
+ * 3. Deduplicate verified evidence entries into `BC-01..n` preserving repository binding and safe link rendering.
+ * 4. Index `actionPlan` entries into `KN-01..n` mapped to matching `NV-xx` obligations.
  *
  * Failure cases:
- * - Non-serializable objects throw during serialization; invalid models are rejected before rendering.
+ * - Missing or sparse arrays return empty index maps safely without throwing.
  *
  * Side effects:
- * - Pure function: creates an in-memory HTML document string.
+ * - None: pure in-memory index construction.
  */
-// Why: Customer-facing V3/V4 PDFs previously surfaced internal identifiers (QT/DK/BC codes, UUIDs, commit SHAs, SHA-256 digests, raw enum codes, and short rule/requirement/document IDs) that obscure business understanding.
-// How: Map internal keys and canonical enums to localized human labels and readable citations while retaining underlying cryptographic identifiers in JSON/Provenance artifacts.
-// Invariant: Accepted verdicts, repository bindings, file/line evidence locators, and HTML escaping semantics remain intact.
+function buildBusinessReferenceIndex(
+  model: ReportModel,
+  locale: ResponseLanguage,
+  repositoryDisplayNames: Map<string, string>,
+  options: RenderOptions,
+) {
+  const obligationDetails: ReportObligationDetail[] = model.obligationDetails;
+  const applicabilityFacts: ReportApplicabilityFact[] =
+    model.applicabilityFacts;
+  const nvByRuleId = new Map<string, string>();
+  const ruleTitleByRuleId = new Map<string, string>();
+
+  obligationDetails.forEach((rule, idx) => {
+    const code = padCode("NV", idx);
+    nvByRuleId.set(rule.assessmentRuleId, code);
+    const title = rule.legalRequirements
+      .map((r) => r.title)
+      .filter(Boolean)
+      .join("; ");
+    ruleTitleByRuleId.set(rule.assessmentRuleId, title || code);
+  });
+
+  const plByKey = new Map<string, IndexedLegalRef>();
+  const plList: IndexedLegalRef[] = [];
+  const plCodesByRuleId = new Map<string, string[]>();
+
+  const registerLegalRef = (
+    ref: Pick<LegalRefSource, "documentId" | "documentTitle" | "locator">,
+    nvCode: string | null,
+    ruleId: string | null,
+  ) => {
+    let docName = legalDocumentDisplayName(ref.documentId, ref.documentTitle);
+    if (locale === RESPONSE_LANGUAGES.en && docName === "Tài liệu pháp lý") {
+      docName = "Legal Instrument";
+    }
+    const locatorText = ref.locator
+      ? readableLegalLocator(ref.locator, locale)
+      : "—";
+    const key = `${docName}::${locatorText}`;
+    let entry = plByKey.get(key);
+    if (!entry) {
+      entry = {
+        code: padCode("PL", plList.length),
+        documentName: docName,
+        locatorText,
+        ruleCodes: [],
+      };
+      plByKey.set(key, entry);
+      plList.push(entry);
+    }
+    if (nvCode && !entry.ruleCodes.includes(nvCode)) {
+      entry.ruleCodes.push(nvCode);
+    }
+    if (ruleId) {
+      const rulePls = plCodesByRuleId.get(ruleId) ?? [];
+      if (!rulePls.includes(entry.code)) {
+        rulePls.push(entry.code);
+        plCodesByRuleId.set(ruleId, rulePls);
+      }
+    }
+    return entry.code;
+  };
+
+  for (const rule of obligationDetails) {
+    const nvCode = nvByRuleId.get(rule.assessmentRuleId) ?? null;
+    for (const ref of rule.legalReferences) {
+      registerLegalRef(ref, nvCode, rule.assessmentRuleId);
+    }
+  }
+  for (const cat of model.obligationCatalog) {
+    const nvCode = nvByRuleId.get(cat.assessmentRuleId) ?? null;
+    for (const ctx of cat.relatedLegalContexts) {
+      for (const ref of ctx.sourceRefs) {
+        registerLegalRef(ref, nvCode, cat.assessmentRuleId);
+      }
+    }
+  }
+
+  const bcByKey = new Map<string, IndexedEvidence>();
+  const bcByEvidenceId = new Map<string, IndexedEvidence>();
+  const bcList: IndexedEvidence[] = [];
+  const bcCodesByRuleId = new Map<string, string[]>();
+
+  const registerEvidence = (ev: ReportFactEvidence, ruleId: string | null) => {
+    const repoKey = ev.repositoryKey;
+    const repositoryName = repoKey
+      ? (repositoryDisplayNames.get(repoKey) ?? repoKey)
+      : null;
+    const dedupKey = `${repositoryName ?? ""}::${ev.type}::${ev.safeLocator ?? ev.contentSha256 ?? ev.evidenceId}`;
+    let entry = bcByKey.get(dedupKey);
+    if (!entry) {
+      const locatorHtml = ev.safeLocator
+        ? ev.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE
+          ? renderReportSourceLocator(ev.safeLocator, options.repositorySource)
+          : `<code>${inline(ev.safeLocator)}</code>`
+        : "—";
+      entry = {
+        code: padCode("BC", bcList.length),
+        repositoryName,
+        typeLabel: localizedEvidenceType(ev.type, locale),
+        locatorHtml,
+        locatorText: ev.safeLocator ?? "—",
+      };
+      bcByKey.set(dedupKey, entry);
+      bcList.push(entry);
+    }
+    if (ev.evidenceId) {
+      bcByEvidenceId.set(ev.evidenceId, entry);
+    }
+    if (ruleId) {
+      const listForRule = bcCodesByRuleId.get(ruleId) ?? [];
+      if (!listForRule.includes(entry.code)) {
+        listForRule.push(entry.code);
+        bcCodesByRuleId.set(ruleId, listForRule);
+      }
+    }
+    return entry;
+  };
+
+  for (const fg of applicabilityFacts) {
+    for (const ev of fg.evidence) {
+      registerEvidence(ev, fg.assessmentRuleId);
+    }
+  }
+  for (const rule of obligationDetails) {
+    for (const ev of rule.evidence ?? []) {
+      registerEvidence(ev, rule.assessmentRuleId);
+    }
+  }
+
+  const knList = model.actionPlan.map((actionItem, idx) => {
+    const matchingRule = obligationDetails.find(
+      (r) =>
+        (ruleTitleByRuleId.get(r.assessmentRuleId) ?? "") ===
+        actionItem.obligation,
+    );
+    return {
+      code: padCode("KN", idx),
+      nvCode: matchingRule
+        ? (nvByRuleId.get(matchingRule.assessmentRuleId) ?? null)
+        : null,
+      item: actionItem,
+    };
+  });
+
+  const knCodesByRuleId = new Map<string, string[]>();
+  for (const rule of obligationDetails) {
+    const nvCode = nvByRuleId.get(rule.assessmentRuleId);
+    const matchingKns = knList
+      .filter((k) => k.nvCode && k.nvCode === nvCode)
+      .map((k) => k.code);
+    knCodesByRuleId.set(rule.assessmentRuleId, matchingKns);
+  }
+
+  return {
+    nvByRuleId,
+    ruleTitleByRuleId,
+    plList,
+    plCodesByRuleId,
+    bcList,
+    bcByEvidenceId,
+    bcCodesByRuleId,
+    knList,
+    knCodesByRuleId,
+    registerLegalRef,
+  };
+}
+
+/**
+ * Business purpose: Render Section IV (`IV. Phân loại rủi ro pháp lý của hệ thống AI`) and Section V (`V. Phương pháp đánh giá rủi ro của nhận định`) matching `report.html.j2`.
+ *
+ * Business rules:
+ * - State explicitly that statutory AI tiering is independent of per-finding engineering severity.
+ * - Never infer Low risk when statutory classification is absent or undetermined.
+ *
+ * Execution flow:
+ * 1. Render statutory classification scale table and subject breakdown (classification, baseline laws, predicate checks, catalogue rows).
+ * 2. Render LCSP finding risk rubric definitions table and 3x3 Impact x Exposure matrix.
+ *
+ * Failure cases:
+ * - Unassessed statutory dossiers emit an explicit conservative placeholder without throwing.
+ *
+ * Side effects:
+ * - None: pure HTML formatting.
+ */
+function renderRiskSections(
+  model: ReportModel,
+  systemName: string,
+  systemDescription: string | null,
+  locale: ResponseLanguage,
+  copy: TemplateCopy,
+  bcByEvidenceId: Map<string, IndexedEvidence>,
+): string {
+  const statutory = model.statutoryRiskClassification;
+  const scaleHtml = dataTable(
+    [
+      { label: copy.aiRiskScaleHeaders[0] },
+      { label: copy.aiRiskScaleHeaders[1] },
+    ],
+    copy.aiRiskScaleRows.map((row) => [
+      riskSpan(row.level, row.label),
+      inline(row.description),
+    ]),
+  );
+
+  const mapEvRefs = (evidenceIds: readonly string[]) => {
+    const codes = [
+      ...new Set(
+        evidenceIds
+          .map((id) => bcByEvidenceId.get(id)?.code)
+          .filter((c): c is string => Boolean(c)),
+      ),
+    ];
+    return codes.length
+      ? codes
+          .map(
+            (c) =>
+              `<a href="#evidence-${escapeReportHtml(c)}">${inline(c)}</a>`,
+          )
+          .join(", ")
+      : `<span class="muted">${inline(copy.noneLabel)}</span>`;
+  };
+
+  let aiSubjectHtml: string;
+  if (!statutory) {
+    aiSubjectHtml = `<p class="muted">${inline(copy.aiRiskUnassessedNote)}</p>`;
+  } else {
+    const levelLabel = statutory.riskLevel
+      ? (copy.statutoryLevelLabels[statutory.riskLevel] ??
+        copy.riskLevelLabels[statutory.riskLevel] ??
+        statutory.riskLevel)
+      : (copy.statutoryStatusLabels[statutory.status] ??
+        copy.riskStatusLabels.UNKNOWN);
+    const sourcesSummary = statutory.sources.length
+      ? statutory.sources
+          .map(
+            (s) =>
+              `${statutoryDocumentTitle(s.documentId, s.role, locale, copy)} (${formatReportDate(s.effectiveDate, locale)})`,
+          )
+          .join(" · ")
+      : copy.aiRiskDefaultRole;
+    const verificationBadge = statutory.effectiveSourcesVerified
+      ? copy.verifiedEffective
+      : copy.unverifiedEffective;
+
+    const aiMetaHtml = metaTable([
+      [
+        copy.aiRiskMetaLabels.classification,
+        riskSpan(statutory.riskLevel, levelLabel),
+      ],
+      [
+        copy.aiRiskMetaLabels.purpose,
+        inline(systemDescription ?? copy.aiRiskDefaultPurpose),
+      ],
+      [
+        copy.aiRiskMetaLabels.legalRole,
+        `${inline(sourcesSummary)} · <span class="small">${inline(verificationBadge)}</span>`,
+      ],
+    ]);
+
+    const checkRows: string[][] = [
+      [
+        inline(copy.aiRiskPredicates.isAiSystem),
+        `<strong>${inline(copy.predicateFindingLabels[statutory.predicates.isAiSystem.finding] ?? statutory.predicates.isAiSystem.finding)}</strong><p>${inline(statutory.predicates.isAiSystem.rationale)}</p>`,
+        mapEvRefs(statutory.predicates.isAiSystem.evidenceIds),
+      ],
+      [
+        inline(copy.aiRiskPredicates.mediumRiskCondition),
+        `<strong>${inline(copy.predicateFindingLabels[statutory.predicates.mediumRiskCondition.finding] ?? statutory.predicates.mediumRiskCondition.finding)}</strong><p>${inline(statutory.predicates.mediumRiskCondition.rationale)}</p>`,
+        mapEvRefs(statutory.predicates.mediumRiskCondition.evidenceIds),
+      ],
+      [
+        inline(copy.aiRiskPredicates.mediumRiskExclusion),
+        `<strong>${inline(copy.predicateFindingLabels[statutory.predicates.mediumRiskExclusion.finding] ?? statutory.predicates.mediumRiskExclusion.finding)}</strong><p>${inline(statutory.predicates.mediumRiskExclusion.rationale)}</p>`,
+        mapEvRefs(statutory.predicates.mediumRiskExclusion.evidenceIds),
+      ],
+      ...statutory.predicates.catalogueRows.map((entry) => [
+        `${inline(copy.aiRiskPredicates.catalogueMembership)}<p class="small">${inline(formatCatalogueDomain(entry.rowId, locale))}</p>`,
+        `<strong>${inline(copy.predicateFindingLabels[entry.predicate.finding] ?? entry.predicate.finding)}</strong><p>${inline(entry.predicate.rationale)}</p>`,
+        mapEvRefs(entry.predicate.evidenceIds),
+      ]),
+    ];
+
+    aiSubjectHtml = `<article class="ai-item"><h3>4.1. ${inline(systemName)}</h3>${aiMetaHtml}<h4>${inline(copy.aiRiskChecksHeading)}</h4>${dataTable(
+      [
+        { label: copy.aiRiskCheckHeaders[0] },
+        { label: copy.aiRiskCheckHeaders[1] },
+        { label: copy.aiRiskCheckHeaders[2], className: "refcol" },
+      ],
+      checkRows,
+    )}<h4>${inline(copy.aiRiskReasoningHeading)}</h4><p>${inline(copy.aiRiskLead)}</p></article>`;
+  }
+
+  // Section V: Finding Risk Assessment Methodology
+  const rubricLevelsHtml = dataTable(
+    [
+      { label: copy.rubricLevelHeaders[0] },
+      { label: copy.rubricLevelHeaders[1] },
+      { label: copy.rubricLevelHeaders[2] },
+    ],
+    copy.rubricLevelRows.map((lvl) => [
+      riskSpan(lvl.code, lvl.label),
+      inline(lvl.definition),
+      inline(lvl.response),
+    ]),
+  );
+
+  const exposures = [
+    RISK_DIMENSION_LEVELS.HIGH,
+    RISK_DIMENSION_LEVELS.MEDIUM,
+    RISK_DIMENSION_LEVELS.LOW,
+  ] as const;
+  const impacts = [
+    RISK_DIMENSION_LEVELS.LOW,
+    RISK_DIMENSION_LEVELS.MEDIUM,
+    RISK_DIMENSION_LEVELS.HIGH,
+  ] as const;
+  const matrixHtml = `<table class="matrix"><thead><tr><th>${inline(copy.rubricMatrixCorner)}</th>${impacts
+    .map((imp) => `<th>${inline(copy.dimensionLevelLabels[imp] ?? imp)}</th>`)
+    .join("")}</tr></thead><tbody>${exposures
+    .map(
+      (exp) =>
+        `<tr><th scope="row">${inline(copy.dimensionLevelLabels[exp] ?? exp)}</th>${impacts
+          .map((imp) => {
+            const cellLevel = LCSP_AUTOMATIC_RISK_RUBRIC.matrix[imp][exp];
+            const cellCls =
+              cellLevel === COMPLIANCE_RISK_LEVELS.CRITICAL
+                ? "risk-critical"
+                : cellLevel === COMPLIANCE_RISK_LEVELS.HIGH
+                  ? "risk-high"
+                  : cellLevel === COMPLIANCE_RISK_LEVELS.MEDIUM
+                    ? "risk-medium"
+                    : "risk-low";
+            return `<td class="${cellCls}">${inline(copy.riskLevelLabels[cellLevel] ?? cellLevel)}</td>`;
+          })
+          .join("")}</tr>`,
+    )
+    .join("")}</tbody></table>`;
+
+  const rubricStatusText = model.riskAssessment?.rubricVersion
+    ? `${copy.rubricIntroPrefix} · ${model.riskAssessment.rubricVersion} · ${copy.riskStatusLabels.ASSESSED}`
+    : `${copy.rubricIntroPrefix} · ${LCSP_AUTOMATIC_RISK_RUBRIC.version} · ${copy.riskStatusLabels.NOT_ASSESSED}`;
+
+  return `<section class="new-page" id="ai-risk"><h2>${inline(copy.sections.aiRisk)}</h2><p>${inline(copy.aiRiskLead)}</p>${scaleHtml}${aiSubjectHtml}</section><section class="new-page" id="rubric"><h2>${inline(copy.sections.rubric)}</h2><p>${inline(rubricStatusText)}</p><p>${inline(copy.rubricMethodBody)}</p>${rubricLevelsHtml}<h3>${inline(copy.rubricMatrixHeading)}</h3>${matrixHtml}<p class="small">${inline(copy.rubricNote)}</p></section>`;
+}
+
+/**
+ * Business purpose: Format the customer-facing V3 and V4 printable legal compliance reports in exact visual and structural alignment with `LCSP_Dynamic_Legal_Report_Template`.
+ *
+ * Business rules:
+ * - Adopt the editorial legal-dossier typography (`Noto Serif` body, `Noto Sans` labels, `#293c36` / `#e9eeea` / `#f5f6f4` / `#d3d8d4`, horizontal table rules, `.new-page` per major section, and `PL`/`NV`/`BC`/`KN` anchor links).
+ * - Output language matches `options.locale` (`vi` default or `en`) cleanly with zero mixed-language template chrome.
+ * - Never leak internal UUIDs, hashes, commit SHAs, or `RULE-*`/`REQ-*`/`LAW-*` codes; never fabricate unassessed risk ratings or synthetic code snippets.
+ *
+ * Execution flow:
+ * 1. Build deterministic `PL-xx`, `NV-xx`, `BC-xx`, `KN-xx` index maps over accepted artifacts.
+ * 2. Build Cover page, Frontmatter (`Thông tin phát hành`, `Lịch sử phiên bản`, `Mục lục`), and Sections I–VIII + Appendix A–C.
+ *
+ * Failure cases:
+ * - Missing optional fields (statutory classification, finding risk basis, narrative summary, metadata) render conservative localized placeholders cleanly.
+ *
+ * Side effects:
+ * - Pure function: creates a strict-CSP HTML document string.
+ */
+// Why: Redesign printable V3/V4 HTML to faithfully match LCSP_Dynamic_Legal_Report_Template (report.css + report.html.j2 + preview.pdf) across typography, tables, section numbering, per-section pagination, and 8-part finding anatomy.
+// How: Replace card/pill/gradient styling with exact hairline tables, Noto Serif copy, per-section .new-page containers, deterministic PL/NV/BC/KN internal anchor cross-links, and bilingual ResponseLanguage dictionaries.
+// Invariant: Accepted verdicts, repository bindings, file/line evidence links, HTML escaping, and conservative unassessed risk handling remain intact.
 export function assessmentReportV3Html(
   model: ReportModel,
   options: RenderOptions = {},
 ): string {
   const locale = resolveResponseLanguage(options.locale);
-  const copy = V3_COPY[locale];
+  const copy = V3_TEMPLATE_COPY[locale];
   const obligationDetails: ReportObligationDetail[] = model.obligationDetails;
   const applicabilityFacts: ReportApplicabilityFact[] =
     model.applicabilityFacts;
-
   const repositories =
     "repositories" in model.header ? model.header.repositories : null;
-  // Map internal repositoryKey tokens ("web", "api") to human-readable full names for banners and evidence attribution.
+
   const repositoryDisplayNames = new Map(
     (repositories ?? []).map((repo) => [
       repo.repositoryKey,
       repo.repositoryFullName,
     ]),
   );
-  // Map internal assessmentRuleId values to readable obligation titles so legal citation rows avoid internal codes.
-  const obligationTitleByRuleId = new Map(
-    obligationDetails.map((rule) => [
-      rule.assessmentRuleId,
-      rule.legalRequirements.map((r) => r.title).join("; ") ||
-        rule.assessmentRuleId,
-    ]),
+  const index = buildBusinessReferenceIndex(
+    model,
+    locale,
+    repositoryDisplayNames,
+    options,
   );
+
   const scope = model.header.sourceScope;
-  // Each repository declares its own scope; a limited one limits the whole report and is named in the warning.
   const declaredScopes = repositories
     ? repositories.map((repository) => ({
         label: repository.repositoryFullName,
@@ -353,358 +589,751 @@ export function assessmentReportV3Html(
     ),
   ];
 
-  const scopeBanner = limitedScopes.length
-    ? `<div class="scope-warning-banner"><strong>${inline(copy.scopeWarningPrefix)}</strong> ${inline(copy.scopeWarningLead)} (${limitedScopes
+  const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
+  const riskStatus =
+    riskAggregate?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED;
+  const findingRiskDisplayLabel = riskAggregate?.riskLevel
+    ? (copy.riskLevelLabels[riskAggregate.riskLevel] ?? riskAggregate.riskLevel)
+    : (copy.riskStatusLabels[riskStatus] ?? copy.riskStatusLabels.NOT_ASSESSED);
+
+  const statutory = model.statutoryRiskClassification;
+  const systemName =
+    options.reportMeta?.systemName?.trim() ||
+    (repositories ? copy.defaultSystemMulti : copy.defaultSystemSingle);
+  const systemDescription =
+    options.reportMeta?.systemDescription?.trim() || null;
+  const issuedAtDisplay = formatReportDate(
+    options.reportMeta?.issuedAt ?? model.header.publishedAt ?? null,
+    locale,
+  );
+  const publicationText = options.preview
+    ? copy.previewPublication
+    : copy.publishedPublication;
+  const caseRevision = model.scopeTraceability.caseRevision ?? 1;
+  const dossierRef = `LCSP-RPT-v${caseRevision}`;
+
+  // Cover page
+  const coverTitle = statutory ? copy.coverTitleAi : copy.coverTitle;
+  const coverHtml = `<section class="cover"><div class="cover-kicker">${inline(copy.coverKicker)}</div><h1>${inline(coverTitle)}</h1><p class="subtitle">${inline(copy.coverSubtitle)}</p><div class="cover-subject"><div class="label">${inline(copy.coverSubjectLabel)}</div><div class="subject">${inline(systemName)}</div><div class="label">${inline(copy.coverOrgLabel)}</div><div class="subject">${inline(copy.defaultOrganization)}</div></div>${metaTable(
+    [
+      [copy.coverMetaLabels.reference, inline(dossierRef)],
+      [copy.coverMetaLabels.version, `${inline(String(caseRevision))}.0`],
+      [copy.coverMetaLabels.issuedAt, inline(issuedAtDisplay)],
+      [copy.coverMetaLabels.publicationStatus, inline(publicationText)],
+      [copy.coverMetaLabels.jurisdiction, inline(copy.jurisdictionValue)],
+    ],
+  )}<p class="small">${inline(copy.coverDisclaimer)}</p>${
+    options.preview ? `<p class="sample">${inline(copy.previewNotice)}</p>` : ""
+  }</section>`;
+
+  // Frontmatter & Table of Contents
+  const docControlHtml = `<section class="frontmatter new-page" id="document-control"><h2>${inline(copy.docControlHeading)}</h2>${metaTable(
+    [
+      [copy.docMetaLabels.preparedBy, inline(copy.preparedByValue)],
+      [copy.docMetaLabels.recipient, inline(copy.defaultRecipientValue)],
+      [copy.docMetaLabels.assessmentCutoff, inline(issuedAtDisplay)],
+      [copy.docMetaLabels.legalCutoff, inline(model.header.legalSourceVersion)],
+      [copy.docMetaLabels.ruleSetVersion, inline(model.header.ruleSetVersion)],
+    ],
+  )}<h3>${inline(copy.revisionHeading)}</h3>${dataTable(
+    [
+      { label: copy.revisionHeaders[0] },
+      { label: copy.revisionHeaders[1] },
+      { label: copy.revisionHeaders[2] },
+    ],
+    [
+      [
+        `${inline(String(caseRevision))}.0`,
+        inline(issuedAtDisplay),
+        inline(copy.revisionInitialNote),
+      ],
+    ],
+  )}<h2 class="toc-title">${inline(copy.tocHeading)}</h2><ol class="toc">${copy.tocEntries
+    .map((entry) => {
+      // Why: Chromium lacks CSS `target-counter`, so two-pass rendering resolves true Arabic PDF pages via `tocPageNumbers`.
+      // How: Render the resolved Arabic page number when present; fall back cleanly to `entry.secNum` for standalone HTML previews.
+      // Invariant: TOC href anchors remain unchanged so PDF internal links still navigate to the exact section.
+      const resolvedPage = options.tocPageNumbers?.[entry.id];
+      const pageLabel =
+        resolvedPage !== undefined ? String(resolvedPage) : entry.secNum;
+      return `<li><a href="#${escapeReportHtml(entry.id)}"><span>${inline(entry.label)}</span><span class="toc-sec">${inline(pageLabel)}</span></a></li>`;
+    })
+    .join("")}</ol><p class="small">${inline(copy.tocRefNote)}</p></section>`;
+
+  // Section I: Executive Summary & Conclusion
+  const riskCounts = {
+    CRITICAL: 0,
+    HIGH: 0,
+    MEDIUM: 0,
+    LOW: 0,
+    NOT_ASSESSED: 0,
+    UNKNOWN: 0,
+  };
+  const findingByRuleId = new Map(
+    (model.riskAssessment?.findings ?? []).map((f) => [f.assessmentRuleId, f]),
+  );
+  for (const rule of obligationDetails) {
+    const f = findingByRuleId.get(rule.assessmentRuleId);
+    if (!f) {
+      riskCounts.NOT_ASSESSED += 1;
+    } else if (f.riskLevel && f.riskLevel in riskCounts) {
+      riskCounts[f.riskLevel] += 1;
+    } else {
+      riskCounts.UNKNOWN += 1;
+    }
+  }
+
+  const conclusionText =
+    model.summary.applicableNonCompliant > 0
+      ? copy.conclusionNonCompliant
+      : copy.conclusionCompliant;
+  const narrativeHtml = model.summary.narrativeSummary
+    ? `<p>${inline(model.summary.narrativeSummary)}</p>`
+    : "";
+
+  const outcomeRows: string[][] = [
+    [
+      inline(copy.summary12Rows.compliant),
+      inline(String(model.summary.applicableCompliant)),
+    ],
+    [
+      inline(copy.summary12Rows.nonCompliant),
+      inline(String(model.summary.applicableNonCompliant)),
+    ],
+    [inline(copy.summary12Rows.insufficientEvidence), "0"],
+    [
+      inline(copy.summary12Rows.notApplicable),
+      inline(String(model.summary.notApplicable)),
+    ],
+    [inline(copy.summary12Rows.pending), "0"],
+  ];
+  const outcomeFooter = `<tr class="total"><th>${inline(copy.summary12Rows.total)}</th><td class="num">${inline(String(model.summary.totalRules))}</td></tr>`;
+
+  const riskDistRows: string[][] = [
+    [
+      riskSpan(COMPLIANCE_RISK_LEVELS.CRITICAL, copy.riskLevelLabels.CRITICAL),
+      inline(String(riskCounts.CRITICAL)),
+    ],
+    [
+      riskSpan(COMPLIANCE_RISK_LEVELS.HIGH, copy.riskLevelLabels.HIGH),
+      inline(String(riskCounts.HIGH)),
+    ],
+    [
+      riskSpan(COMPLIANCE_RISK_LEVELS.MEDIUM, copy.riskLevelLabels.MEDIUM),
+      inline(String(riskCounts.MEDIUM)),
+    ],
+    [
+      riskSpan(COMPLIANCE_RISK_LEVELS.LOW, copy.riskLevelLabels.LOW),
+      inline(String(riskCounts.LOW)),
+    ],
+    [
+      riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED),
+      inline(String(riskCounts.NOT_ASSESSED)),
+    ],
+    [
+      riskSpan(null, copy.riskStatusLabels.UNKNOWN),
+      inline(String(riskCounts.UNKNOWN)),
+    ],
+  ];
+
+  const priorityHtml = model.summary.priorityIssues.length
+    ? model.summary.priorityIssues
+        .map(
+          (item) =>
+            `<p><strong>${inline(item.obligation)}:</strong> ${inline(item.issue)} — ${inline(item.action)}</p>`,
+        )
+        .join("")
+    : `<p class="muted">${inline(copy.summary14Empty)}</p>`;
+
+  const summaryHtml = `<section class="new-page" id="summary"><h2>${inline(copy.sections.summary)}</h2><h3>${inline(copy.summary11Heading)}</h3><p class="verdict">${inline(conclusionText)}</p>${narrativeHtml}<h3>${inline(copy.summary12Heading)}</h3>${dataTable(
+    [
+      { label: copy.summary12Headers[0] },
+      { label: copy.summary12Headers[1], className: "num" },
+    ],
+    outcomeRows,
+    "",
+    outcomeFooter,
+  )}<h3>${inline(copy.summary13Heading)}</h3>${dataTable(
+    [
+      { label: copy.summary13Headers[0] },
+      { label: copy.summary13Headers[1], className: "num" },
+    ],
+    riskDistRows,
+  )}<p class="small">${inline(copy.findingComplianceRiskPrefix)}: ${inline(findingRiskDisplayLabel)}</p><h3>${inline(copy.summary14Heading)}</h3>${priorityHtml}<p class="small">${inline(copy.summary14Footnote)}</p></section>`;
+
+  // Section II: Subject, Scope & Methodology
+  const scopeDesc =
+    systemDescription ??
+    (repositories
+      ? copy.defaultScopeDescriptionMulti(repositories.length)
+      : copy.defaultScopeDescriptionSingle);
+  const scopeWarningHtml = limitedScopes.length
+    ? `<p class="sample"><strong>${inline(copy.scopeWarningPrefix)}</strong> ${inline(copy.scopeWarningLead)} (${limitedScopes
         .map(
           ({ label, declared }) =>
             `${label ? `${inline(label)}: ` : ""}${inline(localizedSourceScopeMode(declared.mode, locale))} · ${inline(localizedSourceVisibility(declared.visibility, locale))}`,
         )
-        .join("; ")}). ${
+        .join("; ")}).${
         limitationReasons.length
-          ? `<br><span class="muted">${inline(copy.scopeWarningReasonsPrefix)} ${inline(
-              limitationReasons.join("; "),
-            )}</span>`
+          ? ` ${inline(copy.scopeWarningReasonsPrefix)} ${inline(limitationReasons.join("; "))}`
           : ""
-      }</div>`
+      }</p>`
     : "";
 
-  const issueRows = model.summary.priorityIssues.map((item) => [
-    inline(item.obligation),
-    inline(item.issue),
-    inline(item.action),
-  ]);
-
-  const factsRows = applicabilityFacts.map((factGroup) => {
-    const detail = obligationDetails.find(
-      (d) => d.assessmentRuleId === factGroup.assessmentRuleId,
-    );
-    const obligationTitle =
-      detail?.legalRequirements.map((r) => r.title).join("; ") ??
-      factGroup.assessmentRuleId;
-    const applicabilityText = detail
-      ? localizedApplicability(detail.applicability, locale)
-      : "";
-    const factsList = factGroup.facts.length
-      ? factGroup.facts.map((f) => `<div>${inline(f.statement)}</div>`).join("")
-      : `<span class="muted">${inline(copy.emptyFacts)}</span>`;
-    const groupEvidence: ReportFactEvidence[] = factGroup.evidence;
-    const evidenceList = groupEvidence.length
-      ? groupEvidence
-          .map((e) => {
-            const repositoryKey = (e as { repositoryKey?: string | null })
-              .repositoryKey;
-            const repositoryName = repositoryKey
-              ? (repositoryDisplayNames.get(repositoryKey) ?? repositoryKey)
-              : null;
-            const repositoryLabel = repositoryName
-              ? `<strong>${inline(repositoryName)}</strong> · `
-              : "";
-            const locator = e.safeLocator
-              ? `<br>${e.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE ? renderReportSourceLocator(e.safeLocator, options.repositorySource) : `<code>${inline(e.safeLocator)}</code>`}`
-              : "";
-            return `<div>${repositoryLabel}${inline(localizedEvidenceType(e.type, locale))}${locator}</div>`;
-          })
-          .join("")
-      : `<span class="muted">${inline(copy.emptyEvidence)}</span>`;
-    return [
-      `<strong>${inline(obligationTitle)}</strong>`,
-      applicabilityText,
-      factsList,
-      evidenceList,
-    ];
-  });
-
-  const catalogRows = model.obligationCatalog.map((catalogItem) => {
-    const detail = obligationDetails.find(
-      (d) => d.assessmentRuleId === catalogItem.assessmentRuleId,
-    );
-    const title =
-      catalogItem.legalRequirements.map((r) => r.title).join("; ") ||
-      catalogItem.assessmentRuleId;
-    const related = catalogItem.relatedLegalContexts.length
-      ? `<br><small class="muted">${inline(copy.relatedContextsPrefix)} ${catalogItem.relatedLegalContexts
-          .map((ctx) => {
-            const kindLabel = localizedContextRelationKind(ctx.kind, locale);
-            const sourcesText = ctx.sourceRefs
-              .map((s) => {
-                const docName = legalDocumentDisplayName(
-                  s.documentId,
-                  s.documentTitle,
-                );
-                const locatorText = s.locator
-                  ? readableLegalLocator(s.locator, locale)
-                  : "";
-                return locatorText
-                  ? `${inline(docName)} (${inline(locatorText)})`
-                  : inline(docName);
-              })
-              .join(", ");
-            return sourcesText
-              ? `${inline(kindLabel)}: ${sourcesText}`
-              : inline(kindLabel);
-          })
-          .join("; ")}</small>`
-      : "";
-    const appBadge = badge(
-      localizedApplicability(catalogItem.applicability, locale),
-      catalogItem.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE
-        ? "positive"
-        : "neutral",
-    );
-    const compBadge = catalogItem.compliance
-      ? badge(
-          localizedCompliance(
-            catalogItem.applicability,
-            catalogItem.compliance,
-            locale,
-          ),
-          catalogItem.compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT
-            ? "positive"
-            : "negative",
-        )
-      : '<span class="muted">—</span>';
-    const rationale = detail ? inline(detail.rationale) : "";
-    return [
-      `<strong>${inline(title)}</strong>${related}`,
-      appBadge,
-      compBadge,
-      rationale,
-    ];
-  });
-
-  const actionPlanRows = model.actionPlan.map((actionItem) => [
-    priorityBadge(actionItem.priority, locale),
-    inline(actionItem.obligation),
-    inline(actionItem.action),
-  ]);
-
-  const detailBlocks = obligationDetails
-    .map((rule) => {
-      const title =
-        rule.legalRequirements.map((r) => r.title).join("; ") ||
-        rule.assessmentRuleId;
-      const reqs = rule.legalRequirements
-        .map(
-          (r) =>
-            `<div style="margin-top:2mm"><strong>${inline(r.title)}:</strong> ${inline(r.proposition)}</div>`,
-        )
-        .join("");
-      const legalRefs = rule.legalReferences.length
-        ? `<div style="margin-top:1mm"><small class="muted">${inline(copy.legalRefsPrefix)} ${rule.legalReferences
-            .map((s) => {
-              const docName = legalDocumentDisplayName(
-                s.documentId,
-                s.documentTitle,
-              );
-              const locatorText = s.locator
-                ? readableLegalLocator(s.locator, locale)
-                : "";
-              return locatorText
-                ? `${inline(docName)} (${inline(locatorText)})`
-                : inline(docName);
-            })
-            .join("; ")}</small></div>`
-        : "";
-      const rationale = rule.rationale
-        ? `<div style="margin-top:2mm"><strong>${inline(copy.rationalePrefix)}</strong> ${inline(rule.rationale)}</div>`
-        : "";
-      const recs = rule.recommendations.length
-        ? `<div style="margin-top:2mm"><strong>${inline(copy.recommendationsPrefix)}</strong> ${rule.recommendations
-            .map((rec) => inline(rec))
-            .join("; ")}</div>`
-        : "";
-      const risk = model.riskAssessment?.findings.find(
-        (finding) => finding.assessmentRuleId === rule.assessmentRuleId,
-      );
-      const riskDetail = risk
-        ? `<div><strong>Rủi ro của phát hiện:</strong> ${inline(risk.riskLevel ?? (risk.status === "UNKNOWN" ? "Chưa xác định" : "Chưa đánh giá"))}${risk.reviewedBasis ? `<div>Tác động: ${inline(risk.reviewedBasis.impact.level)} — ${inline(risk.reviewedBasis.impact.rationale)}</div><div>Mức độ phơi nhiễm: ${inline(risk.reviewedBasis.exposure.level)} — ${inline(risk.reviewedBasis.exposure.rationale)}</div>` : ""}</div>`
-        : "";
-      return `<div class="obligation-detail-card" style="margin-bottom:4mm;border-bottom:1px solid #cbd9e0;padding-bottom:3mm"><h3>${inline(title)}</h3>${reqs}${legalRefs}${rationale}${riskDetail}${recs}</div>`;
-    })
-    .join("");
-
-  const legalSourceRows = obligationDetails.flatMap((rule) =>
-    rule.legalReferences.map((source) => [
-      inline(
-        obligationTitleByRuleId.get(rule.assessmentRuleId) ??
-          rule.assessmentRuleId,
-      ),
-      inline(legalDocumentDisplayName(source.documentId, source.documentTitle)),
-      inline(readableLegalLocator(source.locator, locale)),
-    ]),
-  );
-
-  const repositorySection = repositories
-    ? `<h2>${inline(copy.repositoriesHeading)}</h2><p>${inline(copy.repositoriesLead(repositories.length))}</p>${table(
-        [...copy.repositoriesHeaders],
-        repositories.map((repository) => [
-          inline(repository.repositoryFullName),
-          inline(repository.sourcePathPrefix ?? copy.entireRepository),
-          inline(
-            `${localizedSourceScopeMode(repository.sourceScope.mode, locale)} · ${localizedSourceVisibility(repository.sourceScope.visibility, locale)}${
-              repository.sourceScope.limitationReasons.length
-                ? ` (${repository.sourceScope.limitationReasons
-                    .map((reason) =>
-                      localizedScopeLimitationReason(reason, locale),
-                    )
-                    .join("; ")})`
-                : ""
-            }`,
-          ),
-        ]),
-        "compact",
-      )}`
-    : "";
-  const repositoryTraceRows = repositories
-    ? repositories.map((repository) => [
-        `${inline(copy.repositoryTracePrefix)}: ${inline(repository.repositoryFullName)}`,
-        `${inline(localizedSourceScopeMode(repository.sourceScope.mode, locale))} · ${inline(localizedSourceVisibility(repository.sourceScope.visibility, locale))} · ${inline(repository.sourcePathPrefix ?? copy.entireRepositoryLower)}${
-          repository.sourceScope.limitationReasons.length
+  const repoTableRows: string[][] = repositories
+    ? repositories.map((repo) => [
+        inline(repo.repositoryFullName),
+        inline(`v${caseRevision}.0`),
+        `${inline(localizedSourceScopeMode(repo.sourceScope.mode, locale))} · ${inline(localizedSourceVisibility(repo.sourceScope.visibility, locale))}<p class="small">${inline(repo.sourcePathPrefix ?? copy.entireRepository)}${
+          repo.sourceScope.limitationReasons.length
             ? ` · ${inline(
-                repository.sourceScope.limitationReasons
-                  .map((reason) =>
-                    localizedScopeLimitationReason(reason, locale),
-                  )
+                repo.sourceScope.limitationReasons
+                  .map((r) => localizedScopeLimitationReason(r, locale))
                   .join("; "),
               )}`
             : ""
-        }`,
+        }</p>`,
       ])
-    : [];
-  // The web and PDF consume the same projection; legacy models never imply low risk.
-  const riskStatus =
-    model.riskAssessment?.aggregateFindingRisk.status ??
-    RISK_ASSESSMENT_STATUSES.NOT_ASSESSED;
-  const riskText =
-    riskStatus === RISK_ASSESSMENT_STATUSES.ASSESSED
-      ? "Đã đánh giá"
-      : riskStatus === RISK_ASSESSMENT_STATUSES.UNKNOWN
-        ? "Chưa xác định"
-        : "Chưa đánh giá";
-  const riskAggregate = model.riskAssessment?.aggregateFindingRisk;
-  const knownRisk =
-    !riskAggregate?.riskLevel && riskAggregate?.highestKnownRiskLevel
-      ? `<br>Rủi ro cao nhất đã xác định: ${inline(riskAggregate.highestKnownRiskLevel)}`
-      : "";
-  const riskExplanation = model.riskAssessment?.rubricVersion
-    ? "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập."
-    : "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.";
-  const statutory = model.statutoryRiskClassification;
-  const statutoryLabel =
-    statutory?.riskLevel ??
-    (statutory?.status === "NOT_APPLICABLE"
-      ? "Không áp dụng"
-      : statutory
-        ? "Chưa xác định"
-        : "Chưa đánh giá");
-  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: ${inline(statutoryLabel)}<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskAggregate?.riskLevel ?? riskText)}${knownRisk}<br>${inline(riskExplanation)}</div>`;
+    : [
+        [
+          inline(systemName),
+          inline(`v${caseRevision}.0`),
+          `${inline(localizedSourceScopeMode(scope.mode, locale))} · ${inline(localizedSourceVisibility(scope.visibility, locale))}<p class="small">${inline(
+            model.scopeTraceability.sourcePathPrefix ??
+              copy.entireRepositoryNull,
+          )}</p>`,
+        ],
+      ];
 
-  const publicationText = options.preview
-    ? copy.previewPublication
-    : copy.publishedPublication;
-
-  const previewBanner = options.preview
-    ? `<div class="preview-banner">${inline(copy.previewBanner)}</div>`
-    : "";
-
-  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src 'self' data:;img-src 'none';script-src 'none';connect-src 'none'"><style>
-@page{size:A4;margin:15mm 16mm 17mm}*{box-sizing:border-box}body{font-family:"Noto Sans",Arial,sans-serif;color:#40586b;font-size:9.5pt;line-height:1.42;margin:0}h1{font-size:24pt;line-height:1.08;color:#19364c;margin:4mm 0}h2{font-size:14pt;color:#19364c;border-left:4px solid #187985;padding-left:9px;margin:8mm 0 3mm;break-after:avoid}h3{font-size:11pt;color:#19364c;margin:4mm 0 2mm;break-after:avoid}p{margin:2mm 0 3mm}small,.muted{font-size:8pt;color:#607989}.eyebrow{color:#187985;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}.preview-banner{border:1px solid #cf8a24;background:#fff5df;color:#744e10;padding:8px 10px;font-weight:700;margin:0 0 5mm}.scope-warning-banner{border:1px solid #d99a9a;background:#fff0ee;color:#9a2c2c;padding:8px 10px;border-radius:4px;margin:4mm 0}.lead{font-size:10pt;color:#354f63}.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px}.meta-card{border:1px solid #cbd9e0;border-radius:4px;background:#edf3f6;padding:8px;min-width:0}.meta-card strong{display:block;color:#187985;font-size:7.5pt;text-transform:uppercase;margin-bottom:2px}.status-summary{border:1px solid #9dcac5;background:#edf8f6;border-radius:4px;padding:10px;margin:4mm 0;color:#19364c}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:4mm 0}.kpi{border:1px solid #cbd9e0;background:#f5f8fa;text-align:center;padding:7px 3px;border-radius:4px}.kpi strong{display:block;font-size:17pt;color:#19364c}.kpi span{font-size:7.3pt}.note{border-left:3px solid #187985;padding:6px 9px;background:#f2f7f9}.badge{display:inline-block;border:1px solid;border-radius:12px;padding:3px 8px;font-size:8pt;font-weight:700;white-space:normal}.badge.positive{color:#17665f;border-color:#88c5b7;background:#eaf7f3}.badge.negative{color:#9a2c2c;border-color:#d99a9a;background:#fff0ee}.badge.warning{color:#8a5600;border-color:#e0be82;background:#fff8eb}.badge.neutral{color:#5b6570;border-color:#b8c3ca;background:#f4f6f7}table{width:100%;border-collapse:collapse;margin:3mm 0 5mm;table-layout:fixed;break-inside:auto}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th{background:#187985;color:#fff;font-size:8pt;text-align:left;padding:6px}td{border:1px solid #cbd9e0;padding:6px;vertical-align:top;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f6f9fa}ul{margin:1mm 0 2mm 5mm;padding-left:4mm}li{margin:1mm 0}.appendix{break-before:auto}.appendix h2{margin-top:0}.appendix h3{font-size:9.5pt;background:#edf3f6;padding:5px 7px}.compact{font-size:7.5pt;margin:2mm 0 4mm}.compact th,.compact td{padding:4px}code{font-family:Consolas,"Courier New",monospace;font-size:8pt;overflow-wrap:anywhere}
-</style></head><body>${previewBanner}<div class="eyebrow">${inline(repositories ? copy.eyebrowMulti : copy.eyebrowSingle)}</div><h1>${inline(copy.title)}</h1><p class="lead">${inline(repositories ? copy.leadMulti : copy.leadSingle)}</p>${scopeBanner}<div class="meta"><div class="meta-card"><strong>${inline(copy.metaScopeLabel)}</strong>${
-    repositories
-      ? inline(copy.metaRepositoriesValue(repositories.length))
-      : `${inline(localizedSourceScopeMode(scope.mode, locale))} (${inline(localizedSourceVisibility(scope.visibility, locale))})${
-          model.header.sourcePathPrefix
-            ? ` · ${inline(copy.metaSubdirectoryPrefix)} ${inline(model.header.sourcePathPrefix)}`
-            : ""
-        }`
-  }</div><div class="meta-card"><strong>${inline(copy.metaTotalRulesLabel)}</strong>${inline(copy.metaTotalRulesValue(model.summary.totalRules))}</div><div class="meta-card"><strong>${inline(copy.metaSourceLabel)}</strong>${inline(copy.metaRuleSetPrefix)} ${inline(
-    model.header.ruleSetVersion,
-  )} · ${inline(copy.metaLegalSourcePrefix)} ${inline(model.header.legalSourceVersion)}</div><div class="meta-card"><strong>${inline(copy.metaStatusLabel)}</strong>${inline(
-    publicationText,
-  )}</div></div><div class="status-summary">${
-    model.summary.applicableNonCompliant > 0
-      ? inline(copy.statusNonCompliant)
-      : inline(copy.statusCompliant)
-  }<br><span class="muted">${inline(copy.statusDisclaimer)}</span></div><div class="kpis"><div class="kpi"><strong>${
-    model.summary.totalRules
-  }</strong><span>${inline(copy.kpiTotal)}</span></div><div class="kpi"><strong>${
-    model.summary.applicableCompliant
-  }</strong><span>${inline(copy.kpiCompliant)}</span></div><div class="kpi"><strong>${
-    model.summary.applicableNonCompliant
-  }</strong><span>${inline(copy.kpiNonCompliant)}</span></div><div class="kpi"><strong>${
-    model.summary.notApplicable
-  }</strong><span>${inline(copy.kpiNotApplicable)}</span></div></div>${riskSection}${repositorySection}<h2>${inline(copy.section01Heading)}</h2><p>${inline(
-    model.summary.applicableNonCompliant
-      ? copy.section01NonCompliantLead
-      : copy.section01CompliantLead,
-  )}</p>${
-    issueRows.length
-      ? table([...copy.section01Headers], issueRows)
-      : `<p class="note">${inline(copy.section01Empty)}</p>`
-  }<h2>${inline(copy.section02Heading)}</h2>${table(
-    [...copy.section02Headers],
-    factsRows,
-  )}<h2>${inline(copy.section03Heading)}</h2>${table(
-    [...copy.section03Headers],
-    catalogRows,
-  )}<h2>${inline(copy.section04Heading)}</h2>${detailBlocks}<h2>${inline(copy.section05Heading)}</h2>${
-    actionPlanRows.length
-      ? table([...copy.section05Headers], actionPlanRows)
-      : `<p class="note">${inline(copy.section05Empty)}</p>`
-  }<h2>${inline(copy.section06Heading)}</h2><p>${inline(copy.section06Lead)}</p>${list(
+  const limitationsListHtml = list(
     model.scopeTraceability.scopeLimitations.map((reason) =>
       localizedScopeLimitationReason(reason, locale),
     ),
     copy.emptyListText,
-  )}<section class="appendix"><h3>${inline(copy.appendixPinsHeading)}</h3>${table(
-    [...copy.appendixPinsHeaders],
+  );
+
+  const scopeHtml = `<section class="new-page" id="scope"><h2>${inline(copy.sections.scope)}</h2><h3>${inline(copy.scope21Heading)}</h3><p>${inline(scopeDesc)}</p>${scopeWarningHtml}<h3>${inline(copy.scope22Heading)}</h3>${dataTable(
     [
-      [
-        copy.pinFields.legalSourceVersion,
-        inline(model.scopeTraceability.legalSourceVersion),
-      ],
-      [
-        copy.pinFields.ruleSetVersion,
-        inline(model.scopeTraceability.ruleSetVersion),
-      ],
-      ...(repositories
-        ? repositoryTraceRows
-        : [
-            [
-              copy.pinFields.sourcePathPrefix,
-              inline(
-                model.scopeTraceability.sourcePathPrefix ??
-                  copy.entireRepositoryNull,
-              ),
-            ],
-            [
-              copy.pinFields.scopeMode,
-              inline(
-                localizedSourceScopeMode(
-                  model.scopeTraceability.sourceScope.mode,
-                  locale,
-                ),
-              ),
-            ],
-            [
-              copy.pinFields.scopeVisibility,
-              inline(
-                localizedSourceVisibility(
-                  model.scopeTraceability.sourceScope.visibility,
-                  locale,
-                ),
-              ),
-            ],
-          ]),
+      { label: copy.scope22Headers[0] },
+      { label: copy.scope22Headers[1] },
+      { label: copy.scope22Headers[2] },
     ],
-    "compact",
-  )}${
-    legalSourceRows.length
-      ? `<h3>${inline(copy.appendixSourcesHeading)}</h3>${table(
-          [...copy.appendixSourcesHeaders],
-          legalSourceRows,
-          "compact",
+    repoTableRows,
+  )}<h3>${inline(copy.scope23Heading)}</h3><p>${inline(copy.scope23Body)}</p><h3>${inline(copy.scope24Heading)}</h3>${limitationsListHtml}</section>`;
+
+  // Section III: Legal Basis & Applicability
+  const legalRows = index.plList.map((pl) => [
+    `<span id="source-${escapeReportHtml(pl.code)}">${inline(pl.code)}</span>`,
+    `<strong>${inline(pl.documentName)}</strong><p>${inline(pl.locatorText)} · ${inline(copy.legalDefaultAuthority)}</p><p class="small">${inline(copy.legalEffectiveStatus)}</p>`,
+    pl.ruleCodes.length
+      ? `${inline(copy.legalRelevancePrefix)} ${pl.ruleCodes
+          .map(
+            (nv) =>
+              `<a href="#finding-${escapeReportHtml(nv)}">${inline(nv)}</a>`,
+          )
+          .join(", ")}`
+      : `<span class="muted">${inline(copy.noneLabel)}</span>`,
+  ]);
+  const legalHtml = `<section class="new-page" id="legal"><h2>${inline(copy.sections.legal)}</h2><h3>${inline(copy.legal31Heading)}</h3>${
+    legalRows.length
+      ? dataTable(
+          [
+            { label: copy.legal31Headers[0], className: "refcol" },
+            { label: copy.legal31Headers[1] },
+            { label: copy.legal31Headers[2] },
+          ],
+          legalRows,
+        )
+      : `<p class="muted">${inline(copy.legal31Empty)}</p>`
+  }<h3>${inline(copy.legal32Heading)}</h3><p>${inline(copy.legal32Body)}</p></section>`;
+
+  // Sections IV & V
+  const riskAndStatutoryHtml = renderRiskSections(
+    model,
+    systemName,
+    systemDescription,
+    locale,
+    copy,
+    index.bcByEvidenceId,
+  );
+
+  // Section VI: Obligations Catalog & Detailed Findings
+  const factsByRuleId = new Map<string, ReportApplicabilityFact>(
+    applicabilityFacts.map((fg) => [fg.assessmentRuleId, fg] as const),
+  );
+  const formatLimitation = (reason: string | null | undefined) =>
+    reason ? (copy.riskLimitationLabels[reason] ?? reason) : null;
+
+  const summaryRows = model.obligationCatalog.map((cat) => {
+    const nvCode = index.nvByRuleId.get(cat.assessmentRuleId) ?? "NV-—";
+    const plCodes = index.plCodesByRuleId.get(cat.assessmentRuleId) ?? [];
+    const title =
+      cat.legalRequirements
+        .map((r) => r.title)
+        .filter(Boolean)
+        .join("; ") || nvCode;
+    const plLinks = plCodes.length
+      ? `<p class="small">${plCodes
+          .map(
+            (pl) =>
+              `<a href="#source-${escapeReportHtml(pl)}">${inline(pl)}</a>`,
+          )
+          .join(", ")}</p>`
+      : "";
+    const finding = findingByRuleId.get(cat.assessmentRuleId);
+    const findingRiskHtml = finding
+      ? riskSpan(
+          finding.riskLevel,
+          finding.riskLevel
+            ? (copy.riskLevelLabels[finding.riskLevel] ?? finding.riskLevel)
+            : (copy.riskStatusLabels[finding.status] ??
+                copy.riskStatusLabels.UNKNOWN),
+        )
+      : riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED);
+    return [
+      `<a href="#finding-${escapeReportHtml(nvCode)}">${inline(nvCode)}</a>`,
+      `${inline(title)}${plLinks}`,
+      inline(localizedApplicability(cat.applicability, locale)),
+      cat.compliance
+        ? inline(localizedCompliance(cat.applicability, cat.compliance, locale))
+        : `<span class="muted">—</span>`,
+      findingRiskHtml,
+    ];
+  });
+
+  const unresolvedRows = obligationDetails
+    .filter(
+      (rule) =>
+        findingByRuleId.get(rule.assessmentRuleId)?.status ===
+        RISK_ASSESSMENT_STATUSES.UNKNOWN,
+    )
+    .map((rule) => {
+      const nvCode = index.nvByRuleId.get(rule.assessmentRuleId) ?? "NV-—";
+      const title =
+        index.ruleTitleByRuleId.get(rule.assessmentRuleId) ?? nvCode;
+      const finding = findingByRuleId.get(rule.assessmentRuleId);
+      return [
+        inline(nvCode),
+        inline(title),
+        inline(
+          formatLimitation(finding?.limitation) ??
+            (rule.rationale || copy.riskStatusLabels.UNKNOWN),
+        ),
+        inline(copy.actionDefaultAcceptance),
+      ];
+    });
+
+  const findingCardsHtml = obligationDetails
+    .map((rule) => {
+      const nvCode = index.nvByRuleId.get(rule.assessmentRuleId) ?? "NV-—";
+      const title =
+        index.ruleTitleByRuleId.get(rule.assessmentRuleId) ?? nvCode;
+      const finding = findingByRuleId.get(rule.assessmentRuleId);
+      const catEntry = model.obligationCatalog.find(
+        (c) => c.assessmentRuleId === rule.assessmentRuleId,
+      );
+      const knCodes = index.knCodesByRuleId.get(rule.assessmentRuleId) ?? [];
+      const factGroup = factsByRuleId.get(rule.assessmentRuleId);
+      const allFacts = factGroup?.facts ?? rule.observedFacts ?? [];
+      const allEvidence = [
+        ...(factGroup?.evidence ?? []),
+        ...(rule.evidence ?? []),
+      ];
+      const seenEv = new Set<string>();
+      const uniqueEvidence: IndexedEvidence[] = [];
+      for (const ev of allEvidence) {
+        const mapped = index.bcByEvidenceId.get(ev.evidenceId);
+        if (mapped && !seenEv.has(mapped.code)) {
+          seenEv.add(mapped.code);
+          uniqueEvidence.push(mapped);
+        }
+      }
+
+      const appLabel = localizedApplicability(rule.applicability, locale);
+      const outLabel = rule.compliance
+        ? localizedCompliance(rule.applicability, rule.compliance, locale)
+        : "—";
+      const fRiskHtml = finding
+        ? riskSpan(
+            finding.riskLevel,
+            finding.riskLevel
+              ? (copy.riskLevelLabels[finding.riskLevel] ?? finding.riskLevel)
+              : (copy.riskStatusLabels[finding.status] ??
+                  copy.riskStatusLabels.UNKNOWN),
+          )
+        : riskSpan(null, copy.riskStatusLabels.NOT_ASSESSED);
+
+      // 1. Legal Issue & Obligation
+      const criteriaStatements = (rule.criterionDecisions ?? [])
+        .map((c) => ((c as { statement?: string }).statement ?? "").trim())
+        .filter(Boolean);
+      const s1Html = `<p>${inline(rule.legalIntent || title)}</p>${
+        criteriaStatements.length
+          ? `<p><strong>${inline(copy.criterionPrefix)}</strong> ${inline(criteriaStatements.join("; "))}</p>`
+          : ""
+      }`;
+
+      // 2. Legal Basis
+      const relatedCtxs = catEntry?.relatedLegalContexts ?? [];
+      const basisBlocks = rule.legalReferences.map((ref) => {
+        const plCode = index.registerLegalRef(
+          ref,
+          nvCode,
+          rule.assessmentRuleId,
+        );
+        const docName = legalDocumentDisplayName(
+          ref.documentId,
+          ref.documentTitle,
+        );
+        const loc = ref.locator
+          ? readableLegalLocator(ref.locator, locale)
+          : docName;
+        const matchedReq = rule.legalRequirements[0];
+        return `<div class="basis"><p><strong>${inline(loc)}</strong> · <a href="#source-${escapeReportHtml(plCode)}">${inline(plCode)}</a></p><blockquote>${inline(docName)}${
+          matchedReq?.proposition ? ` — ${inline(matchedReq.proposition)}` : ""
+        }</blockquote></div>`;
+      });
+      const relatedCtxHtml = relatedCtxs.length
+        ? `<div class="small">${inline(copy.fullReferenceLabel)}</div>${relatedCtxs
+            .map((ctx) => {
+              const kLabel = localizedContextRelationKind(ctx.kind, locale);
+              const refsHtml = ctx.sourceRefs
+                .map((s) => {
+                  const plCode = index.registerLegalRef(
+                    s,
+                    nvCode,
+                    rule.assessmentRuleId,
+                  );
+                  const dName = legalDocumentDisplayName(
+                    s.documentId,
+                    s.documentTitle,
+                  );
+                  const loc = s.locator
+                    ? readableLegalLocator(s.locator, locale)
+                    : "";
+                  return `<p class="small"><strong>${inline(kLabel)}${loc ? ` · ${inline(loc)}` : ""}</strong> · <a href="#source-${escapeReportHtml(plCode)}">${inline(plCode)}</a></p><blockquote>${inline(dName)}${loc ? ` (${inline(loc)})` : ""}</blockquote>`;
+                })
+                .join("");
+              return refsHtml;
+            })
+            .join("")}`
+        : "";
+      const s2Html = basisBlocks.length
+        ? `${basisBlocks.join("")}${relatedCtxHtml}`
+        : `<p class="muted">${inline(copy.noLegalBasisText)}</p>`;
+
+      // 3. Applicability Determination
+      const conds = [
+        ...(rule.conditions ?? []),
+        ...(rule.qualifiers ?? []),
+        ...(rule.exceptions ?? []),
+      ];
+      const evRefsInline = uniqueEvidence.length
+        ? uniqueEvidence
+            .map(
+              (ev) =>
+                `<a href="#evidence-${escapeReportHtml(ev.code)}">${inline(ev.code)}</a>`,
+            )
+            .join(", ")
+        : `<span class="muted">${inline(copy.noneLabel)}</span>`;
+      const condTableHtml = conds.length
+        ? dataTable(
+            [
+              { label: copy.conditionHeaders[0] },
+              { label: copy.conditionHeaders[1] },
+              { label: copy.conditionHeaders[2], className: "refcol" },
+            ],
+            conds.map((c) => [inline(c), inline(appLabel), evRefsInline]),
+          )
+        : "";
+      const s3Html = `${
+        rule.applicabilityGuidance
+          ? `<p>${inline(rule.applicabilityGuidance)}</p>`
+          : ""
+      }${condTableHtml}`;
+
+      // 4. Confirmed Facts & Technical Evidence
+      const factsHtml = allFacts.length
+        ? allFacts.map((f) => `<p>${inline(f.statement)}</p>`).join("")
+        : "";
+      const evidenceBlocksHtml = uniqueEvidence.length
+        ? uniqueEvidence
+            .map(
+              (ev) =>
+                `<div class="evidence"><p class="evidence-head"><a href="#evidence-${escapeReportHtml(ev.code)}">${inline(ev.code)}</a> · ${
+                  ev.repositoryName ? `${inline(ev.repositoryName)} / ` : ""
+                }${inline(ev.locatorText)}</p><div class="evidence-link">${ev.locatorHtml}</div><p class="small">${inline(ev.typeLabel)}</p></div>`,
+            )
+            .join("")
+        : !factsHtml
+          ? `<p class="muted">${inline(copy.noFactsOrEvidenceText)}</p>`
+          : "";
+      const s4Html = `${factsHtml}${evidenceBlocksHtml}`;
+
+      // 5. Criterion Comparison & Rationale
+      const criteriaTableHtml = rule.criterionDecisions?.length
+        ? dataTable(
+            [
+              { label: copy.criteriaTableHeaders[0] },
+              { label: copy.criteriaTableHeaders[1] },
+              { label: copy.criteriaTableHeaders[2] },
+            ],
+            rule.criterionDecisions.map((c) => [
+              inline(
+                (c as { statement?: string }).statement || copy.criterionPrefix,
+              ),
+              inline(localizedCriterionOutcome(c.outcome, locale)),
+              inline(c.rationale),
+            ]),
+          )
+        : "";
+      const s5Html = `<p>${inline(rule.rationale)}</p>${criteriaTableHtml}`;
+
+      // 6. Obligation Conclusion
+      const s6Html = `<p class="verdict">${inline(outLabel)}</p><p>${inline(rule.rationale)}</p>`;
+
+      // 7. Finding Risk Evaluation
+      const formatReviewedLegalBasis = (basis: unknown): string => {
+        if (typeof basis === "string") return inline(basis);
+        if (Array.isArray(basis) && basis.length > 0) {
+          return basis
+            .map((entry) => {
+              if (!entry || typeof entry !== "object") return "";
+              const rec = entry as {
+                documentId?: string;
+                documentTitle?: string;
+                locator?: string;
+              };
+              const docId = rec.documentId ?? "";
+              if (!docId && !rec.locator) return "";
+              const matchedSource = rule.legalReferences.find(
+                (r) =>
+                  r.documentId === docId &&
+                  (!rec.locator || r.locator === rec.locator),
+              );
+              let dName = legalDocumentDisplayName(
+                docId,
+                rec.documentTitle ?? matchedSource?.documentTitle,
+              );
+              if (
+                locale === RESPONSE_LANGUAGES.en &&
+                dName === "Tài liệu pháp lý"
+              ) {
+                dName = "Legal Instrument";
+              }
+              const loc = rec.locator
+                ? readableLegalLocator(rec.locator, locale)
+                : "";
+              return `${inline(dName)}${loc ? ` (${inline(loc)})` : ""}`;
+            })
+            .filter(Boolean)
+            .join("; ");
+        }
+        return `<span class="muted">—</span>`;
+      };
+
+      const s7Html = finding
+        ? `${metaTable([
+            [copy.riskMetaLabels.statusOrLevel, fRiskHtml],
+            [
+              copy.riskMetaLabels.exposure,
+              finding.reviewedBasis
+                ? `${inline(copy.dimensionLevelLabels[finding.reviewedBasis.exposure.level] ?? finding.reviewedBasis.exposure.level)} — ${inline(finding.reviewedBasis.exposure.rationale)}`
+                : `<span class="muted">${inline(copy.riskStatusLabels.NOT_ASSESSED)}</span>`,
+            ],
+            [
+              copy.riskMetaLabels.impact,
+              finding.reviewedBasis
+                ? `${inline(copy.dimensionLevelLabels[finding.reviewedBasis.impact.level] ?? finding.reviewedBasis.impact.level)} — ${inline(finding.reviewedBasis.impact.rationale)}`
+                : `<span class="muted">${inline(copy.riskStatusLabels.NOT_ASSESSED)}</span>`,
+            ],
+            [
+              copy.riskMetaLabels.legalBasis,
+              finding.reviewedBasis
+                ? formatReviewedLegalBasis(finding.reviewedBasis.legalBasis)
+                : `<span class="muted">${inline(copy.noneLabel)}</span>`,
+            ],
+          ])}${
+            finding.limitation
+              ? `<p><strong>${inline(copy.uncertaintyPrefix)}</strong> ${inline(formatLimitation(finding.limitation))}</p>`
+              : ""
+          }`
+        : `${metaTable([
+            [copy.riskMetaLabels.statusOrLevel, fRiskHtml],
+          ])}<p class="muted">${inline(copy.riskLimitationLabels.NO_REVIEW)}</p>`;
+
+      // 8. Recommendations & Limitations
+      const knLinksHtml = knCodes.length
+        ? knCodes
+            .map(
+              (k) =>
+                `<a href="#action-${escapeReportHtml(k)}">${inline(k)}</a>`,
+            )
+            .join(", ")
+        : `<span class="muted">${inline(copy.noneLabel)}</span>`;
+      const s8Html = `<p>${inline(copy.relatedActionsPrefix)} ${knLinksHtml}</p>${
+        rule.recommendations.length
+          ? list(rule.recommendations, copy.noneLabel)
+          : ""
+      }<p class="small">${inline(
+        limitedScopes.length
+          ? copy.limitedScopeFindingNote
+          : copy.noScopeLimitNote,
+      )}</p>`;
+
+      return `<article class="finding" id="finding-${escapeReportHtml(nvCode)}"><div class="eyebrow finding-kicker">${inline(nvCode)} · ${inline(copy.findingKickerSuffix)}</div><h3>${inline(title)}</h3>${metaTable(
+        [
+          [copy.findingMetaLabels.applicability, inline(appLabel)],
+          [copy.findingMetaLabels.outcome, inline(outLabel)],
+          [copy.findingMetaLabels.findingRisk, fRiskHtml],
+        ],
+        "meta finding-meta",
+      )}<h4>${inline(copy.findingSubheadings.s1)}</h4>${s1Html}<h4>${inline(copy.findingSubheadings.s2)}</h4>${s2Html}<h4>${inline(copy.findingSubheadings.s3)}</h4>${s3Html}<h4>${inline(copy.findingSubheadings.s4)}</h4>${s4Html}<h4>${inline(copy.findingSubheadings.s5)}</h4>${s5Html}<h4>${inline(copy.findingSubheadings.s6)}</h4>${s6Html}<h4>${inline(copy.findingSubheadings.s7)}</h4>${s7Html}<h4>${inline(copy.findingSubheadings.s8)}</h4>${s8Html}</article>`;
+    })
+    .join("");
+
+  const obligationsHtml = `<section class="new-page" id="obligations"><h2>${inline(copy.sections.obligations)}</h2><h3>${inline(copy.obligations61Heading)}</h3>${
+    summaryRows.length
+      ? dataTable(
+          [
+            { label: copy.obligations61Headers[0], className: "refcol" },
+            { label: copy.obligations61Headers[1] },
+            { label: copy.obligations61Headers[2] },
+            { label: copy.obligations61Headers[3] },
+            { label: copy.obligations61Headers[4] },
+          ],
+          summaryRows,
+        )
+      : `<p class="muted">${inline(copy.obligations61Empty)}</p>`
+  }${
+    unresolvedRows.length
+      ? `<h3>${inline(copy.obligations62UnresolvedHeading)}</h3>${dataTable(
+          [
+            {
+              label: copy.obligations62UnresolvedHeaders[0],
+              className: "refcol",
+            },
+            { label: copy.obligations62UnresolvedHeaders[1] },
+            { label: copy.obligations62UnresolvedHeaders[2] },
+            { label: copy.obligations62UnresolvedHeaders[3] },
+          ],
+          unresolvedRows,
         )}`
       : ""
-  }</section></body></html>`;
+  }${
+    findingCardsHtml
+      ? `<h3>${inline(
+          unresolvedRows.length
+            ? copy.obligations63DetailsHeading
+            : copy.obligations62DetailsHeading,
+        )}</h3>${findingCardsHtml}`
+      : ""
+  }</section>`;
+
+  // Section VII: Recommendations & Remediation Plan
+  const actionRows = index.knList.map(({ code, nvCode, item }) => [
+    `<span id="action-${escapeReportHtml(code)}">${inline(code)}</span>`,
+    `<strong>${inline(item.obligation)}</strong><p>${inline(item.action)}</p>${
+      nvCode
+        ? `<p class="small"><a href="#finding-${escapeReportHtml(nvCode)}">${inline(nvCode)}</a></p>`
+        : ""
+    }`,
+    inline(copy.priorityLabels[item.priority] ?? item.priority),
+    `${inline(copy.actionDefaultOwner)}<p class="small">${inline(copy.actionDefaultDue)}</p>`,
+    inline(copy.actionDefaultAcceptance),
+  ]);
+  const actionsHtml = `<section class="new-page" id="actions"><h2>${inline(copy.sections.actions)}</h2>${
+    actionRows.length
+      ? dataTable(
+          [
+            { label: copy.actionHeaders[0], className: "refcol" },
+            { label: copy.actionHeaders[1] },
+            { label: copy.actionHeaders[2] },
+            { label: copy.actionHeaders[3] },
+            { label: copy.actionHeaders[4] },
+          ],
+          actionRows,
+        )
+      : `<p class="muted">${inline(copy.actionEmpty)}</p>`
+  }</section>`;
+
+  // Section VIII: Overall Conclusion & Assessment Limitations
+  const finalVerdict =
+    model.summary.applicableNonCompliant > 0
+      ? copy.conclusion81NonCompliant
+      : copy.conclusion81Compliant;
+  const conclusionHtml = `<section class="new-page" id="conclusion"><h2>${inline(copy.sections.conclusion)}</h2><h3>${inline(copy.conclusion81Heading)}</h3><p>${inline(finalVerdict)}</p><h3>${inline(copy.conclusion82Heading)}</h3>${limitationsListHtml}<h3>${inline(copy.conclusion83Heading)}</h3><p>${inline(copy.conclusion83Triggers)}</p><p class="small">${inline(copy.coverDisclaimer)}</p></section>`;
+
+  // Appendix: Evidence Directory & Traceability Matrix
+  const appendixARows = index.bcList.map((bc) => [
+    `<span id="evidence-${escapeReportHtml(bc.code)}">${inline(bc.code)}</span>`,
+    `${inline(bc.repositoryName ?? copy.entireSystemLabel)}<p>${bc.locatorHtml}</p>`,
+    inline(bc.typeLabel),
+  ]);
+  const appendixBRows = obligationDetails.map((rule) => {
+    const nvCode = index.nvByRuleId.get(rule.assessmentRuleId) ?? "NV-—";
+    const plCodes = index.plCodesByRuleId.get(rule.assessmentRuleId) ?? [];
+    const bcCodes = index.bcCodesByRuleId.get(rule.assessmentRuleId) ?? [];
+    const knCodes = index.knCodesByRuleId.get(rule.assessmentRuleId) ?? [];
+    return [
+      `<a href="#finding-${escapeReportHtml(nvCode)}">${inline(nvCode)}</a>`,
+      plCodes.length
+        ? plCodes
+            .map(
+              (pl) =>
+                `<a href="#source-${escapeReportHtml(pl)}">${inline(pl)}</a>`,
+            )
+            .join(", ")
+        : `<span class="muted">${inline(copy.noneLabel)}</span>`,
+      bcCodes.length
+        ? bcCodes
+            .map(
+              (bc) =>
+                `<a href="#evidence-${escapeReportHtml(bc)}">${inline(bc)}</a>`,
+            )
+            .join(", ")
+        : `<span class="muted">${inline(copy.noneLabel)}</span>`,
+      knCodes.length
+        ? knCodes
+            .map(
+              (kn) =>
+                `<a href="#action-${escapeReportHtml(kn)}">${inline(kn)}</a>`,
+            )
+            .join(", ")
+        : `<span class="muted">${inline(copy.noneLabel)}</span>`,
+    ];
+  });
+
+  const appendixHtml = `<section class="new-page" id="appendix"><h2>${inline(copy.sections.appendix)}</h2><h3>${inline(copy.appendixAHeading)}</h3>${
+    appendixARows.length
+      ? dataTable(
+          [
+            { label: copy.appendixAHeaders[0], className: "refcol" },
+            { label: copy.appendixAHeaders[1] },
+            { label: copy.appendixAHeaders[2] },
+          ],
+          appendixARows,
+        )
+      : `<p class="muted">${inline(copy.appendixAEmpty)}</p>`
+  }<h3>${inline(copy.appendixBHeading)}</h3>${
+    appendixBRows.length
+      ? dataTable(
+          [
+            { label: copy.appendixBHeaders[0] },
+            { label: copy.appendixBHeaders[1] },
+            { label: copy.appendixBHeaders[2] },
+            { label: copy.appendixBHeaders[3] },
+          ],
+          appendixBRows,
+        )
+      : `<p class="muted">${inline(copy.appendixBEmpty)}</p>`
+  }<h3>${inline(copy.appendixCHeading)}</h3>${copy.appendixCNotes
+    .map((n) => `<p>${inline(n)}</p>`)
+    .join("")}<p class="end">${inline(copy.endOfReportLabel)}</p></section>`;
+
+  const styleContent = options.fontFaceCss
+    ? `${options.fontFaceCss}\n${V3_REPORT_CSS}`
+    : V3_REPORT_CSS;
+
+  return `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src 'self' data:;img-src 'none';script-src 'none';connect-src 'none'"><style>${styleContent}</style></head><body><main>${coverHtml}${docControlHtml}${summaryHtml}${scopeHtml}${legalHtml}${riskAndStatutoryHtml}${obligationsHtml}${actionsHtml}${conclusionHtml}${appendixHtml}</main></body></html>`;
 }

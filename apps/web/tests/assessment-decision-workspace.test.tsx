@@ -234,6 +234,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     const files = [
       "../src/features/assessment-runtime/components/organisms/assessment-report-view.tsx",
       "../src/features/assessment-runtime/components/molecules/report-repository-set.tsx",
+      "../src/features/assessment-runtime/components/molecules/report-risk-section.tsx",
     ];
     const keys = new Set<string>();
     for (const rel of files) {
@@ -272,7 +273,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     });
-    client.setQueryData([...assessmentDomainKeys.detail(assessmentId), "vi"], {
+    client.setQueryData(assessmentDomainKeys.detail(assessmentId), {
       case: {
         artifacts: [
           {
@@ -290,7 +291,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
         ],
       },
     });
-    client.setQueryData(["assessment", assessmentId, "report", artifactId, "vi"], {
+    client.setQueryData(["assessment", assessmentId, "report", artifactId], {
       schemaVersion: "ASSESSMENT_FINAL_REPORT_V3",
       artifactId,
       assessmentId,
@@ -532,6 +533,10 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.ok(html.includes("Điều 11, Khoản 2"));
     assert.ok(html.includes("Chỉ ghi nhận phạm vi tìm kiếm một phần"));
     assert.ok(html.includes("chỉ mang tính tham khảo kỹ thuật"));
+    assert.ok(html.includes("NV-01"));
+    assert.ok(html.includes("KN-01"));
+    assert.ok(html.includes("BC-01"));
+    assert.ok(html.includes("Nghiêm trọng"));
 
     // Raw UUIDs, hashes, and internal codes must not clutter the visible text
     const visibleText = html

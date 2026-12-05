@@ -204,6 +204,7 @@ export type AssessmentReportV3Presentation = {
     ruleSetVersionId: string;
     ruleSetVersion: string;
     publicationState: typeof ASSESSMENT_REPORT_PUBLICATION_STATES.published;
+    publishedAt?: string | null;
     sourceScope: AssessmentFinalReportV3["sourceScope"];
   };
   sections: AssessmentReportSection[];
@@ -213,6 +214,7 @@ export type AssessmentReportV3Presentation = {
     applicableNonCompliant: number;
     notApplicable: number;
     statement: "NO_NON_COMPLIANT_FINDINGS" | "NON_COMPLIANT_FINDINGS_PRESENT";
+    narrativeSummary?: string;
     priorityIssues: Array<{
       assessmentRuleId: string;
       obligation: string;
@@ -573,7 +575,19 @@ function buildV2Presentation(
       rationale,
       legalReferences: rule.sourceRefs,
       decisionReferences: rule.decisionReferences,
-      criterionDecisions: rule.criteriaDecisions,
+      criterionDecisions: rule.criteriaDecisions.map((item) => {
+        const matched = (rule.criteria ?? []).find(
+          (criterion) => criterion.criterionId === item.criterionId,
+        );
+        const existingStatement =
+          "statement" in item && typeof item.statement === "string"
+            ? item.statement
+            : undefined;
+        return {
+          ...item,
+          statement: existingStatement ?? matched?.statement ?? "",
+        };
+      }),
       recommendations: rule.narrative.recommendations,
     };
   });
@@ -757,7 +771,19 @@ function buildV3Presentation(
       decisionReferences: rule.decisionReferences,
       applicabilityBasisReferences: rule.applicabilityBasisReferences,
       factEvidenceReferences: rule.factEvidenceReferences,
-      criterionDecisions: rule.criteriaDecisions,
+      criterionDecisions: rule.criteriaDecisions.map((item) => {
+        const matched = (rule.criteria ?? []).find(
+          (criterion) => criterion.criterionId === item.criterionId,
+        );
+        const existingStatement =
+          "statement" in item && typeof item.statement === "string"
+            ? item.statement
+            : undefined;
+        return {
+          ...item,
+          statement: existingStatement ?? matched?.statement ?? "",
+        };
+      }),
       recommendations: rule.narrative.recommendations,
     };
   });
@@ -809,6 +835,7 @@ function buildV3Presentation(
       ruleSetVersionId: artifact.pins.ruleSetVersionId,
       ruleSetVersion: artifact.pins.ruleSetVersion,
       publicationState: ASSESSMENT_REPORT_PUBLICATION_STATES.published,
+      publishedAt: artifact.publicationProvenance?.publishedAt ?? null,
       sourceScope: artifact.sourceScope,
     },
     sections: sections(),
@@ -818,6 +845,7 @@ function buildV3Presentation(
         artifact.outcomeSummary.applicableNonCompliant === 0
           ? "NO_NON_COMPLIANT_FINDINGS"
           : "NON_COMPLIANT_FINDINGS_PRESENT",
+      narrativeSummary: artifact.boundedNarrative?.summary,
       priorityIssues,
     },
     applicabilityFacts: details.map((detail) => ({

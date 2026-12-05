@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { OnModuleDestroy } from "@nestjs/common";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 import {
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
@@ -25,8 +25,17 @@ import {
   type ResponseLanguage,
 } from "@lcsp/contracts/shared/locale";
 import { assessmentReportV2Html } from "./assessment-report-v2-pdf-html.js";
-import { assessmentReportV3Html } from "./assessment-report-v3-pdf-html.js";
+import {
+  assessmentReportV3Html,
+  type ReportMetadata,
+} from "./assessment-report-v3-pdf-html.js";
 import { assessmentReportV4Html } from "./assessment-report-v4-pdf-html.js";
+import {
+  extractPdfDestinationPageNumbers,
+  loadPdfFontFaceCss,
+  loadPdfHeaderFooterFontStyleTag,
+  loadPdfLogoDataUri,
+} from "./assessment-report-pdf-assets.js";
 import type { ReportTranslationCatalog } from "./assessment-report-v2-pdf-presentation.js";
 import type { RepositoryReportSource } from "./assessment-report-source-link.js";
 
@@ -128,13 +137,51 @@ const FOOTER_DISCLAIMER = {
  */
 const pdfFooterTemplate = (
   locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+  useBundledFont = false,
 ) => {
   const targetLocale = resolveResponseLanguage(locale);
   const pagination =
     targetLocale === RESPONSE_LANGUAGES.en
       ? 'LCSP · Page <span class="pageNumber"></span> of <span class="totalPages"></span>'
       : 'LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span>';
-  return `<div style="width:100%;box-sizing:border-box;padding:0 16mm;font-family:Arial,sans-serif;font-size:7px;line-height:1.3;color:#557080"><div style="border-top:0.5px solid #cbd9e0;padding-top:3px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span style="flex:1">${FOOTER_DISCLAIMER[targetLocale]}</span><span style="white-space:nowrap">${pagination}</span></div></div>`;
+  const fontStyle = useBundledFont ? loadPdfHeaderFooterFontStyleTag() : "";
+  return `${fontStyle}<div style="width:100%;box-sizing:border-box;padding:0 20mm;font-family:'Noto Sans',Arial,sans-serif;font-size:7pt;line-height:1.3;color:#575b58"><div style="border-top:0.5pt solid #d3d8d4;padding-top:2.5mm;display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span style="flex:1">${FOOTER_DISCLAIMER[targetLocale]}</span><span style="white-space:nowrap">${pagination}</span></div></div>`;
+};
+
+/**
+ * Business purpose: Build the localized Chromium running header matching `LCSP_Dynamic_Legal_Report_Template` (official LCSP logo lockup + confidentiality badge) for V3/V4 PDFs.
+ *
+ * Business rules:
+ * - Header typography and padding align with `@page { margin: 22mm 20mm 21mm }` and `report.css` `.running`.
+ * - Embeds the verified LCSP PNG logo lockup data URI (`report/lcsp-logo.png`) without external image network fetches.
+ *
+ * Execution flow:
+ * 1. Normalize target locale.
+ * 2. Construct inline flex header bar with the 25mm PNG logo lockup on left and localized classification text on right.
+ *
+ * Failure cases:
+ * - Omitted or unsupported locales default to Vietnamese safely.
+ *
+ * Side effects:
+ * - Reads cached PNG logo and Noto Sans font data URIs on first call; pure template string construction thereafter.
+ */
+// Why: Match the clean running header seen across every page of `preview.pdf` (`assets/lcsp-logo.png` at 25mm width + classification/preview status separated by a 0.6pt #8a928c hairline).
+// How: Embed the verified PNG logo data URI and compact Noto Sans `@font-face` style inside Chromium's isolated header template with 20mm horizontal padding.
+// Invariant: Zero external asset fetches occur in Chromium print mode and body CSP remains untouched.
+const pdfV3HeaderTemplate = (
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+  preview = false,
+) => {
+  const targetLocale = resolveResponseLanguage(locale);
+  const rightTag =
+    targetLocale === RESPONSE_LANGUAGES.en
+      ? preview
+        ? "CONFIDENTIAL · PREVIEW"
+        : "CONFIDENTIAL"
+      : preview
+        ? "BẢO MẬT · BẢN XEM TRƯỚC"
+        : "BẢO MẬT";
+  return `${loadPdfHeaderFooterFontStyleTag()}<div style="width:100%;box-sizing:border-box;padding:0 20mm;font-family:'Noto Sans',Arial,sans-serif;font-size:7.5pt;color:#575b58"><div style="border-bottom:0.6pt solid #8a928c;padding-bottom:2mm;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%"><span><img src="${loadPdfLogoDataUri()}" alt="LCSP" style="width:25mm;height:auto;display:block" /></span><span>${rightTag}</span></div></div>`;
 };
 
 const V1_COPY = {
@@ -370,16 +417,28 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
       translations?: ReportTranslationCatalog;
       repositorySource?: RepositoryReportSource | null;
       locale?: ResponseLanguage;
+      reportMeta?: ReportMetadata;
     } = {},
   ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V3");
     const model = buildAssessmentReportPresentation(report);
     if (!("summary" in model)) throw new Error("Invalid V3 presentation model");
+    const fontFaceCss = loadPdfFontFaceCss();
     return this.renderHtmlDocument(
       report,
-      () => assessmentReportV3Html(model, options),
-      options,
+      (tocPageNumbers) =>
+        assessmentReportV3Html(model, {
+          ...options,
+          fontFaceCss,
+          tocPageNumbers,
+        }),
+      {
+        locale: options.locale,
+        headerTemplate: pdfV3HeaderTemplate(options.locale, options.preview),
+        resolveTocPages: true,
+        useBundledFooterFont: true,
+      },
     );
   }
 
@@ -407,16 +466,28 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
       preview?: boolean;
       translations?: ReportTranslationCatalog;
       locale?: ResponseLanguage;
+      reportMeta?: ReportMetadata;
     } = {},
   ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V4");
     const model = buildAssessmentReportPresentation(report);
     if (!("summary" in model)) throw new Error("Invalid V4 presentation model");
+    const fontFaceCss = loadPdfFontFaceCss();
     return this.renderHtmlDocument(
       report,
-      () => assessmentReportV4Html(model, options),
-      options,
+      (tocPageNumbers) =>
+        assessmentReportV4Html(model, {
+          ...options,
+          fontFaceCss,
+          tocPageNumbers,
+        }),
+      {
+        locale: options.locale,
+        headerTemplate: pdfV3HeaderTemplate(options.locale, options.preview),
+        resolveTocPages: true,
+        useBundledFooterFont: true,
+      },
     );
   }
 
@@ -441,8 +512,15 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
    */
   private async renderHtmlDocument(
     report: unknown,
-    buildDocument: () => string,
-    options: { locale?: ResponseLanguage } = {},
+    buildDocument: (
+      tocPageNumbers?: Readonly<Record<string, number>>,
+    ) => string,
+    options: {
+      locale?: ResponseLanguage;
+      headerTemplate?: string;
+      resolveTocPages?: boolean;
+      useBundledFooterFont?: boolean;
+    } = {},
   ): Promise<Buffer> {
     if (Buffer.byteLength(JSON.stringify(report), "utf8") > MAX_BYTES)
       throw new Error("Assessment report exceeds PDF input limit");
@@ -460,20 +538,19 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
           ? route.continue()
           : route.abort("blockedbyclient"),
       );
-      const document = buildDocument();
-      await page.setContent(document, {
-        waitUntil: "domcontentloaded",
-        timeout: TIMEOUT,
-      });
-      const pdfPromise = page.pdf({
-        format: "A4",
+      const pdfPrintOptions = {
+        format: "A4" as const,
         printBackground: true,
         preferCSSPageSize: true,
         displayHeaderFooter: true,
-        headerTemplate: "<span></span>",
-        footerTemplate: pdfFooterTemplate(options.locale),
+        headerTemplate: options.headerTemplate ?? "<span></span>",
+        footerTemplate: pdfFooterTemplate(
+          options.locale,
+          options.useBundledFooterFont ?? false,
+        ),
         margin: { top: "12mm", bottom: "14mm", left: "0mm", right: "0mm" },
-      });
+      };
+
       let timer: NodeJS.Timeout | undefined;
       const deadline = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
@@ -481,7 +558,15 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
           reject(new Error("PDF rendering timed out"));
         }, TIMEOUT);
       });
-      const pdf = await Promise.race([pdfPromise, deadline]).finally(() => {
+      const pdf = await Promise.race([
+        this.printDocumentWithToc(
+          page,
+          buildDocument,
+          pdfPrintOptions,
+          options.resolveTocPages ?? false,
+        ),
+        deadline,
+      ]).finally(() => {
         if (timer) clearTimeout(timer);
       });
       if (!pdf.length) throw new Error("Chromium returned an empty PDF");
@@ -492,6 +577,56 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
       await context?.close().catch(() => undefined);
       this.activeRenders -= 1;
     }
+  }
+
+  /**
+   * Business purpose: Execute single-pass or two-pass Chromium PDF generation so V3/V4 Table of Contents entries display true physical Arabic page numbers.
+   *
+   * Business rules:
+   * - Single-pass renders return Pass 1 PDF bytes immediately without extra printing.
+   * - Two-pass renders only reprint once when named destinations (`/Dests`) resolve to concrete page numbers.
+   *
+   * Execution flow:
+   * 1. Load initial HTML into the prepared Chromium page and print Pass 1 PDF bytes.
+   * 2. When `resolveTocPages` is false or no named destinations map to pages, return Pass 1 bytes.
+   * 3. Otherwise rebuild the HTML with resolved Arabic TOC page numbers, reload content, and print Pass 2 PDF bytes.
+   *
+   * Failure cases:
+   * - Chromium load or print failures reject to the bounded timeout wrapper in `renderHtmlDocument`.
+   *
+   * Side effects:
+   * - Prints PDF bytes inside the caller's temporary browser page; no files or records are persisted.
+   */
+  private async printDocumentWithToc(
+    page: Page,
+    buildDocument: (
+      tocPageNumbers?: Readonly<Record<string, number>>,
+    ) => string,
+    pdfPrintOptions: Parameters<Page["pdf"]>[0],
+    resolveTocPages: boolean,
+  ): Promise<Buffer> {
+    const firstDocument = buildDocument();
+    await page.setContent(firstDocument, {
+      waitUntil: "domcontentloaded",
+      timeout: TIMEOUT,
+    });
+    const firstPassPdf = await page.pdf(pdfPrintOptions);
+    if (!resolveTocPages) {
+      return firstPassPdf;
+    }
+    // Why: Chromium lays out pagination only inside `page.pdf(...)` without CSS `target-counter` support.
+    // How: Read exact section destination page indices from Pass 1 PDF bytes, rebuild HTML once with Arabic TOC numbers, and reprint.
+    // Invariant: Bounds stay enforced by the enclosing `Promise.race` timeout and `MAX_BYTES` limit.
+    const resolvedPages = extractPdfDestinationPageNumbers(firstPassPdf);
+    if (!Object.keys(resolvedPages).length) {
+      return firstPassPdf;
+    }
+    const secondDocument = buildDocument(resolvedPages);
+    await page.setContent(secondDocument, {
+      waitUntil: "domcontentloaded",
+      timeout: TIMEOUT,
+    });
+    return page.pdf(pdfPrintOptions);
   }
 
   /**
