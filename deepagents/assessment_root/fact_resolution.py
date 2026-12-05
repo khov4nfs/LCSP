@@ -35,6 +35,31 @@ _UNCERTAINTY_TOKENS = frozenset({
     "unverified", "partially", "sometimes", "tạm", "chắc", "rõ",
 })
 
+_HYPOTHETICAL_MODALITY_MARKERS = (
+    "would ", "could ", "might ", "if ", "suppose", "assuming", "hypothetical",
+    "giả sử", "nếu ", "có thể ", "nên ", "must ", "should ",
+)
+
+_PLANNED_TEMPORAL_MARKERS = (
+    "will ", "planned", "roadmap", "future", "upcoming", "next release",
+    "sẽ ", "dự kiến", "kế hoạch", "tương lai",
+)
+
+_HISTORICAL_TEMPORAL_MARKERS = (
+    "previously", "used to", "deprecated", "legacy", "in the past",
+    "trước đây", "đã từng", "cũ ",
+)
+
+_DEV_TEST_SCOPE_MARKERS = (
+    "development", "dev ", "staging", "sandbox", "local", "test ", "mock", "demo",
+    "thử nghiệm", "kiểm thử", "môi trường dev",
+)
+
+_PROD_SCOPE_MARKERS = (
+    "production", "prod ", "live", "actual users", "real-world", "commercial",
+    "vận hành", "triển khai thực tế", "thực tế",
+)
+
 _OPERATIONAL_MARKERS = (
     "production", "deployed", "deployment", "actual users", "real-world",
     "customers", "hiring", "recruitment", "commercial", "sla", "incident",
@@ -68,6 +93,37 @@ def extract_polarity(text: str) -> str:
     if "không có" in lowered or "chưa có" in lowered or "n't" in lowered:
         neg_count = max(neg_count, 1)
     return "NEGATIVE" if neg_count % 2 == 1 else "POSITIVE"
+
+
+def extract_semantic_profile(text: str) -> dict[str, str]:
+    """Extract governed semantic attributes: polarity, modality, temporal_scope, operational_scope."""
+    lowered = text.lower()
+    polarity = extract_polarity(text)
+    modality = (
+        "CONDITIONAL_OR_OBLIGATION"
+        if any(m in lowered for m in _HYPOTHETICAL_MODALITY_MARKERS)
+        else "FACTUAL"
+    )
+    if any(m in lowered for m in _PLANNED_TEMPORAL_MARKERS):
+        temporal_scope = "PLANNED"
+    elif any(m in lowered for m in _HISTORICAL_TEMPORAL_MARKERS):
+        temporal_scope = "HISTORICAL"
+    else:
+        temporal_scope = "CURRENT"
+
+    if any(m in lowered for m in _DEV_TEST_SCOPE_MARKERS):
+        operational_scope = "DEVELOPMENT_OR_TEST"
+    elif any(m in lowered for m in _PROD_SCOPE_MARKERS):
+        operational_scope = "PRODUCTION"
+    else:
+        operational_scope = "UNSPECIFIED"
+
+    return {
+        "polarity": polarity,
+        "modality": modality,
+        "temporalScope": temporal_scope,
+        "operationalScope": operational_scope,
+    }
 
 
 def _normalized_tokens(text: str) -> set[str]:
@@ -115,20 +171,21 @@ def find_matching_accepted_fact(
     accepted_facts: list[dict[str, Any]],
     fact_needs: list[dict[str, Any]] | None = None,
     *,
+    expected_case_revision: int | None = None,
     min_overlap: float = 0.65,
 ) -> FactResolutionMatch | None:
-    """Business purpose: Locate an already-accepted fact with matching subject AND polarity.
+    """Business purpose: Locate an already-accepted fact with matching subject, polarity, modality,
+    temporal scope, operational scope, revision, and provenance.
 
     Business rules:
-    - Lexical overlap retrieves candidates only; polarity/negation MUST match and UNCERTAIN
-      statements never auto-resolve a question.
-    - Opposite-polarity statements (e.g. 'encrypted' vs 'not encrypted') are NEVER matched.
+    - Lexical overlap retrieves candidates only; polarity, modality (FACTUAL), temporalScope (CURRENT),
+      operationalScope, caseRevision, and provenance MUST align before suppressing HITL.
     """
     query_tokens = _normalized_tokens(query_text)
     if len(query_tokens) < 2:
         return None
-    query_polarity = extract_polarity(query_text)
-    if query_polarity == "UNCERTAIN":
+    query_profile = extract_semantic_profile(query_text)
+    if query_profile["polarity"] == "UNCERTAIN" or query_profile["modality"] != "FACTUAL":
         return None
 
     best: FactResolutionMatch | None = None
@@ -136,11 +193,24 @@ def find_matching_accepted_fact(
     for fact in accepted_facts:
         if fact.get("state") and fact.get("state") != "ACCEPTED":
             continue
+        if expected_case_revision is not None and fact.get("caseRevision") is not None:
+            if int(fact["caseRevision"]) > expected_case_revision:
+                continue
+        if fact.get("authority") == "EVIDENCE_CITED" and not fact.get("evidenceIds"):
+            continue
         statement = str(fact.get("statement") or fact.get("summary") or "").strip()
         if not statement:
             continue
-        fact_polarity = extract_polarity(statement)
-        if fact_polarity != query_polarity:
+        fact_profile = extract_semantic_profile(statement)
+        if (
+            fact_profile["polarity"] != query_profile["polarity"]
+            or fact_profile["modality"] != "FACTUAL"
+            or fact_profile["temporalScope"] != query_profile["temporalScope"]
+            or (
+                query_profile["operationalScope"] != "UNSPECIFIED"
+                and fact_profile["operationalScope"] not in ("UNSPECIFIED", query_profile["operationalScope"])
+            )
+        ):
             continue
         fact_tokens = _normalized_tokens(statement)
         if len(fact_tokens) < 2:
@@ -155,7 +225,7 @@ def find_matching_accepted_fact(
                 record_id=str(fact.get("factId") or fact.get("id") or ""),
                 statement=statement,
                 overlap_score=round(score, 4),
-                polarity=fact_polarity,
+                polarity=fact_profile["polarity"],
             )
 
     for need in fact_needs or []:
@@ -164,8 +234,12 @@ def find_matching_accepted_fact(
         statement = str(need.get("statement") or need.get("question") or need.get("predicate") or "").strip()
         if not statement:
             continue
-        need_polarity = extract_polarity(statement)
-        if need_polarity != query_polarity:
+        need_profile = extract_semantic_profile(statement)
+        if (
+            need_profile["polarity"] != query_profile["polarity"]
+            or need_profile["modality"] != "FACTUAL"
+            or need_profile["temporalScope"] != query_profile["temporalScope"]
+        ):
             continue
         need_tokens = _normalized_tokens(statement)
         if len(need_tokens) < 2:
@@ -180,7 +254,7 @@ def find_matching_accepted_fact(
                 record_id=str(need.get("factNeedId") or need.get("id") or ""),
                 statement=statement,
                 overlap_score=round(score, 4),
-                polarity=need_polarity,
+                polarity=need_profile["polarity"],
             )
 
     return best

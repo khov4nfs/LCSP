@@ -14,6 +14,7 @@ import {
   DECISION_VERIFICATION_STATUSES,
   EVIDENCE_SUFFICIENCY_STATUSES,
   LIFECYCLE_DECISION_PHASES,
+  searchCoverageEvidenceRequestSchema,
   type DecisionDisposition,
   type DecisionTraceRecord,
   type EvidenceSufficiencyAssessment,
@@ -260,15 +261,31 @@ export function evaluateRuleDecisionGate(
     }
   }
 
-  // Never default counterevidenceChecked to true: derive from explicit receipt or
-  // presence of accepted SEARCH_COVERAGE evidence in the decision/context.
-  const hasSearchCoverageEvidence = [...context.evidence.values()].some(
-    (ev) =>
-      ev.state === ASSESSMENT_RECORD_STATES.ACCEPTED &&
-      ev.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
-  );
+  // Never default counterevidenceChecked to true and never accept an arbitrary unreferenced
+  // SEARCH_COVERAGE record in context.evidence. Require a rule/criterion-referenced ACCEPTED
+  // SEARCH_COVERAGE item matching current pins with no knownGaps or truncated queries, or an
+  // explicit investigation receipt.
+  const hasBoundSearchCoverage = evidenceIds.some((id) => {
+    const ev = context.evidence.get(id);
+    if (
+      !ev ||
+      ev.state !== ASSESSMENT_RECORD_STATES.ACCEPTED ||
+      ev.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ||
+      !evidenceBelongsToPinnedSet(ev, context.pins)
+    ) {
+      return false;
+    }
+    const parsedCoverage = searchCoverageEvidenceRequestSchema
+      .omit({ type: true, repositoryCommit: true })
+      .safeParse(ev.payload);
+    return (
+      parsedCoverage.success &&
+      parsedCoverage.data.knownGaps.length === 0 &&
+      !parsedCoverage.data.queries.some((q) => q.truncated)
+    );
+  });
   const counterevidenceChecked =
-    options?.counterevidenceChecked ?? hasSearchCoverageEvidence;
+    options?.counterevidenceChecked ?? hasBoundSearchCoverage;
 
   const phase =
     decision.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE

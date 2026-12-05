@@ -186,19 +186,19 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         pins,
         decision,
       });
-      // Why: Enforce the Server-Owned Autonomous Decision Gate (Task 03) on every rule decision.
-      // How: Reject structural/pin/semantic failures with 422, and persist honest sufficiency &
-      // counterevidence trace status derived from server-owned records (never optimistic defaults).
+      // Why: Enforce the Server-Owned Autonomous Decision Gate invariant (Req 1).
+      // How: A decision with gateResult.accepted === false MUST NEVER be persisted as accepted,
+      // advance coverage to RESOLVED, or emit DECISION_ACCEPTED.
       const gateResult = evaluateRuleDecisionGate(decision, context);
-      if (
-        gateResult.validationFailures.length > 0 ||
-        gateResult.semanticFailures.length > 0
-      ) {
+      if (!gateResult.accepted) {
         const failureTokens = [
           ...gateResult.validationFailures.map(
             (failure) => `${failure.code}:${failure.ref}`,
           ),
           ...gateResult.semanticFailures,
+          ...gateResult.sufficiency.failedCriteria.map(
+            (c) => `SUFFICIENCY_${c}`,
+          ),
         ];
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_VALIDATION_FAILED,
@@ -292,27 +292,16 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
           })),
         });
       }
-      // Why: Persist an independently queryable DecisionTraceRecord (Task 14) alongside the decision.
-      // How: Insert into AssessmentDecisionTrace inside the same transaction when the delegate is present.
-      const traceDelegate = (
-        tx as {
-          assessmentDecisionTrace?: {
-            create: (args: {
-              data: Record<string, unknown>;
-            }) => Promise<unknown>;
-          };
-        }
-      ).assessmentDecisionTrace;
-      if (traceDelegate?.create) {
-        await traceDelegate.create({
-          data: {
-            traceId: randomUUID(),
-            assessmentId: input.assessmentId,
-            decisionId,
-            ...gateResult.traceRecord,
-          },
-        });
-      }
+      // Why: Ensure accepted decisions and their verification traces are transactionally consistent (Req 4).
+      // How: Persist AssessmentDecisionTrace unconditionally inside the same transaction.
+      await tx.assessmentDecisionTrace.create({
+        data: {
+          traceId: randomUUID(),
+          assessmentId: input.assessmentId,
+          decisionId,
+          ...gateResult.traceRecord,
+        },
+      });
       await this.support.advanceCoverageToResolved(tx, {
         assessmentId: input.assessmentId,
         assessmentRuleId: decision.assessmentRuleId,
