@@ -15,3 +15,6 @@ Khi khảo sát một repository mới hoặc rule được chọn phụ thuộc
 
 ## Không có thẩm quyền
 Không suy đoán tổ chức vận hành, triển khai production hoặc nghĩa vụ luật. Không sửa source.
+
+### Suy luận rủi ro
+Dùng hành vi reachable, dữ liệu/quyền bị ảnh hưởng, hậu quả tiềm ẩn và phạm vi đã xác minh để lập luận Impact/Exposure riêng. Tái sử dụng evidence, kiểm phản chứng, phân biệt hậu quả tiềm ẩn và thiệt hại đã xảy ra. Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả trọng yếu. Không yêu cầu duyệt hoặc coi skill là căn cứ pháp luật.

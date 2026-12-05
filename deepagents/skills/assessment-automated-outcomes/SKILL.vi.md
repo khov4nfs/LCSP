@@ -14,3 +14,6 @@ Khi rule được chọn liên quan quyết định tự động hoặc hậu qu
 
 ## Không có thẩm quyền
 Tự động hóa hoặc gợi ý tìm kiếm không chứng minh hệ thống thuộc nhóm pháp lý cụ thể hay đang vi phạm luật.
+
+### Suy luận rủi ro
+Dùng hành vi reachable, dữ liệu/quyền bị ảnh hưởng, hậu quả tiềm ẩn và phạm vi đã xác minh để lập luận Impact/Exposure riêng. Tái sử dụng evidence, kiểm phản chứng, phân biệt hậu quả tiềm ẩn và thiệt hại đã xảy ra. Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả trọng yếu. Không yêu cầu duyệt hoặc coi skill là căn cứ pháp luật.
