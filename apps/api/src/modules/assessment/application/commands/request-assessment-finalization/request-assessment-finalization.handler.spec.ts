@@ -345,35 +345,37 @@ it("LCSP-437 requires a durable risk phase and explicit current statutory packet
     evidence: [],
   };
   const update = jest.fn(
-    async (input: { data: { riskAssessmentPhase: unknown } }) => {
+    (input: { data: { riskAssessmentPhase: unknown } }) => {
       snapshot.riskAssessmentPhase = input.data.riskAssessmentPhase;
-      return {};
+      return Promise.resolve({});
     },
   );
   const tx = {
     assessmentCase: { update },
-    legalSourceDocument: { findMany: async () => [] },
-    legalDocumentChunk: { findMany: async () => [] },
+    legalSourceDocument: { findMany: () => Promise.resolve([]) },
+    legalDocumentChunk: { findMany: () => Promise.resolve([]) },
   };
-  const transition = jest.fn(async () => ({}));
+  const transition = jest.fn(() => Promise.resolve({}));
   const handler = new RequestAssessmentFinalizationHandler(
     {
-      $transaction: async (callback: (client: typeof tx) => Promise<unknown>) =>
+      $transaction: (callback: (client: typeof tx) => Promise<unknown>) =>
         callback(tx),
     } as unknown as PrismaService,
     {
-      authorizeInTx: async () => ({
-        auditRequestId: null,
-        lifecycleRevision: 1,
-        lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
-      }),
+      authorizeInTx: () =>
+        Promise.resolve({
+          auditRequestId: null,
+          lifecycleRevision: 1,
+          lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+        }),
     } as unknown as AssessmentRuntimeAuthority,
     {
-      inspectInTx: async () => ({
-        lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
-        blockers: [],
-        snapshot,
-      }),
+      inspectInTx: () =>
+        Promise.resolve({
+          lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+          blockers: [],
+          snapshot,
+        }),
     } as unknown as AssessmentCompletionGate,
     {
       transitionVerifiedInTx: transition,

@@ -468,7 +468,52 @@ def test_unsupported_non_compliant_from_absence_of_caller_rejected() -> None:
     )
     assert real_nc.verified is True
     assert false_nc.recovery_options
-    assert any("COMPLIANT" in opt for opt in false_nc.recovery_options)
+    assert false_nc.disposition != "AUTO_ACCEPT"
+
+
+def test_semantic_verifier_never_returns_auto_accept_when_reachability_fails() -> None:
+    """Ensure semantic verification failures never emit a contradictory AUTO_ACCEPT disposition."""
+    res = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "NON_COMPLIANT",
+            "rationale": "legacy_auth.py has ENABLE_AUTH = False",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-legacy"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "NOT_MET",
+                    "rationale": "ENABLE_AUTH = False disables auth in legacy_auth.py",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-legacy"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-legacy": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/legacy_auth.py", "excerpt": "ENABLE_AUTH = False"},
+            },
+            "ev-active": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/v2_auth.py", "excerpt": "ENABLE_AUTH = True"},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id={"C-1": {"criterionId": "C-1", "statement": "Active authentication module must enforce user check."}},
+        pinned_commit="abc",
+    )
+    assert res.verified is False
+    assert "REACHABILITY_VERIFICATION_REQUIRED" in res.issues
+    assert res.disposition != "AUTO_ACCEPT"
+    assert res.recovery_options
 
 
 def test_accepted_fact_consumption_metadata_heldout() -> None:

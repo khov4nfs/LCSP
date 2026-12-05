@@ -305,7 +305,9 @@ Preserve authority separation across checkpoint resumes and compaction.
    bounded source implements the control without contradicting/bypassing code, `NON_COMPLIANT`
    only when pinned source proves a violation, and `NOT_APPLICABLE` (`criteria: []`) when
    complete bounded `SEARCH_COVERAGE` (`coverageLimited: false`) refutes a required domain
-   capability condition. If `submit_rule_decision` or `open_human_request` returns a structured
+   capability condition. Do not expand a software implementation criterion into an unstated
+   user-access or disclosure requirement unless the pinned legal text or criterion explicitly
+   requires user access or disclosure. If `submit_rule_decision` or `open_human_request` returns a structured
    rejection (`SEMANTIC_VERIFICATION_FAILED`, `DUPLICATE_FACT_ALREADY_ACCEPTED`,
    `REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION`), read `recoveryOptions`, `factReference`,
    and `nextStep`, immediately re-evaluate all valid outcomes, and call `submit_rule_decision`

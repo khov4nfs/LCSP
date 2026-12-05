@@ -200,7 +200,8 @@ def verify_rule_decision_proposal(
             _ABSENCE_CALLER_MARKERS = (
                 "no caller", "no invocation", "not invoked", "never called", "not wired",
                 "not connected", "no entrypoint", "no entry point", "does not demonstrate",
-                "does not establish", "not integrated", "no sink", "not routed",
+                "does not establish", "did not establish", "no evidence establishes",
+                "invoke it", "not integrated", "no sink", "not routed",
             )
             _VIOLATION_CODE_MARKERS = (
                 "raw_pii", "raw email", "plaintext", "unencrypted", "no human review",
@@ -342,6 +343,16 @@ def verify_rule_decision_proposal(
     )
 
     verified = len(issues) == 0 and sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+    # Never emit AUTO_ACCEPT when semantic verification failed; coerce to INVESTIGATE_FURTHER.
+    effective_disposition = (
+        DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+        if verified
+        else (
+            DECISION_DISPOSITIONS["INVESTIGATE_FURTHER"]
+            if sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+            else sufficiency.disposition
+        )
+    )
     recovery_options: tuple[str, ...] = ()
     if not verified:
         recovery_options = (
@@ -352,7 +363,7 @@ def verify_rule_decision_proposal(
         )
     return SemanticVerificationResult(
         verified=verified,
-        disposition=DECISION_DISPOSITIONS["AUTO_ACCEPT"] if verified else sufficiency.disposition,
+        disposition=effective_disposition,
         issues=tuple(issues),
         repair_hints=tuple(repair_hints),
         recovery_options=recovery_options,

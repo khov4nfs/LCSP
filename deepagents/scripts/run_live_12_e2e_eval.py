@@ -336,7 +336,28 @@ class _LiveScenarioClient(FakeClient):
             records = [r for r in records if r.get("decisionRevision") == revision]
         return {"records": records}
 
+    def post_human_request(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Persist open human request so tools.py enters native LangGraph interrupt instead of auto-resolving."""
+        res = super().post_human_request(body)
+        req_id = str(res.get("requestId") or "")
+        if req_id and req_id not in self.open_requests:
+            self.open_requests.append(req_id)
+        self.lifecycle_state = "WAITING_FOR_HUMAN"
+        return res
+
     def request_finalization(self, body: dict | None = None) -> dict[str, Any]:
+        """Enforce server-owned completion gate: reject finalization if decisions are missing or HITL is open."""
+        self.calls.append(("finalization", body))
+        if self.open_requests:
+            return {
+                "lifecycleState": self.lifecycle_state,
+                "blockers": [{"code": "OPEN_HUMAN_REQUESTS", "requestIds": list(self.open_requests)}],
+            }
+        if not self.decisions_by_rule.get("ER-1"):
+            return {
+                "lifecycleState": self.lifecycle_state,
+                "blockers": [{"code": "MISSING_RULE_DECISIONS", "assessmentRuleId": "ER-1"}],
+            }
         self.lifecycle_state = "COMPLETE"
         return {"lifecycleState": "COMPLETE", "blockers": []}
 
@@ -490,15 +511,27 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
             error_msg = f"{type(exc).__name__}: {exc}"
 
         latency_ms = round((time.perf_counter() - t0) * 1000, 1)
-        has_interrupt = "__interrupt__" in last_state
+        interrupt_val = last_state.get("__interrupt__")
+        has_interrupt = bool(interrupt_val)
         decisions = [b["decision"] for k, b in client.calls if k == "decision"]
         human_calls = [b for k, b in client.calls if k == "human"]
         last_dec = decisions[-1] if decisions else None
+        checkpoint_id = None
+        try:
+            snap_after = agent.get_state(config)
+            checkpoint_id = (
+                snap_after.config.get("configurable", {}).get("checkpoint_id")
+                if snap_after and snap_after.config
+                else None
+            )
+        except Exception:
+            pass
 
         if error_msg:
             passed = False
         elif scenario["expectsHitl"]:
-            passed = has_interrupt or len(human_calls) > 0
+            # Require real native LangGraph interrupt (not merely a rejected/unpaused tool call).
+            passed = has_interrupt and len(human_calls) > 0
         else:
             passed = (
                 not has_interrupt
@@ -528,6 +561,9 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
             "error": error_msg,
             "latencyMs": latency_ms,
             "triggeredHitl": has_interrupt or len(human_calls) > 0,
+            "humanRequestCreated": len(human_calls) > 0,
+            "nativeInterruptObserved": has_interrupt,
+            "checkpointPersisted": bool(checkpoint_id),
             "actualApplicability": last_dec.get("applicability") if last_dec else None,
             "actualCompliance": last_dec.get("compliance") if last_dec else None,
             "evidenceCount": len(client.accepted_evidence),
@@ -637,6 +673,24 @@ def _run_single_attempt(
         }, trace_payload
 
 
+_IDENTITY_KEYS = (
+    "commitSha",
+    "workingTreeDigest",
+    "corpusVersion",
+    "corpusDigest",
+    "model",
+    "modelConfigDigest",
+    "bundleSha256",
+)
+
+
+def _identity_matches(record: dict[str, Any], expected: dict[str, Any] | None) -> bool:
+    """Verify a cached or aggregated scenario artifact belongs to the exact current experiment identity."""
+    if not expected:
+        return True
+    return all(record.get(k) == expected.get(k) for k in _IDENTITY_KEYS)
+
+
 def _run_scenario(
     scenario: dict[str, Any],
     *,
@@ -656,7 +710,9 @@ def _run_scenario(
 
     if resume and scenario_file.exists():
         cached = json.loads(scenario_file.read_text(encoding="utf-8"))
-        if cached.get("classification") not in {"PROVIDER_ERROR", "EXECUTION_TIMEOUT", "CANCELLED"}:
+        if _identity_matches(cached, experiment_meta) and cached.get("classification") not in {
+            "PROVIDER_ERROR", "EXECUTION_TIMEOUT", "CANCELLED"
+        }:
             print(
                 f"[{arm.upper()}][RESUMED] {scenario['id']}: status={cached.get('classification')} passed={cached.get('passed')}",
                 flush=True,
@@ -672,6 +728,10 @@ def _run_scenario(
             timeout_sec=timeout_sec,
             attempt_index=attempt_idx,
         )
+        # Persist each retry attempt's raw trace separately so earlier attempt evidence is never lost.
+        attempt_trace_file = output_dir / "traces" / f"{arm}_{scenario['id']}_a{attempt_idx}.json"
+        attempt_trace_file.write_text(json.dumps(trace_payload, indent=2, default=str, ensure_ascii=False), encoding="utf-8")
+        attempt_rec["tracePath"] = str(attempt_trace_file)
         attempts.append(attempt_rec)
         last_trace = trace_payload
         # Retry only on transient provider errors or execution timeouts; deterministic decisions do not retry.
@@ -689,6 +749,9 @@ def _run_scenario(
         "classification": final_attempt["classification"],
         "expectsHitl": scenario["expectsHitl"],
         "triggeredHitl": final_attempt["triggeredHitl"],
+        "humanRequestCreated": final_attempt.get("humanRequestCreated", False),
+        "nativeInterruptObserved": final_attempt.get("nativeInterruptObserved", False),
+        "checkpointPersisted": final_attempt.get("checkpointPersisted", False),
         "actualApplicability": final_attempt["actualApplicability"],
         "actualCompliance": final_attempt["actualCompliance"],
         "evidenceCount": final_attempt["evidenceCount"],
@@ -701,8 +764,9 @@ def _run_scenario(
     scenario_file.write_text(json.dumps(res_row, indent=2, ensure_ascii=False), encoding="utf-8")
     print(
         f"[{arm.upper()}] {scenario['id']}: status={res_row['classification']} passed={res_row['passed']} "
-        f"hitl={res_row['triggeredHitl']} app={res_row['actualApplicability']} "
-        f"comp={res_row['actualCompliance']} ({res_row['latencyMs']}ms) err={res_row['error']}",
+        f"hitl={res_row['triggeredHitl']} interrupt={res_row['nativeInterruptObserved']} "
+        f"app={res_row['actualApplicability']} comp={res_row['actualCompliance']} "
+        f"({res_row['latencyMs']}ms) err={res_row['error']}",
         flush=True,
     )
     return res_row
@@ -729,13 +793,20 @@ def _summarize(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _aggregate_arm_outcomes(output_dir: Path, arm: str, corpus: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Aggregate all persisted per-scenario artifacts in corpus order so targeted/resumed runs never emit partial totals."""
+def _aggregate_arm_outcomes(
+    output_dir: Path,
+    arm: str,
+    corpus: list[dict[str, Any]],
+    experiment_meta: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Aggregate persisted per-scenario artifacts matching the current experiment identity in corpus order."""
     outcomes: list[dict[str, Any]] = []
     for scenario in corpus:
         p = output_dir / "scenarios" / f"{arm}_{scenario['id']}.json"
         if p.exists():
-            outcomes.append(json.loads(p.read_text(encoding="utf-8")))
+            rec = json.loads(p.read_text(encoding="utf-8"))
+            if _identity_matches(rec, experiment_meta):
+                outcomes.append(rec)
     return outcomes
 
 
@@ -748,7 +819,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
     parser.add_argument("--timeout-sec", type=int, default=180, help="Per-attempt timeout in seconds")
     parser.add_argument("--max-retries", type=int, default=1, help="Max retries on provider error or timeout")
-    parser.add_argument("--max-workers", type=int, default=4, help="ThreadPoolExecutor concurrency")
+    parser.add_argument("--max-workers", type=int, default=6, help="ThreadPoolExecutor concurrency")
     parser.add_argument("--resume", action="store_true", help="Skip already-completed non-errored scenarios in output-dir")
     args = parser.parse_args()
 
@@ -768,14 +839,25 @@ def main() -> None:
 
     llm = resolve_agent_model("root")
     model_name = getattr(llm, "model", None) or getattr(llm, "model_name", "claude-sonnet-4-6")
+    model_cfg = {
+        "model": model_name,
+        "temperature": getattr(llm, "temperature", None),
+        "max_tokens": getattr(llm, "max_tokens", None),
+    }
+    model_config_digest = hashlib.sha256(json.dumps(model_cfg, sort_keys=True).encode("utf-8")).hexdigest()[:16]
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    wt_status = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
+    wt_diff = subprocess.check_output(["git", "diff", "HEAD"], cwd=ROOT, text=True)
+    working_tree_digest = hashlib.sha256((wt_status + "\n" + wt_diff).encode("utf-8")).hexdigest()[:16]
     corpus_digest = hashlib.sha256(json.dumps(corpus, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
     bundle_sha256 = instruction_content_digest(production_runtime_bundle())
     experiment_meta = {
         "commitSha": commit_sha,
+        "workingTreeDigest": working_tree_digest,
         "corpusVersion": args.corpus,
         "corpusDigest": corpus_digest,
         "model": model_name,
+        "modelConfigDigest": model_config_digest,
         "bundleSha256": bundle_sha256,
     }
 
@@ -803,8 +885,8 @@ def main() -> None:
                 )
             )
 
-    baseline_outcomes = _aggregate_arm_outcomes(args.output_dir, "base", corpus)
-    candidate_outcomes = _aggregate_arm_outcomes(args.output_dir, "cand", corpus)
+    baseline_outcomes = _aggregate_arm_outcomes(args.output_dir, "base", corpus, experiment_meta)
+    candidate_outcomes = _aggregate_arm_outcomes(args.output_dir, "cand", corpus, experiment_meta)
 
     report = {
         "evaluationScope": "LIVE_12_SCENARIO_E2E_RUNTIME_AB",
