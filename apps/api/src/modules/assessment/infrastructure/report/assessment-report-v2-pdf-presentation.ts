@@ -14,7 +14,13 @@ import {
   resolveResponseLanguage,
   type ResponseLanguage,
 } from "@lcsp/contracts/shared/locale";
-import type { AssessmentReportV2Presentation } from "@lcsp/contracts/assessment-report";
+import {
+  ASSESSMENT_REPORT_SOURCE_SCOPE_MODES,
+  ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS,
+  ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
+  type AssessmentReportV2Presentation,
+} from "@lcsp/contracts/assessment-report";
+import { LEGAL_CONTEXT_RELATION_KINDS } from "@lcsp/contracts/compliance-rule-set";
 
 type RulePresentation =
   AssessmentReportV2Presentation["obligationDetails"][number];
@@ -664,4 +670,171 @@ export function criterionPresentation(
   )
     return proposition;
   return labels.missingCriterionText;
+}
+
+// Why: V3/V4 PDF reports previously printed raw canonical enums (WHOLE_REPOSITORY, KNOWN_FULL, EXCLUDED_PATHS, EXCEPTION) directly into both Vietnamese and English customer reports.
+// How: Map canonical contract constants to localized business labels under ResponseLanguage and fall back safely to unknown/custom inputs.
+// Invariant: Canonical persisted report enums remain unaltered; presentation formatting applies uniformly to both single-repo and multi-repo exports.
+const SCOPE_MODE_LABELS: Record<
+  ResponseLanguage,
+  Readonly<Record<string, string>>
+> = {
+  [RESPONSE_LANGUAGES.vi]: {
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.WHOLE_REPOSITORY]: "Toàn bộ kho mã",
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.SUBTREE]: "Thư mục được chọn",
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.UNKNOWN]: "Chưa xác định phạm vi",
+  },
+  [RESPONSE_LANGUAGES.en]: {
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.WHOLE_REPOSITORY]: "Whole repository",
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.SUBTREE]: "Selected directory",
+    [ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.UNKNOWN]: "Unspecified scope",
+  },
+};
+
+const SOURCE_VISIBILITY_LABELS: Record<
+  ResponseLanguage,
+  Readonly<Record<string, string>>
+> = {
+  [RESPONSE_LANGUAGES.vi]: {
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_FULL]: "Hiển thị đầy đủ",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_LIMITED]:
+      "Phạm vi bị giới hạn",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.UNKNOWN]:
+      "Chưa rõ mức độ hiển thị",
+  },
+  [RESPONSE_LANGUAGES.en]: {
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_FULL]: "Full visibility",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_LIMITED]:
+      "Limited visibility",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.UNKNOWN]: "Unknown visibility",
+  },
+};
+
+const LIMITATION_REASON_LABELS: Record<
+  ResponseLanguage,
+  Readonly<Record<string, string>>
+> = {
+  [RESPONSE_LANGUAGES.vi]: {
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.EXCLUDED_PATHS]:
+      "Một số đường dẫn đã bị loại trừ khỏi phân tích",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.SEARCH_TRUNCATED]:
+      "Kết quả tìm kiếm bị cắt bớt do giới hạn",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.UNREADABLE_OR_BINARY_FILES]:
+      "Các tệp không đọc được hoặc tệp nhị phân đã bị bỏ qua",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.PARTIAL_COVERAGE_RECORDED]:
+      "Chỉ ghi nhận phạm vi tìm kiếm một phần",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.VISIBILITY_UNKNOWN]:
+      "Chưa thể xác minh đầy đủ phạm vi hiển thị của kho mã",
+  },
+  [RESPONSE_LANGUAGES.en]: {
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.EXCLUDED_PATHS]:
+      "Some paths were excluded from analysis",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.SEARCH_TRUNCATED]:
+      "Search results were truncated",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.UNREADABLE_OR_BINARY_FILES]:
+      "Unreadable or binary files were skipped",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.PARTIAL_COVERAGE_RECORDED]:
+      "Only partial search coverage was recorded",
+    [ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.VISIBILITY_UNKNOWN]:
+      "Repository visibility could not be fully verified",
+  },
+};
+
+const CONTEXT_RELATION_KIND_LABELS: Record<
+  ResponseLanguage,
+  Readonly<Record<string, string>>
+> = {
+  [RESPONSE_LANGUAGES.vi]: {
+    [LEGAL_CONTEXT_RELATION_KINDS.DEFINITION]: "Định nghĩa",
+    [LEGAL_CONTEXT_RELATION_KINDS.SCOPE]: "Phạm vi",
+    [LEGAL_CONTEXT_RELATION_KINDS.QUALIFIER]: "Giới hạn áp dụng",
+    [LEGAL_CONTEXT_RELATION_KINDS.EXCEPTION]: "Ngoại lệ",
+    [LEGAL_CONTEXT_RELATION_KINDS.CROSS_REFERENCE]: "Tham chiếu chéo",
+  },
+  [RESPONSE_LANGUAGES.en]: {
+    [LEGAL_CONTEXT_RELATION_KINDS.DEFINITION]: "Definition",
+    [LEGAL_CONTEXT_RELATION_KINDS.SCOPE]: "Scope",
+    [LEGAL_CONTEXT_RELATION_KINDS.QUALIFIER]: "Qualifier",
+    [LEGAL_CONTEXT_RELATION_KINDS.EXCEPTION]: "Exception",
+    [LEGAL_CONTEXT_RELATION_KINDS.CROSS_REFERENCE]: "Cross-reference",
+  },
+};
+
+/**
+ * Business purpose: Format repository source scope modes into business-readable labels in the active report language.
+ * Business rules: Canonical contract modes map to localized customer wording; unknown values remain visible verbatim for traceability.
+ * Execution flow: 1. Resolve target locale. 2. Look up canonical scope mode label or fall back to raw text.
+ * Failure cases: Unrecognized values are returned unchanged without throwing.
+ * Side effects: None; pure formatting helper.
+ */
+export function localizedSourceScopeMode(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  return SCOPE_MODE_LABELS[targetLocale][value] ?? value;
+}
+
+/**
+ * Business purpose: Format repository source visibility states into business-readable labels in the active report language.
+ * Business rules: Full, limited, and unknown visibility states preserve conservative meaning without leaking enum codes.
+ * Execution flow: 1. Resolve target locale. 2. Return mapped visibility label or raw fallback.
+ * Failure cases: Unrecognized states fall back verbatim without masking visibility restrictions.
+ * Side effects: None; pure formatting helper.
+ */
+export function localizedSourceVisibility(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  return SOURCE_VISIBILITY_LABELS[targetLocale][value] ?? value;
+}
+
+/**
+ * Business purpose: Translate canonical scope limitation reason codes into plain customer explanations.
+ * Business rules: Known limitation reasons map to localized wording aligned with @lcsp/i18n; custom descriptions pass through intact.
+ * Execution flow: 1. Resolve target locale. 2. Look up reason code label or return input text.
+ * Failure cases: Unmapped custom phrases are returned verbatim rather than dropped.
+ * Side effects: None; pure formatting helper.
+ */
+export function localizedScopeLimitationReason(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  return LIMITATION_REASON_LABELS[targetLocale][value] ?? value;
+}
+
+/**
+ * Business purpose: Present legal context relation types (such as exceptions or definitions) in plain language instead of raw enum tokens.
+ * Business rules: Match canonical LEGAL_CONTEXT_RELATION_KINDS values per active language; fall back to input text if unrecognized.
+ * Execution flow: 1. Resolve target locale. 2. Return localized relation kind label.
+ * Failure cases: Unrecognized relation kinds fall back verbatim without dropping context links.
+ * Side effects: None; pure formatting helper.
+ */
+export function localizedContextRelationKind(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  return CONTEXT_RELATION_KIND_LABELS[targetLocale][value] ?? value;
+}
+
+/**
+ * Business purpose: Format structured legal locators (`art-X::cl-Y::pt-z`) into readable citations while preserving already human-readable locators.
+ * Business rules: Convert canonical `art-`/`cl-`/`pt-` segments to localized Article/Clause/Point wording; leave non-structural citation text untouched.
+ * Execution flow: 1. Detect canonical structural citation segments. 2. Delegate to `legalLocator` when matched or return trimmed original locator.
+ * Failure cases: Blank locators return empty text; arbitrary locators avoid the generic V2 appendix placeholder.
+ * Side effects: None; pure formatting helper.
+ */
+export function readableLegalLocator(
+  locator: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const trimmed = locator.trim();
+  if (!trimmed) return "";
+  if (/(?:^|::)(?:art-\d+|cl-\d+|pt-[a-z0-9đ]+)/iu.test(trimmed)) {
+    return legalLocator(trimmed, locale);
+  }
+  return trimmed;
 }

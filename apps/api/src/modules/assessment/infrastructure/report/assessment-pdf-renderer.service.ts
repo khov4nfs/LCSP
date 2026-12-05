@@ -98,15 +98,27 @@ const esc = (v: unknown) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+// Why: Every customer-facing report PDF page must carry an unambiguous disclaimer clarifying technical-reference scope alongside localized pagination.
+// How: Embed both the localized disclaimer and page counters inside Chromium's shared footerTemplate for V1, V2, V3, and V4 PDF exports.
+// Invariant: Chromium pageNumber/totalPages classes remain intact while footer typography stays aligned to horizontal page margins.
+const FOOTER_DISCLAIMER = {
+  [RESPONSE_LANGUAGES.en]:
+    "Disclaimer: This report is provided for technical reference only based on the recorded inputs and inspection scope, and does not constitute or replace formal legal advice.",
+  [RESPONSE_LANGUAGES.vi]:
+    "Tuyên bố miễn trừ trách nhiệm: Báo cáo này chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức.",
+} as const;
+
 /**
- * Business purpose: Build the localized Chromium footer pagination markup shared across V1, V2, V3, and V4 PDF exports.
+ * Business purpose: Build the localized Chromium footer with technical-reference disclaimer and pagination shared across V1, V2, V3, and V4 PDF exports.
  *
  * Business rules:
- * - Page footer language must match the rendered PDF body (`Page X of Y` in English; `Trang X trên Y` in Vietnamese).
+ * - Page footer language must match the rendered PDF body (`en` disclaimer + `Page X of Y`; `vi` disclaimer + `Trang X trên Y`).
+ * - Every printed page must display the non-legal-advice disclaimer automatically so isolated excerpts remain contextualized.
  *
  * Execution flow:
  * 1. Normalize the requested language.
- * 2. Return the matching inline footer template with Chromium pageNumber and totalPages placeholders.
+ * 2. Select the localized legal disclaimer copy and pagination label.
+ * 3. Return a padded inline flex footer template aligned to report page margins with Chromium pageNumber and totalPages placeholders.
  *
  * Failure cases:
  * - Unsupported or omitted locales fall back to the default response language.
@@ -114,15 +126,16 @@ const esc = (v: unknown) =>
  * Side effects:
  * - None: pure template string construction.
  */
-// Why: Footer pagination previously hardcoded Vietnamese ("Trang ... trên ...") across all render methods even when PDF content was English.
-// How: Centralize footer construction in one locale-aware helper shared by V1, V2, V3, and V4 renderers.
-// Invariant: Chromium pageNumber/totalPages classes and typography styling remain identical across languages.
 const pdfFooterTemplate = (
   locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
-) =>
-  resolveResponseLanguage(locale) === RESPONSE_LANGUAGES.en
-    ? '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>'
-    : '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span></div>';
+) => {
+  const targetLocale = resolveResponseLanguage(locale);
+  const pagination =
+    targetLocale === RESPONSE_LANGUAGES.en
+      ? 'LCSP · Page <span class="pageNumber"></span> of <span class="totalPages"></span>'
+      : 'LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span>';
+  return `<div style="width:100%;box-sizing:border-box;padding:0 16mm;font-family:Arial,sans-serif;font-size:7px;line-height:1.3;color:#557080"><div style="border-top:0.5px solid #cbd9e0;padding-top:3px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><span style="flex:1">${FOOTER_DISCLAIMER[targetLocale]}</span><span style="white-space:nowrap">${pagination}</span></div></div>`;
+};
 
 const V1_COPY = {
   [RESPONSE_LANGUAGES.vi]: {

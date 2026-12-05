@@ -239,7 +239,11 @@ async function assertFooterPagination(bytes: Buffer): Promise<void> {
     expect(page.text).toMatch(
       new RegExp(`Trang ${index + 1} trên ${extracted.total}`),
     );
-    const withoutFooter = page.text.replace(footerPattern, "").trim();
+    const withoutFooter = page.text
+      .replace(footerPattern, "")
+      .replace(/Tuyên bố miễn trừ trách nhiệm:[^\n]*/gu, "")
+      .replace(/LCSP\s*·?/gu, "")
+      .trim();
     expect(withoutFooter.length).toBeGreaterThan(0);
   });
 }
@@ -822,5 +826,26 @@ describe("AssessmentPdfRenderer", () => {
     expect(extracted.text).toContain("Page 1 of");
     expect(extracted.text).not.toContain("Trang 1 trên");
     expect(extracted.text).not.toContain("KẾT QUẢ ĐÁNH GIÁ");
+    for (const page of extracted.pages) {
+      const normalized = page.text.normalize("NFC").replace(/\s+/gu, " ");
+      expect(normalized).toContain(
+        "technical reference only based on the recorded inputs and inspection scope, and does not constitute or replace formal legal advice",
+      );
+    }
+  });
+
+  it("inserts the Vietnamese legal disclaimer automatically in the footer of every page when locale is vi", async () => {
+    const bytes = await render(fixture(), { locale: RESPONSE_LANGUAGES.vi });
+    const parser = new PDFParse({ data: bytes });
+    const extracted = await parser.getText();
+    await parser.destroy();
+    expect(extracted.pages.length).toBeGreaterThan(1);
+    for (const page of extracted.pages) {
+      const normalized = page.text.normalize("NFC").replace(/\s+/gu, " ");
+      expect(normalized).toContain(
+        "chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức",
+      );
+      expect(normalized).not.toContain("formal legal advice");
+    }
   });
 });

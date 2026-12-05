@@ -1604,7 +1604,19 @@ export const enPages = {
           PARTIAL_COVERAGE_RECORDED: "Only partial search coverage was recorded",
           VISIBILITY_UNKNOWN: "Repository visibility could not be fully verified",
         },
+        entireRepository: "Entire repository",
+        scopeMode: "Scope mode",
+        scopeVisibility: "Visibility",
+        contextRelationKinds: {
+          DEFINITION: "Definition",
+          SCOPE: "Scope",
+          QUALIFIER: "Qualifier",
+          EXCEPTION: "Exception",
+          CROSS_REFERENCE: "Cross-reference",
+        },
       },
+      disclaimer:
+        "Disclaimer: This report is provided for technical reference only based on the recorded inputs and inspection scope, and does not constitute or replace formal legal advice.",
       v1Compatibility:
         "Historical V1 report — only fields present in the original artifact are shown.",
     },

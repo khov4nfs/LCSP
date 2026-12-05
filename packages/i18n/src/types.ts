@@ -1485,7 +1485,18 @@ export type PagesMessages = {
           PARTIAL_COVERAGE_RECORDED: string;
           VISIBILITY_UNKNOWN: string;
         };
+        entireRepository: string;
+        scopeMode: string;
+        scopeVisibility: string;
+        contextRelationKinds: {
+          DEFINITION: string;
+          SCOPE: string;
+          QUALIFIER: string;
+          EXCEPTION: string;
+          CROSS_REFERENCE: string;
+        };
       };
+      disclaimer: string;
       v1Compatibility: string;
     };
     provenance: {
