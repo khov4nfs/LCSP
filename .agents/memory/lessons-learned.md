@@ -11,6 +11,31 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-05] [API-WEB/LEGAL-RELATION-ARTICLE] Expand article targets with their descendants
+- **Context / Symptom**: An article-level relation preview ended at the heading even when the article had multiple clauses and points.
+- **Root Cause**: Graph nodes store their own text. The relation projection expanded clauses only, and the card rendered the article heading without its descendants.
+- **Resolution & Invariant**: Assemble only the target article's subtree in source order. When a clause is also a target, include its text once, preserve the source-side display, and carry the article excerpt through the relation schema.
+
+### [2026-12-05] [API/LEGAL-RELATION-TARGET] Preserve names of unresolved legal instruments
+- **Context / Symptom**: A relation showed an unresolved provision locator with no law name, although the parent clause named the target instrument.
+- **Root Cause**: The relation projection guessed the instrument from the leaf point and display evidence, losing the ancestor context already used by the graph.
+- **Resolution & Invariant**: Use the exact reference span and version-scoped ancestry to resolve a display label. A named unresolved target must keep its null target IDs and existing effect state.
+
+### [2026-12-05] [DOCKER/BUILD-CONTEXT] Use literal Docker context exceptions
+- **Context / Symptom**: Windows Docker Desktop failed in `load build context` while opening a pytest scratch directory inside the ignored `deepagents/.venv`.
+- **Root Cause**: The recursive `!**/.env.example` exception prevented the context sender from pruning excluded directory trees.
+- **Resolution & Invariant**: Preserve tracked templates with literal exception paths. Verify `pnpm run dev:agent:docker:build` with the scratch directories still present and keep the scoped context rules regression green.
+
+### [2026-12-05] [DEEPAGENTS/LEGAL-PDF] Repair inferred spaces before chunking
+- **Context / Symptom**: Native Gazette extraction split syllables such as `chuy ển` and `Việ t`, which reached retained pages and chunks.
+- **Root Cause**: `pypdf` plain mode inferred word boundaries from text positioning adjustments. Display formatting could not correct the stored evidence.
+- **Resolution & Invariant**: Corroborate eligible inline joins against uniquely matched native/layout lines and preserve legal labels, units and line boundaries. Verify with official PDFs, page/chunk hashes, and the OCR and blank-page regressions.
+
+### [2026-12-05] [WEB/LEGAL-RELATION-PDF] Reflow relation excerpts across PDF page breaks
+- **Context / Symptom**: Relation excerpts showed a large gap inside a sentence spanning pages 29 and 30 of Law 71/2025/QH15.
+- **Root Cause**: The relation UI retained the physical line breaks with `whitespace-pre-line` after repairing glyph spacing.
+- **Resolution & Invariant**: Reflow both hierarchy and fallback excerpts at render time. Keep quoted numbered items and lettered points on separate lines, and preserve the original evidence and offsets. Verify the same cross-page excerpt before and after in Chromium.
+
 ### [2026-12-04] [WEB/CATALOG-SELECTION] Bind selection to the toolbar scope
 - **Context / Symptom**: Selecting a rule in one legal document enabled preparation in another document tab.
 - **Root Cause**: The page filter used the active document, but row selections and submission manifests shared one catalog-wide state.

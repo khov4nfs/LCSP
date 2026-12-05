@@ -18,6 +18,49 @@ const fixture = JSON.parse(
 const evidence = "docs/implementation-artifacts/lcsp-418";
 const VERSION_LIST_PATH = "/admin/legal-source-versions";
 
+test("shows the entire destination article in the relation card", async ({
+  page,
+  context,
+}) => {
+  // Mock transport only. The real admin route renders and formats the graph excerpt.
+  const relations = JSON.parse(
+    await readFile(
+      new URL(
+        "../../../apps/web/src/public/assets/mocks/legal-relations.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await context.addCookies([
+    {
+      name: "lcsp_session",
+      value: "billing-e2e-admin",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.route("**/api/admin/legal-source-versions/**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: new URL(route.request().url()).pathname.endsWith("/relations")
+          ? [relations.articleDestination]
+          : fixture.version,
+      },
+    }),
+  );
+  await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
+  const destination = page
+    .locator("dd")
+    .filter({ hasText: relations.articleDestination.toDocumentTitle });
+  await expect(destination).toContainText("1. Phạm vi thử nghiệm:");
+  await expect(destination).toContainText("a) Giới hạn thử nghiệm.");
+  await expect(destination).toContainText("2. Trách nhiệm báo cáo.");
+  const heading = relations.articleDestination.toHierarchy.article;
+  expect((await destination.innerText()).split(heading)).toHaveLength(2);
+});
+
 /** Serves the version list for the list route and the fixture version for every version route. */
 function versionResponse(url: URL) {
   return url.pathname === `/api${VERSION_LIST_PATH}`

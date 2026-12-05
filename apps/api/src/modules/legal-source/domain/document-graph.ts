@@ -227,13 +227,23 @@ function createDrafts() {
   return { nodes, add };
 }
 
+// A bare appendix heading is treated as a form catalog only when its next
+// nonempty line explicitly identifies the collection in the official text.
+const FORM_CATALOG_HEADING = /^phụ\s+lục$/iu;
+const FORM_CATALOG_TITLE = /^danh\s+mục\s+(?:hồ\s+sơ\s+và\s+)?biểu\s+mẫu$/iu;
+// A title separated by a colon, or an ID on its own line, starts the form body.
+// Catalog rows contain the ID and description without the colon.
+const FORM_HEADING = /^mẫu\s+(?:số\s+)?([a-z]*\d+[a-z]?)(?:\s*:\s*(.*))?$/iu;
+const FORM_CATALOG_PATH = /\/annex\/forms(?:\/|$)/u;
+
 /**
  * Business purpose: Convert extracted page text into a reviewable legal-document hierarchy while retaining source spans and body text.
  *
  * Business rules:
  * - Only configured structural headings and the supported numbered/lettered forms create legal hierarchy nodes.
+ * - Once an issued form catalog starts, its forms and named parts retain their own boundaries and their numbered fields remain form text.
  * - Unrecognized Markdown headings are kept as UNSTRUCTURED_BLOCK nodes; ordinary prose stays in its current node.
- * - A wrapped lowercase continuation is not promoted to a duplicate heading, and structure detection does not determine legal effect.
+ * - Preserve a wrapped Vietnamese Article title immediately before its first numbered clause. A lowercase continuation is not promoted to a duplicate heading.
  *
  * Execution flow:
  * 1. Create the document root and walk pages and physical lines in source order.
@@ -264,8 +274,10 @@ function parseText(document: StructuralSourceDocument, pages: string[]) {
   let vietnameseArticle = false;
   let precedingPhysicalLine: string | null = null;
   let genericHeadingOrdinal = 0;
+  let inFormCatalog = false;
   for (const [pageIndex, page] of pages.entries()) {
-    for (const raw of page.split("\n")) {
+    const physicalLines = page.split("\n");
+    for (const [lineIndex, raw] of physicalLines.entries()) {
       const line = raw.replace(/^\s*#{1,6}\s+/u, "").trim();
       let namedHeading = false;
       let heading: {
@@ -274,23 +286,60 @@ function parseText(document: StructuralSourceDocument, pages: string[]) {
         label: string;
         title: string;
       } | null = null;
+      if (!inFormCatalog && FORM_CATALOG_HEADING.test(line)) {
+        const title = physicalLines
+          .slice(lineIndex + 1)
+          .find((candidate) => candidate.trim())
+          ?.trim();
+        if (title && FORM_CATALOG_TITLE.test(title)) {
+          // Close the body before reading the annex so a form's "Điều 7"
+          // cannot inherit the final chapter or compete for a body locator.
+          heading = { type: N.ANNEX, rank: 1, label: "forms", title };
+          inFormCatalog = true;
+        }
+      }
+      const form = inFormCatalog ? FORM_HEADING.exec(line) : null;
+      if (form) {
+        heading = {
+          type: N.UNSTRUCTURED_BLOCK,
+          rank: 2,
+          label: form[1],
+          title: line,
+        };
+      }
       for (const spec of LEGAL_STRUCTURE_HEADINGS) {
+        if (heading) break;
+        if (inFormCatalog && spec.type !== N.PART) continue;
         const match = spec.pattern.exec(line);
         if (match) {
           namedHeading = true;
           heading = {
             type: spec.type,
-            rank: spec.rank,
+            rank: inFormCatalog ? 3 : spec.rank,
             label: match[1],
             title: match[2] ?? "",
           };
-          if (spec.type === N.ARTICLE)
+          if (spec.type === N.ARTICLE) {
             vietnameseArticle = /^điều\b/iu.test(line);
+            const continuation = physicalLines[lineIndex + 1]?.trim() ?? "";
+            const following = physicalLines[lineIndex + 2]?.trim() ?? "";
+            // A lower-case heading continuation directly before the first
+            // numbered clause belongs to the title, not to the clause text.
+            if (
+              vietnameseArticle &&
+              /[\p{L}\p{M}]$/u.test(heading.title) &&
+              /^\p{Ll}/u.test(continuation) &&
+              /^(?:1[.)]|\(1\))\s/u.test(following)
+            ) {
+              heading.title += ` ${continuation}`;
+            }
+          }
           break;
         }
       }
       if (
         !heading &&
+        !inFormCatalog &&
         stack.some((n) =>
           [N.ARTICLE, N.SECTION, N.ANNEX, N.SCHEDULE].includes(
             n.nodeType as typeof N.ARTICLE,
@@ -329,7 +378,7 @@ function parseText(document: StructuralSourceDocument, pages: string[]) {
         heading = null;
       // Markdown heading marks are generic document syntax, not legal labels.
       // Preserve unrecognized sections as independent, reviewable blocks.
-      if (!heading) {
+      if (!heading && !inFormCatalog) {
         const markdown = /^\s{0,3}(#{1,6})\s+(\S.*)$/u.exec(raw);
         if (markdown)
           heading = {
@@ -535,7 +584,9 @@ function adaptLegacy(document: StructuralSourceDocument) {
 export function legalDocumentIdentifiers(value: string): string[] {
   return [
     ...value.matchAll(
-      /(?<![\p{L}\p{N}])\d+\s*\/\s*(?:\d{4}\s*\/\s*)?[\p{L}][\p{L}\d]*(?:[-–][\p{L}\d]+)*/gu,
+      // A PDF gap may split "NĐ -CP" or "NĐ- CP". Require an adjacent
+      // dash on one side and a short uppercase code on the spaced branch.
+      /(?<![\p{L}\p{N}])\d+\s*\/\s*(?:\d{4}\s*\/\s*)?[\p{L}][\p{L}\d]*(?:[-–][\p{L}\d]+|(?:[\t\p{Zs}]+[-–]|[-–][\t\p{Zs}]+)[A-ZĐ0-9]{2,5}(?![\p{L}\p{N}]))*/gu,
     ),
   ].map((m) => m[0].replace(/\s/gu, "").toLocaleUpperCase("vi"));
 }
@@ -681,6 +732,34 @@ export function extractPreambleInstrumentDeclarations(
   return map;
 }
 
+// Explicit relative references are internal even when the enclosing lead-in names another instrument.
+// PDF glyph positioning can insert horizontal gaps inside locator words.
+// The token patterns preserve original match indices and never join across lines.
+const PDF_GLYPH_GAP = String.raw`[\t\p{Zs}]*`;
+const VI_ARTICLE_WORD = Array.from("điều").join(PDF_GLYPH_GAP);
+const VI_CLAUSE_WORD = Array.from("khoản").join(PDF_GLYPH_GAP);
+const VI_POINT_WORD = Array.from("điểm").join(PDF_GLYPH_GAP);
+const VI_THIS_WORD = Array.from("này").join(PDF_GLYPH_GAP);
+const VI_OF_WORD = Array.from("của").join(PDF_GLYPH_GAP);
+const INSTRUMENT_SCOPE_PREFIX = new RegExp(
+  String.raw`^(?:${VI_OF_WORD}\s+|of\s+(?:(?:the|another)\s+)?)`,
+  "iu",
+);
+const LOCAL_PROVISION_REFERENCE_END = new RegExp(
+  String.raw`(?:${VI_ARTICLE_WORD}|${VI_CLAUSE_WORD})\s+${VI_THIS_WORD}$`,
+  "iu",
+);
+// A local instrument suffix can include a physical line break or a glyph
+// gap inside "này"; it takes priority over inherited external names.
+const SELF_INSTRUMENT_SUFFIX = new RegExp(
+  String.raw`^\s*(?:${VI_OF_WORD}\s+)?(?:luật|bộ\s+luật|nghị\s+định|thông\s+tư|quyết\s+định|nghị\s+quyết|pháp\s+lệnh|chỉ\s+thị)\s+${VI_THIS_WORD}(?![\p{L}\p{N}_])`,
+  "iu",
+);
+const FORM_ARTICLE_REFERENCE = new RegExp(
+  String.raw`^${VI_ARTICLE_WORD}\s+\d+[a-z]?$`,
+  "iu",
+);
+
 /**
  * Business purpose: Identify the missing target instrument name and number (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") when a cross-reference cannot be resolved in the current version.
  * Business rules:
@@ -691,7 +770,7 @@ export function extractPreambleInstrumentDeclarations(
  * 2. Extract any named external instrument from the node suffix or ancestor lead-in.
  * 3. Look up the normalized name in the document's preamble declarations and return the full label (or raw name).
  * Failure cases:
- * - Self-references ("Luật này", "Nghị định này") or missing nodes return undefined without throwing.
+ * - Self-references to the current instrument, article or clause and missing nodes return undefined.
  * Side effects:
  * - None: pure in-memory inspection.
  */
@@ -711,6 +790,8 @@ export function resolveRequiredInstrumentLabel(input: {
     }
   >;
 }): string | undefined {
+  // A missing local provision does not imply another instrument is missing from the library.
+  if (LOCAL_PROVISION_REFERENCE_END.test(input.text)) return undefined;
   const originNode = input.nodes.get(input.fromNodeId);
   if (!originNode) return undefined;
 
@@ -748,14 +829,11 @@ export function resolveRequiredInstrumentLabel(input: {
       /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+|(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+(?!này\b)[^.;:\n]+/giu;
     for (const m of candidateText.matchAll(pattern)) {
       const cleaned = m[0]
-        .replace(/^(?:của\s+|of\s+(?:(?:the|another)\s+)?)/iu, "")
+        .replace(INSTRUMENT_SCOPE_PREFIX, "")
         .replace(/\s+(?:bao\s+gồm|gồm|như\s+sau|sau\s+đây)\s*:?\s*$/iu, "")
         .replace(/[:\s]+$/u, "")
         .trim();
-      if (
-        !cleaned ||
-        /^(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này$/iu.test(cleaned)
-      ) {
+      if (!cleaned || SELF_INSTRUMENT_SUFFIX.test(cleaned)) {
         continue;
       }
       return cleaned;
@@ -763,9 +841,12 @@ export function resolveRequiredInstrumentLabel(input: {
     return undefined;
   };
 
-  const suffix = originNode.content
-    .slice(input.charStart + input.text.length)
-    .split(/[;\n]/u, 1)[0];
+  const afterReference = originNode.content.slice(
+    input.charStart + input.text.length,
+  );
+  // A missing local provision cannot make the source instrument go missing.
+  if (SELF_INSTRUMENT_SUFFIX.test(afterReference)) return undefined;
+  const suffix = afterReference.split(/[;\n]/u, 1)[0];
   let named = extractNamed(suffix);
   if (!named) {
     let owner: typeof originNode | undefined = originNode;
@@ -802,13 +883,25 @@ export function resolveRequiredInstrumentLabel(input: {
 }
 
 /** The line after a locator that continues it with the instrument it belongs to. */
-const WRAPPED_INSTRUMENT_LINE =
-  /^\n[ \t]*((?:của|of)\s+(?:the\s+)?(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s[^\n]*)/iu;
+const WRAPPED_INSTRUMENT_LINE = new RegExp(
+  String.raw`^\n[ \t]*((?:${VI_OF_WORD}|of)\s+(?:the\s+)?(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s[^\n]*)`,
+  "iu",
+);
+// Match a shared instrument even when the PDF split its leading "của".
+const NAMED_INSTRUMENT_SUFFIX = new RegExp(
+  String.raw`(?:${VI_OF_WORD}\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;\n]+|\bof\s+(?:the|another)\s+[^.;\n]+`,
+  "iu",
+);
+const POINT_LIST_SEPARATOR =
+  /^(?:\s*,\s*(?:(?:và|hoặc)\s+)?|\s+(?:và|hoặc)\s+)$/iu;
 
 /**
  * Business purpose: Resolve internal and cross-document legal references across parsed document nodes.
  * Business rules:
- * - Resolves self-references to the origin document and external references via preamble declarations, identifiers, or normalized titles.
+ * - Resolves explicit references to the current article or clause within the originating instrument before considering inherited lead-ins.
+ * - Resolves external references via preamble declarations, identifiers, or normalized titles.
+ * - Tolerates horizontal PDF glyph gaps inside legal locator words while retaining source spans.
+ * - An immediately preceding list of bare points shares its final point's explicit Article and Clause.
  * Execution flow:
  * 1. Index all document nodes by document ID and normalized unit key.
  * 2. Extract candidate citation expressions from each node and resolve target nodes within matched documents.
@@ -855,7 +948,7 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
    *
    * Business rules:
    * - Explicitly named or numbered instruments constrain the search to matching document titles.
-   * - Recognized Vietnamese instrument self-references ending in "này" stay in the node's document; nested lists may inherit an instrument identity from a structural lead-in.
+   * - Vietnamese instrument self-references stay in the node's document even with PDF glyph gaps or a wrapped suffix; nested lists may otherwise inherit an instrument from a structural lead-in.
    * - The current document is the fallback only when no explicit instrument context is found.
    *
    * Execution flow:
@@ -876,6 +969,9 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
     end: number,
   ) => {
     const rest = node.content.slice(end);
+    // Match explicit local scope before a physical line break or an
+    // inherited heading can divert the citation to another instrument.
+    if (SELF_INSTRUMENT_SUFFIX.test(rest)) return [node.documentId];
     let suffix = rest.split(/[;\n]/u, 1)[0];
     // A PDF line wrap can fall between a locator and the instrument it names ("khoản 1 Điều 8⏎của Nghị định số …").
     // The next line continues the suffix only when it opens with "của <instrument keyword>".
@@ -885,21 +981,13 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
     const prefix = node.content.slice(0, start).split(/[;\n]/u).at(-1) ?? "";
     // A shared trailing instrument applies to a syntactic list of provision locators.
     // `of the <Name>` / `of another <Name>` names some other instrument even when its name does not start with a keyword.
-    const named =
-      /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;\n]+|\bof\s+(?:the|another)\s+[^.;\n]+/iu.exec(
-        suffix,
-      );
+    const named = NAMED_INSTRUMENT_SUFFIX.exec(suffix);
     const direct =
       /^\s+(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;\n]+/iu.exec(
         suffix,
       );
     const expression = named?.[0] ?? direct?.[0];
-    if (
-      expression &&
-      /(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này(?!\p{L})/iu.test(
-        expression,
-      )
-    )
+    if (expression && SELF_INSTRUMENT_SUFFIX.test(expression))
       return [node.documentId];
     const explicit = legalDocumentIdentifiers(expression ?? "");
     if (!explicit.length && !expression)
@@ -931,7 +1019,7 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
       // so `"của Luật Trí tuệ nhân tạo bao gồm:"` matches `"Luật Trí tuệ nhân tạo (134/2025/QH15)"`.
       const name = normalized(
         rawExpression
-          .replace(/^(?:của\s+|of\s+(?:(?:the|another)\s+)?)/iu, "")
+          .replace(INSTRUMENT_SCOPE_PREFIX, "")
           .replace(/\s+(?:bao\s+gồm|gồm|như\s+sau|sau\s+đây)\s*:?\s*$/iu, "")
           .replace(/[:\s]+$/u, ""),
       ).toLocaleLowerCase("vi");
@@ -1038,8 +1126,8 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
       for (const candidateMatch of headingContext.matchAll(ancestorPattern)) {
         const candidate = candidateMatch[0];
         if (
-          /^(?:của\s+|of\s+(?:the\s+)?)?(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này(?!\p{L})/iu.test(
-            candidate,
+          SELF_INSTRUMENT_SUFFIX.test(
+            candidate.replace(/^of\s+(?:the\s+)?/iu, ""),
           )
         ) {
           continue;
@@ -1098,9 +1186,12 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
       candidateNodeIds: ids,
     });
   };
-  // A reference is syntactic. Words such as "subject to" never become semantic edge types.
-  const pattern =
-    /(?<![\p{L}\p{N}_])(?:(?:(?:point|điểm)\s+\(?([\p{L}])\)?\s+(?:(?:paragraph|khoản)\s+(\d+)\s+)?)?(?:(?:paragraph|khoản)\s+(\d+)\s+)?(?:article|điều|section)\s+(\d+[a-z]?)(?:\((\d+)\))?(?:\(([a-z])\))?|(?:paragraph|khoản)\s+(\d+)|(?:point|điểm)\s+\(?([\p{L}])\)?)(?![\p{L}\p{N}_])/giu;
+  // Consume explicit relative locators before bare clause/point matches so PDF wraps
+  // preserve both the exact evidence span and its explicit local scope.
+  const pattern = new RegExp(
+    String.raw`(?<![\p{L}\p{N}_])(?:(?:(?:point|${VI_POINT_WORD})\s+\(?([\p{L}])\)?\s+(?:(?:paragraph|${VI_CLAUSE_WORD})\s+(\d+)\s+)?)?(?:(?:paragraph|${VI_CLAUSE_WORD})\s+(\d+)\s+)?(?:article|${VI_ARTICLE_WORD}|section)\s+(\d+[a-z]?)(?:\((\d+)\))?(?:\(([a-z])\))?|${VI_POINT_WORD}\s+\(?([\p{L}])\)?\s+${VI_CLAUSE_WORD}\s+(?:(\d+)\s+${VI_ARTICLE_WORD}\s+)?${VI_THIS_WORD}|${VI_CLAUSE_WORD}\s+(\d+)\s+${VI_ARTICLE_WORD}\s+${VI_THIS_WORD}|(?:paragraph|${VI_CLAUSE_WORD})\s+(\d+)|(?:point|${VI_POINT_WORD})\s+\(?([\p{L}])\)?)(?![\p{L}\p{N}_])`,
+    "giu",
+  );
   for (const node of nodes) {
     for (const match of node.content.matchAll(LEGAL_STRUCTURE_REFERENCE)) {
       const groups = match.slice(1).filter((v) => v !== undefined);
@@ -1120,7 +1211,45 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
         ),
       );
     }
-    for (const m of node.content.matchAll(pattern)) {
+    const matches = [...node.content.matchAll(pattern)];
+    const pointListScopes = new Map<number, (typeof matches)[number]>();
+    let qualifiedPoint: (typeof matches)[number] | undefined;
+    // Walk backward once so adjacent bare points inherit only a fully
+    // qualified point from the same list, even when the PDF wraps the list.
+    for (let index = matches.length - 1; index >= 0; index -= 1) {
+      const match = matches[index];
+      if (match[1] && match[4] && (match[2] || match[3] || match[5])) {
+        qualifiedPoint = match;
+        continue;
+      }
+      if (
+        !qualifiedPoint ||
+        !match[11] ||
+        !POINT_LIST_SEPARATOR.test(
+          node.content.slice(
+            match.index + match[0].length,
+            matches[index + 1].index,
+          ),
+        )
+      ) {
+        qualifiedPoint = undefined;
+        continue;
+      }
+      pointListScopes.set(match.index, qualifiedPoint);
+    }
+    for (const m of matches) {
+      if (FORM_CATALOG_PATH.test(node.structuralPath)) {
+        const startOfLine = node.content.lastIndexOf("\n", m.index - 1) + 1;
+        const prefix = node.content.slice(startOfLine, m.index);
+        // A printed form heading and a recipient instruction label the form's
+        // own text. Only explicit citations should enter the legal graph.
+        const isFormArticleHeading =
+          !prefix.trim() &&
+          FORM_ARTICLE_REFERENCE.test(m[0]) &&
+          node.content[m.index + m[0].length] === ".";
+        if (isFormArticleHeading || /^\s*[-–—]\s*như\s+$/iu.test(prefix))
+          continue;
+      }
       // The heading labels identify nodes; they are not self-references.
       if (
         m.index === 0 &&
@@ -1138,10 +1267,24 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           ? byId.get(ancestor.parentNodeId)
           : undefined;
       let candidates: LegalDocumentNode[];
-      const article = m[4];
-      const paragraph = m[2] ?? m[3] ?? m[5] ?? m[7];
-      const point = m[1] ?? m[6] ?? m[8];
-      const scope = documentScope(node, m.index, m.index + m[0].length);
+      const location = pointListScopes.get(m.index) ?? m;
+      const article = location[4];
+      const paragraph =
+        location[2] ??
+        location[3] ??
+        location[5] ??
+        location[8] ??
+        location[9] ??
+        location[10];
+      const point = m[1] ?? m[6] ?? m[7] ?? m[11];
+      // A shared locator supplies scope only; the emitted evidence span is that of the original point.
+      const scope = LOCAL_PROVISION_REFERENCE_END.test(location[0])
+        ? [node.documentId]
+        : documentScope(
+            node,
+            location.index,
+            location.index + location[0].length,
+          );
       if (article)
         candidates = [
           ...scope.flatMap(

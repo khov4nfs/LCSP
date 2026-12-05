@@ -1,6 +1,9 @@
 import { useLegalSourceChunkPageQuery } from "@/lib/api/legal-source-queries";
 import { formatLocator } from "../../utils/legal-rule-formatter";
-import { reflowSourceText } from "../../utils/legal-source-text-reflow";
+import {
+  formatLegalCitationText,
+  reflowSourceText,
+} from "../../utils/legal-source-text-reflow";
 
 /**
  * Business purpose: Remove duplicated Vietnamese provision prefixes from source text before inline heading rendering.
@@ -44,6 +47,7 @@ function stripProvisionPrefix(part: string, text: string): string {
  * Business rules:
  * - Prefer the immutable citation snapshot; only an exact locator/hash match may supply legacy metadata.
  * - Show complete ancestor lead-ins and the selected provision without assigning sibling text.
+ * - Repair known PDF glyph gaps in displayed wording while preserving the pinned source and its hash.
  * Execution flow:
  * 1. Read the pinned hierarchy, or fetch an exact historical chunk when absent.
  * 2. Render article, clause and point headings in "Cấp x. Nội dung" format without repeating number/letter prefixes.
@@ -88,20 +92,34 @@ export function LegalProvisionHeading({
       )
     : undefined;
   const metadata = pinned ?? chunk?.hierarchy ?? {};
+  // Repair glyph gaps before reflow so a PDF line break cannot be mistaken
+  // for a gap inside a word. The original evidence and hash still come from the query.
   const articleTitle =
-    typeof metadata.articleTitle === "string" ? metadata.articleTitle : "";
+    typeof metadata.articleTitle === "string"
+      ? formatLegalCitationText(metadata.articleTitle)
+      : "";
   const articleLeadIn =
-    typeof metadata.articleLeadIn === "string" ? metadata.articleLeadIn : "";
+    typeof metadata.articleLeadIn === "string"
+      ? formatLegalCitationText(metadata.articleLeadIn)
+      : "";
   const clauseHeading =
-    typeof metadata.clauseHeading === "string" ? metadata.clauseHeading : "";
+    typeof metadata.clauseHeading === "string"
+      ? formatLegalCitationText(metadata.clauseHeading)
+      : "";
   const clauseLeadIn =
-    typeof metadata.clauseLeadIn === "string" ? metadata.clauseLeadIn : "";
+    typeof metadata.clauseLeadIn === "string"
+      ? formatLegalCitationText(metadata.clauseLeadIn)
+      : "";
   const pointHeading =
-    typeof metadata.pointHeading === "string" ? metadata.pointHeading : "";
+    typeof metadata.pointHeading === "string"
+      ? formatLegalCitationText(metadata.pointHeading)
+      : "";
   const parts = locator?.replace(/::part-\d+$/u, "").split("::") ?? [];
   // Display-only: the stored text keeps the PDF's hard line breaks, so join wrapped lines into readable paragraphs
   // here. The wording is unchanged and the chunk hash still refers to the stored text.
-  const source = reflowSourceText(content ?? chunk?.content ?? "");
+  const source = reflowSourceText(
+    formatLegalCitationText(content ?? chunk?.content ?? ""),
+  );
   const clauseBody = clauseHeading.replace(/^\s*\d+[.)]\s*/u, "").trim();
   const remainingLeadIn =
     clauseBody && clauseLeadIn.trim().startsWith(clauseBody)

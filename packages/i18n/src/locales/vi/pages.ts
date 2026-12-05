@@ -4823,6 +4823,12 @@ export const viPages = {
         references: "Dẫn chiếu",
         amendments: "Sửa đổi",
         repeals: "Bãi bỏ",
+        forms: "Biểu mẫu, phụ lục",
+      },
+      // Match the cited form and part in the official Vietnamese publication.
+      formPreview: {
+        transferImpactPartA: "Mẫu số 09 · Phần A — Hồ sơ của bên chuyển",
+        processingImpactPartA: "Mẫu số 10 · Phần A — Hồ sơ của bên nộp",
       },
       // Tell reviewers when the current evidence differs from a prior rejection.
       changedSinceRejection: "Đã thay đổi kể từ khi bạn từ chối",

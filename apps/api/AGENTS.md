@@ -115,6 +115,8 @@ const doc = await prisma.document.findFirst({
 ## 4. Verification Checklist (Before declaring complete)
 
 - [ ] For legal-source commencement, verify that only the fenced rechunk attempt or its retry can replace reviewed document defaults using validated evidence. Keep verified dates, locator-level reviews and confirmed legal relations authoritative.
+- [ ] For unresolved legal relation cards, verify that the exact reference span and its ancestor context supply the instrument label, while target IDs and effect eligibility remain as evaluated for the same library version.
+- [ ] For article-level relation targets, verify the response includes every descendant in source order once, even if a descendant also has its own relation. Preserve the source preview and scope subtree reads to the selected graph.
 - [ ] Customer usage charge displays must read owner-bound SETTLEMENT debits, never telemetry observations or USD reference estimates; retain null for missing settlement and zero only for a confirmed zero debit.
 - [ ] Debit ON target-policy changes must keep schema, direct config and runtime rollout authority aligned; test wrong host/port/environment/database rejection, default OFF and the production test-override ban.
 

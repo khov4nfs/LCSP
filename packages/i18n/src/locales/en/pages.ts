@@ -4801,6 +4801,12 @@ export const enPages = {
         references: "References",
         amendments: "Amendments",
         repeals: "Repeals",
+        forms: "Forms and annexes",
+      },
+      // Name the cited part while keeping the official form number visible.
+      formPreview: {
+        transferImpactPartA: "Form No. 09 · Part A — Transferor’s dossier",
+        processingImpactPartA: "Form No. 10 · Part A — Applicant’s dossier",
       },
       // Tell reviewers when the current evidence differs from a prior rejection.
       changedSinceRejection: "Changed since you rejected it",

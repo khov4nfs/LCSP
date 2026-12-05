@@ -30,8 +30,10 @@ export const LEGAL_DOCUMENT_NODE_TYPES = {
 export type LegalDocumentNodeType =
   (typeof LEGAL_DOCUMENT_NODE_TYPES)[keyof typeof LEGAL_DOCUMENT_NODE_TYPES];
 export const LEGAL_DOCUMENT_GRAPH = {
-  parserRevision: "legal-structure-v5",
-  materializationRevision: "legal-graph-v3",
+  // Rebuild source trees so numbered form fields have appendix ownership.
+  parserRevision: "legal-structure-v6",
+  // Rebuild persisted references when local locator scope or PDF glyph matching rules change.
+  materializationRevision: "legal-graph-v7",
   maxContextNodes: 20,
   maxContextCharacters: 24000,
   maxSearchResults: 50,

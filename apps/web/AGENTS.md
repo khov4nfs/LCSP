@@ -117,6 +117,7 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] Verify all display text uses `@lcsp/i18n` translation keys.
 - [ ] For ADMIN live telemetry, verify the browser uses a dedicated `/api/admin/**` SSE route, forwards one `x-correlation-id` across the BFF, and never subscribes to customer `/api/workspace/runtime-events`.
 - [ ] Catalog browser fixtures must provide the pinned Legal Source document before rules can load; keep import disabled until that dependency resolves.
+- [ ] For legal-relation excerpts, verify that a sentence crossing a PDF page break renders continuously while quoted numbered items and lettered points retain separate lines. Cover both hierarchy and fallback content.
 - [ ] For document-scoped catalog actions, select rules in one tab and verify that preparation and activation in another tab cannot include them. Verify catalog-wide manifests separately.
 - [ ] For role-separated customer/ADMIN routes, stop rendering on profile verification failure and reject unknown role strings instead of treating them as an authenticated customer.
 - [ ] For PAT dialog changes, verify dismissal during step-up prevents a later write and a failed post-save read retries only the status read.

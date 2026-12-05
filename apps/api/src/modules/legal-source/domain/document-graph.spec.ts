@@ -7,8 +7,10 @@ import { readFileSync } from "node:fs";
 import {
   buildLegalDocumentGraph,
   buildLegalRetrievalUnits,
+  resolveRequiredInstrumentLabel,
   type StructuralSourceDocument,
 } from "./document-graph.js";
+import { classifyLegalRelations } from "./legal-relation-classifier.js";
 
 const version = "00000000-0000-4000-8000-000000000001";
 function document(
@@ -241,6 +243,51 @@ describe("Legal Document AST: structural interpretation only", () => {
     ).toHaveLength(2);
     expect(g.references.every((r) => !("kind" in r))).toBe(true);
   });
+  it("isolates forms from body Articles while keeping explicit instrument citations", () => {
+    const decree = {
+      ...document([
+        "Số: 356/2025/NĐ-CP\nChương I. Quy định chung\nĐiều 3. Dữ liệu cơ bản\n1. Dữ liệu thuộc danh mục.\nChương VIII. Điều khoản thi hành\nĐiều 46. Hiệu lực\n1. Nghị định này có hiệu lực.",
+        "Phụ lục\n\nDANH MỤC HỒ SƠ VÀ BIỂU MẪU\nMẫu AI09a Giấy xác nhận\nMẫu AI09b Giấy xác nhận dành cho cá nhân",
+        "Mẫu AI09a:\nĐiều 7. Hiệu lực\n2. Giấy xác nhận chỉ có giá trị trong phạm vi thử nghiệm.\nNơi nhận:\n- Như Điều 1;",
+        "Mẫu AI09b:\nCăn cứ Luật Trí tuệ nhân tạo số 134/2025/QH15;\nPHẦN A. Hồ sơ\n3.1. Dữ liệu cơ bản (căn cứ Điều 3 Nghị định số 356/2025/NĐ-CP).",
+      ]),
+      documentId: "decree",
+      title: "Nghị định số 356/2025/NĐ-CP",
+    };
+    const law = {
+      ...document(["Số: 134/2025/QH15\nĐiều 1. Phạm vi\n1. Quy định áp dụng."]),
+      documentId: "law",
+      title: "Luật Trí tuệ nhân tạo",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+    const forms = graph.nodes.filter((node) =>
+      node.structuralPath.includes("/annex/forms/"),
+    );
+    const first = forms.find((node) => node.label === "AI09a")!;
+    const second = forms.find((node) => node.label === "AI09b")!;
+
+    // Form identifiers open their own blocks; body Articles and explicit
+    // references retain their original meaning and source addresses.
+    expect(first.content).toContain("Điều 7. Hiệu lực");
+    expect(first.content).not.toContain("Mẫu AI09b");
+    expect(second.pageStart).toBe(4);
+    expect(forms.some((node) => node.nodeType === N.ARTICLE)).toBe(false);
+    expect(
+      graph.references.some((ref) => ref.fromNodeId === first.nodeId),
+    ).toBe(false);
+    const ref = graph.references.find((ref) => ref.text === "Điều 3")!;
+    expect(ref.resolutionState).toBe(R.RESOLVED);
+    expect(nodes.get(ref.toNodeId!)?.structuralPath).toBe(
+      "/document/decree/chapter/i/article/3",
+    );
+    expect(
+      classifyLegalRelations(graph).filter(
+        (relation) => relation.fromNodeId === first.nodeId,
+      ),
+    ).toEqual([]);
+  });
+
   it("keeps annex/schedule/table material navigable and source versions isolated", () => {
     const input = [
       document([
@@ -517,6 +564,193 @@ describe("Legal Document AST: structural interpretation only", () => {
       "law",
     );
   });
+  it("links PDF glyph gaps without changing the quoted span or implanting cross-line words", () => {
+    const decree = {
+      ...document([
+        "Số: 356/2025/NĐ-CP\nĐiều 3. Danh mục\n1. Nội dung khoản một.\n2. Nội dung khoản hai.",
+      ]),
+      documentId: "decree",
+      title: "Nghị định số 356/2025/NĐ-CP",
+    };
+    const citing = {
+      ...document([
+        "Điều 1. Điều kiện\n1. Áp dụng kho ản 2 Đi ều 3 Nghị định số 356/2025/NĐ -CP.\n2. Xem kho ản 1 Đi ều này.\n3. Mã nội bộ Đi\nều 2.",
+      ]),
+      documentId: "decision",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, citing]);
+    const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+    const refs = graph.references.filter(
+      (ref) => nodes.get(ref.fromNodeId)?.documentId === "decision",
+    );
+
+    // Match the split words as they are printed and retain their original offsets.
+    expect(
+      refs.map((ref) => [
+        ref.text,
+        ref.resolutionState,
+        nodes.get(ref.toNodeId!)?.structuralPath,
+      ]),
+    ).toEqual([
+      ["kho ản 2 Đi ều 3", R.RESOLVED, "/document/decree/article/3/clause/2"],
+      [
+        "kho ản 1 Đi ều này",
+        R.RESOLVED,
+        "/document/decision/article/1/clause/1",
+      ],
+    ]);
+    for (const ref of refs) {
+      expect(
+        nodes.get(ref.fromNodeId)?.content.slice(ref.charStart, ref.charEnd),
+      ).toBe(ref.text);
+    }
+  });
+
+  it("resolves bare points in a wrapped list using its shared trailing locator", () => {
+    const law = {
+      ...document([
+        "Điều 17. Chuyển giao dữ liệu cá nhân\n1. Trường hợp áp dụng:\na) Trường hợp A.\nb) Trường hợp B.\nc) Trường hợp C.\nd) Trường hợp D.",
+      ]),
+      documentId: "law",
+      title: "Luật Bảo vệ dữ liệu cá nhân",
+    };
+    const decree = {
+      ...document([
+        "Điều 7. Điều kiện áp dụng\n1. Xem đi ểm a, đi ểm c,\nđiểm d khoản 1 Đi ều 17 c ủa Luật Bảo vệ dữ liệu cá nhân.",
+        "Điều 18. Hồ sơ đánh giá tác\nđộng chuyển dữ liệu cá nhân\n1. Lập hồ sơ trước khi nộp.",
+      ]),
+      documentId: "decree",
+    };
+
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+    expect(
+      graph.references.map((ref) => [
+        ref.text,
+        nodes.get(ref.toNodeId!)?.structuralPath,
+      ]),
+    ).toEqual([
+      ["đi ểm a", "/document/law/article/17/clause/1/point/a"],
+      ["đi ểm c", "/document/law/article/17/clause/1/point/c"],
+      ["điểm d khoản 1 Đi ều 17", "/document/law/article/17/clause/1/point/d"],
+    ]);
+    expect(
+      graph.nodes.find(
+        (node) => node.structuralPath === "/document/decree/article/18",
+      )?.title,
+    ).toBe("Hồ sơ đánh giá tác động chuyển dữ liệu cá nhân");
+  });
+
+  it("resolves a spaced or wrapped self-instrument suffix before external names", () => {
+    const origin = {
+      ...document([
+        "Điều 19. Quyền của chủ thể\n1. Nội dung khoản một.\nĐiều 24. Thực hiện quyền\n1. Thực hiện theo Điều 14 của Luật khác theo các phương thức sau đây:\na) Trừ trường hợp quy định tại khoản 1 Điề u 19 của Luật n ày.\nb) Áp dụng khoản 1 Điều 19 của Luật\nn ày. Xem Điều 99 của Luật n ày.",
+      ]),
+      documentId: "origin-law",
+      title: "Luật Bảo vệ dữ liệu cá nhân",
+    };
+    const other = {
+      ...document([
+        "Điều 14. Quy định khác\n1. Nội dung.\nĐiều 19. Phạm vi khác\n1. Nội dung khác.",
+      ]),
+      documentId: "other-law",
+      title: "Luật khác",
+    };
+    const graph = buildLegalDocumentGraph(version, [origin, other]);
+    const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+    const refs = graph.references.filter(
+      (ref) => nodes.get(ref.fromNodeId)?.nodeType === N.POINT,
+    );
+    expect(
+      refs.map((ref) => [
+        ref.text,
+        ref.resolutionState,
+        nodes.get(ref.toNodeId!)?.structuralPath,
+        resolveRequiredInstrumentLabel({ ...ref, nodes }),
+      ]),
+    ).toEqual([
+      [
+        "khoản 1 Điề u 19",
+        R.RESOLVED,
+        "/document/origin-law/article/19/clause/1",
+        undefined,
+      ],
+      [
+        "khoản 1 Điều 19",
+        R.RESOLVED,
+        "/document/origin-law/article/19/clause/1",
+        undefined,
+      ],
+      ["Điều 99", R.UNRESOLVED, undefined, undefined],
+    ]);
+    // Only the genuine cross-instrument citation should reach the Affects list.
+    expect(
+      classifyLegalRelations(graph).map((relation) => relation.targetText),
+    ).toEqual(["Điều 14"]);
+  });
+
+  it("keeps wrapped relative provision references in the originating decree", () => {
+    const decree = {
+      ...document([
+        "Điều 13. Đánh giá sự phù hợp\n1. Phạm vi đánh giá.\n2. Nhà cung cấp phải thực hiện đánh giá theo Điều 14 của Luật Trí tuệ nhân tạo theo các phương thức sau đây:\na) Đánh giá bắt buộc.\nb) Trừ điểm a khoản\nnày, áp dụng khoản 4 Điều\nnày và điểm a khoản 4 Điều này. Xem thêm khoản 9 Điều này.\n3. Đánh giá lại.\n4. Tổ chức đánh giá phải đáp ứng các yêu cầu sau đây:\na) Đã đăng ký hoạt động.",
+      ]),
+      documentId: "decree-142",
+      title: "Nghị định số 142/2026/NĐ-CP",
+    };
+    const law = {
+      ...document(["Điều 14. Đánh giá sự phù hợp\n1. Yêu cầu đánh giá."]),
+      documentId: "law-134",
+      title: "Luật Trí tuệ nhân tạo",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+    const origin = graph.nodes.find((node) =>
+      node.structuralPath.endsWith("/article/13/clause/2/point/b"),
+    )!;
+
+    // The lead-in cites another instrument, but the references from point b
+    // identify local provisions and must retain their full source spans.
+    expect(
+      graph.references
+        .filter((ref) => ref.fromNodeId === origin.nodeId)
+        .map((ref) => [
+          ref.text,
+          ref.resolutionState,
+          nodes.get(ref.toNodeId ?? "")?.structuralPath,
+          resolveRequiredInstrumentLabel({ ...ref, nodes }),
+        ]),
+    ).toEqual([
+      [
+        "điểm a khoản\nnày",
+        R.RESOLVED,
+        "/document/decree-142/article/13/clause/2/point/a",
+        undefined,
+      ],
+      [
+        "khoản 4 Điều\nnày",
+        R.RESOLVED,
+        "/document/decree-142/article/13/clause/4",
+        undefined,
+      ],
+      [
+        "điểm a khoản 4 Điều này",
+        R.RESOLVED,
+        "/document/decree-142/article/13/clause/4/point/a",
+        undefined,
+      ],
+      ["khoản 9 Điều này", R.UNRESOLVED, undefined, undefined],
+    ]);
+    // The cross-document view must not manufacture a missing instrument
+    // for either resolved local references or an absent local clause.
+    expect(
+      classifyLegalRelations(graph).filter(
+        (relation) => relation.fromNodeId === origin.nodeId,
+      ),
+    ).toEqual([]);
+    const external = graph.references.find((ref) => ref.text === "Điều 14")!;
+    expect(nodes.get(external.toNodeId ?? "")?.documentId).toBe("law-134");
+  });
+
   it("resolves an instrument named on the line after a wrapped locator", () => {
     const decree = {
       ...document([

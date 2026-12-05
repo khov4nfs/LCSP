@@ -6,6 +6,7 @@ import {
 } from "@lcsp/contracts/audit";
 import { AGENTIC_TOOL_STATUSES } from "@lcsp/contracts/evidence";
 import {
+  LEGAL_DOCUMENT_GRAPH,
   LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_CHUNK_STATUSES,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
@@ -841,17 +842,20 @@ export class LegalSourceDocumentService {
    *
    * Business rules:
    * - Apply supplied version and active-only filters before exposing chunks; preserve page and chunk-hash/effect provenance.
+   * - Reference previews use the deployed parser and graph revisions within the same source version.
    *
    * Execution flow:
    * 1. Find the scoped document or reject it.
    * 2. Count and retrieve chunks ordered by page then identity, matching the exact locator when supplied.
-   * 3. Return their content/provenance and requested pagination.
+   * 3. Load or materialize the current derived graph for a nonempty page and resolve reference previews.
+   * 4. Return the chunk content, provenance and requested pagination.
    *
    * Failure cases:
    * - A missing/out-of-scope document returns documentNotFound 404; query failures propagate rather than return a successful empty document.
+   * - If on-demand graph construction fails, return the requested page without reference previews.
    *
    * Side effects:
-   * - Read-only database queries; no ingestion, source or lifecycle mutation.
+   * - May persist a derived graph for the selected version. Stored chunks and source lifecycle data stay intact.
    */
   async listChunks(input: {
     documentRowId: string;
@@ -894,14 +898,19 @@ export class LegalSourceDocumentService {
       }),
     ]);
 
-    // Resolve outgoing cross-references from the version's latest document graph when available,
-    // materializing on demand if a recent rechunk discarded the draft graph.
+    // An older graph can outlive a deployment. Use current revisions so saved
+    // chunks receive the updated links through the existing on-demand rebuild.
     const chunkIds = rows.map((row) => row.id);
     let graph =
       chunkIds.length > 0 &&
       typeof this.prisma.legalDocumentMaterialization?.findFirst === "function"
         ? await this.prisma.legalDocumentMaterialization.findFirst({
-            where: { legalSourceVersionId: document.legalSourceVersionId },
+            where: {
+              legalSourceVersionId: document.legalSourceVersionId,
+              parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
+              materializationRevision:
+                LEGAL_DOCUMENT_GRAPH.materializationRevision,
+            },
             orderBy: { createdAt: "desc" },
             select: { id: true },
           })

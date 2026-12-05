@@ -21,8 +21,10 @@ deepagents/.pytest-tmp-*/
 .env.*
 **/.env
 **/.env.*
+# Keep tracked examples with literal exceptions so BuildKit can prune ignored
+# directories instead of searching them for a potentially re-included template.
 !.env.example
-!**/.env.example
+!fogewise-dev-launchers/common/.env.example
 output
 reports/*
 !reports/legal-corpus-ocr

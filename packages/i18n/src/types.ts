@@ -4028,11 +4028,17 @@ export type PagesMessages = {
       fromLabel: string;
       toLabel: string;
       unresolvedTarget: string;
-      // Every locale provides names for all three relation tabs.
+      // Every locale provides names for all relation tabs.
       tabs: {
         references: string;
         amendments: string;
         repeals: string;
+        forms: string;
+      };
+      // Require form link labels for both supported locales.
+      formPreview: {
+        transferImpactPartA: string;
+        processingImpactPartA: string;
       };
       // Require the rejection warning in every locale.
       changedSinceRejection: string;

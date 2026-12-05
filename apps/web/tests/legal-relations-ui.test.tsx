@@ -23,7 +23,7 @@ setAppLocale("en");
 
 const fixture = JSON.parse(
   await readFile(new URL("../src/public/assets/mocks/legal-relations.json", import.meta.url), "utf8"),
-) as { versionId: string; relations: unknown };
+) as { versionId: string; relations: unknown; articleDestination: unknown };
 const versionId = fixture.versionId;
 const relations = legalDocumentRelationListSchema.parse(fixture.relations);
 const [suggestedRepeal, pendingRepeal, blockedAmend, legalBasis] = relations as [
@@ -54,6 +54,129 @@ test("list shows kind, counterpart, evidence and review state", () => {
   assert.ok(byText(container, "*", "Suggested"));
   assert.ok(byText(container, "*", "Confirmed"));
   assert.match(container.textContent ?? "", /Not in this library/);
+});
+
+test("the destination card displays a complete article with one heading", () => {
+  // The transport schema and the card must both retain the full article excerpt.
+  const heading = "Điều 21. Cơ chế thử nghiệm có kiểm soát";
+  const [relation] = legalDocumentRelationListSchema.parse([fixture.articleDestination]);
+  assert.ok(relation);
+  const container = render(
+    <LegalRelationList relations={[relation]} canReview={false} pendingRelationId={null} onReview={() => {}} />,
+  );
+  const target = [...container.querySelectorAll("dd")].find((item) =>
+    item.textContent?.includes("Luật Trí tuệ nhân tạo"),
+  );
+  assert.ok(target);
+  assert.equal(target.textContent?.split(heading).length, 2);
+  assert.match(target.textContent ?? "", /1\. Phạm vi thử nghiệm:[\s\S]*a\) Giới hạn thử nghiệm\.[\s\S]*2\. Trách nhiệm báo cáo\./);
+});
+
+
+test("links the identified form on either side and keeps only its cited source excerpt", () => {
+  const form = {
+    documentId: "2026-18-356-2025-nd-cp",
+    locator: "/part/a",
+    title: "A — HỒ SƠ ĐÁNH GIÁ TÁC ĐỘNG CHUYỂN DỮ LIỆU CÁ NHÂN XUYÊN",
+    content: "PHẦN A. Nội dung dài của biểu mẫu. " + "Ô thông tin khác. ".repeat(90),
+  };
+  const citation = "Điều 17";
+  const incoming = {
+    ...legalBasis,
+    id: "form-source",
+    fromDocumentId: form.documentId,
+    fromLocator: form.locator,
+    fromTitle: form.title,
+    fromHierarchy: null,
+    fromContent: form.content,
+    evidenceText: `${form.content} 6 Chuyển giao dữ liệu cá nhân (theo quy định tại ${citation}`,
+    targetText: citation,
+  };
+  const outgoing = {
+    ...legalBasis,
+    id: "form-target",
+    toDocumentId: form.documentId,
+    toLocator: form.locator,
+    toTitle: form.title,
+    toHierarchy: null,
+    toContent: form.content,
+  };
+  const unrelated = { ...incoming, id: "other-form", fromDocumentId: "other-nd-cp" };
+  const container = render(
+    <LegalRelationList
+      relations={[incoming, outgoing, unrelated]}
+      canReview={false}
+      pendingRelationId={null}
+      onReview={() => {}}
+    />,
+  );
+  const [sourceCard, targetCard, unrelatedCard] = container.querySelectorAll("li");
+  for (const card of [sourceCard, targetCard]) {
+    const link = card?.querySelector("a");
+    assert.equal(link?.textContent, "Form No. 09 · Part A — Transferor’s dossier");
+    assert.match(link?.getAttribute("href") ?? "", /356signed-[0-9]+\.pdf#page=56$/u);
+    assert.doesNotMatch(card?.textContent ?? "", /Nội dung dài của biểu mẫu/u);
+  }
+  assert.match(sourceCard?.textContent ?? "", /Chuyển giao dữ liệu cá nhân .*Điều 17/u);
+  assert.equal(unrelatedCard?.querySelector("a"), null);
+  assert.match(unrelatedCard?.textContent ?? "", /Nội dung dài của biểu mẫu/u);
+});
+
+test("formats split PDF syllables in sources, targets and evidence", () => {
+  // Exercise the original glyph gaps from Điểm b Khoản 7 Điều 43.
+  const point = "b) Bãi b ỏ cụm từ “, an toàn thông tin m ạng” tại tên Điều 5 và khoản 1 Điều 5, điểm c khoản 2 Điều 38;";
+  const source = "2. Pháp luật thay mặt thực hiện các quyền của chủ thể dữ liệu cá n hân.";
+  const target = "1. Bên kiểm soát và xử lý dữ liệ u cá nhân.";
+  const evidence = "khoản 1 Điề u 19 của Luật n ày";
+  const relation = {
+    ...legalBasis,
+    fromHierarchy: { article: "Điều 24. Quy đ ịnh", clause: source, point },
+    toHierarchy: { article: "Điề u 19. Hạn chế", clause: target },
+    evidenceText: evidence,
+  };
+  const container = render(
+    <LegalRelationList
+      relations={[relation]}
+      canReview={false}
+      pendingRelationId={null}
+      onReview={() => {}}
+    />,
+  );
+  assert.match(container.textContent ?? "", /Điều 24\. Quy định/u);
+  assert.match(container.textContent ?? "", /dữ liệu cá nhân\./u);
+  assert.match(container.textContent ?? "", /khoản 1 Điều 19 của Luật này/u);
+  assert.match(container.textContent ?? "", /b\) Bãi bỏ cụm từ “, an toàn thông tin mạng” tại tên Điều 5/u);
+  assert.doesNotMatch(container.textContent ?? "", /cá n hân|liệ u|Điề u|n ày/u);
+  assert.equal(relation.evidenceText, evidence);
+});
+
+test("reflows page gaps in relation text and keeps quoted provisions on separate lines", () => {
+  // Khoản 3 Điều 49 spans two PDF pages. Repeat the text through the
+  // hierarchy and fallback branches to exercise both relation endpoints.
+  const clause =
+    "3. Bổ sung khoản 17 vào sau khoản 16 Điều 4 của Luật Thuế thu nhập cá nhân";
+  const continuation = "số 04/2007/QH12 đã được sửa đổi, bổ sung như sau:";
+  const excerpt = `${clause}\r\n \r\n\r\n${continuation}\n“17. Các khoản thu nhập bao gồm tiền lương,\ntiền công:\n\na) Trường hợp thứ nhất.`;
+  const expected = `${clause} ${continuation}\n“17. Các khoản thu nhập bao gồm tiền lương, tiền công:\na) Trường hợp thứ nhất.`;
+  const container = render(
+    <LegalRelationList
+      relations={[
+        {
+          ...legalBasis,
+          toDocumentId: "law-04-2007",
+          fromHierarchy: { clause: excerpt },
+          toHierarchy: null,
+          toContent: excerpt,
+        },
+      ]}
+      canReview={false}
+      pendingRelationId={null}
+      onReview={() => {}}
+    />,
+  );
+  const cells = container.querySelectorAll("dd");
+  assert.equal(cells.length, 2);
+  for (const cell of cells) assert.ok(cell.textContent?.includes(expected));
 });
 
 test("confirm and reject are offered only for reviewable relations on a draft", () => {
@@ -98,27 +221,47 @@ test("pending date and manual-status conflict are shown as warnings", () => {
   assert.match(container.textContent ?? "", /Blocked by a manual provision status/);
 });
 
-test("panel groups every relation kind under References, Amendments or Repeals", async () => {
+test("panel separates citations, implementation, legal basis and forms", async () => {
   const stub = installFetch({
     [LIST_ROUTE]: [
       ...relations,
       { ...legalBasis, id: "implemented", kind: LEGAL_RELATION_KINDS.IMPLEMENTS },
       { ...legalBasis, id: "cited", kind: LEGAL_RELATION_KINDS.CITES },
       { ...pendingRepeal, id: "replaced", kind: LEGAL_RELATION_KINDS.REPLACES },
+      {
+        ...legalBasis,
+        id: "form-10",
+        kind: LEGAL_RELATION_KINDS.CITES,
+        fromDocumentId: "2026-18-356-2025-nd-cp",
+        fromLocator: "/part/a/occurrence/2",
+        fromTitle: "A — HỒ SƠ ĐÁNH GIÁ TÁC ĐỘNG XỬ LÝ DỮ LIỆU CÁ NHÂN CỦA BÊN",
+        fromHierarchy: null,
+        fromContent: "Biểu mẫu dài. ".repeat(100),
+        targetText: "Điều 3",
+        evidenceText: "Biểu mẫu dài. ".repeat(100) + "Dữ liệu cá nhân cơ bản (căn cứ Điều 3",
+      },
+      {
+        ...legalBasis,
+        id: "annex-target",
+        toLocator: "/annex/ii/section/1",
+      },
     ],
   });
   try {
     const container = renderWithClient(<LegalRelationsPanel versionId={versionId} canReview />);
     await settle();
     const tabs = [...container.querySelectorAll('[role="tab"]')];
-    assert.deepEqual(tabs.map((tab) => tab.textContent), ["References", "Amendments", "Repeals"]);
+    assert.deepEqual(tabs.map((tab) => tab.textContent), ["References", "Implements", "Legal basis", "Amendments", "Repeals", "Forms and annexes"]);
     assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
 
     // Inspect the kind badge at the start of each relation card in the selected panel.
     for (const [index, expected] of [
-      ["Legal basis", "Implements", "Cites"],
+      ["Cites"],
+      ["Implements"],
+      ["Legal basis"],
       ["Amends"],
       ["Repeals", "Repeals", "Replaces"],
+      ["Cites", "Legal basis"],
     ].entries()) {
       click(tabs[index]!);
       const panel = document.getElementById(tabs[index]!.getAttribute("aria-controls")!);
@@ -130,6 +273,13 @@ test("panel groups every relation kind under References, Amendments or Repeals",
         expected,
       );
     }
+    // The English UI labels the same pinned Vietnamese source page.
+    const formLink = [...container.querySelectorAll("a")].find(
+      (link) => link.textContent === "Form No. 10 · Part A — Applicant’s dossier",
+    );
+    assert.match(formLink?.getAttribute("href") ?? "", /\.pdf#page=64$/u);
+    assert.match(formLink?.closest("li")?.textContent ?? "", /Dữ liệu cá nhân cơ bản \(căn cứ Điều 3/u);
+    assert.doesNotMatch(formLink?.closest("li")?.textContent ?? "", /(?:Biểu mẫu dài\. ){20}/u);
     assert.equal(stub.calls.length, 1);
   } finally {
     stub.restore();
