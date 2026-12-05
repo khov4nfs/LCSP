@@ -124,6 +124,32 @@ export function formatLegalCitationText(text: string): string {
 }
 
 /**
+ * Business purpose: Present an unresolved legal citation as a standalone target label.
+ * Business rules:
+ * - Capitalize the leading provision keyword and article designator.
+ * - Keep the point letter and the clause wording inside a compound reference.
+ * Execution flow:
+ * 1. Repair PDF glyph spacing before recognizing provision keywords.
+ * 2. Apply capitalization to the leading keyword and any article in that citation prefix.
+ * Failure cases:
+ * - Unrecognized prefixes, including instrument names, keep their original casing.
+ * Side effects:
+ * - Display only. Stored citations and evidence sentences keep their casing.
+ */
+export function formatLegalCitationLabel(text: string): string {
+  // Limit casing changes to the citation prefix so an instrument name or title is preserved.
+  return formatLegalCitationText(text)
+    .trim()
+    .replace(/^(điểm|khoản|chương|mục|phần|phụ lục)(?=\s)/iu, (keyword) =>
+      keyword.charAt(0).toLocaleUpperCase("vi") + keyword.slice(1),
+    )
+    .replace(
+      /^((?:điểm\s+\p{L}{1,2}\)?\s+)?(?:khoản\s+\d+\p{L}?\s+)?)điều(?=\s+(?:\d|này(?![\p{L}\p{M}])))/iu,
+      "$1Điều",
+    );
+}
+
+/**
  * Business purpose: Keep excerpts readable across PDF lines and page boundaries in legal relation previews.
  * Business rules:
  * - Repair glyph spacing on the original lines and preserve separate legal items in the excerpt.

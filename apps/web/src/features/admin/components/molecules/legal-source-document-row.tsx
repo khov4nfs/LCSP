@@ -63,6 +63,14 @@ export function LegalSourceDocumentRow({
   const retry = useRetryLegalSourceDocumentMutation(versionId);
   const rechunk = useRechunkLegalSourceDocumentMutation(versionId);
   const remove = useRemoveLegalSourceDocumentMutation(versionId);
+  // Keep one active badge through submission and queueing of this attempt. Only the display state is mapped.
+  const rechunkQueued =
+    document.ingestionState === LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PENDING &&
+    rechunk.data?.attempt === document.attempt;
+  const badgeState =
+    rechunk.isPending || rechunkQueued
+      ? LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PROCESSING
+      : document.ingestionState;
 
   async function retryDocument() {
     try {
@@ -79,18 +87,20 @@ export function LegalSourceDocumentRow({
    * - Offered only when the server marks the document canRechunk (READY, DRAFT version, stored original); the server re-validates eligibility.
    *
    * Execution flow:
-   * 1. Request the re-chunk and close the confirmation once the server accepted it.
+   * 1. Close the confirmation as soon as the administrator submits it.
+   * 2. Send the re-chunk request and show submission progress in the document row.
    *
    * Failure cases:
-   * - A rejected request keeps the dialog open and surfaces the localized problem message via onError.
+   * - A rejected request surfaces the localized problem via onError and restores the row's available action.
    *
    * Side effects:
    * - One re-chunk mutation; the server deletes the old chunks and queues re-ingestion.
    */
   async function rechunkDocument() {
+    // Confirmation is complete. The row shows request progress until the server responds.
+    setConfirmRechunk(false);
     try {
       await rechunk.mutateAsync(document.id);
-      setConfirmRechunk(false);
     } catch (error) {
       onError(legalSourceErrorMessageKey(error));
     }
@@ -130,7 +140,10 @@ export function LegalSourceDocumentRow({
       {/* Dedicated status column without processing attempt counter. */}
       <td className="whitespace-nowrap px-4 py-4 align-top">
         <div className="flex flex-col gap-1.5">
-          <LegalSourceIngestionBadge state={document.ingestionState} />
+          {/* Keep the existing live region as the active badge gives way to the server's final state. */}
+          <div role="status">
+            <LegalSourceIngestionBadge state={badgeState} />
+          </div>
           {failureKey ? (
             <span className="text-xs text-destructive">{t(failureKey)}</span>
           ) : null}
@@ -268,11 +281,8 @@ export function LegalSourceDocumentRow({
                       disabled={rechunk.isPending}
                       onClick={() => setConfirmRechunk(true)}
                     >
-                      {retry.isPending ? (
-                        <Spinner aria-hidden="true" />
-                      ) : (
-                        <RotateCwIcon aria-hidden="true" />
-                      )}
+                      {/* Submission progress is already visible in the status cell. */}
+                      <RotateCwIcon aria-hidden="true" />
                     </Button>
                   }
                 />
@@ -303,14 +313,14 @@ export function LegalSourceDocumentRow({
             ) : null}
           </div>
         </TooltipProvider>
-        {/* Re-chunk can replace saved document effect when the worker finds a verified start date. */}
+        {/* Re-chunk can replace saved document effect. Reuse the processing label as the dialog closes. */}
         <LegalSourceConfirmDialog
           open={confirmRechunk}
           onOpenChange={setConfirmRechunk}
           titleKey="pages.legalSources.rechunkTitle"
           descriptionKey="pages.legalSources.rechunkDescription"
           confirmKey="pages.legalSources.confirmRechunk"
-          pendingKey="pages.legalSources.rechunkingDocument"
+          pendingKey="pages.legalSources.ingestionStates.PROCESSING"
           pending={rechunk.isPending}
           onConfirm={() => void rechunkDocument()}
         />

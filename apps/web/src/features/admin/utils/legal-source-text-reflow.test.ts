@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  formatLegalCitationLabel,
   formatLegalCitationText,
   reflowSourceText,
 } from "./legal-source-text-reflow";
@@ -91,6 +92,22 @@ test("keeps the transfer and impact-assessment text readable", () => {
     ),
     "chuyển giao dữ liệu; lập hồ sơ đánh giá tác động qua biên giới",
   );
+});
+
+test("capitalizes standalone provision labels while preserving sentence citations", () => {
+  // A leading label takes a capital, and nested keywords keep their citation roles.
+  assert.equal(formatLegalCitationLabel("khoản 3 Điều 60"), "Khoản 3 Điều 60");
+  assert.equal(
+    formatLegalCitationLabel("điể m b khoản 1 điề u 35"),
+    "Điểm b khoản 1 Điều 35",
+  );
+  assert.equal(formatLegalCitationLabel("điều 21"), "Điều 21");
+  assert.equal(formatLegalCitationLabel("chương IV"), "Chương IV");
+  assert.equal(formatLegalCitationLabel("PHỤ LỤC II"), "PHỤ LỤC II");
+  const title = "Luật sửa đổi, bổ sung một số điều của các luật có liên quan";
+  assert.equal(formatLegalCitationLabel(title), title);
+  const evidence = "Thay thế cụm từ tại khoản 3 Điều 60.";
+  assert.equal(formatLegalCitationText(evidence), evidence);
 });
 
 test("joins a detached consonant onset outside the known syllable list", () => {

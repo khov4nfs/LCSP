@@ -19,6 +19,7 @@ import {
   LEGAL_RELATION_WARNING_EFFECT_STATES,
 } from "../../config/legal-relation-display.config";
 import {
+  formatLegalCitationLabel,
   formatLegalCitationText,
   reflowLegalCitationExcerpt,
   reflowSourceText,
@@ -97,6 +98,7 @@ function formCitationExcerpt(evidence: string, citation: string): string {
  * - Review actions appear only when the version is editable and the relation kind can change legal effect.
  * - A relation whose effect is waiting for a date or blocked by a manual status is shown with a visible warning.
  * - Targets outside the library are named as such instead of being hidden.
+ * - An unresolved target citation is capitalized as a standalone label.
  * - Approved form anchors replace full form bodies in relation cards with an identified link.
  * - An article-level destination shows its complete excerpt, including the heading once.
  * - Citation text is formatted for display; relation metadata and review evidence remain intact.
@@ -350,7 +352,8 @@ export function LegalRelationList({
                           </p>
                         )}
                         <p className="font-medium text-foreground/85 wrap-break-word">
-                          {formatLegalCitationText(relation.targetText)}
+                          {/* Only the standalone label needs casing independent of its evidence sentence. */}
+                          {formatLegalCitationLabel(relation.targetText)}
                         </p>
                       </>
                     );

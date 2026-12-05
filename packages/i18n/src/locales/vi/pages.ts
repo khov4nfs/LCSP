@@ -4679,7 +4679,6 @@ export const viPages = {
     retryDocument: "Xử lý lại tài liệu",
     retryingDocument: "Đang xử lý lại",
     rechunkDocument: "Chunk lại",
-    rechunkingDocument: "Đang chunk lại",
     rechunkTitle: "Chunk lại tài liệu này?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
