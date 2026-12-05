@@ -34,6 +34,7 @@ class SemanticVerificationResult:
     disposition: str
     issues: tuple[str, ...]
     repair_hints: tuple[str, ...]
+    recovery_options: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -41,6 +42,7 @@ class SemanticVerificationResult:
             "disposition": self.disposition,
             "issues": list(self.issues),
             "repairHints": list(self.repair_hints),
+            "recoveryOptions": list(self.recovery_options),
         }
 
 
@@ -340,9 +342,18 @@ def verify_rule_decision_proposal(
     )
 
     verified = len(issues) == 0 and sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+    recovery_options: tuple[str, ...] = ()
+    if not verified:
+        recovery_options = (
+            "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
+            "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
+            "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
+            "UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.",
+        )
     return SemanticVerificationResult(
         verified=verified,
         disposition=DECISION_DISPOSITIONS["AUTO_ACCEPT"] if verified else sufficiency.disposition,
         issues=tuple(issues),
         repair_hints=tuple(repair_hints),
+        recovery_options=recovery_options,
     )

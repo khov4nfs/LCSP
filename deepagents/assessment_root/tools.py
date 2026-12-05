@@ -2952,6 +2952,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                     "disposition": verification.disposition,
                     "issues": list(verification.issues),
                     "repairHints": list(verification.repair_hints),
+                    "recoveryOptions": list(verification.recovery_options),
+                    "recoveryGuidance": (
+                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes "
+                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL."
+                    ),
                 }
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
@@ -3543,10 +3548,22 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "hint": necessity.reason,
             }
             if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
                 resp.update({
-                    "matchedFactId": necessity.matched_fact.record_id,
-                    "matchedSourceKind": necessity.matched_fact.source_kind,
-                    "statement": necessity.matched_fact.statement,
+                    "matchedFactId": mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                    ),
                 })
             return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
@@ -3629,10 +3646,21 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                     "hint": necessity.reason,
                 }
                 if necessity.matched_fact and necessity.matched_fact.record_id:
+                    mf = necessity.matched_fact
                     resp_b.update({
-                        "matchedFactId": necessity.matched_fact.record_id,
-                        "matchedSourceKind": necessity.matched_fact.source_kind,
-                        "statement": necessity.matched_fact.statement,
+                        "matchedFactId": mf.record_id,
+                        "matchedSourceKind": mf.source_kind,
+                        "statement": mf.statement,
+                        "authority": mf.authority,
+                        "caseRevision": mf.case_revision,
+                        "evidenceIds": list(mf.evidence_ids),
+                        "operationalScope": mf.operational_scope,
+                        "temporalScope": mf.temporal_scope,
+                        "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                        "nextStep": (
+                            "Consume this accepted fact directly via factReference in submit_rule_decision "
+                            "instead of opening a duplicate human request."
+                        ),
                     })
                 return resp_b
             content = {
@@ -3732,10 +3760,22 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "hint": necessity.reason,
             }
             if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
                 resp.update({
-                    "matchedFactId": necessity.matched_fact.record_id,
-                    "matchedSourceKind": necessity.matched_fact.source_kind,
-                    "statement": necessity.matched_fact.statement,
+                    "matchedFactId": mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    "factReference": {"type": "CONFIRMED_FACT", "id": mf.record_id},
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                    ),
                 })
             return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,

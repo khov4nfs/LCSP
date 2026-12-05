@@ -467,3 +467,28 @@ def test_unsupported_non_compliant_from_absence_of_caller_rejected() -> None:
         pinned_commit="abc",
     )
     assert real_nc.verified is True
+    assert false_nc.recovery_options
+    assert any("COMPLIANT" in opt for opt in false_nc.recovery_options)
+
+
+def test_accepted_fact_consumption_metadata_heldout() -> None:
+    accepted = [
+        {
+            "factId": "fact-hiring-1",
+            "caseRevision": 2,
+            "state": "ACCEPTED",
+            "authority": "HUMAN_PROVIDED",
+            "evidenceIds": ["ev-doc-1"],
+            "statement": "The company actively uses this CV ranking system for commercial hiring.",
+        }
+    ]
+    match = find_matching_accepted_fact(
+        "Does the organization use this tool for commercial hiring?",
+        accepted,
+        expected_case_revision=2,
+    )
+    assert match is not None
+    assert match.record_id == "fact-hiring-1"
+    assert match.authority == "HUMAN_PROVIDED"
+    assert match.case_revision == 2
+    assert match.evidence_ids == ("ev-doc-1",)

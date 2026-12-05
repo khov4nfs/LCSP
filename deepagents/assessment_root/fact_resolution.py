@@ -344,6 +344,11 @@ class FactResolutionMatch:
     statement: str
     overlap_score: float
     polarity: str
+    authority: str = "HUMAN_PROVIDED"
+    case_revision: int | None = None
+    evidence_ids: tuple[str, ...] = ()
+    operational_scope: str = "UNSPECIFIED"
+    temporal_scope: str = "CURRENT"
 
 
 def find_matching_accepted_fact(
@@ -418,6 +423,11 @@ def find_matching_accepted_fact(
                     statement=statement,
                     overlap_score=round(effective_score, 4),
                     polarity=fact_prop["polarity"],
+                    authority=str(fact.get("authority") or "HUMAN_PROVIDED"),
+                    case_revision=int(fact["caseRevision"]) if fact.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (fact.get("evidenceIds") or []) if e),
+                    operational_scope=fact_prop["operationalScope"],
+                    temporal_scope=fact_prop["temporalScope"],
                 )
 
     for need in fact_needs or []:
@@ -448,6 +458,11 @@ def find_matching_accepted_fact(
                     statement=statement,
                     overlap_score=round(effective_score, 4),
                     polarity=need_prop["polarity"],
+                    authority="RESOLVED_FACT_NEED",
+                    case_revision=int(need["caseRevision"]) if need.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (need.get("evidenceIds") or []) if e),
+                    operational_scope=need_prop["operationalScope"],
+                    temporal_scope=need_prop["temporalScope"],
                 )
 
     return best
