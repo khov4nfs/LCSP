@@ -22,6 +22,7 @@ from rule_set_preparation.xtrareg_eval import (
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 # A candidate risk corpus must not inherit the existing owner review receipt.
 RISK_CANDIDATE = FIXTURES.parent / "corpora" / "lcsp-437-risk-classification-v1" / "cases.json"
+RISK_HITL_CANDIDATE = RISK_CANDIDATE.with_name("evidence-first-cases.json")
 ARTIFACTS = ("benchmark/cases.json", "benchmark/context_retention_cases.json",
              "xtrareg_vn_cong_bao_v1_gold.json", "xtrareg_vn_cong_bao_v1_source.json")
 
@@ -103,7 +104,18 @@ def production_inventory(directory: Path = FIXTURES) -> dict[str, Any]:
             or risk.get("kind") != "SYNTHETIC_PREDICATE_REGRESSION"
             or not risk.get("cases")):
         raise ValueError("HARNESS_RISK_CANDIDATE_INVALID")
+    # Protocol scenarios are candidate expectations, not actual Root observations.
+    risk_hitl_raw = RISK_HITL_CANDIDATE.read_bytes()
+    risk_hitl = json.loads(risk_hitl_raw)
+    if (risk_hitl.get("approvalStatus") != "CANDIDATE"
+            or risk_hitl.get("kind") != "SYNTHETIC_RISK_HITL_PROTOCOL"
+            or not risk_hitl.get("cases")):
+        raise ValueError("HARNESS_RISK_HITL_CANDIDATE_INVALID")
     return {
+        "riskHitlCandidateCases": len(risk_hitl["cases"]),
+        "riskHitlCandidateSha256": digest(risk_hitl_raw),
+        "riskHitlCandidateExecutionStatus": "NOT_RUN",
+        "riskHitlCandidatePromotionAllowed": False,
         "riskCandidateCases": len(risk["cases"]),
         "riskCandidateSha256": digest(risk_raw),
         "riskCandidateReviewStatus": "CANDIDATE",
