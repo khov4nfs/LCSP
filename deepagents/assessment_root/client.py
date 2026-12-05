@@ -519,8 +519,8 @@ class AssessmentRuntimeClient:
     def report_unresolvable_human_fact(self, body: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", "/human-fact-unresolvable", body)
 
-    def request_finalization(self) -> dict[str, Any]:
-        return self._call("POST", "/finalization", {})
+    def request_finalization(self, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._call("POST", "/finalization", body or {})
 
     def post_final_report(self, body: dict[str, Any]) -> dict[str, Any]:
         return self._call("POST", "/final-report", body)

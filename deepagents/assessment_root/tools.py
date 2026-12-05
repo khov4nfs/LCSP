@@ -959,6 +959,63 @@ class FindingRiskProposalArgs(_Args):
     exposure: RiskDimensionProposalArgs
 
 
+class StatutoryRiskLegalRefArgs(_Args):
+    document_id: str
+    locator: str
+    content_sha256: str
+
+
+class StatutoryRiskPredicateArgs(_Args):
+    finding: Literal["ESTABLISHED", "REFUTED", "UNKNOWN"]
+    rationale: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(default_factory=list)
+    legal_refs: list[StatutoryRiskLegalRefArgs] = Field(default_factory=list)
+
+
+class CatalogueRiskRowArgs(_Args):
+    row_id: str
+    predicate: StatutoryRiskPredicateArgs
+
+
+class StatutoryRiskArgs(_Args):
+    is_ai_system: StatutoryRiskPredicateArgs
+    catalogue_rows: list[CatalogueRiskRowArgs] = Field(max_length=46)
+    medium_risk_condition: StatutoryRiskPredicateArgs
+    medium_risk_exclusion: StatutoryRiskPredicateArgs
+
+
+class RiskPhaseFindingArgs(_Args):
+    assessment_rule_id: str
+    risk_basis: FindingRiskProposalArgs | None
+
+
+class RiskPhaseSubmissionArgs(_Args):
+    token: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    findings: list[RiskPhaseFindingArgs]
+    statutory: StatutoryRiskArgs
+
+
+class RequestFinalizationArgs(_Args):
+    risk_assessment: RiskPhaseSubmissionArgs | None = None
+
+
+def _risk_wire(value: BaseModel) -> dict[str, Any]:
+    """Business purpose: Serialize typed risk reasoning into the server's camel-case contract.
+    Business rules: Preserve model-authored text and nulls, never supply a final severity or source authority.
+    Execution flow: 1. Dump validated arguments. 2. Recursively map only field names.
+    Failure cases: Invalid arguments are rejected by Pydantic before this function.
+    Side effects: None.
+    """
+    def camel(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {"".join(part if index == 0 else part.title() for index, part in enumerate(key.split("_"))): camel(child)
+                    for key, child in item.items()}
+        if isinstance(item, list):
+            return [camel(child) for child in item]
+        return item
+    return camel(value.model_dump(mode="json"))
+
+
 class FinalReportFindingArgs(_Args):
     assessment_rule_id: str
     summary: str = Field(min_length=1)
@@ -3535,9 +3592,17 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             interrupt(pending)
         return resolved_human_request(result)
 
-    def request_finalization() -> dict[str, Any]:
-        """Ask the mechanical Completion Gate to inventory blockers and enter FINALIZING when none remain."""
-        return {"ok": True, **client.request_finalization()}
+    def request_finalization(risk_assessment: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Business purpose: Enter or complete the durable mandatory Risk Assessment phase.
+        Business rules: Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates; selected-only audits remain unchanged.
+        Execution flow: 1. Start/reload phase without arguments. 2. Submit reasoned risk packet only with the returned token. 3. Respect server blockers.
+        Failure cases: Stale or incomplete inputs cannot authorize finalization.
+        Side effects: Server persists phase state and may atomically enter FINALIZING.
+        """
+        if risk_assessment is None:
+            return {"ok": True, **client.request_finalization()}
+        args = RiskPhaseSubmissionArgs.model_validate(risk_assessment)
+        return {"ok": True, **client.request_finalization({"riskAssessment": _risk_wire(args)})}
 
     def submit_final_report(summary: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
         """Business purpose: Submit the Root's authored findings without inventing verified controls.
@@ -3667,8 +3732,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
              "Continue the byte-bounded HITL resume identity list using contextSnapshotToken and nextOffset from wait_for_human_requests. One shared token applies to all rows; follow nextOffset until null."),
         tool(wait_for_human_requests, _NoArgs, "wait_for_human_requests",
              "After authorized review of unknown answers, preserve all authoritative open requests at a native checkpoint. On resume, returns only the first byte-bounded identity page with one shared context token; follow nextOffset using get_human_request_resume_page."),
-        tool(request_finalization, _NoArgs, "request_finalization",
-             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit; FULL_RULE_SET may enter FINALIZING. The gate never chooses or repairs legal conclusions."),
+        tool(request_finalization, RequestFinalizationArgs, "request_finalization",
+             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit. FULL_RULE_SET first returns riskPhase STARTED/token and RISK_ASSESSMENT_REQUIRED; call again with risk_assessment containing current token, all confirmed non-compliant findings (basis or null), and statutory predicates with accepted evidence and exact legal references. Only COMPLETED permits FINALIZING. No customer risk approval."),
         tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
              "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. For each confirmed non-compliance, provide evidence-bound risk_basis impact and exposure reasoning, or null if unresolved. The API computes severity. Never ask the customer to approve a rating."),
     ]
