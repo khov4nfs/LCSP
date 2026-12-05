@@ -252,7 +252,7 @@ export class LegalDocumentGraphService {
    * Business rules:
    * - Resolve against the current graph revision and the selected document, including the resolved target documents in that version.
    * - Only the requested chunk mappings are needed; retrieval windows and unrelated documents carry no preview evidence.
-   * - A preparation transaction reads an existing materialization, optionally by its exact historical pin, and cannot create a replacement graph.
+   * - A preparation transaction reads an existing materialization, optionally by its exact historical pin. Initial Draft Preparation may materialize the current graph if it is absent. A historical pin never falls back to a new graph.
    * Execution flow:
    * 1. Reuse or materialize the selected source version's current graph.
    * 2. Load references originating from the selected document and identify their resolved target documents.
@@ -260,13 +260,17 @@ export class LegalDocumentGraphService {
    * Failure cases:
    * - Version, revision and database failures propagate through the existing graph boundary.
    * Side effects:
-   * - The picker may persist a missing derived graph; preparation transactions are read-only.
+   * - The picker and initial Draft Preparation may persist a missing derived graph. Reads of pinned graphs are read-only.
    */
   async referenceEvidence(
     legalSourceVersionId: string,
     documentId: string,
     chunkIds: string[],
-    options?: { tx: Prisma.TransactionClient; materializationId?: string },
+    options?: {
+      tx: Prisma.TransactionClient;
+      materializationId?: string;
+      materializeIfMissing?: boolean;
+    },
   ) {
     const db = options?.tx ?? this.prisma;
     const current = options
@@ -281,15 +285,24 @@ export class LegalDocumentGraphService {
           orderBy: { createdAt: "desc" },
         })
       : await this.current(legalSourceVersionId);
-    if (options && !current)
-      throw problemException(ERRORS.notMaterialized, "legal-document-graph", {
-        status: HttpStatus.CONFLICT,
-      });
+    let materializationId = current?.id;
+    if (!materializationId) {
+      // Ingestion and draft edits may leave the derived graph pending. Build it in the caller's transaction so the selection pins that exact graph.
+      if (
+        options &&
+        (!options.materializeIfMissing || options.materializationId)
+      )
+        throw problemException(ERRORS.notMaterialized, "legal-document-graph", {
+          status: HttpStatus.CONFLICT,
+        });
+      const graph = options
+        ? await this.materializeInTx(options.tx, legalSourceVersionId)
+        : await this.materialize(legalSourceVersionId);
+      materializationId = graph.materializationId;
+    }
     const scope = {
       legalSourceVersionId,
-      materializationId:
-        current?.id ??
-        (await this.materialize(legalSourceVersionId)).materializationId,
+      materializationId,
     };
     // The graph owns target identity. A request supplies only the origin document and page chunks.
     const references = await db.legalDocumentReference.findMany({

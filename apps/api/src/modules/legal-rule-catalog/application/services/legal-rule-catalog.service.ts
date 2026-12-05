@@ -66,6 +66,7 @@ import {
   isEligibleLegalChunkStatus,
   preparationInputFingerprint,
   matchesCurrentPreparationInput,
+  DRAFT_PREPARATION_TRANSACTION,
   type CatalogClient,
 } from "./legal-rule-catalog-shared.js";
 import type { LegalRuleProjectionWindow } from "../types/legal-rule-projection-window.js";
@@ -74,6 +75,16 @@ import type { LegalRuleProjectionWindow } from "../types/legal-rule-projection-w
 // How: Process at most 2,000 ordered rules per database read inside one snapshot.
 // Invariant: The shared 10,000-rule catalog cap is still checked across all batches.
 const LIST_PROJECTION_BATCH_SIZE = 2000;
+
+// Drafts may supply internal Preparation inputs after index validation. Publication and imports use the existing lifecycle gate.
+const PUBLISHABLE_SOURCE_STATUSES: readonly LegalSourceLifecycleStatus[] = [
+  LegalSourceLifecycleStatus.ACTIVE,
+  LegalSourceLifecycleStatus.SUPERSEDED,
+];
+const PREPARATION_SOURCE_STATUSES = [
+  ...PUBLISHABLE_SOURCE_STATUSES,
+  LegalSourceLifecycleStatus.DRAFT,
+];
 
 // Creation and individual imports need the same persisted wording and hierarchy to produce identical rules.
 const SOURCE_PROVISION_CHUNK_SELECT = {
@@ -1006,6 +1017,7 @@ export class LegalRuleCatalogService {
    * Business purpose: Project eligibility and preparation freshness from canonical rows.
    * Business rules:
    * - No model calls; a VALID index and every exact citation are required. A list window preserves its requested rule order. Counts reflect the latest parseable persisted output; PREPARED additionally requires a successful run and a matching current input snapshot, source pin, and fingerprint.
+   * - Draft eligibility is explicit for internal preparation and browsing. Publication projections require an ACTIVE or SUPERSEDED source.
    * - Model-free imports count validated Assessment Rules without investigation goals. Worker results must carry an explicit goal to count.
    * Execution flow:
    * 1. Read catalog/rules/latest results
@@ -1020,8 +1032,14 @@ export class LegalRuleCatalogService {
     tx: CatalogClient,
     catalogId: string,
     cid: string,
-    window?: LegalRuleProjectionWindow,
+    options: Partial<LegalRuleProjectionWindow> & {
+      allowDraftSource?: boolean;
+    } = {},
   ) {
+    const { ruleIds, allowDraftSource } = options;
+    const allowedSourceStatuses = allowDraftSource
+      ? PREPARATION_SOURCE_STATUSES
+      : PUBLISHABLE_SOURCE_STATUSES;
     const catalog = await tx.legalRuleCatalogVersion.findUnique({
       where: { id: catalogId, deletedAt: null },
       include: {
@@ -1040,9 +1058,9 @@ export class LegalRuleCatalogService {
         },
         rules: {
           // List callers provide an ordered ID window; existing selection callers still read the full catalog.
-          where: window ? { id: { in: [...window.ruleIds] } } : undefined,
+          where: ruleIds ? { id: { in: [...ruleIds] } } : undefined,
           orderBy: { legalRuleId: "asc" },
-          take: window ? undefined : LEGAL_RULE_LIMITS.catalogRules + 1,
+          take: ruleIds ? undefined : LEGAL_RULE_LIMITS.catalogRules + 1,
           include: {
             preparation: {
               include: {
@@ -1058,11 +1076,11 @@ export class LegalRuleCatalogService {
       },
     });
     if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
-    if (!window && catalog.rules.length > LEGAL_RULE_LIMITS.catalogRules)
+    if (!ruleIds && catalog.rules.length > LEGAL_RULE_LIMITS.catalogRules)
       catalogFailure(E.TOO_LARGE, cid);
-    if (window) {
+    if (ruleIds) {
       // Database IN predicates do not preserve input order. Restore the page order inside the same snapshot.
-      const position = new Map(window.ruleIds.map((id, index) => [id, index]));
+      const position = new Map(ruleIds.map((id, index) => [id, index]));
       catalog.rules.sort(
         (left, right) => position.get(left.id)! - position.get(right.id)!,
       );
@@ -1196,20 +1214,18 @@ export class LegalRuleCatalogService {
           }
         }
       }
-      const reason =
-        source.status !== LegalSourceLifecycleStatus.ACTIVE &&
-        source.status !== LegalSourceLifecycleStatus.SUPERSEDED
-          ? R.SOURCE_UNAVAILABLE
-          : !index
-            ? R.INDEX_UNAVAILABLE
-            : !citations.length ||
-                citations.length > 64 ||
-                citations.some(
-                  (ref) =>
-                    !ref || !isEligibleLegalChunkStatus(ref.legalEffectStatus),
-                )
-              ? R.CITATION_INVALID
-              : null;
+      const reason = !allowedSourceStatuses.includes(source.status)
+        ? R.SOURCE_UNAVAILABLE
+        : !index
+          ? R.INDEX_UNAVAILABLE
+          : !citations.length ||
+              citations.length > 64 ||
+              citations.some(
+                (ref) =>
+                  !ref || !isEligibleLegalChunkStatus(ref.legalEffectStatus),
+              )
+            ? R.CITATION_INVALID
+            : null;
       const input: PreparationRuleInput | null =
         reason || !citations.length
           ? null
@@ -1341,6 +1357,7 @@ export class LegalRuleCatalogService {
    * Business purpose: Page searchable rule eligibility on the server, independently of browser selection.
    * Business rules:
    * - Filtering never changes a previously persisted selection. Pages follow the pinned source's document and provision order. Ordinary and file-only browsing hydrate only the requested page.
+   * - Normal browsing shows draft Preparation results. The prepared-with-Assessment-Rules filter supplies Activation candidates and excludes drafts.
    * Execution flow:
    * 1. Read and order only rule IDs and citation metadata under RepeatableRead.
    * 2. For ordinary or file-only browsing, count eligible rules in PostgreSQL and project the requested page.
@@ -1397,6 +1414,7 @@ export class LegalRuleCatalogService {
           // Invariant: The same pinned source, VALID index and EFFECTIVE/UNKNOWN chunk rules decide eligibility as entries().
           const page = await this.entries(tx, catalogId, cid, {
             ruleIds: ids.slice(pageStart, pageStart + query.limit),
+            allowDraftSource: true,
           });
           const eligibleRows = await tx.$queryRaw<Array<{ eligible: bigint }>>(
             Prisma.sql`
@@ -1414,7 +1432,7 @@ export class LegalRuleCatalogService {
                 `
                     : Prisma.empty
                 }
-                AND source."status"::text IN (${LegalSourceLifecycleStatus.ACTIVE}, ${LegalSourceLifecycleStatus.SUPERSEDED})
+                AND source."status"::text IN (${Prisma.join(PREPARATION_SOURCE_STATUSES)})
                 AND EXISTS (
                   SELECT 1 FROM "LegalRetrievalIndex" AS index_row
                   WHERE index_row."legalSourceVersionId" = source."id"
@@ -1468,6 +1486,7 @@ export class LegalRuleCatalogService {
         ) {
           const batch = await this.entries(tx, catalogId, cid, {
             ruleIds: ids.slice(start, start + LIST_PROJECTION_BATCH_SIZE),
+            allowDraftSource: !query.withAssessmentRules,
           });
           const matching = this.filter(batch.items, query);
           for (const item of matching) {
@@ -1537,6 +1556,7 @@ export class LegalRuleCatalogService {
    * Business purpose: Freeze the exact explicit or all-matching eligible selection before confirmation.
    * Business rules:
    * - Empty/foreign/ineligible IDs reject; all-matching spans the server result, never the visible page. Only this actor may submit it.
+   * - Indexed drafts may be selected for internal Preparation under the same citation and original-source admission rules.
    * Execution flow:
    * 1. Lock catalog revision
    * 2. Resolve selected entries and exact content
@@ -1544,7 +1564,7 @@ export class LegalRuleCatalogService {
    * Failure cases:
    * - Invalid, stale, empty, ineligible or oversized selections roll back without dispatch.
    * Side effects:
-   * - Persists a selection preview and audit; creates no Preparation Rule or model work.
+   * - Persists a selection preview and audit. Materializes missing draft reference evidence when needed. Creates no Preparation Rule or model work.
    */
   async select(request: LegalRuleSelection, actor: string, cid: string) {
     return this.prisma.$transaction(async (tx) => {
@@ -1554,7 +1574,10 @@ export class LegalRuleCatalogService {
         request.expectedRevision,
         cid,
       );
-      const { items } = await this.entries(tx, request.catalogVersionId, cid);
+      // The selection is used by Prepare. Publication reads its own strict source projection.
+      const { items } = await this.entries(tx, request.catalogVersionId, cid, {
+        allowDraftSource: true,
+      });
       const ids = new Set(request.ruleIds);
       const selected =
         request.mode === MODES.ALL_MATCHING
@@ -1574,7 +1597,7 @@ export class LegalRuleCatalogService {
         tx,
         selected.map((item) => item.input!),
         cid,
-        true,
+        { allowDraftSource: true, includeReferenceContext: true },
       );
       if (Buffer.byteLength(JSON.stringify(inputs), "utf8") > 16 * 1024 * 1024)
         catalogFailure(E.TOO_LARGE, cid, 422);
@@ -1603,7 +1626,7 @@ export class LegalRuleCatalogService {
         scope: request,
         fingerprint,
       };
-    });
+    }, DRAFT_PREPARATION_TRANSACTION);
   }
 
   /**
@@ -1612,6 +1635,7 @@ export class LegalRuleCatalogService {
    * - Every chunk/hash and any pinned hierarchy metadata must still match; content is loaded only for selected inputs and never synthesized.
    * - New selections pin full reference hierarchies; existing reference snapshots must match their original graph before execution.
    * - New selected preparation, regeneration, model-free import and publication use admitted official originals.
+   * - Only internal Preparation callers opt in to draft source hydration. Every caller still requires the same validated index and exact content pins.
    * Execution flow:
    * 1. Require source admission, then read selected chunks
    * 2. Verify stored and computed hashes
@@ -1619,13 +1643,13 @@ export class LegalRuleCatalogService {
    * Failure cases:
    * - Missing/changed/empty source content, unavailable graph evidence or oversized context rejects before dispatch.
    * Side effects:
-   * - Read-only; returns source content for durable pinning.
+   * - Returns source content for durable pinning and may persist a missing graph for a new draft snapshot.
    */
   async hydrate(
     tx: CatalogClient,
     inputs: PreparationRuleInput[],
     cid: string,
-    includeReferenceContext = false,
+    { includeReferenceContext = false, allowDraftSource = false } = {},
   ) {
     // All selected authoring paths enter here before writing results or dispatching agents.
     // Keep historical browsing independent of admission for new work.
@@ -1644,16 +1668,17 @@ export class LegalRuleCatalogService {
       include: { legalSourceVersion: { select: { status: true } } },
     });
     const byIndex = new Map(indexes.map((index) => [index.id, index]));
+    // Draft Preparation uses the same live index checks as publication, with its own allowed source states.
+    const allowedSourceStatuses = allowDraftSource
+      ? PREPARATION_SOURCE_STATUSES
+      : PUBLISHABLE_SOURCE_STATUSES;
     for (const input of inputs) {
       const index = byIndex.get(input.indexId);
       if (
         !index ||
         index.legalSourceVersionId !== input.legalSourceVersionId ||
         index.contentHash !== input.indexContentHash ||
-        (index.legalSourceVersion.status !==
-          LegalSourceLifecycleStatus.ACTIVE &&
-          index.legalSourceVersion.status !==
-            LegalSourceLifecycleStatus.SUPERSEDED)
+        !allowedSourceStatuses.includes(index.legalSourceVersion.status)
       )
         catalogFailure(E.INELIGIBLE, cid);
     }
@@ -1717,6 +1742,7 @@ export class LegalRuleCatalogService {
         versionId: string;
         documentId: string;
         materializationId?: string;
+        draft: boolean;
         chunkIds: Set<string>;
       }
     >();
@@ -1732,6 +1758,9 @@ export class LegalRuleCatalogService {
           versionId: input.legalSourceVersionId,
           documentId: ref.documentId,
           materializationId: input.referenceContext?.materializationId,
+          draft:
+            byIndex.get(input.indexId)?.legalSourceVersion.status ===
+            LegalSourceLifecycleStatus.DRAFT,
           chunkIds: new Set<string>(),
         };
         request.chunkIds.add(ref.chunkId);
@@ -1749,7 +1778,12 @@ export class LegalRuleCatalogService {
           request.versionId,
           request.documentId,
           [...request.chunkIds],
-          { tx, materializationId: request.materializationId },
+          {
+            tx,
+            materializationId: request.materializationId,
+            // Only a new validated draft snapshot can build missing reference evidence. Existing pins must still resolve as recorded.
+            materializeIfMissing: request.draft && !request.materializationId,
+          },
         ),
       );
     }

@@ -20,6 +20,9 @@ import {
 import {
   LEGAL_RULE_SELECTION_MODES,
   ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+  LEGAL_RULE_PREPARATION_STATES,
+  SEMANTIC_VALIDATION_STATUSES,
+  SEMANTIC_VALIDATION_VERDICTS,
   assessmentRuleImportRequestSchema,
   preparationRuleInputSchema,
   preparationRuleOutputSchema,
@@ -177,7 +180,8 @@ describeDatabase(
       const chunk = await prisma.legalDocumentChunk.findFirstOrThrow({
         where: {
           legalSourceVersionId: source.id,
-          locator: "art-5::cl-1::pt-a",
+          // This fixture pins one citation; an article has no inherited ancestor pins.
+          locator: "art-5",
         },
       });
       const updatedChunk = await prisma.legalDocumentChunk.update({
@@ -188,6 +192,8 @@ describeDatabase(
         where: { id: source.id },
         data: { status: "ACTIVE" },
       });
+      // Synthetic active fixtures bypass ingestion, so build the graph that selected Preparation reads.
+      await graph.materialize(source.id);
       chunkId = updatedChunk.id;
       citation = {
         chunkId,
@@ -268,7 +274,8 @@ describeDatabase(
           sourceVersion: source.version,
           indexId: index.id,
           indexContentHash: index.contentHash,
-          citations: [citation],
+          // The source factory persists an empty hierarchy, which is still part of the source pin.
+          citations: [{ ...citation, hierarchy: {} }],
         });
         const resultInput =
           input.fingerprintState === "FOREIGN"
@@ -418,6 +425,148 @@ describeDatabase(
     afterAll(async () => {
       jest.restoreAllMocks();
       await prisma.$disconnect();
+    });
+
+    it("lets Admins prepare and inspect an indexed draft without publishing it", async () => {
+      const draft = await makeSource(false, "DRAFT");
+      try {
+        const chunk = await prisma.legalDocumentChunk.findFirstOrThrow({
+          where: { legalSourceVersionId: draft.id, locator: "art-1" },
+        });
+        const sourceRef = {
+          documentId: chunk.documentId,
+          locator: chunk.locator,
+          contentSha256: `sha256:${createHash("sha256").update(chunk.content).digest("hex")}`,
+        };
+        // The factory's stand-in hash must match the actual bytes for selected-rule execution.
+        await prisma.legalDocumentChunk.update({
+          where: { id: chunk.id },
+          data: { contentSha256: sourceRef.contentSha256 },
+        });
+        const catalog = await prisma.legalRuleCatalogVersion.create({
+          data: {
+            version: `draft-preview-${runTag}`,
+            legalSourceVersionId: draft.id,
+            createdBy: actorId,
+            updatedBy: actorId,
+          },
+        });
+        const legalRule = await prisma.legalRule.create({
+          data: {
+            legalRuleId: `draft-preview-${runTag}`,
+            catalogVersionId: catalog.id,
+            title: "Draft preview",
+            description: "An internal preview from the draft source.",
+            citationLocatorRefs: [
+              { documentId: chunk.documentId, locator: chunk.locator },
+            ],
+            authoredBy: actorId,
+            updatedBy: actorId,
+          },
+        });
+        const query = { page: 1, limit: 10, search: "" };
+        const selection = await catalogs.select(
+          {
+            catalogVersionId: catalog.id,
+            expectedRevision: catalog.revision,
+            mode: LEGAL_RULE_SELECTION_MODES.ALL_MATCHING,
+            ruleIds: [],
+            filters: { search: "" },
+          },
+          actorId,
+          correlationId,
+        );
+        const batch = await preparation.submit(
+          { selectionId: selection.selectionId, idempotencyKey: randomUUID() },
+          actorId,
+          correlationId,
+        );
+        const { preparationRunId, resultId } = batch.items[0];
+        await expect(
+          preparation.claim(preparationRunId, correlationId),
+        ).resolves.toMatchObject({
+          input: {
+            legalSourceVersionId: draft.id,
+            citations: [{ ...sourceRef, content: chunk.content }],
+          },
+        });
+        await preparation.instructions(
+          preparationRunId,
+          { revision: "fixture", content: "Synthetic worker instructions" },
+          correlationId,
+        );
+        const output = outputFor(legalRule.id, 1, sourceRef);
+        const prepared = {
+          ...output,
+          semanticValidation: {
+            status: SEMANTIC_VALIDATION_STATUSES.passed,
+            verifier: "DEEP_AGENT_SEMANTIC_VALIDATOR" as const,
+            checks: [
+              {
+                assessmentRuleId: output.assessmentRules[0].assessmentRuleId,
+                legalRequirementId:
+                  output.legalRequirements[0].legalRequirementId,
+                verdict: SEMANTIC_VALIDATION_VERDICTS.grounded,
+                rationale: "Synthetic worker verification for the cited rule.",
+                sourceRefs: [sourceRef],
+              },
+            ],
+          },
+        };
+        await preparation.complete(
+          {
+            preparationRunId,
+            output: prepared,
+            executionState: AgentExecutionState.SUCCEEDED,
+            failureCode: null,
+          },
+          correlationId,
+        );
+        await expect(
+          catalogs.list(catalog.id, query, correlationId),
+        ).resolves.toMatchObject({
+          eligibleTotal: 1,
+          items: [
+            {
+              state: LEGAL_RULE_PREPARATION_STATES.PREPARED,
+              lastResultId: resultId,
+              assessmentRuleCount: 1,
+            },
+          ],
+        });
+        await expect(
+          preparation.history(legalRule.id, correlationId),
+        ).resolves.toMatchObject({
+          currentResultId: resultId,
+          results: [{ output: prepared }],
+        });
+        await expect(
+          catalogs.list(
+            catalog.id,
+            { ...query, withAssessmentRules: true },
+            correlationId,
+          ),
+        ).resolves.toMatchObject({ items: [] });
+        await expect(
+          preparation.activate(
+            catalog.id,
+            activationRequest({ legalRule, result: { id: resultId } }),
+            actorId,
+            correlationId,
+          ),
+        ).rejects.toMatchObject({ status: 422 });
+        expect(
+          await prisma.complianceRuleSetVersion.count({
+            where: { legalSourceVersionId: draft.id },
+          }),
+        ).toBe(0);
+      } finally {
+        // Release the disposable database's single draft slot for future suite runs.
+        await prisma.legalSourceVersion.update({
+          where: { id: draft.id },
+          data: { status: "INVALID" },
+        });
+      }
     });
 
     it("rejects new selected preparation, model-free import and publication on a historical unadmitted source", async () => {
