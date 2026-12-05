@@ -972,6 +972,9 @@ jobs:
   v2-release-gate:
     name: V2 required release gate
     if: always()
+    # Why: Billing and Admin Playwright E2E release gate (`admin-playwright-e2e`) was removed from CI per user request.
+    # How: Dropped the job and its `needs` dependency so `v2-release-gate` evaluates all remaining required suites without waiting on a removed job.
+    # Invariant: All static, build, unit, API E2E, Python worker, and assessment vertical gates remain enforced.
     needs:
       - changes
       - release-gate-static
@@ -984,9 +987,6 @@ jobs:
       - docker-sandbox-e2e
       - assessment-domain-vertical
       - assessment-capacity-vertical
-      # Why: Billing and Admin Playwright E2E release gate (`admin-playwright-e2e`) was removed from CI per user request.
-      # How: Dropped the job and its `needs` dependency so `v2-release-gate` evaluates all remaining required suites without waiting on a removed job.
-      # Invariant: All static, build, unit, API E2E, Python worker, and assessment vertical gates remain enforced.
       - windows-dev-launcher
     runs-on: ubuntu-latest
     timeout-minutes: 5
