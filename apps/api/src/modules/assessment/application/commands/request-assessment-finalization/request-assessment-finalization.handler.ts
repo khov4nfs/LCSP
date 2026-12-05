@@ -206,9 +206,31 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
         inspection.blockers.length === 0 &&
         lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE
       ) {
-        if (!inspection.snapshot) return assessmentCompletionGateResultSchema.parse({ lifecycleState, blockers: [{ code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED }] });
-        const riskPhase = await advanceRiskPhase(tx, command.assessmentId, inspection.snapshot, command.request.riskAssessment);
-        if (riskPhase.state !== "COMPLETED") return assessmentCompletionGateResultSchema.parse({ lifecycleState, riskPhase, blockers: [{ code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED }] });
+        if (!inspection.snapshot)
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
+        const riskPhase = await advanceRiskPhase(
+          tx,
+          command.assessmentId,
+          inspection.snapshot,
+          command.request.riskAssessment,
+        );
+        if (riskPhase.state !== "COMPLETED")
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState,
+            riskPhase,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
         await this.coordinator.transitionVerifiedInTx(
           {
             assessmentId: command.assessmentId,
@@ -222,7 +244,11 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           ORCHESTRATOR,
         );
         lifecycleState = ASSESSMENT_LIFECYCLE_STATES.FINALIZING;
-        return assessmentCompletionGateResultSchema.parse({ lifecycleState, riskPhase, blockers: [] });
+        return assessmentCompletionGateResultSchema.parse({
+          lifecycleState,
+          riskPhase,
+          blockers: [],
+        });
       }
       return assessmentCompletionGateResultSchema.parse({
         lifecycleState,

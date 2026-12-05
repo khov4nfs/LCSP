@@ -1,4 +1,7 @@
-import { completedRiskPhase, verifyStatutoryRisk } from "../../services/assessment-risk-phase.js";
+import {
+  completedRiskPhase,
+  verifyStatutoryRisk,
+} from "../../services/assessment-risk-phase.js";
 import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   AGENTIC_RUNTIME_TRANSITION_GUARDS,
@@ -549,8 +552,18 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       );
     }
     const snapshot: CompletionSnapshot = inspection.snapshot;
-    if (snapshot.riskAssessmentPhase != null && !completedRiskPhase(command.assessmentId, snapshot)) {
-      throw problemException(ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED, command.correlationId, { status: HttpStatus.CONFLICT, meta: { blockers: "RISK_ASSESSMENT_REQUIRED" } });
+    if (
+      snapshot.riskAssessmentPhase != null &&
+      !completedRiskPhase(command.assessmentId, snapshot)
+    ) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.COMPLETION_GATE_BLOCKED,
+        command.correlationId,
+        {
+          status: HttpStatus.CONFLICT,
+          meta: { blockers: "RISK_ASSESSMENT_REQUIRED" },
+        },
+      );
     }
     const narrativeRuleIds = command.request.findings
       .map(({ assessmentRuleId }) => assessmentRuleId)
@@ -640,15 +653,26 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
         ...report,
         // The authenticated Root reasons from accepted evidence; only the server
         // calculates and persists severity under the owner-authorized rubric.
-        ...(riskPhase ? { statutoryRiskClassification: await verifyStatutoryRisk(tx, snapshot, riskPhase.statutory.predicates, riskPhase.asOfDate) } : {}),
-        riskAssessment: riskPhase ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings) : command.request.findings.some(
-          (finding) => finding.riskBasis !== undefined,
-        )
-          ? deriveAutomaticReportRiskAssessment(
-              report,
-              command.request.findings,
-            )
-          : UNASSESSED_REPORT_RISK_SNAPSHOT,
+        ...(riskPhase
+          ? {
+              statutoryRiskClassification: await verifyStatutoryRisk(
+                tx,
+                snapshot,
+                riskPhase.statutory.predicates,
+                riskPhase.asOfDate,
+              ),
+            }
+          : {}),
+        riskAssessment: riskPhase
+          ? deriveAutomaticReportRiskAssessment(report, riskPhase.findings)
+          : command.request.findings.some(
+                (finding) => finding.riskBasis !== undefined,
+              )
+            ? deriveAutomaticReportRiskAssessment(
+                report,
+                command.request.findings,
+              )
+            : UNASSESSED_REPORT_RISK_SNAPSHOT,
       };
       report =
         report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
