@@ -3329,3 +3329,20 @@ def test_final_report_transports_agent_risk_reasoning_without_user_rating(tmp_pa
     assert basis["impact"]["evidenceIds"] == dimension["evidence_ids"]
     assert "riskLevel" not in basis
     assert "riskLevel" not in body["findings"][0]
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)
+
+
+def test_final_report_transports_unresolved_risk_without_forcing_human_approval(tmp_path):
+    client = FakeClient()
+    client.lifecycle_state = "FINALIZING"
+    run = _run(tmp_path, client)
+    run.adopt_context(client.context())
+    result = json.loads(_tools(run)["submit_final_report"].invoke({
+        "summary": "Report with insufficient risk evidence.",
+        "findings": [{"assessment_rule_id": "ER-1", "summary": "Finding",
+                      "risk_basis": None}],
+    }))
+    assert result["ok"] is True
+    body = next(body for name, body in client.calls if name == "final_report")
+    assert body["findings"][0]["riskBasis"] is None
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)

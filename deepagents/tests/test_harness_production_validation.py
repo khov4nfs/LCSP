@@ -17,6 +17,9 @@ def test_full_production_inventory_has_no_split_filter():
     assert (result["rootCases"], result["p19Cases"], result["preparationObligations"]) == (36, 6, 30)
     # A new corpus must not inherit review of the existing Harness inventory.
     assert result["riskCandidateCases"] == 12
+    assert result["riskHitlCandidateCases"] == 8
+    assert result["riskHitlCandidateExecutionStatus"] == "NOT_RUN"
+    assert not result["riskHitlCandidatePromotionAllowed"]
     assert result["riskCandidateReviewStatus"] == "CANDIDATE"
     assert result["riskCandidateExecutionStatus"] == "NOT_RUN"
     assert not result["riskCandidatePromotionAllowed"]
