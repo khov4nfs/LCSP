@@ -301,7 +301,7 @@ class RepositoryScopeContext {
   }
 }
 
-export const assessmentFinalReportV4Schema = z
+const assessmentFinalReportV4BaseSchema = z
   .strictObject({
     schemaVersion: z.literal(ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION),
     artifactId: uuidSchema,
@@ -360,12 +360,14 @@ export const assessmentFinalReportV4Schema = z
     }),
     boundedActionPlan: assessmentReportBoundedActionPlanSchema,
     publicationProvenance: publicationProvenanceSchemaV3,
-  })
+  });
+
+// Infer from the data shape before applying cross-field checks to break the
+// report type's recursive dependency on its own invariant validators.
+export type AssessmentFinalReportV4 = z.infer<typeof assessmentFinalReportV4BaseSchema>;
+export const assessmentFinalReportV4Schema = assessmentFinalReportV4BaseSchema
   .superRefine(validateAssessmentFinalReportV4Invariants)
   .superRefine((report, context) => {
     if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the repository set" });
   });
 
-export type AssessmentFinalReportV4 = z.infer<
-  typeof assessmentFinalReportV4Schema
->;
