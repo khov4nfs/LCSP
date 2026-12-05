@@ -5696,6 +5696,9 @@ export const enPages = {
       workbench: { models: "Model routes", gaps: "Without a price", assignments: "Effective periods", snapshots: "Price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
       navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
+      expiringAlertTitle: "{count} pricing assignment(s) expiring without a successor",
+      expiringAlertDescription:
+        "AI runs for the following models will stop once expired unless a new price is set: {scopes}.",
       description:
         "Manage model prices and inspect active coverage, scheduled assignments and immutable history.",
       loading: "Loading model pricing policies",

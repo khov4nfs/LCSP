@@ -5719,6 +5719,9 @@ export const viPages = {
       workbench: { models: "Tuyến model", gaps: "Model chưa có giá", assignments: "Kỳ đang/sắp áp dụng", snapshots: "Phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
       navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
       title: "Bảng giá mô hình",
+      expiringAlertTitle: "Có {count} bảng giá sắp hết hạn chưa có bản thay thế",
+      expiringAlertDescription:
+        "Các model sau sẽ ngừng chạy AI khi đến hạn nếu chưa có giá mới thay thế: {scopes}.",
       description:
         "Quản lý giá model, xem độ phủ giá hiệu lực, lịch áp dụng và lịch sử bất biến.",
       loading: "Đang tải chính sách bảng giá mô hình",

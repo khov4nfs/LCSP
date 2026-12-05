@@ -5068,6 +5068,8 @@ export type PagesMessages = {
       workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
       navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
       title: string;
+      expiringAlertTitle: string;
+      expiringAlertDescription: string;
       description: string;
       loading: string;
       errorTitle: string;
