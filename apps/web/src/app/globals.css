@@ -560,3 +560,27 @@
   --sidebar-border: #1e3544;
   --sidebar-ring: #46d5b5;
 }
+
+/* Reveal only the measured line; axes, labels and inspection targets remain stable.
+   One bounded pass on period changes avoids implying live usage or ongoing loading. */
+.usage-line-reveal {
+  animation: usage-line-reveal 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes usage-line-reveal {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+    opacity: 0.45;
+  }
+  to {
+    clip-path: inset(-4px -4px -4px -4px);
+    opacity: 1;
+  }
+}
+
+/* Motion preference never changes the available evidence or tooltip behavior. */
+@media (prefers-reduced-motion: reduce) {
+  .usage-line-reveal {
+    animation: none;
+  }
+}

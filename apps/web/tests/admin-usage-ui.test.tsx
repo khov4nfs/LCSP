@@ -167,3 +167,13 @@ describe("Admin AI Usage UI components (Frame 56)", () => {
     assert.equal(el.querySelectorAll("tbody tr").length, 0);
   });
 });
+
+it("error-rate action delegates one explicit investigation click", () => {
+  setAppLocale("en");
+  let clicks = 0;
+  const el = renderNode(createElement(AdminUsageMetrics,{summary:{...makeSummary(),failedAttempts:2},onViewErrors:()=>{clicks+=1;}}));
+  const button = [...el.querySelectorAll("button")].find((node)=>node.textContent?.includes("View failed calls"));
+  assert.ok(button);
+  act(()=>button.click());
+  assert.equal(clicks,1);
+});
