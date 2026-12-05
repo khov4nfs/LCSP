@@ -661,6 +661,7 @@ export const enPages = {
     },
     result: {
       title: "Rule set result",
+      technicalDetails: "Technical details",
       backToHistory: "Back to rule sets",
       legalSource: "Legal Source provenance",
       chunkCount: "Chunks",

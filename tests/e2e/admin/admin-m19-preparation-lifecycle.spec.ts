@@ -93,6 +93,19 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
 
   let reactivateCalls = 0;
   let capturedBody: Record<string, unknown> | null = null;
+  // Publication suffixes can repeat across sources, but the displayed history sequence is global.
+  const active = {
+    ...prepFixture.activeRuleSet,
+    version: "legal-library.v5.p1",
+    legalSourceVersion: "legal-library.v5",
+    versionNumber: 2,
+  };
+  const previous = {
+    ...m19Fixture.supersededRuleSet,
+    version: "legal-library.v4.p1",
+    legalSourceVersion: "legal-library.v4",
+    versionNumber: 1,
+  };
   let historyState = {
     preparation: {
       ...prepFixture.clean.preparation,
@@ -103,7 +116,7 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
         RULE_SET_PREPARATION_REFUSAL_REASONS.ACTIVE_RULE_SET_EXISTS,
       currentRun: null,
     },
-    ruleSets: [prepFixture.activeRuleSet, m19Fixture.supersededRuleSet],
+    ruleSets: [active, previous],
     preparations: [
       {
         ...m19Fixture.samplePreparationRun,
@@ -154,12 +167,12 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
         },
         ruleSets: [
           {
-            ...m19Fixture.supersededRuleSet,
+            ...previous,
             lifecycleState: ARTIFACT_LIFECYCLE_STATES.ACTIVE,
             supersededAt: null,
           },
           {
-            ...prepFixture.activeRuleSet,
+            ...active,
             lifecycleState: ARTIFACT_LIFECYCLE_STATES.SUPERSEDED,
             supersededAt: "2026-10-15T08:00:00.000Z",
           },
@@ -172,20 +185,63 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
   );
 
   await page.goto("/admin/compliance-rule-sets");
-  await page
-    .getByLabel(en.versionFilters.searchPlaceholder)
-    .fill(m19Fixture.supersededRuleSet.version);
+  const activeCard = page.locator(
+    `[data-compliance-rule-set-active="${active.ruleSetVersionId}"]`,
+  );
+  await expect(activeCard.getByText("Version 2", { exact: true })).toHaveCount(
+    1,
+  );
   await expect(
-    page.getByTestId(
-      `reactivate-rule-set-${m19Fixture.supersededRuleSet.ruleSetVersionId}`,
-    ),
+    activeCard.getByText("Version 5", { exact: true }),
   ).toBeVisible();
+  await expect(
+    activeCard.getByText(active.ruleSetDigest, { exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel(en.versionFilters.searchPlaceholder).fill("Version 1");
+  const reactivate = page.getByTestId(
+    `reactivate-rule-set-${m19Fixture.supersededRuleSet.ruleSetVersionId}`,
+  );
+  const resultLink = page
+    .getByRole("row")
+    .filter({ has: reactivate })
+    .getByRole("link", { name: en.viewResult });
+  const detailHref = `/admin/compliance-rule-sets/${m19Fixture.supersededRuleSet.ruleSetVersionId}`;
+  await expect(reactivate).toBeVisible();
+  // Both actions use square, icon-only controls while retaining accessible names.
+  await expect(resultLink).toHaveAttribute("href", detailHref);
+  await expect(resultLink).toHaveText("");
+  await expect(reactivate).toHaveText("");
+  await expect(reactivate).toHaveAccessibleName(en.reactivation.action);
+  const desktopView = (await resultLink.boundingBox())!;
+  const desktopReactivate = (await reactivate.boundingBox())!;
+  expect(desktopView.width).toBeCloseTo(desktopView.height);
+  expect(desktopReactivate.width).toBeCloseTo(desktopReactivate.height);
+  expect(desktopView.height).toBeCloseTo(desktopReactivate.height);
+  expect(desktopView.y).toBeCloseTo(desktopReactivate.y);
+  const tooltip = page.locator('[data-slot="tooltip-content"]');
+  await resultLink.hover();
+  await expect(tooltip.filter({ hasText: en.viewResult })).toBeVisible();
+  await reactivate.focus();
+  await expect(
+    tooltip.filter({ hasText: en.reactivation.action }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  await page
-    .getByTestId(
-      `reactivate-rule-set-${m19Fixture.supersededRuleSet.ruleSetVersionId}`,
-    )
-    .click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await resultLink.scrollIntoViewIfNeeded();
+  await expect(resultLink).toBeInViewport();
+  await reactivate.scrollIntoViewIfNeeded();
+  await expect(reactivate).toBeInViewport();
+  const mobileView = (await resultLink.boundingBox())!;
+  const mobileReactivate = (await reactivate.boundingBox())!;
+  expect(mobileView.y).toBeLessThan(mobileReactivate.y);
+  expect(mobileView.width).toBeCloseTo(mobileReactivate.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await reactivate.click();
 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(en.reactivation.title)).toBeVisible();

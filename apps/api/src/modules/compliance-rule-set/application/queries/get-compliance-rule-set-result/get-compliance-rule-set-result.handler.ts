@@ -28,11 +28,12 @@ export class GetComplianceRuleSetResultHandler implements IQueryHandler<GetCompl
    * Business rules:
    * - The query addresses one stored Rule Set version by ID, including failed INVALID results and later-superseded versions.
    * - Returned Rule Set and Legal Source data must satisfy the shared result contract.
+   * - The display number ranks the version across full stored history by creation time and then ID.
    * - This query reads persisted history and does not change active authority.
    *
    * Execution flow:
    * 1. Load the requested version's Preparation and Legal Source summary.
-   * 2. Load its validated Rule Set read model and map source document counts and lifecycle timestamps.
+   * 2. Load the validated read model and calculate the display rank even if this version is outside the history window.
    * 3. Parse and return the complete result against the public schema.
    *
    * Failure cases:
@@ -75,12 +76,21 @@ export class GetComplianceRuleSetResultHandler implements IQueryHandler<GetCompl
         { status: HttpStatus.NOT_FOUND },
       );
     }
-    const ruleSet = await this.readModel.load(
-      { id: row.id },
-      input.correlationId,
-    );
+    const [ruleSet, versionNumber] = await Promise.all([
+      this.readModel.load({ id: row.id }, input.correlationId),
+      // Count through the requested row in the history list's chronological order.
+      this.prisma.complianceRuleSetVersion.count({
+        where: {
+          OR: [
+            { createdAt: { lt: row.createdAt } },
+            { createdAt: row.createdAt, id: { lte: row.id } },
+          ],
+        },
+      }),
+    ]);
     return complianceRuleSetResultSchema.parse({
       ruleSet,
+      versionNumber,
       preparationRunId: row.preparationRunId,
       createdAt: row.createdAt.toISOString(),
       supersededAt: row.supersededAt?.toISOString() ?? null,

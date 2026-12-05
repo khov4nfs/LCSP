@@ -11,11 +11,6 @@ import {
   RULE_SET_PREPARATION_UNRESOLVED_STATES,
 } from "@lcsp/contracts/compliance-rule-set";
 import { StatusBadge } from "@/components/atoms/status-badge";
-import {
-  COLLECTION_METRIC_TONES,
-  COLLECTION_METRIC_VARIANTS,
-  CollectionMetricCard,
-} from "@/components/molecules/collection-metric-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
@@ -37,6 +32,8 @@ import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-run
 import { LIFECYCLE_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetResultPageProps } from "../../types/compliance-rule-set-result.types";
 import { isRuleSetComparisonRequested } from "../../utils/rule-set-diff-state";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatRuleSetVersionLabel } from "../../utils/legal-source-version-label";
 import { ComplianceRuleSetReviewTabs } from "./compliance-rule-set-review-tabs";
 import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
 
@@ -121,7 +118,8 @@ export function ComplianceRuleSetResultPage({
     );
   }
 
-  const { ruleSet, legalSourceVersion, supersededAt } = result.data;
+  const { ruleSet, legalSourceVersion, supersededAt, versionNumber } =
+    result.data;
   const activeVersion = history.data?.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
@@ -135,25 +133,20 @@ export function ComplianceRuleSetResultPage({
       ),
     ) ?? false;
 
-  const metadata = [
-    ["version", ruleSet.version],
-    ["sourceVersion", legalSourceVersion.version],
+  const displayVersion = formatRuleSetVersionLabel(
+    ruleSet.version,
+    versionNumber ?? historyTargetRow?.versionNumber,
+  );
+  const coverage = [
     [
-      "activatedAt",
-      ruleSet.activatedAt
-        ? formatLocaleTimestamp(ruleSet.activatedAt)
-        : t("pages.complianceRuleSets.result.noneStated"),
+      t("pages.complianceRuleSets.requirements"),
+      ruleSet.legalRequirements.length,
     ],
     [
-      "supersededAt",
-      supersededAt
-        ? formatLocaleTimestamp(supersededAt)
-        : t("pages.complianceRuleSets.result.noneStated"),
+      t("pages.complianceRuleSets.assessmentRules"),
+      ruleSet.assessmentRules.length,
     ],
-    ["digest", ruleSet.ruleSetDigest],
-    ["requirements", String(ruleSet.legalRequirements.length)],
-    ["assessmentRules", String(ruleSet.assessmentRules.length)],
-  ];
+  ] as const;
   const relationCounts = Object.values(LEGAL_CONTEXT_RELATION_KINDS).map(
     (kind) =>
       [
@@ -172,9 +165,7 @@ export function ComplianceRuleSetResultPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <header className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold">
-              {t("pages.complianceRuleSets.result.title")} · {ruleSet.version}
-            </h1>
+            <h1 className="text-2xl font-semibold">{displayVersion}</h1>
             <StatusBadge
               tone={LIFECYCLE_STATUS_TONES[ruleSet.lifecycleState]}
               label={t(
@@ -182,9 +173,6 @@ export function ComplianceRuleSetResultPage({
               )}
             />
           </div>
-          <p className="break-all font-mono text-xs text-muted-foreground">
-            {ruleSet.ruleSetVersionId}
-          </p>
         </header>
         <div className="flex flex-wrap items-center gap-2">
           {ruleSet.lifecycleState === ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&
@@ -208,40 +196,15 @@ export function ComplianceRuleSetResultPage({
         </div>
       </div>
 
-      <section
-        aria-label={t("pages.complianceRuleSets.result.title")}
-        className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.spotlight}
-          label={t("pages.complianceRuleSets.version")}
-          value={ruleSet.version}
-          context={t(
-            `pages.complianceRuleSets.states.${ruleSet.lifecycleState}`,
-          )}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.primary}
-          label={t("pages.complianceRuleSets.requirements")}
-          value={ruleSet.legalRequirements.length}
-          context={legalSourceVersion.version}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.success}
-          label={t("pages.complianceRuleSets.assessmentRules")}
-          value={ruleSet.assessmentRules.length}
-          context={t("pages.complianceRuleSets.result.title")}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.warning}
-          label={t("pages.complianceRuleSets.result.legalSource")}
-          value={legalSourceVersion.documents.length}
-          context={legalSourceVersion.version}
-        />
-      </section>
+      {/* Show each coverage total once near the version heading. */}
+      <dl className="flex flex-wrap gap-x-8 gap-y-2">
+        {coverage.map(([label, count]) => (
+          <div key={label} className="space-y-0.5">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-base font-semibold tabular-nums">{count}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Keep both review modes on this version page and honor existing comparison links. */}
       <ComplianceRuleSetReviewTabs
@@ -252,34 +215,45 @@ export function ComplianceRuleSetResultPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>{t("pages.complianceRuleSets.state")}</CardTitle>
-          <CardDescription>
-            {t("pages.complianceRuleSets.result.regenerationHint")}
-          </CardDescription>
+          <CardTitle>{t("pages.legalSources.versionDetails")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {metadata.map(([key, value]) => (
-              <div key={key} className="flex min-w-0 flex-col gap-1">
-                <dt className="text-xs font-medium text-muted-foreground">
-                  {t(
-                    key === "supersededAt"
-                      ? "pages.complianceRuleSets.result.supersededAt"
-                      : `pages.complianceRuleSets.${key}`,
-                  )}
+          <dl className="flex flex-wrap gap-x-8 gap-y-3">
+            {ruleSet.activatedAt ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t("pages.complianceRuleSets.activatedAt")}
                 </dt>
-                <dd
-                  className={
-                    key === "digest"
-                      ? "break-all font-mono text-xs"
-                      : "text-sm font-medium"
-                  }
-                >
-                  {value}
+                <dd className="text-sm">
+                  {formatLocaleTimestamp(ruleSet.activatedAt)}
                 </dd>
               </div>
-            ))}
+            ) : null}
+            {supersededAt ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">
+                  {t("pages.complianceRuleSets.result.supersededAt")}
+                </dt>
+                <dd className="text-sm">
+                  {formatLocaleTimestamp(supersededAt)}
+                </dd>
+              </div>
+            ) : null}
           </dl>
+          {/* Keep the integrity digest available for troubleshooting without putting it in the overview. */}
+          <details className="text-sm">
+            <summary className="w-fit cursor-pointer font-medium">
+              {t("pages.complianceRuleSets.result.technicalDetails")}
+            </summary>
+            <dl className="mt-2 space-y-1">
+              <dt className="text-xs text-muted-foreground">
+                {t("pages.complianceRuleSets.digest")}
+              </dt>
+              <dd className="break-all font-mono text-xs">
+                {ruleSet.ruleSetDigest}
+              </dd>
+            </dl>
+          </details>
           <div>
             <Button
               variant="outline"
@@ -299,8 +273,7 @@ export function ComplianceRuleSetResultPage({
             {t("pages.complianceRuleSets.result.legalSource")}
           </CardTitle>
           <CardDescription>
-            {legalSourceVersion.version} ·{" "}
-            {legalSourceVersion.legalSourceVersionId}
+            {formatLegalLibraryVersionLabel(legalSourceVersion.version)}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -318,9 +291,6 @@ export function ComplianceRuleSetResultPage({
                   <div className="flex min-w-0 flex-col gap-1">
                     <span className="text-sm font-medium">
                       {document.title}
-                    </span>
-                    <span className="break-all font-mono text-xs text-muted-foreground">
-                      {document.documentId}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

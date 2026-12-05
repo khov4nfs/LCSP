@@ -32,16 +32,22 @@ function build(row: unknown) {
     void correlationId;
     return Promise.resolve(readModel);
   });
+  // More than 100 published versions exercises a rank beyond the visible history window.
+  const count = jest
+    .fn<(args: unknown) => Promise<number>>()
+    .mockResolvedValue(131);
   const handler = new GetComplianceRuleSetResultHandler(
-    { complianceRuleSetVersion: { findUnique } } as unknown as PrismaService,
+    {
+      complianceRuleSetVersion: { findUnique, count },
+    } as unknown as PrismaService,
     { load } as unknown as ComplianceRuleSetReadModelLoader,
   );
-  return { handler, findUnique, load };
+  return { handler, findUnique, load, count };
 }
 
 describe("Admin rule set result", () => {
   it("returns a SUPERSEDED version with its source provenance, read-only", async () => {
-    const { handler, findUnique, load } = build({
+    const { handler, findUnique, load, count } = build({
       id: RULE_SET,
       preparationRunId: RUN,
       createdAt: new Date("2026-10-13T00:09:00.000Z"),
@@ -65,6 +71,16 @@ describe("Admin rule set result", () => {
     );
 
     expect(result.ruleSet.version).toBe("legal source.p2");
+    expect(result.versionNumber).toBe(131);
+    const createdAt = new Date("2026-10-13T00:09:00.000Z");
+    expect(count).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { createdAt: { lt: createdAt } },
+          { createdAt, id: { lte: RULE_SET } },
+        ],
+      },
+    });
     expect(result.supersededAt).toBe("2026-10-14T01:00:00.000Z");
     expect(result.preparationRunId).toBe(RUN);
     expect(result.legalSourceVersion).toEqual({

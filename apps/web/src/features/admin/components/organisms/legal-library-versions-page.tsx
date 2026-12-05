@@ -4,11 +4,6 @@ import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
 
 import {
-  COLLECTION_METRIC_TONES,
-  COLLECTION_METRIC_VARIANTS,
-  CollectionMetricCard,
-} from "@/components/molecules/collection-metric-card";
-import {
   PANEL_LOADING_LAYOUTS,
   PANEL_STATES,
   PanelState,
@@ -16,16 +11,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import { resolveAppMessage } from "@/lib/i18n";
-import {
-  legalLibraryVersionLabel,
-  projectLegalLibraryVersions,
-} from "../../utils/legal-library-version-overview";
+import { projectLegalLibraryVersions } from "../../utils/legal-library-version-overview";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { LegalSourceStartVersionDialog } from "../molecules/legal-source-start-version-dialog";
 import { LegalSourceVersionsTable } from "./legal-source-versions-table";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
-const NO_VALUE = "—";
 
 /**
  * Business purpose: Be the Admin entry point of the single legal library: list its Legal Source Versions and start the next draft.
@@ -109,52 +100,10 @@ export function LegalLibraryVersionsPage() {
       ) : null}
 
       {hasVersions ? (
-        <>
-          <section
-            aria-label={t("pages.legalSources.versionsTitle")}
-            className="grid gap-3 sm:grid-cols-3"
-          >
-            <CollectionMetricCard
-              variant={COLLECTION_METRIC_VARIANTS.indicator}
-              tone={COLLECTION_METRIC_TONES.primary}
-              label={t("pages.legalSources.versionsTitle")}
-              value={overview.versions.length}
-              context={t("pages.legalSources.versionListTitle")}
-            />
-            <CollectionMetricCard
-              variant={COLLECTION_METRIC_VARIANTS.indicator}
-              tone={COLLECTION_METRIC_TONES.success}
-              label={t("pages.legalSources.statuses.ACTIVE")}
-              value={
-                overview.activeVersion
-                  ? legalLibraryVersionLabel(overview.activeVersion.version)
-                  : NO_VALUE
-              }
-              context={t("pages.legalLifecycle.activeVersion")}
-            />
-            <CollectionMetricCard
-              variant={COLLECTION_METRIC_VARIANTS.indicator}
-              tone={
-                overview.openDraftVersion
-                  ? COLLECTION_METRIC_TONES.warning
-                  : COLLECTION_METRIC_TONES.muted
-              }
-              label={t("pages.legalSources.statuses.DRAFT")}
-              value={
-                overview.openDraftVersion
-                  ? legalLibraryVersionLabel(overview.openDraftVersion.version)
-                  : NO_VALUE
-              }
-              context={t("pages.legalSources.openDraftVersion")}
-            />
-          </section>
-          <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">
-              {t("pages.legalSources.versionsTitle")}
-            </h2>
-            <LegalSourceVersionsTable versions={overview.versions} />
-          </section>
-        </>
+        <section aria-label={t("pages.legalSources.versionsTitle")}>
+          {/* The version table already carries each version label and its status. */}
+          <LegalSourceVersionsTable versions={overview.versions} />
+        </section>
       ) : (
         <section className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-8 text-center">
           <div className="flex flex-col gap-2">

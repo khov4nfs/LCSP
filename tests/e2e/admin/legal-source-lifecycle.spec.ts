@@ -259,6 +259,74 @@ test("rechunk closes the confirmation while the request is pending", async ({
   }
 });
 
+test("source version numbers match in the list and workspace without catalog revision suffixes", async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "lcsp_session", value: "billing-e2e-admin", url: baseURL }]);
+  // Exercise the persisted generated label in both the history table and the opened version.
+  const numberedVersion = { ...fixture.version, version: "legal-library.v3" };
+  const numberedList = {
+    ...fixture.versionList,
+    items: fixture.versionList.items.map((item: { id: string }) =>
+      item.id === numberedVersion.id
+        ? { ...item, version: numberedVersion.version }
+        : item,
+    ),
+  };
+  await page.route("**/api/admin/legal-source-versions**", (route) => {
+    const url = new URL(route.request().url());
+    return route.fulfill({ json: { ok: true, data: url.pathname === `/api${VERSION_LIST_PATH}` ? numberedList : numberedVersion } });
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(VERSION_LIST_PATH);
+  const versionLink = page.getByRole("link", { name: "Version 3", exact: true });
+  await expect(versionLink).toHaveCount(1);
+  await versionLink.click();
+  await expect(page.getByRole("heading", { name: "Version 3", exact: true })).toBeVisible();
+  await expect(page.getByText(numberedVersion.version, { exact: true })).toHaveCount(0);
+
+  // The source-scoped picker numbers its catalogs without showing their revision counters.
+  const { catalog } = JSON.parse(
+    await readFile(
+      new URL(
+        "../../../apps/web/src/public/assets/mocks/legal-rule-catalog.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await page.route("**/api/admin/legal-rule-catalog", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: [
+          { ...catalog, legalSourceVersionId: numberedVersion.id },
+          {
+            ...catalog,
+            id: "00000000-0000-4000-8000-000000000047",
+            legalSourceVersionId: numberedVersion.id,
+            version: "another-catalog",
+            revision: 7,
+          },
+        ],
+      },
+    }),
+  );
+  const workspace = page.getByTestId("legal-source-version-workspace");
+  await workspace
+    .getByRole("button", { name: "Build rules", exact: true })
+    .click();
+  const selector = workspace.getByRole("combobox", {
+    name: "Legal Rule catalog",
+  });
+  const selectedLabel = selector.locator('[data-slot="select-value"]');
+  await expect(selectedLabel).toHaveText("Catalog 1");
+  await selector.click();
+  await expect(
+    page.getByRole("option", { name: "Catalog 1", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("option", { name: "Catalog 2", exact: true }).click();
+  await expect(selectedLabel).toHaveText("Catalog 2");
+});
+
 test("version lifecycle review, document dialogs, provenance and mobile layout", async ({
   page,
   context,
@@ -294,22 +362,20 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
   await expect(
     page.getByRole("heading", { name: "Legal Source Versions", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: fixture.version.version, exact: true })
-    .click();
+  await page.getByRole("link", { name: `Version ${fixture.version.version}`, exact: true }).click();
   await expect(page).toHaveURL(
     new RegExp(`${VERSION_LIST_PATH}/${fixture.version.id}$`),
   );
   // The compact header identifies the open version with its version badge.
   await expect(page.getByText("Technical ingestion stub")).toHaveCount(0);
   await expect(
-    page.getByText(`Version ${fixture.version.version}`, { exact: true }),
+    page.getByRole("heading", { name: `Version ${fixture.version.version}`, exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Documents", exact: true }),
+    page.getByTestId("legal-source-version-workspace").getByRole("button", { name: "Documents", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.getByRole("button", { name: "Build rules", exact: true }),
+    page.getByTestId("legal-source-version-workspace").getByRole("button", { name: "Build rules", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Results", exact: true }),

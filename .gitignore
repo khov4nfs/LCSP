@@ -21,6 +21,8 @@ _bmad/
 **/dist/
 **/node_modules/
 **/.next/
+# NEXT_DIST_DIR can put the web app's generated development output here.
+/apps/web/.next-webpack/
 **/next-env.d.ts
 **/out/
 /output/*

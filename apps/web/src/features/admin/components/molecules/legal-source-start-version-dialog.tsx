@@ -29,7 +29,7 @@ import type {
 } from "../../types/legal-source-form-values";
 import {
   legalLibraryVersionHref,
-  legalLibraryVersionLabel,
+  formatLegalLibraryVersionLabel,
   projectLegalLibraryStartVersionBases,
 } from "../../utils/legal-library-version-overview";
 import { LegalSourceSelectField } from "./legal-source-form-fields";
@@ -86,12 +86,12 @@ export function LegalSourceStartVersionDialog({
             defaultBase.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active
               ? "pages.legalSources.startFromActiveVersion"
               : "pages.legalSources.startFromSupersededVersion",
-            { version: legalLibraryVersionLabel(defaultBase.version) },
+            { version: formatLegalLibraryVersionLabel(defaultBase.version) },
           ),
         },
         ...bases.explicitBases.map((version) => ({
           value: version.id,
-          label: legalLibraryVersionLabel(version.version),
+          label: formatLegalLibraryVersionLabel(version.version),
         })),
       ]
     : [];

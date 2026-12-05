@@ -667,6 +667,7 @@ export const viPages = {
     },
     result: {
       title: "Kết quả bộ quy tắc",
+      technicalDetails: "Chi tiết kỹ thuật",
       backToHistory: "Quay lại danh sách bộ quy tắc",
       legalSource: "Nguồn gốc Nguồn pháp lý",
       chunkCount: "Số đoạn",
