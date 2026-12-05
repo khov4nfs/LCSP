@@ -18,6 +18,12 @@ import {
   type AssessmentFinalReportV3,
   type AssessmentFinalReportV4,
 } from "@lcsp/contracts/assessment-report";
+import {
+  DEFAULT_RESPONSE_LANGUAGE,
+  RESPONSE_LANGUAGES,
+  resolveResponseLanguage,
+  type ResponseLanguage,
+} from "@lcsp/contracts/shared/locale";
 import { assessmentReportV2Html } from "./assessment-report-v2-pdf-html.js";
 import { assessmentReportV3Html } from "./assessment-report-v3-pdf-html.js";
 import { assessmentReportV4Html } from "./assessment-report-v4-pdf-html.js";
@@ -93,14 +99,75 @@ const esc = (v: unknown) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 /**
- * Business purpose: Render supported V1 report terminology in Vietnamese while preserving unrecognized source wording.
+ * Business purpose: Build the localized Chromium footer pagination markup shared across V1, V2, V3, and V4 PDF exports.
+ *
+ * Business rules:
+ * - Page footer language must match the rendered PDF body (`Page X of Y` in English; `Trang X trên Y` in Vietnamese).
+ *
+ * Execution flow:
+ * 1. Normalize the requested language.
+ * 2. Return the matching inline footer template with Chromium pageNumber and totalPages placeholders.
+ *
+ * Failure cases:
+ * - Unsupported or omitted locales fall back to the default response language.
+ *
+ * Side effects:
+ * - None: pure template string construction.
+ */
+// Why: Footer pagination previously hardcoded Vietnamese ("Trang ... trên ...") across all render methods even when PDF content was English.
+// How: Centralize footer construction in one locale-aware helper shared by V1, V2, V3, and V4 renderers.
+// Invariant: Chromium pageNumber/totalPages classes and typography styling remain identical across languages.
+const pdfFooterTemplate = (
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+) =>
+  resolveResponseLanguage(locale) === RESPONSE_LANGUAGES.en
+    ? '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>'
+    : '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span></div>';
+
+const V1_COPY = {
+  [RESPONSE_LANGUAGES.vi]: {
+    title: "LCSP — Báo cáo đánh giá cuối cùng",
+    assessmentId: "Mã đánh giá:",
+    artifactId: "Mã báo cáo:",
+    schemaVersion: "Phiên bản báo cáo:",
+    repositoryCommit: "Mã commit của kho mã:",
+    summary: "Tóm tắt",
+    findings: "Phát hiện",
+    applicabilityBasis: "Cơ sở áp dụng",
+    facts: "Dữ kiện",
+    evidence: "Bằng chứng",
+    applicability: "Khả năng áp dụng:",
+    compliance: "Kết quả tuân thủ:",
+    rationale: "Cơ sở kết luận:",
+    recommendations: "Khuyến nghị",
+  },
+  [RESPONSE_LANGUAGES.en]: {
+    title: "LCSP — Final Assessment Report",
+    assessmentId: "Assessment ID:",
+    artifactId: "Artifact ID:",
+    schemaVersion: "Schema version:",
+    repositoryCommit: "Repository commit:",
+    summary: "Summary",
+    findings: "Findings",
+    applicabilityBasis: "Applicability basis",
+    facts: "Facts",
+    evidence: "Evidence",
+    applicability: "Applicability:",
+    compliance: "Compliance outcome:",
+    rationale: "Decision rationale:",
+    recommendations: "Recommendations",
+  },
+} as const;
+
+/**
+ * Business purpose: Render supported V1 report terminology in the target language while preserving unrecognized source wording.
  *
  * Business rules:
  * - Apply only explicit presentation translations; do not alter stored decision, evidence, or legal meaning.
  *
  * Execution flow:
  * 1. Normalize the input to display text.
- * 2. Apply an exact known translation when available, otherwise preserve the source text.
+ * 2. Match canonical enum labels in the target language, or apply Vietnamese presentation phrases when targeting Vietnamese.
  * 3. Escape the resulting text for HTML output.
  *
  * Failure cases:
@@ -109,9 +176,27 @@ const esc = (v: unknown) =>
  * Side effects:
  * - None: performs locale presentation only and does not modify authoritative report data.
  */
-const viText = (value: unknown, fallback = "—") => {
+const legacyV1Text = (
+  value: unknown,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+  fallback = "—",
+) => {
   const text = printable(value).trim();
   if (!text) return fallback;
+  const targetLocale = resolveResponseLanguage(locale);
+  if (targetLocale === RESPONSE_LANGUAGES.en) {
+    const exactEnglish: Record<string, string> = {
+      REPOSITORY_SOURCE: "Repository source",
+      EVIDENCE_CITED: "Cited evidence",
+      MET: "Met",
+      NOT_MET: "Not met",
+      [RULE_DECISION_APPLICABILITIES.APPLICABLE]: "Applicable",
+      [RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE]: "Not applicable",
+      [RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT]: "Compliant",
+      [RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT]: "Non-compliant",
+    };
+    return esc(exactEnglish[text] ?? text).replaceAll("\n", "<br>");
+  }
   const exact: Record<string, string> = {
     "The system stores notices with a receipt timestamp.":
       "Hệ thống lưu trữ thông báo kèm thời điểm tiếp nhận.",
@@ -144,14 +229,14 @@ const viText = (value: unknown, fallback = "—") => {
   return esc(translated).replaceAll("\n", "<br>");
 };
 /**
- * Business purpose: Preserve the existing customer-visible PDF layout for immutable V1 report artifacts.
+ * Business purpose: Preserve the existing customer-visible PDF layout for immutable V1 report artifacts in the requested language.
  *
  * Business rules:
  * - Render the artifact's accepted findings, applicability, compliance, rationale, facts, evidence, and recommendations without recalculation.
  * - Escape untrusted text before including it in the document.
  *
  * Execution flow:
- * 1. Project each stored finding and its optional provenance sections.
+ * 1. Resolve language-specific headings and project each stored finding with its optional provenance sections.
  * 2. Compose the V1 summary and findings into a self-contained HTML document.
  *
  * Failure cases:
@@ -160,22 +245,27 @@ const viText = (value: unknown, fallback = "—") => {
  * Side effects:
  * - None: constructs an in-memory document and does not change the immutable artifact.
  */
-function legacyV1Html(report: AssessmentFinalReportArtifact): string {
+function legacyV1Html(
+  report: AssessmentFinalReportArtifact,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  const copy = V1_COPY[targetLocale];
   const findings = report.findings
     .map((finding) => {
       const basis = finding.decision.applicabilityBasis ?? [];
       const facts = finding.facts ?? [];
       const evidence = finding.evidence ?? [];
       const basisHtml = basis.length
-        ? `<h4>Cơ sở áp dụng</h4><ul>${basis
+        ? `<h4>${esc(copy.applicabilityBasis)}</h4><ul>${basis
             .map(
               (entry) =>
-                `<li><b>${viText(entry.kind)} #${entry.index}</b>: ${viText(entry.finding)} — ${esc(entry.rationale)}</li>`,
+                `<li><b>${legacyV1Text(entry.kind, targetLocale)} #${entry.index}</b>: ${legacyV1Text(entry.finding, targetLocale)} — ${esc(entry.rationale)}</li>`,
             )
             .join("")}</ul>`
         : "";
       const factsHtml = facts.length
-        ? `<h4>Dữ kiện</h4><ul>${facts
+        ? `<h4>${esc(copy.facts)}</h4><ul>${facts
             .map(
               (fact) =>
                 `<li><b>${esc(fact.factId)}</b>: ${esc(fact.statement)}</li>`,
@@ -183,17 +273,17 @@ function legacyV1Html(report: AssessmentFinalReportArtifact): string {
             .join("")}</ul>`
         : "";
       const evidenceHtml = evidence.length
-        ? `<h4>Bằng chứng</h4><ul>${evidence
+        ? `<h4>${esc(copy.evidence)}</h4><ul>${evidence
             .map(
               (item) =>
                 `<li><b>${esc(item.evidenceId)}</b> — ${esc(item.path ?? "")}:${esc(item.startLine ?? "")}–${esc(item.endLine ?? "")}</li>`,
             )
             .join("")}</ul>`
         : "";
-      return `<section class="finding"><h3>${esc(finding.assessmentRuleId)}</h3><p><b>Khả năng áp dụng:</b> ${viText(finding.decision.applicability)}</p><p><b>Kết quả tuân thủ:</b> ${viText(finding.decision.compliance)}</p><p><b>Cơ sở kết luận:</b> ${esc(finding.decision.rationale)}</p>${basisHtml}<h4>Tóm tắt</h4><p>${esc(finding.summary)}</p>${factsHtml}${evidenceHtml}${finding.recommendations.length ? `<h4>Khuyến nghị</h4><ul>${finding.recommendations.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}</section>`;
+      return `<section class="finding"><h3>${esc(finding.assessmentRuleId)}</h3><p><b>${esc(copy.applicability)}</b> ${legacyV1Text(finding.decision.applicability, targetLocale)}</p><p><b>${esc(copy.compliance)}</b> ${legacyV1Text(finding.decision.compliance, targetLocale)}</p><p><b>${esc(copy.rationale)}</b> ${esc(finding.decision.rationale)}</p>${basisHtml}<h4>${esc(copy.summary)}</h4><p>${esc(finding.summary)}</p>${factsHtml}${evidenceHtml}${finding.recommendations.length ? `<h4>${esc(copy.recommendations)}</h4><ul>${finding.recommendations.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}</section>`;
     })
     .join("");
-  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src 'self' data:;img-src 'none';script-src 'none';connect-src 'none"><style>@page{size:A4;margin:16mm 18mm 18mm}body{font-family:"Noto Sans",Arial,sans-serif;color:#40586b;font-size:9.5pt;line-height:1.4}h1{color:#19364c;margin-bottom:5mm}h2{color:#187985;border-bottom:1px solid #cbd9e0;padding-bottom:3mm}.finding{border:1px solid #cbd9e0;border-radius:6px;padding:10px;margin:0 0 8mm;break-inside:avoid}h3{color:#fff;background:#19364c;padding:8px;margin:-10px -10px 8px}h4{color:#19364c;margin:8px 0 3px}li{margin:2px 0;overflow-wrap:anywhere}.meta{background:#edf3f6;padding:10px}</style></head><body><h1>LCSP — Báo cáo đánh giá cuối cùng</h1><div class="meta"><b>Mã đánh giá:</b> ${esc(report.assessmentId)}<br><b>Mã báo cáo:</b> ${esc(report.artifactId)}<br><b>Phiên bản báo cáo:</b> ${esc(report.schemaVersion)}<br><b>Mã commit của kho mã:</b> ${esc(report.pins.repositoryCommit)}</div><h2>Tóm tắt</h2><p>${esc(report.summary)}</p><h2>Phát hiện</h2>${findings}</body></html>`;
+  return `<!doctype html><html lang="${targetLocale}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src 'self' data:;img-src 'none';script-src 'none';connect-src 'none"><style>@page{size:A4;margin:16mm 18mm 18mm}body{font-family:"Noto Sans",Arial,sans-serif;color:#40586b;font-size:9.5pt;line-height:1.4}h1{color:#19364c;margin-bottom:5mm}h2{color:#187985;border-bottom:1px solid #cbd9e0;padding-bottom:3mm}.finding{border:1px solid #cbd9e0;border-radius:6px;padding:10px;margin:0 0 8mm;break-inside:avoid}h3{color:#fff;background:#19364c;padding:8px;margin:-10px -10px 8px}h4{color:#19364c;margin:8px 0 3px}li{margin:2px 0;overflow-wrap:anywhere}.meta{background:#edf3f6;padding:10px}</style></head><body><h1>${esc(copy.title)}</h1><div class="meta"><b>${esc(copy.assessmentId)}</b> ${esc(report.assessmentId)}<br><b>${esc(copy.artifactId)}</b> ${esc(report.artifactId)}<br><b>${esc(copy.schemaVersion)}</b> ${esc(report.schemaVersion)}<br><b>${esc(copy.repositoryCommit)}</b> ${esc(report.pins.repositoryCommit)}</div><h2>${esc(copy.summary)}</h2><p>${esc(report.summary)}</p><h2>${esc(copy.findings)}</h2>${findings}</body></html>`;
 }
 
 @Injectable()
@@ -228,61 +318,18 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
       preview?: boolean;
       translations?: ReportTranslationCatalog;
       repositorySource?: RepositoryReportSource | null;
+      locale?: ResponseLanguage;
     } = {},
   ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V2");
     const model = buildAssessmentReportPresentation(report);
     if (!("summary" in model)) throw new Error("Invalid V2 presentation model");
-    if (Buffer.byteLength(JSON.stringify(report), "utf8") > MAX_BYTES)
-      throw new Error("Assessment report exceeds PDF input limit");
-    if (this.activeRenders >= this.maxConcurrent)
-      throw new Error("PDF renderer concurrency limit reached");
-    this.activeRenders += 1;
-    let context: Awaited<ReturnType<Browser["newContext"]>> | undefined;
-    try {
-      const browser = await this.browser();
-      context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.route("**/*", (route) =>
-        route.request().url() === "about:blank" ||
-        route.request().url().startsWith("data:")
-          ? route.continue()
-          : route.abort("blockedbyclient"),
-      );
-      const document = assessmentReportV2Html(model, options);
-      await page.setContent(document, {
-        waitUntil: "domcontentloaded",
-        timeout: TIMEOUT,
-      });
-      const pdfPromise = page.pdf({
-        format: "A4",
-        printBackground: true,
-        preferCSSPageSize: true,
-        displayHeaderFooter: true,
-        headerTemplate: "<span></span>",
-        footerTemplate:
-          '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span></div>',
-        margin: { top: "12mm", bottom: "14mm", left: "0mm", right: "0mm" },
-      });
-      let timer: NodeJS.Timeout | undefined;
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          void context?.close().catch(() => undefined);
-          reject(new Error("PDF rendering timed out"));
-        }, TIMEOUT);
-      });
-      const pdf = await Promise.race([pdfPromise, deadline]).finally(() => {
-        if (timer) clearTimeout(timer);
-      });
-      if (!pdf.length) throw new Error("Chromium returned an empty PDF");
-      if (pdf.length > MAX_BYTES)
-        throw new Error("Rendered PDF exceeds output limit");
-      return pdf;
-    } finally {
-      await context?.close().catch(() => undefined);
-      this.activeRenders -= 1;
-    }
+    return this.renderHtmlDocument(
+      report,
+      () => assessmentReportV2Html(model, options),
+      options,
+    );
   }
 
   /**
@@ -309,14 +356,17 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
       preview?: boolean;
       translations?: ReportTranslationCatalog;
       repositorySource?: RepositoryReportSource | null;
+      locale?: ResponseLanguage;
     } = {},
   ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V3");
     const model = buildAssessmentReportPresentation(report);
     if (!("summary" in model)) throw new Error("Invalid V3 presentation model");
-    return this.renderHtmlDocument(report, () =>
-      assessmentReportV3Html(model, options),
+    return this.renderHtmlDocument(
+      report,
+      () => assessmentReportV3Html(model, options),
+      options,
     );
   }
 
@@ -329,7 +379,7 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
    *
    * Execution flow:
    * 1. Validate the artifact version and build its presentation model.
-   * 2. Render the V4 HTML through the shared isolated Chromium step.
+   * 2. Render the V4 HTML through the shared isolated Chromium step with localized footer pagination.
    * 3. Return the complete PDF bytes after enforcing timeout and output-size bounds.
    *
    * Failure cases:
@@ -343,28 +393,31 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
     options: {
       preview?: boolean;
       translations?: ReportTranslationCatalog;
+      locale?: ResponseLanguage;
     } = {},
   ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V4");
     const model = buildAssessmentReportPresentation(report);
     if (!("summary" in model)) throw new Error("Invalid V4 presentation model");
-    return this.renderHtmlDocument(report, () =>
-      assessmentReportV4Html(model, options),
+    return this.renderHtmlDocument(
+      report,
+      () => assessmentReportV4Html(model, options),
+      options,
     );
   }
 
   /**
-   * Business purpose: Turn a prepared report HTML document into PDF bytes under one bounded, isolated rendering policy shared by the V3 and V4 reports.
+   * Business purpose: Turn a prepared report HTML document into PDF bytes under one bounded, isolated rendering policy shared by V1, V2, V3, and V4 reports.
    *
    * Business rules:
    * - The stored report may not exceed the input limit; at most the configured number of renders run at once.
    * - The page runs without JavaScript and every request except about:blank and data: URLs is blocked.
-   * - Rendering is bounded by a timeout and the output by a size limit.
+   * - Rendering is bounded by a timeout and the output by a size limit, with footer pagination localized to match the requested locale.
    *
    * Execution flow:
    * 1. Check the input size and the render capacity.
-   * 2. Build the document, load it into an isolated Chromium context and print it.
+   * 2. Build the document, load it into an isolated Chromium context and print it with the localized footer template.
    * 3. Enforce the timeout and output bounds and release the context and capacity.
    *
    * Failure cases:
@@ -376,6 +429,7 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
   private async renderHtmlDocument(
     report: unknown,
     buildDocument: () => string,
+    options: { locale?: ResponseLanguage } = {},
   ): Promise<Buffer> {
     if (Buffer.byteLength(JSON.stringify(report), "utf8") > MAX_BYTES)
       throw new Error("Assessment report exceeds PDF input limit");
@@ -404,8 +458,7 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
         preferCSSPageSize: true,
         displayHeaderFooter: true,
         headerTemplate: "<span></span>",
-        footerTemplate:
-          '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span></div>',
+        footerTemplate: pdfFooterTemplate(options.locale),
         margin: { top: "12mm", bottom: "14mm", left: "0mm", right: "0mm" },
       });
       let timer: NodeJS.Timeout | undefined;
@@ -446,58 +499,17 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
    * Side effects:
    * - Uses a local Chromium process and temporary page/context; no report or assessment data is changed.
    */
-  async renderLegacyV1(report: AssessmentFinalReportArtifact): Promise<Buffer> {
+  async renderLegacyV1(
+    report: AssessmentFinalReportArtifact,
+    options: { locale?: ResponseLanguage } = {},
+  ): Promise<Buffer> {
     if (report.schemaVersion !== ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION)
       throw new Error("PDF rendering requires an Assessment Final Report V1");
-    const inputBytes = Buffer.byteLength(JSON.stringify(report), "utf8");
-    if (inputBytes > MAX_BYTES)
-      throw new Error("Assessment report exceeds PDF input limit");
-    if (this.activeRenders >= this.maxConcurrent)
-      throw new Error("PDF renderer concurrency limit reached");
-    this.activeRenders += 1;
-    let context: Awaited<ReturnType<Browser["newContext"]>> | undefined;
-    try {
-      const browser = await this.browser();
-      context = await browser.newContext({ javaScriptEnabled: false });
-      const page = await context.newPage();
-      await page.route("**/*", (route) =>
-        route.request().url() === "about:blank" ||
-        route.request().url().startsWith("data:")
-          ? route.continue()
-          : route.abort("blockedbyclient"),
-      );
-      await page.setContent(legacyV1Html(report), {
-        waitUntil: "domcontentloaded",
-        timeout: TIMEOUT,
-      });
-      const pdfPromise = page.pdf({
-        format: "A4",
-        printBackground: true,
-        preferCSSPageSize: true,
-        displayHeaderFooter: true,
-        headerTemplate: "<span></span>",
-        footerTemplate:
-          '<div style="width:100%;font:8px Arial;color:#557080;text-align:center">LCSP · Trang <span class="pageNumber"></span> trên <span class="totalPages"></span></div>',
-        margin: { top: "12mm", bottom: "14mm", left: "0mm", right: "0mm" },
-      });
-      let timer: NodeJS.Timeout | undefined;
-      const deadline = new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          void context?.close().catch(() => undefined);
-          reject(new Error("PDF rendering timed out"));
-        }, TIMEOUT);
-      });
-      const pdf = await Promise.race([pdfPromise, deadline]).finally(() => {
-        if (timer) clearTimeout(timer);
-      });
-      if (!pdf.length) throw new Error("Chromium returned an empty PDF");
-      if (pdf.length > MAX_BYTES)
-        throw new Error("Rendered PDF exceeds output limit");
-      return pdf;
-    } finally {
-      await context?.close().catch(() => undefined);
-      this.activeRenders -= 1;
-    }
+    return this.renderHtmlDocument(
+      report,
+      () => legacyV1Html(report, options.locale),
+      options,
+    );
   }
 
   /**

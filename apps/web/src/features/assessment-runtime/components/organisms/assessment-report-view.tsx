@@ -735,11 +735,19 @@ function V3Report({
             {limitedScopes.map(({ label, prefix, declared }) => (
               <span key={label ?? "single"} className="block">
                 {label ? `${label}: ` : ""}
-                {declared.mode} · {declared.visibility}
+                {formatReportEnum("labels.sourceScopeModes", declared.mode)} ·{" "}
+                {formatReportEnum(
+                  "labels.sourceVisibilityStates",
+                  declared.visibility,
+                )}
                 {prefix ? ` (${prefix})` : ""}
                 {declared.limitationReasons.length > 0 ? (
                   <span className="mt-1 block text-xs">
-                    {declared.limitationReasons.join("; ")}
+                    {declared.limitationReasons
+                      .map((reason) =>
+                        formatReportEnum("labels.limitationReasons", reason),
+                      )
+                      .join("; ")}
                   </span>
                 ) : null}
               </span>
@@ -1074,7 +1082,8 @@ function V3Report({
                   <li key={fact.factId}>
                     {fact.statement}{" "}
                     <code className="break-all text-xs">
-                      [{fact.authority} · {fact.factId}]
+                      [{formatReportEnum("provenance.factAuthorities", fact.authority)} ·{" "}
+                      {fact.factId}]
                     </code>
                   </li>
                 ))}
@@ -1148,7 +1157,7 @@ function V3Report({
               <li key={item.actionId} className="rounded-md border p-3">
                 <div className="flex items-center gap-2">
                   <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                    {item.priority}
+                    {formatReportEnum("labels.actionPriorities", item.priority)}
                   </span>
                   <p className="font-medium">{item.obligation}</p>
                 </div>
@@ -1235,9 +1244,11 @@ function V3Report({
 export function AssessmentReportView({
   assessmentId,
   artifactId,
+  embedded = false,
 }: {
   assessmentId: string;
   artifactId?: string;
+  embedded?: boolean;
 }) {
   const detail = useAssessmentDetailQuery(assessmentId);
   const repositorySetup = useRepositorySetupQuery(assessmentId);
@@ -1251,7 +1262,7 @@ export function AssessmentReportView({
     assessmentId,
     artifact?.artifactId ?? null,
   );
-  const back = (
+  const back = embedded ? null : (
     <Link
       href={`/assessments/${encodeURIComponent(assessmentId)}`}
       className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -1262,13 +1273,20 @@ export function AssessmentReportView({
   );
   if (detail.isPending || (artifact && report.isPending))
     return (
-      <p className="p-6 text-sm text-muted-foreground" role="status">
+      <p
+        className={
+          embedded
+            ? "py-6 text-sm text-muted-foreground"
+            : "p-6 text-sm text-muted-foreground"
+        }
+        role="status"
+      >
         <LoadingText text={copy("loading")} />
       </p>
     );
   if (detail.isError || !artifact || report.isError || !report.data)
     return (
-      <div className="flex flex-col gap-3 p-6">
+      <div className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-3 p-6"}>
         {back}
         <Alert variant="destructive">
           <AlertDescription>{copy("failed")}</AlertDescription>
@@ -1285,20 +1303,33 @@ export function AssessmentReportView({
           model.header.repositorySnapshotId,
           model.header.repositoryCommit,
         );
+  // Why: The workspace Report tab embeds the report directly without duplicating the standalone full-page scroll wrapper or back button.
+  // How: Branch container classes and heading level via `embedded`, matching AssessmentProvenanceView.
+  // Invariant: Action buttons (including PDF/JSON downloads) remain identical in standalone and embedded modes.
   return (
     <article
       data-slot="assessment-report"
-      className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6"
+      className={
+        embedded
+          ? "flex w-full flex-col gap-6 [&>*]:shrink-0"
+          : "mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6"
+      }
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
-        {back}
+        {embedded ? (
+          <h2 className="text-xl font-semibold tracking-tight">{copy("title")}</h2>
+        ) : (
+          back
+        )}
         <AssessmentReportActions
           assessmentId={assessmentId}
           artifactId={model.header.artifactId}
           pdfSupported
         />
       </header>
-      <h1 className="text-2xl font-semibold tracking-tight">{copy("title")}</h1>
+      {embedded ? null : (
+        <h1 className="text-2xl font-semibold tracking-tight">{copy("title")}</h1>
+      )}
       {"legacy" in model ? (
         <V1Report model={model} />
       ) : model.version === ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION ? (

@@ -14,6 +14,9 @@ import {
   AssessmentWorkspaceLayout,
 } from "../src/features/assessment-runtime/components/organisms/assessment-workspace-layout";
 import { FindingList } from "../src/features/assessment-runtime/components/organisms/finding-list";
+import { AssessmentWorkspaceReportPanel } from "../src/features/assessment-runtime/components/organisms/assessment-workspace-report-panel";
+import { CUSTOMER_ASSESSMENT_STATES } from "../src/features/assessment-runtime/config/customer-assessment-states";
+import { copy } from "../src/features/assessment-runtime/utils/conversation-copy";
 import { setAppLocale } from "../src/lib/locale";
 
 describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 106)", () => {
@@ -45,6 +48,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(htmlEn, /Findings/);
     assert.match(htmlEn, /Information requests \(2\)/);
     assert.match(htmlEn, /Source &amp; evidence/);
+    assert.match(htmlEn, /role="tab"[^>]*>Report<\/button>/);
     assert.match(htmlEn, /aria-selected="true"/);
     // Title, subtitle and the supplied actions fill the header; the scope banner sits above the tabs.
     assert.match(htmlEn, /<h1[^>]*>acme\/notice-service<\/h1>/);
@@ -74,6 +78,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(htmlVi, /Kết quả đánh giá/);
     assert.match(htmlVi, /Yêu cầu thông tin/);
     assert.match(htmlVi, /Mã nguồn &amp; bằng chứng/);
+    assert.match(htmlVi, /role="tab"[^>]*>Báo cáo<\/button>/);
     // Without a subtitle, actions or banner the header renders only the title and the tabs.
     assert.doesNotMatch(htmlVi, /scope-banner-slot/);
   });
@@ -96,7 +101,7 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(html, /role="tabpanel"><div data-testid="active-run">/);
     assert.deepEqual(
       Array.from(html.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g), (match) => match[1]),
-      ["Overview", "Select rules", "View progress", "Information requests", "Findings", "Source &amp; evidence"],
+      ["Overview", "Select rules", "View progress", "Information requests", "Findings", "Source &amp; evidence", "Report"],
     );
   });
 
@@ -171,5 +176,82 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
       </QueryClientProvider>,
     );
     assert.match(emptyFindings, /No rule evaluations yet/);
+  });
+
+  it("renders AssessmentWorkspaceReportPanel empty, interim, and active final-report states", () => {
+    const pendingHtml = renderToStaticMarkup(
+      <AssessmentWorkspaceReportPanel
+        assessmentId="assess-1"
+        artifacts={[]}
+        hasResults={false}
+        state={CUSTOMER_ASSESSMENT_STATES.WORKING}
+      />,
+    );
+    assert.match(pendingHtml, /Final report not generated yet/);
+
+    const interimHtml = renderToStaticMarkup(
+      <AssessmentWorkspaceReportPanel
+        assessmentId="assess-1"
+        artifacts={[]}
+        hasResults
+        state={CUSTOMER_ASSESSMENT_STATES.WORKING}
+      />,
+    );
+    assert.match(interimHtml, /Interim report available/);
+    assert.match(interimHtml, /\/assessments\/assess-1\/report/);
+
+    const completeHtml = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <AssessmentWorkspaceReportPanel
+          assessmentId="assess-1"
+          artifacts={[
+            {
+              artifactId: "art-1",
+              kind: "FINAL_REPORT",
+              lifecycleState: "ACTIVE",
+              ruleSetVersionId: "rules-1",
+              repositorySnapshotId: "snap-1",
+              repositoryCommit: "a".repeat(40),
+              caseRevision: 1,
+              contentSha256: "a".repeat(64),
+              sizeBytes: 1024,
+              createdAt: "2026-12-05T00:00:00Z",
+            },
+          ]}
+          hasResults
+          state={CUSTOMER_ASSESSMENT_STATES.COMPLETE}
+        />
+      </QueryClientProvider>,
+    );
+    assert.match(completeHtml, /Assessment complete/);
+    assert.match(completeHtml, /Loading the report/);
+  });
+
+  it("resolves every report label and section key in both EN and VI without falling back to raw key paths", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const files = [
+      "../src/features/assessment-runtime/components/organisms/assessment-report-view.tsx",
+      "../src/features/assessment-runtime/components/molecules/report-repository-set.tsx",
+    ];
+    const keys = new Set<string>();
+    for (const rel of files) {
+      const source = await readFile(new URL(rel, import.meta.url), "utf8");
+      for (const match of source.matchAll(/\bcopy\(\s*"([^"]+)"/g)) {
+        keys.add(match[1]);
+      }
+      for (const match of source.matchAll(/\blabels\(\s*"([^"]+)"/g)) {
+        keys.add(`labels.${match[1]}`);
+      }
+    }
+    const unresolved: string[] = [];
+    for (const locale of ["en", "vi"] as const) {
+      for (const key of keys) {
+        const resolved = copy(key, {}, locale);
+        if (resolved.startsWith("pages.")) {
+          unresolved.push(`${locale}:${key}->${resolved}`);
+        }
+      }
+    }
+    assert.deepEqual(unresolved, []);
   });
 });

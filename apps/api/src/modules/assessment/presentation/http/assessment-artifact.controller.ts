@@ -20,6 +20,7 @@ import {
   claimAssessmentRootRequestSchema,
 } from "@lcsp/contracts/assessment-domain";
 import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
+import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
@@ -119,6 +120,12 @@ export class AssessmentArtifactController {
       ),
     );
     const canonical: unknown = JSON.parse(report.content.toString("utf8"));
+    const locale = req.headers?.["x-lcsp-locale"];
+    // Why: downloadPdf previously left PDF HTML chrome and footers in default Vietnamese regardless of request language.
+    // How: Pass the validated ResponseLanguage to every PDF renderer entrypoint while omitting it when the header is absent.
+    // Invariant: Narrative artifact content and PDF layout/footer labels resolve consistently without mutating stored bytes.
+    const resolvedLocale =
+      typeof locale === "string" ? resolveResponseLanguage(locale) : undefined;
     const parsed =
       assessmentFinalReportArtifactVersionedSchema.safeParse(canonical);
     if (!parsed.success) {
@@ -130,20 +137,26 @@ export class AssessmentArtifactController {
     }
     const content =
       parsed.data.schemaVersion === ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION
-        ? await this.pdfRenderer.renderLegacyV1(parsed.data)
+        ? await this.pdfRenderer.renderLegacyV1(parsed.data, {
+            ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+          })
         : parsed.data.schemaVersion ===
             ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION
           ? await this.pdfRenderer.render(parsed.data, {
               repositorySource: report.repositorySource,
+              ...(resolvedLocale ? { locale: resolvedLocale } : {}),
             })
           : parsed.data.schemaVersion ===
               ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION
             ? await this.pdfRenderer.renderV3(parsed.data, {
                 repositorySource: report.repositorySource,
+                ...(resolvedLocale ? { locale: resolvedLocale } : {}),
               })
             : parsed.data.schemaVersion ===
                 ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
-              ? await this.pdfRenderer.renderV4(parsed.data)
+              ? await this.pdfRenderer.renderV4(parsed.data, {
+                  ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+                })
               : await Promise.reject(
                   new Error("Unsupported report schema version"),
                 );

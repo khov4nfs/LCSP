@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ASSESSMENT_AUDIT_MODES,
@@ -45,15 +44,25 @@ import {
   type AssessmentWorkspaceTab,
 } from "./assessment-workspace-layout";
 import { AssessmentProvenanceView } from "./assessment-provenance-view";
+import { AssessmentWorkspaceReportPanel } from "./assessment-workspace-report-panel";
 import { FindingList } from "./finding-list";
 import { SourceEvidenceDetail } from "./source-evidence-detail";
 import { InformationRequestsPanel } from "./information-requests-panel";
 import { RULE_AUDIT_PICKER_MODES, RuleAuditPicker } from "./rule-audit-picker";
 
 /**
- * The assessment page: ONE conversation with the Assessment Root plus a sticky interaction area.
- * Context (state, repository, rule set, usage, report) lives in the right sidebar, which never
- * repeats the chronology.
+ * Business purpose: Coordinate the customer Assessment Decision Workspace tabs, URL location synchronization, and runtime status panels for one assessment.
+ * Business rules:
+ * - Overview, Information requests, Findings, Source & evidence, and Report tabs share the same owner-authorized assessment projection.
+ * - Completed report artifacts, downloads, and interim report previews belong exclusively inside the dedicated Report tab rather than the bottom of Information requests.
+ * Execution flow:
+ * 1. Load assessment detail, repository setup, requests, events, and rule catalog state.
+ * 2. Compute customer-facing state, outcome counts, and deep-link tab selection.
+ * 3. Render workspace layout tabs, runtime controls when active, and the matching tab panel.
+ * Failure cases:
+ * - Loading or query errors render status indicators or retryable alerts without losing URL state.
+ * Side effects:
+ * - Subscribes to live workspace runtime invalidations and routes tab navigation into URL search parameters.
  */
 export function AssessmentChatView({
   assessmentId,
@@ -304,7 +313,7 @@ export function AssessmentChatView({
     ]
       .filter(Boolean)
       .join(" · ") || null;
-  // An interim report summarises results, so a customer-selected audit with no result yet cannot open one.
+  // Report tab determines whether interim preview is available when a final report artifact is not yet present.
   const hasResults =
     !isCustomerSelected ||
     overviewCounts.compliant +
@@ -312,20 +321,7 @@ export function AssessmentChatView({
       overviewCounts.needsInfo +
       (overviewCounts.otherResults ?? 0) >
       0;
-  const interimReportAction = hasResults ? (
-    <Button
-      render={<Link href={`/assessments/${assessmentId}/report`} />}
-      nativeButton={false}
-    >
-      {scopeMessage("viewInterimReport")}
-    </Button>
-  ) : (
-    <Button type="button" disabled>
-      {scopeMessage("viewInterimReport")}
-    </Button>
-  );
   // Figma 78 titles the findings page "Selected-rule audit"; 106 (Overview) and 83 (Information requests) use the assessment name.
-  const findingsActive = activeTab === ASSESSMENT_WORKSPACE_TABS.findings;
 
   const runtimeControls = (
     <AssessmentRuntimeControls
@@ -396,26 +392,18 @@ export function AssessmentChatView({
         subtitle={scopeSubtitle || undefined}
         actions={
           !isCustomerSelected ? (
-            <>
-              {runtimeControls}
-              {interimReportAction}
-            </>
+            runtimeControls
           ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
-              >
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.overview.auditSelectedRules",
-                )}
-              </Button>
-              {interimReportAction}
-            </>
-          ) : (
-            interimReportAction
-          )
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
+            >
+              {resolveAppMessage(
+                "pages.assessmentWorkspace.overview.auditSelectedRules",
+              )}
+            </Button>
+          ) : undefined
         }
         banner={
           // Keep the shared assessment summary above every tab, including progress.
@@ -439,8 +427,12 @@ export function AssessmentChatView({
           (hasRun || activeTab === ASSESSMENT_WORKSPACE_TABS.progress)
         }
         // Selected-rule audits keep controls in the progress panel and answers in their tabs.
+        // Why: Report actions previously rendered inside this sticky bottom bar only when the Information requests tab was open on a completed run.
+        // How: Exclude CUSTOMER_ASSESSMENT_STATES.COMPLETE here because completed report actions and content now live inside the dedicated Report tab.
+        // Invariant: Working, paused, waiting, and attention bars stay accessible while the run is not complete.
         interactionBar={
           !isCustomerSelected &&
+          state !== CUSTOMER_ASSESSMENT_STATES.COMPLETE &&
           (activeTab === ASSESSMENT_WORKSPACE_TABS.requests ||
             RUN_IN_PROGRESS_STATES.has(state)) ? (
             <AssessmentInteractionBar
@@ -520,6 +512,13 @@ export function AssessmentChatView({
               </div>
             </details>
           </div>
+        ) : activeTab === ASSESSMENT_WORKSPACE_TABS.report ? (
+          <AssessmentWorkspaceReportPanel
+            assessmentId={assessmentId}
+            artifacts={assessment.case?.artifacts ?? []}
+            hasResults={hasResults}
+            state={state}
+          />
         ) : (
           <div className="space-y-4">
             <InformationRequestsPanel

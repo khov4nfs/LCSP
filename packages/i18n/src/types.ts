@@ -1362,23 +1362,32 @@ export type PagesMessages = {
         legalSource: string;
         ruleSet: string;
         total: string;
+        totalRules: string;
         compliant: string;
         nonCompliant: string;
         notApplicable: string;
         na: string;
         noFindings: string;
+        noNonCompliant: string;
+        nonCompliantPresent: string;
         conditions: string;
         facts: string;
         evidence: string;
         obligation: string;
+        obligations: string;
         rule: string;
         applicability: string;
+        applicabilityGuidance: string;
         compliance: string;
         rationale: string;
         legalBasis: string;
         observedFacts: string;
+        criteria: string;
         references: string;
         actions: string;
+        action: string;
+        issue: string;
+        prefix: string;
         limitations: string;
         unavailable: string;
         empty: string;
@@ -5314,6 +5323,14 @@ export type PagesMessages = {
       findings: string;
       requests: string;
       sourceEvidence: string;
+      report: string;
+    };
+    report: {
+      emptyTitle: string;
+      emptyBody: string;
+      interimTitle: string;
+      interimBody: string;
+      openInterimReport: string;
     };
     overview: {
       resultsTitle: string;
