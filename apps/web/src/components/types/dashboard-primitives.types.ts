@@ -23,6 +23,9 @@ export type CoverageDonutProps = {
   surface?: DashboardSurface;
   ariaLabel?: string;
   className?: string;
+  // Optional segment emphasis keeps pointer/focus coordination controlled by the owning legend.
+  segmentGap?: number;
+  activeSegmentKey?: string | null;
 };
 
 export type OutcomeLegendItem = {

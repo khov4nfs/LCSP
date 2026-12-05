@@ -9,6 +9,8 @@ import {
   MODEL_USAGE_DEBIT_MODES,
   REFERENCE_COST_STATUSES,
   TOKEN_BUCKET_POLICIES,
+  USAGE_OPERATION_TYPES,
+  billingLlmUsageReportSchema,
 } from "@lcsp/contracts/billing";
 import type { ConfigService } from "@nestjs/config";
 
@@ -21,6 +23,7 @@ import {
 import type { BillingTransactionPort } from "../../domain/repositories/billing-transaction.port.js";
 import type { LlmUsageRecordInput } from "../commands/billing-usage.types.js";
 import { BillingUsageKernel } from "./billing-usage.kernel.js";
+import { toLlmUsageRecordInput } from "../../presentation/http/mappers/billing-usage.request.mapper.js";
 
 const OCCURRED_AT = new Date("2026-10-01T00:00:00.000Z");
 const REPORTED = {
@@ -29,6 +32,52 @@ const REPORTED = {
   policyVersion: "cfg-0123456789abcdef",
   effectiveAt: "1970-01-01T00:00:00.000Z",
 };
+
+it("persists recorded feature on a failed attempt without requiring a financial receipt", async () => {
+  const { record, rows } = harness();
+  await record({
+    operationType: USAGE_OPERATION_TYPES.summarization,
+    attemptStatus: MODEL_ATTEMPT_STATUSES.FAILED,
+  });
+  expect(rows[0].operationType).toBe(USAGE_OPERATION_TYPES.summarization);
+});
+
+it("keeps recorded feature through callback validation, mapping and lifecycle updates", async () => {
+  const { kernel, rows } = harness();
+  const body = billingLlmUsageReportSchema.parse({
+    assessmentId: "a1",
+    runId: "r1",
+    invocationId: "inv-1",
+    agentRole: "root",
+    provider: "LLM7",
+    model: "future-model-v99",
+    occurredAt: OCCURRED_AT.toISOString(),
+    operationType: USAGE_OPERATION_TYPES.summarization,
+    attemptStatus: MODEL_ATTEMPT_STATUSES.STARTED,
+  });
+  await kernel.recordUsage(toLlmUsageRecordInput(body, "user"));
+  await kernel.recordUsage(
+    toLlmUsageRecordInput(
+      billingLlmUsageReportSchema.parse({
+        ...body,
+        durationMs: 1250,
+        attemptStatus: MODEL_ATTEMPT_STATUSES.FAILED,
+      }),
+      "user",
+    ),
+  );
+  expect(rows).toHaveLength(1);
+  expect(rows[0].durationMs).toBe(1250);
+  expect(rows[0].operationType).toBe(USAGE_OPERATION_TYPES.summarization);
+  await expect(
+    kernel.recordUsage(
+      toLlmUsageRecordInput(
+        { ...body, operationType: USAGE_OPERATION_TYPES.sourceReader },
+        "user",
+      ),
+    ),
+  ).rejects.toBeInstanceOf(BillingIdempotencyConflictError);
+});
 
 type StoredUsage = Record<string, unknown> & { id: string };
 
@@ -125,7 +174,7 @@ function harness(ensure?: jest.Mock<(input: unknown) => Promise<unknown>>) {
       occurredAt: OCCURRED_AT,
       ...overrides,
     });
-  return { record, create, rows, repos };
+  return { record, create, rows, repos, kernel };
 }
 
 describe("BillingUsageKernel provider token telemetry", () => {

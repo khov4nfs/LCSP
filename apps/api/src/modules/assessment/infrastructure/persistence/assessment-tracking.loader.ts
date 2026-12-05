@@ -58,6 +58,7 @@ import {
 import type {
   FilteredTrackingReportPagePayload,
   TrackingObligationAggregatePayload,
+  TrackingObligationRuleMetadata,
 } from "./types/assessment-tracking-persistence.types.js";
 import {
   REPOSITORY_SNAPSHOT_STATUSES,
@@ -2712,10 +2713,14 @@ SELECT
 
   /**
    * Business purpose: Return exact owner-wide obligation totals without reading the full assessment ledger into application memory.
-   * Business rules: The shared canonical SQL validator determines outcomes; owner scope is applied inside every owner-scoped query; only requested groups and their first twenty assessment details are returned.
+   * Business rules:
+   * - The canonical SQL validator determines outcomes; every query keeps the authenticated owner scope and only previews twenty assessments per group.
+   * - Portfolio coverage filters the Assessment alias in its own CTE; decision aliases are used only where the evaluated relation is joined.
    * Execution flow: 1. Aggregate canonical decision outcomes and evaluation coverage in PostgreSQL. 2. Apply outcome and attention filters before stable group pagination. 3. Batch-load canonical tracking details for preview assessment IDs on the requested page. 4. Return exact totals and evaluation counts.
-   * Failure cases: SQL or detail reads that fail propagate through the shared API error handling; missing preview rows are omitted rather than assigned fabricated statuses.
-   * Side effects: Read-only owner-scoped database access.
+   * Failure cases:
+   * - SQL or detail read failures propagate through shared error handling; missing preview rows are omitted rather than assigned fabricated statuses.
+   * Side effects:
+   * - Read-only owner-scoped database access.
    */
   private async loadCustomerObligationsFromDatabase(
     input: {
@@ -2783,7 +2788,8 @@ SELECT
         ) coverage ON true
         WHERE a."ownerId" = ${input.sessionUserId}
           AND (${input.freshness ?? null}::text IS NULL OR freshness."freshnessStatus" = ${input.freshness ?? null}::text)
-          AND (${input.assessmentId ?? null}::text IS NULL OR e."assessmentId" = ${input.assessmentId ?? null}::text)
+          /* Portfolio coverage reads Assessment a, not the decision-level alias e in the next CTE. */
+          AND (${input.assessmentId ?? null}::text IS NULL OR a."id" = ${input.assessmentId ?? null}::text)
       ),
       normalized AS (
         SELECT
@@ -2932,7 +2938,7 @@ SELECT
       previewPages.flat().map((row) => [row.assessmentId, row]),
     );
     const metadataByRuleKey = new Map(
-      ruleMetadataRows.map((rule) => {
+      ruleMetadataRows.map((rule: TrackingObligationRuleMetadata) => {
         const contract =
           rule.contract && typeof rule.contract === "object"
             ? (rule.contract as Record<string, unknown>)

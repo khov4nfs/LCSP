@@ -8,6 +8,8 @@ export type UsageFiltersProps = {
   query?: AdminUsageQuery;
   assessments?: { key: string; label?: string | null }[];
   emails?: string[];
+  providers?: string[];
+  models?: string[];
   onApply: (filters: AdminUsageFilters) => void;
 };
 export type UsageMetricsProps = {
@@ -17,6 +19,9 @@ export type UsageMetricsProps = {
 };
 export type UsageInvocation = AdminUsageAnalytics["items"][number];
 export type UsageInvocationsProps = { items: UsageInvocation[] };
+export type UsageInspectActionProps = { item: UsageInvocation; onInspect: (item: UsageInvocation) => void };
+export type UsageInvocationDetailsProps = { item: UsageInvocation | null; onClose: () => void };
+export type UsageStatusProps = { status: UsageInvocation["attemptStatus"] };
 
 // Chart types reference the canonical API breakdown instead of duplicating its payload shape.
 export type UsageChartRow = AdminUsageAnalytics["breakdowns"][number];
@@ -41,3 +46,5 @@ export interface UsageWarningProps {
   settings: import("@lcsp/contracts/billing").UsageAlertSettings;
   today: UsageAnalyticsSummary;
 }
+
+export type UsageAssessmentChipProps = { name: string; onClear: () => void };

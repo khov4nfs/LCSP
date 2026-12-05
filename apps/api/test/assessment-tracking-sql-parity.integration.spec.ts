@@ -416,6 +416,28 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
     expect(obligations.items[0].assessments[0].freshnessStatus).toBe(
       TRACKING_FRESHNESS_STATUSES.UNKNOWN,
     );
+    // The portfolio CTE must resolve the selected Assessment alias while retaining the owner boundary.
+    const scoped = await loader.loadCustomerObligations({
+      sessionUserId: userId,
+      subjectRole: AUTH_USER_ROLES.customer,
+      correlationId: `corr-obligation-selected-${randomUUID()}`,
+      assessmentId,
+    });
+    expect(scoped.evaluationSummary).toEqual(obligations.evaluationSummary);
+    expect(
+      scoped.items[0].assessments.map((item) => item.assessmentId),
+    ).toEqual([assessmentId]);
+    const absent = await loader.loadCustomerObligations({
+      sessionUserId: userId,
+      subjectRole: AUTH_USER_ROLES.customer,
+      correlationId: `corr-obligation-absent-${randomUUID()}`,
+      assessmentId: randomUUID(),
+    });
+    expect(absent.pagination.total).toBe(0);
+    expect(absent.evaluationSummary).toEqual({
+      evaluatedAssessmentCount: 0,
+      notEvaluatedAssessmentCount: 0,
+    });
   });
 
   it("pages obligation preview and follow-up rows in one canonical order for 25 divergent names and timestamps", async () => {

@@ -509,6 +509,7 @@ def claim_author_subagent(context, model, backend, budget):
     Business rules:
     - The prompt assigns one claims subtree; filesystem permissions allow writes throughout /work. The only governed mutation is `commit_claims`; both skill tools are read-only.
     - It must not delegate, finalize, validate or submit; shared workload admission and native graph safeguards remain authoritative, not an arbitrary per-child call allowance.
+    - Ordinary inference and internal summaries belong to claim-author; summarization remains a separate feature under that child role.
 
     Execution flow:
     1. Bind the claim-author model, run context, filesystem and budget middleware.
@@ -536,7 +537,8 @@ def claim_author_subagent(context, model, backend, budget):
         # How: Share the parent workload admission and retain summarization and governed tools.
         # Invariant: No additional permissions, completion authority or provider-bound bypass is granted.
         "middleware": [preparation_filesystem(backend, files=True), budget,
-            governed_summarization_middleware(model, backend=backend, role=RULE_SET_PREPARATION_ROLE, system_prompt=child_prompt + child_assignment,
+            # Preserve child attribution in admission and usage even when the helper summarizes its context.
+            governed_summarization_middleware(model, backend=backend, role=CLAIM_AUTHOR_ROLE, system_prompt=child_prompt + child_assignment,
                 receipt_context=lambda: {"run_id": context.run_id, "component": CLAIM_AUTHOR_ROLE, "locale": context.response_language, "pins": preparation_source_pins(context)},
                 receipt_sink=lambda manifest: context.model_facing_manifests.update({manifest["manifestSha256"]: manifest})),
             AgentRoleMiddleware(CLAIM_AUTHOR_ROLE), *MODEL_GOVERNANCE_MIDDLEWARE, AuthoringToolCallRecorder(context),

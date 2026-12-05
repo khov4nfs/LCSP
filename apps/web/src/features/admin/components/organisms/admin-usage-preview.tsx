@@ -14,10 +14,12 @@ import { Button } from "@/components/ui/button";
 import {
   USAGE_PERIODS,
   USAGE_CHART_METRICS,
+  USAGE_MODEL_GROUPS,
 } from "../../config/admin-usage.config";
 import { rankUsage } from "../../utils/admin-usage-charts";
 import { AdminUsageTrend, usageMessage } from "../molecules/admin-usage-chart";
 import { AdminUsageTopUsers } from "../molecules/admin-usage-top-users";
+import { AdminUsageRanking } from "./admin-usage-ranking";
 
 /**
  * Business purpose: Preview seeded usage charts locally without generating provider usage or wallet transactions.
@@ -41,6 +43,7 @@ export function AdminUsagePreview({
   const [showErrors, setShowErrors] = useState(false);
   const [selected, setSelected] = useState<number>(7);
   const [user, setUser] = useState<string | null>(null);
+  const [dimension, setDimension] = useState<string>(USAGE_ANALYTICS_DIMENSIONS.MODEL);
   // Match by reporting duration so adding a seeded period cannot mislabel another report.
   const report = reports.find(
     (sample) =>
@@ -121,9 +124,21 @@ export function AdminUsagePreview({
       )}
       {user ? (
         <p role="status">
-          {report?.breakdowns.find((row) => row.key === user)?.displayName}
+          {/* Model/provider samples have a category key rather than an account display name. */}
+          {report?.breakdowns.find((row) => row.key === user)?.displayName ?? user}
         </p>
       ) : null}
+      {/* Reuse the same seeded aggregates to inspect sparse model/provider layouts without touching the database. */}
+      {report ? <section className="space-y-3">
+        {/* Preview measured groups and zero-call catalog entries without generating invocation records. */}
+        <label className="flex items-center gap-3 text-sm">
+          {usageMessage("groupBy")}
+          <select className="min-h-10 rounded-md border border-input bg-background px-3" value={dimension} onChange={(event) => setDimension(event.target.value)}>
+            {USAGE_MODEL_GROUPS.map((group) => <option key={group} value={group}>{usageMessage(group)}</option>)}
+          </select>
+        </label>
+        <AdminUsageRanking key={dimension} rows={report.breakdowns} dimension={dimension} metric={USAGE_CHART_METRICS.tokens} title={usageMessage(dimension)} onSelect={setUser} />
+      </section> : null}
     </main>
   );
 }

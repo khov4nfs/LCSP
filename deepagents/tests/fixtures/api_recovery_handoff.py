@@ -22,7 +22,8 @@ def main() -> None:
         # How: Submit STARTED through AgentRunState, then inspect the server row in the Node test.
         # Invariant: The Python process writes no worker SQLite file before receiving the API ACK.
         os.environ["USAGE_TELEMETRY_BACKEND"] = "API"
-        state = AgentRunState(run_id=run_id, assessment_id=admission_id, agent_role="ASSESSMENT_ROOT", api_client=client)
+        # Match the canonical execution role so the worker emits its recorded assessment feature.
+        state = AgentRunState(run_id=run_id, assessment_id=admission_id, agent_role="assessment-root", api_client=client)
         state.record_attempt(SimpleNamespace(provider="anthropic", model_name="claude-sonnet-4-6"), invocation_id, "STARTED")
         print("TELEMETRY_OK")
         return
