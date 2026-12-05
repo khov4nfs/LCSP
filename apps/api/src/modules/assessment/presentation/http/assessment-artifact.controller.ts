@@ -157,11 +157,15 @@ export class AssessmentArtifactController {
               ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION
             ? await this.pdfRenderer.renderV3(parsed.data, {
                 repositorySource: report.repositorySource,
+                ...(report.reportMeta ? { reportMeta: report.reportMeta } : {}),
                 ...(resolvedLocale ? { locale: resolvedLocale } : {}),
               })
             : parsed.data.schemaVersion ===
                 ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
               ? await this.pdfRenderer.renderV4(parsed.data, {
+                  ...(report.reportMeta
+                    ? { reportMeta: report.reportMeta }
+                    : {}),
                   ...(resolvedLocale ? { locale: resolvedLocale } : {}),
                 })
               : await Promise.reject(

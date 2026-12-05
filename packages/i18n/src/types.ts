@@ -1406,6 +1406,24 @@ export type PagesMessages = {
         impact: string;
         exposure: string;
         levels: { LOW: string; MEDIUM: string; HIGH: string; CRITICAL: string };
+        legalBasis: string;
+        rubricTitle: string;
+        rubricIntro: string;
+        rubricExposure: string;
+        rubricImpact: string;
+        rubricDimensions: { LOW: string; MEDIUM: string; HIGH: string };
+        predicatesTitle: string;
+        predicates: {
+          isAiSystem: string;
+          mediumRiskCondition: string;
+          mediumRiskExclusion: string;
+          catalogueMembership: string;
+        };
+        predicateFindings: {
+          ESTABLISHED: string;
+          REFUTED: string;
+          UNKNOWN: string;
+        };
       };
       sections: {
         result: string;

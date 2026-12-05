@@ -165,12 +165,25 @@ describe("Assessment report V3 HTML characterization", () => {
       locale: RESPONSE_LANGUAGES.en,
     });
     expect(html).toContain('<html lang="en">');
-    expect(html).toContain("01 — EVALUATION RESULTS");
-    expect(html).toContain("02 — APPLICABILITY FACTS");
-    expect(html).toContain("03 — EVALUATED OBLIGATIONS");
-    expect(html).toContain("04 — OBLIGATION DETAILS");
-    expect(html).toContain("05 — ACTION PLAN");
-    expect(html).toContain("06 — SCOPE, LIMITATIONS &amp; TRACEABILITY");
+    expect(html).toContain("Table of Contents");
+    expect(html).toContain("I. Executive Summary &amp; Conclusion");
+    expect(html).toContain("II. Subject, Scope &amp; Methodology");
+    expect(html).toContain("III. Legal Basis &amp; Applicability");
+    expect(html).toContain("IV. Statutory AI Risk Classification");
+    expect(html).toContain("V. Finding Risk Assessment Methodology");
+    expect(html).toContain("VI. Obligations Catalog &amp; Legal Findings");
+    expect(html).toContain("VII. Recommendations &amp; Remediation Plan");
+    expect(html).toContain(
+      "VIII. Overall Conclusion &amp; Assessment Limitations",
+    );
+    expect(html).toContain(
+      "Appendix. Evidence Directory &amp; Traceability Matrix",
+    );
+    expect(html).toContain("1. Legal Issue &amp; Obligation");
+    expect(html).toContain("8. Recommendations &amp; Limitations");
+    expect(html).toContain("PL-01");
+    expect(html).toContain("NV-01");
+    expect(html).toContain("KN-01");
     expect(html).toContain("Applicable");
     expect(html).toContain("Non-compliant");
     expect(html).toContain("High priority");
@@ -186,6 +199,7 @@ describe("Assessment report V3 HTML characterization", () => {
     expect(html).not.toContain("doc-1");
     expect(html).not.toContain("b".repeat(64));
     expect(html).not.toContain("KẾT QUẢ ĐÁNH GIÁ");
+    expect(html).not.toContain("Tóm tắt điều hành");
     expect(html).not.toContain("Áp dụng");
     expect(html).not.toContain("Chưa đáp ứng");
     expect(html).not.toContain("Ưu tiên cao");
@@ -345,7 +359,23 @@ describe("Assessment report V3 HTML characterization", () => {
       locale: RESPONSE_LANGUAGES.vi,
     });
 
-    // Business-readable Vietnamese content must be present
+    // Business-readable Vietnamese content and template cross-reference codes must be present
+    expect(html).toContain('<html lang="vi">');
+    expect(html).toContain("Thông tin phát hành");
+    expect(html).toContain("Mục lục");
+    expect(html).toContain("I. Kết luận và tóm tắt điều hành");
+    expect(html).toContain("II. Đối tượng, phạm vi và phương pháp");
+    expect(html).toContain("III. Căn cứ pháp lý và khả năng áp dụng");
+    expect(html).toContain("IV. Phân loại rủi ro pháp lý của hệ thống AI");
+    expect(html).toContain("V. Phương pháp đánh giá rủi ro của nhận định");
+    expect(html).toContain("VI. Danh mục và nhận định theo nghĩa vụ pháp lý");
+    expect(html).toContain("VII. Kiến nghị và kế hoạch khắc phục");
+    expect(html).toContain("VIII. Kết luận và giới hạn đánh giá");
+    expect(html).toContain("Phụ lục. Danh mục chứng cứ và truy xuất");
+    expect(html).toContain("PL-01");
+    expect(html).toContain("NV-01");
+    expect(html).toContain("BC-01");
+    expect(html).toContain("KN-01");
     expect(html).toContain("Toàn bộ kho mã");
     expect(html).toContain("Hiển thị đầy đủ");
     expect(html).toContain("Thư mục được chọn");
@@ -359,6 +389,7 @@ describe("Assessment report V3 HTML characterization", () => {
 
     // Mixed English labels and raw technical identifiers/hashes must not appear
     for (const forbidden of [
+      "Executive Summary",
       "Mode · Visibility",
       "sourcePathPrefix",
       "(null)",
@@ -390,9 +421,278 @@ describe("Assessment report V3 HTML characterization", () => {
       "e".repeat(64),
       "QT-01",
       "DK-01",
-      "BC-01",
     ]) {
       expect(html).not.toContain(forbidden);
     }
+  });
+
+  it("renders rich LCSP Dynamic Legal Report sections including statutory AI risk, 3x3 rubric matrix, obligation cards, and traceability matrix cleanly in EN and VI", () => {
+    const richModel = {
+      header: {
+        sourceScope: {
+          mode: "FULL",
+          visibility: "KNOWN_FULL",
+          limitationReasons: [],
+        },
+        sourcePathPrefix: null,
+        ruleSetVersion: "VN_AI_RULES_2026_08",
+        legalSourceVersion: "VN_AI_SOURCES_2026_08",
+        publishedAt: "2026-12-05T10:00:00.000Z",
+      },
+      summary: {
+        narrativeSummary:
+          "The credit-scoring AI workflow lacks explicit transparency notices.",
+        priorityIssues: [
+          {
+            obligation: "Disclose AI interaction to end users",
+            issue: "No automated notification banner on chat endpoint",
+            action: "Render disclosure notice on every AI session",
+          },
+        ],
+        totalRules: 1,
+        applicableCompliant: 0,
+        applicableNonCompliant: 1,
+        notApplicable: 0,
+      },
+      applicabilityFacts: [
+        {
+          assessmentRuleId: "rule-ai-transparency",
+          facts: [
+            {
+              factId: "fact-1",
+              statement:
+                "Customer chat endpoint serves automated LLM responses.",
+            },
+          ],
+          evidence: [
+            {
+              evidenceId: "ev-1",
+              type: "REPOSITORY_SOURCE",
+              safeLocator: "apps/web/src/components/AiChat.tsx:12-40",
+            },
+          ],
+        },
+      ],
+      obligationCatalog: [
+        {
+          assessmentRuleId: "rule-ai-transparency",
+          legalRequirements: [
+            {
+              id: "req-1",
+              title: "Disclose AI interaction to end users",
+            },
+          ],
+          relatedLegalContexts: [],
+          applicability: "APPLICABLE",
+          compliance: "NON_COMPLIANT",
+        },
+      ],
+      obligationDetails: [
+        {
+          assessmentRuleId: "rule-ai-transparency",
+          applicability: "APPLICABLE",
+          compliance: "NON_COMPLIANT",
+          legalRequirements: [
+            {
+              id: "req-1",
+              title: "Disclose AI interaction to end users",
+              proposition:
+                "Users must be notified clearly when interacting with an AI system.",
+            },
+          ],
+          legalReferences: [
+            {
+              documentId: "vn-law-134-2025-qh15",
+              documentTitle: "Luật Trí tuệ nhân tạo số 134/2025/QH15",
+              locator: "art-11::cl-1",
+              contentSha256: "sha256:" + "f".repeat(64),
+            },
+          ],
+          rationale: "No notification component or response metadata exists.",
+          recommendations: ["Render disclosure notice on every AI session"],
+        },
+      ],
+      actionPlan: [
+        {
+          priority: "HIGH",
+          obligation: "Disclose AI interaction to end users",
+          action: "Render disclosure notice on every AI session",
+        },
+      ],
+      scopeTraceability: {
+        assessmentId: "550e8400-e29b-41d4-a716-446655440099",
+        artifactId: "660e8400-e29b-41d4-a716-446655440099",
+        schemaVersion: "ASSESSMENT_FINAL_REPORT_V3",
+        caseRevision: 2,
+        legalSourceVersion: "VN_AI_SOURCES_2026_08",
+        legalSourceVersionId: "880e8400-e29b-41d4-a716-446655440099",
+        ruleSetVersion: "VN_AI_RULES_2026_08",
+        ruleSetVersionId: "990e8400-e29b-41d4-a716-446655440099",
+        repositorySnapshotId: "770e8400-e29b-41d4-a716-446655440099",
+        repositoryCommit: "f".repeat(40),
+        sourcePathPrefix: null,
+        sourceScope: {
+          mode: "FULL",
+          visibility: "KNOWN_FULL",
+          limitationReasons: [],
+        },
+        scopeLimitations: [],
+      },
+      statutoryRiskClassification: {
+        status: "CLASSIFIED",
+        riskLevel: "HIGH",
+        policyVersion: "VN_AI_RISK_2026_08_15",
+        asOfDate: "2026-12-05",
+        legalSourceVersionId: "880e8400-e29b-41d4-a716-446655440099",
+        effectiveSourcesVerified: true,
+        sources: [
+          {
+            role: "LAW",
+            documentId: "vn-law-134-2025-qh15",
+            originalSha256: "a".repeat(64),
+            effectiveDate: "2026-08-15",
+          },
+        ],
+        predicates: {
+          isAiSystem: {
+            finding: "ESTABLISHED",
+            rationale:
+              "Automated LLM customer response generation confirmed in repository.",
+            evidenceIds: ["11111111-1111-4111-8111-111111111111"],
+            legalRefs: [
+              {
+                documentId: "vn-law-134-2025-qh15",
+                locator: "art-3::cl-1",
+                contentSha256: "sha256:" + "a".repeat(64),
+              },
+            ],
+          },
+          mediumRiskCondition: {
+            finding: "REFUTED",
+            rationale:
+              "System performs automated customer scoring outside benign utility scope.",
+            evidenceIds: ["11111111-1111-4111-8111-111111111111"],
+            legalRefs: [],
+          },
+          mediumRiskExclusion: {
+            finding: "UNKNOWN",
+            rationale:
+              "Exemption thresholds require annual volume verification.",
+            evidenceIds: [],
+            legalRefs: [],
+          },
+          catalogueRows: [
+            {
+              rowId: "IV.2",
+              predicate: {
+                finding: "ESTABLISHED",
+                rationale: "Used for consumer creditworthiness scoring.",
+                evidenceIds: ["11111111-1111-4111-8111-111111111111"],
+                legalRefs: [],
+              },
+            },
+          ],
+        },
+      },
+      riskAssessment: {
+        rubricVersion: "LCSP_COMPLIANCE_RISK_V1",
+        statutoryAiRisk: "HIGH",
+        aggregateFindingRisk: {
+          status: "ASSESSED",
+          riskLevel: "CRITICAL",
+          highestKnownRiskLevel: "CRITICAL",
+          limitations: [],
+        },
+        findings: [
+          {
+            assessmentRuleId: "rule-ai-transparency",
+            status: "ASSESSED",
+            riskLevel: "CRITICAL",
+            limitation: null,
+            reviewedBasis: {
+              impact: {
+                level: "HIGH",
+                rationale:
+                  "Mandatory transparency duty before end-user rollout.",
+                factIds: ["fact-1"],
+                evidenceIds: ["ev-1"],
+              },
+              exposure: {
+                level: "HIGH",
+                rationale:
+                  "Directly exposed on every public customer chat request.",
+                factIds: ["fact-1"],
+                evidenceIds: ["ev-1"],
+              },
+              legalBasis: [
+                {
+                  legalSourceVersionId: "880e8400-e29b-41d4-a716-446655440099",
+                  legalSourceVersion: "VN_AI_SOURCES_2026_08",
+                  documentId: "vn-law-134-2025-qh15",
+                  locator: "art-11::cl-1",
+                  contentSha256: "sha256:" + "f".repeat(64),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    };
+
+    const enHtml = assessmentReportV3Html(richModel as never, {
+      locale: RESPONSE_LANGUAGES.en,
+      reportMeta: { systemName: "LCSP Credit Scoring Engine" },
+    });
+    expect(enHtml).toContain("LCSP Credit Scoring Engine");
+    expect(enHtml).toContain('class="cover"');
+    expect(enHtml).toContain("'Noto Serif'");
+    expect(enHtml).toContain("I. Executive Summary &amp; Conclusion");
+    expect(enHtml).toContain("IV. Statutory AI Risk Classification");
+    expect(enHtml).toContain("V. Finding Risk Assessment Methodology");
+    expect(enHtml).toContain("VI. Obligations Catalog &amp; Legal Findings");
+    expect(enHtml).toContain("B. Traceability Matrix");
+    expect(enHtml).toContain("Established");
+    expect(enHtml).toContain("Critical");
+    expect(enHtml).not.toContain("ESTABLISHED");
+    expect(enHtml).not.toContain("CRITICAL");
+    expect(enHtml).not.toContain("REFUTED");
+    expect(enHtml).not.toContain("rule-ai-transparency");
+
+    const viHtml = assessmentReportV3Html(richModel as never, {
+      locale: RESPONSE_LANGUAGES.vi,
+      reportMeta: { systemName: "Hệ thống Chấm điểm Tín dụng LCSP" },
+    });
+    expect(viHtml).toContain("Hệ thống Chấm điểm Tín dụng LCSP");
+    expect(viHtml).toContain("IV. Phân loại rủi ro pháp lý của hệ thống AI");
+    expect(viHtml).toContain("Đối chiếu điều kiện phân loại");
+    expect(viHtml).toContain("Đã xác lập");
+    expect(viHtml).toContain("Đã bác bỏ");
+    expect(viHtml).toContain("Chưa xác định");
+    expect(viHtml).toContain("Nghiêm trọng");
+    expect(viHtml).not.toContain("ESTABLISHED");
+    expect(viHtml).not.toContain("CRITICAL");
+    expect(viHtml).not.toContain("REFUTED");
+    expect(viHtml).not.toContain("Executive Summary");
+
+    const pagedHtml = assessmentReportV3Html(richModel as never, {
+      locale: RESPONSE_LANGUAGES.vi,
+      tocPageNumbers: {
+        summary: 3,
+        scope: 4,
+        legal: 5,
+        "ai-risk": 6,
+        rubric: 7,
+        obligations: 8,
+        actions: 13,
+        conclusion: 14,
+        appendix: 15,
+      },
+      fontFaceCss:
+        "@font-face{font-family:'Noto Serif';src:url('data:font/ttf;base64,AAE=');}",
+    });
+    expect(pagedHtml).toContain('<span class="toc-sec">3</span>');
+    expect(pagedHtml).toContain('<span class="toc-sec">15</span>');
+    expect(pagedHtml).not.toContain('<span class="toc-sec">Phụ lục</span>');
+    expect(pagedHtml).toContain("@font-face{font-family:'Noto Serif'");
   });
 });
