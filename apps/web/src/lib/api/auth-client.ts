@@ -43,11 +43,13 @@ export type { MfaVerifyOutcome } from "./types/mfa-verify.types";
 const SIGN_IN_ERROR_TITLE_KEYS = {
   invalidCredentials: PROBLEM_KEYS.invalidCredentialsTitle,
   temporaryLock: PROBLEM_KEYS.temporaryLockTitle,
+  emailVerificationRequired: PROBLEM_KEYS.emailVerificationRequiredTitle,
 } as const;
 
 const SIGN_IN_ERROR_DETAIL_KEYS = {
   invalidCredentials: PROBLEM_KEYS.invalidCredentialsDetail,
   temporaryLock: PROBLEM_KEYS.temporaryLockDetail,
+  emailVerificationRequired: PROBLEM_KEYS.emailVerificationRequiredDetail,
 } as const;
 
 type SignInErrorTitleKey =
@@ -213,6 +215,23 @@ export type AuthSessionSummary = {
   is_current: boolean;
 };
 
+export type ConfirmEmailVerificationOutcome =
+  | { kind: typeof API_OUTCOME_KINDS.verified }
+  | { kind: typeof API_OUTCOME_KINDS.invalid }
+  | {
+      kind: typeof API_OUTCOME_KINDS.error;
+      titleKey: MessageKey;
+      detailKey: MessageKey;
+    };
+
+export type ResendEmailVerificationOutcome =
+  | { kind: typeof API_OUTCOME_KINDS.requested }
+  | {
+      kind: typeof API_OUTCOME_KINDS.error;
+      titleKey: MessageKey;
+      detailKey: MessageKey;
+    };
+
 export type SignInOutcome =
   | { kind: typeof API_OUTCOME_KINDS.authenticated; role?: AuthUserRole }
   | {
@@ -227,15 +246,30 @@ export type SignInOutcome =
       detailKey: SignInErrorDetailKey;
       lockedUntil?: string;
       retryAfterSeconds?: number;
+      emailVerificationRequired?: boolean;
     };
 
 export type SignUpOutcome =
-  | { kind: typeof API_OUTCOME_KINDS.authenticated }
+  | { kind: typeof API_OUTCOME_KINDS.verificationRequired }
   | { kind: typeof API_OUTCOME_KINDS.emailAlreadyExists }
   | { kind: typeof API_OUTCOME_KINDS.passwordTooShort }
   | { kind: typeof API_OUTCOME_KINDS.validationError }
   | { kind: typeof API_OUTCOME_KINDS.error };
 
+/**
+ * Business purpose: Translate backend sign-in BFF responses into localized UI outcome states.
+ * Business rules:
+ * - Preserve explicit account challenges (`workspace_selection_required`, `mfa_required`, `mfa_enrolled`, `TEMPORARY_LOCKED`, `EMAIL_VERIFICATION_REQUIRED`).
+ * - Fall back to generic invalid-credentials messaging only when no specific actionable state applies.
+ * Execution flow:
+ * 1. On success payloads, branch on workspace selection and MFA gates before reporting `authenticated`.
+ * 2. On error payloads, preserve lockout metadata for `TEMPORARY_LOCKED` and flag `emailVerificationRequired` for `EMAIL_VERIFICATION_REQUIRED`.
+ * 3. Default other failures to generic `invalidCredentials` localization keys.
+ * Failure cases:
+ * - Unrecognized error envelopes default to `invalidCredentials` without leaking backend internals.
+ * Side effects:
+ * - Pure mapping function; performs no network or state mutations.
+ */
 export function toSignInOutcome(
   payload: unknown,
   ok: boolean,
@@ -265,6 +299,15 @@ export function toSignInOutcome(
       titleKey: SIGN_IN_ERROR_TITLE_KEYS.temporaryLock,
       detailKey: SIGN_IN_ERROR_DETAIL_KEYS.temporaryLock,
       ...readTemporaryLockMetadata(getProblemMeta(payload)),
+    };
+  }
+
+  if (problemCode === AUTH_ERROR_CODES.emailVerificationRequired) {
+    return {
+      kind: API_OUTCOME_KINDS.error,
+      titleKey: SIGN_IN_ERROR_TITLE_KEYS.emailVerificationRequired,
+      detailKey: SIGN_IN_ERROR_DETAIL_KEYS.emailVerificationRequired,
+      emailVerificationRequired: true,
     };
   }
 
@@ -311,13 +354,27 @@ export async function signUp(request: SignUpRequest): Promise<SignUpOutcome> {
   return toSignUpOutcome(payload, ok, problemCode);
 }
 
+/**
+ * Business purpose: Map BFF sign-up responses into localized verification-pending or registration-error outcomes.
+ * Business rules:
+ * - Successful registration must transition to `verificationRequired` (never direct authenticated workspace access).
+ * - Map duplicate email, weak password, and validation problems to dedicated UI outcomes.
+ * Execution flow:
+ * 1. Return `verificationRequired` when `ok` is true.
+ * 2. Switch on `problemCode` for `EMAIL_ALREADY_EXISTS`, `PASSWORD_TOO_SHORT`, and validation failures.
+ * 3. Fall back to generic `error` outcome for unknown failures.
+ * Failure cases:
+ * - Any unknown upstream error maps safely to `API_OUTCOME_KINDS.error`.
+ * Side effects:
+ * - Pure outcome mapper.
+ */
 export function toSignUpOutcome(
   payload: unknown,
   ok: boolean,
   problemCode = getProblemCode(payload),
 ): SignUpOutcome {
   if (ok) {
-    return { kind: API_OUTCOME_KINDS.authenticated };
+    return { kind: API_OUTCOME_KINDS.verificationRequired };
   }
 
   switch (problemCode) {
@@ -331,6 +388,121 @@ export function toSignUpOutcome(
     default:
       return { kind: API_OUTCOME_KINDS.error };
   }
+}
+
+/**
+ * Business purpose: Translate email confirmation API responses into verified, invalid-token, or failure UI states.
+ * Business rules:
+ * - Treat HTTP success envelopes as `verified`.
+ * - Map `EMAIL_VERIFICATION_INVALID` explicitly to `invalid` so users are guided to request a fresh link.
+ * Execution flow:
+ * 1. Check `ok` boolean from `apiRequest`.
+ * 2. Compare `problemCode` against `AUTH_ERROR_CODES.emailVerificationInvalid`.
+ * 3. Default all other failures to localized generic request-failed keys.
+ * Failure cases:
+ * - Unexpected error responses map cleanly to typed `error` outcome without throwing.
+ * Side effects:
+ * - Pure outcome mapper.
+ */
+export function toConfirmEmailVerificationOutcome(
+  payload: unknown,
+  ok: boolean,
+  problemCode = getProblemCode(payload),
+): ConfirmEmailVerificationOutcome {
+  if (ok) {
+    return { kind: API_OUTCOME_KINDS.verified };
+  }
+
+  if (problemCode === AUTH_ERROR_CODES.emailVerificationInvalid) {
+    return { kind: API_OUTCOME_KINDS.invalid };
+  }
+
+  return {
+    kind: API_OUTCOME_KINDS.error,
+    titleKey: "pages.verifyEmail.errors.requestFailedTitle",
+    detailKey: "pages.verifyEmail.errors.requestFailedDetail",
+  };
+}
+
+/**
+ * Business purpose: Submit an email verification token to confirm ownership of a newly registered email address.
+ * Business rules:
+ * - Route all requests through `apiRequest` so cookie credentials and standard envelope parsing remain centralized.
+ * - Return typed UI outcomes rather than exposing raw HTTP status codes or backend trace details.
+ * Execution flow:
+ * 1. POST `{ token }` JSON payload to `/api/auth/verify-email/confirm`.
+ * 2. Map the response envelope through `toConfirmEmailVerificationOutcome`.
+ * Failure cases:
+ * - Rejected or invalid tokens map to `invalid` or `error` outcomes via `toConfirmEmailVerificationOutcome`.
+ * Side effects:
+ * - Triggers backend verification token consumption when valid.
+ */
+export async function confirmEmailVerification(request: {
+  token: string;
+}): Promise<ConfirmEmailVerificationOutcome> {
+  const { payload, ok, problemCode } = await apiRequest(
+    "/api/auth/verify-email/confirm",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    },
+  );
+
+  return toConfirmEmailVerificationOutcome(payload, ok, problemCode);
+}
+
+/**
+ * Business purpose: Translate verification-email resend responses into safe UI feedback without leaking account status.
+ * Business rules:
+ * - Any HTTP 2xx response confirms the resend request safely.
+ * - Non-2xx responses fall back to localized `pages.verifyEmail.errors.requestFailed*` messaging.
+ * Execution flow:
+ * 1. Return `{ kind: API_OUTCOME_KINDS.requested }` when `ok` is true.
+ * 2. Return localized generic error keys otherwise.
+ * Failure cases:
+ * - Transport or validation failures surface generic error copy.
+ * Side effects:
+ * - Pure outcome mapper.
+ */
+export function toResendEmailVerificationOutcome(
+  _payload: unknown,
+  ok: boolean,
+): ResendEmailVerificationOutcome {
+  if (ok) {
+    return { kind: API_OUTCOME_KINDS.requested };
+  }
+
+  return {
+    kind: API_OUTCOME_KINDS.error,
+    titleKey: "pages.verifyEmail.errors.requestFailedTitle",
+    detailKey: "pages.verifyEmail.errors.requestFailedDetail",
+  };
+}
+
+/**
+ * Business purpose: Request a new email verification link for an unverified LCSP account.
+ * Business rules:
+ * - Uses shared `apiRequest` BFF transport so correlation headers and error envelopes remain consistent.
+ * - Preserves backend anti-enumeration guarantees on nonexistent or already-verified addresses.
+ * Execution flow:
+ * 1. POST `{ email }` JSON payload to `/api/auth/verify-email/resend`.
+ * 2. Return the normalized result from `toResendEmailVerificationOutcome`.
+ * Failure cases:
+ * - Invalid request payloads or server errors map to `API_OUTCOME_KINDS.error`.
+ * Side effects:
+ * - Requests token rotation and email delivery via the backend API.
+ */
+export async function resendEmailVerification(request: {
+  email: string;
+}): Promise<ResendEmailVerificationOutcome> {
+  const { payload, ok } = await apiRequest("/api/auth/verify-email/resend", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+  });
+
+  return toResendEmailVerificationOutcome(payload, ok);
 }
 
 /**

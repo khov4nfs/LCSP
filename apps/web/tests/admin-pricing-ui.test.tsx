@@ -182,20 +182,76 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     );
     assert.equal(calls[0]?.method, "GET");
 
-    // Posture banner + zero alert on healthy load
-    assert.match(text, /MODEL_USAGE_DEBIT/);
-    assert.match(text, /OFF/);
+    // Posture banner + zero alert on healthy load (no raw keyword prefix, no dbUtcNow clock line)
+    assert.match(text, /Live wallet deduction disabled/);
+    assert.equal(root.querySelector('[data-testid="pricing-db-utc-now"]'), null);
     assert.equal(root.querySelectorAll('[role="alert"]').length, 0);
 
     // Single polite live region
     const liveRegions = root.querySelectorAll('[aria-live="polite"]');
     assert.equal(liveRegions.length, 1);
 
-    // Coverage precedence & gap
-    assert.match(text, /Exact model/i);
-    assert.match(text, /Provider default/i);
-    assert.match(text, /Global default/i);
-    assert.match(text, /Coverage gap/i);
+    // Operational summary renders all four counts in distinct color-coded shadcn Badges
+    const summaryContainer = root.querySelector(
+      '[data-testid="pricing-operational-summary"]',
+    );
+    assert.ok(summaryContainer, "Expected operational summary container");
+    const summaryBadges = Array.from(
+      summaryContainer.querySelectorAll('[data-slot="badge"]'),
+    );
+    assert.equal(summaryBadges.length, 4);
+    assert.deepEqual(
+      summaryBadges.map((badge) => badge.textContent?.trim()),
+      [
+        "Model routes:5",
+        "Effective periods:4",
+        "Price versions:5",
+        "Without a price:1",
+      ],
+    );
+    const badgeColorSignatures = new Set(
+      summaryBadges.map((badge) => badge.getAttribute("class") ?? ""),
+    );
+    assert.equal(
+      badgeColorSignatures.size,
+      4,
+      "Each operational summary badge should have a distinct color treatment",
+    );
+
+    // Coverage table keeps only version tags (v2/v1) without Covered prefix, scope caption, or header unit explanation
+    const coverageTable = root.querySelector(
+      '[data-testid="admin-pricing-coverage-table"]',
+    );
+    assert.ok(coverageTable, "Expected coverage table");
+    const coverageRows = Array.from(
+      coverageTable.querySelectorAll("tbody tr"),
+    );
+    assert.equal(coverageRows.length, 4);
+    const resolutionCells = coverageRows.map(
+      (row) => row.querySelectorAll("td")[3]?.textContent?.trim() ?? "",
+    );
+    assert.deepEqual(resolutionCells, ["v2", "v1", "v1", "Coverage gap"]);
+    const resolutionText = resolutionCells.join(" ");
+    assert.doesNotMatch(resolutionText, /\bCovered\b/i);
+    assert.doesNotMatch(
+      resolutionText,
+      /Exact model|Provider default|Global default|Add a price before using this model/i,
+    );
+    assert.doesNotMatch(text, /Customer rates in credits per 1 million tokens/i);
+
+    // Icon-only inspect and copy buttons preserve accessible aria-labels without visible text clutter
+    const coverageInspectButton = coverageTable.querySelector(
+      'button[data-pricing-inspect="COVERAGE"]',
+    );
+    assert.ok(coverageInspectButton, "Expected coverage inspect icon button");
+    assert.equal(coverageInspectButton.textContent?.trim(), "");
+    assert.equal(coverageInspectButton.getAttribute("aria-label"), "Inspect");
+
+    const coverageCopyButton = coverageTable.querySelector(
+      'button[aria-label^="Copy ID"]',
+    );
+    assert.ok(coverageCopyButton, "Expected coverage copy ID icon button");
+    assert.equal(coverageCopyButton.textContent?.trim(), "");
 
     // Assignments (ACTIVE, SCHEDULED, SUPERSEDED)
     assert.match(text, /Active/i);

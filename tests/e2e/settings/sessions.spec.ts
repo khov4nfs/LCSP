@@ -269,7 +269,7 @@ test("loading is distinct from empty and Vietnamese timestamps use the selected 
     panel
       .locator('[aria-labelledby="settings-sessions-heading"]')
       .getByRole("status"),
-  ).toHaveText("Đang tải phiên đăng nhập…");
+  ).toHaveText("Đang tải phiên đăng nhập");
   await expect(panel.locator("li")).toHaveCount(0);
   release();
   await expect(panel.locator("li")).toHaveCount(2);

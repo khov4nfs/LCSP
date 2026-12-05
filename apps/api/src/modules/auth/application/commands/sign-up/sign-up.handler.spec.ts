@@ -22,14 +22,23 @@ describe("SignUpHandler", () => {
     write: mockFn(),
   });
 
+  const createMockNotifier = () => ({
+    notify: mockFn(),
+  });
+
   it("rejects when email already exists", async () => {
     const authAudit = createMockAuthAudit();
+    const notifier = createMockNotifier();
     const signUps = {
       emailExists: mockFn(true),
-      createWithSessionAndAudit: mockFn(),
+      createPendingVerificationAndAudit: mockFn(),
     };
 
-    const handler = new SignUpHandler(signUps as never, authAudit as never);
+    const handler = new SignUpHandler(
+      signUps as never,
+      authAudit as never,
+      notifier,
+    );
 
     const command = new SignUpCommand({
       email: "existing@example.com",
@@ -41,7 +50,8 @@ describe("SignUpHandler", () => {
     await expect(handler.execute(command)).rejects.toThrow(
       AuthApplicationError,
     );
-    expect(signUps.createWithSessionAndAudit).not.toHaveBeenCalled();
+    expect(signUps.createPendingVerificationAndAudit).not.toHaveBeenCalled();
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(authAudit.write).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: AUTH_AUDIT_EVENT_TYPES.authSignUpFailed,
@@ -53,18 +63,23 @@ describe("SignUpHandler", () => {
 
   it("catches database unique constraint violation and rejects with EMAIL_ALREADY_EXISTS", async () => {
     const authAudit = createMockAuthAudit();
+    const notifier = createMockNotifier();
     const prismaP2002Error = Object.assign(new Error("Unique constraint"), {
       code: "P2002",
     });
     const signUps = {
       emailExists: mockFn(false),
-      createWithSessionAndAudit: jest.fn((...args: unknown[]) => {
+      createPendingVerificationAndAudit: jest.fn((...args: unknown[]) => {
         void args;
         return Promise.reject(prismaP2002Error);
       }),
     };
 
-    const handler = new SignUpHandler(signUps as never, authAudit as never);
+    const handler = new SignUpHandler(
+      signUps as never,
+      authAudit as never,
+      notifier,
+    );
 
     const command = new SignUpCommand({
       email: "race-condition@example.com",
@@ -76,6 +91,7 @@ describe("SignUpHandler", () => {
     await expect(handler.execute(command)).rejects.toThrow(
       AuthApplicationError,
     );
+    expect(notifier.notify).not.toHaveBeenCalled();
     expect(authAudit.write).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: AUTH_AUDIT_EVENT_TYPES.authSignUpFailed,
@@ -85,36 +101,51 @@ describe("SignUpHandler", () => {
     );
   });
 
-  it("successfully registers new customer and issues initial session", async () => {
+  it("registers new customer as unverified without a session and dispatches verification email", async () => {
     const authAudit = createMockAuthAudit();
+    const notifier = createMockNotifier();
     const signUps = {
       emailExists: mockFn(false),
-      createWithSessionAndAudit: mockFn(),
+      createPendingVerificationAndAudit: mockFn(),
     };
 
-    const handler = new SignUpHandler(signUps as never, authAudit as never);
+    const handler = new SignUpHandler(
+      signUps as never,
+      authAudit as never,
+      notifier,
+    );
 
     const command = new SignUpCommand({
       email: "newuser@example.com",
       displayName: "New User",
       password: "SecurePassword123!",
       correlationId,
+      appOrigin: "https://lcsp.example",
     });
 
     const result = await handler.execute(command);
     expect(result.user_id).toBeDefined();
-    expect(result.session_token).toBeDefined();
+    expect(result.verification_required).toBe(true);
+    expect("session_token" in result).toBe(false);
     expect(result.expires_at).toBeDefined();
     expect(result.correlationId).toBe(correlationId);
-    expect(signUps.createWithSessionAndAudit).toHaveBeenCalledWith(
+    expect(signUps.createPendingVerificationAndAudit).toHaveBeenCalledWith(
       expect.objectContaining({
         correlationId,
         user: expect.objectContaining({
           displayName: "New User",
+          emailVerified: false,
         }),
-        session: expect.objectContaining({
-          userId: expect.any(String),
-        }),
+        tokenFingerprint: expect.any(String),
+        verificationTokenHash: expect.any(String),
+      }),
+    );
+    expect(notifier.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "newuser@example.com",
+        token: expect.any(String),
+        correlationId,
+        appOrigin: "https://lcsp.example",
       }),
     );
   });

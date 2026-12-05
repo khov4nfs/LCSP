@@ -8,6 +8,8 @@ import {
 } from "@/components/molecules/collection-metric-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogContent,
@@ -27,7 +29,10 @@ import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
 import { useRef, useState } from "react";
 import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import { formatLocator } from "../../utils/legal-rule-formatter";
+import {
+  formatLocator,
+  resolvePreparationFailureDetails,
+} from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, and confirmed live run cancellation (Figma Frames 112 & 113).
@@ -70,7 +75,12 @@ export function LegalRuleCatalogBatch({
   const [page, setPage] = useState(1);
   const batchPageSize = 10;
 
-  if (query.isPending) return <p role="status">{t("loading")}</p>;
+  if (query.isPending)
+    return (
+      <p role="status">
+        <LoadingText text={t("loading")} />
+      </p>
+    );
   if (query.isError)
     return (
       <Alert variant="destructive">
@@ -119,6 +129,9 @@ export function LegalRuleCatalogBatch({
           }}
         >
           {retry.isPending ? t("loading") : t("retryFailed")}
+          {retry.isPending ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       </div>
 
@@ -179,8 +192,13 @@ export function LegalRuleCatalogBatch({
                     label={canonicalExecutionLabel(item.executionState)}
                   />
                   {item.failureCode ? (
-                    <span className="font-mono text-xs text-destructive">
-                      {item.failureCode}
+                    // Resolve raw preparation failure codes (e.g. CITATION_INVALID) into human-readable localized titles.
+                    <span className="text-xs text-destructive">
+                      {resolvePreparationFailureDetails({
+                        failureCode: item.failureCode,
+                        executionState: item.executionState,
+                        t,
+                      })?.title ?? item.failureCode}
                     </span>
                   ) : null}
                 </div>
@@ -259,6 +277,9 @@ function CancelRuleButton({ runId }: { runId: string }) {
         onClick={() => setConfirmOpen(true)}
       >
         {cancel.isPending ? t("batchCancellingRun") : t("batchCancelRun")}
+        {cancel.isPending ? (
+          <Spinner data-icon="inline-end" aria-hidden="true" />
+        ) : null}
       </Button>
       {cancel.isError ? (
         <p role="alert" className="text-xs text-destructive">
@@ -304,6 +325,9 @@ function CancelRuleButton({ runId }: { runId: string }) {
               {cancel.isPending
                 ? t("batchCancellingRun")
                 : t("batchCancelConfirmAction")}
+              {cancel.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </DialogContent>

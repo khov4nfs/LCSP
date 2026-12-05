@@ -15,6 +15,7 @@ export const PROBLEM_REQUIRED_ACTIONS: Record<AuthErrorCode, RequiredAction> = {
   [AUTH_ERROR_CODES.invalidCredentials]: REQUIRED_ACTIONS.signIn,
   [AUTH_ERROR_CODES.invalidInviteState]: REQUIRED_ACTIONS.acceptInvite,
   [AUTH_ERROR_CODES.emailVerificationRequired]: REQUIRED_ACTIONS.verifyEmail,
+  [AUTH_ERROR_CODES.emailVerificationInvalid]: REQUIRED_ACTIONS.verifyEmail,
   [AUTH_ERROR_CODES.sessionInvalid]: REQUIRED_ACTIONS.signIn,
   [AUTH_ERROR_CODES.temporaryLock]: REQUIRED_ACTIONS.waitAndRetry,
   [AUTH_ERROR_CODES.authzStateGateBlocked]: REQUIRED_ACTIONS.contactOwner,
@@ -71,6 +72,12 @@ export const PROBLEM_DEFAULTS: Record<AuthErrorCode, ProblemDefaults> = {
     status: 403,
     titleKey: "auth.errors.emailVerificationRequired.title",
     detailKey: "auth.errors.emailVerificationRequired.detail",
+  },
+  [AUTH_ERROR_CODES.emailVerificationInvalid]: {
+    type: "auth/email-verification-invalid",
+    status: 400,
+    titleKey: "auth.errors.emailVerificationInvalid.title",
+    detailKey: "auth.errors.emailVerificationInvalid.detail",
   },
   [AUTH_ERROR_CODES.sessionInvalid]: {
     type: "auth/session-invalid",

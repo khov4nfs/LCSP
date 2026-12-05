@@ -4,6 +4,7 @@ import { resolveMessage } from "@lcsp/i18n";
 import { useState } from "react";
 import { RefreshCwIcon, WalletIcon } from "lucide-react";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -110,7 +111,12 @@ export function CustomerUsageSettingsPanel({
       </div>
       {!hydrated || result.isPending ? (
         <p role="status">
-          {resolveMessage(locale, "pages.workspace.settingsHub.usage.loading")}
+          <LoadingText
+            text={resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.loading",
+            )}
+          />
         </p>
       ) : result.isError ? (
         <Alert variant="destructive">
@@ -141,10 +147,12 @@ export function CustomerUsageSettingsPanel({
       ) : null}
       {hydrated && result.isFetching && !result.isPending ? (
         <p role="status">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.usage.refreshing",
-          )}
+          <LoadingText
+            text={resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.refreshing",
+            )}
+          />
         </p>
       ) : null}
       {report ? (

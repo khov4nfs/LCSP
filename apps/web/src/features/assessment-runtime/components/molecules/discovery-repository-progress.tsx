@@ -47,11 +47,23 @@ export function DiscoveryRepositoryProgress({
       <div role="status" className="flex items-start gap-3 text-sm">
         {viewedRun && viewedRun.status !== ASSESSMENT_DISCOVERY_RUN_STATUSES.completed ? (
           <>
-            <span aria-hidden="true" className={viewedRun.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running
-              ? "mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none"
-              : "mt-1 size-2.5 shrink-0 rounded-full bg-current text-muted-foreground"} />
+            {/* Keep static status dot for non-running states; place running spinner to the right of the status label. */}
+            {viewedRun.status !== ASSESSMENT_DISCOVERY_RUN_STATUSES.running ? (
+              <span
+                aria-hidden="true"
+                className="mt-1 size-2.5 shrink-0 rounded-full bg-current text-muted-foreground"
+              />
+            ) : null}
             <div className="min-w-0 space-y-1">
-              <p className="font-medium">{copy(DISCOVERY_RUN_STATUS_COPY_KEYS[viewedRun.status])}</p>
+              <p className="inline-flex items-center gap-2 font-medium">
+                <span>{copy(DISCOVERY_RUN_STATUS_COPY_KEYS[viewedRun.status])}</span>
+                {viewedRun.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-4 shrink-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none"
+                  />
+                ) : null}
+              </p>
               {message ? <p className="text-muted-foreground">{message}</p> : null}
             </div>
           </>

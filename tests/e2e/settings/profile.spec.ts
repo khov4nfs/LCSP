@@ -210,7 +210,7 @@ test("loading, failed profile reads and retry are distinct", async ({
     await route.fallback();
   });
   await page.goto("/workspace/settings?section=general");
-  await expect(page.getByRole("status")).toHaveText("Loading profile…");
+  await expect(page.getByRole("status")).toHaveText("Loading profile");
   await expect(page.locator("#settings-full-name")).toHaveCount(0);
   release();
   await expect(

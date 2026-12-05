@@ -7,6 +7,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { useRequestRecoveryMutation } from "@/lib/api/auth-queries";
 import {
@@ -147,6 +148,10 @@ export function RecoveryRequestForm() {
                 ? "pages.recoveryRequest.submitting"
                 : "pages.recoveryRequest.submit",
             )}
+            {/* Show submitting spinner to the right of the button text. */}
+            {form.formState.isSubmitting ? (
+              <Spinner data-icon="inline-end" aria-hidden="true" />
+            ) : null}
           </AuthPrimaryButton>
         </form>
         <AuthInlineLink

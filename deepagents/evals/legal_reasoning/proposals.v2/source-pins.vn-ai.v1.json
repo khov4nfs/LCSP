@@ -1,9 +1,9 @@
 {
   "jurisdiction": "VIETNAM",
   "officialCorpus": {
-    "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
+    "corpusDigestSha256": "de1ac885e63449b2d823b3c0586622f9bbdce6a70ef92789a7103b4fdc8ecafb",
     "corpusId": "vn-cong-bao-v1",
-    "ingestionReceiptSha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
+    "ingestionReceiptSha256": "c36d27a5a6370db61c276f3a197579f357c4a7dcc4e611da96f4c62bdc7b5a94",
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "selectorsSha256": "2c15ef2ea538fe7ad3279e9a751590164633f84bd63b920ac43e09e7486e642c",
     "version": "2026-11-28.vn-cong-bao-v1"

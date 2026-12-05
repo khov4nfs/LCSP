@@ -24,17 +24,20 @@ export function ActionButton({
       aria-busy={busy || undefined}
       className={cn("min-h-11 gap-2 rounded-md px-3 sm:min-h-9", className)}
     >
+      {/* Place the loading spinner to the right of active status text while keeping idle/complete icons on the left. */}
+      {!busy && complete ? (
+        <CheckIcon className="size-4" aria-hidden="true" />
+      ) : !busy ? (
+        <Icon className="size-4" aria-hidden="true" />
+      ) : null}
+      {busy && busyLabel ? busyLabel : children}
       {busy ? (
         <LoaderCircleIcon
+          data-icon="inline-end"
           className="size-4 motion-safe:animate-spin"
           aria-hidden="true"
         />
-      ) : complete ? (
-        <CheckIcon className="size-4" aria-hidden="true" />
-      ) : (
-        <Icon className="size-4" aria-hidden="true" />
-      )}
-      {busy && busyLabel ? busyLabel : children}
+      ) : null}
     </Button>
   );
 }

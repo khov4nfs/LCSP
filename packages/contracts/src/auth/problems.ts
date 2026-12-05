@@ -13,6 +13,9 @@ export const PROBLEM_KEYS = {
   emailVerificationRequiredTitle: "auth.errors.emailVerificationRequired.title",
   emailVerificationRequiredDetail:
     "auth.errors.emailVerificationRequired.detail",
+  emailVerificationInvalidTitle: "auth.errors.emailVerificationInvalid.title",
+  emailVerificationInvalidDetail:
+    "auth.errors.emailVerificationInvalid.detail",
   sessionInvalidTitle: "auth.errors.sessionInvalid.title",
   sessionInvalidDetail: "auth.errors.sessionInvalid.detail",
   temporaryLockTitle: "auth.errors.temporaryLock.title",

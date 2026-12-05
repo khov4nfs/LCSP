@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { resolveAppMessage } from "@/lib/i18n";
 import type { ComplianceRuleSetResultSourcesProps } from "../../types/compliance-rule-set-result.types";
 
@@ -58,7 +59,9 @@ export function ComplianceRuleSetResultSources({
                     )}
                   </dt>
                   <dd>
-                    <Badge variant="outline">{source.sourceEffectStatus}</Badge>
+                    <Badge variant="outline">
+                      {formatLegalEffectStatus(source.sourceEffectStatus)}
+                    </Badge>
                   </dd>
                 </div>
               </dl>

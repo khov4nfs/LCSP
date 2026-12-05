@@ -20,6 +20,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Card,
   CardContent,
@@ -223,7 +225,11 @@ export function RuleAuditPicker({
     [suggestedRuleIds],
   );
   if (catalog.isPending)
-    return <p role="status">{copy("ruleAudit.loading")}</p>;
+    return (
+      <p role="status">
+        <LoadingText text={copy("ruleAudit.loading")} />
+      </p>
+    );
   if (
     catalog.isError &&
     catalog.error instanceof Error &&
@@ -773,6 +779,9 @@ export function RuleAuditPicker({
                           ? "ruleAudit.exporting"
                           : "ruleAudit.exportPartial",
                       )}
+                      {exporting ? (
+                        <Spinner data-icon="inline-end" aria-hidden="true" />
+                      ) : null}
                     </Button>
                   ) : null}
                 </>

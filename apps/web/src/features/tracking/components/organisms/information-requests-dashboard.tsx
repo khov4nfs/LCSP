@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { RequestDetail } from "@/components/molecules/request-detail";
 import { ResponseForm } from "@/components/molecules/response-form";
@@ -324,7 +325,7 @@ function RequestDetailDialog({
 
         {requestsQuery.isPending ? (
           <p className="py-4 text-sm text-muted-foreground" role="status">
-            {trackingMessage("requestsLoadingDetail")}
+            <LoadingText text={trackingMessage("requestsLoadingDetail")} />
           </p>
         ) : (
           <div className="space-y-4">

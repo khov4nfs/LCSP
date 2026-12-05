@@ -11,6 +11,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -823,6 +824,9 @@ export function AssessmentRuleImportPanel({
                 {activate.isPending
                   ? t("activating")
                   : t("importConfirmActivation")}
+                {activate.isPending ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             </>
           ) : stage === STAGES.DONE || stage === STAGES.PARTIAL ? (
@@ -865,6 +869,9 @@ export function AssessmentRuleImportPanel({
                 {stage === STAGES.CHECKING
                   ? t("importChecking")
                   : t("importCheck")}
+                {stage === STAGES.CHECKING ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
               <Button
                 type="button"
@@ -874,6 +881,9 @@ export function AssessmentRuleImportPanel({
                 {stage === STAGES.IMPORTING
                   ? t("importRunning")
                   : t("importConfirm")}
+                {stage === STAGES.IMPORTING ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             </>
           )}

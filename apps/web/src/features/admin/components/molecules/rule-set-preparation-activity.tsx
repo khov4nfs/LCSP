@@ -3,6 +3,7 @@ import { useAppLocale } from "@/components/providers/locale-provider";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import type { PreparationActivityProps } from "../../types/preparation-observability.types";
 import type { MessageKey } from "@lcsp/i18n";
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
@@ -210,13 +211,13 @@ export function RuleSetPreparationActivity({
           )}
         </p>
       ) : null}
-      {historyError || historyLoading ? (
-        <p role={historyError ? "alert" : "status"}>
-          {resolveAppMessage(
-            historyError
-              ? "pages.preparationOps.historyError"
-              : "pages.preparationOps.historyLoading",
-          )}
+      {historyError ? (
+        <p role="alert">{resolveAppMessage("pages.preparationOps.historyError")}</p>
+      ) : historyLoading ? (
+        <p role="status">
+          <LoadingText
+            text={resolveAppMessage("pages.preparationOps.historyLoading")}
+          />
         </p>
       ) : null}
       {progress?.partial ? (
@@ -418,17 +419,19 @@ export function RuleSetPreparationActivity({
         </div>
         {activities.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground" role="status">
-            {historyError
-              ? resolveAppMessage("pages.preparationOps.historyError")
-              : historyLoading
-                ? resolveAppMessage("pages.preparationOps.historyLoading")
-                : hasOlder
-                  ? resolveAppMessage(
-                      "pages.complianceRuleSets.activity.emptyHistoryMayContinue",
-                    )
-                  : resolveAppMessage(
-                      "pages.complianceRuleSets.activity.empty",
-                    )}
+            {historyError ? (
+              resolveAppMessage("pages.preparationOps.historyError")
+            ) : historyLoading ? (
+              <LoadingText
+                text={resolveAppMessage("pages.preparationOps.historyLoading")}
+              />
+            ) : hasOlder ? (
+              resolveAppMessage(
+                "pages.complianceRuleSets.activity.emptyHistoryMayContinue",
+              )
+            ) : (
+              resolveAppMessage("pages.complianceRuleSets.activity.empty")
+            )}
           </p>
         ) : filteredActivities.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground" role="status">

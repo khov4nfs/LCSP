@@ -13,6 +13,7 @@ import {
 import type { MessageKey } from "@lcsp/i18n";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useLocalizationScopeReview } from "@/lib/api/localization-admin-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
@@ -132,7 +133,12 @@ export function LocalizationScopeReview({
     };
   }, [items, form]);
 
-  if (workflow.queue.isPending) return <p>{t("loading")}</p>;
+  if (workflow.queue.isPending)
+    return (
+      <p role="status">
+        <LoadingText text={t("loading")} />
+      </p>
+    );
   if (workflow.queue.isError || !items)
     return <p role="alert">{t("unavailable")}</p>;
 

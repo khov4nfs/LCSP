@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, CheckIcon, Loader2Icon } from "lucide-react";
+import { FileTextIcon, CheckIcon } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import {
   LEGAL_RULE_LIMITS,
   LEGAL_RULE_SOURCE_PROVISION_LIMITATIONS,
@@ -33,6 +34,7 @@ import {
   useImportLegalRuleSourceProvisions,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { ApiRequestError, apiValidated } from "@/lib/api/api-request";
+import { formatAppMessage } from "@/lib/i18n";
 import { legalLibraryCatalogSourceOptions } from "../../utils/legal-library-version-overview";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
@@ -469,7 +471,10 @@ export function LegalRuleSourcePickerDialog({
                                   : "text-muted-foreground"
                               }`}
                             >
-                              {doc.chunkCount} điều khoản
+                              {/* Resolve provision count label via @lcsp/i18n instead of hardcoded Vietnamese text. */}
+                              {formatAppMessage("pages.legalRuleCatalog.provisionsCount", {
+                                count: doc.chunkCount,
+                              })}
                             </p>
                           </div>
                         </div>
@@ -504,12 +509,13 @@ export function LegalRuleSourcePickerDialog({
                         savingProgress !== null
                       }
                     >
-                      {identitiesMutation.isPending ? (
-                        <Loader2Icon className="mr-2 size-3 animate-spin" />
-                      ) : null}
+                      {/* Place loading spinner to the right of button text. */}
                       {identitiesMutation.isPending
                         ? t("selectingAllInDocument")
                         : t("selectAllInDocument")}
+                      {identitiesMutation.isPending ? (
+                        <Spinner data-icon="inline-end" aria-hidden="true" />
+                      ) : null}
                     </Button>
                     <Button
                       size="sm"
@@ -700,11 +706,12 @@ export function LegalRuleSourcePickerDialog({
               }
               onClick={() => void handleImport()}
             >
+              {/* Place progress spinner to the right of importing count without trailing ellipsis. */}
               {savingProgress ? (
                 <>
-                  <Loader2Icon className="mr-2 size-4 animate-spin" />
                   {t("addingRulesProgress")} ({savingProgress.current}/
-                  {savingProgress.total})…
+                  {savingProgress.total})
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
                 </>
               ) : (
                 <>

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/molecules/action-button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -73,12 +74,12 @@ import { filterAdminPricingOverview } from "../../utils/admin-pricing-format";
  * - Reads through BFF/query cache and updates filters; the composed price form performs explicit Admin writes.
  */
 export function AdminPricingPage() {
+  // Subscribe to locale changes so snapshot tables and detail dialogs re-render formatted timestamps.
   const locale = useSyncExternalStore(
     subscribeToAppLocale,
     getAppLocaleSnapshot,
     getAppLocaleSnapshot,
   );
-
   const [filters, setFilters] = useState<AdminPricingFilters>(
     DEFAULT_ADMIN_PRICING_FILTERS,
   );
@@ -273,6 +274,11 @@ export function AdminPricingPage() {
           aria-label={resolveAppMessage("pages.admin.pricing.loading")}
           data-testid="admin-pricing-loading"
         >
+          <p className="text-sm text-muted-foreground">
+            <LoadingText
+              text={resolveAppMessage("pages.admin.pricing.loading")}
+            />
+          </p>
           <Skeleton className="h-20 w-full rounded-md" />
           <Skeleton className="h-12 w-full rounded-md" />
           <Skeleton className="h-80 w-full rounded-lg" />
@@ -303,11 +309,8 @@ export function AdminPricingPage() {
 
       {data && filtered && !isError ? (
         <div className="space-y-5">
-          <AdminPricingPostureBanner
-            debitMode={data.debitMode}
-            dbUtcNow={data.dbUtcNow}
-            locale={locale}
-          />
+          {/* Omit dbUtcNow from the posture banner per UI cleanup; server UTC remains in snapshot/assignment timestamps. */}
+          <AdminPricingPostureBanner debitMode={data.debitMode} />
 
           <AdminPricingOperationalSummary
             models={data.allowlistedModels.length}

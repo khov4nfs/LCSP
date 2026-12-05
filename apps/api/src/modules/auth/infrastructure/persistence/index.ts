@@ -1,6 +1,7 @@
 import {
   AUTH_AUDIT_EVENT_REPOSITORY,
   AUTH_CAPABILITY_SETTINGS_REPOSITORY,
+  AUTH_EMAIL_VERIFICATION_PERSISTENCE,
   AUTH_READ_REPOSITORY,
   AUTH_SECURITY_PERSISTENCE,
   AUTH_SIGN_UP_PERSISTENCE,
@@ -19,6 +20,7 @@ import {
 import { PrismaAuthReadRepository } from "./prisma-auth-read.repository.ts";
 import { PrismaAuthSecurityPersistence } from "./prisma-auth-security.persistence.ts";
 import { PrismaCapabilitySettingsRepository } from "./prisma-capability-settings.repository.ts";
+import { PrismaEmailVerificationPersistence } from "./prisma-email-verification.persistence.ts";
 import { PrismaMfaLifecyclePersistence } from "./prisma-mfa-lifecycle.persistence.ts";
 import { PrismaPrivacySettingsRepository } from "./prisma-privacy-settings.repository.ts";
 import { PrismaSignUpPersistence } from "./prisma-sign-up.persistence.ts";
@@ -41,6 +43,7 @@ export * from "./prisma-auth.mappers.ts";
 export * from "./prisma-auth.repositories.ts";
 export * from "./prisma-auth-security.persistence.ts";
 export * from "./prisma-capability-settings.repository.ts";
+export * from "./prisma-email-verification.persistence.ts";
 export * from "./prisma-mfa-lifecycle.persistence.ts";
 export * from "./prisma-privacy-settings.repository.ts";
 export * from "./prisma-auth-read.repository.ts";
@@ -52,6 +55,7 @@ export const AUTH_PERSISTENCE_PROVIDERS = [
   PrismaAuthSecurityPersistence,
   PrismaMfaLifecyclePersistence,
   PrismaSignUpPersistence,
+  PrismaEmailVerificationPersistence,
   PrismaSessionRepository,
   PrismaAuditEventRepository,
   PrismaMfaEnrollmentRepository,
@@ -70,6 +74,10 @@ export const AUTH_PERSISTENCE_PROVIDERS = [
   {
     provide: AUTH_SIGN_UP_PERSISTENCE,
     useExisting: PrismaSignUpPersistence,
+  },
+  {
+    provide: AUTH_EMAIL_VERIFICATION_PERSISTENCE,
+    useExisting: PrismaEmailVerificationPersistence,
   },
   {
     provide: AUTH_MFA_LIFECYCLE_PERSISTENCE,

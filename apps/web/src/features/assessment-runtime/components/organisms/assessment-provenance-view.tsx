@@ -14,12 +14,21 @@ import {
   HistoryIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAssessmentProvenanceQuery } from "@/lib/api/assessment-domain-queries";
 import { ASSESSMENT_AUDIT_MODES } from "@lcsp/contracts/assessment-domain";
 import { copy } from "../../utils/conversation-copy";
+
+// Resolve provenance enum tokens (statuses, authorities, evidence types, events, actors, artifacts) via @lcsp/i18n with safe fallback.
+function provenanceEnum(group: string, value: string | null | undefined): string {
+  if (!value) return copy("provenance.notAvailableShort");
+  const key = `provenance.${group}.${value}`;
+  const resolved = copy(key);
+  return resolved === `pages.assessmentConversation.report.${key}` ? value : resolved;
+}
 
 /**
  * The assessment provenance record: pinned repository and rule set, runtime lineage, the customer's answers and the integrity fingerprint.
@@ -51,7 +60,7 @@ export function AssessmentProvenanceView({
         role="status"
       >
         <p className="text-sm text-muted-foreground">
-          {copy("provenance.loading")}
+          <LoadingText text={copy("provenance.loading")} />
         </p>
       </div>
     );
@@ -142,15 +151,21 @@ export function AssessmentProvenanceView({
           </div>
           <div className="grid grid-cols-1 gap-2 pt-1 text-muted-foreground sm:grid-cols-3">
             <div>
-              <span className="font-medium text-foreground">Generated:</span>{" "}
+              <span className="font-medium text-foreground">
+                {copy("provenance.generatedAt")}:
+              </span>{" "}
               {new Date(data.generatedAt).toLocaleString()}
             </div>
             <div>
-              <span className="font-medium text-foreground">Schema:</span>{" "}
+              <span className="font-medium text-foreground">
+                {copy("provenance.schemaVersion")}:
+              </span>{" "}
               {data.schemaVersion}
             </div>
             <div>
-              <span className="font-medium text-foreground">Correlation:</span>{" "}
+              <span className="font-medium text-foreground">
+                {copy("provenance.correlationId")}:
+              </span>{" "}
               <span className="font-mono">{data.correlationId}</span>
             </div>
           </div>
@@ -178,7 +193,8 @@ export function AssessmentProvenanceView({
                       {copy("provenance.repositorySetDigest")}:
                     </span>{" "}
                     <span className="break-all font-mono">
-                      {data.pins.repositorySetDigest ?? "N/A"}
+                      {data.pins.repositorySetDigest ??
+                        copy("provenance.notAvailableShort")}
                     </span>
                   </div>
                   <ul
@@ -212,25 +228,30 @@ export function AssessmentProvenanceView({
               ) : (
                 <>
                   <div>
-                    <span className="font-medium text-foreground">Commit:</span>{" "}
+                    <span className="font-medium text-foreground">
+                      {copy("provenance.commit")}:
+                    </span>{" "}
                     <code className="font-mono text-foreground">
-                      {data.pins?.repositoryCommit ?? "N/A"}
+                      {data.pins?.repositoryCommit ??
+                        copy("provenance.notAvailableShort")}
                     </code>
                   </div>
                   <div>
                     <span className="font-medium text-foreground">
-                      Snapshot ID:
+                      {copy("provenance.snapshotId")}:
                     </span>{" "}
                     <span className="font-mono">
-                      {data.pins?.repositorySnapshotId ?? "N/A"}
+                      {data.pins?.repositorySnapshotId ??
+                        copy("provenance.notAvailableShort")}
                     </span>
                   </div>
                   <div>
                     <span className="font-medium text-foreground">
-                      Scan Job:
+                      {copy("provenance.scanJob")}:
                     </span>{" "}
                     <span className="font-mono">
-                      {data.pins?.repositoryScanJobId ?? "N/A"}
+                      {data.pins?.repositoryScanJobId ??
+                        copy("provenance.notAvailableShort")}
                     </span>
                   </div>
                 </>
@@ -238,7 +259,7 @@ export function AssessmentProvenanceView({
               {data.pins?.pinnedAt ? (
                 <div>
                   <span className="font-medium text-foreground">
-                    Pinned At:
+                    {copy("provenance.pinnedAt")}:
                   </span>{" "}
                   {new Date(data.pins.pinnedAt).toLocaleString()}
                 </div>
@@ -254,16 +275,20 @@ export function AssessmentProvenanceView({
             </CardHeader>
             <CardContent className="space-y-1.5 text-xs text-muted-foreground">
               <div>
-                <span className="font-medium text-foreground">Version:</span>{" "}
+                <span className="font-medium text-foreground">
+                  {copy("provenance.version")}:
+                </span>{" "}
                 <Badge variant="outline">
-                  {data.pins?.ruleSet?.version ?? "N/A"}
+                  {data.pins?.ruleSet?.version ??
+                    copy("provenance.notAvailableShort")}
                 </Badge>
               </div>
               <div>
                 <span className="font-medium text-foreground">
-                  Legal Source Version:
+                  {copy("provenance.legalSourceVersion")}:
                 </span>{" "}
-                {data.pins?.ruleSet?.legalSourceVersion ?? "N/A"}
+                {data.pins?.ruleSet?.legalSourceVersion ??
+                  copy("provenance.notAvailableShort")}
               </div>
               <div>
                 <span className="font-medium text-foreground">
@@ -288,7 +313,7 @@ export function AssessmentProvenanceView({
               )}
               <div>
                 <span className="font-medium text-foreground">
-                  Legal Requirements:
+                  {copy("provenance.legalRequirements")}:
                 </span>{" "}
                 {data.pins?.ruleSet?.legalRequirementCount ?? 0}
               </div>
@@ -307,31 +332,31 @@ export function AssessmentProvenanceView({
           <CardContent className="grid grid-cols-1 gap-3 pt-4 text-xs sm:grid-cols-2 md:grid-cols-4">
             <div>
               <span className="block font-medium text-muted-foreground">
-                Thread ID
+                {copy("provenance.threadId")}
               </span>
               <code className="font-mono text-foreground break-all">
-                {data.runtime?.threadId ?? "N/A"}
+                {data.runtime?.threadId ?? copy("provenance.notAvailableShort")}
               </code>
             </div>
             <div>
               <span className="block font-medium text-muted-foreground">
-                Execution ID
+                {copy("provenance.executionId")}
               </span>
               <code className="font-mono text-foreground break-all">
-                {data.runtime?.currentExecutionId ?? "None"}
+                {data.runtime?.currentExecutionId ?? copy("provenance.none")}
               </code>
             </div>
             <div>
               <span className="block font-medium text-muted-foreground">
-                Execution State
+                {copy("provenance.executionState")}
               </span>
               <Badge variant="secondary" className="mt-0.5">
-                {data.runtime?.executionState ?? "N/A"}
+                {provenanceEnum("executionStates", data.runtime?.executionState)}
               </Badge>
             </div>
             <div>
               <span className="block font-medium text-muted-foreground">
-                Event Sequence
+                {copy("provenance.eventSequence")}
               </span>
               <span className="font-mono text-foreground">
                 {data.runtime?.eventSequence ?? 0}
@@ -349,7 +374,7 @@ export function AssessmentProvenanceView({
         </h2>
         {data.humanResolutions.length === 0 ? (
           <p className="rounded-md border border-dashed p-4 text-xs text-muted-foreground">
-            No human resolution questions were required for this assessment.
+            {copy("provenance.noHumanResolutions")}
           </p>
         ) : (
           <div className="space-y-3">
@@ -363,21 +388,21 @@ export function AssessmentProvenanceView({
                     <Badge
                       variant={hr.status === "RESOLVED" ? "default" : "outline"}
                     >
-                      {hr.status}
+                      {provenanceEnum("humanResolutionStatuses", hr.status)}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs">
                   <p className="text-muted-foreground">
                     <span className="font-medium text-foreground">
-                      Unresolved Fact:
+                      {copy("provenance.unresolvedFact")}:
                     </span>{" "}
                     {hr.unresolvedFact}
                   </p>
                   {hr.answers.length > 0 ? (
                     <div className="space-y-1.5 rounded-md bg-muted/50 p-2.5">
                       <span className="font-medium text-foreground">
-                        Human-Authored Answers:
+                        {copy("provenance.humanAuthoredAnswers")}:
                       </span>
                       {hr.answers.map((ans, idx) => (
                         <div
@@ -385,10 +410,12 @@ export function AssessmentProvenanceView({
                           className="border-t border-border/50 pt-1.5 first:border-0 first:pt-0"
                         >
                           <p className="font-sans text-foreground">
-                            {ans.doesNotKnow ? "Marked as unknown" : ans.answer}
+                            {ans.doesNotKnow
+                              ? copy("provenance.markedAsUnknown")
+                              : ans.answer}
                           </p>
                           <span className="text-muted-foreground">
-                            Answered at{" "}
+                            {copy("provenance.answeredAt")}{" "}
                             {new Date(ans.answeredAt).toLocaleString()}
                           </span>
                         </div>
@@ -419,20 +446,28 @@ export function AssessmentProvenanceView({
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
               {data.acceptedFacts.length === 0 ? (
-                <p className="text-muted-foreground">No facts accepted.</p>
+                <p className="text-muted-foreground">
+                  {copy("provenance.noAcceptedFacts")}
+                </p>
               ) : (
                 data.acceptedFacts.map((fact) => (
                   <div key={fact.factId} className="rounded-md border p-2.5">
                     <div className="flex items-center justify-between gap-1 pb-1">
-                      <Badge variant="outline">{fact.authority}</Badge>
+                      <Badge variant="outline">
+                        {provenanceEnum("factAuthorities", fact.authority)}
+                      </Badge>
                       <span className="text-muted-foreground">
-                        Rev {fact.caseRevision}
+                        {copy("provenance.revisionShort", {
+                          rev: fact.caseRevision,
+                        })}
                       </span>
                     </div>
                     <p className="text-foreground">{fact.statement}</p>
                     {fact.evidenceIds.length > 0 ? (
                       <p className="pt-1 text-muted-foreground">
-                        Cited Evidence: {fact.evidenceIds.length} reference(s)
+                        {copy("provenance.citedEvidenceCount", {
+                          count: fact.evidenceIds.length,
+                        })}
                       </p>
                     ) : null}
                   </div>
@@ -450,12 +485,16 @@ export function AssessmentProvenanceView({
             </CardHeader>
             <CardContent className="space-y-2.5 text-xs">
               {data.acceptedEvidence.length === 0 ? (
-                <p className="text-muted-foreground">No evidence accepted.</p>
+                <p className="text-muted-foreground">
+                  {copy("provenance.noAcceptedEvidence")}
+                </p>
               ) : (
                 data.acceptedEvidence.map((ev) => (
                   <div key={ev.evidenceId} className="rounded-md border p-2.5">
                     <div className="flex items-center justify-between gap-1 pb-1">
-                      <Badge variant="secondary">{ev.type}</Badge>
+                      <Badge variant="secondary">
+                        {provenanceEnum("evidenceTypes", ev.type)}
+                      </Badge>
                       {ev.repositoryKey ? (
                         <Badge variant="outline">{ev.repositoryKey}</Badge>
                       ) : null}
@@ -484,7 +523,7 @@ export function AssessmentProvenanceView({
           <CardContent className="space-y-3 pt-4 text-xs">
             {data.decisions.length === 0 ? (
               <p className="text-muted-foreground">
-                No rule decisions recorded yet.
+                {copy("provenance.noDecisionsRecorded")}
               </p>
             ) : (
               data.decisions.map((dec) => (
@@ -503,9 +542,9 @@ export function AssessmentProvenanceView({
                           : "secondary"
                       }
                     >
-                      {dec.decision.applicability}
+                      {provenanceEnum("applicability", dec.decision.applicability)}
                       {dec.decision.compliance
-                        ? ` • ${dec.decision.compliance}`
+                        ? ` • ${provenanceEnum("compliance", dec.decision.compliance)}`
                         : ""}
                     </Badge>
                   </div>
@@ -528,7 +567,9 @@ export function AssessmentProvenanceView({
         <Card>
           <CardContent className="space-y-2 pt-4 text-xs">
             {data.events.length === 0 ? (
-              <p className="text-muted-foreground">No events recorded.</p>
+              <p className="text-muted-foreground">
+                {copy("provenance.noEventsRecorded")}
+              </p>
             ) : (
               <div className="divide-y">
                 {data.events.map((evt) => (
@@ -540,9 +581,11 @@ export function AssessmentProvenanceView({
                       <span className="w-8 font-mono text-muted-foreground">
                         #{evt.sequence}
                       </span>
-                      <Badge variant="outline">{evt.eventType}</Badge>
+                      <Badge variant="outline">
+                        {provenanceEnum("eventTypes", evt.eventType)}
+                      </Badge>
                       <span className="text-muted-foreground">
-                        {evt.actorType}
+                        {provenanceEnum("actorTypes", evt.actorType)}
                       </span>
                     </div>
                     <span className="text-muted-foreground">
@@ -571,13 +614,20 @@ export function AssessmentProvenanceView({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2.5"
                 >
                   <div className="flex items-center gap-2">
-                    <Badge variant="default">{art.kind}</Badge>
+                    <Badge variant="default">
+                      {provenanceEnum("artifactKinds", art.kind)}
+                    </Badge>
                     <span className="font-mono text-muted-foreground">
                       {art.artifactId}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-muted-foreground">
-                    <span>{art.lifecycleState}</span>
+                    <span>
+                      {provenanceEnum(
+                        "artifactLifecycleStates",
+                        art.lifecycleState,
+                      )}
+                    </span>
                     {art.contentSha256 ? (
                       <code className="font-mono">
                         SHA: {art.contentSha256.slice(0, 12)}…

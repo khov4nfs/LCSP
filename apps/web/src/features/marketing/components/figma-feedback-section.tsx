@@ -11,6 +11,7 @@ import {
   FEEDBACK_CATEGORIES,
   type FeedbackFormValues,
 } from "../schemas/feedback.schema";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -172,9 +173,14 @@ export function FigmaFeedbackSection() {
                     disabled={isSubmitting}
                     className="h-10 rounded-[7px] bg-[#0A2633] px-6 text-xs font-semibold text-white transition-all duration-200 hover:bg-[#113a4b] hover:shadow-md active:scale-95"
                   >
-                    {isSubmitting
-                      ? t("pages.marketing.home.feedbackSendingButton")
-                      : t("pages.marketing.home.feedbackSendButton")}
+                    {isSubmitting ? (
+                      <LoadingText
+                        inlineEnd
+                        text={t("pages.marketing.home.feedbackSendingButton")}
+                      />
+                    ) : (
+                      t("pages.marketing.home.feedbackSendButton")
+                    )}
                   </Button>
                 </div>
 

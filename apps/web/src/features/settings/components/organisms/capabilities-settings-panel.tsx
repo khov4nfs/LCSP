@@ -18,6 +18,7 @@ import {
 } from "@lcsp/contracts/auth";
 import { resolveMessage } from "@lcsp/i18n";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -164,10 +165,12 @@ export function CapabilitiesSettingsPanel({
       {!hydrated || query.isPending ? (
         <div role="status" className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.capabilities.loading",
-            )}
+            <LoadingText
+              text={resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.capabilities.loading",
+              )}
+            />
           </p>
           <div className="space-y-4">
             <Skeleton className="h-16 w-full rounded-md" />

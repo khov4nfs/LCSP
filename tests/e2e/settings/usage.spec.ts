@@ -179,7 +179,7 @@ test("loading, failures, retry, refresh and empty results remain distinct", asyn
   });
   await page.goto("/workspace/settings?section=usage");
   const panel = page.locator('[data-component="CustomerUsageSettingsPanel"]');
-  await expect(panel.getByRole("status")).toHaveText("Loading usage…");
+  await expect(panel.getByRole("status")).toHaveText("Loading usage");
   await expect(
     panel.getByText("No recorded model calls", { exact: false }),
   ).toHaveCount(0);

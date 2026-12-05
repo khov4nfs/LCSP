@@ -18,6 +18,11 @@ export const viAuth = {
       title: "Cần xác minh email",
       detail: "Bạn cần xác minh email trước khi tiếp tục.",
     },
+    emailVerificationInvalid: {
+      title: "Liên kết xác minh không hợp lệ",
+      detail:
+        "Liên kết xác minh email này không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu liên kết mới bên dưới.",
+    },
     sessionInvalid: {
       title: "Phiên không hợp lệ",
       detail: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",

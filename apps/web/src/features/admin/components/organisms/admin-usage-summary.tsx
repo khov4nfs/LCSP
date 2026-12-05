@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { MessageKey } from "@lcsp/i18n";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleDateTime } from "@/lib/date-format";
 import type { AdminUsageSummaryProps } from "@/features/admin/types/admin.types";
 import { AdminMetricCard } from "@/features/admin/components/atoms/admin-metric-card";
@@ -47,22 +47,31 @@ export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
     {
       label: assessments30dLabel,
       value: formatAssessments,
-      context: `${formatAssessments} completed`,
+      context: formatAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.completedCount" as MessageKey,
+        { count: formatAssessments },
+      ),
     },
     {
       label: lastAssessmentLabel,
       value: formatLastAssessment,
-      context: "Latest execution",
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.latestExecution" as MessageKey,
+      ),
     },
     {
       label: creditSpend30dLabel,
       value: formatCreditSpend,
-      context: "Last 30 days usage",
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.last30DaysUsage" as MessageKey,
+      ),
     },
     {
       label: openFindingsLabel,
       value: formatFindings,
-      context: "Review assessment results",
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.reviewResults" as MessageKey,
+      ),
     },
   ];
 

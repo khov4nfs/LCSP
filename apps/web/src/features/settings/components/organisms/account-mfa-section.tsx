@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Button } from "@/components/ui/button";
 import { getAuthSettingsProfile } from "@/lib/api/auth-client";
 import {
@@ -202,12 +203,17 @@ export function AccountMfaSection({
               disabled={pending || blocked}
               onClick={() => void execute()}
             >
-            {t(
-              pending
-                ? "pages.workspace.settingsHub.accountSecurity.busy"
-                : totpUri
+            {pending ? (
+              <LoadingText
+                inlineEnd
+                text={t("pages.workspace.settingsHub.accountSecurity.busy")}
+              />
+            ) : (
+              t(
+                totpUri
                   ? "pages.workspace.settingsHub.accountSecurity.restart"
                   : "pages.workspace.settingsHub.accountSecurity.enroll",
+              )
             )}
           </Button>
         )}

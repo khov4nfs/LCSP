@@ -17,6 +17,8 @@ import type {
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { AdminPagination } from "../molecules/admin-pagination";
 import { AdminBillingMetricCard } from "../molecules/admin-billing-metric-card";
 import { AdminBillingTrendCard } from "../molecules/admin-billing-trend-card";
@@ -220,6 +222,7 @@ export function AdminBillingPage() {
               ? "pages.admin.billing.exporting"
               : "pages.admin.billing.exportReport",
           )}
+          {isExporting ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
         </Button>
       </div>
 
@@ -332,7 +335,7 @@ export function AdminBillingPage() {
             className="p-10 text-center text-sm text-muted-foreground"
             role="status"
           >
-            {message("pages.admin.billing.loading")}
+            <LoadingText text={message("pages.admin.billing.loading")} />
           </div>
         ) : null}
       </section>

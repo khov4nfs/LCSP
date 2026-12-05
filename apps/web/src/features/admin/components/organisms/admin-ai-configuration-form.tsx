@@ -422,11 +422,6 @@ export function AdminAiConfigurationForm({
                           </option>
                         ))}
                     </AdminAiSelect>
-                    {role !== "default" ? (
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        {role}
-                      </p>
-                    ) : null}
                   </div>
                 ))}
               </div>

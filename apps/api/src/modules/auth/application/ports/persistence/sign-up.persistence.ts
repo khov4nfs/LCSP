@@ -1,16 +1,20 @@
-import type { Session, User } from "../../../domain/models/auth.models.ts";
+import type { User } from "../../../domain/models/auth.models.ts";
 
 export const AUTH_SIGN_UP_PERSISTENCE = Symbol("AUTH_SIGN_UP_PERSISTENCE");
 
-export type CreateSignUpRecords = {
+export type CreatePendingSignUpRecords = {
   user: User;
-  session: Session;
+  verificationRecordId: string;
+  verificationTokenHash: string;
   tokenFingerprint: string;
+  verificationExpiresAt: number;
   correlationId: string;
 };
 
-/** Coordinates atomic sign-up persistence without exposing Prisma to the handler. */
+/** Coordinates atomic unverified sign-up persistence without exposing Prisma to the handler. */
 export interface SignUpPersistence {
   emailExists(email: string): Promise<boolean>;
-  createWithSessionAndAudit(input: CreateSignUpRecords): Promise<void>;
+  createPendingVerificationAndAudit(
+    input: CreatePendingSignUpRecords,
+  ): Promise<void>;
 }

@@ -42,9 +42,13 @@ type SignInErrorOutcome = {
   detailKey: MessageKey;
   lockedUntil?: string;
   retryAfterSeconds?: number;
+  emailVerificationRequired?: boolean;
 };
 
-export function SignInForm({ oauthFailure = false }: SignInPageProps) {
+export function SignInForm({
+  oauthFailure = false,
+  emailVerified = false,
+}: SignInPageProps) {
   // Subscribe to locale changes without remounting so entered credentials and API feedback stay intact.
   const locale = useAppLocale();
   const router = useRouter();
@@ -133,6 +137,16 @@ export function SignInForm({ oauthFailure = false }: SignInPageProps) {
                 <CredentialField key={field.name} field={field} />
               ))}
             </FieldGroup>
+            {emailVerified && !visibleError ? (
+              <Alert className="mt-5 rounded-md border-green-200 bg-green-50 px-3 py-4 text-green-800">
+                <AlertTitle className="text-xs font-semibold">
+                  {resolveMessage(locale, "pages.signIn.verifiedTitle")}
+                </AlertTitle>
+                <AlertDescription className="text-xs leading-4 text-green-800">
+                  {resolveMessage(locale, "pages.signIn.verifiedDetail")}
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {visibleError ? (
               <Alert className="mt-5 rounded-md border-transparent bg-[#FEF2F2] px-3 py-4 text-[#B91C1C]" variant="destructive">
                 {visibleError.titleKey === "auth.errors.invalidCredentials.title" ? (
@@ -152,6 +166,15 @@ export function SignInForm({ oauthFailure = false }: SignInPageProps) {
                           {formatRetryTime(visibleError.lockedUntil, locale)}
                         </p>
                       ) : null}
+                      {visibleError.emailVerificationRequired ? (
+                        <p className="mt-2">
+                          <AuthInlineLink
+                            href={`${API_REDIRECT_LOCATIONS.verifyEmail}${form.getValues("email") ? `?email=${encodeURIComponent(form.getValues("email").trim().toLowerCase())}` : ""}`}
+                          >
+                            {resolveMessage(locale, "pages.signIn.verifyEmailAction")}
+                          </AuthInlineLink>
+                        </p>
+                      ) : null}
                     </AlertDescription>
                   </>
                 )}
@@ -164,12 +187,13 @@ export function SignInForm({ oauthFailure = false }: SignInPageProps) {
               disabled={form.formState.isSubmitting}
               aria-busy={form.formState.isSubmitting}
             >
-              {form.formState.isSubmitting ? (
-                <Spinner data-icon="inline-start" />
-              ) : null}
               {form.formState.isSubmitting
                 ? resolveMessage(locale, "pages.signIn.submitting")
                 : resolveMessage(locale, "pages.signIn.submit")}
+              {/* Keep the loading spinner to the right of the active button label. */}
+              {form.formState.isSubmitting ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </AuthPrimaryButton>
             <AuthNote className="sr-only">
               {resolveMessage(locale, "pages.signIn.accessHelp")}

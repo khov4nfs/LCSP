@@ -5,6 +5,7 @@ export type AuthMessages = {
     invalidCredentials: { title: string; detail: string };
     invalidInviteState: { title: string; detail: string };
     emailVerificationRequired: { title: string; detail: string };
+    emailVerificationInvalid: { title: string; detail: string };
     sessionInvalid: { title: string; detail: string };
     temporaryLock: { title: string; detail: string };
     authzStateGateBlocked: { title: string; detail: string };
@@ -26,6 +27,15 @@ export type AuthMessages = {
 };
 
 export type CommonMessages = {
+  appDescription: string;
+  ui: {
+    breadcrumbAria: string;
+    more: string;
+    close: string;
+    loading: string;
+    notAvailable: string;
+    none: string;
+  };
   actions: {
     signIn: string;
     verifyEmail: string;
@@ -424,6 +434,55 @@ export type PagesMessages = {
         NO_RELEVANT_SEMANTIC_CLAIMS: string;
         CONTEXT_ONLY: string;
         REQUIRES_REFERENCE_RESOLUTION: string;
+      };
+      claimTypes: {
+        DUTY: string;
+        PROHIBITION: string;
+        PERMISSION: string;
+        DEFINITION: string;
+        SCOPE: string;
+        QUALIFIER: string;
+        EXCEPTION: string;
+        CROSS_REFERENCE: string;
+        CONDITION: string;
+        TEMPORAL_RULE: string;
+        TRANSITION_RULE: string;
+        CONTEXT: string;
+      };
+      claimStates: {
+        RELEVANT: string;
+        INTENTIONALLY_NON_OPERATIVE: string;
+      };
+      semanticAuthorities: {
+        LEGAL_NORMATIVE: string;
+        DEFINITION: string;
+        CONTEXT: string;
+        ASSESSMENT_GUIDANCE: string;
+        EVIDENCE_GUIDANCE: string;
+      };
+      assessabilities: {
+        REPOSITORY_VERIFIABLE: string;
+        EXTERNAL_FULFILLMENT: string;
+        MIXED: string;
+        NON_ASSESSABLE: string;
+      };
+      relationKinds: {
+        DEFINITION: string;
+        SCOPE: string;
+        QUALIFIER: string;
+        EXCEPTION: string;
+        CROSS_REFERENCE: string;
+        CONDITION: string;
+        INCORPORATES: string;
+        TEMPORALLY_LIMITS: string;
+        CONDITION_OF: string;
+        QUALIFIES: string;
+        EXCEPTION_TO: string;
+        TEMPORALLY_APPLIES_TO: string;
+        DEFINED_BY: string;
+        PRESERVES: string;
+        EVIDENCE_SLICE_OF: string;
+        CONTEXT_FOR: string;
       };
     };
     catalog: {
@@ -1315,6 +1374,9 @@ export type PagesMessages = {
       lastUpdated: string;
       commit: string;
       revisionValue: string;
+      defaultRuleTitle: string;
+      defaultLegalBasis: string;
+      defaultSourceCode: string;
     };
     report: {
       title: string;
@@ -1372,6 +1434,28 @@ export type PagesMessages = {
         repositoryKey: string;
         repositoryScope: string;
         repositoryEvidence: string;
+        actionPriorities: {
+          HIGH: string;
+          MEDIUM: string;
+          LOW: string;
+        };
+        sourceScopeModes: {
+          WHOLE_REPOSITORY: string;
+          SUBTREE: string;
+          UNKNOWN: string;
+        };
+        sourceVisibilityStates: {
+          KNOWN_FULL: string;
+          KNOWN_LIMITED: string;
+          UNKNOWN: string;
+        };
+        limitationReasons: {
+          EXCLUDED_PATHS: string;
+          SEARCH_TRUNCATED: string;
+          UNREADABLE_OR_BINARY_FILES: string;
+          PARTIAL_COVERAGE_RECORDED: string;
+          VISIBILITY_UNKNOWN: string;
+        };
       };
       v1Compatibility: string;
     };
@@ -1402,6 +1486,92 @@ export type PagesMessages = {
       integrityVerified: string;
       contentFingerprint: string;
       checksum: string;
+      generatedAt: string;
+      schemaVersion: string;
+      correlationId: string;
+      commit: string;
+      snapshotId: string;
+      scanJob: string;
+      pinnedAt: string;
+      version: string;
+      legalSourceVersion: string;
+      legalRequirements: string;
+      threadId: string;
+      executionId: string;
+      executionState: string;
+      eventSequence: string;
+      noHumanResolutions: string;
+      unresolvedFact: string;
+      humanAuthoredAnswers: string;
+      markedAsUnknown: string;
+      answeredAt: string;
+      noAcceptedFacts: string;
+      revisionShort: string;
+      citedEvidenceCount: string;
+      noAcceptedEvidence: string;
+      noDecisionsRecorded: string;
+      noEventsRecorded: string;
+      notAvailableShort: string;
+      none: string;
+      humanResolutionStatuses: {
+        OPEN: string;
+        RESOLVED: string;
+        SUPERSEDED: string;
+        CANCELLED: string;
+      };
+      factAuthorities: {
+        EVIDENCE_CITED: string;
+        HUMAN_PROVIDED: string;
+      };
+      evidenceTypes: {
+        REPOSITORY_SOURCE: string;
+        SEARCH_COVERAGE: string;
+        HUMAN_ANSWER: string;
+      };
+      eventTypes: {
+        ACTIVITY_RECORDED: string;
+        ASSESSMENT_LIFECYCLE_CHANGED: string;
+        EXECUTION_STATE_CHANGED: string;
+        EVIDENCE_ACCEPTED: string;
+        DECISION_ACCEPTED: string;
+        HUMAN_RESOLUTION_CHANGED: string;
+        ARTIFACT_CHANGED: string;
+      };
+      actorTypes: {
+        RUNTIME: string;
+        ASSESSMENT_ROOT: string;
+        SUBAGENT: string;
+        TOOL: string;
+        API: string;
+      };
+      artifactKinds: {
+        FINAL_REPORT: string;
+      };
+      artifactLifecycleStates: {
+        BUILDING: string;
+        ACTIVE: string;
+        SUPERSEDED: string;
+        INVALID: string;
+      };
+      executionStates: {
+        QUEUED: string;
+        RUNNING: string;
+        PAUSED: string;
+        INTERRUPTED: string;
+        FAILED: string;
+        CANCELLED: string;
+        SUCCEEDED: string;
+      };
+      applicability: {
+        APPLICABLE: string;
+        NOT_APPLICABLE: string;
+      };
+      compliance: {
+        COMPLIANT: string;
+        NON_COMPLIANT: string;
+        UNDECIDED: string;
+        NOT_APPLICABLE: string;
+      };
     };
   };
   agenticAssessment: {
@@ -2085,6 +2255,79 @@ export type PagesMessages = {
       finalCtaSectionDescription: string;
       finalCtaCreateAccount: string;
       finalCtaSignIn: string;
+      wordHighlightLead: string;
+      wordHighlightStatement: string;
+      wordHighlightSourceNote: string;
+      bentoAstBadge: string;
+      bentoPinnedCommit: string;
+      bentoAiBoundary: string;
+      bentoTargetedInquiry: string;
+      bentoInternalPolicy: string;
+      bentoPrVerified: string;
+      bentoPassedGates: string;
+      providerCloudEnterprise: string;
+      providerSaasSelfManaged: string;
+      providerCloudDataCenter: string;
+      providerServicesServer: string;
+      workflowStepMilestone: string;
+      workflowBadgeScopeLocked: string;
+      workflowBadgeInquiries: string;
+      workflowBadgeAutomatedChecks: string;
+      howPipelineNote: string;
+      howStepSpec: string;
+      howIntegratesNote: string;
+      howTagSourceSync: string;
+      howTagAstParsing: string;
+      howTagEvidenceVerdict: string;
+      howTagCiGate: string;
+      figmaHeroConstellationAlt: string;
+      figmaHeroCopyRepoLabel: string;
+      figmaHeroTooltipCompliant: string;
+      figmaHeroTooltipNonCompliant: string;
+      figmaHeroTooltipInReview: string;
+      figmaHeroTooltipUnresolved: string;
+      figmaHeroAstLinePinned: string;
+      figmaHeroClickToInspect: string;
+      figmaHeroPinnedTag: string;
+      figmaHeroLiveEngine: string;
+      figmaHeroScrollExplore: string;
+      whyEyebrow: string;
+      whyStatutoryTitle: string;
+      whyStatutorySource: string;
+      whyStatutoryExcerpt: string;
+      whyStatutoryBadge: string;
+      whyContextTitle: string;
+      whyContextRepo: string;
+      whyContextExcerpt: string;
+      whyContextBadge: string;
+      whyVerdictTitle: string;
+      whyVerdictStatus: string;
+      whyVerdictExcerpt: string;
+      whyVerdictBadge: string;
+      capSectionTitle: string;
+      capTabClarification: string;
+      capTabReevaluation: string;
+      capFixedDiffBadge: string;
+      capPreviewDiffLink: string;
+      capClarificationSubtitle: string;
+      capReevaluationSubtitle: string;
+      capCommitPrTitle: string;
+      capCompliantPrefix: string;
+      capCompliantDetail: string;
+      capQuestionHeading: string;
+      capAwaitingInput: string;
+      capQuestionBody: string;
+      capUserReply: string;
+      capRecordedAst: string;
+      capCiCheckPassed: string;
+      capRuleRetention: string;
+      capRulePassedPct: string;
+      capEvalTime: string;
+      capSavesOverhead: string;
+      capReevalNote: string;
+      capExamineHint: string;
+      capModesReady: string;
+      capInvestigateSource: string;
     };
     features: {
       eyebrow: string;
@@ -2152,6 +2395,27 @@ export type PagesMessages = {
       verificationResolved: string;
       verificationGate: string;
       verificationPassed: string;
+      showcaseBlueprintEyebrow: string;
+      showcaseMissingGuard: string;
+      showcaseRecordedAuto: string;
+      showcaseRecordedManual: string;
+      showcaseWarningAbsence: string;
+      showcaseClarificationTurn: string;
+      showcaseActiveChoice: string;
+      showcaseSelectChoice: string;
+      showcaseAuditRecord: string;
+      showcaseReviewConfirmed: string;
+      showcaseRemediationPending: string;
+      showcaseHighImpact: string;
+      showcaseAstTraversal: string;
+      showcaseMissingOversight: string;
+      showcaseViewSummary: string;
+      showcaseApproved: string;
+      showcaseVerificationResult: string;
+      showcaseRescannedComment: string;
+      showcaseCompliantCheck: string;
+      showcaseRuleHumanOversight: string;
+      showcaseAuditTrailPreserved: string;
     };
     pricing: {
       eyebrow: string;
@@ -2207,6 +2471,59 @@ export type PagesMessages = {
       faqReloadAnswer: string;
       ctaTitle: string;
       ctaDescription: string;
+      prepaidBalanceEyebrow: string;
+      vndCreditsTag: string;
+      vndHeroTitle: string;
+      vndHeroDescription: string;
+      vndHeroBullet1: string;
+      vndHeroBullet2: string;
+      vndHeroBullet3: string;
+      presetAmountsEyebrow: string;
+      presetAmountsTitle: string;
+      presetAmountsDescription: string;
+      presetSmallTitle: string;
+      presetSmallDescription: string;
+      presetSmallBalance: string;
+      presetSmallCta: string;
+      presetStandardTitle: string;
+      presetStandardTag: string;
+      presetStandardDescription: string;
+      presetStandardBalance: string;
+      presetStandardCta: string;
+      presetLargeTitle: string;
+      presetLargeTag: string;
+      presetLargeDescription: string;
+      presetLargeBalance: string;
+      presetLargeCta: string;
+      secureGatewayLabel: string;
+      bankAndCardsLabel: string;
+      creditsNeverExpireLabel: string;
+      customVndTitle: string;
+      customVndDescription: string;
+      customVndPlaceholder: string;
+      customVndButton: string;
+      transparentModelEyebrow: string;
+      vndStep1Title: string;
+      vndStep1Description: string;
+      vndStep1Highlight: string;
+      vndStep2Title: string;
+      vndStep2Description: string;
+      vndStep2Highlight: string;
+      vndStep3Title: string;
+      vndStep3Description: string;
+      vndStep3Highlight: string;
+      faqVndEyebrow: string;
+      faqVndTitle: string;
+      faqVndDescription: string;
+      faqVndPayGoAnswer: string;
+      faqVndCustomAnswer: string;
+      faqVndHiddenFeesQuestion: string;
+      faqVndHiddenFeesAnswer: string;
+      faqVndAutoReloadAnswer: string;
+      enterpriseBillingTitle: string;
+      enterpriseBillingDescription: string;
+      enterpriseBillingCta: string;
+      readyToAuditEyebrow: string;
     };
   };
   // Shared auth navigation and product-panel copy are locale-complete for live language switching.
@@ -2255,6 +2572,9 @@ export type PagesMessages = {
     forgotPassword: string;
     showPassword: string;
     hidePassword: string;
+    verifiedTitle: string;
+    verifiedDetail: string;
+    verifyEmailAction: string;
     errors: {
       oauthFailedTitle: string;
       oauthFailedDetail: string;
@@ -2425,6 +2745,38 @@ export type PagesMessages = {
       passwordTooShort: string;
       confirmPasswordRequired: string;
       passwordMismatch: string;
+      requestFailedTitle: string;
+      requestFailedDetail: string;
+    };
+  };
+  verifyEmail: {
+    metadataTitle: string;
+    metadataDescription: string;
+    homeAriaLabel: string;
+    formEyebrow: string;
+    formTitle: string;
+    formDescription: string;
+    sentTitle: string;
+    sentDescription: string;
+    verifyingTitle: string;
+    verifyingDescription: string;
+    verifiedTitle: string;
+    verifiedDescription: string;
+    continueToSignIn: string;
+    resendTitle: string;
+    resendDescription: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    emailDescription: string;
+    resendSubmit: string;
+    resending: string;
+    resentSuccessTitle: string;
+    resentSuccessDetail: string;
+    backToSignIn: string;
+    accessHelp: string;
+    errors: {
+      emailRequired: string;
+      emailInvalid: string;
       requestFailedTitle: string;
       requestFailedDetail: string;
     };
@@ -2674,6 +3026,14 @@ export type PagesMessages = {
       runtimeVersion: string;
       secondsUnit: string;
       historicalReportWarning: string;
+      paginationAria: string;
+      tokensInOut: string;
+      anomalyTypes: {
+        EXECUTION_FAILED: string;
+        EXECUTION_PAUSED: string;
+        EXECUTION_INTERRUPTED: string;
+        ABNORMAL_RUNTIME_DURATION: string;
+      };
       summary: {
         compliant: string;
         nonCompliant: string;
@@ -3028,6 +3388,7 @@ export type PagesMessages = {
         previousPage: string;
         nextPage: string;
         statusLabel: string;
+        creditedPaymentsCount: string;
         statuses: {
           pendingPayment: string;
           credited: string;
@@ -3590,6 +3951,8 @@ export type PagesMessages = {
       REPEALED: string;
       FUTURE: string;
       UNKNOWN: string;
+      NOT_STATED: string;
+      IN_FORCE: string;
     };
     ingestionStates: {
       PENDING: string;
@@ -4126,6 +4489,26 @@ export type PagesMessages = {
       sectionsAria: string;
       logoLabel: string;
       soonLabel: string;
+      adminBreadcrumb: string;
+    };
+    providers: {
+      ANTHROPIC: string;
+      OPENAI: string;
+      GOOGLE_GENAI: string;
+      SEPAY: string;
+    };
+    quickActions: {
+      trigger: string;
+      title: string;
+      description: string;
+      items: {
+        operations: { label: string; description: string };
+        users: { label: string; description: string };
+        legalSources: { label: string; description: string };
+        translation: { label: string; description: string };
+        aiUsage: { label: string; description: string };
+        billing: { label: string; description: string };
+      };
     };
     overview: {
       title: string;
@@ -4201,6 +4584,33 @@ export type PagesMessages = {
         emptyDescription: string;
         errorTitle: string;
         errorDescription: string;
+        areas: {
+          users: string;
+          legalSources: string;
+          operations: string;
+        };
+        statuses: {
+          suspended: string;
+          restored: string;
+          invited: string;
+          published: string;
+          completed: string;
+        };
+        nextActions: {
+          viewUser: string;
+          viewSource: string;
+          viewEvent: string;
+        };
+        tableColumns: {
+          event: string;
+          area: string;
+          status: string;
+          updated: string;
+          nextAction: string;
+        };
+        fallbackEvent: string;
+        showingCount: string;
+        viewHistory: string;
       };
       legalSourceStatus: {
         title: string;
@@ -4307,12 +4717,25 @@ export type PagesMessages = {
       tableAriaLabel: string;
       columns: {
         user: string;
+        email: string;
         role: string;
         status: string;
         created: string;
         lastActive: string;
         assessments: string;
         actions: string;
+      };
+      allAccountsTitle: string;
+      showingRecords: string;
+      insights: {
+        allAccounts: string;
+        activeSuspendedSummary: string;
+        activeTitle: string;
+        activeDescription: string;
+        suspendedTitle: string;
+        suspendedDescription: string;
+        newAccountsTitle: string;
+        newAccountsDescription: string;
       };
       viewAction: string;
       viewUserAria: string;
@@ -4366,7 +4789,18 @@ export type PagesMessages = {
           creditSpend30d: string;
           openFindings: string;
         };
+        contexts: {
+          completedCount: string;
+          latestExecution: string;
+          last30DaysUsage: string;
+          reviewResults: string;
+        };
         unavailable: string;
+      };
+      recentAssessment: {
+        title: string;
+        viewAssessment: string;
+        noActivity: string;
       };
       statusPill: {
         active: string;
@@ -5039,6 +5473,7 @@ export type PagesMessages = {
       reviewResult: string;
       viewProgress: string;
       previewLiveOutput: string;
+      previewBadge: string;
     };
   };
 };

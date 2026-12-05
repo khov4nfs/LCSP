@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError } from "@/lib/api/api-request";
 import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 
@@ -75,7 +76,10 @@ function LegalLibraryContent({ library }: { library: ActiveLegalLibrary }) {
         (!query ||
           doc.title.toLowerCase().includes(query) ||
           doc.documentId.toLowerCase().includes(query) ||
-          doc.sourceEffectStatus.toLowerCase().includes(query)),
+          doc.sourceEffectStatus.toLowerCase().includes(query) ||
+          formatLegalEffectStatus(doc.sourceEffectStatus)
+            .toLowerCase()
+            .includes(query)),
     );
   }, [library.documents, search, status]);
 

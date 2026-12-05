@@ -93,8 +93,9 @@ export default function SelectWorkspacePage() {
         <div className="mt-4 overflow-hidden rounded-sm border bg-background shadow-lg">
           {workspacesQuery.isLoading ? (
             <div className="flex items-center gap-3 px-8 py-8 text-sm text-muted-foreground">
-              <Spinner data-icon="inline-start" />
-              {t("pages.workspaceSelector.loading")}
+              <span>{t("pages.workspaceSelector.loading")}</span>
+              {/* Place loading spinner to the right of the loading copy. */}
+              <Spinner data-icon="inline-end" aria-hidden="true" />
             </div>
           ) : null}
 
@@ -159,7 +160,7 @@ export default function SelectWorkspacePage() {
                     </span>
                   </span>
                   {isPending ? (
-                    <Spinner data-icon="inline-start" />
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
                   ) : (
                     <ArrowRightIcon className="size-6 shrink-0" />
                   )}

@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -30,10 +31,10 @@ import {
   useRemoveLegalSourceDocumentMutation,
   useRetryLegalSourceDocumentMutation,
 } from "@/lib/api/legal-source-queries";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import {
-  LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS,
   LEGAL_SOURCE_FAILURE_MESSAGE_KEYS,
   LEGAL_SOURCE_ORIGIN_MESSAGE_KEYS,
 } from "../../config/legal-source-display.config";
@@ -106,13 +107,8 @@ export function LegalSourceDocumentRow({
 
   const adminDocumentPath = `/api/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`;
   const failureKey = getFailureKey(document.failureCode);
-  const effectStatusKey =
-    LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS[
-      document.sourceEffectStatus as keyof typeof LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS
-    ];
-  const effectStatusLabel = effectStatusKey
-    ? t(effectStatusKey)
-    : document.sourceEffectStatus;
+  // Resolve canonical and historical effect tokens (e.g. NOT_STATED) to localized labels.
+  const effectStatusLabel = formatLegalEffectStatus(document.sourceEffectStatus);
   const formattedEffectiveDate = formatEffectDate(document.effectiveDate);
 
   return (
@@ -243,7 +239,11 @@ export function LegalSourceDocumentRow({
                       disabled={retry.isPending}
                       onClick={() => void retryDocument()}
                     >
-                      <RotateCwIcon aria-hidden="true" />
+                      {retry.isPending ? (
+                        <Spinner aria-hidden="true" />
+                      ) : (
+                        <RotateCwIcon aria-hidden="true" />
+                      )}
                     </Button>
                   }
                 />
@@ -268,7 +268,11 @@ export function LegalSourceDocumentRow({
                       disabled={rechunk.isPending}
                       onClick={() => setConfirmRechunk(true)}
                     >
-                      <RotateCwIcon aria-hidden="true" />
+                      {retry.isPending ? (
+                        <Spinner aria-hidden="true" />
+                      ) : (
+                        <RotateCwIcon aria-hidden="true" />
+                      )}
                     </Button>
                   }
                 />

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import {
   AUTH_AUDIT_EVENT_TYPES,
@@ -11,7 +13,6 @@ import {
   AUTH_FAILURE_REASONS,
   authFailure,
 } from "../../errors/auth-application.error.ts";
-import { Session } from "../../../domain/entities/session.entity.ts";
 import { User } from "../../../domain/entities/user.entity.ts";
 import {
   createCorrelationId,
@@ -21,48 +22,55 @@ import {
 } from "../../../../../platform/security/crypto.utils.js";
 import type { SignUpResponse } from "../../contracts/auth/sign-up.contract.ts";
 import {
+  AUTH_EMAIL_VERIFICATION_NOTIFIER,
+  type EmailVerificationNotifier,
+} from "../../ports/notification/email-verification-notifier.ts";
+import {
   AUTH_SIGN_UP_PERSISTENCE,
   type SignUpPersistence,
 } from "../../ports/persistence/sign-up.persistence.ts";
 import { AuthAuditService } from "../../services/auth/auth-audit.service.ts";
 import { SignUpCommand } from "./sign-up.command.ts";
 
-const SESSION_TTL_MS = 8 * 60 * 60_000;
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60_000;
 
-/** Orchestrates sign-up; atomic persistence is owned by the infrastructure port. */
+/** Orchestrates self-service sign-up with mandatory email verification before first sign-in. */
 @CommandHandler(SignUpCommand)
 export class SignUpHandler implements ICommandHandler<SignUpCommand> {
   constructor(
     @Inject(AUTH_SIGN_UP_PERSISTENCE)
     private readonly signUps: SignUpPersistence,
     private readonly authAudit: AuthAuditService,
+    @Inject(AUTH_EMAIL_VERIFICATION_NOTIFIER)
+    private readonly notifier: EmailVerificationNotifier,
   ) {}
 
   /**
-   * Business purpose: Register an eligible customer and issue their first authenticated session.
+   * Business purpose: Register a new customer account in an unverified state and trigger email ownership verification before granting workspace access.
    *
    * Business rules:
-   * - One account and one initial session must share exactly the same MFA proof generation.
-   * - Duplicate normalized email addresses are rejected; creation, session issuance and audit are atomic.
-   * - Newly registered sessions have no MFA or sensitive-action step-up proof until verified.
+   * - Self-registered accounts start with `emailVerified = false` and never receive an authenticated session prior to verifying their email.
+   * - Duplicate normalized email addresses are rejected with `EMAIL_ALREADY_EXISTS`.
+   * - Verification tokens are single-use, cryptographically opaque, time-bounded (24 hours), hashed with scrypt, and sent exclusively out-of-band.
    *
    * Execution flow:
-   * 1. Normalize the email and reject an existing account before preparing credentials.
-   * 2. Create the account and bind its initial session to the account's MFA generation.
-   * 3. Persist the account, session and success audit transactionally, then return the session token.
+   * 1. Normalize the submitted email and reject immediately if an account already uses that email.
+   * 2. Hash the password and a fresh opaque email verification token asynchronously before opening a DB lock.
+   * 3. Create the unverified `User`, persist the `EMAIL_VERIFICATION` `AuthRecord`, and record `AUTH_SIGN_UP_SUCCESS` atomically.
+   * 4. Deliver the verification link out-of-band via `EmailVerificationNotifier` and return verification-required metadata.
    *
    * Failure cases:
-   * - Duplicate emails return the shared EMAIL_ALREADY_EXISTS conflict problem.
-   * - An invalid generation or persistence/audit failure must not commit a partial sign-up.
+   * - Duplicate emails or race-condition `P2002` unique violations throw `EMAIL_ALREADY_EXISTS` with a denied audit event.
+   * - Persistence or audit failures roll back the transaction so no orphan account exists.
    *
    * Side effects:
-   * - Creates a user, an unverified initial session and an audit event in one transaction.
+   * - Creates an unverified user, an `EMAIL_VERIFICATION` token record, an audit event, and sends a verification email.
    *
-   * @param command - Registration input and request correlation context.
-   * @returns The newly registered user ID, session token and expiration.
+   * @param command - Registration input, originating web origin, and correlation context.
+   * @returns The created user ID, `verification_required: true`, token expiration, and correlation ID.
    */
   async execute(command: SignUpCommand): Promise<SignUpResponse> {
-    const { email, displayName, password } = command.input;
+    const { email, displayName, password, appOrigin } = command.input;
     const correlationId = command.input.correlationId ?? createCorrelationId();
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -76,33 +84,28 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
       });
     }
 
-    // Rationale (Why): Asynchronous scrypt prevents blocking the Node.js event loop during sign-up.
-    // Mechanism (How): Await non-blocking hashSecret for password and session token hashes.
-    // Invariants (What): Non-blocking execution returns format-valid hashes before DB transaction.
+    // Rationale (Why): Compute scrypt hashes asynchronously before opening a PostgreSQL transaction lock.
+    // Mechanism (How): Generate both password hash and verification token hash concurrently/sequentially off the lock.
+    // Invariants (What): Raw verification token is held only in memory for email delivery and never persisted in plaintext.
     const passwordHash = await hashSecret(password);
+    const verificationToken = issueOpaqueToken();
+    const verificationTokenHash = await hashSecret(verificationToken);
+    const verificationExpiresAt = Date.now() + EMAIL_VERIFICATION_TTL_MS;
     const user = new User({
       email: normalizedEmail,
       displayName: displayName.trim(),
       passwordHash,
-      emailVerified: true,
+      emailVerified: false,
       role: AUTH_USER_ROLES.customer,
-    });
-    const sessionToken = issueOpaqueToken();
-    const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-    const tokenHash = await hashSecret(sessionToken);
-    const session = new Session({
-      userId: user.id,
-      accessVersion: user.accessVersion,
-      mfaGenerationId: user.mfaGenerationId,
-      tokenHash,
-      expiresAt: expiresAt.getTime(),
     });
 
     try {
-      await this.signUps.createWithSessionAndAudit({
+      await this.signUps.createPendingVerificationAndAudit({
         user,
-        session,
-        tokenFingerprint: fingerprintToken(sessionToken),
+        verificationRecordId: randomUUID(),
+        verificationTokenHash,
+        tokenFingerprint: fingerprintToken(verificationToken),
+        verificationExpiresAt,
         correlationId,
       });
     } catch (error) {
@@ -120,10 +123,20 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
       throw error;
     }
 
+    // Rationale (Why): Dispatch verification mail only after the transaction commits so users never receive links for rolled-back accounts.
+    await this.notifier.notify({
+      userId: user.id,
+      email: user.email.toString(),
+      displayName: user.displayName,
+      token: verificationToken,
+      correlationId,
+      appOrigin,
+    });
+
     return {
       user_id: user.id,
-      session_token: sessionToken,
-      expires_at: expiresAt.toISOString(),
+      verification_required: true,
+      expires_at: new Date(verificationExpiresAt).toISOString(),
       correlationId,
     };
   }

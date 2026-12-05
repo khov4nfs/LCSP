@@ -119,7 +119,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // The assessment page keeps a live stream open, so networkidle never fires; wait for the loading state to clear.
 async function settle(page) {
   await page.waitForLoadState("domcontentloaded");
-  await page.getByText("Loading assessment…").waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
+  await page.getByText("Loading assessment").waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(750);
 }
 const LEGAL_THREAD_NAMESPACE = "b7b26975-09de-44e5-a7d5-c996523fd289";

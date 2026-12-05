@@ -21,7 +21,7 @@ import { TrackingEmptyState } from "../molecules/tracking-empty-state";
 import { TrackingFact } from "../molecules/tracking-fact";
 import { appLocale } from "@/lib/locale";
 import { useAdminTrackingOperationalQuery } from "@/lib/api/tracking-queries";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import {
   formatTrackingDate,
   groupUsageByModel,
@@ -511,8 +511,13 @@ function ModelUsageCard({ summary }: { summary: ModelUsageSummary }) {
               <>
                 <span>·</span>
                 <span>
-                  ({summary.promptTokens?.toLocaleString(appLocale) ?? "—"} in /{" "}
-                  {summary.completionTokens?.toLocaleString(appLocale) ?? "—"} out)
+                  {formatAppMessage(
+                    "pages.workspace.tracking.tokensInOut" as MessageKey,
+                    {
+                      input: summary.promptTokens?.toLocaleString(appLocale) ?? "—",
+                      output: summary.completionTokens?.toLocaleString(appLocale) ?? "—",
+                    },
+                  )}
                 </span>
               </>
             ) : null}
@@ -582,8 +587,13 @@ function ModelUsageCard({ summary }: { summary: ModelUsageSummary }) {
                   {item.promptTokens !== null ||
                   item.completionTokens !== null ? (
                     <span className="text-muted-foreground">
-                      ({item.promptTokens?.toLocaleString(appLocale) ?? "—"} in /{" "}
-                      {item.completionTokens?.toLocaleString(appLocale) ?? "—"} out)
+                      {formatAppMessage(
+                        "pages.workspace.tracking.tokensInOut" as MessageKey,
+                        {
+                          input: item.promptTokens?.toLocaleString(appLocale) ?? "—",
+                          output: item.completionTokens?.toLocaleString(appLocale) ?? "—",
+                        },
+                      )}
                     </span>
                   ) : null}
                 </div>

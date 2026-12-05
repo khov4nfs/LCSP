@@ -1,6 +1,7 @@
 "use client";
 
 import { useAssessmentPinnedLegalSourceChunksQuery } from "@/lib/api/legal-source-queries";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   formatHumanReadableLocator,
@@ -79,8 +80,25 @@ function PinnedParent({ assessmentId, documentRowId, locator, label, fallback, l
   return (
     <section className="space-y-1 border-b pb-3">
       <p className="font-semibold">{label}</p>
-      {content ? <p className="whitespace-pre-wrap leading-relaxed">{normalizeLegalExcerptForDisplay(content)}</p>
-        : <p className="text-sm text-muted-foreground" role="status">{resolveAppMessage(query.isPending || loadingContext ? "pages.assessmentConversation.decision.citationLoadingStatus" : "pages.assessmentConversation.decision.citationUnavailableStatus")}</p>}
+      {content ? (
+        <p className="whitespace-pre-wrap leading-relaxed">
+          {normalizeLegalExcerptForDisplay(content)}
+        </p>
+      ) : query.isPending || loadingContext ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          <LoadingText
+            text={resolveAppMessage(
+              "pages.assessmentConversation.decision.citationLoadingStatus",
+            )}
+          />
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground" role="status">
+          {resolveAppMessage(
+            "pages.assessmentConversation.decision.citationUnavailableStatus",
+          )}
+        </p>
+      )}
     </section>
   );
 }

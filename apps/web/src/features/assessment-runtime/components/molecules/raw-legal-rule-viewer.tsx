@@ -20,6 +20,7 @@ import {
 import Link from "next/link";
 import { useId, useState } from "react";
 import { copy } from "../../utils/conversation-copy";
+import { formatLegalEffectStatus } from "@/lib/legal-effect-status";
 import {
   formatHumanReadableLocator,
   normalizeLegalExcerptForDisplay,
@@ -203,8 +204,9 @@ export function RawLegalRuleViewer({
               : "decision.citationMissingStatus";
 
   const humanLocator = formatHumanReadableLocator(locator);
+  // Map both canonical legal-source statuses (EFFECTIVE/FUTURE/NOT_STATED) and historical citation statuses cleanly.
   const localizedEffect =
-    effectiveStatus === "EFFECTIVE"
+    effectiveStatus === "EFFECTIVE" || effectiveStatus === "IN_FORCE"
       ? copy("decision.effectiveStatusActive")
       : effectiveStatus === "AMENDED"
         ? copy("decision.effectiveStatusAmended")
@@ -212,11 +214,14 @@ export function RawLegalRuleViewer({
           ? copy("decision.effectiveStatusRepealed")
           : effectiveStatus === "EXPIRED"
             ? copy("decision.effectiveStatusExpired")
-            : effectiveStatus === "NOT_YET_EFFECTIVE"
+            : effectiveStatus === "NOT_YET_EFFECTIVE" ||
+                effectiveStatus === "FUTURE"
               ? copy("decision.effectiveStatusNotYetEffective")
-              : effectiveStatus
-                ? copy("decision.effectiveStatusUnknown")
-                : null;
+              : effectiveStatus === "NOT_STATED"
+                ? formatLegalEffectStatus(effectiveStatus)
+                : effectiveStatus
+                  ? copy("decision.effectiveStatusUnknown")
+                  : null;
   const deepLinkHref = documentRowId
     ? `/laws/${encodeURIComponent(documentRowId)}?locator=${encodeURIComponent(locator)}${assessmentId ? `&assessmentId=${encodeURIComponent(assessmentId)}` : ""}`
     : null;

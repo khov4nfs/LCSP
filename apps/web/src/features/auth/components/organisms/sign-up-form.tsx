@@ -54,17 +54,20 @@ function RegularSignUpForm() {
 
   async function onSubmit(values: SignUpFormValues) {
     setSubmissionError(null);
+    const normalizedEmail = values.email.trim().toLowerCase();
     const outcome = await signUpMutation
       .mutateAsync({
         display_name: values.display_name.trim(),
-        email: values.email.trim().toLowerCase(),
+        email: normalizedEmail,
         password: values.password,
       })
       .catch(() => ({ kind: API_OUTCOME_KINDS.error }));
 
-    if (outcome.kind === API_OUTCOME_KINDS.authenticated) {
+    if (outcome.kind === API_OUTCOME_KINDS.verificationRequired) {
       form.reset();
-      router.replace("/workspace");
+      router.replace(
+        `${API_REDIRECT_LOCATIONS.verifyEmail}?sent=1&email=${encodeURIComponent(normalizedEmail)}`,
+      );
       return;
     }
 
@@ -114,15 +117,16 @@ function RegularSignUpForm() {
             disabled={form.formState.isSubmitting}
             aria-busy={form.formState.isSubmitting}
           >
-            {form.formState.isSubmitting ? (
-              <Spinner data-icon="inline-start" />
-            ) : null}
             {resolveMessage(
               locale,
               form.formState.isSubmitting
                 ? "pages.signUp.submitting"
                 : "pages.signUp.submit",
             )}
+            {/* Keep the loading spinner to the right of the active button label. */}
+            {form.formState.isSubmitting ? (
+              <Spinner data-icon="inline-end" aria-hidden="true" />
+            ) : null}
           </AuthPrimaryButton>
         </form>
         <p className="mt-6 text-left text-xs leading-4 text-muted-foreground">

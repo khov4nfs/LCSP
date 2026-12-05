@@ -22,6 +22,7 @@ import { DATA_TABLE_CELL_TONES } from "@/components/types/data-table.types";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogContent,
@@ -300,6 +301,9 @@ export function RuleSetPreparationList({
                       ? "pages.complianceRuleSets.resuming"
                       : "pages.complianceRuleSets.recovery.resumeRun",
                   )}
+                  {resume.isPending ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               ) : null}
               {selectedCanRetry ? (
@@ -314,6 +318,9 @@ export function RuleSetPreparationList({
                       ? "pages.complianceRuleSets.retrying"
                       : "pages.complianceRuleSets.recovery.retryFailed",
                   )}
+                  {retry.isPending ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               ) : null}
               {selectedIsLive ? (
@@ -330,6 +337,10 @@ export function RuleSetPreparationList({
                       ? "pages.complianceRuleSets.cancelling"
                       : "pages.complianceRuleSets.recovery.cancelRun",
                   )}
+                  {cancel.isPending &&
+                  cancel.variables === selectedRun.preparationRunId ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               ) : null}
               <Button
@@ -476,6 +487,9 @@ export function RuleSetPreparationList({
                               ? "pages.complianceRuleSets.resuming"
                               : "pages.complianceRuleSets.resume",
                           )}
+                          {resume.isPending ? (
+                            <Spinner data-icon="inline-end" aria-hidden="true" />
+                          ) : null}
                         </Button>
                       ) : null}
                       {!run.resumable &&
@@ -493,6 +507,9 @@ export function RuleSetPreparationList({
                               ? "pages.complianceRuleSets.retrying"
                               : "pages.complianceRuleSets.retry",
                           )}
+                          {retry.isPending ? (
+                            <Spinner data-icon="inline-end" aria-hidden="true" />
+                          ) : null}
                         </Button>
                       ) : null}
                       {isLive ? (
@@ -513,6 +530,10 @@ export function RuleSetPreparationList({
                               ? "pages.complianceRuleSets.cancelling"
                               : "pages.complianceRuleSets.cancelPreparation",
                           )}
+                          {cancel.isPending &&
+                          cancel.variables === run.preparationRunId ? (
+                            <Spinner data-icon="inline-end" aria-hidden="true" />
+                          ) : null}
                         </Button>
                       ) : null}
                       {run.executionState === AGENT_EXECUTION_STATES.SUCCEEDED &&
@@ -790,6 +811,9 @@ export function RuleSetPreparationList({
                   ? "pages.complianceRuleSets.cancelling"
                   : "pages.complianceRuleSets.confirmCancel",
               )}
+              {cancel.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { appLocale } from "@/lib/locale";
+import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { trackingMessage } from "../../utils/tracking-display";
 import type { TrackingPaginationProps } from "../../types/tracking-ui.types";
@@ -46,7 +47,11 @@ export function TrackingPagination({
           {total.toLocaleString(appLocale)}
         </p>
       ) : null}
-      <nav aria-label="Pagination" className="flex items-center gap-1.5">
+      {/* Use localized navigation landmark label for pagination controls. */}
+      <nav
+        aria-label={resolveAppMessage("pages.workspace.tracking.paginationAria")}
+        className="flex items-center gap-1.5"
+      >
         <Button
           type="button"
           variant="outline"

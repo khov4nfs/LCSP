@@ -13,28 +13,22 @@ export function FigmaWhySection() {
 
   const stepDetails = {
     1: {
-      tag: locale === "vi" ? "Văn bản luật gốc" : "Statutory Article",
-      title: locale === "vi" ? "Luật Viễn thông & Nghị định 147/2024/NĐ-CP" : "Telecommunications Act & Decree 147/2024",
-      desc: locale === "vi"
-        ? "Trích xuất điều 24 khoản 1 mục c: Bắt buộc lưu trữ nhật ký dữ liệu người dùng ít nhất 2 năm."
-        : "Extracts Article 24 §1(c): Mandatory audit log retention for at least two statutory years.",
-      stateBadge: locale === "vi" ? "Yêu cầu nguồn" : "Legal Source",
+      tag: t("pages.marketing.home.whyStatutoryTitle"),
+      title: t("pages.marketing.home.whyStatutorySource"),
+      desc: t("pages.marketing.home.whyStatutoryExcerpt"),
+      stateBadge: t("pages.marketing.home.whyStatutoryBadge"),
     },
     2: {
-      tag: locale === "vi" ? "Ngữ cảnh mã nguồn" : "Software Context",
-      title: "Repository: acme/notice-service",
-      desc: locale === "vi"
-        ? "Phân tích Abstract Syntax Tree (AST): phát hiện `retention_days = 90` tại `config/retention.py`."
-        : "Abstract Syntax Tree (AST) parser detected `retention_days = 90` in `config/retention.py`.",
-      stateBadge: locale === "vi" ? "Trích xuất AST" : "AST Extracted",
+      tag: t("pages.marketing.home.whyContextTitle"),
+      title: t("pages.marketing.home.whyContextRepo"),
+      desc: t("pages.marketing.home.whyContextExcerpt"),
+      stateBadge: t("pages.marketing.home.whyContextBadge"),
     },
     3: {
-      tag: locale === "vi" ? "Kết luận & Phán quyết" : "Verdict & Conclusion",
-      title: locale === "vi" ? "Xác thực bằng chứng: Chưa tuân thủ" : "Evidence Verdict: Non-compliant",
-      desc: locale === "vi"
-        ? "Thời hạn lưu trữ 90 ngày ngắn hơn mức tối thiểu 2 năm theo luật định. Tạo ngay pull request khắc phục."
-        : "Retention period of 90 days fails statutory 2-year minimum requirement. Generates pull request remediation.",
-      stateBadge: locale === "vi" ? "Bằng chứng hoàn chỉnh" : "Verified Proof",
+      tag: t("pages.marketing.home.whyVerdictTitle"),
+      title: t("pages.marketing.home.whyVerdictStatus"),
+      desc: t("pages.marketing.home.whyVerdictExcerpt"),
+      stateBadge: t("pages.marketing.home.whyVerdictBadge"),
     },
   };
 
@@ -55,7 +49,7 @@ export function FigmaWhySection() {
       <div className="relative z-10 mx-auto w-full max-w-[1440px] px-8 md:px-[96px]">
         <div className="max-w-2xl scroll-reveal">
           <p className="text-xs font-semibold tracking-wider text-[#11545B] uppercase font-mono">
-            {locale === "vi" ? "Đặc điểm cốt lõi" : "Core Value Proposition"}
+            {t("pages.marketing.home.whyEyebrow")}
           </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#101C29] sm:text-4xl">
             {t("pages.marketing.home.whyTitle")}

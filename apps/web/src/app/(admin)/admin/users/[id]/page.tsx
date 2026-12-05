@@ -23,6 +23,7 @@ import {
   useAdminRestoreUserMutation,
   useAdminUserDetailQuery,
 } from "@/lib/api/admin-users-queries";
+import { formatLocaleDateTime } from "@/lib/date-format";
 import { resolveAppMessage } from "@/lib/i18n";
 
 export default function AdminUserDetailPage({
@@ -141,10 +142,12 @@ export default function AdminUserDetailPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-[30px] font-semibold text-foreground tracking-tight leading-tight">
-            User account
+            {resolveAppMessage("pages.admin.userDetail.title" as MessageKey)}
           </h1>
           <p className="text-[14px] text-muted-foreground mt-1">
-            Review account details and administrative changes.
+            {resolveAppMessage(
+              "pages.admin.userDetail.description" as MessageKey,
+            )}
           </p>
         </div>
 
@@ -198,10 +201,21 @@ export default function AdminUserDetailPage({
 
       {/* Recent Assessment Activity Card */}
       <AdminRecentAssessmentCard
-        assessmentName="Authentication gateway"
-        timestamp="Nov 24, 11:20"
-        status="Running"
-        onViewAssessment={() => router.push("/admin/operations")}
+        assessmentName={
+          user.usageSummary?.lastAssessmentAt
+            ? resolveAppMessage(
+                "pages.admin.userDetail.usageSummary.metrics.lastAssessment" as MessageKey,
+              )
+            : resolveAppMessage(
+                "pages.admin.userDetail.recentAssessment.noActivity" as MessageKey,
+              )
+        }
+        timestamp={
+          user.usageSummary?.lastAssessmentAt
+            ? formatLocaleDateTime(user.usageSummary.lastAssessmentAt)
+            : undefined
+        }
+        onViewAssessment={() => router.push("/admin/tracking")}
       />
 
       {/* Suspend / Restore Confirmation Modal */}

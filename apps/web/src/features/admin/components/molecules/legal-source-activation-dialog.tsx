@@ -4,6 +4,7 @@ import type { LegalSourceActivationDialogProps } from "../../types/legal-source-
 
 import { resolveAppMessage as t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogBody,
@@ -91,6 +92,7 @@ export function LegalSourceActivationDialog({
                 ? "pages.legalSources.activating"
                 : "pages.legalSources.confirmActivate",
             )}
+            {pending ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
           </Button>
         </DialogFooter>
       </DialogContent>

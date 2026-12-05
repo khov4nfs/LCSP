@@ -24,7 +24,7 @@ export const enPages = {
     resumePermitted: "Resume permitted",
     yes: "Yes",
     no: "No",
-    notReported: "NOT_REPORTED - unavailable evidence",
+    notReported: "Not reported — unavailable evidence",
     canonicalState:
       "Connectivity is telemetry only. The backend execution state determines the run outcome.",
     failure: "Safe failure diagnostics",
@@ -37,7 +37,7 @@ export const enPages = {
     persistedCounts:
       "Persisted counters and observed stream snapshots are separate evidence. Missing counters are not zero.",
     billingUnavailable:
-      "Persisted billing / reconciled provider cost: NOT_AVAILABLE in this view. No estimated charge is asserted.",
+      "Persisted billing / reconciled provider cost: not available in this view. No estimated charge is asserted.",
     observedUsage:
       "Observed stream usage only; partial history and missing token metadata may undercount real provider attempts or billing.",
     partial: "Partial telemetry: some progress counters were not reported.",
@@ -47,7 +47,7 @@ export const enPages = {
       "Visible activity rows / loaded rows (not complete run history)",
     showEarlier: "Show earlier loaded activity",
     loadOlder: "Load older persisted events",
-    historyLoading: "Loading persisted event history...",
+    historyLoading: "Loading persisted event history",
     historyError:
       "Persisted history unavailable; live telemetry and canonical run state remain separate.",
     retryHistory: "Retry history read",
@@ -65,8 +65,8 @@ export const enPages = {
       ACTIVATION: "Activation / reviewed completion",
     },
     statuses: {
-      NOT_REPORTED: "NOT_REPORTED",
-      NOT_STARTED: "NOT_STARTED",
+      NOT_REPORTED: "Not reported",
+      NOT_STARTED: "Not started",
       RUNNING: "RUNNING",
       COMPLETED: "COMPLETED",
       FAILED: "FAILED",
@@ -159,7 +159,7 @@ export const enPages = {
   },
   complianceRuleSets: {
     resume: "Resume preparation",
-    resuming: "Resuming…",
+    resuming: "Resuming",
     resumeFailed:
       "Preparation could not be resumed. Refresh the page and check the current state.",
     stages: {
@@ -288,7 +288,7 @@ export const enPages = {
       documentFilter: "Source document",
       allDocuments: "All source documents",
       documentGroup: "Source hierarchy",
-      loading: "Loading source review units…",
+      loading: "Loading source review units",
       loadFailed: "Source review units could not be loaded.",
       pageChanged:
         "This page could not be continued. Refresh the list to load the current frontier.",
@@ -297,7 +297,7 @@ export const enPages = {
       revisionUnavailable:
         "This run has no persisted source review frontier yet, so its source units are unavailable.",
       loadMore: "Load more source units",
-      loadingMore: "Loading…",
+      loadingMore: "Loading",
       viewDetails: "View details",
       close: "Close source analysis",
       tabsLabel: "Source analysis details",
@@ -355,7 +355,7 @@ export const enPages = {
         "This is persisted legal text from the selected run's pinned source version and graph. It is distinct from generated Claim statements.",
       selectSourceContentNode:
         "Choose this unit or a persisted ancestor to view its source text.",
-      sourceContentLoading: "Loading pinned legal-source content…",
+      sourceContentLoading: "Loading pinned legal-source content",
       sourceContentUnavailable:
         "This node's content is unavailable in the selected pinned graph.",
       retrySourceContent: "Retry source-content request",
@@ -400,6 +400,55 @@ export const enPages = {
         CONTEXT_ONLY: "Context only",
         REQUIRES_REFERENCE_RESOLUTION: "Requires reference resolution",
       },
+      claimTypes: {
+        DUTY: "Duty",
+        PROHIBITION: "Prohibition",
+        PERMISSION: "Permission",
+        DEFINITION: "Definition",
+        SCOPE: "Scope",
+        QUALIFIER: "Qualifier",
+        EXCEPTION: "Exception",
+        CROSS_REFERENCE: "Cross-reference",
+        CONDITION: "Condition",
+        TEMPORAL_RULE: "Temporal rule",
+        TRANSITION_RULE: "Transition rule",
+        CONTEXT: "Context",
+      },
+      claimStates: {
+        RELEVANT: "Relevant",
+        INTENTIONALLY_NON_OPERATIVE: "Intentionally non-operative",
+      },
+      semanticAuthorities: {
+        LEGAL_NORMATIVE: "Legal normative",
+        DEFINITION: "Definition",
+        CONTEXT: "Context",
+        ASSESSMENT_GUIDANCE: "Assessment guidance",
+        EVIDENCE_GUIDANCE: "Evidence guidance",
+      },
+      assessabilities: {
+        REPOSITORY_VERIFIABLE: "Verifiable in repository",
+        EXTERNAL_FULFILLMENT: "External fulfillment",
+        MIXED: "Mixed verification",
+        NON_ASSESSABLE: "Not assessable from repository",
+      },
+      relationKinds: {
+        DEFINITION: "Definition",
+        SCOPE: "Scope",
+        QUALIFIER: "Qualifier",
+        EXCEPTION: "Exception",
+        CROSS_REFERENCE: "Cross-reference",
+        CONDITION: "Condition",
+        INCORPORATES: "Incorporates",
+        TEMPORALLY_LIMITS: "Temporally limits",
+        CONDITION_OF: "Condition of",
+        QUALIFIES: "Qualifies",
+        EXCEPTION_TO: "Exception to",
+        TEMPORALLY_APPLIES_TO: "Temporally applies to",
+        DEFINED_BY: "Defined by",
+        PRESERVES: "Preserves",
+        EVIDENCE_SLICE_OF: "Evidence slice of",
+        CONTEXT_FOR: "Context for",
+      },
     },
     catalog: {
       title: "Generated Rule Set Catalog",
@@ -413,7 +462,7 @@ export const enPages = {
       searchPlaceholder: "Search identifiers and persisted text",
       revisionUnavailable:
         "A persisted inventory revision is not available for this run.",
-      loading: "Loading catalog entries…",
+      loading: "Loading catalog entries",
       loadFailed: "Catalog entries could not be loaded.",
       stale:
         "This catalog page belongs to a changed persisted snapshot. Refresh to load the current page.",
@@ -433,7 +482,7 @@ export const enPages = {
       draftEntry: "Draft item; persisted ordinal is unavailable",
       ordinal: "Persisted order",
       loadMore: "Load more",
-      loadingMore: "Loading…",
+      loadingMore: "Loading",
       actorAndActions: "Actor and legal direction",
       conditions: "Applicability conditions",
       qualifiers: "Qualifiers",
@@ -498,7 +547,7 @@ export const enPages = {
       RUN_NOT_LATEST_ATTEMPT:
         "Only the latest Preparation attempt can be retried.",
     },
-    preparing: "Preparing rule set…",
+    preparing: "Preparing rule set",
     prepareFailed:
       "Preparation could not be started. Refresh the page and check the current state.",
     confirmTitle: "Prepare compliance rule set?",
@@ -522,13 +571,13 @@ export const enPages = {
     system: "System",
     failure: "Failure",
     retry: "Retry failed Rule Set Preparation",
-    retrying: "Retrying…",
+    retrying: "Retrying",
     retryFailed:
       "The retry could not be started. Refresh the page and check the preparation state.",
     cancelFailed:
       "The preparation could not be cancelled. Refresh the page and check its current state.",
     cancelPreparation: "Cancel preparation",
-    cancelling: "Cancelling…",
+    cancelling: "Cancelling",
     confirmCancelTitle: "Cancel preparation?",
     confirmCancelDescription:
       "The current Rule Set Preparation will stop. No active rule set will be created from this attempt. Its activity history will be kept.",
@@ -789,10 +838,10 @@ export const enPages = {
       empty: "No differences",
       zeroOverlapNote:
         "These versions share no rule identifiers, so every rule appears as added or removed. They were probably built from different catalogs.",
-      loading: "Loading comparison…",
+      loading: "Loading comparison",
       error: "The comparison could not be loaded.",
       kind: { ADDED: "Added", REMOVED: "Removed", CHANGED: "Changed" },
-      previewLoading: "Checking against the current ACTIVE Rule Set…",
+      previewLoading: "Checking against the current ACTIVE Rule Set",
       previewError:
         "The change preview could not be loaded. Reopen the review to try again.",
       removalTitle: "This publication removes rules",
@@ -817,14 +866,14 @@ export const enPages = {
       activeVersionLabel: "Current active version",
       targetVersionLabel: "Target historical version",
       targetEligibleDescription:
-        "Eligible historical version · Fixed DEVELOPMENT_ONLY business scope · Requires server integrity & official corpus validation.",
+        "Eligible historical version · Fixed development-only business scope · Requires server integrity & official corpus validation.",
       historicalRetainedNotice:
         "Historical assessments continue to reference the rule set recorded at their run time.",
       versionHistoryTitle: "Version comparison",
       currentActiveTag: "Current ACTIVE",
       historicalTag: "Historical SUPERSEDED",
       confirmButton: "Confirm reactivation",
-      confirming: "Reactivating…",
+      confirming: "Reactivating",
       reasonLabel: "Governance reason",
       reasonContainment:
         "Semantic authority containment — the currently active rule set failed semantic acceptance and must be rolled back to this prior approved version.",
@@ -905,7 +954,7 @@ export const enPages = {
           "LCSP automatically analyzes the pinned repository to identify AI features and prepare investigation context. You remain in control of the audit scope.",
         start: "Discover AI use cases",
         retry: "Retry repository discovery",
-        running: "Discovering source code and relevant controls…",
+        running: "Discovering source code and relevant controls",
         failed:
           "Repository analysis could not finish. Retry preparation or choose rules manually; the assessment will investigate the source independently. No legal conclusion has been made.",
         error: "Could not load or start discovery. Refresh or try again.",
@@ -953,7 +1002,7 @@ export const enPages = {
         interviewTitle: "Review feature context before selecting rules",
         interviewDescription:
           "Submit your answer for review, then confirm it to record it as customer-provided context.",
-        interviewLoading: "Loading previously submitted answers…",
+        interviewLoading: "Loading previously submitted answers",
         interviewError:
           "Could not submit, review or load a context answer. Check the latest case revision and retry.",
         interviewAccepted: "Confirmed customer answer:",
@@ -1009,7 +1058,7 @@ export const enPages = {
         suggestedRulesBadgeConfirmed: "Confirmed",
         suggestedRulesBadgeReview: "Review",
         evidenceProvenanceTitle: "Source evidence",
-        evidenceLoading: "Loading source evidence…",
+        evidenceLoading: "Loading source evidence",
         evidencePrevious: "Previous",
         evidenceNext: "Next",
         evidencePage: "Page {current} of {total}",
@@ -1038,12 +1087,12 @@ export const enPages = {
       viewResult: "View result",
       viewActivity: "View activity",
       exportPartial: "Download partial selected-rule result",
-      exporting: "Preparing partial result…",
+      exporting: "Preparing partial result",
       exportFailed: "The partial result could not be downloaded.",
       legalBasis: "Legal coverage",
       submitFailed:
         "The audit request could not be started. Refresh and try again.",
-      loading: "Loading pinned rules…",
+      loading: "Loading pinned rules",
       progress: {
         NOT_SELECTED: "Not requested",
         QUEUED: "Queued",
@@ -1064,7 +1113,7 @@ export const enPages = {
     openingRuleSet:
       "Compliance rule set {version} is pinned for this assessment.",
     work: {
-      running: "Working…",
+      running: "Working",
       workedFor: "Worked for {duration}",
       workedBriefly: "Worked briefly",
       technicalDetails: "Technical details",
@@ -1115,12 +1164,12 @@ export const enPages = {
         OTHER: "Worked on the assessment",
       },
       activeSteps: {
-        FACT: "Recording a confirmed fact…",
-        RULE: "Investigating an assessment rule…",
-        RESEARCH: "Researching the repository…",
-        REASONING: "Reasoning about the assessment…",
-        INSPECTION: "Inspecting repository evidence…",
-        OTHER: "Working on the assessment…",
+        FACT: "Recording a confirmed fact",
+        RULE: "Investigating an assessment rule",
+        RESEARCH: "Researching the repository",
+        REASONING: "Reasoning about the assessment",
+        INSPECTION: "Inspecting repository evidence",
+        OTHER: "Working on the assessment",
       },
     },
     question: {
@@ -1143,7 +1192,7 @@ export const enPages = {
       send: "Send",
       submit: "Submit",
       submitAnswer: "Submit answer",
-      sending: "Sending…",
+      sending: "Sending",
       selectOne: "Choose an answer",
       selectOneCount: "Select one · {count} selected",
       selectMany: "Select all that apply",
@@ -1164,7 +1213,7 @@ export const enPages = {
         "A newer revision is available. Your draft was saved; review and submit again.",
     },
     preview: {
-      loading: "Getting your assessment ready…",
+      loading: "Getting your assessment ready",
       repository: "Compliance review: {repository}",
       active: "Assessment in progress",
       revision: "Revision {revision} · {commit}",
@@ -1218,7 +1267,7 @@ export const enPages = {
       citationUnavailableStatus: "Source unavailable",
       citationUnverifiedStatus: "Verification failed",
       citationMissingStatus: "Missing legal source",
-      citationLoadingBody: "Loading pinned legal passage…",
+      citationLoadingBody: "Loading pinned legal passage",
       partialLegalCitationBody:
         "Pinned locator is attached, but verbatim excerpt text is not loaded here. Open the pinned source document to inspect.",
       unverifiedLegalCitationBody:
@@ -1300,7 +1349,7 @@ export const enPages = {
       titles: {
         PAUSED: "Paused",
         RESUMED: "Continuing",
-        FINALIZING: "Finalizing…",
+        FINALIZING: "Finalizing",
         BLOCKED: "Needs attention",
         FAILED: "Run failed",
         CANCELLED: "Assessment cancelled",
@@ -1365,15 +1414,15 @@ export const enPages = {
       downloadPdf: "Download PDF",
     },
     bar: {
-      working: "Reviewing your compliance…",
+      working: "Reviewing your compliance",
       stop: "Stop",
-      stopping: "Stopping…",
+      stopping: "Stopping",
       pause: "Pause",
-      pausing: "Pausing…",
+      pausing: "Pausing",
       continue: "Continue assessment",
-      continuing: "Continuing…",
+      continuing: "Continuing",
       resume: "Resume",
-      resuming: "Resuming…",
+      resuming: "Resuming",
       pausedSummary: "Progress saved. Continue to pick up where you left off.",
       waiting: "Answer the question above to continue",
       complete: "Assessment complete",
@@ -1386,7 +1435,7 @@ export const enPages = {
       orphaned:
         "This queued run has no active execution. Cancel this stale run?",
       reconcile: "Cancel stale run",
-      reconciling: "Cancelling…",
+      reconciling: "Cancelling",
     },
     state: {
       UNAVAILABLE: "Unavailable",
@@ -1440,6 +1489,9 @@ export const enPages = {
       lastUpdated: "Last updated",
       commit: "Commit: {commit}",
       revisionValue: "Revision {revision}",
+      defaultRuleTitle: "Compliance rule",
+      defaultLegalBasis: "Legal basis",
+      defaultSourceCode: "Source code",
     },
     report: {
       title: "Assessment report",
@@ -1448,7 +1500,7 @@ export const enPages = {
       findings: "Findings",
       recommendations: "Recommendations",
       basedOn: "Based on",
-      loading: "Loading the report…",
+      loading: "Loading the report",
       failed: "The report could not be loaded.",
       sections: {
         result: "01 — Assessment result",
@@ -1498,6 +1550,28 @@ export const enPages = {
         repositoryKey: "Repository",
         repositoryScope: "Scope and visibility",
         repositoryEvidence: "Evidence cited from this repository",
+        actionPriorities: {
+          HIGH: "High",
+          MEDIUM: "Medium",
+          LOW: "Low",
+        },
+        sourceScopeModes: {
+          WHOLE_REPOSITORY: "Whole repository",
+          SUBTREE: "Selected directory",
+          UNKNOWN: "Unspecified scope",
+        },
+        sourceVisibilityStates: {
+          KNOWN_FULL: "Full visibility",
+          KNOWN_LIMITED: "Limited visibility",
+          UNKNOWN: "Unknown visibility",
+        },
+        limitationReasons: {
+          EXCLUDED_PATHS: "Some paths were excluded from analysis",
+          SEARCH_TRUNCATED: "Search results were truncated",
+          UNREADABLE_OR_BINARY_FILES: "Unreadable or binary files were skipped",
+          PARTIAL_COVERAGE_RECORDED: "Only partial search coverage was recorded",
+          VISIBILITY_UNKNOWN: "Repository visibility could not be fully verified",
+        },
       },
       v1Compatibility:
         "Historical V1 report — only fields present in the original artifact are shown.",
@@ -1507,8 +1581,8 @@ export const enPages = {
       back: "Back to assessment",
       viewProvenance: "View provenance",
       downloadProvenance: "Download provenance",
-      downloading: "Downloading…",
-      loading: "Loading provenance trail…",
+      downloading: "Downloading",
+      loading: "Loading provenance trail",
       failed: "The provenance trail could not be loaded.",
       empty: "No provenance data recorded yet.",
       overview: "Overview",
@@ -1529,6 +1603,93 @@ export const enPages = {
       integrityVerified: "Provenance integrity cryptographically verified",
       contentFingerprint: "Canonical content fingerprint (SHA-256)",
       checksum: "SHA-256 Checksum",
+      generatedAt: "Generated",
+      schemaVersion: "Schema",
+      correlationId: "Correlation",
+      commit: "Commit",
+      snapshotId: "Snapshot ID",
+      scanJob: "Scan job",
+      pinnedAt: "Pinned at",
+      version: "Version",
+      legalSourceVersion: "Legal source version",
+      legalRequirements: "Legal requirements",
+      threadId: "Thread ID",
+      executionId: "Execution ID",
+      executionState: "Execution state",
+      eventSequence: "Event sequence",
+      noHumanResolutions:
+        "No human resolution questions were required for this assessment.",
+      unresolvedFact: "Unresolved fact",
+      humanAuthoredAnswers: "Human-authored answers",
+      markedAsUnknown: "Marked as unknown",
+      answeredAt: "Answered at",
+      noAcceptedFacts: "No facts accepted.",
+      revisionShort: "Rev {rev}",
+      citedEvidenceCount: "Cited evidence: {count} reference(s)",
+      noAcceptedEvidence: "No evidence accepted.",
+      noDecisionsRecorded: "No rule decisions recorded yet.",
+      noEventsRecorded: "No events recorded.",
+      notAvailableShort: "N/A",
+      none: "None",
+      humanResolutionStatuses: {
+        OPEN: "Open",
+        RESOLVED: "Resolved",
+        SUPERSEDED: "Superseded",
+        CANCELLED: "Cancelled",
+      },
+      factAuthorities: {
+        EVIDENCE_CITED: "Evidence-cited",
+        HUMAN_PROVIDED: "Human-provided",
+      },
+      evidenceTypes: {
+        REPOSITORY_SOURCE: "Repository source",
+        SEARCH_COVERAGE: "Search coverage",
+        HUMAN_ANSWER: "Human answer",
+      },
+      eventTypes: {
+        ACTIVITY_RECORDED: "Activity recorded",
+        ASSESSMENT_LIFECYCLE_CHANGED: "Lifecycle changed",
+        EXECUTION_STATE_CHANGED: "Execution state changed",
+        EVIDENCE_ACCEPTED: "Evidence accepted",
+        DECISION_ACCEPTED: "Decision accepted",
+        HUMAN_RESOLUTION_CHANGED: "Human inquiry updated",
+        ARTIFACT_CHANGED: "Artifact updated",
+      },
+      actorTypes: {
+        RUNTIME: "Runtime",
+        ASSESSMENT_ROOT: "Assessment engine",
+        SUBAGENT: "Subagent",
+        TOOL: "Tool",
+        API: "API service",
+      },
+      artifactKinds: {
+        FINAL_REPORT: "Final report",
+      },
+      artifactLifecycleStates: {
+        BUILDING: "Building",
+        ACTIVE: "Active",
+        SUPERSEDED: "Superseded",
+        INVALID: "Invalid",
+      },
+      executionStates: {
+        QUEUED: "Queued",
+        RUNNING: "Running",
+        PAUSED: "Paused",
+        INTERRUPTED: "Interrupted",
+        FAILED: "Failed",
+        CANCELLED: "Cancelled",
+        SUCCEEDED: "Succeeded",
+      },
+      applicability: {
+        APPLICABLE: "Applicable",
+        NOT_APPLICABLE: "Not applicable",
+      },
+      compliance: {
+        COMPLIANT: "Compliant",
+        NON_COMPLIANT: "Non-compliant",
+        UNDECIDED: "Undecided",
+        NOT_APPLICABLE: "Not applicable",
+      },
     },
   },
   agenticAssessment: {
@@ -1540,7 +1701,7 @@ export const enPages = {
       COMPLIANT: "Compliant",
       NON_COMPLIANT: "Non-compliant",
     },
-    loading: "Loading assessment…",
+    loading: "Loading assessment",
     unavailable: "Canonical assessment state is unavailable.",
     requestFailed:
       "The request could not be completed. Refresh the assessment before retrying.",
@@ -1552,13 +1713,13 @@ export const enPages = {
     unknownRecorded:
       "Your answer was recorded. This question remains open until the fact is available.",
     submitFact: "Submit fact",
-    saving: "Saving…",
+    saving: "Saving",
     decisions: "Accepted decisions",
     activity: "Assessment activity",
     downloadReport: "Download final report",
     stop: "Stop",
     continue: "Continue",
-    controlPending: "Waiting for the runtime to acknowledge…",
+    controlPending: "Waiting for the runtime to acknowledge",
     facts: "Confirmed facts",
   },
   accountLifecycle: {
@@ -1569,7 +1730,7 @@ export const enPages = {
     email: "Email address",
     role: "Role",
     sendInvite: "Send invitation",
-    sending: "Sending…",
+    sending: "Sending",
     cancel: "Cancel",
     inviteSuccess:
       "Invitation sent. The recipient can now accept it using the email link.",
@@ -1583,7 +1744,7 @@ export const enPages = {
     lastAdmin:
       "At least one usable Admin must remain. Your own account cannot be suspended.",
     restore: "Restore account",
-    restoring: "Restoring…",
+    restoring: "Restoring",
     invitePending:
       "Invitation pending. Access is available after the recipient accepts.",
     acceptTitle: "Accept your invitation",
@@ -1592,7 +1753,7 @@ export const enPages = {
     password: "Password",
     confirmPassword: "Confirm password",
     accept: "Activate account",
-    accepting: "Activating…",
+    accepting: "Activating",
     accepted: "Your account has been created. Sign in to continue.",
     signIn: "Sign in",
     invalidInvitation:
@@ -1632,15 +1793,15 @@ export const enPages = {
     chatSend: "Send message",
     chatStopTurn: "Stop",
     chatResumeTurn: "Continue",
-    chatStoppingTurn: "Stopping...",
-    chatContinuingTurn: "Continuing...",
+    chatStoppingTurn: "Stopping",
+    chatContinuingTurn: "Continuing",
     chatStoppedTurn: "Stopped",
     chatExpand: "Expand editor",
     chatCollapse: "Collapse editor",
     chatShowMore: "Show more",
     chatShowLess: "Show less",
     chatCopy: "Copy response",
-    chatThinking: "Thinking...",
+    chatThinking: "Thinking",
     chatOptionsLabel: "Response options",
     chatContinueInComposer: "Continue in composer ↓",
     chatChooseOption: "Choose an option...",
@@ -1674,7 +1835,7 @@ export const enPages = {
     },
     agentStreamSelected: "Selected",
     agentStreamLoadOlder: "Load earlier activity",
-    agentStreamLoadingOlder: "Loading earlier activity...",
+    agentStreamLoadingOlder: "Loading earlier activity",
     agentStreamRetryHistory: "Retry activity history",
     agentStreamHistoryLoadFailed: "Earlier activity could not be loaded.",
     recentAssessments: "Recent assessments",
@@ -1725,12 +1886,12 @@ export const enPages = {
       nameLabel: "Assessment name",
       cancel: "Cancel",
       save: "Save",
-      saving: "Saving...",
+      saving: "Saving",
       deleteTitle: "Delete assessment?",
       deleteDescription:
         "This permanently deletes the assessment and its collected data.",
       deleteConfirm: "Delete assessment",
-      deleting: "Deleting...",
+      deleting: "Deleting",
       renameError: "Unable to rename this assessment. Try again.",
       deleteError: "Unable to delete this assessment. Try again.",
       nameRequired: "Assessment name is required.",
@@ -2155,7 +2316,7 @@ export const enPages = {
       feedbackMessagePlaceholder:
         "Tell us what worked well or what capabilities you'd like to see added...",
       feedbackSubmitButton: "Send Feedback",
-      feedbackSubmittingButton: "Submitting Feedback...",
+      feedbackSubmittingButton: "Submitting Feedback",
       feedbackSuccessTitle: "Feedback Received!",
       feedbackSuccessDescription:
         "Thank you for your valuable feedback. Our team has recorded your thoughts and will review them shortly.",
@@ -2328,7 +2489,7 @@ export const enPages = {
       feedbackMessageFieldPlaceholder:
         "Tell us what worked or what we can improve…",
       feedbackSendButton: "Send feedback",
-      feedbackSendingButton: "Sending feedback...",
+      feedbackSendingButton: "Sending feedback",
       feedbackDisclaimer: "Prototype preview · No feedback is sent.",
       finalCtaSectionTitle:
         "Start with a repository. Leave with a clearer next step.",
@@ -2336,6 +2497,90 @@ export const enPages = {
         "Create your LCSP account to explore the assessment workspace.",
       finalCtaCreateAccount: "Create account",
       finalCtaSignIn: "Sign in",
+      wordHighlightLead: "Evidence-Led Guarantee",
+      wordHighlightStatement:
+        "LCSP turns ambiguous statutory articles into deterministic AST proof that is cryptographically verifiable and audit-ready across every commit.",
+      wordHighlightSourceNote:
+        "NIST AI Risk Management Framework & EU AI Act Annex IV Compliance",
+      bentoAstBadge: "AST · SHA-256",
+      bentoPinnedCommit: "PINNED 9f31ca2",
+      bentoAiBoundary: "AI Call Boundary",
+      bentoTargetedInquiry: "Targeted Inquiry",
+      bentoInternalPolicy: "Internal Policy",
+      bentoPrVerified: "PR #142 · VERIFIED",
+      bentoPassedGates: "PASSED 4/4 GATES",
+      providerCloudEnterprise: "Active / Cloud & Enterprise",
+      providerSaasSelfManaged: "Active / SaaS & Self-Managed",
+      providerCloudDataCenter: "Active / Cloud & Data Center",
+      providerServicesServer: "Active / Services & Server",
+      workflowStepMilestone: "Step {step} verifiable milestone",
+      workflowBadgeScopeLocked: "Commit Scope Locked",
+      workflowBadgeInquiries: "Targeted Inquiries",
+      workflowBadgeAutomatedChecks: "Automated PR & Checks",
+      howPipelineNote: "Deterministic Pipeline • Zero Hallucinations",
+      howStepSpec: "Step {step} specification",
+      howIntegratesNote: "Integrates in under 5 minutes via GitHub App or CLI",
+      howTagSourceSync: "Source Sync",
+      howTagAstParsing: "AST Parsing",
+      howTagEvidenceVerdict: "Evidence Verdict",
+      howTagCiGate: "CI/CD Gate",
+      figmaHeroConstellationAlt: "LCSP Evidence Constellation signature graphic",
+      figmaHeroCopyRepoLabel: "Copy repository",
+      figmaHeroTooltipCompliant: "Compliant",
+      figmaHeroTooltipNonCompliant: "Non-compliant",
+      figmaHeroTooltipInReview: "In review",
+      figmaHeroTooltipUnresolved: "Unresolved",
+      figmaHeroAstLinePinned: "AST line pinned",
+      figmaHeroClickToInspect: "Click to inspect",
+      figmaHeroPinnedTag: "✓ PINNED",
+      figmaHeroLiveEngine: "Live AST Proof Engine",
+      figmaHeroScrollExplore: "Scroll to explore",
+      whyEyebrow: "Core Value Proposition",
+      whyStatutoryTitle: "Statutory Article",
+      whyStatutorySource: "Telecommunications Act & Decree 147/2024",
+      whyStatutoryExcerpt:
+        "Extracts Article 24 §1(c): Mandatory audit log retention for at least two statutory years.",
+      whyStatutoryBadge: "Legal Source",
+      whyContextTitle: "Software Context",
+      whyContextRepo: "Repository: acme/notice-service",
+      whyContextExcerpt:
+        "Abstract Syntax Tree (AST) parser detected `retention_days = 90` in `config/retention.py`.",
+      whyContextBadge: "AST Extracted",
+      whyVerdictTitle: "Verdict & Conclusion",
+      whyVerdictStatus: "Evidence Verdict: Non-compliant",
+      whyVerdictExcerpt:
+        "Retention period of 90 days fails statutory 2-year minimum requirement. Generates pull request remediation.",
+      whyVerdictBadge: "Verified Proof",
+      capSectionTitle: "Audit Capabilities",
+      capTabClarification: "Context Clarification",
+      capTabReevaluation: "Targeted Re-Evaluation",
+      capFixedDiffBadge: "Remediated: 730d",
+      capPreviewDiffLink: "Preview code fix",
+      capClarificationSubtitle: "Targeted questions when code alone lacks context.",
+      capReevaluationSubtitle:
+        "Fast-track selective verification on new commits.",
+      capCommitPrTitle: "Commit 4f2a1b9 • PR #104: Fix data retention",
+      capCompliantPrefix: "COMPLIANT:",
+      capCompliantDetail:
+        "Retention period satisfies the statutory minimum requirement.",
+      capQuestionHeading: "Context Verification Question",
+      capAwaitingInput: "Awaiting Input",
+      capQuestionBody:
+        "Are these account audit logs replicated or transferred to foreign cloud regions?",
+      capUserReply:
+        "Stored exclusively in local Hanoi & HCMC Tier-3 clusters.",
+      capRecordedAst: "Context recorded into deterministic AST proof tree.",
+      capCiCheckPassed: "CI Check: PASSED",
+      capRuleRetention: "✓ Rule: Account record retention period",
+      capRulePassedPct: "100% Passed",
+      capEvalTime: "✓ Evaluation time: 1.2s",
+      capSavesOverhead: "Saves 98% scan overhead",
+      capReevalNote:
+        "Evaluates only the rules impacted by the changed commit without costly full-repository rescans.",
+      capExamineHint: "Click items on the right to examine capabilities",
+      capModesReady: "3 / 3 Modes Ready",
+      capInvestigateSource:
+        "Investigate precise source code evidence connected to statutory mandates.",
     },
     features: {
       eyebrow: "Features",
@@ -2419,6 +2664,32 @@ export const enPages = {
       verificationResolved: "Resolved",
       verificationGate: "Gate",
       verificationPassed: "Passed",
+      showcaseBlueprintEyebrow: "TECHNICAL BLUEPRINT",
+      showcaseMissingGuard: "MISSING GUARD",
+      showcaseRecordedAuto:
+        "Recorded: Automated control applied to this execution path.",
+      showcaseRecordedManual:
+        "Recorded: Manual oversight required when risk score exceeds threshold.",
+      showcaseWarningAbsence:
+        "Warning: Absence of review triggers a flagged item in gap analysis.",
+      showcaseClarificationTurn: "CLARIFICATION TURN",
+      showcaseActiveChoice: "[ACTIVE]",
+      showcaseSelectChoice: "SELECT",
+      showcaseAuditRecord: "AUDIT RECORD:",
+      showcaseReviewConfirmed: "REVIEW CONFIRMED",
+      showcaseRemediationPending: "REMEDIATION PENDING",
+      showcaseHighImpact: "HIGH IMPACT",
+      showcaseAstTraversal: "AST CALL TREE TRAVERSAL:",
+      showcaseMissingOversight: "MISSING OVERSIGHT",
+      showcaseViewSummary: "VIEW SUMMARY",
+      showcaseApproved: "APPROVED ✓",
+      showcaseVerificationResult: "VERIFICATION RESULT",
+      showcaseRescannedComment: "// Re-scanned scope after developer fix:",
+      showcaseCompliantCheck: "✓ COMPLIANT",
+      showcaseRuleHumanOversight:
+        "Rule: Human oversight for high-risk decisions",
+      showcaseAuditTrailPreserved:
+        "Original audit trail preserved: New commit resolves finding while retaining full initial assessment lineage.",
     },
     pricing: {
       eyebrow: "Pay as you go",
@@ -2490,6 +2761,74 @@ export const enPages = {
       ctaTitle: "Add credits when you need them.",
       ctaDescription:
         "Top up by card, use credits across LCSP, and reload whenever you need more.",
+      prepaidBalanceEyebrow: "PREPAID BALANCE",
+      vndCreditsTag: "VND CREDITS",
+      vndHeroTitle: "Pay only for what you use.",
+      vndHeroDescription:
+        "LCSP uses prepaid VND credits. Top up conveniently, spend balance as assessments run, and reload whenever you need.",
+      vndHeroBullet1: "Prepaid VND wallet",
+      vndHeroBullet2: "No monthly subscription",
+      vndHeroBullet3: "100% transparent per run",
+      presetAmountsEyebrow: "PRESET TOP-UP AMOUNTS",
+      presetAmountsTitle: "Choose a top-up amount",
+      presetAmountsDescription:
+        "Credits are added to your LCSP balance immediately after a successful payment.",
+      presetSmallTitle: "Small top-up",
+      presetSmallDescription:
+        "A flexible prepaid amount for exploratory assessments and verification.",
+      presetSmallBalance: "100,000 VND added to your LCSP balance",
+      presetSmallCta: "Add 100,000 VND",
+      presetStandardTitle: "Standard top-up",
+      presetStandardTag: "STANDARD",
+      presetStandardDescription:
+        "Ideal balance for active repository scans and targeted remediation runs.",
+      presetStandardBalance: "1,000,000 VND added to your LCSP balance",
+      presetStandardCta: "Add 1,000,000 VND",
+      presetLargeTitle: "Larger top-up",
+      presetLargeTag: "HIGH VOLUME",
+      presetLargeDescription:
+        "Designed for larger repositories with continuous evidence tracking.",
+      presetLargeBalance: "5,000,000 VND added to your LCSP balance",
+      presetLargeCta: "Add 5,000,000 VND",
+      secureGatewayLabel: "Secure payment gateway",
+      bankAndCardsLabel: "Bank transfer & domestic/international cards",
+      creditsNeverExpireLabel: "Credits do not expire",
+      customVndTitle: "Need a custom top-up amount?",
+      customVndDescription:
+        "Enter any custom top-up amount. Supports from 10,000 VND to 10,000,000 VND.",
+      customVndPlaceholder: "e.g. 500,000...",
+      customVndButton: "Start topping up",
+      transparentModelEyebrow: "TRANSPARENT BALANCE MODEL",
+      vndStep1Title: "Create order & Transfer VND",
+      vndStep1Description:
+        "Select a preset VND amount or enter a custom amount. Transfer securely via QR or card.",
+      vndStep1Highlight: "Instant balance confirmation",
+      vndStep2Title: "Use balance as work runs",
+      vndStep2Description:
+        "Automated AST scanning and legal compliance audits draw directly from your prepaid wallet.",
+      vndStep2Highlight: "Precise AST evidence tracking",
+      vndStep3Title: "Reload whenever you need",
+      vndStep3Description:
+        "Top up manually anytime or set a notification balance threshold in your Billing settings.",
+      vndStep3Highlight: "No lock-in or recurring fees",
+      faqVndEyebrow: "PREPAID QUESTIONS",
+      faqVndTitle: "Credit & Payment Questions",
+      faqVndDescription:
+        "Key details about bank top-ups, custom amounts, and reloading your balance.",
+      faqVndPayGoAnswer:
+        "Add prepaid VND credits to your balance, then LCSP draws from that balance as repository assessments and remediation work run.",
+      faqVndCustomAnswer:
+        "Yes. Choose 100,000 VND, 1,000,000 VND, 5,000,000 VND, or enter any custom amount between 10,000 VND and 10,000,000 VND.",
+      faqVndHiddenFeesQuestion: "Are there any hidden subscription fees?",
+      faqVndHiddenFeesAnswer:
+        "No. LCSP operates entirely on a transparent prepaid balance model. You only pay for the assessments you run, with no monthly subscription.",
+      faqVndAutoReloadAnswer:
+        "Yes. In your Billing settings, you can set a balance threshold and configure notifications or automated reloading to prevent interruptions.",
+      enterpriseBillingTitle: "Enterprise Billing Support",
+      enterpriseBillingDescription:
+        "Contact our team for VAT invoicing, enterprise compliance agreements, or corporate transfer arrangements.",
+      enterpriseBillingCta: "Speak to an advisor",
+      readyToAuditEyebrow: "GET AUDIT READY",
     },
   },
   authShell: {
@@ -2538,6 +2877,9 @@ export const enPages = {
     forgotPassword: "Forgot password?",
     showPassword: "Show password",
     hidePassword: "Hide password",
+    verifiedTitle: "Email verified",
+    verifiedDetail: "Your email is verified. Sign in to access your workspace.",
+    verifyEmailAction: "Resend verification email",
     errors: {
       // Keep provider callback failures generic so no upstream or session detail is disclosed.
       oauthFailedTitle: "Google sign-in could not be completed",
@@ -2726,6 +3068,45 @@ export const enPages = {
       requestFailedTitle: "Unable to recover password",
       requestFailedDetail:
         "Password recovery could not be completed right now.",
+    },
+  },
+  verifyEmail: {
+    metadataTitle: "Verify your email | LCSP",
+    metadataDescription:
+      "Confirm your email address before signing in to your LCSP workspace.",
+    homeAriaLabel: "LCSP home",
+    formEyebrow: "Email verification",
+    formTitle: "Verify your email address",
+    formDescription:
+      "Confirm your inbox link to activate sign-in for your new account.",
+    sentTitle: "Check your inbox",
+    sentDescription:
+      "We sent a verification link to your email address. Open that link to verify your account before signing in.",
+    verifyingTitle: "Verifying your email",
+    verifyingDescription: "Confirming your verification link. Please wait.",
+    verifiedTitle: "Email verified",
+    verifiedDescription:
+      "Your account is now verified and ready for sign-in.",
+    continueToSignIn: "Continue to sign in",
+    resendTitle: "Need a new verification link?",
+    resendDescription:
+      "Enter your registered email address and we will send a fresh verification link.",
+    emailLabel: "Email",
+    emailPlaceholder: "Enter your email address",
+    emailDescription: "Use the email connected to your LCSP account.",
+    resendSubmit: "Send verification email",
+    resending: "Sending verification email",
+    resentSuccessTitle: "Verification email sent",
+    resentSuccessDetail:
+      "If an unverified account exists for that email, a fresh verification link has been sent.",
+    backToSignIn: "Back to sign in",
+    accessHelp: "Email verification links expire automatically for your security.",
+    errors: {
+      emailRequired: "Enter your work email.",
+      emailInvalid: "Enter a valid work email.",
+      requestFailedTitle: "Unable to verify email",
+      requestFailedDetail:
+        "The verification request could not be completed right now.",
     },
   },
   workspace: {
@@ -2963,7 +3344,7 @@ export const enPages = {
       requestsResponseSubmitted: "Response saved",
       requestsNoStructuredControl:
         "Open this request in its assessment to provide a response.",
-      requestsLoadingDetail: "Loading request details...",
+      requestsLoadingDetail: "Loading request details",
       showingRecords: "Showing {shown} of {total} records",
       complianceBreakdownTitle: "Compliance outcome breakdown",
       complianceBreakdownSubtitle: "Evaluated obligations across assessments",
@@ -3000,6 +3381,14 @@ export const enPages = {
       secondsUnit: "seconds",
       historicalReportWarning:
         "This report is preserved as a historical result. Reassess the repository to confirm its current status.",
+      paginationAria: "Pagination",
+      tokensInOut: "{prompt} in / {completion} out",
+      anomalyTypes: {
+        EXECUTION_FAILED: "Execution failed",
+        EXECUTION_PAUSED: "Execution paused",
+        EXECUTION_INTERRUPTED: "Execution interrupted",
+        ABNORMAL_RUNTIME_DURATION: "Abnormal duration",
+      },
       summary: {
         compliant:
           "At least one evaluated requirement is compliant at the assessed commit.",
@@ -3172,7 +3561,7 @@ export const enPages = {
         notConnected: "Not linked",
         notLinkedHint: "Not linked · Link your existing Google identity",
         linkGoogleAccount: "Link Google account",
-        connecting: "Linking account…",
+        connecting: "Linking account",
         linkedOn: "Linked on {date}",
         successBanner: "Your Google account has been successfully linked.",
         successToast: "Account linked successfully",
@@ -3243,10 +3632,10 @@ export const enPages = {
       },
       profile: {
         emptyName: "No display name is set. Add one below.",
-        loading: "Loading profile…",
+        loading: "Loading profile",
         retry: "Retry",
         save: "Save changes",
-        saving: "Saving…",
+        saving: "Saving",
         saved: "Profile updated.",
         nameHelp:
           "Your display name is shown across your workspace. Use 1–120 characters.",
@@ -3324,7 +3713,7 @@ export const enPages = {
         enforcedByPolicy: "Enforced by Policy",
         saveSuccess: "Privacy settings updated successfully.",
         saveError: "Failed to update privacy settings.",
-        loading: "Loading privacy settings...",
+        loading: "Loading privacy settings",
         loadError: "Unable to load privacy settings.",
         loadErrorDetail:
           "The current privacy settings could not be loaded. Try again.",
@@ -3396,7 +3785,7 @@ export const enPages = {
         awaitingConfirmationNotice:
           "Awaiting confirmation · illustrative order only",
         checkPaymentStatus: "Check payment status",
-        checkingPaymentStatus: "Checking payment status...",
+        checkingPaymentStatus: "Checking payment status",
         pendingPaymentHint:
           "Waiting for the transfer to be detected. This page checks the authoritative payment state.",
         pendingReconciliationTitle: "Payment pending reconciliation",
@@ -3412,6 +3801,7 @@ export const enPages = {
         previousPage: "Previous page",
         nextPage: "Next page",
         statusLabel: "Status",
+        creditedPaymentsCount: "{count} credited payments",
         statuses: {
           pendingPayment: "Pending",
           credited: "Credited",
@@ -3460,8 +3850,8 @@ export const enPages = {
         all: "All statuses",
         apply: "Apply filters",
         refresh: "Refresh usage",
-        loading: "Loading usage…",
-        refreshing: "Refreshing usage…",
+        loading: "Loading usage",
+        refreshing: "Refreshing usage",
         loadFailed: "Could not load usage. Please retry.",
         forbidden: "Usage reporting is available to customer accounts only.",
         retry: "Retry",
@@ -3521,7 +3911,7 @@ export const enPages = {
         allowedPackageManagerDomains: "Allowed package-manager domains",
         noAllowedPackageManagerDomains:
           "No package-manager domains are currently reported by policy.",
-        loading: "Loading capability settings...",
+        loading: "Loading capability settings",
         loadError: "Unable to load capability settings.",
         loadErrorDetail:
           "The current capability settings could not be loaded. Try again.",
@@ -3639,7 +4029,7 @@ export const enPages = {
         emailRequired:
           "Enter a recovery email before selecting it as the primary address.",
         save: "Save security preferences",
-        saving: "Saving…",
+        saving: "Saving",
         reset: "Reset changes",
         saved: "Security preferences saved and confirmed.",
         failed: "The action failed. Your changes have been kept.",
@@ -3649,7 +4039,7 @@ export const enPages = {
         rejected:
           "The email or policy was rejected. Check the address and policy combination.",
         challenge: "Verification is still required. Please retry the action.",
-        loading: "Loading account security…",
+        loading: "Loading account security",
         loadFailed: "Could not load account security.",
         mfaTitle: "Two-factor authentication",
         mfaEnabled: "Authenticator enabled for this account.",
@@ -3659,7 +4049,7 @@ export const enPages = {
         disable: "Disable two-factor authentication",
         disabled: "Two-factor authentication disabled and confirmed.",
         verified: "Authenticator verified and enabled.",
-        busy: "Processing…",
+        busy: "Processing",
         regenerate: "Generate new recovery codes",
         disableDescription:
           "Disabling removes the authenticator and invalidates all recovery codes. You may need both authenticator verification and your password.",
@@ -3678,9 +4068,9 @@ export const enPages = {
         restart: "Restart authenticator setup",
       },
       sessions: {
-        revoking: "Revoking sessions…",
+        revoking: "Revoking sessions",
         refresh: "Refresh sessions",
-        loading: "Loading sessions…",
+        loading: "Loading sessions",
         loadFailed: "Could not load sessions. Please retry.",
         actionFailed: "Could not confirm session revocation. Please retry.",
         cancelled: "Verification canceled. No sessions were revoked.",
@@ -3727,7 +4117,7 @@ export const enPages = {
         credentialConfirmationFailed:
           "The save was acknowledged, but the connection status could not be confirmed.",
         credentialConfirmationRetry: "Check connection status",
-        credentialSaving: "Saving credential…",
+        credentialSaving: "Saving credential",
         credentialConnected: "Provider connected",
         credentialUpdated: "Provider credential updated",
         connectSuccessDescription:
@@ -3801,7 +4191,7 @@ export const enPages = {
         disconnectConfirmDescription:
           "This permanently deletes the stored access token. Repositories connected through it can no longer be scanned until you connect the provider again.",
         disconnectConfirm: "Disconnect",
-        disconnecting: "Disconnecting…",
+        disconnecting: "Disconnecting",
         disconnectSuccessTitle: "Provider disconnected",
         disconnectFailedDescription:
           "We could not disconnect the provider. Nothing was changed. Try again.",
@@ -3809,7 +4199,7 @@ export const enPages = {
           "Identity confirmation was canceled. The provider is still connected.",
         connectionExpired: "Expired",
         connectionNeedsAttention: "Needs attention",
-        statusLoading: "Loading provider connections…",
+        statusLoading: "Loading provider connections",
         loadFailedTitle: "Provider connections could not be loaded",
         loadFailedDescription:
           "The connection status is unknown, so no provider is shown as connected or disconnected. Try again.",
@@ -3897,12 +4287,12 @@ export const enPages = {
     waitingForRulesDescription:
       "Your repository is connected and its source is saved. An administrator must prepare and activate the compliance rules before this assessment can continue. Once the rules are ready, select Continue setup again.",
     resumeSetup: "Continue setup",
-    resumingSetup: "Continuing setup...",
+    resumingSetup: "Continuing setup",
     resumeSetupDescription: "Continue from the last saved setup step.",
     reauthorizeRepository: "Reauthorize repository",
     retrySetupState: "Reload setup status",
     thinking: {
-      running: "Thinking...",
+      running: "Thinking",
       completed: "Thought for {seconds}s",
       completedWithoutDuration: "Thought",
     },
@@ -3923,7 +4313,7 @@ export const enPages = {
       "You can assess up to {limit} repositories in one assessment.",
     removeRepository: "Remove {repository}",
     startAnalysis: "Start analysis",
-    startingAnalysis: "Starting analysis...",
+    startingAnalysis: "Starting analysis",
     addRepository: "Add another repository",
     multiRepositoryName: "{name} +{count}",
     providers: {
@@ -3939,7 +4329,7 @@ export const enPages = {
       pinnedCommit: "pinned commit {commit}",
       sourceScope: "scope {path}",
       pending: "Pending",
-      loadingState: "Loading repository state...",
+      loadingState: "Loading repository state",
     },
     errors: {
       title: "Repository setup could not be completed",
@@ -4020,7 +4410,7 @@ export const enPages = {
       pinnedRevisionDefault:
         "Default branch HEAD (pinned automatically on connect)",
       connectAction: "Connect repository",
-      connectingAction: "Connecting repository...",
+      connectingAction: "Connecting repository",
       addAction: "Add repository",
     },
     actions: {
@@ -4196,7 +4586,7 @@ export const enPages = {
     startFromActiveVersion: "Start from the current active version ({version})",
     startFromSupersededVersion: "Start from the latest superseded version ({version})",
     startVersionEmptyHint: "No earlier version can be copied, so the new draft starts empty.",
-    startingVersion: "Starting…",
+    startingVersion: "Starting",
     versionListMetadataTitle: "Legal Source Versions | LCSP Admin",
     versionListMetadataDescription:
       "Manage Legal Source Versions and their documents.",
@@ -4258,9 +4648,9 @@ export const enPages = {
     inspectChunks: "Inspect provisions",
     downloadOriginal: "Download original",
     retryDocument: "Retry ingestion",
-    retryingDocument: "Retrying…",
+    retryingDocument: "Retrying",
     rechunkDocument: "Re-chunk",
-    rechunkingDocument: "Re-chunking…",
+    rechunkingDocument: "Re-chunking",
     rechunkTitle: "Re-chunk this document?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
@@ -4270,7 +4660,7 @@ export const enPages = {
     removeTitle: "Remove this document?",
     removeDescription: "The document will be removed from this draft version.",
     confirmRemove: "Remove document",
-    removingDocument: "Removing…",
+    removingDocument: "Removing",
     originalUnavailable: "Original file is unavailable.",
     provenanceTitle: "Import provenance",
     requestedUrlLabel: "Requested URL",
@@ -4290,7 +4680,7 @@ export const enPages = {
       "Cite the source metadata or provision that supports this status. Known statuses require a reference.",
     effectOverridesLabel: "Provision overrides (JSON)",
     saveEffect: "Save legal effect",
-    savingEffect: "Saving…",
+    savingEffect: "Saving",
     addDocument: "Add document",
     addDocumentDescription:
       "Upload a file or import a document from an HTTPS URL.",
@@ -4310,7 +4700,7 @@ export const enPages = {
       'Use exact extracted provision locators as keys. Each entry needs a status and, for known statuses, a source reference. Omitted entries remain UNKNOWN. Example: {"Article 1":{"status":"EFFECTIVE","sourceRef":"source metadata p. 2"}}',
     upload: "Upload document",
     import: "Import document",
-    submittingDocument: "Adding document…",
+    submittingDocument: "Adding document",
     copySha256: "Copy SHA-256",
     copySuccess: "SHA-256 copied.",
     statuses: {
@@ -4324,6 +4714,8 @@ export const enPages = {
       REPEALED: "Repealed",
       FUTURE: "Future effective date",
       UNKNOWN: "Undetermined",
+      NOT_STATED: "Not stated",
+      IN_FORCE: "In force",
     },
     ingestionStates: {
       PENDING: "Pending",
@@ -4365,13 +4757,13 @@ export const enPages = {
     activateDescription:
       "The currently active version will be superseded. Rule preparation does not start automatically; an administrator starts it separately.",
     confirmActivate: "Activate version",
-    activating: "Activating…",
+    activating: "Activating",
     discardDraft: "Discard draft",
     discardTitle: "Discard this draft version?",
     discardDescription:
       "This draft version and its documents will be discarded.",
     confirmDiscard: "Discard draft",
-    discarding: "Discarding…",
+    discarding: "Discarding",
     draftDiscarded: "The draft version was discarded.",
     chunkInspectorTitle: "Provision inspector",
     backToVersion: "Back to version",
@@ -4496,7 +4888,7 @@ export const enPages = {
     },
   },
   admin: {
-    actions: { saving: "Saving…", checking: "Checking…", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing…", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filters", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
+    actions: { saving: "Saving", checking: "Checking", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filters", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
     usage: {
       context: "User / Assessment",
       creditUnit: "credits",
@@ -4621,7 +5013,7 @@ export const enPages = {
       COMPLETE: "Complete",
       PARTIAL: "Partial",
       UNPRICED: "Unpriced",
-      loading: "Loading usage…",
+      loading: "Loading usage",
       error: "Unable to load usage.",
       retry: "Retry",
       empty: "No model invocations in this period.",
@@ -4674,6 +5066,44 @@ export const enPages = {
       sectionsAria: "Admin sections",
       logoLabel: "LCSP Admin",
       soonLabel: "Soon",
+      adminBreadcrumb: "Admin",
+    },
+    providers: {
+      ANTHROPIC: "Anthropic",
+      OPENAI: "OpenAI",
+      GOOGLE_GENAI: "Google Gemini",
+      SEPAY: "SePay",
+    },
+    quickActions: {
+      trigger: "Quick actions",
+      title: "Quick actions",
+      description: "Jump to a workspace destination.",
+      items: {
+        operations: {
+          label: "Operations overview",
+          description: "Review operational indicators",
+        },
+        users: {
+          label: "User accounts",
+          description: "Manage platform accounts",
+        },
+        legalSources: {
+          label: "Legal sources",
+          description: "Manage source versions, documents and rules",
+        },
+        translation: {
+          label: "Translation review",
+          description: "Review translation candidates",
+        },
+        aiUsage: {
+          label: "AI usage",
+          description: "Review model token usage",
+        },
+        billing: {
+          label: "Billing",
+          description: "Review payments and exceptions",
+        },
+      },
     },
     overview: {
       title: "Overview",
@@ -4751,6 +5181,33 @@ export const enPages = {
         emptyDescription: "No administrative actions have been recorded yet.",
         errorTitle: "Unable to load activity",
         errorDescription: "Failed to load recent administrative activity.",
+        areas: {
+          users: "User accounts",
+          legalSources: "Legal sources",
+          operations: "Operations",
+        },
+        statuses: {
+          suspended: "Suspended",
+          restored: "Restored",
+          invited: "Invited",
+          published: "Published",
+          completed: "Completed",
+        },
+        nextActions: {
+          viewUser: "View user",
+          viewSource: "View source",
+          viewEvent: "View event",
+        },
+        tableColumns: {
+          event: "Assessment / event",
+          area: "Area",
+          status: "Status",
+          updated: "Updated",
+          nextAction: "Next action",
+        },
+        fallbackEvent: "Operational event",
+        showingCount: "Showing {count} recent events",
+        viewHistory: "View activity history",
       },
       legalSourceStatus: {
         title: "Legal source status",
@@ -4775,7 +5232,7 @@ export const enPages = {
         legalSourcesLabel: "Legal sources",
         legalSourcesContext: "Published and draft documents",
       },
-      loading: "Loading overview statistics...",
+      loading: "Loading overview statistics",
       error: "Unable to load overview statistics",
       retry: "Retry",
     },
@@ -4787,7 +5244,7 @@ export const enPages = {
       statusAria: "Filter payments by reconciliation status",
       gatewayAria: "Filter payments by gateway",
       exportReport: "Export report",
-      exporting: "Preparing report...",
+      exporting: "Preparing report",
       exportError: "The report could not be exported. Try again.",
       filters: { all: "Status: All" },
       gateways: {
@@ -4869,6 +5326,7 @@ export const enPages = {
       tableAriaLabel: "User accounts table",
       columns: {
         user: "User",
+        email: "Email",
         role: "Role",
         status: "Status",
         created: "Created",
@@ -4876,6 +5334,18 @@ export const enPages = {
         lastActive: "Last sign in",
         assessments: "Assessments",
         actions: "Actions",
+      },
+      allAccountsTitle: "All accounts",
+      showingRecords: "Showing {shown} of {total} records",
+      insights: {
+        allAccounts: "All accounts",
+        activeSuspendedSummary: "{active} active · {suspended} suspended",
+        activeTitle: "Active",
+        activeDescription: "Can access the service",
+        suspendedTitle: "Suspended",
+        suspendedDescription: "Access restricted",
+        newAccountsTitle: "New accounts",
+        newAccountsDescription: "Created in last 30 days",
       },
       viewAction: "View",
       viewUserAria: "View {name}",
@@ -4933,7 +5403,18 @@ export const enPages = {
           creditSpend30d: "Credit spend · 30 days",
           openFindings: "Open findings",
         },
+        contexts: {
+          completedCount: "{count} completed",
+          latestExecution: "Latest execution",
+          last30DaysUsage: "Last 30 days usage",
+          reviewResults: "Review assessment results",
+        },
         unavailable: "—",
+      },
+      recentAssessment: {
+        title: "Recent assessment activity",
+        viewAssessment: "View assessment",
+        noActivity: "No recent assessment recorded",
       },
       statusPill: {
         active: "Active",
@@ -4950,7 +5431,7 @@ export const enPages = {
         "This action must be authorized server-side and recorded in the admin audit trail.",
       cancel: "Cancel",
       confirmSuspend: "Suspend account",
-      suspending: "Suspending...",
+      suspending: "Suspending",
       defaultReason: "Administrative suspension",
       reasonLabel: "Reason (required)",
       reasonPlaceholder: "Security review",
@@ -4959,7 +5440,7 @@ export const enPages = {
       restoreBody:
         "{name} ({email}) will regain sign-in and workspace access immediately after server confirmation.",
       confirmRestore: "Restore account",
-      restoring: "Restoring...",
+      restoring: "Restoring",
     },
     capacity: {
       title: "Assessment processing capacity",
@@ -5004,7 +5485,7 @@ export const enPages = {
         drain:
           "{count} active reservations are above the new capacity and will drain as they finish.",
         confirm: "Confirm change",
-        confirming: "Saving change…",
+        confirming: "Saving change",
         cancel: "Cancel",
       },
       recorded: {
@@ -5043,7 +5524,7 @@ export const enPages = {
         noReason: "No reason recorded",
       },
       states: {
-        loading: "Loading processing capacity…",
+        loading: "Loading processing capacity",
         errorTitle: "Unable to load processing capacity",
         errorDescription:
           "Capacity and reservation counts could not be read. Retry to load the latest values.",
@@ -5094,7 +5575,7 @@ export const enPages = {
           "Compensation recorded. The remaining amount has been refreshed.",
         error: "Compensation was not recorded. Refresh the case and retry.",
       },
-      loading: "Loading reconciliation cases…",
+      loading: "Loading reconciliation cases",
       errorTitle: "Unable to load reconciliation cases",
       errorDescription:
         "The billing service could not provide the current case queue. Retry before making an operational decision.",
@@ -5106,7 +5587,7 @@ export const enPages = {
       detailTitle: "Reconciliation case detail",
       detailDescription:
         "Admission authority and provider evidence for the selected invocation.",
-      detailLoading: "Loading case evidence…",
+      detailLoading: "Loading case evidence",
       detailError: "Case evidence could not be loaded.",
       none: "Not recorded",
       columns: {
@@ -5173,7 +5654,7 @@ export const enPages = {
       saved: "Configuration saved",
       error:
         "Unable to save. Check required fields, current version and server encryption setup.",
-      loading: "Loading configuration…",
+      loading: "Loading configuration",
       reload: "Reload",
       name: "Name",
       id: "Identifier",
@@ -5212,12 +5693,12 @@ export const enPages = {
       validation: "Please check the required fields and model references.",
     },
     pricing: {
-      workbench: { models: "model routes", gaps: "without a price", assignments: "effective periods", snapshots: "price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
+      workbench: { models: "Model routes", gaps: "Without a price", assignments: "Effective periods", snapshots: "Price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
       navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
       description:
         "Manage model prices and inspect active coverage, scheduled assignments and immutable history.",
-      loading: "Loading model pricing policies…",
+      loading: "Loading model pricing policies",
       errorTitle: "Unable to load model pricing",
       errorDescription:
         "Model pricing policies could not be loaded from the billing service. No fallback rates are synthesized.",
@@ -5226,12 +5707,12 @@ export const enPages = {
       readOnlyBadge: "Immutable price history",
       readOnlyNotice:
         "Create or replace prices using the form. Existing snapshot values are never overwritten.",
-      postureBannerAria: "Model usage debit posture and UTC reference",
-      debitModeLabel: "MODEL_USAGE_DEBIT",
+      postureBannerAria: "Model usage debit posture",
+      debitModeLabel: "Wallet debit mode",
       debitModeValues: {
-        ON: "ON: Wallet deduction enabled",
-        OFF: "OFF: Live wallet deduction disabled",
-        SHADOW: "SHADOW: Shadow calculation only",
+        ON: "Wallet deduction enabled",
+        OFF: "Live wallet deduction disabled",
+        SHADOW: "Shadow calculation only",
       },
       dbUtcNowLabel: "Database UTC now",
       statusAnnouncement: {
@@ -5270,9 +5751,9 @@ export const enPages = {
       sections: {
         coverageTitle: "Effective pricing coverage",
         coverageDescription:
-          "Evaluated strictly from EXACT_MODEL to PROVIDER_DEFAULT to GLOBAL_DEFAULT for runtime-allowlisted models only.",
+          "Evaluated strictly in order from exact model, to provider default, to global default for runtime-allowlisted models only.",
         coverageCaption:
-          "Effective model pricing coverage ordered by EXACT_MODEL, PROVIDER_DEFAULT, and GLOBAL_DEFAULT precedence.",
+          "Effective model pricing coverage ordered by exact model, provider default, and global default precedence.",
         coverageTableRegionAria: "Effective pricing coverage table",
         assignmentsTitle: "Versioned tariff assignments",
         assignmentsDescription:
@@ -5674,6 +6155,7 @@ export const enPages = {
       reviewResult: "Review result",
       viewProgress: "View progress",
       previewLiveOutput: "Preview live output",
+      previewBadge: "Preview",
     },
   },
 } as const satisfies PagesMessages;

@@ -7,9 +7,9 @@
   "runtimeEnvironment": "PRODUCTION",
   "independentReviewEstablished": false,
   "artifacts": {
-    "benchmark/cases.json": "7871de326af50bc2521adeaf38132a765adc2b72",
-    "benchmark/context_retention_cases.json": "1cce6a72822d19bb39c0fb6c6da5f29f3e14f385",
+    "benchmark/cases.json": "3567763a6f00cf755137fb24e2fa515a96f6400e",
+    "benchmark/context_retention_cases.json": "6d8e9d56f742389735eaea11451d2ab053307b72",
     "xtrareg_vn_cong_bao_v1_gold.json": "e46f5804194bdcc506b9182d38a1723469602285",
-    "xtrareg_vn_cong_bao_v1_source.json": "add6489fd4ac538318a68f1fa9e9c20df7370a2a"
+    "xtrareg_vn_cong_bao_v1_source.json": "b2b0e4e1aef63eb78c39143d43b9c3bcf711b6bc"
   }
 }

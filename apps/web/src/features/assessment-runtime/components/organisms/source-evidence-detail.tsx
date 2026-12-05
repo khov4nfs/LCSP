@@ -129,7 +129,11 @@ export function SourceEvidenceDetail({
               <li key={evidence.evidenceId}>
                 <EvidenceReferenceRow
                   index={index + 1}
-                  title={evidence.path ?? evidence.type}
+                  // Resolve evidence type tokens (e.g. SEARCH_COVERAGE) via @lcsp/i18n when no file path exists.
+                  title={
+                    evidence.path ??
+                    copy(`provenance.evidenceTypes.${evidence.type}`)
+                  }
                   location={
                     evidence.startLine
                       ? `L${evidence.startLine}–${evidence.endLine ?? evidence.startLine}`

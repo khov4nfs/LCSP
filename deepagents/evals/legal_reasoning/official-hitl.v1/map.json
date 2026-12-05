@@ -1,11 +1,11 @@
 {
   "mappingVersion": "LCSP-400-P14-CASE-MAP-V3",
   "pinnedInputs": {
-    "candidateDatasetSha256": "87fa7fd940d864f12d51e3996dff27577bda612ffe2eb887b98b750913d40ec2",
-    "p14CasesDatasetSha256": "1671cb73389a3bfdcc135bdee78dc972483ce51c9b5275db9a461a6ee0e52a37",
+    "candidateDatasetSha256": "b574067f16fd85ad8f63019045ff4ef5669e62e5bcbe4ad8ffc44bf2c0166511",
+    "p14CasesDatasetSha256": "2e21e0b0e4fb4fcccd812ed807385dd8e180faf3989ddf937df631b8bd9f5e16",
     "sourcePinsSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5",
-    "sharedCohortSha256": "a061b43299755bd7f8c1d8e182c99afbf93740c4a4a0df1714ea67448e01fd63",
-    "splitManifestSha256": "596df521e35a1564c9528eb3020eb368f9b4e5e8e82dc19e504cc733056df82c"
+    "sharedCohortSha256": "751d9d5c390a9edd669d5491d67f6992035b6204f42f498d00243087cd31f261",
+    "splitManifestSha256": "f352c3a11da5c6898f12e2987b734791328523343c864cf5a067c00aba122531"
   },
   "caseMappings": [
     {

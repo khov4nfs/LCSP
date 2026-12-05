@@ -506,9 +506,7 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   await expect(
     dialog.getByRole("button", { name: enCat.importConfirm, exact: true }),
   ).toBeDisabled();
-  await dialog
-    .getByLabel(enCat.importSelfAttestReason)
-    .fill("Reviewed against Nghi dinh 147/2024/ND-CP official Cong bao.");
+  // LCSP-436 removed the manual selfAttestReason input and applies a canonical default upon check/import.
 
   await dialog.getByRole("button", { name: enCat.importCheck, exact: true }).click();
   await expect(
@@ -534,7 +532,9 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   await dialog
     .getByRole("button", { name: enCat.importConfirmActivation, exact: true })
     .click();
-  await expect(dialog.getByText(enCat.importHeroActivated)).toBeVisible();
+  await expect(
+    dialog.getByText(enCat.importStepActive, { exact: true }),
+  ).toBeVisible();
   expect(activateCalls).toBe(1);
 
   await dialog
