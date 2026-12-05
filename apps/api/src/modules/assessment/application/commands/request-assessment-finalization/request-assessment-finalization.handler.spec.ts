@@ -322,3 +322,56 @@ it("blocks selected finalization when an open human request covers a selected ru
   ]);
   expect(tx.assessmentRuleAuditRequest.update).not.toHaveBeenCalled();
 });
+
+it("LCSP-437 requires a durable risk phase and explicit current statutory packet before full finalization", async () => {
+  const assessmentId = randomUUID();
+  const legalSourceId = randomUUID();
+  const snapshot = {
+    caseRevision: 1,
+    riskAssessmentPhase: null as unknown,
+    pins: { ruleSetVersionId: randomUUID(), repositorySnapshotId: "snapshot", repositoryScanJobId: "scan", repositoryCommit: "a".repeat(40) },
+    legalProvenance: { source: { id: legalSourceId, version: "v1", status: "ACTIVE" }, requirements: [], rules: [] },
+    decisions: [], facts: [], evidence: [],
+  };
+  const update = jest.fn(async (input: { data: { riskAssessmentPhase: unknown } }) => {
+    snapshot.riskAssessmentPhase = input.data.riskAssessmentPhase;
+    return {};
+  });
+  const tx = {
+    assessmentCase: { update },
+    legalSourceDocument: { findMany: async () => [] },
+    legalDocumentChunk: { findMany: async () => [] },
+  };
+  const transition = jest.fn(async () => ({}));
+  const handler = new RequestAssessmentFinalizationHandler(
+    { $transaction: async (callback: (client: typeof tx) => Promise<unknown>) => callback(tx) } as unknown as PrismaService,
+    { authorizeInTx: async () => ({ auditRequestId: null, lifecycleRevision: 1, lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE }) } as unknown as AssessmentRuntimeAuthority,
+    { inspectInTx: async () => ({ lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE, blockers: [], snapshot }) } as unknown as AssessmentCompletionGate,
+    { transitionVerifiedInTx: transition } as unknown as AssessmentLifecycleCoordinator,
+    {} as AssessmentCaseSupport,
+  );
+  const command = (request: ConstructorParameters<typeof RequestAssessmentFinalizationCommand>[2]) =>
+    new RequestAssessmentFinalizationCommand(assessmentId, randomUUID(), request, randomUUID());
+  const start = await handler.execute(command({}));
+  expect(start.riskPhase?.state).toBe("STARTED");
+  expect(start.blockers).toEqual([{ code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED }]);
+  expect(transition).not.toHaveBeenCalled();
+
+  const predicate = { finding: "UNKNOWN" as const, rationale: "Insufficient supported facts.", evidenceIds: [], legalRefs: [] };
+  const packet = { token: start.riskPhase!.token, findings: [], statutory: { isAiSystem: predicate, catalogueRows: [], mediumRiskCondition: predicate, mediumRiskExclusion: predicate } };
+  // A new fact/HITL revision invalidates the old phase token.
+  snapshot.caseRevision += 1;
+  const restarted = await handler.execute(command({ riskAssessment: packet }));
+  expect(restarted.riskPhase?.state).toBe("STARTED");
+  expect(restarted.riskPhase?.token).not.toBe(packet.token);
+  expect(transition).not.toHaveBeenCalled();
+  const done = await handler.execute(command({ riskAssessment: { ...packet, token: restarted.riskPhase!.token } }));
+  expect(done.riskPhase?.state).toBe("COMPLETED");
+  expect(done.lifecycleState).toBe(ASSESSMENT_LIFECYCLE_STATES.FINALIZING);
+  expect(transition).toHaveBeenCalledTimes(1);
+  expect(snapshot.riskAssessmentPhase).toMatchObject({
+    state: "COMPLETED",
+    statutory: { legalSourceVersionId: legalSourceId, status: "UNKNOWN", riskLevel: null },
+    findingLevels: [],
+  });
+});

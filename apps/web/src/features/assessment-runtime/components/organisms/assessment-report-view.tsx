@@ -473,17 +473,6 @@ function V2Report({
                 <p className="text-sm">{complianceLabel(detail.compliance)}</p>
               </div>
             </div>
-            {model.riskAssessment.findings.filter((finding) => finding.assessmentRuleId === detail.assessmentRuleId).map((finding) => (
-              <div key={finding.assessmentRuleId} className="space-y-2 border-t pt-3 text-sm">
-                <p className="font-medium">{copy("risk.findingLevel")}: {finding.riskLevel ? copy("risk.levels." + finding.riskLevel) : copy("risk.status." + finding.status)}</p>
-                {finding.reviewedBasis && (
-                  <>
-                    <p><strong>{copy("risk.impact")}: {copy("risk.levels." + finding.reviewedBasis.impact.level)}</strong> — {finding.reviewedBasis.impact.rationale}</p>
-                    <p><strong>{copy("risk.exposure")}: {copy("risk.levels." + finding.reviewedBasis.exposure.level)}</strong> — {finding.reviewedBasis.exposure.rationale}</p>
-                  </>
-                )}
-              </div>
-            ))}
             <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("conditions")}
@@ -852,7 +841,7 @@ function V3Report({
               label={copy("risk.statutory")}
               value={model.statutoryRiskClassification?.riskLevel
                 ? copy("risk.levels." + model.statutoryRiskClassification.riskLevel)
-                : copy("risk.status." + model.riskAssessment.statutoryAiRisk)}
+                : copy("risk.status." + (model.statutoryRiskClassification?.status ?? model.riskAssessment.statutoryAiRisk))}
             />
             <Field
               label={copy("risk.findings")}
@@ -1065,6 +1054,17 @@ function V3Report({
               />
               <Field label={labels("rationale")} value={detail.rationale} />
             </div>
+            {model.riskAssessment.findings.filter((finding) => finding.assessmentRuleId === detail.assessmentRuleId).map((finding) => (
+              <div key={finding.assessmentRuleId} className="space-y-2 border-t pt-3 text-sm">
+                <p className="font-medium">{copy("risk.findingLevel")}: {finding.riskLevel ? copy("risk.levels." + finding.riskLevel) : copy("risk.status." + finding.status)}</p>
+                {finding.reviewedBasis && (
+                  <>
+                    <p><strong>{copy("risk.impact")}: {copy("risk.levels." + finding.reviewedBasis.impact.level)}</strong> — {finding.reviewedBasis.impact.rationale}</p>
+                    <p><strong>{copy("risk.exposure")}: {copy("risk.levels." + finding.reviewedBasis.exposure.level)}</strong> — {finding.reviewedBasis.exposure.rationale}</p>
+                  </>
+                )}
+              </div>
+            ))}
             <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("observedFacts")}
