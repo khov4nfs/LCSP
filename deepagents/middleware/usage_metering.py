@@ -22,6 +22,7 @@ from threading import Event, Thread
 from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
+from domain.usage_classification import feature_for_role
 
 from langchain.agents.middleware import AgentMiddleware
 from langchain.agents.middleware import ModelResponse
@@ -207,6 +208,8 @@ class AgentRunState:
     # Invariant: Fresh execution state resets this process-local flag; it never stands in for a billing receipt.
     payment_required_after_settlement: bool = field(default=False, init=False)
     _attempt_times: dict[str, str] = field(default_factory=dict, init=False)
+    # Monotonic ticks measure an observed attempt; a resumed process without its start keeps duration unknown.
+    _attempt_started_ticks: dict[str, float] = field(default_factory=dict, init=False)
     _disabled_provider_routes: set[str] = field(default_factory=set, init=False)
     _sticky_provider_routes: set[str] = field(default_factory=set, init=False)
     _attempt_ordinals: dict[str, int] = field(default_factory=dict, init=False)
@@ -236,7 +239,7 @@ class AgentRunState:
         - Record only an assessment/preparation run or an explicitly injected isolated journal scope.
         - Preserve one initial occurrence time per invocation, canonical runtime identity and provider-reported usage; unavailable usage stays absent.
         Execution flow:
-        1. Resolve attempt time, provider/model identity and numeric usage.
+        1. Resolve attempt time, execution feature, provider/model identity, measured duration and numeric usage.
         2. Commit the attempt through NestJS; isolated legacy adapter tests may inject a local store.
         3. Require the API acknowledgement before dispatch, without a silent local fallback.
         Failure cases:
@@ -249,9 +252,14 @@ class AgentRunState:
         started = self._attempt_times.setdefault(invocation_id, datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
         provider, name = provider_identity(model, response)
         values = extract_provider_usage(response, model) or {} if response is not None else {}
+        tick = self._attempt_started_ticks.get(invocation_id)
+        duration = max(0, int((time.monotonic() - tick) * 1000)) if tick is not None and status != "STARTED" else None
         payload = SettledUsagePayload(
             assessmentId=self.assessment_id, preparationRunId=self.preparation_run_id,
             runId=self.run_id, invocationId=invocation_id, agentRole=agent_role or self.agent_role,
+            # Preserve the execution-owned operation even when the provider fails before a paid receipt exists.
+            operationType=active_model_operation() or feature_for_role(agent_role or self.agent_role),
+            durationMs=duration,
             provider=provider, model=name, attemptStatus=status,
             failureClass=type(error).__name__ if error is not None else None,
             effectiveRuntimeModel=effective_runtime_model(agent_role or self.agent_role, provider, name, model_protocol(model), model_route_config(model)),
@@ -266,6 +274,9 @@ class AgentRunState:
                 self.api_client.post_settled_usage(payload)
             except Exception as commit_error:
                 raise ModelError("Durable usage commit failed; stop without replaying the model") from commit_error
+            # Start timing after STARTED is durable, excluding admission and its telemetry acknowledgement.
+            if status == "STARTED":
+                self._attempt_started_ticks.setdefault(invocation_id, time.monotonic())
             return
         # Why: Production imports metering for every model call and must not load the old SQLite journal.
         # How: Import journal operations only after an isolated caller injects a local store explicitly.
@@ -1377,9 +1388,16 @@ def _checkpoint_model_step_id(request: Any) -> str | None:
 class AgentRoleMiddleware(AgentMiddleware):
     """Attach the canonical policy role to every model call of one agent."""
 
-    def __init__(self, agent_role: str, *, operation_type: str = "AGENT_MODEL"):
+    def __init__(self, agent_role: str, *, operation_type: str | None = None):
+        """Business purpose: Bind each agent's execution role and default workflow feature.
+        Business rules: Explicit operations such as SUMMARIZATION take precedence over role defaults.
+        Execution flow: 1. Store the role. 2. Select an explicit operation or its declared workflow default.
+        Failure cases: Custom roles keep the general agent feature; no specific workflow is invented.
+        Side effects: Initializes context metadata only; no provider calls or persistence.
+        """
         self.agent_role = agent_role
-        self.operation_type = operation_type
+        # Classification happens before admission and telemetry, so both carry the same operation.
+        self.operation_type = operation_type or feature_for_role(agent_role)
 
     def wrap_model_call(self, request, handler):
         """Business purpose: Scope a synchronous logical model call to its policy role, operation and step identity.
@@ -2123,7 +2141,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         assessment_id = (state.assessment_id if state else None) or getattr(request, "assessment_id", None)
         preparation_run_id = (state.preparation_run_id if state else None) or getattr(request, "preparation_run_id", None)
         agent_role = active_agent_role() or (state.agent_role if state else None) or "assessment-root"
-        operation_type = active_model_operation() or "SYNTHESIS"
+        operation_type = active_model_operation() or feature_for_role(agent_role)
         lease_token = getattr(state, "execution_lease_token", None) or getattr(request, "execution_lease_token", None)
 
         # Why: Enforces fail-closed security boundary when execution context is missing (ADR-028).

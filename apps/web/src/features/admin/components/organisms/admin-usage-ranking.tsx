@@ -1,5 +1,5 @@
 "use client";
-import { completeUsageGroups } from "../../utils/admin-usage-groups";
+import { usageGroupsWithInventory } from "../../utils/admin-usage-groups";
 import { formatUsageErrorRate } from "../../utils/admin-usage-display";
 import { USAGE_ANALYTICS_DIMENSIONS } from "@lcsp/contracts/billing";
 import { usageGroupLabel } from "../../utils/admin-usage-labels";
@@ -22,8 +22,8 @@ import {
 /**
  * Business purpose: Expose ranked full-period user/model consumption without extending the overview with long tables.
  * Business rules:
- * - Rankings use all matching aggregates; the user comparison follows the table page; other dimensions use a full-scope donut with all declared groups in the legend.
- * Execution flow: 1. Rank exact aggregates. 2. Render top columns. 3. Paginate group details and enable drilldown.
+ * - Rankings use all matching aggregates; user columns follow the table page, while other dimensions expose operational details directly in their full-scope donut legend.
+ * Execution flow: 1. Rank exact aggregates. 2. Render user columns or category composition. 3. Paginate user details and enable group drilldown.
  * Failure cases:
  * - Empty datasets show a localized empty state; missing settlements remain unknown rather than zero.
  * Side effects:
@@ -45,7 +45,7 @@ export function AdminUsageRanking({
   const [page, setPage] = useState(1);
   const locale = getAppLocaleSnapshot();
   const ranked = rankUsage(
-    completeUsageGroups(rows, dimension),
+    usageGroupsWithInventory(rows, dimension),
     dimension,
     metric,
     Number.MAX_SAFE_INTEGER,
@@ -87,7 +87,8 @@ export function AdminUsageRanking({
             />
           )}
         </div>
-        <div className="min-w-0 space-y-3">
+        {/* Non-user legends now include call, debit and failure detail; retain the comparison table only for user rankings. */}
+        {dimension === USAGE_ANALYTICS_DIMENSIONS.USER ? <div className="min-w-0 space-y-3">
           {/* Wrap table content and stack mobile records instead of forcing horizontal scrolling. */}
           <div
             role="region"
@@ -185,7 +186,7 @@ export function AdminUsageRanking({
             totalPages={Math.max(1, Math.ceil(ranked.length / 20))}
             onPageChange={setPage}
           />
-        </div>
+        </div> : null}
       </div>
     </div>
   );

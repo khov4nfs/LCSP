@@ -36,6 +36,9 @@ class SettledUsagePayload(BaseModel):
     runId: str
     invocationId: str
     agentRole: str
+    # Execution metadata is telemetry, never financial authority or a model-derived guess.
+    operationType: Optional[str] = None
+    durationMs: Optional[int] = Field(default=None, ge=0, le=2147483647)
     provider: str
     model: str
     providerResponseId: Optional[str] = None

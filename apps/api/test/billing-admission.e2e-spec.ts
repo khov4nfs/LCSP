@@ -35,6 +35,7 @@ import {
   BILLING_ROLLOUT_MODES,
   MODEL_PRICING_SCOPES,
   MODEL_ATTEMPT_STATUSES,
+  USAGE_INFERRED_FEATURES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
   TOKEN_BUCKET_POLICIES,
@@ -50,6 +51,12 @@ import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-ru
 
 import { AppModule } from "../src/app.module.js";
 import { BillingRolloutAuthorityService } from "../src/modules/billing/application/shared/billing-rollout-authority.service.js";
+import { UsageAnalyticsReader } from "../src/modules/billing/application/shared/usage-analytics.reader.js";
+import {
+  adminUsageQuerySchema,
+  USAGE_ANALYTICS_DIMENSIONS,
+  USAGE_METADATA_SOURCES,
+} from "@lcsp/contracts/billing";
 import {
   TEST_DATABASE_URL,
   ensureMigratedSchema,
@@ -581,8 +588,8 @@ print("RESTART_OK")
           assessmentId,
           runId: defaultRunId,
           executionLeaseToken: defaultLeaseToken,
-          agentRole: "ASSESSMENT_ROOT",
-          operationType: "MODEL_CALL",
+          agentRole: "assessment-root",
+          operationType: USAGE_INFERRED_FEATURES.assessment,
           requestedModel: "claude-sonnet-4-6",
           resolvedProvider: "anthropic",
           resolvedModel: "claude-sonnet-4-6",
@@ -602,7 +609,8 @@ print("RESTART_OK")
       assessmentId,
       runId: defaultRunId,
       invocationId,
-      agentRole: "ASSESSMENT_ROOT",
+      agentRole: "assessment-root",
+      operationType: USAGE_INFERRED_FEATURES.assessment,
       provider: "ANTHROPIC",
       model: "claude-sonnet-4-6",
       occurredAt: new Date().toISOString(),
@@ -631,12 +639,14 @@ print("RESTART_OK")
     });
     assert.equal(beforeCompletion.occurredAt.toISOString(), payload.occurredAt);
     assert.equal(beforeCompletion.agentRole, payload.agentRole);
+    assert.equal(beforeCompletion.operationType, payload.operationType);
     const completed = await httpRequest(app)
       .post("/internal/billing/usage")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send({
         ...payload,
         attemptStatus: MODEL_ATTEMPT_STATUSES.COMPLETED,
+        durationMs: 1250,
         inputTokens: "12",
         outputTokens: "3",
         totalTokens: "15",
@@ -651,6 +661,8 @@ print("RESTART_OK")
     assert.equal(rows.length, 1);
     assert.equal(rows[0]?.attemptStatus, MODEL_ATTEMPT_STATUSES.COMPLETED);
     assert.equal(rows[0]?.inputTokens, 12n);
+    assert.equal(rows[0]?.operationType, payload.operationType);
+    assert.equal(rows[0]?.durationMs, 1250);
 
     // Why: A direct HTTP assertion alone does not prove the Python production serializer uses this endpoint.
     // How: Launch a worker process against this listener, then verify its own physical attempt row.
@@ -694,6 +706,45 @@ print("RESTART_OK")
         },
       }),
       1,
+    );
+    // Verify measured dashboard aggregates from the same real Python/HTTP/Postgres observations, not UI inventory rows.
+    const failedInvocationId = randomUUID();
+    await seedTelemetryAdmission(failedInvocationId);
+    const failed = await httpRequest(app)
+      .post("/internal/billing/usage")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        ...payload,
+        invocationId: failedInvocationId,
+        attemptStatus: MODEL_ATTEMPT_STATUSES.FAILED,
+        failureClass: "TimeoutError",
+        durationMs: 250,
+      });
+    assert.equal(failed.status, 201, JSON.stringify(failed.body));
+    const report = await app
+      .get(UsageAnalyticsReader)
+      .read(adminUsageQuerySchema.parse({ userId: customerUserId }));
+    assert.equal(report.summary.calls, 3);
+    assert.equal(report.summary.failedAttempts, 1);
+    assert.equal(report.summary.tokens.totalTokens.known, "15");
+    assert.equal(report.summary.averageDurationMs, 750);
+    assert.equal(report.summary.inferredFeatureInvocations, 0);
+    const feature = report.breakdowns.find(
+      (row) =>
+        row.dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE &&
+        row.key === payload.operationType,
+    );
+    const role = report.breakdowns.find(
+      (row) =>
+        row.dimension === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE &&
+        row.key === payload.agentRole,
+    );
+    assert.equal(feature?.summary.calls, 3);
+    assert.equal(role?.summary.calls, 3);
+    assert.equal(
+      report.items.find((item) => item.invocationId === failedInvocationId)
+        ?.operationTypeSource,
+      USAGE_METADATA_SOURCES.recorded,
     );
   });
 

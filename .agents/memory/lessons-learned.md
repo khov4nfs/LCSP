@@ -422,3 +422,29 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Warning policy used a daily server summary while KPI totals followed report filters; investigation had no explicit scope transition.
 - **Resolution & Invariant**: Highlight the Error rate KPI using daily policy, label daily rate and threshold separately from filtered totals, and investigate through the exact server-owned UTC interval. Clear unrelated user/model/latency filters only for global daily warnings; preserve report filters for ordinary failed-call investigation.
 - **Verification**: Query projection and explicit button-click tests, seeded 12-of-100 warning preview, and browser validation of the failed invocation list/detail flow. Preview assets remain development-only and never write billing records.
+
+### [2026-12-05] [USAGE/DONUT-CORNERS] Keep separated slices visually consistent
+- **Context / Symptom**: Large donut slices had semicircular ends while small slices had square ends.
+- **Root Cause**: A size threshold switched SVG stroke caps between round and butt; round caps used half the full ring thickness as their radius.
+- **Resolution & Invariant**: Separated slices use filled annular paths with four corners capped at 2px. Tiny slices clamp geometry to fit instead of switching cap styles. Continuous rings keep their original geometry.
+- **Verification**: A 95/5 split fails before the fix and passes afterward, checking four quadratic corners on both slices; usage focus/drilldown regression tests also pass.
+
+### [2026-12-05] [USAGE/EXECUTION-ATTRIBUTION] Measure roles and features at the call boundary
+- **Context / Symptom**: Analysis listed unused configured categories while real researcher calls inherited Root attribution and failed attempts lost feature/timing metadata.
+- **Root Cause**: The child copied parent role middleware, operations defaulted to generic agent calls, and telemetry contracts/mapping omitted operationType and durationMs. The UI filled missing groups with zero-use inventory rows.
+- **Resolution & Invariant**: Bind child identity separately; set execution-owned feature defaults with explicit internal-operation overrides; persist optional feature and monotonic timing through Python callback, schema, mapper and telemetry kernel. Only observed groups appear in Analysis. Historical inferred metadata keeps its provenance.
+- **Verification**: RED reproducers for role inheritance, metadata loss, timing and invented groups; Python regression plus live Python HTTP/Postgres test verifies lifecycle idempotency and matching role/feature totals, known tokens, failure count and measured duration average on a disposable test DB.
+- **User clarification**: Keep all supported roles/features visible at zero when unused; hiding them implies the system has fewer capabilities. Catalog completion is presentation only and must never replace observed missing evidence or add fake invocation/charge records. Tracking verification remains independent of the zero-call inventory.
+- **Summary ownership regression**: The claim-author factory passed the coordinator role to its summarization helper. Summary helpers must use the child execution role while retaining SUMMARIZATION as their operation. A factory-to-context RED/GREEN test verifies the role/feature pair and restoration of the outer context.
+
+### [2026-12-05] [USAGE/FILTER-NUMERIC-BOUNDS] Constrain latency at the input and schema boundaries
+- **Context / Symptom**: Administrators could step latency into negative values, and unrelated filter fields crowded the modal.
+- **Root Cause**: Number inputs omitted min/step constraints; a flat field loop provided no task hierarchy or persistent action area.
+- **Resolution & Invariant**: Latency inputs use min=0 and step=1; schema validation independently rejects negative/fractional values and locates inverted-range errors at the upper bound. Separate scope groups and keep optional latency collapsed with non-scrolling submit actions.
+- **Verification**: Regression tests cover stepDown at zero, native range/step validity, schema rejection, valid zero bounds and error-field attribution. Browser verification remains required separately from DOM tests.
+
+### [2026-12-05] [TRACKING/SQL-CTE-ALIAS] Keep assessment filters within each CTE's alias scope
+- **Context / Symptom**: PR #715 API database tests failed with PostgreSQL 42P01 for four customer-obligation aggregate reads.
+- **Root Cause**: The portfolio_evaluation CTE selected Assessment as a but referenced decision alias e in its optional assessment filter; e exists only in the following normalized CTE.
+- **Resolution & Invariant**: Filter portfolio coverage with a.id and retain the owner predicate. Never reuse a predicate across CTEs without checking the relation aliases available in each scope.
+- **Verification**: Existing PostgreSQL parity suite reproduced 4 failures before the fix and passed all 31 afterward. Additional assertions verify a selected assessment and a missing assessment return consistent coverage summaries; 30 loader unit tests also pass.

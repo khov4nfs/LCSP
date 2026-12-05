@@ -39,3 +39,17 @@ export function usageGroupLabel(row: Pick<UsageChartRow, "dimension" | "key" | "
   return row.label ?? (row.key === "PLATFORM" ? resolveAppMessage("pages.admin.usage.platform")
     : row.dimension === USAGE_ANALYTICS_DIMENSIONS.USER ? resolveAppMessage("pages.admin.usage.userUnavailable") : row.key);
 }
+
+/**
+ * Business purpose: Name the recorded operation consistently in History and invocation inspection.
+ * Business rules:
+ * - Missing operations remain unknown and custom recorded values are retained.
+ * Execution flow: 1. Select the recorded operation or unknown sentinel. 2. Resolve its feature label.
+ * Failure cases:
+ * - Missing metadata never inherits a current agent/model assignment.
+ * Side effects:
+ * - Pure display mapping; does not alter telemetry.
+ */
+export function usageFeatureLabel(operation: string | null | undefined) {
+  return usageGroupLabel({ dimension: USAGE_ANALYTICS_DIMENSIONS.FEATURE, key: operation ?? USAGE_OPERATION_TYPES.unknown });
+}

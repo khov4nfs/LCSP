@@ -176,6 +176,30 @@ def test_order_of_execution_admission_then_consume_then_provider(monkeypatch):
     assert admit_req.get("outputTokensUpperBound", 0) > 0, "admit_payload must include positive outputTokensUpperBound"
 
 
+@pytest.mark.parametrize("role,feature", [
+    ("root", "AGENT_MODEL"),
+    ("assessment-root", "ASSESSMENT"),
+    ("repository-researcher", "SOURCE_READER"),
+    ("rule-set-preparation", "RULE_SET_PREPARATION"),
+    ("claim-author", "RULE_SET_PREPARATION"),
+    ("response-transform", "RESPONSE_TRANSFORM"),
+])
+def test_execution_role_and_feature_reach_server_admission_before_dispatch(monkeypatch, role, feature):
+    from middleware.usage_metering import AgentRoleMiddleware
+    timeline = []
+    client = MockWorkerApiClient(timeline=timeline)
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **kw: client)
+    request = _valid_model_request()
+    metering = UsageMeteringMiddleware()
+    def provider(req):
+        timeline.append("provider_dispatched")
+        return _mock_response()
+    AgentRoleMiddleware(role).wrap_model_call(request, lambda req: metering.wrap_model_call(req, provider))
+    assert client.admission_requests[0]["agentRole"] == role
+    assert client.admission_requests[0]["operationType"] == feature
+    assert timeline == ["request_admission", "consume_admission", "provider_dispatched"]
+
+
 def test_insolvent_wallet_stops_execution_with_zero_provider_calls(monkeypatch):
     """AC-B-02: HTTP 402 PAYMENT_REQUIRED from API fails closed with ZERO provider calls dispatched."""
     timeline = []
