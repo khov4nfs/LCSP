@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "SYNTHETIC_PREDICATE_REGRESSION",
+  "approvalStatus": "CANDIDATE",
+  "sources": [
+    "134/2025/QH15 Điều 9, 10",
+    "142/2026/NĐ-CP Điều 6, 8, 9",
+    "33/2026/QĐ-TTg Điều 1, 2, 3 và Phụ lục"
+  ],
+  "cases": [
+    {
+      "id": "HIGH_PRECEDENCE",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "ESTABLISHED",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "CLASSIFIED",
+        "riskLevel": "HIGH"
+      }
+    },
+    {
+      "id": "MEDIUM_CONFIRMED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "ESTABLISHED",
+        "mediumRiskExclusion": "REFUTED"
+      },
+      "expected": {
+        "status": "CLASSIFIED",
+        "riskLevel": "MEDIUM"
+      }
+    },
+    {
+      "id": "LOW_CONFIRMED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "REFUTED",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "CLASSIFIED",
+        "riskLevel": "LOW"
+      }
+    },
+    {
+      "id": "MEDIUM_EXCEPTION",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "ESTABLISHED",
+        "mediumRiskExclusion": "ESTABLISHED"
+      },
+      "expected": {
+        "status": "CLASSIFIED",
+        "riskLevel": "LOW"
+      }
+    },
+    {
+      "id": "HIGH_UNRESOLVED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "UNKNOWN",
+        "mediumRiskCondition": "ESTABLISHED",
+        "mediumRiskExclusion": "REFUTED"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "MEDIUM_UNRESOLVED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "REFUTED"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "EXCEPTION_UNRESOLVED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "ESTABLISHED",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "SYSTEM_UNRESOLVED",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "UNKNOWN",
+        "highRiskListMembership": "REFUTED",
+        "mediumRiskCondition": "REFUTED",
+        "mediumRiskExclusion": "REFUTED"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "NOT_AI_SYSTEM",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "REFUTED",
+        "highRiskListMembership": "UNKNOWN",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "NOT_APPLICABLE",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "PRE_EFFECTIVE_LIST",
+      "input": {
+        "asOfDate": "2026-08-14",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "ESTABLISHED",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "UNVERIFIED_CORPUS",
+      "input": {
+        "asOfDate": "2026-12-05",
+        "effectiveSourcesVerified": false,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "ESTABLISHED",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    },
+    {
+      "id": "INVALID_DATE",
+      "input": {
+        "asOfDate": "2026-11-31",
+        "effectiveSourcesVerified": true,
+        "isAiSystem": "ESTABLISHED",
+        "highRiskListMembership": "ESTABLISHED",
+        "mediumRiskCondition": "UNKNOWN",
+        "mediumRiskExclusion": "UNKNOWN"
+      },
+      "expected": {
+        "status": "UNKNOWN",
+        "riskLevel": null
+      }
+    }
+  ]
+}
