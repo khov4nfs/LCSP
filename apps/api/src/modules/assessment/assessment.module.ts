@@ -1,7 +1,6 @@
 import { Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { CqrsModule } from "@nestjs/cqrs";
-import { AuthoredLocalizationModule } from "../../platform/localization/localization.module.js";
 import { RuntimeWriteFenceInterceptor } from "../../platform/runtime-events/runtime-write-fence.interceptor.js";
 import { StorageModule } from "../../platform/storage/storage.module.js";
 import { AnswerHumanRequestHandler } from "./application/commands/answer-human-request/answer-human-request.handler.js";
@@ -27,7 +26,6 @@ import { AssessmentReportLoader } from "./infrastructure/persistence/assessment-
 import { AssessmentRepositorySetupLoader } from "./infrastructure/persistence/assessment-repository-setup.loader.js";
 import { AssessmentSessionExportLoader } from "./infrastructure/persistence/assessment-session-export.loader.js";
 import { AssessmentTrackingLoader } from "./infrastructure/persistence/assessment-tracking.loader.js";
-import { LocalePresentationProjectionService } from "./infrastructure/presentation/locale-presentation-projection.service.js";
 import { AssessmentPdfRenderer } from "./infrastructure/report/assessment-pdf-renderer.service.js";
 import { AgentServerAssessmentErasure } from "./infrastructure/runtime/agent-server-assessment-erasure.js";
 import { AdminTrackingController } from "./presentation/http/admin-tracking.controller.js";
@@ -124,7 +122,6 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     ComplianceRuleSetModule,
     LegalSourceModule,
     NotificationsModule,
-    AuthoredLocalizationModule,
     StorageModule,
   ],
   controllers: [
@@ -171,7 +168,6 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentDiscoveryRunService,
     AssessmentDiscoveryInterviewService,
     AssessmentCompletionGate,
-    LocalePresentationProjectionService,
     AssessmentHumanRequestSupport,
     PrismaAssessmentRuntimeControlOwner,
     {

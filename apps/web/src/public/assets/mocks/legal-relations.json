@@ -1,5 +1,48 @@
 {
   "versionId": "00000000-0000-4000-8000-000000000001",
+  "articleDestination": {
+    "id": "article-destination",
+    "kind": "CITES",
+    "granularity": null,
+    "reviewState": "SUGGESTED",
+    "changedSinceRejection": false,
+    "fromDocumentId": "test-decree",
+    "fromNodeId": "test-decree-clause",
+    "fromLocator": "/article/21/clause/1",
+    "toDocumentId": "ai-law",
+    "toDocumentTitle": "Luật Trí tuệ nhân tạo",
+    "toNodeId": "ai-law-article",
+    "toLocator": "/article/21",
+    "toHierarchy": {
+      "chapter": "Chương IV. Ứng dụng trí tuệ nhân tạo",
+      "article": "Điều 21. Cơ chế thử nghiệm có kiểm soát",
+      "articleText": "Điều 21. Cơ chế thử nghiệm có kiểm soát\n1. Phạm vi thử nghiệm:\na) Giới hạn thử nghiệm.\n2. Trách nhiệm báo cáo."
+    },
+    "targetText": "Điều 21",
+    "evidenceText": "Xem Điều 21 của Luật Trí tuệ nhân tạo.",
+    "effectiveDate": null,
+    "effectEligibility": "NOT_APPLICABLE",
+    "conflict": false
+  },
+  "unresolvedClauseDestination": {
+    "id": "unresolved-clause-destination",
+    "kind": "AMENDS",
+    "granularity": "PHRASE",
+    "reviewState": "SUGGESTED",
+    "changedSinceRejection": false,
+    "fromDocumentId": "law-116",
+    "fromNodeId": "law-116-article-43-point-a",
+    "fromLocator": "/article/43/clause/1/point/a",
+    "toDocumentId": null,
+    "toDocumentTitle": "Luật Lưu trữ số 33/2024/QH15",
+    "toNodeId": null,
+    "toLocator": null,
+    "targetText": "khoản 3 Điều 60",
+    "evidenceText": "Thay thế cụm từ tại khoản 3 Điều 60.",
+    "effectiveDate": null,
+    "effectEligibility": "NOT_APPLICABLE",
+    "conflict": false
+  },
   "relations": [
     {
       "id": "1111111111111111111111111111111111111111111111111111111111111111",

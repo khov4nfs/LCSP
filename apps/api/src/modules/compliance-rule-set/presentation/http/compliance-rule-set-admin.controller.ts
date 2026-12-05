@@ -4,7 +4,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -99,14 +98,12 @@ export class ComplianceRuleSetAdminController {
   result(
     @Param("ruleSetVersionId", new ParseUUIDPipe()) ruleSetVersionId: string,
     @Req() req: AuthenticatedRequest,
-    @Headers("x-lcsp-locale") locale?: string,
   ) {
     return this.queries
       .execute(
         new GetComplianceRuleSetResultQuery(
           ruleSetVersionId,
           req.correlationId || randomUUID(),
-          locale,
         ),
       )
       .then(resultEnvelope);

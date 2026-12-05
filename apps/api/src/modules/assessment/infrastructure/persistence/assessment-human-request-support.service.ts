@@ -1,12 +1,10 @@
 import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import {
-  AUTHORED_LOCALIZATION_ENTITIES,
   CITATION_ROLES,
   assessmentHumanRequestViewSchema,
   type HumanRequestLegalCitation,
 } from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import {
   Prisma,
@@ -19,16 +17,11 @@ import type { RbacRequestContext } from "../../../../platform/rbac/interfaces/rb
 import { factNeedViewOf } from "./assessment-fact-need.js";
 import { humanRequestDependenciesOf } from "./assessment-human-request-dependencies.js";
 
-import { LocalePresentationProjectionService } from "../presentation/locale-presentation-projection.service.js";
 import { verifyAndProjectPinnedChunk } from "./pinned-legal-citation.helper.js";
 
 /** Owner-scoped persistence projection shared by human request reads and answers. */
 @Injectable()
 export class AssessmentHumanRequestSupport {
-  constructor(
-    private readonly projectionService: LocalePresentationProjectionService,
-  ) {}
-
   /**
    * Asserts owner access and optionally locks the assessment and runtime records.
    *
@@ -216,82 +209,24 @@ export class AssessmentHumanRequestSupport {
   }
 
   /**
-   * Business purpose: Present one factual question and all its rule dependencies in the reader's locale.
+   * Business purpose: Present the persisted factual question and all its rule dependencies.
    * Business rules:
-   * - Localized text never changes canonical request, answer, rule or choice identities.
+   * - Use the persisted request, rule and choice identities.
    * Execution flow:
-   * 1. Resolve presentation projections for customer-facing text.
+   * 1. Read the question and its choice labels from the stored request.
    * 2. Validate the projected view including normalized dependency identities and pinned legal citations.
    * Failure cases:
-   * - Invalid persisted request values fail contract parsing; unavailable translations retain canonical text.
+   * - Invalid persisted request values fail contract parsing.
    * Side effects:
-   * - Read-only projection and translation-cache access; no assessment records are mutated.
+   * - Read-only projection; no assessment records are mutated.
    */
   async view(
     row: AssessmentHumanRequest & {
       dependencies?: AssessmentHumanRequestDependency[];
       factNeed?: AssessmentFactNeed | null;
     },
-    targetLocale?: string | null,
     legalCitations: HumanRequestLegalCitation[] = [],
   ) {
-    const locale = targetLocale ? resolveResponseLanguage(targetLocale) : null;
-    let question = row.question;
-    let unresolvedFact = row.unresolvedFact;
-    let decisionImpact = row.decisionImpact;
-    let resolutionAttempts = row.resolutionAttempts;
-    let choices = row.choices;
-
-    if (locale) {
-      const projected = await this.projectionService.projectDocument(
-        {
-          question: row.question,
-          unresolvedFact: row.unresolvedFact,
-          ...(Array.isArray(row.decisionImpact)
-            ? { decisionImpact: row.decisionImpact as string[] }
-            : {}),
-          ...(Array.isArray(row.resolutionAttempts)
-            ? { resolutionAttempts: row.resolutionAttempts as string[] }
-            : {}),
-          ...(Array.isArray(row.choices)
-            ? {
-                choices: (
-                  row.choices as Array<{ value: string; label: string }>
-                ).map((choice) => ({ label: choice.label })),
-              }
-            : {}),
-        },
-        locale,
-        row.assessmentId,
-        {
-          entityType: AUTHORED_LOCALIZATION_ENTITIES.HUMAN_REQUEST,
-          entityId: row.requestId,
-          canonicalRevision: String(row.requestRevision),
-        },
-      );
-
-      question = projected.question;
-      unresolvedFact = projected.unresolvedFact;
-      if (Array.isArray(row.decisionImpact) && projected.decisionImpact) {
-        decisionImpact = projected.decisionImpact;
-      }
-      if (
-        Array.isArray(row.resolutionAttempts) &&
-        projected.resolutionAttempts
-      ) {
-        resolutionAttempts = projected.resolutionAttempts;
-      }
-      if (Array.isArray(row.choices) && projected.choices) {
-        const projectedChoices = projected.choices;
-        choices = (row.choices as Array<{ value: string; label: string }>).map(
-          (choice, index) => ({
-            value: choice.value,
-            label: projectedChoices[index]?.label ?? choice.label,
-          }),
-        );
-      }
-    }
-
     return assessmentHumanRequestViewSchema.parse({
       requestId: row.requestId,
       requestRevision: row.requestRevision,
@@ -300,12 +235,12 @@ export class AssessmentHumanRequestSupport {
       assessmentRuleId: row.assessmentRuleId,
       criterionIds: row.criterionIds,
       dependencies: humanRequestDependenciesOf(row),
-      question,
-      unresolvedFact,
-      decisionImpact,
-      resolutionAttempts,
+      question: row.question,
+      unresolvedFact: row.unresolvedFact,
+      decisionImpact: row.decisionImpact,
+      resolutionAttempts: row.resolutionAttempts,
       controlType: row.controlType,
-      choices,
+      choices: row.choices,
       checkpointId: row.checkpointId,
       resolvedFactId: row.resolvedFactId,
       answers: row.answers,

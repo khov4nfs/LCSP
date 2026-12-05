@@ -1,5 +1,3 @@
-import { authoredFields } from "../../../../platform/localization/authored-localization.service.js";
-import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { describe, expect, it, jest } from "@jest/globals";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -157,55 +155,7 @@ describe("AssessmentReportLoader locale read projection", () => {
     readAndReconstruct: () => Promise.resolve(rawContent),
   } as unknown as ArtifactStorageService;
 
-  const localization = authoredLocalizationFixture();
-  const loader = new AssessmentReportLoader(
-    mockPrisma,
-    mockStorage,
-    localization.projection,
-  );
-
-  it("reads durable locale overlays while preserving original report bytes and source digest", async () => {
-    for (const field of authoredFields(canonicalReport))
-      localization.seed(field.text, "VI: " + field.text);
-    const vi = await loader.load({
-      assessmentId,
-      artifactId,
-      sessionUserId: userId,
-      subjectRole: AUTH_USER_ROLES.customer,
-      correlationId: "corr-test",
-      locale: "vi",
-    });
-    const localized = assessmentFinalReportArtifactSchema.parse(
-      JSON.parse(vi.content.toString("utf8")),
-    );
-    expect(localized.artifactId).toBe(artifactId);
-    expect(localized.pins).toEqual(canonicalReport.pins);
-    expect(localized.decisionFingerprint).toBe(fingerprint);
-    expect(localized.summary).toBe("VI: " + canonicalReport.summary);
-    expect(vi.sourceArtifactSha256).toBe(contentSha);
-    expect(vi.contentSha256).toBe(sha256Hex(vi.content.toString("utf8")));
-    const repeated = await loader.load({
-      assessmentId,
-      artifactId,
-      sessionUserId: userId,
-      subjectRole: AUTH_USER_ROLES.customer,
-      correlationId: "corr-test",
-      locale: "vi",
-    });
-    expect(repeated.content).toEqual(vi.content);
-    const canonical = await loader.load({
-      assessmentId,
-      artifactId,
-      sessionUserId: userId,
-      subjectRole: AUTH_USER_ROLES.customer,
-      correlationId: "corr-test",
-    });
-    expect(canonical.content.toString("utf8")).toBe(rawContent);
-    expect(JSON.parse(canonical.content.toString("utf8"))).toMatchObject({
-      artifactId,
-      decisionFingerprint: fingerprint,
-    });
-  });
+  const loader = new AssessmentReportLoader(mockPrisma, mockStorage);
 
   it("accepts equivalent Git commit pins when persisted metadata uses uppercase hex", async () => {
     const uppercaseCommit = canonicalReport.pins.repositoryCommit.toUpperCase();
@@ -227,7 +177,6 @@ describe("AssessmentReportLoader locale read projection", () => {
         repositorySnapshot: { findFirst: () => Promise.resolve(null) },
       } as unknown as PrismaService,
       mockStorage,
-      localization.projection,
     );
 
     const loaded = await loader.load({
@@ -241,36 +190,14 @@ describe("AssessmentReportLoader locale read projection", () => {
     expect(loaded.content.toString("utf8")).toBe(rawContent);
   });
 
-  it("rejects an unavailable locale revision without substituting canonical text", async () => {
-    const reader = new AssessmentReportLoader(
-      mockPrisma,
-      mockStorage,
-      authoredLocalizationFixture().projection,
-    );
-    await expect(
-      reader.load({
-        assessmentId,
-        artifactId,
-        sessionUserId: userId,
-        subjectRole: AUTH_USER_ROLES.customer,
-        correlationId: "corr-test",
-        locale: "vi",
-      }),
-    ).rejects.toThrow();
-  });
-
   it("[RED][ASM-REPORT-02] reports storage dependency outages as 503", async () => {
     const dependencyFailure = Object.assign(
       new Error("artifact storage unavailable at /private/reports"),
       { code: "ETIMEDOUT" },
     );
-    const unavailable = new AssessmentReportLoader(
-      mockPrisma,
-      {
-        readAndReconstruct: () => Promise.reject(dependencyFailure),
-      } as unknown as ArtifactStorageService,
-      localization.projection,
-    );
+    const unavailable = new AssessmentReportLoader(mockPrisma, {
+      readAndReconstruct: () => Promise.reject(dependencyFailure),
+    } as unknown as ArtifactStorageService);
 
     const error = (await unavailable
       .load({
@@ -299,13 +226,9 @@ describe("AssessmentReportLoader locale read projection", () => {
       const dependencyFailure = Object.assign(new Error("private disk path"), {
         code,
       });
-      const loader = new AssessmentReportLoader(
-        mockPrisma,
-        {
-          readAndReconstruct: () => Promise.reject(dependencyFailure),
-        } as unknown as ArtifactStorageService,
-        localization.projection,
-      );
+      const loader = new AssessmentReportLoader(mockPrisma, {
+        readAndReconstruct: () => Promise.reject(dependencyFailure),
+      } as unknown as ArtifactStorageService);
 
       const error = (await loader
         .load({
@@ -338,7 +261,6 @@ describe("AssessmentReportLoader locale read projection", () => {
         repositorySnapshot: { findFirst: () => Promise.resolve(null) },
       } as unknown as PrismaService,
       mockStorage,
-      localization.projection,
     );
 
     await loader.load({
@@ -370,7 +292,6 @@ describe("AssessmentReportLoader locale read projection", () => {
         assessmentArtifact: { findFirst },
       } as unknown as PrismaService,
       mockStorage,
-      localization.projection,
     );
 
     const failure = (await loader
@@ -403,7 +324,6 @@ describe("AssessmentReportLoader locale read projection", () => {
           },
         } as unknown as PrismaService,
         { readAndReconstruct } as unknown as ArtifactStorageService,
-        localization.projection,
       );
 
       const error = (await loader
@@ -439,7 +359,6 @@ describe("AssessmentReportLoader locale read projection", () => {
         },
       } as unknown as PrismaService,
       mockStorage,
-      localization.projection,
     );
 
     const error = (await loader
@@ -462,13 +381,9 @@ describe("AssessmentReportLoader locale read projection", () => {
   });
 
   it("[ASM-REPORT-02] reports malformed report bytes as integrity conflict 409", async () => {
-    const loader = new AssessmentReportLoader(
-      mockPrisma,
-      {
-        readAndReconstruct: () => Promise.resolve("not-json"),
-      } as unknown as ArtifactStorageService,
-      localization.projection,
-    );
+    const loader = new AssessmentReportLoader(mockPrisma, {
+      readAndReconstruct: () => Promise.resolve("not-json"),
+    } as unknown as ArtifactStorageService);
 
     const error = (await loader
       .load({
@@ -484,14 +399,10 @@ describe("AssessmentReportLoader locale read projection", () => {
   });
 
   it("[RED][ASM-REPORT-02] masks unexpected internal failures as 500", async () => {
-    const loader = new AssessmentReportLoader(
-      mockPrisma,
-      {
-        readAndReconstruct: () =>
-          Promise.reject(new Error("secret path /srv/lcsp/reports")),
-      } as unknown as ArtifactStorageService,
-      localization.projection,
-    );
+    const loader = new AssessmentReportLoader(mockPrisma, {
+      readAndReconstruct: () =>
+        Promise.reject(new Error("secret path /srv/lcsp/reports")),
+    } as unknown as ArtifactStorageService);
 
     const error = (await loader
       .load({
@@ -582,7 +493,6 @@ describe("AssessmentReportLoader historical compatibility", () => {
         },
       } as never,
       { readAndReconstruct: () => raw } as never,
-      authoredLocalizationFixture().projection,
     );
     const result = await loader.load({
       assessmentId,
@@ -675,7 +585,6 @@ describe("AssessmentReportLoader historical compatibility", () => {
           },
         } as never,
         { readAndReconstruct: () => raw } as never,
-        authoredLocalizationFixture().projection,
       );
       const load = () =>
         loader.load({
@@ -734,7 +643,6 @@ describe("AssessmentReportLoader historical compatibility", () => {
         },
       } as never,
       { readAndReconstruct: () => Promise.resolve("{}") } as never,
-      authoredLocalizationFixture().projection,
     );
 
     await expect(

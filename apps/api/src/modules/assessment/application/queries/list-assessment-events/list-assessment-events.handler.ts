@@ -2,11 +2,7 @@ import { HttpStatus } from "@nestjs/common";
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
-import {
-  assessmentEventsPageSchema,
-  AUTHORED_LOCALIZATION_ENTITIES,
-} from "@lcsp/contracts/assessment-domain";
-import { AuthoredLocalizationService } from "../../../../../platform/localization/authored-localization.service.js";
+import { assessmentEventsPageSchema } from "@lcsp/contracts/assessment-domain";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
@@ -18,33 +14,29 @@ import { ListAssessmentEventsQuery } from "./list-assessment-events.query.js";
 
 @QueryHandler(ListAssessmentEventsQuery)
 export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessmentEventsQuery> {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly localization: AuthoredLocalizationService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Business purpose: Return the owner's ordered event history in the trusted request locale.
+   * Business purpose: Return the owner's ordered event history with its persisted payloads.
    * Business rules:
-   * - Authorization precedes localization; event identity, sequence, technical payload and source evidence remain canonical.
+   * - Only the owning customer can read the canonical history.
    * Execution flow:
-   * 1. Authorize the owner, read one canonical page and project each payload at its exact event/sequence binding.
+   * 1. Authorize the owner, read one canonical page and map events in sequence order.
    * Failure cases:
-   * - Foreign assessments return not-found; missing, failed or corrupt translations reject the page explicitly.
+   * - Foreign assessments return not-found.
    * Side effects:
-   * - Read persisted events and translations only; no canonical mutations or provider calls.
+   * - Read persisted events without mutating assessment state.
    */
   async execute(input: ListAssessmentEventsQuery) {
-    const assessment = await this.prisma.assessment.findUnique({
-      where: { id: input.assessmentId },
-      select: { ownerId: true },
-    });
-    // The same answer for "missing" and "someone else's": no assessment is probeable by id.
-    if (
-      !assessment ||
-      input.subjectRole !== AUTH_USER_ROLES.customer ||
-      assessment.ownerId !== input.sessionUserId
-    ) {
+    // Scope the existence check to the owner before looking up any event rows.
+    const assessment =
+      input.subjectRole === AUTH_USER_ROLES.customer
+        ? await this.prisma.assessment.findFirst({
+            where: { id: input.assessmentId, ownerId: input.sessionUserId },
+            select: { id: true },
+          })
+        : null;
+    if (!assessment) {
       throw problemException(
         ASSESSMENT_ERROR_CODES.notFound,
         input.correlationId,
@@ -61,23 +53,7 @@ export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessment
       take: limit + 1,
       select: CANONICAL_EVENT_SELECT,
     });
-    const events = await Promise.all(
-      rows.slice(0, limit).map(async (row) => {
-        const event = toAssessmentEvent(row);
-        if (!input.locale) return event;
-        const payload = await this.localization.projectDocument(
-          event.payload,
-          input.locale,
-          input.assessmentId,
-          {
-            entityType: AUTHORED_LOCALIZATION_ENTITIES.EVENT,
-            entityId: event.eventId,
-            canonicalRevision: String(event.sequence),
-          },
-        );
-        return { ...event, payload };
-      }),
-    );
+    const events = rows.slice(0, limit).map(toAssessmentEvent);
     return assessmentEventsPageSchema.parse({
       assessmentId: input.assessmentId,
       events,

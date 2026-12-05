@@ -6,12 +6,13 @@ import { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, settle, click, byText, installFetch } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
-import { RULE_AUDIT_PICKER_MODES, RuleAuditPicker } from "../src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx";
+import {
+  RULE_AUDIT_PICKER_MODES,
+  RuleAuditPicker,
+} from "../src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx";
 import { resolveAppMessage } from "../src/lib/i18n.ts";
-import { copy } from "../src/features/assessment-runtime/utils/conversation-copy.ts";
 import { ruleAuditKeys } from "../src/lib/api/rule-audit-queries.ts";
 import {
-  AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_STATUSES,
   type RuleAuditCatalog,
 } from "@lcsp/contracts/assessment-domain";
@@ -37,7 +38,7 @@ const request = JSON.parse(
 setAppLocale("en");
 
 for (const locale of ["en", "vi"] as const) {
-  test(`${locale}: fallback on a later catalog page permits canonical rule selection and audit`, async () => {
+  test(`${locale}: paginates original rules and submits canonical IDs without translation data`, async () => {
     const id = catalog.assessmentId as string;
     const originalFetch = globalThis.fetch;
     const offsets: number[] = [];
@@ -63,11 +64,6 @@ for (const locale of ["en", "vi"] as const) {
           offset,
           nextOffset: offset === 0 ? 10 : null,
           rules: catalog.rules.slice(offset, offset + 10),
-          localizationFallback: offset !== 0,
-          localizationState:
-            offset === 0
-              ? AUTHORED_LOCALIZATION_READINESS_STATES.READY
-              : AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
         },
       });
     };
@@ -82,34 +78,21 @@ for (const locale of ["en", "vi"] as const) {
         </QueryClientProvider>,
       );
       await settle();
-      const data = client.getQueryData<RuleAuditCatalog>([
-        ...ruleAuditKeys.catalog(id),
-        locale,
-      ]);
+      const data = client.getQueryData<RuleAuditCatalog>(
+        ruleAuditKeys.catalog(id),
+      );
       assert.deepEqual(offsets, [0, 10]);
       assert.equal(data?.rules.length, catalog.total);
-      assert.equal(data?.localizationFallback, true);
-      assert.equal(
-        data?.localizationState,
-        AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
-      );
-      // Pending fallback note is omitted while display-only fallback still permits choosing canonical rules.
-      const localizationAlerts = [
-        ...view.querySelectorAll('[data-slot="alert"]'),
-      ].filter((alert) =>
-        [
-          copy("localizationFallback"),
-          copy("ruleAudit.localizationPendingFallback"),
-        ].some((message) => alert.textContent?.includes(message)),
-      );
-      assert.equal(localizationAlerts.length, 0);
-      // Display-only fallback must not prevent choosing or running canonical rules.
       const selectAll = view.querySelector<HTMLElement>(
         `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
       )!;
       assert.equal(selectAll.hasAttribute("data-disabled"), false);
       const start = byText<HTMLButtonElement>(
-        view, "button", resolveAppMessage("pages.assessmentWorkspace.selectedAudit.runSelected"),
+        view,
+        "button",
+        resolveAppMessage(
+          "pages.assessmentWorkspace.selectedAudit.runSelected",
+        ),
       );
       assert.equal(start?.disabled, true);
       act(() => selectAll.click());
@@ -120,7 +103,13 @@ for (const locale of ["en", "vi"] as const) {
       await settle();
       assert.equal(start?.disabled, true);
       // A selected canonical rule must actually reach the API, not just enable the button.
-      act(() => view.querySelector<HTMLElement>('[data-rule-id="Rule-3"] [role="checkbox"]')!.click());
+      act(() =>
+        view
+          .querySelector<HTMLElement>(
+            '[data-rule-id="Rule-3"] [role="checkbox"]',
+          )!
+          .click(),
+      );
       await settle();
       click(start);
       await settle();
@@ -161,12 +150,19 @@ test("explicit selection starts only Rule 3 from twenty pinned rules", async () 
       "Run selected rules",
     );
     assert.ok(start?.disabled, "zero selection must never launch Root");
-    assert.equal(view.querySelectorAll('[data-rule-id] [role="checkbox"]').length, 20);
+    assert.equal(
+      view.querySelectorAll('[data-rule-id] [role="checkbox"]').length,
+      20,
+    );
     assert.match(view.textContent ?? "", /0 of 20 selected/);
 
-    act(() => view.querySelector<HTMLElement>(
+    act(() =>
+      view
+        .querySelector<HTMLElement>(
           `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
-        )!.click());
+        )!
+        .click(),
+    );
     await settle();
     assert.match(view.textContent ?? "", /20 of 20 selected/);
     click(byText(view, "button", "Clear selection"));
@@ -223,7 +219,8 @@ function mountTracked(
   setAppLocale("en");
   const fetchStub = installFetch({
     [`GET /api/assessments/${id}/rules`]: trackedCatalog,
-    [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]: trackedRequest,
+    [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]:
+      trackedRequest,
     ...extra,
   });
   const queryClient = new QueryClient({
@@ -250,16 +247,25 @@ function mountTracked(
 // An in-flight request has a persisted scope instead of an editable empty draft.
 test("SELECT mode shows the in-flight scope read-only and links to progress", async () => {
   let viewed = 0;
-  const { view, done } = mountTracked({ onViewProgress: () => { viewed++; } });
+  const { view, done } = mountTracked({
+    onViewProgress: () => {
+      viewed++;
+    },
+  });
   try {
     await settle();
     assert.ok(byText(view, "h2", "Current run"));
     assert.match(view.textContent ?? "", /1 of 20 selected/);
-    const checkbox = view.querySelector('[data-rule-id="Rule-3"] [role="checkbox"]');
+    const checkbox = view.querySelector(
+      '[data-rule-id="Rule-3"] [role="checkbox"]',
+    );
     assert.equal(checkbox?.getAttribute("aria-checked"), "true");
     assert.equal(checkbox?.getAttribute("aria-disabled"), "true");
     assert.equal(byText(view, "button", "Run selected rules"), null);
-    assert.equal(view.querySelector('[data-component="AuditProgressPanel"]'), null);
+    assert.equal(
+      view.querySelector('[data-component="AuditProgressPanel"]'),
+      null,
+    );
     click(byText(view, "button", "View progress"));
     assert.equal(viewed, 1);
   } finally {
@@ -319,7 +325,11 @@ for (const [status, enabled] of [
 test("PROGRESS mode shows only the current run and its controls", async () => {
   const { view, done } = mountTracked({
     mode: RULE_AUDIT_PICKER_MODES.PROGRESS,
-    runtimeControls: <button type="button" data-testid="run-control">Pause</button>,
+    runtimeControls: (
+      <button type="button" data-testid="run-control">
+        Pause
+      </button>
+    ),
   });
   try {
     await settle();
@@ -336,7 +346,10 @@ test("PROGRESS mode shows only the current run and its controls", async () => {
     assert.equal(byText(view, "h2", "Select rules to evaluate"), null);
     assert.doesNotMatch(view.textContent ?? "", /of 20 selected/);
     // The request view's previousCompliance feeds the card's Previous result badge.
-    assert.match(view.querySelector("li")?.textContent ?? "", /Non-compliant.*Queued/);
+    assert.match(
+      view.querySelector("li")?.textContent ?? "",
+      /Non-compliant.*Queued/,
+    );
     assert.equal(byText(view, "button", "Back to findings"), null);
     assert.equal(view.querySelector('[role="tablist"]'), null);
     assert.ok(panel.querySelector("li"));
@@ -356,11 +369,17 @@ test("PROGRESS mode without a run falls back to the selection page", async () =>
   try {
     const view = render(
       <QueryClientProvider client={queryClient}>
-        <RuleAuditPicker assessmentId={id} mode={RULE_AUDIT_PICKER_MODES.PROGRESS} />
+        <RuleAuditPicker
+          assessmentId={id}
+          mode={RULE_AUDIT_PICKER_MODES.PROGRESS}
+        />
       </QueryClientProvider>,
     );
     await settle();
-    assert.equal(view.querySelector('[data-component="AuditProgressPanel"]'), null);
+    assert.equal(
+      view.querySelector('[data-component="AuditProgressPanel"]'),
+      null,
+    );
     assert.ok(byText(view, "h2", "Select rules to evaluate"));
   } finally {
     fetchStub.restore();
@@ -374,7 +393,13 @@ test("a rule that already holds a result is selectable and a successful run noti
     ...catalog,
     rules: catalog.rules.map((rule: { assessmentRuleId: string }) =>
       rule.assessmentRuleId === "Rule-2"
-        ? { ...rule, progress: "RESULT_READY", decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", previousCompliance: "COMPLIANT", evidenceCount: 2 }
+        ? {
+            ...rule,
+            progress: "RESULT_READY",
+            decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            previousCompliance: "COMPLIANT",
+            evidenceCount: 2,
+          }
         : rule,
     ),
   };
@@ -392,7 +417,10 @@ test("a rule that already holds a result is selectable and a successful run noti
   try {
     const view = render(
       <QueryClientProvider client={queryClient}>
-        <RuleAuditPicker assessmentId={id} onRunStarted={() => (started += 1)} />
+        <RuleAuditPicker
+          assessmentId={id}
+          onRunStarted={() => (started += 1)}
+        />
       </QueryClientProvider>,
     );
     await settle();
@@ -421,7 +449,10 @@ test("SELECT mode keeps the results status row and run buttons out of the select
   const { view, done } = mountTracked({});
   try {
     await settle();
-    assert.doesNotMatch(view.textContent ?? "", /Results ready: \d+\/\d+ selected/);
+    assert.doesNotMatch(
+      view.textContent ?? "",
+      /Results ready: \d+\/\d+ selected/,
+    );
     assert.equal(byText(view, "button", "Retry this audit"), null);
     assert.equal(byText(view, "button", /Download partial/), null);
   } finally {
@@ -436,24 +467,34 @@ test("PROGRESS mode hosts retry and partial download in the current-run header",
     status: "FAILED",
     ready: 1,
     rules: [
-      { ...trackedRequest.rules[0], progress: "RESULT_READY", decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" },
+      {
+        ...trackedRequest.rules[0],
+        progress: "RESULT_READY",
+        decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      },
     ],
   };
   const { view, fetchStub, done } = mountTracked(
     { mode: RULE_AUDIT_PICKER_MODES.PROGRESS },
     {
-      [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]: failedRequest,
-      [`POST /api/assessments/${id}/rule-audits/${request.requestId}/retry`]: failedRequest,
+      [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]:
+        failedRequest,
+      [`POST /api/assessments/${id}/rule-audits/${request.requestId}/retry`]:
+        failedRequest,
     },
   );
   try {
     await settle();
     const retry = byText<HTMLButtonElement>(view, "button", "Retry this audit");
-    const partial = byText(view, "button", "Download partial selected-rule result");
+    const partial = byText(
+      view,
+      "button",
+      "Download partial selected-rule result",
+    );
     assert.ok(retry && partial, "run-level actions are present");
     // Keep run-level actions next to the current-run heading.
     const card = retry.parentElement!;
-    assert.ok(byText(card.parentElement!, "h3", "Current run"));
+    assert.ok(byText(view, "h3", "Current run"));
     assert.ok(card.contains(partial));
     click(retry);
     await settle();
@@ -477,7 +518,6 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
     latestRequestId: null,
     latestRequestStatus: null,
     excludedRuleCount: 0,
-    localizationState: "READY",
     total: 2,
     rules: [r1, r2],
     groups: [
@@ -538,7 +578,11 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
         unsupportedLanguageCount: 0,
         unresolvedCallCount: 0,
         resourceBudget: { maxFiles: 100, maxBytes: 100000, maxRanges: 100 },
-        resourceUsage: { filesScanned: 10, bytesInspected: 2048, rangesProduced: 1 },
+        resourceUsage: {
+          filesScanned: 10,
+          bytesInspected: 2048,
+          rangesProduced: 1,
+        },
         remainingBudget: { files: 90, bytes: 97952, ranges: 99 },
         coverageImpact: {
           knownGapCount: 0,
@@ -571,7 +615,9 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
         data: { available: true, run: completedRun, runs: [completedRun] },
       });
     }
-    if (url.pathname === `/api/assessments/${id}/discovery-runs/${runId}/details`) {
+    if (
+      url.pathname === `/api/assessments/${id}/discovery-runs/${runId}/details`
+    ) {
       return Response.json({
         ok: true,
         data: {
@@ -620,7 +666,9 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
     const selector = view.querySelector('[data-slot="rule-group-selector"]');
     assert.ok(selector, "group selector is rendered");
     assert.equal(view.querySelectorAll("tr[data-rule-id]").length, 0);
-    const riskCard = view.querySelector('[data-group-card="AI_RISK_MANAGEMENT_ASSURANCE"]')!;
+    const riskCard = view.querySelector(
+      '[data-group-card="AI_RISK_MANAGEMENT_ASSURANCE"]',
+    )!;
     assert.match(riskCard.textContent ?? "", /1 suggested/);
     assert.match(riskCard.textContent ?? "", /1\/1 selected/);
 

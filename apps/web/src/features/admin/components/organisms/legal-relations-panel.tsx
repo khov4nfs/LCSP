@@ -16,7 +16,8 @@ import { resolveAppMessage } from "@/lib/i18n";
 import {
   LEGAL_RELATION_I18N_ROOT,
   LEGAL_RELATION_TABS,
-  LEGAL_RELATION_TAB_BY_KIND,
+  LEGAL_RELATION_TAB_LABEL_KEYS,
+  legalRelationTabFor,
 } from "../../config/legal-relation-display.config";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
 import { LegalRelationList } from "../molecules/legal-relation-list";
@@ -30,7 +31,8 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * - Relations, review state and legal-effect consequences are server decisions; this panel never edits them
  *   locally and only offers decisions while the version is a draft.
  * - A document filter narrows the list to relations that start or end at that document.
- * - Every relation belongs to one display tab according to its kind.
+ * - Implementation and legal basis each have a dedicated tab alongside ordinary citations.
+ * - Informational form and annex citations are grouped separately; effect reviews remain in the tab for their kind.
  * Execution flow:
  * 1. Load the version's relations (optionally for one document) and show loading or error states.
  * 2. Show the matching relations or empty state in each tab using the same query result.
@@ -88,14 +90,14 @@ export function LegalRelationsPanel({
           <TabsList aria-label={t(`${LEGAL_RELATION_I18N_ROOT}title`)}>
             {LEGAL_RELATION_TABS.map((tab) => (
               <TabsTrigger key={tab} value={tab}>
-                {t(`${LEGAL_RELATION_I18N_ROOT}tabs.${tab}`)}
+                {t(LEGAL_RELATION_TAB_LABEL_KEYS[tab])}
               </TabsTrigger>
             ))}
           </TabsList>
           {LEGAL_RELATION_TABS.map((tab) => {
             // All tabs share the same document filter, query cache and review mutation.
             const relations = query.data.filter(
-              (relation) => LEGAL_RELATION_TAB_BY_KIND[relation.kind] === tab,
+              (relation) => legalRelationTabFor(relation) === tab,
             );
             return (
               <TabsContent key={tab} value={tab} keepMounted={false}>

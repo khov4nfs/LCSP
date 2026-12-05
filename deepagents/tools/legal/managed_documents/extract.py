@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import unicodedata
 import zipfile
+from collections import Counter
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from io import BytesIO
@@ -52,6 +53,23 @@ _PDF_GAZETTE_MASTHEAD = re.compile(
     re.IGNORECASE,
 )
 _PDF_PAGE_NUMBER = re.compile(r"^\d{1,4}$")
+# Restrict layout-based joins to short, letter-only Vietnamese syllables. The
+# accent is required separately so acronyms, instrument numbers and ASCII prose stay intact.
+_PDF_SYLLABLE_GAP = re.compile(r"(?<!\w)([^\W\d_]{1,7}) (?=([^\W\d_]{1,7})(?!\w))")
+_PDF_VIETNAMESE_SYLLABLE = re.compile(
+    r"(?:ngh|ch|gh|gi|kh|ng|nh|ph|qu|th|tr|[bcdđghklmnpqrstvx])?"
+    r"(?:a[iouy]?|eo?|i[aeu]?|o(?:a[ioy]?|e|i|o)?|u(?:a[y]?|e|i|o[iu]?|y[aeu]?)?|ye?)"
+    r"(?:ch|ng|nh|[cmnpt])?"
+)
+# A single letter can be a legal label or a measurement unit, even when the
+# layout renderer groups it with the next word.
+_PDF_PROTECTED_LETTER = re.compile(
+    r"\b(?:điểm|point|điều|khoản|mục|phần|phụ lục|\d+) +([^\W\d_])(?= )",
+    re.IGNORECASE,
+)
+# This attested phrase has a wide gap even in layout mode. The surrounding
+# words identify the phrase without joining arbitrary consonants to accented text.
+_PDF_WIDE_SYLLABLE_GAP = re.compile(r"(?<=\btính m) (?=ạng, sức\b)", re.IGNORECASE)
 # Why: pypdf's visitor_text may join horizontally separated fragments without spaces (e.g. "Số40", "20269"),
 # so allow optional whitespace around issue and page numbers in the masthead pattern.
 _PDF_EXTENDED_GAZETTE_MASTHEAD = re.compile(
@@ -1131,6 +1149,100 @@ def _remove_positionally_confirmed_pdf_lines(text: str, keys: set[str]) -> str:
     )
 
 
+def _pdf_syllable_gaps(line: str) -> list[int]:
+    """Business purpose: Identify spaces eligible for correction in a Vietnamese PDF line.
+
+    Business rules:
+    - A candidate is a single space between short letter runs that form an accented Vietnamese syllable.
+    - Citation labels and numeric units such as “điểm b ở” and “10 m ở” retain their boundaries.
+    Execution flow:
+    1. Identify adjacent letter runs and compare the joined form against the syllable pattern.
+    2. Return eligible space offsets for the layout comparison.
+    Failure cases:
+    - Unrecognized syllables and protected labels produce no candidate at that boundary.
+    Side effects:
+    - Pure lookup without modification or persistence of source text.
+    """
+    protected = {match.end(1) for match in _PDF_PROTECTED_LETTER.finditer(line)}
+    gaps = []
+    for match in _PDF_SYLLABLE_GAP.finditer(line):
+        offset = match.end() - 1
+        if offset in protected:
+            continue
+        left, right = match.groups()
+        joined = (left + right).lower()
+        plain = "".join(c for c in unicodedata.normalize("NFD", joined) if not unicodedata.combining(c))
+        if plain == joined or not _PDF_VIETNAMESE_SYLLABLE.fullmatch(plain):
+            continue
+        gaps.append(offset)
+    return gaps
+
+
+def _repair_pdf_syllable_spacing(page: Any, text: str) -> str:
+    """Business purpose: Repair glyph spacing in retained native PDF text before it becomes legal evidence.
+
+    Business rules:
+    - Plain extraction owns the page's characters, punctuation, separate lines and reading order.
+    - Delete eligible spaces only on a uniquely aligned layout line. Layout must join the glyphs,
+      except for the attested wide gap in “tính mạng, sức”.
+    Execution flow:
+    1. Find candidate spaces and request a second extraction only on affected pages.
+    2. Align lines by their full non-whitespace text and record layout word boundaries.
+    3. Remove corroborated spaces from the plain line and retain all other characters.
+    Failure cases:
+    - Unsupported layout extraction or ambiguous line alignment preserves the original text.
+    Side effects:
+    - Uses one additional in-memory PDF layout pass for candidate pages without changing PDF bytes.
+    """
+    lines = unicodedata.normalize("NFC", text).splitlines(keepends=True)
+    candidates = {index: offsets for index, line in enumerate(lines) if (offsets := _pdf_syllable_gaps(line))}
+    if not candidates:
+        return text
+
+    from pypdf.errors import PyPdfError
+
+    try:
+        # Use layout only as evidence for a join. Its padding and line order do not enter stored text.
+        layout = page.extract_text(
+            extraction_mode="layout", layout_mode_space_vertically=False, layout_mode_scale_weight=0.85,
+        ) or ""
+    except (PyPdfError, AttributeError, ArithmeticError, KeyError, RecursionError, TypeError, ValueError):
+        return text
+
+    native_keys = ["".join(line.split()) for line in lines]
+    native_counts = Counter(native_keys)
+    layout_words: dict[str, list[str]] = {}
+    for layout_line in unicodedata.normalize("NFC", layout).splitlines():
+        words = layout_line.split()
+        key = "".join(words)
+        # Repeated lines have no unique counterpart. An empty list marks an ambiguous key.
+        layout_words[key] = [] if key in layout_words else words
+
+    for index, offsets in candidates.items():
+        key = native_keys[index]
+        words = layout_words.get(key)
+        if not words or native_counts[key] != 1:
+            continue
+        boundaries = set()
+        position = 0
+        for word in words:
+            position += len(word)
+            boundaries.add(position)
+
+        line = lines[index]
+        wide_gaps = {match.start() for match in _PDF_WIDE_SYLLABLE_GAP.finditer(line)}
+        removals = set()
+        position = 0
+        start = 0
+        for offset in offsets:
+            position += len("".join(line[start:offset].split()))
+            if position not in boundaries or offset in wide_gaps:
+                removals.add(offset)
+            start = offset + 1
+        lines[index] = "".join(char for offset, char in enumerate(line) if offset not in removals)
+    return "".join(lines)
+
+
 def _pdf_pages(data: bytes, *, extended_mastheads: bool = True) -> tuple[list[str], bool]:
     """Business purpose: Read legal PDF text with bounded pagination and OCR for image-bearing pages lacking text.
 
@@ -1140,7 +1252,8 @@ def _pdf_pages(data: bytes, *, extended_mastheads: bool = True) -> tuple[list[st
     Execution flow:
     1. Load the PDF and validate encryption/page limits.
     2. Extract native text and remove only positionally confirmed publication mastheads/page numbers.
-    3. OCR selected scanned pages and return the page texts with an OCR-used flag.
+    3. Repair corroborated glyph spacing in upright native text, then OCR selected scanned pages.
+    4. Return page texts in source order with an OCR-used flag.
     Failure cases:
     - Missing parser, invalid/encrypted/oversized PDF or supported parser/OCR failures raise EXTRACTION_FAILED; empty pages are not fabricated.
     Side effects:
@@ -1163,6 +1276,11 @@ def _pdf_pages(data: bytes, *, extended_mastheads: bool = True) -> tuple[list[st
             _remove_positionally_confirmed_pdf_lines(record[0], noise_keys[index])
             for index, record in enumerate(page_records)
         ]
+        # Positional margin filtering uses the original native text. Repair only
+        # retained, upright native pages so OCR and rotated pages keep their existing path.
+        for index, (page, record) in enumerate(zip(reader.pages, page_records, strict=True)):
+            if record[4] == 0:
+                pages[index] = _repair_pdf_syllable_spacing(page, pages[index])
         # Empty text on an image-bearing page needs OCR; a genuinely blank page remains an explicit gap.
         scanned = [number for number, page in enumerate(reader.pages, start=1)
                    if not pages[number - 1].strip() and len(page.images)]

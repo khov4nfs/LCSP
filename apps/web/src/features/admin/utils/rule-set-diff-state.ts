@@ -13,6 +13,7 @@ import { ApiRequestError } from "@/lib/api/api-request";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   DIFF_FILTERS,
+  DIFF_UNGROUPED,
   COMPLIANCE_RULE_SETS_ROUTE,
   DIFF_PREVIEW_STATUSES,
   RULE_SET_COMPARE_QUERY,
@@ -122,14 +123,14 @@ export function buildBaselineActivationSelection(
 }
 
 /**
- * Business purpose: Let an Admin focus the comparison on added, removed or changed rules.
+ * Business purpose: Let an Admin focus the comparison on the change kind and rule group they are reviewing.
  *
  * Business rules:
- * - ALL shows every difference; otherwise only entries of the chosen kind.
+ * - Each filter is independent. Rules without a stored group are treated as ungrouped.
  *
  * Execution flow:
- * 1. Return all entries for ALL.
- * 2. Otherwise keep entries whose kind equals the filter.
+ * 1. Apply the selected change kind, or keep every change kind when requested.
+ * 2. Apply the selected main group to those matches, using Ungrouped for legacy entries.
  *
  * Failure cases:
  * - None; an empty result is a valid view.
@@ -140,10 +141,15 @@ export function buildBaselineActivationSelection(
 export function filterDiffEntries(
   entries: RuleSetDiff["entries"],
   filter: DiffFilter,
+  group?: string,
 ): RuleSetDiff["entries"] {
-  return filter === DIFF_FILTERS.ALL
-    ? entries
-    : entries.filter((entry) => entry.kind === filter);
+  // Apply both selectors before paging, preserving the server's row order.
+  if (filter === DIFF_FILTERS.ALL && group === undefined) return entries;
+  return entries.filter(
+    (entry) =>
+      (filter === DIFF_FILTERS.ALL || entry.kind === filter) &&
+      (group === undefined || (entry.mainGroup ?? DIFF_UNGROUPED) === group),
+  );
 }
 
 /**

@@ -88,72 +88,6 @@ export const viPages = {
       activeTools: "Tên tool đang hoạt động",
     },
   },
-  localizationReview: {
-    nextPage: "Trang tiếp",
-    previousPage: "Trang trước",
-    filter: "Lọc công việc",
-    pageSelection: "Đã chọn trên trang này (bỏ chọn khi chuyển trang):",
-    batchLimit: "Chọn tối đa 50 trường mỗi đợt. Không bỏ qua trường đã chọn.",
-    batchResults: "Kết quả từng trường",
-    accepted: "Đã ghi nhận",
-    rejected: "Bị từ chối; chưa hoàn tất",
-    filters: {
-      ALL: "Tất cả công việc hiện tại",
-      SOURCE_REVIEW_REQUIRED: "Cần duyệt nguồn",
-      OUTPUT_REVIEW_REQUIRED: "Cần duyệt bản dịch",
-      PROVIDER_PENDING: "Chờ nhà cung cấp",
-      PROVIDER_FAILED: "Cần thử lại nhà cung cấp",
-      FAILED: "Thất bại",
-      READY: "Sẵn sàng",
-      UNKNOWN_SOURCE: "Nguồn chưa rõ",
-      MIXED_SOURCE: "Nguồn hỗn hợp",
-    },
-
-    title: "Sẵn sàng vận hành bản địa hóa",
-    description:
-      "Khám phá phạm vi chờ bản địa hóa, xác nhận ngôn ngữ gốc và rà soát hoặc chuẩn hóa bản dịch đích.",
-    loading: "Đang tải hàng đợi bản địa hóa",
-    unavailable: "Hàng đợi vận hành bản địa hóa chưa khả dụng.",
-    empty: "Không có phạm vi bản địa hóa nào cần rà soát.",
-    scopeTitle: "Rà soát bản địa hóa phạm vi",
-    scopeDescription:
-      "Kiểm tra nguồn gốc từng trường, xác nhận ngôn ngữ gốc và phê duyệt, chuẩn hóa, từ chối hoặc thử lại bản dịch đích.",
-    selectScope: "Kiểm tra phạm vi",
-    workerEnabled: "Worker bật",
-    providerConfigured: "Nhà cung cấp đã cấu hình",
-    pendingJobs: "Công việc đang chờ",
-    oldestPendingSeconds: "Thời gian chờ lâu nhất (giây)",
-    retries: "Số lần thử lại",
-    failedJobs: "Công việc thất bại",
-    sourceReviewsAwaiting: "Chờ duyệt ngôn ngữ gốc",
-    outputReviewsAwaiting: "Chờ duyệt bản dịch đích",
-    readinessEn: "Sẵn sàng EN",
-    readinessVi: "Sẵn sàng VI",
-    sourceLanguage: "Ngôn ngữ gốc",
-    targetLocale: "Ngôn ngữ đích",
-    fieldPath: "Đường dẫn trường",
-    entity: "Thực thể",
-    canonicalRevision: "Phiên bản chuẩn",
-    originSha256: "Mã băm gốc SHA-256",
-    originalContent: "Nội dung gốc",
-    candidateContent: "Bản dịch ứng viên / đã duyệt",
-    normalizedContent: "Nội dung đích chuẩn hóa (tùy chọn)",
-    evidenceLabel: "Bằng chứng rà soát",
-    confirmsIndividualFieldReview:
-      "Tôi xác nhận từng trường được chọn đã được kiểm tra ngôn ngữ gốc riêng biệt.",
-    confirmsTargetLanguageAndMeaning:
-      "Tôi xác nhận ngôn ngữ đích và ý nghĩa pháp lý/kỹ thuật khớp với bản gốc chuẩn.",
-    reviewSourceSubmit: "Lưu duyệt ngôn ngữ gốc",
-    batchSourceSubmit: "Xác nhận ngôn ngữ gốc theo lô",
-    approveOutputSubmit: "Phê duyệt / chuẩn hóa bản dịch",
-    batchOutputSubmit: "Phê duyệt bản dịch theo lô",
-    rejectCandidateSubmit: "Từ chối bản dịch ứng viên",
-    retryRequestSubmit: "Thử lại yêu cầu",
-    yes: "Có",
-    no: "Không",
-    invalid:
-      "Vui lòng điền đầy đủ bằng chứng rà soát và xác nhận trước khi gửi.",
-  },
   complianceRuleSets: {
     resume: "Tiếp tục chuẩn bị",
     resuming: "Đang tiếp tục",
@@ -763,6 +697,7 @@ export const viPages = {
       locator: "Vị trí điều khoản",
       contentHash: "Mã băm nội dung nguồn",
       legalIntent: "Mục đích pháp lý",
+      assessmentLimits: "Giới hạn",
       applicabilityGuidance: "Hướng dẫn xác định điều kiện áp dụng",
       criteria: "Tiêu chí",
       investigationGoals: "Mục tiêu điều tra",
@@ -794,7 +729,6 @@ export const viPages = {
       ruleSets: "Bộ quy tắc",
       prepareRules: "Chuẩn bị quy tắc tuân thủ",
       recoveryHistory: "Lịch sử & khôi phục chuẩn bị",
-      governance: "Quản trị & bản địa hóa",
     },
     prepareRulesCta: "Chuẩn bị quy tắc",
     backToLegalSources: "Quay lại phiên bản nguồn pháp lý",
@@ -833,13 +767,17 @@ export const viPages = {
     },
     diff: {
       title: "Thay đổi so với phiên bản trước",
-      compareAction: "So sánh với phiên bản trước",
+      compareAction: "Xem thay đổi",
+      collapseAction: "Thu gọn",
       noBase: "Chưa có phiên bản trước — mọi quy tắc đều là mới",
       added: "Thêm mới",
       removed: "Bị gỡ",
       changed: "Thay đổi",
       unchanged: "Không đổi",
       filterAll: "Tất cả thay đổi",
+      groupsSummary: "Thay đổi theo nhóm",
+      groupChangeCount: "{count} thay đổi",
+      ruleDetailsUnavailable: "Không tải được chi tiết quy tắc.",
       empty: "Không có khác biệt",
       zeroOverlapNote:
         "Hai phiên bản này không có mã quy tắc nào chung, nên mọi quy tắc đều hiển thị là thêm mới hoặc bị gỡ. Có thể chúng được tạo từ các danh mục khác nhau.",
@@ -923,8 +861,6 @@ export const viPages = {
     },
   },
   assessmentConversation: {
-    localizationFallback:
-      "Một số nội dung chưa có bản dịch được duyệt. Nội dung gốc đang được hiển thị và có thể dùng ngôn ngữ khác.",
     ruleAudit: {
       selectGroup: "Chọn nhóm: {name}",
       clearGroup: "Bỏ chọn nhóm: {name}",
@@ -938,18 +874,7 @@ export const viPages = {
       developmentStage: "Phát triển",
       groupingReviewRequired:
         "Phân nhóm đang chờ xét duyệt độc lập. Hiện chưa thể chọn các quy tắc này.",
-      localizationReviewRequired:
-        "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
-      localizationPending:
-        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
-      // The original rule remains executable without publishing the pending translation.
-      localizationPendingFallback:
-        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc bằng nội dung pháp lý gốc.",
-      localizationFailed:
-        "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
       // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.
-      localizationOriginalShown:
-        "Nội dung chưa có bản dịch được phê duyệt sẽ hiển thị nguyên văn.",
       title: "Chọn quy tắc cần đánh giá",
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",
@@ -4679,7 +4604,6 @@ export const viPages = {
     retryDocument: "Xử lý lại tài liệu",
     retryingDocument: "Đang xử lý lại",
     rechunkDocument: "Chunk lại",
-    rechunkingDocument: "Đang chunk lại",
     rechunkTitle: "Chunk lại tài liệu này?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
@@ -4823,6 +4747,12 @@ export const viPages = {
         references: "Dẫn chiếu",
         amendments: "Sửa đổi",
         repeals: "Bãi bỏ",
+        forms: "Biểu mẫu, phụ lục",
+      },
+      // Match the cited form and part in the official Vietnamese publication.
+      formPreview: {
+        transferImpactPartA: "Mẫu số 09 · Phần A — Hồ sơ của bên chuyển",
+        processingImpactPartA: "Mẫu số 10 · Phần A — Hồ sơ của bên nộp",
       },
       // Tell reviewers when the current evidence differs from a prior rejection.
       changedSinceRejection: "Đã thay đổi kể từ khi bạn từ chối",

@@ -242,7 +242,6 @@ describe("multi-repository assessment setup on real PostgreSQL", () => {
         assessmentId,
         userId,
         "corr",
-        null,
         snapshotIds,
       ),
     );

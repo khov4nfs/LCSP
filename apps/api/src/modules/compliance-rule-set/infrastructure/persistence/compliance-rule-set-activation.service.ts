@@ -1,3 +1,4 @@
+import { matchesPersistedDirectDraft } from "./preparation-inventory.persistence.js";
 import { randomUUID } from "node:crypto";
 import { canonicalJson as selectedCanonicalJson } from "../../../assessment/domain/domain-ids.js";
 import { validateFrozenInventory } from "../../domain/claim-inventory.js";
@@ -321,8 +322,8 @@ export class ComplianceRuleSetActivation {
       },
     });
     if (valid) {
+      // Publish the original rule content and approved groups within the same transaction.
       await this.writeChildren(tx, ruleSet.id, ctx);
-      await this.enqueueAuthoredDocuments(tx, ruleSet.id);
       const { materializeApprovedGroupMemberships } =
         await import("./rule-catalog-groups.service.js");
       await materializeApprovedGroupMemberships(tx, ruleSet.id, actorId);
@@ -614,8 +615,8 @@ export class ComplianceRuleSetActivation {
       },
     });
 
+    // Selected publication persists original rule content on the same version boundary.
     await this.writeChildren(tx, ruleSet.id, ctx, false);
-    await this.enqueueAuthoredDocuments(tx, ruleSet.id);
     // Selected and full-source publications share the same self-approved grouping boundary.
     const { materializeApprovedGroupMemberships } =
       await import("./rule-catalog-groups.service.js");
@@ -932,55 +933,4 @@ export class ComplianceRuleSetActivation {
       });
     }
   }
-
-  /**
-   * Business purpose: Queue authored localization for the canonical requirements and Assessment Rules written to one Rule Set version.
-   *
-   * Business rules:
-   * - Only persisted child rows of the successfully created version are localized; source and rule meaning remain unchanged.
-   *
-   * Execution flow:
-   * 1. Read the version's LegalRequirement and AssessmentRule rows.
-   * 2. Enqueue each row using its content digest as the canonical revision.
-   *
-   * Failure cases:
-   * - Query or localization enqueue errors abort the surrounding publication transaction.
-   *
-   * Side effects:
-   * - Adds authored-localization work records in the caller's transaction.
-   */
-  private async enqueueAuthoredDocuments(
-    tx: Prisma.TransactionClient,
-    ruleSetVersionId: string,
-  ): Promise<void> {
-    const { enqueueAuthoredDocument } =
-      await import("../../../../platform/localization/authored-localization.service.js");
-    const { AUTHORED_LOCALIZATION_ENTITIES } =
-      await import("@lcsp/contracts/assessment-domain");
-    const requirements = await tx.legalRequirement.findMany({
-      where: { ruleSetVersionId },
-    });
-    const rules = await tx.assessmentRule.findMany({
-      where: { ruleSetVersionId },
-    });
-    for (const row of requirements)
-      await enqueueAuthoredDocument(tx, {
-        sourceLanguages: {},
-        scopeId: ruleSetVersionId,
-        entityType: AUTHORED_LOCALIZATION_ENTITIES.LEGAL_REQUIREMENT,
-        entityId: row.legalRequirementId,
-        canonicalRevision: row.contentDigest,
-        document: row,
-      });
-    for (const row of rules)
-      await enqueueAuthoredDocument(tx, {
-        sourceLanguages: {},
-        scopeId: ruleSetVersionId,
-        entityType: AUTHORED_LOCALIZATION_ENTITIES.ASSESSMENT_RULE,
-        entityId: row.assessmentRuleId,
-        canonicalRevision: row.contentDigest,
-        document: row,
-      });
-  }
 }
-import { matchesPersistedDirectDraft } from "./preparation-inventory.persistence.js";

@@ -11,6 +11,36 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-05] [API-WEB/LEGAL-RELATION-ARTICLE] Expand article targets with their descendants
+- **Context / Symptom**: An article-level relation preview ended at the heading even when the article had multiple clauses and points.
+- **Root Cause**: Graph nodes store their own text. The relation projection expanded clauses only, and the card rendered the article heading without its descendants.
+- **Resolution & Invariant**: Assemble only the target article's subtree in source order. When a clause is also a target, include its text once, preserve the source-side display, and carry the article excerpt through the relation schema.
+
+### [2026-12-05] [API/LEGAL-RELATION-TARGET] Preserve names of unresolved legal instruments
+- **Context / Symptom**: A relation showed an unresolved provision locator with no law name, although the parent clause named the target instrument.
+- **Root Cause**: The relation projection guessed the instrument from the leaf point and display evidence, losing the ancestor context already used by the graph.
+- **Resolution & Invariant**: Use the exact reference span and version-scoped ancestry to resolve a display label. A named unresolved target must keep its null target IDs and existing effect state.
+
+### [2026-12-05] [WEB/LEGAL-RELATION-LABEL-CASING] Capitalize standalone provision labels
+- **Context / Symptom**: The unresolved target for the Archives Law showed `khoản 3 Điều 60` on its own line.
+- **Root Cause**: The card used the same glyph-spacing formatter for both the standalone target label and the evidence sentence.
+- **Resolution & Invariant**: Capitalize provision keywords through the label formatter only. Verify the label and its original evidence in the same browser flow.
+
+### [2026-12-05] [DOCKER/BUILD-CONTEXT] Use literal Docker context exceptions
+- **Context / Symptom**: Windows Docker Desktop failed in `load build context` while opening a pytest scratch directory inside the ignored `deepagents/.venv`.
+- **Root Cause**: The recursive `!**/.env.example` exception prevented the context sender from pruning excluded directory trees.
+- **Resolution & Invariant**: Preserve tracked templates with literal exception paths. Verify `pnpm run dev:agent:docker:build` with the scratch directories still present and keep the scoped context rules regression green.
+
+### [2026-12-05] [DEEPAGENTS/LEGAL-PDF] Repair inferred spaces before chunking
+- **Context / Symptom**: Native Gazette extraction split syllables such as `chuy ển` and `Việ t`, which reached retained pages and chunks.
+- **Root Cause**: `pypdf` plain mode inferred word boundaries from text positioning adjustments. Display formatting could not correct the stored evidence.
+- **Resolution & Invariant**: Corroborate eligible inline joins against uniquely matched native/layout lines and preserve legal labels, units and line boundaries. Verify with official PDFs, page/chunk hashes, and the OCR and blank-page regressions.
+
+### [2026-12-05] [WEB/LEGAL-RELATION-PDF] Reflow relation excerpts across PDF page breaks
+- **Context / Symptom**: Relation excerpts showed a large gap inside a sentence spanning pages 29 and 30 of Law 71/2025/QH15.
+- **Root Cause**: The relation UI retained the physical line breaks with `whitespace-pre-line` after repairing glyph spacing.
+- **Resolution & Invariant**: Reflow both hierarchy and fallback excerpts at render time. Keep quoted numbered items and lettered points on separate lines, and preserve the original evidence and offsets. Verify the same cross-page excerpt before and after in Chromium.
+
 ### [2026-12-04] [WEB/CATALOG-SELECTION] Bind selection to the toolbar scope
 - **Context / Symptom**: Selecting a rule in one legal document enabled preparation in another document tab.
 - **Root Cause**: The page filter used the active document, but row selections and submission manifests shared one catalog-wide state.
@@ -40,6 +70,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: An explicit rechunk still kept the reviewed document date and status after the user chose to refresh both from the file.
 - **Root Cause**: Upload, retry, and rechunk shared a results handler with no durable indication of which attempt could replace the reviewed defaults.
 - **Resolution & Invariant**: Fence the refresh to a rechunk attempt and its retries. Apply date and status with validated evidence in the same transaction as the new chunks. Preserve locator-level reviews and reapply confirmed legal relations.
+
+### [2026-12-05] [WEB/LEGAL-SOURCE-RECHUNK-FEEDBACK] Distinguish submission from ingestion
+- **Context / Symptom**: Rechunk kept the confirmation modal open through both request acceptance and a version refetch.
+- **Root Cause**: The dialog waited for a mutation whose success handler also awaited cache invalidation.
+- **Resolution & Invariant**: Dismiss on confirmation and use one processing badge from submission through queueing of the accepted attempt. Keep the server ingestion state authoritative for data and actions. Cover slow requests, rejection, and completion in a real browser.
 
 ### [2026-12-04] [LEGAL-SOURCE/TITLE-EXTRACTION] Recognize Vietnamese instrument headings
 - **Context / Symptom**: Thông tư 05 kept its file label, while Luật 91 displayed the national masthead as part of its title.
@@ -511,3 +546,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Form serialization omitted/inherited TTL fields outside the editable schedule; lifecycle checked successor flags before actual dates; creation validated time before scope serialization.
 - **Resolution & Invariant**: Flat write pricing materializes aggregate/5m/1h rates; distinct TTL prices are explicit editable overrides and review renders the canonical request. Hidden disabled drafts do not block validation. Derive lifecycle solely from cancellation and half-open time bounds. Read PostgreSQL clock_timestamp after scope locks. Bounded current-price edits preserve successor To/linkage, with the boundary captured in review/request; snapshots and original invocation pins remain immutable.
 - **Verification**: RED→GREEN permanent web/backend tests for all four audit findings plus hidden-field validation, actual split-usage billing, editing before a scheduled successor, preserved cancellation chain and browser-confirmed TTL values. Final 18 Chromium, 16 isolated PostgreSQL HTTP, 20 API unit and 29 web tests pass.
+### [2026-12-05] [ASSESSMENT/ORIGINAL-CONTENT] Keep interface language independent from audit admission
+- **Context / Symptom**: Retiring Assessment translations exposed a dependency between the app locale and whether rules, questions, and reports could be read.
+- **Root Cause**: The BFF forwarded the interface locale to translated projections, and the rule picker used translation readiness to gate audit submission.
+- **Resolution & Invariant**: Read persisted content by assessment and pinned artifact identity. The picker submits canonical rule IDs, and the worker uses Vietnamese for new invocations.
+- **Verification**: Check EN/VI switching without new content reads, audit submission without translation data, original report digests, and zero translation jobs after rule-set publication.

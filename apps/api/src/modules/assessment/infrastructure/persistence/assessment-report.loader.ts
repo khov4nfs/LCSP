@@ -23,8 +23,6 @@ import {
 } from "@lcsp/contracts/assessment-report";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
-import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
-import { LocalePresentationProjectionService } from "../presentation/locale-presentation-projection.service.js";
 import {
   ArtifactStorageService,
   chunkedManifestSchema,
@@ -52,7 +50,6 @@ export class AssessmentReportLoader {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: ArtifactStorageService,
-    private readonly projectionService: LocalePresentationProjectionService,
   ) {}
 
   /**
@@ -67,14 +64,14 @@ export class AssessmentReportLoader {
    * 1. Load the artifact with its Assessment ownership and lifecycle authority.
    * 2. Enforce owner, role, COMPLETE, ACTIVE, and storage-reference guards.
    * 3. Reconstruct and validate immutable bytes plus authoritative rule-set and snapshot pins.
-   * 4. Optionally project an approved locale overlay and return content with source digests.
+   * 4. Return the verified original bytes and their digest.
    *
    * Failure cases:
    * - Access failures are 404, inactive/corrupt artifacts are 409, dependency outages are 503,
    *   and unexpected internal failures are masked as 500.
    *
    * Side effects:
-   * - Read-only database and storage access; locale projection may read durable localization overlays.
+   * - Read-only database and storage access.
    */
   async load(input: {
     assessmentId: string;
@@ -82,7 +79,6 @@ export class AssessmentReportLoader {
     sessionUserId: string;
     subjectRole: AuthUserRole;
     correlationId: string;
-    locale?: string | null;
   }) {
     try {
       // The read, authorization, lifecycle gate, storage reconstruction, and
@@ -264,28 +260,6 @@ export class AssessmentReportLoader {
         snapshotId: primaryPin.repositorySnapshotId,
         commitSha: primaryPin.repositoryCommit,
       });
-      const locale = input.locale
-        ? resolveResponseLanguage(input.locale)
-        : null;
-      if (locale) {
-        const localized = assessmentFinalReportArtifactVersionedSchema.parse(
-          await this.projectionService.localizedReportDocument(
-            input.assessmentId,
-            artifact.artifactId,
-            sha256Hex(content),
-            report,
-            locale,
-          ),
-        );
-        const localizedContent = Buffer.from(JSON.stringify(localized), "utf8");
-        return {
-          artifactId: artifact.artifactId,
-          content: localizedContent,
-          contentSha256: sha256Hex(localizedContent.toString("utf8")),
-          sourceArtifactSha256: sha256Hex(content),
-          repositorySource,
-        };
-      }
       return {
         artifactId: artifact.artifactId,
         content: Buffer.from(content),

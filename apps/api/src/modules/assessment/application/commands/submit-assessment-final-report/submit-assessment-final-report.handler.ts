@@ -219,7 +219,6 @@ type PreparedBuildingReport = {
   content: string;
   hash: string;
   manifest: ReturnType<typeof buildChunkedManifest>["manifest"];
-  report: AssessmentFinalReportV3 | AssessmentFinalReportV4;
   repositoryCommit: string;
   repositorySnapshotId: string;
   requestDigest: string;
@@ -632,7 +631,6 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       content,
       hash,
       manifest,
-      report,
       repositoryCommit: snapshot.pins.repositoryCommit,
       repositorySnapshotId: snapshot.pins.repositorySnapshotId,
       requestDigest,
@@ -717,20 +715,20 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
    *
    * Business rules:
    * - The unique artifact row is locked and every authoritative metadata field must still match.
-   * - ACTIVE, localization, lifecycle transition, event, and audit completion share one transaction.
+   * - ACTIVE, lifecycle transition, event, and audit completion share one transaction.
    * - A concurrently activated exact artifact converges to replay success.
    *
    * Execution flow:
    * 1. Reauthorize, lock the assessment artifact row, and reload its current state.
    * 2. Return success if an exact concurrent activation already won.
-   * 3. Revalidate BUILDING metadata and persist localization plus ACTIVE state.
+   * 3. Revalidate BUILDING metadata and publish the verified artifact as ACTIVE.
    * 4. Append the activation event, complete the Assessment, and close an audit request when present.
    *
    * Failure cases:
    * - Missing, changed, conflicting, or non-BUILDING metadata aborts and leaves prior BUILDING authority intact.
    *
    * Side effects:
-   * - Atomically updates artifact, localization, events, Assessment lifecycle, and optional audit request.
+   * - Atomically updates artifact, events, Assessment lifecycle, and optional audit request.
    */
   private async activateBuildingReport(
     command: SubmitAssessmentFinalReportCommand,
@@ -793,19 +791,6 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
           );
         }
 
-        const { enqueueAuthoredDocument } =
-          await import("../../../../../platform/localization/authored-localization.service.js");
-        const { AUTHORED_LOCALIZATION_ENTITIES } =
-          await import("@lcsp/contracts/assessment-domain");
-        await enqueueAuthoredDocument(tx, {
-          // No reviewed upstream field-language declaration exists at this writer boundary.
-          sourceLanguages: {},
-          scopeId: command.assessmentId,
-          entityType: AUTHORED_LOCALIZATION_ENTITIES.REPORT,
-          entityId: prepared.artifactId,
-          canonicalRevision: prepared.hash,
-          document: prepared.report,
-        });
         await tx.assessmentArtifact.update({
           where: { artifactId: prepared.artifactId },
           data: {

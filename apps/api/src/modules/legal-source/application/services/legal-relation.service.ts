@@ -6,6 +6,7 @@ import {
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import {
+  LEGAL_DOCUMENT_NODE_TYPES as Nodes,
   LEGAL_RELATION_DIRECTIONS as Directions,
   LEGAL_RELATION_EFFECT_STATES as Effects,
   LEGAL_RELATION_REVIEWABLE_KINDS,
@@ -20,7 +21,9 @@ import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.
 import { toPrismaLegalRelationReviewState } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
+import { resolveRequiredInstrumentLabel } from "../../domain/document-graph.js";
 import { relationLocator } from "../../domain/legal-relation-match-key.js";
+import { composeProvisionText } from "../../domain/relation-provision-text.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 import { LegalRelationEffectsService } from "./legal-relation-effects.service.js";
 
@@ -45,11 +48,13 @@ export class LegalRelationService {
    * - Review state comes from stored administrator decisions matched by the relation's match key.
    * - The changed-since-rejection flag exposes prior rejection history independently of review state.
    * - A document or node filter keeps relations that start or end there, restricted by the requested direction.
+   * - An unresolved provision can display its named external instrument from the graph's source context.
+   * - A relation targeting an Article shows the entire article in ordinal order. Citing articles retain their existing context.
    *
    * Execution flow:
    * 1. Confirm the version exists and obtain its current materialization.
    * 2. Evaluate relations and their effect states: now for a DRAFT, the activation moment for a sealed version.
-   * 3. Project the relations with locators and rejection warnings, filtered by document, node and direction.
+   * 3. Project matching relations with full destination articles, locators and review warnings. Resolve missing target labels from their exact source references.
    *
    * Failure cases:
    * - A missing version raises `sourceNotFound` (HTTP 404); database errors propagate.
@@ -94,10 +99,14 @@ export class LegalRelationService {
         ]),
       ),
     ];
+    const destinationIds = new Set(
+      evaluation.relations.map((relation) => relation.toNodeId),
+    );
     const allNodeRows = new Map<
       string,
       {
         nodeId: string;
+        documentId: string;
         parentNodeId: string | null;
         nodeType: string;
         structuralPath: string;
@@ -107,13 +116,14 @@ export class LegalRelationService {
       }
     >();
     let pendingNodeIds = nodeIds;
-    // Rationale: Relations often point to a leaf point/clause node; walking up parentNodeId
-    // (at most 5 levels: point -> clause -> article -> section -> chapter) loads ancestor metadata.
-    for (let depth = 0; depth < 5 && pendingNodeIds.length > 0; depth += 1) {
+    // Walk through the document root as well as the provision ancestors so named
+    // targets can use instrument declarations from the source document's preamble.
+    for (let depth = 0; depth < 6 && pendingNodeIds.length > 0; depth += 1) {
       const batch = await this.prisma.legalDocumentNode.findMany({
         where: { materializationId, nodeId: { in: pendingNodeIds } },
         select: {
           nodeId: true,
+          documentId: true,
           parentNodeId: true,
           nodeType: true,
           structuralPath: true,
@@ -131,6 +141,71 @@ export class LegalRelationService {
       }
       pendingNodeIds = [...new Set(nextIds)];
     }
+    // Article and clause nodes store their heading or lead-in separately from
+    // their children. Expand destination articles and existing clause previews.
+    const provisionIds = nodeIds.filter((id) => {
+      const type = allNodeRows.get(id)?.nodeType.toUpperCase();
+      return (
+        type === Nodes.CLAUSE ||
+        (type === Nodes.ARTICLE && destinationIds.has(id))
+      );
+    });
+    const provisionTree = new Map<
+      string,
+      {
+        nodeId: string;
+        parentNodeId: string | null;
+        ordinal: number;
+        content: string;
+      }
+    >(
+      provisionIds.flatMap((id) => {
+        const row = allNodeRows.get(id);
+        return row
+          ? [
+              [
+                id,
+                {
+                  nodeId: id,
+                  parentNodeId: null,
+                  ordinal: 0,
+                  content: row.content,
+                },
+              ],
+            ]
+          : [];
+      }),
+    );
+    let pendingParents = provisionIds;
+    const visitedParents = new Set(provisionIds);
+    for (let depth = 0; depth < 6 && pendingParents.length > 0; depth += 1) {
+      const children = await this.prisma.legalDocumentNode.findMany({
+        where: {
+          materializationId,
+          legalSourceVersionId: versionId,
+          parentNodeId: { in: pendingParents },
+        },
+        select: {
+          nodeId: true,
+          parentNodeId: true,
+          ordinal: true,
+          content: true,
+        },
+      });
+      pendingParents = [];
+      for (const child of children) {
+        // A clause can be a relation target and an article's child. Keep its
+        // real parent and ordinal, and fetch its own children only once.
+        provisionTree.set(child.nodeId, child);
+        if (visitedParents.has(child.nodeId)) continue;
+        visitedParents.add(child.nodeId);
+        pendingParents.push(child.nodeId);
+      }
+    }
+    const provisionRows = [...provisionTree.values()];
+    const wholeTexts = new Map(
+      provisionIds.map((id) => [id, composeProvisionText(id, provisionRows)]),
+    );
     const nodes = new Map(
       nodeIds
         .map((id) => allNodeRows.get(id))
@@ -143,8 +218,17 @@ export class LegalRelationService {
               .map((part) => part.trim())
               .filter((part, index, all) => part && all.indexOf(part) === index)
               .join(" — "),
-            content: node.content.trim() || null,
-            hierarchy: buildRelationNodeHierarchy(node.nodeId, allNodeRows),
+            content:
+              ((node.nodeType.toUpperCase() === Nodes.CLAUSE
+                ? wholeTexts.get(node.nodeId)
+                : undefined) ??
+                node.content.trim()) ||
+              null,
+            hierarchy: buildRelationNodeHierarchy(
+              node.nodeId,
+              allNodeRows,
+              wholeTexts.get(node.nodeId),
+            ),
           },
         ]),
     );
@@ -194,57 +278,109 @@ export class LegalRelationService {
       (query.nodeId === undefined ||
         (side === "from" ? relation.fromNodeId : relation.toNodeId) ===
           query.nodeId);
-    return evaluation.relations
-      .filter((relation) =>
-        query.documentId === undefined && query.nodeId === undefined
-          ? true
-          : (direction !== Directions.INCOMING && matches("from", relation)) ||
-            (direction !== Directions.OUTGOING && matches("to", relation)),
-      )
-      .map((relation) => {
-        const state =
-          evaluation.states.get(relation.id) ?? Effects.NOT_APPLICABLE;
-        const fromNode = nodes.get(relation.fromNodeId);
-        const toNode = relation.toNodeId
-          ? nodes.get(relation.toNodeId)
+    const matchingRelations = evaluation.relations.filter((relation) =>
+      query.documentId === undefined && query.nodeId === undefined
+        ? true
+        : (direction !== Directions.INCOMING && matches("from", relation)) ||
+          (direction !== Directions.OUTGOING && matches("to", relation)),
+    );
+    // Batch the exact source spans of unresolved rows in the requested version's graph.
+    // The normalized card text lacks the original offsets needed by the graph resolver.
+    const unresolvedReferenceIds = [
+      ...new Set(
+        matchingRelations.flatMap((relation) =>
+          !relation.toDocumentId && relation.referenceId
+            ? [relation.referenceId]
+            : [],
+        ),
+      ),
+    ];
+    const unresolvedReferences = unresolvedReferenceIds.length
+      ? await this.prisma.legalDocumentReference.findMany({
+          where: {
+            legalSourceVersionId: versionId,
+            materializationId,
+            referenceId: { in: unresolvedReferenceIds },
+          },
+          select: {
+            referenceId: true,
+            fromNodeId: true,
+            charStart: true,
+            text: true,
+          },
+        })
+      : [];
+    const referenceById = new Map(
+      unresolvedReferences.map((reference) => [
+        reference.referenceId,
+        reference,
+      ]),
+    );
+
+    return matchingRelations.map((relation) => {
+      const state =
+        evaluation.states.get(relation.id) ?? Effects.NOT_APPLICABLE;
+      const fromNode = nodes.get(relation.fromNodeId);
+      const toNode = relation.toNodeId
+        ? nodes.get(relation.toNodeId)
+        : undefined;
+      const reference = relation.referenceId
+        ? referenceById.get(relation.referenceId)
+        : undefined;
+      // Reuse the graph's external-instrument decision, including ancestor lead-ins.
+      // A label alone leaves the destination and its effect eligibility unresolved.
+      const namedTarget =
+        reference?.fromNodeId === relation.fromNodeId
+          ? resolveRequiredInstrumentLabel({ ...reference, nodes: allNodeRows })
           : undefined;
-        const resolvedToDocumentTitle = relation.toDocumentId
-          ? (documents.get(relation.toDocumentId) ?? null)
-          : extractReferencedDocumentTitle(
-              fromNode?.content,
-              fromNode?.title,
-              relation.evidenceText,
-            );
-        return {
-          id: relation.id,
-          kind: relation.kind,
-          granularity: relation.granularity,
-          reviewState: relation.reviewState,
-          // Preserve the advisory flag from evaluation alongside the effective review state.
-          changedSinceRejection: relation.changedSinceRejection,
-          fromDocumentId: relation.fromDocumentId,
-          fromDocumentTitle: documents.get(relation.fromDocumentId) ?? null,
-          fromNodeId: relation.fromNodeId,
-          fromLocator: fromNode?.locator ?? null,
-          fromTitle: fromNode?.title ?? null,
-          fromContent: fromNode?.content ?? null,
-          fromHierarchy: fromNode?.hierarchy ?? null,
-          toDocumentId: relation.toDocumentId,
-          toDocumentTitle: resolvedToDocumentTitle,
-          toNodeId: relation.toNodeId,
-          toLocator: toNode?.locator ?? null,
-          toTitle: toNode?.title ?? null,
-          toContent: toNode?.content ?? null,
-          toHierarchy: toNode?.hierarchy ?? null,
-          targetText: relation.targetText,
-          evidenceText: relation.evidenceText,
-          effectiveDate: relation.actingEffectiveDate
-            ? relation.actingEffectiveDate.toISOString().slice(0, 10)
-            : null,
-          effectEligibility: state,
-          conflict: state === Effects.BLOCKED_BY_MANUAL_STATUS,
-        };
-      });
+      const resolvedToDocumentTitle = relation.toDocumentId
+        ? (documents.get(relation.toDocumentId) ?? null)
+        : (namedTarget ??
+          extractReferencedDocumentTitle(
+            fromNode?.content,
+            fromNode?.title,
+            relation.evidenceText,
+          ));
+      return {
+        id: relation.id,
+        kind: relation.kind,
+        granularity: relation.granularity,
+        reviewState: relation.reviewState,
+        // Preserve the advisory flag from evaluation alongside the effective review state.
+        changedSinceRejection: relation.changedSinceRejection,
+        fromDocumentId: relation.fromDocumentId,
+        fromDocumentTitle: documents.get(relation.fromDocumentId) ?? null,
+        fromNodeId: relation.fromNodeId,
+        fromLocator: fromNode?.locator ?? null,
+        fromTitle: fromNode?.title ?? null,
+        fromContent: fromNode?.content ?? null,
+        fromHierarchy: fromNode?.hierarchy ?? null,
+        toDocumentId: relation.toDocumentId,
+        toDocumentTitle: resolvedToDocumentTitle,
+        toNodeId: relation.toNodeId,
+        toLocator: toNode?.locator ?? null,
+        toTitle: toNode?.title ?? null,
+        toContent: toNode?.content ?? null,
+        // Only a destination at article level receives a full article excerpt.
+        toHierarchy:
+          toNode?.hierarchy &&
+          relation.toNodeId &&
+          allNodeRows.get(relation.toNodeId)?.nodeType.toUpperCase() ===
+            Nodes.ARTICLE
+            ? {
+                ...toNode.hierarchy,
+                articleText: wholeTexts.get(relation.toNodeId) || undefined,
+              }
+            : (toNode?.hierarchy ?? null),
+        targetText: relation.targetText,
+        evidenceText: relation.evidenceText,
+        effectiveDate: relation.actingEffectiveDate
+          ? relation.actingEffectiveDate.toISOString().slice(0, 10)
+          : null,
+        effectEligibility: state,
+        conflict: state === Effects.BLOCKED_BY_MANUAL_STATUS,
+      };
+    });
   }
 
   /**
@@ -432,6 +568,7 @@ function buildRelationNodeHierarchy(
       content: string;
     }
   >,
+  targetText?: string,
 ): {
   chapter?: string;
   article?: string;
@@ -459,8 +596,11 @@ function buildRelationNodeHierarchy(
           ? `Điều ${label}. ${title}`
           : normalizedContent || (label ? `Điều ${label}` : undefined);
     } else if (type === "CLAUSE" && !result.clause) {
+      // The targeted clause itself carries its nested points; an ancestor clause shows its lead-in only.
       result.clause =
-        current.content.trim() || (label ? `Khoản ${label}` : undefined);
+        (current.nodeId === nodeId ? targetText : undefined) ||
+        current.content.trim() ||
+        (label ? `Khoản ${label}` : undefined);
     } else if (type === "POINT" && !result.point) {
       result.point =
         current.content.trim() || (label ? `Điểm ${label}` : undefined);

@@ -32,10 +32,7 @@ import {
   LIFECYCLE_STATUS_TONES,
 } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetHistoryTableProps } from "../../types/compliance-rule-sets.types";
-import {
-  buildRuleSetResultHref,
-  isRuleSetComparable,
-} from "../../utils/rule-set-diff-state";
+import { buildRuleSetResultHref } from "../../utils/rule-set-diff-state";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -49,7 +46,7 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * Execution flow:
  * 1. Render empty state when no rule set versions exist.
  * 2. Filter versions by search query, lifecycle status, and legal source version and paginate bounded rows inside shared `DataTable`.
- * 3. Provide `View result` navigation, a `Compare with previous version` link to the same result page opened on its comparison (shown on every row; the server answers the "no earlier version" case), and, on superseded rows, a `Reactivate` action when eligible context exists.
+ * 3. Provide one `View result` link per version for grouped review and any available comparison. Offer `Reactivate` on superseded rows when eligible.
  *
  * Failure cases:
  * - Unactivated rows show em-dash timestamps; mismatched filters display a non-empty filter reset hint.
@@ -73,8 +70,7 @@ export function ComplianceRuleSetHistoryTable({
   const [page, setPage] = useState(1);
 
   const sourceVersions = useMemo(
-    () =>
-      [...new Set(ruleSets.map((item) => item.legalSourceVersion))].sort(),
+    () => [...new Set(ruleSets.map((item) => item.legalSourceVersion))].sort(),
     [ruleSets],
   );
 
@@ -230,7 +226,9 @@ export function ComplianceRuleSetHistoryTable({
               <DataTableHead className="text-right">
                 {t("pages.complianceRuleSets.assessmentRules")}
               </DataTableHead>
-              <DataTableHead>{t("pages.complianceRuleSets.state")}</DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.state")}
+              </DataTableHead>
               <DataTableHead>
                 {t("pages.complianceRuleSets.activatedAt")}
               </DataTableHead>
@@ -272,22 +270,13 @@ export function ComplianceRuleSetHistoryTable({
                 </DataTableCell>
                 <DataTableCell>
                   <div className="flex flex-wrap items-center gap-3">
+                    {/* Grouped review and comparison share the version page, so each row has one inspection link. */}
                     <Link
                       className="text-sm font-medium text-primary underline underline-offset-4"
                       href={buildRuleSetResultHref(ruleSet.ruleSetVersionId)}
                     >
                       {t("pages.complianceRuleSets.viewResult")}
                     </Link>
-                    {isRuleSetComparable(ruleSet.lifecycleState) ? (
-                      <Link
-                        className="text-sm font-medium text-primary underline underline-offset-4"
-                        href={buildRuleSetResultHref(ruleSet.ruleSetVersionId, {
-                          compare: true,
-                        })}
-                      >
-                        {t("pages.complianceRuleSets.diff.compareAction")}
-                      </Link>
-                    ) : null}
                     {onReactivate &&
                     ruleSet.lifecycleState ===
                       ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&

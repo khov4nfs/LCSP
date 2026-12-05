@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RULE_CATALOG_GROUP_IDS } from "../assessment-domain/rule-groups.ts";
 
 /** How one Assessment Rule differs between a base and a candidate Rule Set. */
 export const RULE_SET_DIFF_CHANGE_KINDS = {
@@ -16,6 +17,8 @@ export const ruleSetDiffEntrySchema = z.strictObject({
   assessmentRuleId: z.string().min(1),
   concept: z.string(),
   kind: z.enum(RULE_SET_DIFF_CHANGE_KINDS),
+  // The UI filters using the group from the version supplying the row's concept. Older diff payloads can omit it.
+  mainGroup: z.enum(RULE_CATALOG_GROUP_IDS).optional(),
   baseDigest: digest.nullable(),
   candidateDigest: digest.nullable(),
 });

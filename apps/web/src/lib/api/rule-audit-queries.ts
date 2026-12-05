@@ -1,16 +1,13 @@
 "use client";
-import { useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ruleAuditCatalogSchema,
-  AUTHORED_LOCALIZATION_READINESS_STATES,
   ruleAuditRequestViewSchema,
   RULE_AUDIT_STATUSES,
   type RuleAuditRequestView,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
 import { apiValidated } from "./api-request";
-import { getAppLocaleSnapshot, subscribeToAppLocale } from "../locale";
 
 export const ruleAuditKeys = {
   /**
@@ -53,26 +50,20 @@ export const ruleAuditKeys = {
  * - Read-only owner-scoped BFF requests and TanStack cache population.
  */
 export function useRuleAuditCatalogQuery(id: string) {
-  const locale = useSyncExternalStore(
-    subscribeToAppLocale,
-    getAppLocaleSnapshot,
-    getAppLocaleSnapshot,
-  );
   return useQuery({
-    queryKey: [...ruleAuditKeys.catalog(id), locale],
+    queryKey: ruleAuditKeys.catalog(id),
     placeholderData: undefined,
     enabled: Boolean(id),
     /**
      * Business purpose: Assemble the entire pinned catalog for explicit customer selection.
      * Business rules:
-     * - Every page must be read under the same captured locale and counts must match before Select all becomes available.
-     * - Showing original text preserves the pending translation status; the picker may submit canonical rule identities.
+     * - Every page must be read from the same pinned snapshot and counts must match before Select all becomes available.
      * Execution flow:
-     * 1. Follow each next offset with the pinned locale and AbortSignal.
-     * 2. Reject repeated cursors or mid-pagination locale changes.
+     * 1. Follow each next offset with the AbortSignal.
+     * 2. Reject repeated cursors or changed snapshot pins.
      * 3. Validate the combined catalog.
      * Failure cases:
-     * - Incomplete pages, locale switches or looped pagination reject the query.
+     * - Incomplete pages, changed pins or looped pagination reject the query.
      * Side effects:
      * - Performs owner-scoped reads; no audit starts.
      */
@@ -82,18 +73,12 @@ export function useRuleAuditCatalogQuery(id: string) {
       const rules: Awaited<ReturnType<typeof loadPage>>["rules"] = [];
       const seen = new Set<number>();
       const ruleIds = new Set<string>();
-      let hasFallback = false;
       while (true) {
         signal.throwIfAborted();
-        if (getAppLocaleSnapshot() !== locale)
-          throw new Error("Rule catalog locale changed before page request");
         if (seen.has(offset)) throw new Error("Rule catalog cursor repeated");
         seen.add(offset);
-        const page = await loadPage(id, offset, locale, signal);
-        hasFallback ||= page.localizationFallback === true;
+        const page = await loadPage(id, offset, signal);
         signal.throwIfAborted();
-        if (getAppLocaleSnapshot() !== locale)
-          throw new Error("Rule catalog locale changed during pagination");
         first ??= page;
         if (
           page.ruleSetVersionId !== first.ruleSetVersionId ||
@@ -123,17 +108,6 @@ export function useRuleAuditCatalogQuery(id: string) {
               throw new Error("Group catalog incomplete");
           return ruleAuditCatalogSchema.parse({
             ...first,
-            // Fallback preserves pending presentation readiness without promoting an unapproved translation.
-            ...(hasFallback
-              ? {
-                  localizationFallback: true,
-                  localizationState:
-                    first.localizationState ===
-                    AUTHORED_LOCALIZATION_READINESS_STATES.READY
-                      ? AUTHORED_LOCALIZATION_READINESS_STATES.PENDING
-                      : first.localizationState,
-                }
-              : {}),
             rules,
             nextOffset: null,
           });
@@ -147,24 +121,19 @@ export function useRuleAuditCatalogQuery(id: string) {
 /**
  * Business purpose: Fetch one bounded page from the assessment's pinned selectable catalog.
  * Business rules:
- * - The API response schema and pinned locale header are required before adding a page to Select all.
+ * - The API response schema are required before adding a page to Select all.
  * Execution flow:
- * 1. Request the next offset with the captured locale and AbortSignal and validate the envelope.
+ * 1. Request the next offset with the AbortSignal and validate the envelope.
  * Failure cases:
  * - Network, cancellation, ownership and schema failures reject the caller.
  * Side effects:
  * - One read-only BFF request.
  */
-async function loadPage(
-  id: string,
-  offset: number,
-  locale: string,
-  signal: AbortSignal,
-) {
+async function loadPage(id: string, offset: number, signal: AbortSignal) {
   return apiValidated(
     `/api/assessments/${encodeURIComponent(id)}/rules?offset=${offset}&limit=100`,
     ruleAuditCatalogSchema,
-    { signal, headers: { "x-lcsp-locale": locale } },
+    { signal },
   );
 }
 
@@ -198,9 +167,11 @@ export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
      */
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      return status === RULE_AUDIT_STATUSES.QUEUED || status === RULE_AUDIT_STATUSES.RUNNING
+      return status === RULE_AUDIT_STATUSES.QUEUED ||
+        status === RULE_AUDIT_STATUSES.RUNNING
         ? 5000
-        : status === RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER || status === RULE_AUDIT_STATUSES.INTERRUPTED
+        : status === RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER ||
+            status === RULE_AUDIT_STATUSES.INTERRUPTED
           ? 15000
           : false;
     },

@@ -146,7 +146,6 @@ export class CompleteRepositorySetupHandler implements ICommandHandler<CompleteR
           assessmentId: assessment.id,
           snapshotIds: chosen.map((snapshot) => snapshot.id),
           correlationId: command.correlationId,
-          responseLanguage: command.responseLanguage,
         });
       }
 

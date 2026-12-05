@@ -24,7 +24,6 @@ import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
 import { RuleSetPreparationList } from "./rule-set-preparation-list";
-import { LocalizationOperationsQueue } from "./localization-operations-queue";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
 
@@ -32,12 +31,12 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 const VIEW_QUERY_MAP: Record<string, ComplianceRuleSetView> = {
   prepare: COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES,
+  // Retired translation bookmarks use the default Rule Set management view.
   recovery: COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY,
-  governance: COMPLIANCE_RULE_SET_VIEWS.GOVERNANCE,
 };
 
 /**
- * Business purpose: Coordinate Admin compliance rule set governance across separated sub-views: Rule Set management (Figma Frame 52), Selected-Rule Preparation & Import (Frames 94/97/114/116), Recovery & Run History (Frames 112–113), and Governance queues.
+ * Business purpose: Coordinate Admin compliance rule set governance across separated sub-views: Rule Set management (Figma Frame 52), Selected-Rule Preparation & Import (Frames 94/97/114/116), Recovery & Run History (Frames 112–113).
  *
  * Business rules:
  * - Overview & Rule Set Management view loads by default on `/admin/compliance-rule-sets` without mutating the canonical URL unless a `preparationBatchId` query pin explicitly targets a batch.
@@ -155,11 +154,6 @@ function ComplianceRuleSetsContent({
       id: COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY,
       labelKey: "pages.complianceRuleSets.views.recoveryHistory",
       testId: "compliance-view-tab-recovery",
-    },
-    {
-      id: COMPLIANCE_RULE_SET_VIEWS.GOVERNANCE,
-      labelKey: "pages.complianceRuleSets.views.governance",
-      testId: "compliance-view-tab-governance",
     },
   ];
 
@@ -281,10 +275,6 @@ function ComplianceRuleSetsContent({
             ruleSets={history.data.ruleSets}
           />
         </section>
-      ) : activeView === COMPLIANCE_RULE_SET_VIEWS.GOVERNANCE ? (
-        <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
-          <LocalizationOperationsQueue />
-        </div>
       ) : (
         <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
           <ComplianceRuleSetActiveCard ruleSet={active} />

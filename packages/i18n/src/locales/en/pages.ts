@@ -90,73 +90,6 @@ export const enPages = {
       activeTools: "Active tool names",
     },
   },
-  localizationReview: {
-    nextPage: "Next page",
-    previousPage: "Previous page",
-    filter: "Work filter",
-    pageSelection: "Selected on this page (selection clears when navigating):",
-    batchLimit:
-      "Select at most 50 fields per batch. No selected fields will be silently omitted.",
-    batchResults: "Individual review results",
-    accepted: "Accepted",
-    rejected: "Rejected; review remains unresolved",
-    filters: {
-      ALL: "All current jobs",
-      SOURCE_REVIEW_REQUIRED: "Source review required",
-      OUTPUT_REVIEW_REQUIRED: "Output review required",
-      PROVIDER_PENDING: "Provider pending",
-      PROVIDER_FAILED: "Provider retry required",
-      FAILED: "Failed",
-      READY: "Ready",
-      UNKNOWN_SOURCE: "Unknown source",
-      MIXED_SOURCE: "Mixed source",
-    },
-
-    title: "Localization operational readiness",
-    description:
-      "Discover pending localization scopes, attest source language provenance, and review or normalize target-language candidates.",
-    loading: "Loading localization queue",
-    unavailable: "Localization operational queue is unavailable.",
-    empty: "No localization scopes require review.",
-    scopeTitle: "Scope localization review",
-    scopeDescription:
-      "Inspect exact field provenance, attest source language, and approve, normalize, reject, or retry target-language candidates.",
-    selectScope: "Inspect scope",
-    workerEnabled: "Worker enabled",
-    providerConfigured: "Provider configured",
-    pendingJobs: "Pending jobs",
-    oldestPendingSeconds: "Oldest pending age (s)",
-    retries: "Retries",
-    failedJobs: "Failed jobs",
-    sourceReviewsAwaiting: "Source reviews awaiting",
-    outputReviewsAwaiting: "Candidate/output reviews awaiting",
-    readinessEn: "EN readiness",
-    readinessVi: "VI readiness",
-    sourceLanguage: "Source language",
-    targetLocale: "Target locale",
-    fieldPath: "Field path",
-    entity: "Entity",
-    canonicalRevision: "Canonical revision",
-    originSha256: "Origin SHA-256",
-    originalContent: "Original content",
-    candidateContent: "Candidate / revision output",
-    normalizedContent: "Normalized target content (optional)",
-    evidenceLabel: "Review evidence",
-    confirmsIndividualFieldReview:
-      "I confirm each selected field's source language was individually inspected.",
-    confirmsTargetLanguageAndMeaning:
-      "I confirm the target language and legal/technical meaning match the canonical source.",
-    reviewSourceSubmit: "Record source review",
-    batchSourceSubmit: "Batch attest source language",
-    approveOutputSubmit: "Approve / normalize output",
-    batchOutputSubmit: "Batch approve output",
-    rejectCandidateSubmit: "Reject candidate",
-    retryRequestSubmit: "Retry request",
-    yes: "Yes",
-    no: "No",
-    invalid:
-      "Complete required review evidence and confirmations before submitting.",
-  },
   complianceRuleSets: {
     resume: "Resume preparation",
     resuming: "Resuming",
@@ -759,6 +692,7 @@ export const enPages = {
       locator: "Provision locator",
       contentHash: "Source content hash",
       legalIntent: "Legal intent",
+      assessmentLimits: "Limits",
       applicabilityGuidance: "Applicability guidance",
       criteria: "Criteria",
       investigationGoals: "Investigation goals",
@@ -790,7 +724,6 @@ export const enPages = {
       ruleSets: "Rule sets",
       prepareRules: "Prepare compliance rules",
       recoveryHistory: "Preparation history & recovery",
-      governance: "Governance & localization",
     },
     prepareRulesCta: "Prepare rules",
     backToLegalSources: "Back to legal source versions",
@@ -828,13 +761,17 @@ export const enPages = {
     },
     diff: {
       title: "Changes from the previous version",
-      compareAction: "Compare with previous version",
+      compareAction: "View changes",
+      collapseAction: "Collapse",
       noBase: "No earlier version — every rule is new",
       added: "Added",
       removed: "Removed",
       changed: "Changed",
       unchanged: "Unchanged",
       filterAll: "All changes",
+      groupsSummary: "Changes by group",
+      groupChangeCount: "Changes: {count}",
+      ruleDetailsUnavailable: "Rule details are unavailable.",
       empty: "No differences",
       zeroOverlapNote:
         "These versions share no rule identifiers, so every rule appears as added or removed. They were probably built from different catalogs.",
@@ -918,8 +855,6 @@ export const enPages = {
     },
   },
   assessmentConversation: {
-    localizationFallback:
-      "Some content does not yet have an approved translation. Original content is shown and may be in another language.",
     ruleAudit: {
       selectGroup: "Select group: {name}",
       clearGroup: "Clear group: {name}",
@@ -933,18 +868,6 @@ export const enPages = {
       developmentStage: "Development",
       groupingReviewRequired:
         "Rule grouping is awaiting independent review. These rules cannot be selected yet.",
-      localizationReviewRequired:
-        "An administrator needs to review translations for the selected language before you can run these rules.",
-      localizationPending:
-        "Translations for the selected language are pending. You can run these rules once the translations are approved.",
-      // The original rule remains executable without publishing the pending translation.
-      localizationPendingFallback:
-        "Translations for the selected language are pending. You can run these rules using the original legal text.",
-      localizationFailed:
-        "Bilingual localization for the selected language failed verification and requires administrative retry or normalization.",
-      // Appended to the readiness message when any visible content uses the original language.
-      localizationOriginalShown:
-        "Original text is shown where an approved translation is unavailable.",
       title: "Choose rules to audit",
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",
@@ -4656,7 +4579,6 @@ export const enPages = {
     retryDocument: "Retry ingestion",
     retryingDocument: "Retrying",
     rechunkDocument: "Re-chunk",
-    rechunkingDocument: "Re-chunking",
     rechunkTitle: "Re-chunk this document?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
@@ -4801,6 +4723,12 @@ export const enPages = {
         references: "References",
         amendments: "Amendments",
         repeals: "Repeals",
+        forms: "Forms and annexes",
+      },
+      // Name the cited part while keeping the official form number visible.
+      formPreview: {
+        transferImpactPartA: "Form No. 09 · Part A — Transferor’s dossier",
+        processingImpactPartA: "Form No. 10 · Part A — Applicant’s dossier",
       },
       // Tell reviewers when the current evidence differs from a prior rejection.
       changedSinceRejection: "Changed since you rejected it",

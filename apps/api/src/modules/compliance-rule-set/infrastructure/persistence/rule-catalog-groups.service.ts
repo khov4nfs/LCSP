@@ -3,15 +3,10 @@ import { Injectable } from "@nestjs/common";
 import {
   Prisma,
   LegalClaimAccountingRole,
-  AuthoredLocalizationState,
   RuleCatalogGroupId,
   RuleCatalogReviewState,
 } from "@prisma/client";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
-import {
-  authoredFields,
-  hasReviewedLocale,
-} from "../../../../platform/localization/authored-localization.service.js";
 import {
   actorsOfPropositions,
   buildGroupMemberships,
@@ -163,56 +158,21 @@ export class RuleCatalogGroupsService {
    *
    * Execution flow:
    * 1. Load ordered memberships for the requested Rule Set and compute their snapshot digest.
-   * 2. Count the latest localization jobs per authored field as ready, pending or failed.
    *
    * Failure cases:
    * - Persistence errors propagate without inventing group assignments.
    *
    * Side effects:
-   * - Read membership and localization records only.
+   * - Read version-bound membership records only.
    */
   async get(ruleSetVersionId: string) {
     const memberships = await this.prisma.ruleCatalogGroupMembership.findMany({
       where: { ruleSetVersionId },
       orderBy: { assessmentRuleId: "asc" },
     });
-    const jobs = await this.prisma.authoredLocalizationRequest.findMany({
-      where: { scopeId: ruleSetVersionId },
-      orderBy: [{ translationRevision: "desc" }, { id: "asc" }],
-      include: { revision: true },
-    });
-    const latest = new Map<string, (typeof jobs)[number]>();
-    for (const job of jobs) {
-      const key = JSON.stringify([
-        job.entityType,
-        job.entityId,
-        job.canonicalRevision,
-        job.canonicalDigest,
-        job.fieldPath,
-        job.locale,
-      ]);
-      if (!latest.has(key)) latest.set(key, job);
-    }
-    const localization = { ready: 0, pending: 0, failed: 0 };
-    for (const job of latest.values()) {
-      if (hasReviewedLocale(job)) localization.ready++;
-      else if (job.state === AuthoredLocalizationState.FAILED)
-        localization.failed++;
-      else localization.pending++;
-    }
-    const [canonicalRules, canonicalRequirements] = await Promise.all([
-      this.prisma.assessmentRule.findMany({ where: { ruleSetVersionId } }),
-      this.prisma.legalRequirement.findMany({ where: { ruleSetVersionId } }),
-    ]);
-    const expected = [...canonicalRules, ...canonicalRequirements].reduce(
-      (sum, row) => sum + authoredFields(row).length * 2,
-      0,
-    );
-    localization.pending += Math.max(0, expected - latest.size);
     return {
       memberships,
       membershipDigest: digestRows(memberships),
-      localization,
     };
   }
 }

@@ -21,9 +21,7 @@ import {
   SEARCH_COVERAGE_SCOPE_KINDS,
 } from "@lcsp/contracts/assessment-domain";
 import {
-  ASSESSMENT_FINAL_REPORT_V3_FIELD_PATH_CLASSIFICATIONS,
   ASSESSMENT_REPORT_ACTION_PRIORITIES,
-  ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS,
   ASSESSMENT_REPORT_REFERENCE_ORIGINS,
   ASSESSMENT_REPORT_SOURCE_SCOPE_MODES,
   ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS,
@@ -610,9 +608,13 @@ test("historical decisions require exact dependency revalidation at the report r
 
 test("canonical consistency: rejects arbitrary or mismatched criterion outcomes", () => {
   const arbitrary = createV3Fixture();
-  (arbitrary.ruleDetails[0].criteriaDecisions[0] as { outcome: string }).outcome =
-    "ARBITRARY_AUDIT_MARKER";
-  assert.equal(assessmentFinalReportV3Schema.safeParse(arbitrary).success, false);
+  (
+    arbitrary.ruleDetails[0].criteriaDecisions[0] as { outcome: string }
+  ).outcome = "ARBITRARY_AUDIT_MARKER";
+  assert.equal(
+    assessmentFinalReportV3Schema.safeParse(arbitrary).success,
+    false,
+  );
 
   const mismatched = createV3Fixture({
     compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
@@ -666,7 +668,10 @@ test("canonical consistency: rejects missing, extra, or duplicated criteria", ()
 test("canonical consistency: rejects mismatched decision pins, rule version, and outcome totals", () => {
   const badCommit = createV3Fixture();
   badCommit.ruleDetails[0].decision.repositoryCommit = "f".repeat(40);
-  assert.equal(assessmentFinalReportV3Schema.safeParse(badCommit).success, false);
+  assert.equal(
+    assessmentFinalReportV3Schema.safeParse(badCommit).success,
+    false,
+  );
 
   const badRuleVersion = createV3Fixture();
   badRuleVersion.ruleDetails[0].decision.assessmentRuleVersion = "999";
@@ -685,7 +690,10 @@ test("canonical consistency: rejects mismatched decision pins, rule version, and
   const badTotals = createV3Fixture();
   badTotals.outcomeSummary.applicableCompliant = 0;
   badTotals.outcomeSummary.applicableNonCompliant = 1;
-  assert.equal(assessmentFinalReportV3Schema.safeParse(badTotals).success, false);
+  assert.equal(
+    assessmentFinalReportV3Schema.safeParse(badTotals).success,
+    false,
+  );
 });
 
 test("canonical consistency: accepts valid EN/VI explanations containing legal terms and translated rationale variants", () => {
@@ -710,7 +718,10 @@ test("canonical consistency: accepts valid EN/VI explanations containing legal t
 test("references & provenance: enforces applicabilityBasis-only references and rejects silent dropping", () => {
   // Valid case where FACT_HUMAN_ID is referenced ONLY inside applicabilityBasis
   const basisOnly = createV3Fixture();
-  assert.equal(assessmentFinalReportV3Schema.safeParse(basisOnly).success, true);
+  assert.equal(
+    assessmentFinalReportV3Schema.safeParse(basisOnly).success,
+    true,
+  );
 
   // Dropping applicabilityBasisReferences must fail
   const missingBasisProjection = createV3Fixture();
@@ -990,7 +1001,10 @@ test("source scope: rejects malformed or contradictory scope and refuses to infe
   // Missing sourceScope on V3 must fail rather than defaulting to WHOLE_REPOSITORY
   const missingScope = createV3Fixture() as Record<string, unknown>;
   delete missingScope.sourceScope;
-  assert.equal(assessmentFinalReportV3Schema.safeParse(missingScope).success, false);
+  assert.equal(
+    assessmentFinalReportV3Schema.safeParse(missingScope).success,
+    false,
+  );
 
   // Legacy missing scope helper never infers WHOLE_REPOSITORY
   const classifiedEmpty = classifyLegacyAssessmentReportSourceScope();
@@ -1069,20 +1083,24 @@ test("size boundaries: validates 199, 200, and 201 aggregate recommendations wit
     omittedCount: 1,
     truncated: true,
     items: [
-      ...r201.ruleDetails[0].narrative.recommendations.map((_summary, index) => ({
-        actionId: `rule-1#${index}`,
-        assessmentRuleId: "rule-1",
-        ruleDetailRef: "/ruleDetails/0",
-        recommendationIndex: index,
-        priority: ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW,
-      })),
-      ...rule2.narrative.recommendations.slice(0, 50).map((_summary, index) => ({
-        actionId: `rule-2#${index}`,
-        assessmentRuleId: "rule-2",
-        ruleDetailRef: "/ruleDetails/1",
-        recommendationIndex: index,
-        priority: ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW,
-      })),
+      ...r201.ruleDetails[0].narrative.recommendations.map(
+        (_summary, index) => ({
+          actionId: `rule-1#${index}`,
+          assessmentRuleId: "rule-1",
+          ruleDetailRef: "/ruleDetails/0",
+          recommendationIndex: index,
+          priority: ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW,
+        }),
+      ),
+      ...rule2.narrative.recommendations
+        .slice(0, 50)
+        .map((_summary, index) => ({
+          actionId: `rule-2#${index}`,
+          assessmentRuleId: "rule-2",
+          ruleDetailRef: "/ruleDetails/1",
+          recommendationIndex: index,
+          priority: ASSESSMENT_REPORT_ACTION_PRIORITIES.LOW,
+        })),
     ],
   };
 
@@ -1162,50 +1180,7 @@ test("size boundaries: distinguishes UTF-8 byte length from JS UTF-16 string len
 });
 
 // ---------------------------------------------------------------------------
-// 6. Localization field classification
-// ---------------------------------------------------------------------------
-
-test("localization compatibility: explicit V3 field classification distinguishes canonical, localizable, and protected data", () => {
-  const byClass = new Map<string, number>();
-  for (const entry of ASSESSMENT_FINAL_REPORT_V3_FIELD_PATH_CLASSIFICATIONS) {
-    byClass.set(entry.classification, (byClass.get(entry.classification) ?? 0) + 1);
-  }
-  assert.ok(
-    (byClass.get(ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.CANONICAL_AUTHORITATIVE) ??
-      0) > 0,
-  );
-  assert.ok(
-    (byClass.get(ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.LOCALIZABLE_NARRATIVE) ??
-      0) > 0,
-  );
-  assert.ok(
-    (byClass.get(ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.PROTECTED_DATA) ?? 0) >
-      0,
-  );
-
-  // Every localizable entry must be flagged as included by B1 authoredFields, and non-localizable must never be included
-  for (const entry of ASSESSMENT_FINAL_REPORT_V3_FIELD_PATH_CLASSIFICATIONS) {
-    if (
-      entry.classification ===
-      ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.LOCALIZABLE_NARRATIVE
-    ) {
-      assert.equal(
-        entry.b1AuthoredFieldsIncluded,
-        true,
-        `Narrative path ${entry.pathPattern} should be localizable`,
-      );
-    } else {
-      assert.equal(
-        entry.b1AuthoredFieldsIncluded,
-        false,
-        `Non-narrative path ${entry.pathPattern} must not be treated as translatable`,
-      );
-    }
-  }
-});
-
-// ---------------------------------------------------------------------------
-// 7. PR #481 C1 review regressions (P1-01, P1-02, P1-03, P2-01, P2-02)
+// 6. PR #481 C1 review regressions (P1-01, P1-02, P1-03, P2-01, P2-02)
 // ---------------------------------------------------------------------------
 
 test("P1-01: rejects malformed, non-canonical, traversal, and excluded REPOSITORY_SOURCE locators", () => {
@@ -1363,10 +1338,11 @@ test("P2-01: validates decision.legalContextRefs as a non-empty unique subset of
 });
 
 test("P2-02: preserves historical V2 reference-origin value set while supporting APPLICABILITY_BASIS in V3", () => {
-  assert.deepEqual(
-    Object.values(ASSESSMENT_REPORT_REFERENCE_ORIGINS).sort(),
-    ["CRITERION", "DECISION", "FACT_EVIDENCE"],
-  );
+  assert.deepEqual(Object.values(ASSESSMENT_REPORT_REFERENCE_ORIGINS).sort(), [
+    "CRITERION",
+    "DECISION",
+    "FACT_EVIDENCE",
+  ]);
   for (const origin of Object.values(ASSESSMENT_REPORT_REFERENCE_ORIGINS)) {
     assert.equal(
       assessmentReportDecisionReferenceSchema.safeParse({
@@ -1974,9 +1950,8 @@ test("P1-06: enforces KNOWN_FULL coverage authority and rejects unverified or su
     directFallbackCount: 0,
     verifiedCompleteness: true,
   };
-  const inconsistentZeroActivityParsed = assessmentFinalReportV3Schema.safeParse(
-    inconsistentZeroActivity,
-  );
+  const inconsistentZeroActivityParsed =
+    assessmentFinalReportV3Schema.safeParse(inconsistentZeroActivity);
   assert.equal(inconsistentZeroActivityParsed.success, false);
   assert.match(
     inconsistentZeroActivityParsed.error.issues.map((i) => i.message).join(" "),
@@ -2092,4 +2067,3 @@ test("P1-06: enforces KNOWN_FULL coverage authority and rejects unverified or su
     true,
   );
 });
-

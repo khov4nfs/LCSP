@@ -82,7 +82,6 @@ describe("ControlAssessmentRuntimeHandler", () => {
         ASSESSMENT_RUNTIME_CONTROL_ACTIONS.resume,
         targetRunId,
         "corr-ctrl-admin-1",
-        "en",
         budgetExtension,
       ),
       {

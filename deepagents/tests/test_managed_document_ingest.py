@@ -1,6 +1,6 @@
 """Managed Legal Source document ingestion: extraction, structure profiles, the boundary hand-off.
 
-Provider-free and network-free. Documents are synthetic; nothing here names a real instrument.
+Provider-free and network-free. Gazette regressions use the checked-in corpus.
 """
 
 from __future__ import annotations
@@ -689,6 +689,44 @@ class TestLawAgnostic:
     def test_structure_profiles_define_headings_not_instruments(self):
         text = CONFIG_PATH.read_text(encoding="utf-8")
         assert not self.IDENTITY.search(text)
+
+
+def test_gazette_pdf_glyph_spacing_is_repaired_before_chunking():
+    # Real PDF positioning adjustments can split an accented syllable before chunking.
+    corpus = Path(__file__).resolve().parents[1] / "evals/corpora/vn-cong-bao-v1"
+    data = (corpus / "02-71-2025-QH15.pdf").read_bytes()
+    actual = ingest_document(data=data, media_type=MEDIA_PDF, structure_profile="AUTO", attempt=1)
+    assert actual["outcome"] == "READY"
+    extraction = actual["extraction"]
+    pages = extraction["pages"]
+    assert extraction["pageCount"] == len(pages) == 31
+    assert "chuyển sang sử dụng trên sản phẩm" in pages[15]
+    assert "giải quyết khó khăn" in pages[30]
+    assert "Việt Nam khóa XV" in pages[30]
+    assert "Điểm b khoản 1 Điều 3" in pages[29]
+    assert extraction["textSha256"] == sha256_ref("\n".join(pages))
+    chunk = next(chunk for chunk in actual["chunks"] if chunk["locator"] == "art-26::cl-2")
+    assert chunk["pageStart"] == chunk["pageEnd"] == 16
+    assert "chuyển sang sử dụng trên sản phẩm" in chunk["content"]
+    assert chunk["contentSha256"] == sha256_ref(chunk["content"])
+
+
+def test_gazette_pdf_repairs_verified_phrase_when_layout_also_has_a_gap():
+    # This source draws the two parts of “mạng” far apart, even in layout mode.
+    corpus = Path(__file__).resolve().parents[1] / "evals/corpora/vn-cong-bao-v1"
+    document = extract_document(MEDIA_PDF, (corpus / "01-134-2025-QH15.pdf").read_bytes())
+    assert "tính mạng, sức" in document.pages[2]
+
+
+def test_pdf_layout_cannot_remove_citation_unit_table_or_line_boundaries():
+    from tools.legal.managed_documents.extract import _repair_pdf_syllable_spacing
+
+    # Layout may print separate labels, units or columns as a single token.
+    # Only the uniquely aligned inline glyph gap is eligible for removal.
+    native = "Điểm b ở khoản 2, cách 10 m ở đây.\nTr  ên | c\tấp\ng iải\ng iải\nchuy ển sang\nViệ\nt Nam"
+    layout = "Điểm bở khoản 2, cách 10 mở đây.\nTrên | cấp\ngiải\ngiải\nchuyển sang\nViệt Nam"
+    page = SimpleNamespace(extract_text=lambda **_options: layout)
+    assert _repair_pdf_syllable_spacing(page, native) == native.replace("chuy ển", "chuyển")
 
 
 def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():

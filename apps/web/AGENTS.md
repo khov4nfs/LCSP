@@ -122,8 +122,12 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] For form validation changes, verify field accessible names remain stable after errors appear; connect separate error text using aria-describedby and aria-invalid.
 - [ ] For fields labeled UTC, verify formatting under a non-UTC process/browser time zone.
 - [ ] For async dialog saves, close and reopen during a pending request; late feedback must not close or overwrite the newer draft.
+- [ ] For Assessment, switch EN and VI in the browser. Interface labels should change while the stored rule, question and report content stays the same. Verify the rule selection can be submitted from a catalog with no translation readiness fields.
 - [ ] For ADMIN live telemetry, verify the browser uses a dedicated `/api/admin/**` SSE route, forwards one `x-correlation-id` across the BFF, and never subscribes to customer `/api/workspace/runtime-events`.
 - [ ] Catalog browser fixtures must provide the pinned Legal Source document before rules can load; keep import disabled until that dependency resolves.
+- [ ] For legal-relation excerpts, verify that a sentence crossing a PDF page break renders continuously while quoted numbered items and lettered points retain separate lines. Cover both hierarchy and fallback content.
+- [ ] For document rechunk, delay the POST and version refetch independently. Verify the dialog closes, the row blocks duplicate submission, and the processing badge stays stable through queueing. Verify rejection restores the previous status and completion shows the server result.
+- [ ] For unresolved legal-relation targets, verify that standalone labels such as `Khoản 3 Điều 60` capitalize their leading keyword and that the evidence preserves in-sentence casing.
 - [ ] For document-scoped catalog actions, select rules in one tab and verify that preparation and activation in another tab cannot include them. Verify catalog-wide manifests separately.
 - [ ] For role-separated customer/ADMIN routes, stop rendering on profile verification failure and reject unknown role strings instead of treating them as an authenticated customer.
 - [ ] For PAT dialog changes, verify dismissal during step-up prevents a later write and a failed post-save read retries only the status read.

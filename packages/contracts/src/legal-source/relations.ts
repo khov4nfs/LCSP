@@ -76,6 +76,8 @@ const enumValues = <T extends Record<string, string>>(values: T) =>
 const relationProvisionHierarchySchema = z.object({
   chapter: z.string().nullable().optional(),
   article: z.string().nullable().optional(),
+  // A relation targeting the whole article can include its heading and all descendant provisions.
+  articleText: z.string().nullable().optional(),
   clause: z.string().nullable().optional(),
   point: z.string().nullable().optional(),
 });

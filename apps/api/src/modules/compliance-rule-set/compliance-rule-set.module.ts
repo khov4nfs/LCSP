@@ -3,7 +3,6 @@ import { SourceReviewHandler } from "./application/commands/source-review/source
 // Diagnostic startup is a separate command lifecycle from source review mutations.
 import { StartClaimDiscoveryDiagnosticHandler } from "./application/commands/source-review/start-claim-discovery-diagnostic.handler.js";
 import { Module } from "@nestjs/common";
-import { AuthoredLocalizationModule } from "../../platform/localization/localization.module.js";
 import { ClaimInventoryHandler } from "./application/commands/claim-inventory/claim-inventory.handler.js";
 import { LegalSourceModule } from "../legal-source/legal-source.module.js";
 import { CqrsModule } from "@nestjs/cqrs";
@@ -44,13 +43,7 @@ import { ReactivateComplianceRuleSetHandler } from "./application/commands/react
  * result becomes the shared ACTIVE rule set. Other modules use its public queries.
  */
 @Module({
-  imports: [
-    CqrsModule,
-    OutboxModule,
-    RbacModule,
-    LegalSourceModule,
-    AuthoredLocalizationModule,
-  ],
+  imports: [CqrsModule, OutboxModule, RbacModule, LegalSourceModule],
   controllers: [ComplianceRuleSetController, ComplianceRuleSetAdminController],
   providers: [
     ClaimInventoryHandler,

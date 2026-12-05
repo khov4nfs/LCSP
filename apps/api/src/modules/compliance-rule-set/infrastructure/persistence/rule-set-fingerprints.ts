@@ -7,15 +7,17 @@ import {
   sha256Hex,
 } from "../../domain/compliance-rule-set-integrity.validator.js";
 import type { RuleFingerprint } from "../../domain/rule-set-diff.js";
+import { declaredMainGroup } from "../../domain/rule-group-memberships.js";
 
 /**
  * Business purpose: Fingerprint the Assessment Rules of a candidate publication the same way activation will store them, so a preview matches the published result.
  *
  * Business rules:
  * - contentDigest is the SHA-256 of the canonical JSON of the whole authored rule, identical to `AssessmentRule.contentDigest`.
+ * - Only known main groups are carried forward alongside the digest and concept.
  *
  * Execution flow:
- * 1. Hash each rule; keep its identifier and concept for display.
+ * 1. Hash each rule; keep its identifier, concept and declared group for display.
  *
  * Failure cases:
  * - None; pure transformation of already validated packet rules.
@@ -30,6 +32,8 @@ export function packetRuleFingerprints<
     assessmentRuleId: rule.assessmentRuleId,
     concept: rule.concept,
     contentDigest: sha256Hex(canonicalJson(rule)),
+    // Use the same group validation for candidate packets and persisted rule contracts.
+    mainGroup: declaredMainGroup(rule) ?? undefined,
   }));
 }
 
@@ -38,9 +42,11 @@ export function packetRuleFingerprints<
  *
  * Business rules:
  * - Only the rule set named is read; lifecycle state does not matter because history stays comparable.
+ * - The rule's original contract supplies its group, including rules that only exist in history.
  *
  * Execution flow:
- * 1. Select identifier, digest and concept for every rule of the Rule Set.
+ * 1. Select identifier, digest, concept and the stored contract for every rule of the Rule Set.
+ * 2. Project the declared taxonomy group; omit it for ungrouped legacy rules.
  *
  * Failure cases:
  * - Persistence errors propagate; an unknown Rule Set yields an empty list (callers check existence first).
@@ -52,10 +58,20 @@ export async function loadRuleSetFingerprints(
   tx: Prisma.TransactionClient,
   ruleSetVersionId: string,
 ): Promise<RuleFingerprint[]> {
-  return tx.assessmentRule.findMany({
+  const rows = await tx.assessmentRule.findMany({
     where: { ruleSetVersionId },
-    select: { assessmentRuleId: true, contentDigest: true, concept: true },
+    select: {
+      assessmentRuleId: true,
+      contentDigest: true,
+      concept: true,
+      contract: true,
+    },
   });
+  // Keep the stored identifier and digest untouched while projecting the historical group.
+  return rows.map(({ contract, ...rule }) => ({
+    ...rule,
+    mainGroup: declaredMainGroup(contract) ?? undefined,
+  }));
 }
 
 /**

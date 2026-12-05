@@ -49,13 +49,6 @@ export const ruleCatalogMembershipSchema = z.strictObject({
     .min(1),
 });
 export const ruleCatalogLedgerSchema = z.object({
-  localization: z
-    .object({
-      ready: z.number().int().nonnegative(),
-      pending: z.number().int().nonnegative(),
-      failed: z.number().int().nonnegative(),
-    })
-    .default({ ready: 0, pending: 0, failed: 0 }),
   memberships: z.array(
     ruleCatalogMembershipSchema.extend({
       assessmentRuleId: z.string(),

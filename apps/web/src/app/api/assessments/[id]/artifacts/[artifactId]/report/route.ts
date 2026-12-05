@@ -11,17 +11,16 @@ import {
   upstreamBinaryRequest,
   upstreamJson,
 } from "@/lib/server/upstream-request";
-import { getAuthoritativeRequestLocale } from "@/lib/server/assessment-domain-proxy";
 
 /**
  * Business purpose: Provide the authenticated in-app report view with the immutable final-report artifact in a validated JSON envelope.
  *
  * Business rules:
- * - Require the normal customer session and valid assessment/artifact UUIDs; use the authoritative request locale and upstream owner authorization.
+ * - Require the normal customer session and valid assessment/artifact UUIDs; use upstream owner authorization.
  * - Validate the downloaded artifact against the versioned report contract before returning it to the web client.
  *
  * Execution flow:
- * 1. Resolve the session, identifiers, and authoritative locale.
+ * 1. Resolve the session and identifiers.
  * 2. Fetch the report artifact through the shared upstream helper.
  * 3. Parse and validate the JSON, then return a success envelope or standard problem response.
  *
@@ -43,10 +42,10 @@ export async function GET(
     return problemJson(ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID, {
       status: 422,
     });
-  const locale = getAuthoritativeRequestLocale(request);
+  // Both app languages read the same report artifact and digest.
   const upstream = await upstreamBinaryRequest(
     `/assessments/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(artifactId)}/download`,
-    { bearerToken: session.token, locale },
+    { bearerToken: session.token },
   );
   if (!upstream.ok || !upstream.body) return upstreamJson(upstream);
   const parsed = assessmentFinalReportArtifactVersionedSchema.safeParse(

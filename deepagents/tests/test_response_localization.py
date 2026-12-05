@@ -856,7 +856,7 @@ async def test_aafter_agent_async_transform() -> None:
     assert updates["messages"][0].content == "Kết quả kiểm tra tuân thủ."
 
 
-def test_assessment_root_runner_persisted_locale_authority(tmp_path) -> None:
+def test_assessment_root_runner_uses_vietnamese_with_legacy_locale(tmp_path) -> None:
     """Active Assessment Root runner loads authoritative responseLanguage from server context and reflects mid-thread switches."""
     from assessment_root.runner import run_assessment_root
     from deepagents.backends import FilesystemBackend
@@ -942,7 +942,7 @@ def test_assessment_root_runner_persisted_locale_authority(tmp_path) -> None:
     )
     assert result_turn1["state"] == "SUCCEEDED"
     prompt_text_turn1 = str([getattr(m, "content", "") for m in captured_messages_turn1[0]])
-    assert '"response_language": "en"' in prompt_text_turn1
+    assert '"response_language": "vi"' in prompt_text_turn1
 
     # Turn 2 ON SAME THREAD: user changes setting to Vietnamese, persisted to server state
     client_shared_thread.lifecycle_state = "ACTIVE"
@@ -984,7 +984,7 @@ def test_assessment_root_runner_persisted_locale_authority(tmp_path) -> None:
     )
     assert result_turn3["state"] == "SUCCEEDED"
     prompt_text_turn3 = str([getattr(m, "content", "") for m in captured_messages_turn3[0]])
-    assert '"response_language": "en"' in prompt_text_turn3
+    assert '"response_language": "vi"' in prompt_text_turn3
 
 
 # 16. Nested Structured Response & Root Tools Persisted Localization Regressions (LCSP-323)

@@ -1,6 +1,4 @@
 "use client";
-import { getAppLocaleSnapshot, subscribeToAppLocale } from "../locale";
-import { useSyncExternalStore } from "react";
 import {
   useMutation,
   useQuery,
@@ -9,7 +7,6 @@ import {
 } from "@tanstack/react-query";
 import {
   ASSESSMENT_EVENTS_PAGE_LIMIT,
-  AUTHORED_LOCALIZATION_CODES,
   assessmentDetailSchema,
   assessmentEventsPageSchema,
   assessmentHumanRequestsResultSchema,
@@ -24,7 +21,7 @@ import {
 } from "@lcsp/contracts/assessment-domain";
 import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
 import type { AssessmentEvent } from "@lcsp/contracts/assessment";
-import { ApiRequestError, apiValidated } from "./api-request";
+import { apiValidated } from "./api-request";
 import { removeAssessmentRepository } from "./repository-analysis-client";
 
 export const assessmentDomainKeys = {
@@ -35,69 +32,39 @@ export const assessmentDomainKeys = {
   provenance: (id: string) => ["assessment", id, "provenance"] as const,
 };
 /**
- * Business purpose: Avoid repeatedly requesting assessment content that awaits translation review.
+ * Business purpose: Read the persisted assessment case.
  * Business rules:
- * - Localization conflicts need a review rather than an automatic retry; other failures retain one retry.
- * Execution flow:
- * 1. Inspect the problem code and retry count to decide whether another read is useful.
+ * - Cache detail under the current assessment ID.
+ * Execution flow: 1. Fetch and validate the detail response.
  * Failure cases:
- * - An incomplete localization conflict or exhausted retry returns false.
+ * - Cancellation and invalid or inaccessible responses reject the query.
  * Side effects:
- * - Pure decision; no requests or state changes.
- */
-function retryAssessmentRead(count: number, error: Error): boolean {
-  return (
-    !(
-      error instanceof ApiRequestError &&
-      error.problemCode === AUTHORED_LOCALIZATION_CODES.INCOMPLETE
-    ) && count < 1
-  );
-}
-/**
- * Business purpose: Read Assessment detail in the actively selected presentation language.
- * Business rules:
- * - Keep assessment-prefix invalidation and isolate locale caches without cross-language placeholder data.
- * Execution flow:
- * 1. Subscribe to locale changes, fetch with the captured locale and discard superseded requests.
- * Failure cases:
- * - Invalid responses and locale changes reject; the BFF marks any pending-translation fallback.
- * Side effects:
- * - Performs an owner-authorized BFF read and updates only the captured locale's cache.
+ * - Reads the owner-scoped BFF and updates the assessment cache.
  */
 export function useAssessmentDetailQuery(id: string) {
-  const locale = useSyncExternalStore(
-    subscribeToAppLocale,
-    getAppLocaleSnapshot,
-    getAppLocaleSnapshot,
-  );
   return useQuery({
-    queryKey: [...assessmentDomainKeys.detail(id), locale],
+    queryKey: assessmentDomainKeys.detail(id),
     /**
-     * Business purpose: Retrieve the locale-bound detail projection without stale-language cache writes.
+     * Business purpose: Fetch the original case projection.
      * Business rules:
-     * - The captured locale must remain current before and after the request.
+     * - The response must match the current assessment detail contract.
      * Execution flow:
-     * 1. Send the locale header and cancellation signal, validate the response, then recheck locale.
+     * 1. Read detail with the query cancellation signal and validate the envelope.
      * Failure cases:
-     * - Cancellation, locale changes and API validation failures reject the query.
+     * - Cancellation, authorization and contract errors reject the read.
      * Side effects:
-     * - Executes one BFF GET with the authenticated browser session.
+     * - Performs owner-scoped BFF reads.
      */
     queryFn: async ({ signal }) => {
       signal.throwIfAborted();
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed before request");
-      const result = await apiValidated(
+      return apiValidated(
         `/api/assessments/${encodeURIComponent(id)}`,
         assessmentDetailSchema,
-        { signal, headers: { "x-lcsp-locale": locale } },
+        { signal },
       );
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed during request");
-      return result;
     },
     placeholderData: undefined,
-    retry: retryAssessmentRead,
+    retry: 1,
     enabled: Boolean(id),
   });
 }
@@ -172,53 +139,41 @@ export function useReconcileOrphanedAssessment(id: string) {
   });
 }
 /**
- * Business purpose: Read open and resolved HITL human-resolution requests in the active presentation language.
+ * Business purpose: Read persisted human-resolution questions and answers.
  * Business rules:
- * - Partition the query cache by locale while preserving assessmentDomainKeys.requests(id) prefix invalidation.
- * - Reject stale responses if the user switches locale while a request is in flight.
- * Execution flow:
- * 1. Subscribe to the active app locale, send x-lcsp-locale and AbortSignal, and validate the response.
+ * - Keep question and choice identities from the stored response.
+ * Execution flow: 1. Fetch and validate the current assessment?s question list.
  * Failure cases:
- * - Cancellation and locale changes reject; pending translation fallback is identified by the BFF.
+ * - Cancellation and invalid or inaccessible responses reject the query.
  * Side effects:
- * - Performs an owner-authorized BFF read and updates only the captured locale's cache.
+ * - Reads the owner-scoped BFF and updates the assessment cache.
  */
 export function useHumanRequestsQuery(
   id: string,
 ): UseQueryResult<AssessmentHumanRequestsResult, Error> {
-  const locale = useSyncExternalStore(
-    subscribeToAppLocale,
-    getAppLocaleSnapshot,
-    getAppLocaleSnapshot,
-  );
   return useQuery({
-    queryKey: [...assessmentDomainKeys.requests(id), locale],
+    queryKey: assessmentDomainKeys.requests(id),
     /**
-     * Business purpose: Fetch the assessment's human-resolution requests for the captured locale.
+     * Business purpose: Fetch the persisted customer questions.
      * Business rules:
-     * - Send x-lcsp-locale and abort if the active locale changes before or during the request.
+     * - The question and answer IDs are supplied by the assessment API.
      * Execution flow:
-     * 1. Check signal and locale, call apiValidated and re-verify locale before returning.
+     * 1. Read questions with the query cancellation signal and validate the envelope.
      * Failure cases:
-     * - Aborted or stale-locale responses throw without populating the cache.
+     * - Cancellation, authorization and contract errors reject the read.
      * Side effects:
-     * - Performs one authenticated BFF read.
+     * - Performs owner-scoped BFF reads.
      */
     queryFn: async ({ signal }) => {
       signal.throwIfAborted();
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed before request");
-      const result = await apiValidated(
+      return apiValidated(
         `/api/assessments/${encodeURIComponent(id)}/human-requests`,
         assessmentHumanRequestsResultSchema,
-        { signal, headers: { "x-lcsp-locale": locale } },
+        { signal },
       );
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed during request");
-      return result;
     },
     placeholderData: undefined,
-    retry: retryAssessmentRead,
+    retry: 1,
     enabled: Boolean(id),
   });
 }
@@ -226,38 +181,31 @@ export function useHumanRequestsQuery(
 const MAX_EVENT_PAGES = 40;
 
 /**
- * Business purpose: Load the conversation's deterministic locale-bound event history.
+ * Business purpose: Load the conversation from its persisted history.
  * Business rules:
- * - Locale partitions cached history so incremental replay cannot reuse another language's narratives.
- * - Canonical sequence deduplicates events; authorization and translation readiness stay server-owned.
- * Execution flow:
- * 1. Read the active locale cache, follow bounded sequence pages and merge each returned event by sequence.
+ * - Canonical sequence deduplicates events and preserves order.
+ * Execution flow: 1. Read the assessment cache and merge bounded pages by sequence.
  * Failure cases:
- * - Missing/failed translations and invalid API responses reject the query without canonical fallback.
+ * - Cancellation and invalid or inaccessible responses reject the query.
  * Side effects:
- * - Fetches owner-scoped event pages and populates only the requested locale's query cache.
+ * - Reads the owner-scoped BFF and updates the assessment cache.
  */
 export function useAssessmentEventsQuery(id: string) {
   const client = useQueryClient();
-  const locale = useSyncExternalStore(
-    subscribeToAppLocale,
-    getAppLocaleSnapshot,
-    getAppLocaleSnapshot,
-  );
-  const key = [...assessmentDomainKeys.events(id), locale];
+  const key = assessmentDomainKeys.events(id);
   return useQuery({
     queryKey: key,
     enabled: Boolean(id),
     /**
-     * Business purpose: Replay the locale-bound persisted event sequence.
+     * Business purpose: Replay the persisted conversation.
      * Business rules:
-     * - Preserve sequence deduplication and reject pages retrieved under a superseded locale.
+     * - Use the last known sequence and deduplicate sequence IDs.
      * Execution flow:
-     * 1. Follow bounded pages using the captured locale and cancellation signal, then merge by sequence.
+     * 1. Fetch bounded pages after the cursor, merge by sequence and return ordered events.
      * Failure cases:
-     * - Cancellation, locale changes and unavailable localization reject without alternate-language fallback.
+     * - Cancellation, authorization and contract errors reject the read.
      * Side effects:
-     * - Reads authorized BFF event pages without modifying canonical events.
+     * - Performs owner-scoped BFF reads.
      */
     queryFn: async ({ signal }) => {
       const known = client.getQueryData<AssessmentEvent[]>(key) ?? [];
@@ -265,15 +213,11 @@ export function useAssessmentEventsQuery(id: string) {
       let after = known.at(-1)?.sequence ?? 0;
       for (let page = 0; page < MAX_EVENT_PAGES; page += 1) {
         signal.throwIfAborted();
-        if (getAppLocaleSnapshot() !== locale)
-          throw new Error("Assessment locale changed before request");
         const result = await apiValidated(
           `/api/assessments/${encodeURIComponent(id)}/events?afterSequence=${after}&limit=${ASSESSMENT_EVENTS_PAGE_LIMIT}`,
           assessmentEventsPageSchema,
-          { signal, headers: { "x-lcsp-locale": locale } },
+          { signal },
         );
-        if (getAppLocaleSnapshot() !== locale)
-          throw new Error("Assessment locale changed during request");
         for (const event of result.events)
           bySequence.set(event.sequence, event);
         if (!result.hasMore || result.nextAfterSequence === null) break;
@@ -416,13 +360,8 @@ export function useAssessmentReportQuery(
   id: string,
   artifactId: string | null,
 ) {
-  const locale = useSyncExternalStore(
-    subscribeToAppLocale,
-    getAppLocaleSnapshot,
-    getAppLocaleSnapshot,
-  );
   return useQuery({
-    queryKey: ["assessment", id, "report", artifactId, locale] as const,
+    queryKey: ["assessment", id, "report", artifactId] as const,
     placeholderData: undefined,
     /**
      * Business purpose: Retrieve only the report artifact identified by the active assessment view.
@@ -442,16 +381,11 @@ export function useAssessmentReportQuery(
      */
     queryFn: async ({ signal }) => {
       signal.throwIfAborted();
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed before request");
-      const result = await apiValidated(
+      return apiValidated(
         `/api/assessments/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(artifactId ?? "")}/report`,
         assessmentFinalReportArtifactVersionedSchema,
-        { signal, headers: { "x-lcsp-locale": locale } },
+        { signal },
       );
-      if (getAppLocaleSnapshot() !== locale)
-        throw new Error("Assessment locale changed during request");
-      return result;
     },
     enabled: Boolean(id) && artifactId !== null,
   });

@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
-import { AGENT_EXECUTION_STATES, ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+import {
+  AGENT_EXECUTION_STATES,
+  ARTIFACT_LIFECYCLE_STATES,
+} from "@lcsp/contracts/assessment";
 import {
   RULE_SET_PREPARATION_FAILURE_REASONS,
   RULE_SET_PREPARATION_REFUSAL_REASONS,
@@ -45,7 +48,10 @@ const m19Fixture = JSON.parse(
 
 const { versionDraft: sourceVersion } = JSON.parse(
   await readFile(
-    new URL("../../../apps/web/src/public/assets/mocks/legal-source-management.json", import.meta.url),
+    new URL(
+      "../../../apps/web/src/public/assets/mocks/legal-source-management.json",
+      import.meta.url,
+    ),
     "utf8",
   ),
 );
@@ -60,10 +66,13 @@ test.beforeEach(async ({ page }) => {
         data: {
           ...sourceVersion,
           id: new URL(route.request().url()).pathname.split("/").at(-1),
-          documents: [{
-            ...sourceVersion.documents[2],
-            documentId: catalogFixture.rules[0].citationLocatorRefs[0].documentId,
-          }],
+          documents: [
+            {
+              ...sourceVersion.documents[2],
+              documentId:
+                catalogFixture.rules[0].citationLocatorRefs[0].documentId,
+            },
+          ],
         },
       },
     }),
@@ -90,7 +99,8 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
       activeRuleSetVersionId: prepFixture.activeRuleSet.ruleSetVersionId,
       canStart: false,
       canReplace: true,
-      refusalReason: RULE_SET_PREPARATION_REFUSAL_REASONS.ACTIVE_RULE_SET_EXISTS,
+      refusalReason:
+        RULE_SET_PREPARATION_REFUSAL_REASONS.ACTIVE_RULE_SET_EXISTS,
       currentRun: null,
     },
     ruleSets: [prepFixture.activeRuleSet, m19Fixture.supersededRuleSet],
@@ -107,22 +117,6 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
 
   await page.route("**/api/admin/compliance-rule-sets", (route) =>
     route.fulfill({ json: { ok: true, data: historyState } }),
-  );
-  await page.route("**/api/admin/localization**", (route) =>
-    route.fulfill({
-      json: {
-        ok: true,
-        data: {
-          items: [],
-          total: 0,
-          pending: 0,
-          ready: 0,
-          failed: 0,
-          nextAfter: null,
-          hasMore: false,
-        },
-      },
-    }),
   );
   await page.route("**/api/admin/legal-rule-catalog", (route) =>
     route.fulfill({ json: { ok: true, data: [catalogFixture.catalog] } }),
@@ -156,8 +150,7 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
         ...historyState,
         preparation: {
           ...historyState.preparation,
-          activeRuleSetVersionId:
-            m19Fixture.supersededRuleSet.ruleSetVersionId,
+          activeRuleSetVersionId: m19Fixture.supersededRuleSet.ruleSetVersionId,
         },
         ruleSets: [
           {
@@ -204,7 +197,9 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
 
   await dialog.getByRole("checkbox").check();
   await dialog.getByTestId("confirm-rule-set-reactivation").click();
-  await expect(dialog.getByTestId("rule-set-reactivation-receipt")).toBeVisible();
+  await expect(
+    dialog.getByTestId("rule-set-reactivation-receipt"),
+  ).toBeVisible();
   expect(reactivateCalls).toBe(1);
   expect(capturedBody?.reason).toBe(
     RULE_SET_REACTIVATION_REASONS.SEMANTIC_AUTHORITY_CONTAINMENT,
@@ -247,22 +242,6 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
         data: {
           ...prepFixture.clean,
           ruleSets: [prepFixture.activeRuleSet],
-        },
-      },
-    }),
-  );
-  await page.route("**/api/admin/localization**", (route) =>
-    route.fulfill({
-      json: {
-        ok: true,
-        data: {
-          items: [],
-          total: 0,
-          pending: 0,
-          ready: 0,
-          failed: 0,
-          nextAfter: null,
-          hasMore: false,
         },
       },
     }),
@@ -423,9 +402,7 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   await expect(
     page.getByRole("button", { name: enCat.scopeAuthAction, exact: true }),
   ).toHaveCount(0);
-  await page
-    .getByRole("button", { name: enCat.catalog, exact: true })
-    .click();
+  await page.getByRole("button", { name: enCat.catalog, exact: true }).click();
   await page
     .getByRole("menuitem", { name: enCat.importAssessmentRules, exact: true })
     .click();
@@ -486,34 +463,36 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   };
 
   const dialog = page.getByRole("dialog");
-  await dialog
-    .locator('input[type="file"]')
-    .setInputFiles({
-      name: "vn-development-rules.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(importDoc), "utf8"),
-    });
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "vn-development-rules.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(importDoc), "utf8"),
+  });
 
-  await dialog.getByRole("button", { name: enCat.importCheck, exact: true }).click();
+  await dialog
+    .getByRole("button", { name: enCat.importCheck, exact: true })
+    .click();
   await expect(
     dialog.getByRole("alert").filter({ hasText: enCat.importCheckPassed }),
   ).toBeVisible();
 
   // Toggling self-attestation invalidates the earlier dry run.
-  await dialog
-    .getByRole("checkbox", { name: enCat.importSelfAttest })
-    .check();
+  await dialog.getByRole("checkbox", { name: enCat.importSelfAttest }).check();
   await expect(
     dialog.getByRole("button", { name: enCat.importConfirm, exact: true }),
   ).toBeDisabled();
   // LCSP-436 removed the manual selfAttestReason input and applies a canonical default upon check/import.
 
-  await dialog.getByRole("button", { name: enCat.importCheck, exact: true }).click();
+  await dialog
+    .getByRole("button", { name: enCat.importCheck, exact: true })
+    .click();
   await expect(
     dialog.getByRole("alert").filter({ hasText: enCat.importCheckPassed }),
   ).toBeVisible();
 
-  await dialog.getByRole("button", { name: enCat.importConfirm, exact: true }).click();
+  await dialog
+    .getByRole("button", { name: enCat.importConfirm, exact: true })
+    .click();
   await expect(
     dialog.getByRole("alert").filter({ hasText: enCat.importDone }),
   ).toBeVisible();
@@ -521,7 +500,10 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   expect(dryRunFlags).toEqual([true, true, false]);
 
   await expect(
-    dialog.getByRole("button", { name: enCat.importReviewActivation, exact: true }),
+    dialog.getByRole("button", {
+      name: enCat.importReviewActivation,
+      exact: true,
+    }),
   ).toBeDisabled();
   await dialog
     .getByRole("button", { name: enCat.importSelectAllEligible, exact: true })

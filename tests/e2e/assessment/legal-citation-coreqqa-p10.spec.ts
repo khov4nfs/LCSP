@@ -757,7 +757,6 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
             nextOffset: null,
             groups: [],
             groupingState: "APPROVED",
-            localizationState: "READY",
             excludedRuleCount: 0,
             rules: [
               {

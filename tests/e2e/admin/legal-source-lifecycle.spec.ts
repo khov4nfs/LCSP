@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import {
   LEGAL_SOURCE_CHUNK_STATUSES,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
 } from "@lcsp/contracts/legal-source";
 
 // Transport/UI fixtures only; these are not legal evidence or admission results.
@@ -17,6 +18,62 @@ const fixture = JSON.parse(
 );
 const evidence = "docs/implementation-artifacts/lcsp-418";
 const VERSION_LIST_PATH = "/admin/legal-source-versions";
+
+test("shows complete articles and standalone citation labels in relation cards", async ({
+  page,
+  context,
+}) => {
+  // Mock transport only. The real admin route renders and formats the graph excerpt.
+  const relations = JSON.parse(
+    await readFile(
+      new URL(
+        "../../../apps/web/src/public/assets/mocks/legal-relations.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await context.addCookies([
+    {
+      name: "lcsp_session",
+      value: "billing-e2e-admin",
+      domain: "127.0.0.1",
+      path: "/",
+    },
+  ]);
+  await page.route("**/api/admin/legal-source-versions/**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: new URL(route.request().url()).pathname.endsWith("/relations")
+          ? [relations.articleDestination, relations.unresolvedClauseDestination]
+          : fixture.version,
+      },
+    }),
+  );
+  await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
+  const destination = page
+    .locator("dd")
+    .filter({ hasText: relations.articleDestination.toDocumentTitle });
+  await expect(destination).toContainText("1. Phạm vi thử nghiệm:");
+  await expect(destination).toContainText("a) Giới hạn thử nghiệm.");
+  await expect(destination).toContainText("2. Trách nhiệm báo cáo.");
+  const heading = relations.articleDestination.toHierarchy.article;
+  expect((await destination.innerText()).split(heading)).toHaveLength(2);
+
+  // The unresolved citation is a standalone label, while its evidence is a sentence.
+  await page.getByRole("tab", { name: "Amendments" }).click();
+  const unresolved = relations.unresolvedClauseDestination;
+  const unresolvedDestination = page
+    .locator("dd")
+    .filter({ hasText: unresolved.toDocumentTitle });
+  await expect(
+    unresolvedDestination.getByText("Khoản 3 Điều 60", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ has: unresolvedDestination }),
+  ).toContainText(unresolved.evidenceText);
+});
 
 /** Serves the version list for the list route and the fixture version for every version route. */
 function versionResponse(url: URL) {
@@ -86,8 +143,8 @@ test("legal effect modal uses the date-based default and evidence", async ({
   await expect(modal).toHaveCount(0);
 });
 
-// Confirm the existing rechunk flow exposes the replacement behavior and sends one request.
-test("rechunk confirmation explains the legal effect refresh", async ({
+// Hold the POST until the browser proves the confirmation is no longer blocking the table.
+test("rechunk closes the confirmation while the request is pending", async ({
   page,
   context,
 }) => {
@@ -99,39 +156,107 @@ test("rechunk confirmation explains the legal effect refresh", async ({
       path: "/",
     },
   ]);
-  await page.route("**/api/admin/legal-source**", (route) =>
-    route.fulfill({
+  const ready = fixture.version.documents[2];
+  const queued = {
+    ...ready,
+    ingestionState: LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PENDING,
+    attempt: ready.attempt + 1,
+    chunkCount: 0,
+    canRechunk: false,
+  };
+  let releaseRequest!: () => void;
+  const pendingRequest = new Promise<void>((resolve) => {
+    releaseRequest = resolve;
+  });
+  let releaseRefresh!: () => void;
+  const pendingRefresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  let requests = 0;
+  let accepted = false;
+  let workerDocument = queued;
+  await page.route("**/api/admin/legal-source-versions/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST" && request.url().endsWith("/rechunk")) {
+      requests += 1;
+      await pendingRequest;
+      // Reject the first submission to verify recovery without a fabricated server status.
+      if (requests === 1) {
+        await route.abort();
+        return;
+      }
+      accepted = true;
+      await route.fulfill({ json: { ok: true, data: queued } });
+      return;
+    }
+    if (request.url().endsWith("/relations")) {
+      await route.fulfill({ json: { ok: true, data: [] } });
+      return;
+    }
+    if (accepted) await pendingRefresh;
+    await route.fulfill({
       json: {
         ok: true,
-        data:
-          route.request().method() === "POST"
-            ? fixture.version.documents[2]
-            : fixture.version,
+        data: {
+          ...fixture.version,
+          documents: fixture.version.documents.map((document: { id: string }) =>
+            accepted && document.id === ready.id ? workerDocument : document,
+          ),
+        },
       },
-    }),
-  );
-
-  await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
-  await page
-    .getByRole("row")
-    .filter({ hasText: "Technical processing stub 3" })
-    .getByRole("button", { name: "Re-chunk", exact: true })
-    .click();
-  const confirmation = page.getByRole("dialog", {
-    name: "Re-chunk this document?",
+    });
   });
-  await expect(confirmation).toContainText(
-    "replaces the saved date and recalculates the default legal status",
-  );
-  const requested = page.waitForRequest(
-    (request) =>
-      request.method() === "POST" && request.url().endsWith("/rechunk"),
-  );
-  await confirmation
-    .getByRole("button", { name: "Re-chunk", exact: true })
-    .click();
-  await requested;
-  await expect(confirmation).toHaveCount(0);
+
+  try {
+    await page.goto(`${VERSION_LIST_PATH}/${fixture.version.id}`);
+    const row = page.getByRole("row").filter({ hasText: ready.title });
+    const rechunkButton = row.getByRole("button", {
+      name: "Re-chunk",
+      exact: true,
+    });
+    await rechunkButton.click();
+    const confirmation = page.getByRole("dialog", {
+      name: "Re-chunk this document?",
+    });
+    await expect(confirmation).toContainText(
+      "replaces the saved date and recalculates the default legal status",
+    );
+    const requested = page.waitForRequest(
+      (request) =>
+        request.method() === "POST" && request.url().endsWith("/rechunk"),
+    );
+    const confirmRechunk = confirmation.getByRole("button", {
+      name: "Re-chunk",
+      exact: true,
+    });
+    await confirmRechunk.click();
+    await requested;
+    await expect(confirmation).toHaveCount(0);
+    // Submission and queue acceptance should keep the same active badge as worker processing.
+    const status = row.getByRole("status");
+    const processingBadge = status.getByText("Processing", { exact: true });
+    await expect(processingBadge).toHaveClass(/\brounded-full\b/);
+    await expect(rechunkButton).toBeDisabled();
+    releaseRequest();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "The request could not be completed. Try again.",
+    );
+    await expect(row.getByRole("status")).toHaveText("Ready");
+    await expect(rechunkButton).toBeEnabled();
+    await rechunkButton.click();
+    await confirmRechunk.click();
+    // Once the POST response disables rechunk, the badge must remain stable through the queued state.
+    await expect(rechunkButton).toHaveCount(0);
+    await expect(processingBadge).toBeVisible();
+    expect(requests).toBe(2);
+    // A finished attempt returns to the canonical status after the background refresh.
+    workerDocument = { ...ready, attempt: queued.attempt };
+    releaseRefresh();
+    await expect(status).toHaveText("Ready");
+  } finally {
+    releaseRequest();
+    releaseRefresh();
+  }
 });
 
 test("version lifecycle review, document dialogs, provenance and mobile layout", async ({

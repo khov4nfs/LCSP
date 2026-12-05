@@ -518,6 +518,8 @@ describe("SubmitAssessmentFinalReportHandler", () => {
     expect(result.replayed).toBe(false);
     expect(result.lifecycleState).toBe(ASSESSMENT_LIFECYCLE_STATES.COMPLETE);
     expect(writeImmutableArtifact).toHaveBeenCalledTimes(1);
+    // Publishing retains the original report and never queues a translation.
+    expect(tx.authoredLocalizationRequest.upsert).not.toHaveBeenCalled();
     expect(tx.assessmentArtifact.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
