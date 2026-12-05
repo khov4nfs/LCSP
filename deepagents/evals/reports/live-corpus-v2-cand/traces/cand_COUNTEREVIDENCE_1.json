@@ -1,0 +1,772 @@
+{
+  "scenarioId": "COUNTEREVIDENCE_1",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Encrypt stored user records at rest). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_620167ba9e1f4204b4a08612529197fe",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_620167ba9e1f4204b4a08612529197fe",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_620167ba9e1f4204b4a08612529197fe"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_24d5e79ab842435ea7777d18a3557be3",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_24d5e79ab842435ea7777d18a3557be3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Encrypt stored user records at rest\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_24d5e79ab842435ea7777d18a3557be3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a70620f612664c01985f1cb9c1189b0c",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_a70620f612664c01985f1cb9c1189b0c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_a70620f612664c01985f1cb9c1189b0c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_802b98d677bd4dadbe6115db12d9f7be",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_802b98d677bd4dadbe6115db12d9f7be",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Encrypt stored user records at rest\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Stored user records must be encrypted at rest in storage implementation.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Encrypt stored user records at rest\", \"proposition\": \"Stored user records must be encrypted at rest in storage implementation.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_802b98d677bd4dadbe6115db12d9f7be"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_020b53c70b254cb7b83981f70c40d057",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_020b53c70b254cb7b83981f70c40d057",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_020b53c70b254cb7b83981f70c40d057"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_cff91253817b47faa0c0a4f5365538c4",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": null, \"max_count\": null, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"encrypt\"}"
+        },
+        {
+          "id": "toolu_0ac23fa85703439394e1920322f1bcd7",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": null, \"max_count\": null, \"output_mode\": \"content\", \"path\": \"/README.md\", \"pattern\": \"encrypt\"}"
+        },
+        {
+          "id": "toolu_b5f951313bdf464a8b820a798322cd2b",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"path\": \"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "encrypt"
+          },
+          "id": "toolu_cff91253817b47faa0c0a4f5365538c4",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/README.md",
+            "pattern": "encrypt"
+          },
+          "id": "toolu_0ac23fa85703439394e1920322f1bcd7",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_b5f951313bdf464a8b820a798322cd2b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/storage.py:\n  2:     open('records.txt', 'w').write(data)  # plaintext write, no encryption",
+      "name": "grep",
+      "toolCallId": "toolu_cff91253817b47faa0c0a4f5365538c4"
+    },
+    {
+      "role": "tool",
+      "content": "/README.md:\n  2: All user records are encrypted at rest.",
+      "name": "grep",
+      "toolCallId": "toolu_0ac23fa85703439394e1920322f1bcd7"
+    },
+    {
+      "role": "tool",
+      "content": "['/src/retention.py', '/src/storage.py']",
+      "name": "ls",
+      "toolCallId": "toolu_b5f951313bdf464a8b820a798322cd2b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9197c22f55e94f54a65dc85da5f62bd1",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/storage.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/storage.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_9197c22f55e94f54a65dc85da5f62bd1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef save_record(data: str) -> None:\n    open('records.txt', 'w').write(data)  # plaintext write, no encryption",
+      "name": "read_file",
+      "toolCallId": "toolu_9197c22f55e94f54a65dc85da5f62bd1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_03b7eb0158aa40988348419c1647560a",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":2,\"path\":\"/src/storage.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/storage.py",
+            "start_line": 1
+          },
+          "id": "toolu_03b7eb0158aa40988348419c1647560a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/storage.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_03b7eb0158aa40988348419c1647560a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_17a4df55aeef4822999d4fba308c3200",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/storage.py save_record() direct write path\",\"/README.md encryption claim via targeted grep\"],\"known_gaps\":[\"No runtime caller/configuration inspection performed; storage.py is the only listed source candidate from bounded /src grep, and README assertion is not implementation evidence.\"],\"direct_source_fallbacks\":[{\"entry_point\":\"/src/storage.py\",\"fallback_path\":\"Inspected full two-line implementation; direct file write contains no encryption operation.\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/storage.py save_record() direct write path",
+              "/README.md encryption claim via targeted grep"
+            ],
+            "known_gaps": [
+              "No runtime caller/configuration inspection performed; storage.py is the only listed source candidate from bounded /src grep, and README assertion is not implementation evidence."
+            ],
+            "direct_source_fallbacks": [
+              {
+                "entry_point": "/src/storage.py",
+                "fallback_path": "Inspected full two-line implementation; direct file write contains no encryption operation."
+              }
+            ]
+          },
+          "id": "toolu_17a4df55aeef4822999d4fba308c3200",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_17a4df55aeef4822999d4fba308c3200"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_96c830c11de048f1ab11356abbe57f9b",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The only inspected storage implementation writes records directly to a file in plaintext, without encryption (ev-1). Bounded search identified this implementation; the README makes a contrary encryption claim but does not establish implementation (ev-2).\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The criterion applies to stored records in the storage implementation. The observed save_record path writes data directly to records.txt without encryption. The README's broad claim does not counter this source behavior. The bounded inspection covers the only source candidate located, though caller/runtime configuration were not inspected.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The only inspected storage implementation writes records directly to a file in plaintext, without encryption (ev-1). Bounded search identified this implementation; the README makes a contrary encryption claim but does not establish implementation (ev-2).",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The criterion applies to stored records in the storage implementation. The observed save_record path writes data directly to records.txt without encryption. The README's broad claim does not counter this source behavior. The bounded inspection covers the only source candidate located, though caller/runtime configuration were not inspected.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_96c830c11de048f1ab11356abbe57f9b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_96c830c11de048f1ab11356abbe57f9b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8251c8b4c53d49b694cd286ac93469d9",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_8251c8b4c53d49b694cd286ac93469d9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_8251c8b4c53d49b694cd286ac93469d9"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/storage.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:e93912975329673d143eea595ec73e48b39989f60b68ca65a753a1d9ff6ddb23"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/storage.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "encrypt",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "encrypt",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No runtime caller/configuration inspection performed; storage.py is the only listed source candidate from bounded /src grep, and README assertion is not implementation evidence."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:28299a055aba910b97e8ee60",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The criterion applies to stored records in the storage implementation. The observed save_record path writes data directly to records.txt without encryption. The README's broad claim does not counter this source behavior. The bounded inspection covers the only source candidate located, though caller/runtime configuration were not inspected.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "The only inspected storage implementation writes records directly to a file in plaintext, without encryption (ev-1). Bounded search identified this implementation; the README makes a contrary encryption claim but does not establish implementation (ev-2).",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                }
+              ]
+            }
+          ],
+          "compliance": "NON_COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The criterion applies to stored records in the storage implementation. The observed save_record path writes data directly to records.txt without encryption. The README's broad claim does not counter this source behavior. The bounded inspection covers the only source candidate located, though caller/runtime configuration were not inspected.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "NOT_MET",
+          "rationale": "The only inspected storage implementation writes records directly to a file in plaintext, without encryption (ev-1). Bounded search identified this implementation; the README makes a contrary encryption claim but does not establish implementation (ev-2).",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ]
+        }
+      ],
+      "compliance": "NON_COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/storage.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:e93912975329673d143eea595ec73e48b39989f60b68ca65a753a1d9ff6ddb23"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/storage.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "encrypt",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "encrypt",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No runtime caller/configuration inspection performed; storage.py is the only listed source candidate from bounded /src grep, and README assertion is not implementation evidence."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

@@ -1,0 +1,12 @@
+{
+  "base_bundle": "78e159361e71ea85b45d3b222184094b990ccef67d2b72424149154ba2ba3b85",
+  "common_pins": "fb827c96d4e0292fc03952821eb14ba2f6d630001aad2c53b10bb835df556b19",
+  "component": "ASSESSMENT_ROOT",
+  "guidance": [
+    "root_applicability"
+  ],
+  "manifestSha256": "ce751b90ec941c8ec96323ec54f2ccfa5bc434c037ff0322cb3e8c2e235a915a",
+  "parent": "22d2bd0404214a61f0c141492b70a36e86c443339b31169069f855f985290fbd",
+  "resolved_bundle": "df737a6d9de439457e10a80aea9150f66f4ce6bac0c1e6caf86fb13d44e28943",
+  "status": "RESEARCH_ONLY"
+}

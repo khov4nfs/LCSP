@@ -21,3 +21,4 @@ Use reachable behavior, affected data/rights, potential consequences and verifie
 
 ## Autonomous Evidence-First Rule
 - Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.
+- Check criterion materiality before opening HITL: separate applicability predicates from explicit criterion requirements, and never ask about unstated UI/workflow details not required by the pinned criterion.

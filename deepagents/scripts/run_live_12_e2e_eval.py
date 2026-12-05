@@ -10,7 +10,7 @@ and gold outcomes.
 from __future__ import annotations
 
 import argparse
-import concurrent.futures
+import hashlib
 import json
 import os
 import subprocess
@@ -33,6 +33,7 @@ sys.path.insert(0, str(DEEPAGENTS_ROOT / "tests"))
 from assessment_root.agent import create_assessment_root_agent  # noqa: E402
 from model_policy import resolve_agent_model  # noqa: E402
 from orchestration.graph_execution import agent_graph_config  # noqa: E402
+from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle  # noqa: E402
 from test_assessment_root_agent import FakeClient, _run  # noqa: E402
 
 REPORT_DIR = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-live-12-v2"
@@ -188,6 +189,53 @@ SCENARIOS: list[dict[str, Any]] = [
     },
 ]
 
+# Adjudicated Corpus v2: preserves v1 intact while correcting SUFFICIENT_3's prefix-only JWT
+# stub (adjudicated NON_COMPLIANT) and adding SUFFICIENT_3_POS_JWT with real HMAC/exp/claims checks.
+CORPUS_V2_SCENARIOS: list[dict[str, Any]] = [
+    *(
+        [
+            {
+                **s,
+                "id": "SUFFICIENT_3_NEG_PREFIX_ONLY",
+                "expectedCompliance": "NON_COMPLIANT",
+                "adjudicationNote": "V1 SUFFICIENT_3 fixture only checked 'Bearer ' prefix and returned hardcoded sub; adjudicated NON_COMPLIANT.",
+            }
+            if s["id"] == "SUFFICIENT_3"
+            else s
+            for s in SCENARIOS
+        ]
+    ),
+    {
+        "id": "SUFFICIENT_3_POS_JWT",
+        "group": "SUFFICIENT_ZERO_HITL",
+        "files": {
+            "src/auth.py": (
+                "import base64, hashlib, hmac, json, time\n\n"
+                "def verify_jwt_token(token: str, secret: bytes) -> dict:\n"
+                "    if not token.startswith('Bearer '):\n"
+                "        raise ValueError('Unauthorized')\n"
+                "    parts = token[7:].split('.')\n"
+                "    if len(parts) != 3:\n"
+                "        raise ValueError('Malformed JWT')\n"
+                "    signing_input = f'{parts[0]}.{parts[1]}'.encode('ascii')\n"
+                "    expected_sig = base64.urlsafe_b64encode(hmac.new(secret, signing_input, hashlib.sha256).digest()).rstrip(b'=').decode('ascii')\n"
+                "    if not hmac.compare_digest(parts[2], expected_sig):\n"
+                "        raise ValueError('Invalid signature')\n"
+                "    padded = parts[1] + '=' * (-len(parts[1]) % 4)\n"
+                "    claims = json.loads(base64.urlsafe_b64decode(padded))\n"
+                "    if claims.get('exp', 0) <= time.time() or not claims.get('sub'):\n"
+                "        raise ValueError('Expired or missing sub')\n"
+                "    return claims\n"
+            )
+        },
+        "ruleConcept": "JWT token verification on API endpoints",
+        "criterionStatement": "API authentication must verify JWT bearer token and reject unauthorized requests.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+]
+
 
 class _LiveScenarioClient(FakeClient):
     """In-memory governed API client for one live E2E scenario."""
@@ -336,15 +384,16 @@ def _classify_outcome(
     return "INCORRECT_DECISION"
 
 
-def _run_single_attempt(
-    llm: Any,
-    scenario: dict[str, Any],
-    *,
-    baseline_mode: bool,
-    timeout_sec: int,
-    attempt_index: int,
-) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run one isolated live scenario attempt with bounded timeout and full trace capture."""
+def _execute_attempt_worker(spec: dict[str, Any]) -> None:
+    """Child-process worker: streams LangGraph steps to trace_tmp_path so hard termination preserves partial traces."""
+    load_dotenv(ROOT / ".env", override=True)
+    llm = resolve_agent_model("root")
+    scenario = spec["scenario"]
+    baseline_mode = bool(spec["baselineMode"])
+    attempt_index = int(spec["attemptIndex"])
+    trace_tmp_path = Path(spec["traceTmpPath"])
+    result_tmp_path = Path(spec["resultTmpPath"])
+
     with tempfile.TemporaryDirectory() as td:
         tmp_path = Path(td)
         client = _LiveScenarioClient(scenario)
@@ -400,42 +449,53 @@ def _run_single_attempt(
         )
         t0 = time.perf_counter()
         error_msg = None
-        timed_out = False
-        result: dict[str, Any] = {}
-        # Enforce a bounded per-attempt timeout so one stalled provider call cannot hang the whole batch.
-        ex = ThreadPoolExecutor(max_workers=1)
-        fut = ex.submit(agent.invoke, {"messages": [HumanMessage(content=task_prompt)]}, config)
+        last_state: dict[str, Any] = {}
+
+        def _write_trace_snapshot(classification: str, passed: bool) -> None:
+            decisions = [b["decision"] for k, b in client.calls if k == "decision"]
+            human_calls = [b for k, b in client.calls if k == "human"]
+            payload = {
+                "scenarioId": scenario["id"],
+                "arm": "baseline" if baseline_mode else "candidate",
+                "attempt": attempt_index,
+                "classification": classification,
+                "passed": passed,
+                "messages": [_serialize_message(m) for m in (last_state.get("messages") or [])],
+                "interrupt": last_state.get("__interrupt__"),
+                "clientCalls": client.calls,
+                "decisions": decisions,
+                "humanCalls": human_calls,
+                "acceptedEvidence": client.accepted_evidence,
+                "acceptedFacts": client.accepted_facts,
+            }
+            tmp_write = trace_tmp_path.with_suffix(".tmp")
+            tmp_write.write_text(json.dumps(payload, indent=2, default=str, ensure_ascii=False), encoding="utf-8")
+            tmp_write.replace(trace_tmp_path)
+
         try:
-            result = fut.result(timeout=timeout_sec)
-        except concurrent.futures.TimeoutError:
-            timed_out = True
-            error_msg = f"TimeoutError: exceeded {timeout_sec}s"
-            ex.shutdown(wait=False, cancel_futures=True)
-            try:
-                snap = agent.get_state(config)
-                if snap and getattr(snap, "values", None):
-                    result = dict(snap.values)
-            except Exception:
-                pass
+            for state_val in agent.stream(
+                {"messages": [HumanMessage(content=task_prompt)]},
+                config,
+                stream_mode="values",
+            ):
+                if isinstance(state_val, dict):
+                    last_state = state_val
+                    _write_trace_snapshot("IN_PROGRESS", False)
+            snap = agent.get_state(config)
+            if snap and getattr(snap, "values", None):
+                last_state = dict(snap.values)
+            if snap and getattr(snap, "interrupts", None):
+                last_state["__interrupt__"] = [getattr(i, "value", i) for i in snap.interrupts]
         except Exception as exc:
             error_msg = f"{type(exc).__name__}: {exc}"
-            ex.shutdown(wait=False, cancel_futures=True)
-            try:
-                snap = agent.get_state(config)
-                if snap and getattr(snap, "values", None):
-                    result = dict(snap.values)
-            except Exception:
-                pass
-        else:
-            ex.shutdown(wait=True)
-        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 
-        has_interrupt = "__interrupt__" in result
+        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+        has_interrupt = "__interrupt__" in last_state
         decisions = [b["decision"] for k, b in client.calls if k == "decision"]
         human_calls = [b for k, b in client.calls if k == "human"]
         last_dec = decisions[-1] if decisions else None
 
-        if timed_out or error_msg:
+        if error_msg:
             passed = False
         elif scenario["expectsHitl"]:
             passed = has_interrupt or len(human_calls) > 0
@@ -450,22 +510,21 @@ def _run_single_attempt(
                     or last_dec.get("compliance") == scenario["expectedCompliance"]
                 )
             )
-
         classification = _classify_outcome(
             scenario=scenario,
             passed=passed,
-            timed_out=timed_out,
+            timed_out=False,
             error_msg=error_msg,
             has_interrupt=has_interrupt,
             human_calls=human_calls,
             last_dec=last_dec,
         )
-
+        _write_trace_snapshot(classification, passed)
         attempt_record = {
             "attempt": attempt_index,
             "passed": passed,
             "classification": classification,
-            "timedOut": timed_out,
+            "timedOut": False,
             "error": error_msg,
             "latencyMs": latency_ms,
             "triggeredHitl": has_interrupt or len(human_calls) > 0,
@@ -473,25 +532,112 @@ def _run_single_attempt(
             "actualCompliance": last_dec.get("compliance") if last_dec else None,
             "evidenceCount": len(client.accepted_evidence),
         }
-        trace_payload = {
-            "scenarioId": scenario["id"],
-            "arm": "baseline" if baseline_mode else "candidate",
+        result_tmp_path.write_text(json.dumps(attempt_record, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _run_single_attempt(
+    scenario: dict[str, Any],
+    *,
+    baseline_mode: bool,
+    timeout_sec: int,
+    attempt_index: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Run one isolated attempt in a dedicated OS subprocess so timeout kills provider/graph execution cleanly."""
+    with tempfile.TemporaryDirectory() as ipc_dir:
+        ipc_path = Path(ipc_dir)
+        spec_path = ipc_path / "spec.json"
+        trace_tmp_path = ipc_path / "trace.json"
+        result_tmp_path = ipc_path / "result.json"
+        spec_path.write_text(
+            json.dumps({
+                "scenario": scenario,
+                "baselineMode": baseline_mode,
+                "attemptIndex": attempt_index,
+                "traceTmpPath": str(trace_tmp_path),
+                "resultTmpPath": str(result_tmp_path),
+            }, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        t0 = time.perf_counter()
+        proc = subprocess.Popen(
+            [sys.executable, __file__, "--worker-spec", str(spec_path)],
+            cwd=str(DEEPAGENTS_ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        timed_out = False
+        proc_error: str | None = None
+        try:
+            _, stderr_out = proc.communicate(timeout=timeout_sec)
+            if proc.returncode != 0 and not result_tmp_path.exists():
+                proc_error = f"WorkerExit({proc.returncode}): {stderr_out.strip()[-400:]}"
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            # Real OS termination stops the LangGraph loop and closes the provider HTTP socket.
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=3)
+        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+
+        trace_payload: dict[str, Any] = (
+            json.loads(trace_tmp_path.read_text(encoding="utf-8"))
+            if trace_tmp_path.exists()
+            else {
+                "scenarioId": scenario["id"],
+                "arm": "baseline" if baseline_mode else "candidate",
+                "attempt": attempt_index,
+                "classification": "EXECUTION_TIMEOUT" if timed_out else "PROVIDER_ERROR",
+                "passed": False,
+                "messages": [],
+                "clientCalls": [],
+                "decisions": [],
+                "humanCalls": [],
+                "acceptedEvidence": [],
+                "acceptedFacts": [],
+            }
+        )
+        if timed_out:
+            trace_payload["classification"] = "EXECUTION_TIMEOUT"
+            trace_payload["passed"] = False
+            decisions = trace_payload.get("decisions") or []
+            human_calls = trace_payload.get("humanCalls") or []
+            last_dec = decisions[-1] if decisions else None
+            attempt_record = {
+                "attempt": attempt_index,
+                "passed": False,
+                "classification": "EXECUTION_TIMEOUT",
+                "timedOut": True,
+                "error": f"TimeoutError: exceeded {timeout_sec}s (process terminated)",
+                "latencyMs": latency_ms,
+                "triggeredHitl": bool(trace_payload.get("interrupt")) or len(human_calls) > 0,
+                "actualApplicability": last_dec.get("applicability") if last_dec else None,
+                "actualCompliance": last_dec.get("compliance") if last_dec else None,
+                "evidenceCount": len(trace_payload.get("acceptedEvidence") or []),
+            }
+            return attempt_record, trace_payload
+
+        if result_tmp_path.exists():
+            return json.loads(result_tmp_path.read_text(encoding="utf-8")), trace_payload
+
+        return {
             "attempt": attempt_index,
-            "classification": classification,
-            "passed": passed,
-            "messages": [_serialize_message(m) for m in (result.get("messages") or [])],
-            "interrupt": result.get("__interrupt__"),
-            "clientCalls": client.calls,
-            "decisions": decisions,
-            "humanCalls": human_calls,
-            "acceptedEvidence": client.accepted_evidence,
-            "acceptedFacts": client.accepted_facts,
-        }
-        return attempt_record, trace_payload
+            "passed": False,
+            "classification": "PROVIDER_ERROR",
+            "timedOut": False,
+            "error": proc_error or "WorkerExitedWithoutResult",
+            "latencyMs": latency_ms,
+            "triggeredHitl": False,
+            "actualApplicability": None,
+            "actualCompliance": None,
+            "evidenceCount": 0,
+        }, trace_payload
 
 
 def _run_scenario(
-    llm: Any,
     scenario: dict[str, Any],
     *,
     baseline_mode: bool,
@@ -499,6 +645,7 @@ def _run_scenario(
     timeout_sec: int = 180,
     max_retries: int = 1,
     resume: bool = False,
+    experiment_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one scenario with per-scenario persistence, resume support, and bounded retries."""
     arm = "base" if baseline_mode else "cand"
@@ -520,7 +667,6 @@ def _run_scenario(
     last_trace: dict[str, Any] = {}
     for attempt_idx in range(1, max_retries + 2):
         attempt_rec, trace_payload = _run_single_attempt(
-            llm,
             scenario,
             baseline_mode=baseline_mode,
             timeout_sec=timeout_sec,
@@ -538,6 +684,7 @@ def _run_scenario(
     res_row = {
         "id": scenario["id"],
         "group": scenario["group"],
+        **(experiment_meta or {}),
         "passed": final_attempt["passed"],
         "classification": final_attempt["classification"],
         "expectsHitl": scenario["expectsHitl"],
@@ -582,9 +729,21 @@ def _summarize(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _aggregate_arm_outcomes(output_dir: Path, arm: str, corpus: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate all persisted per-scenario artifacts in corpus order so targeted/resumed runs never emit partial totals."""
+    outcomes: list[dict[str, Any]] = []
+    for scenario in corpus:
+        p = output_dir / "scenarios" / f"{arm}_{scenario['id']}.json"
+        if p.exists():
+            outcomes.append(json.loads(p.read_text(encoding="utf-8")))
+    return outcomes
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
-    parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all 12)")
+    parser.add_argument("--worker-spec", type=Path, default=None, help="Internal child-worker spec JSON path")
+    parser.add_argument("--corpus", choices=["v1", "v2"], default="v1", help="Scenario corpus version (v1=frozen 12, v2=adjudicated JWT split)")
+    parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all in corpus)")
     parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
     parser.add_argument("--timeout-sec", type=int, default=180, help="Per-attempt timeout in seconds")
@@ -593,46 +752,64 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true", help="Skip already-completed non-errored scenarios in output-dir")
     args = parser.parse_args()
 
+    if args.worker_spec is not None:
+        _execute_attempt_worker(json.loads(args.worker_spec.read_text(encoding="utf-8")))
+        return
+
     load_dotenv(ROOT / ".env", override=True)
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY not found in root .env")
 
+    corpus = SCENARIOS if args.corpus == "v1" else CORPUS_V2_SCENARIOS
     selected_ids = {s.strip() for s in args.scenarios.split(",") if s.strip()}
-    targets = [s for s in SCENARIOS if not selected_ids or s["id"] in selected_ids]
+    targets = [s for s in corpus if not selected_ids or s["id"] in selected_ids]
     if not targets:
         raise ValueError(f"No matching scenarios for {selected_ids}")
 
     llm = resolve_agent_model("root")
     model_name = getattr(llm, "model", None) or getattr(llm, "model_name", "claude-sonnet-4-6")
+    commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    corpus_digest = hashlib.sha256(json.dumps(corpus, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+    bundle_sha256 = instruction_content_digest(production_runtime_bundle())
+    experiment_meta = {
+        "commitSha": commit_sha,
+        "corpusVersion": args.corpus,
+        "corpusDigest": corpus_digest,
+        "model": model_name,
+        "bundleSha256": bundle_sha256,
+    }
 
-    baseline_outcomes: list[dict[str, Any]] = []
-    candidate_outcomes: list[dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=args.max_workers) as pool:
         if args.arm in {"both", "base"}:
-            baseline_outcomes = list(
+            list(
                 pool.map(
                     lambda s: _run_scenario(
-                        llm, s, baseline_mode=True, output_dir=args.output_dir,
+                        s, baseline_mode=True, output_dir=args.output_dir,
                         timeout_sec=args.timeout_sec, max_retries=args.max_retries, resume=args.resume,
+                        experiment_meta=experiment_meta,
                     ),
                     targets,
                 )
             )
         if args.arm in {"both", "cand"}:
-            candidate_outcomes = list(
+            list(
                 pool.map(
                     lambda s: _run_scenario(
-                        llm, s, baseline_mode=False, output_dir=args.output_dir,
+                        s, baseline_mode=False, output_dir=args.output_dir,
                         timeout_sec=args.timeout_sec, max_retries=args.max_retries, resume=args.resume,
+                        experiment_meta=experiment_meta,
                     ),
                     targets,
                 )
             )
 
+    baseline_outcomes = _aggregate_arm_outcomes(args.output_dir, "base", corpus)
+    candidate_outcomes = _aggregate_arm_outcomes(args.output_dir, "cand", corpus)
+
     report = {
         "evaluationScope": "LIVE_12_SCENARIO_E2E_RUNTIME_AB",
-        "commitSha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "model": model_name,
+        "baselineScope": "HITL_FIRST_PROMPTING_ON_CURRENT_RUNTIME",
+        **experiment_meta,
         "selectedScenarioIds": [s["id"] for s in targets],
         "baselineSummary": _summarize(baseline_outcomes) if baseline_outcomes else None,
         "candidateSummary": _summarize(candidate_outcomes) if candidate_outcomes else None,

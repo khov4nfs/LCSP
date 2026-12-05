@@ -121,7 +121,7 @@ type FindingRisk = {
 
 export type ReportRiskAssessment = {
   rubricVersion: string | null;
-  statutoryAiRisk: typeof RISK_ASSESSMENT_STATUSES.NOT_ASSESSED | NonNullable<Report["statutoryRiskClassification"]>["status"];
+  statutoryAiRisk: typeof RISK_ASSESSMENT_STATUSES.NOT_ASSESSED | NonNullable<AssessmentFinalReportV4["statutoryRiskClassification"]>["status"];
   aggregateFindingRisk: {
     status: RiskAssessmentStatus;
     riskLevel: ComplianceRiskLevel | null;
@@ -305,9 +305,11 @@ export function deriveReportRiskAssessment(
     if (finding.limitation) limitations.add(finding.limitation);
   }
   const complete = limitations.size === 0 && highestKnownRiskLevel !== null;
+  const statutoryClassification =
+    "statutoryRiskClassification" in report ? report.statutoryRiskClassification : undefined;
   return {
     rubricVersion: validReview?.rubric.version ?? null,
-    statutoryAiRisk: report.statutoryRiskClassification?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+    statutoryAiRisk: statutoryClassification?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
     aggregateFindingRisk: {
       status: complete ? RISK_ASSESSMENT_STATUSES.ASSESSED :
         absentReview ? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED : RISK_ASSESSMENT_STATUSES.UNKNOWN,

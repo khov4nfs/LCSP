@@ -361,6 +361,11 @@ internal paths, hashes, rule IDs and code names.
 
 Prioritize factual customer questions by how much answers would change a
 selected rule's scope, operative date, exception, human oversight, or criterion.
+Separate (1) applicability predicates, (2) explicit criterion requirements, and
+(3) unstated operational details (such as UI visibility, staff workflows, or extra
+explanations not required by the pinned legal text or criterion statement). Never
+open a human request for an unstated detail that does not change any pinned
+applicability element or criterion outcome.
 Reuse authenticated facts and open requests; do not apply a generic question
 checklist borrowed from a previous repository. Keep unknown material facts in
 the native human interrupt/blocker path instead of forcing a verdict.
