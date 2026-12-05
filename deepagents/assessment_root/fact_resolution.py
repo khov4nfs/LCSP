@@ -64,7 +64,8 @@ _OPERATIONAL_MARKERS = (
     "production", "deployed", "deployment", "actual users", "real-world",
     "customers", "hiring", "recruitment", "commercial", "sla", "incident",
     "training", "ethics", "committee", "governance", "sop", "policy",
-    "actively used", "in practice", "vận hành", "triển khai thực tế",
+    "actively used", "in practice", "audit certificate", "third-party",
+    "external processor", "contract", "vận hành", "triển khai thực tế",
     "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
 )
 
@@ -72,8 +73,13 @@ _TECHNICAL_MARKERS = (
     "source code", "codebase", "repository", "endpoint", "api", "schema",
     "database", "dockerfile", "docker", "kubernetes", "ci/cd", "auth",
     "authentication", "authorization", "rbac", "logging", "audit log",
-    "encryption", "model inference", "llm", "prompt", "embedding",
-    "validation", "middleware", "config", "package.json", "pyproject.toml",
+    "encryption", "encrypted", "plaintext", "model inference", "llm", "prompt",
+    "embedding", "validation", "middleware", "config", "package.json",
+    "pyproject.toml", "function", "caller", "call path", "log-writing",
+    "logging path", "redact", "redacted", "redaction", "approval gate",
+    "review gate", "human approval", "automatically reject", "oversight",
+    "workflow", "enforces", "enforce", "handler", "route", "token", "jwt",
+    "storage", "biometric", "liveness", "scoring", "implementation", "invoked",
     "mã nguồn", "cơ sở dữ liệu", "cấu hình", "hàm", "module", "mã hóa",
 )
 
@@ -83,9 +89,23 @@ _LEGAL_MARKERS = (
 )
 
 
+_TRAILING_VI_INTERROGATIVE_RE = re.compile(
+    r"(?:\bhay\s+không|\bphải\s+không|\bkhông)\s*\?*\s*$",
+    re.UNICODE | re.IGNORECASE,
+)
+
+
 def extract_polarity(text: str) -> str:
-    """Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI."""
-    lowered = text.lower()
+    """Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI.
+
+    Strips trailing Vietnamese interrogative particles ('... không?', '... hay không?',
+    '... phải không?') when the sentence is a question so yes/no questions are not
+    misclassified as NEGATIVE statements.
+    """
+    stripped = text.strip()
+    if stripped.endswith("?") or stripped.lower().startswith(("có ", "liệu ")):
+        stripped = _TRAILING_VI_INTERROGATIVE_RE.sub("", stripped).strip()
+    lowered = stripped.lower()
     raw_tokens = _TOKEN_RE.findall(lowered.replace("'", ""))
     if any(tok in _UNCERTAINTY_TOKENS for tok in raw_tokens):
         return "UNCERTAIN"
@@ -286,18 +306,61 @@ def has_conflicting_fact_polarity(
     return False
 
 
+_ZERO_HIT_MARKERS = (
+    "0 hits", "zero hits", "no hits", "no matches", "not found", "returned 0",
+)
+
+_CODE_WIRING_MARKERS = (
+    "this function", "this helper", "this logging", "this event-formatting",
+    "call this", "calls this", "logging path", "log-writing path",
+    "route email", "approval gate", "logging implementation",
+)
+
+
 def is_repository_observable_question(
     question: str,
     unresolved_fact: str,
     resolution_attempts: list[str] | tuple[str, ...] = (),
 ) -> bool:
-    """Detect when a proposed HITL question asks for technical facts observable in the repo."""
+    """Detect when a proposed HITL question asks for technical facts observable in the repo.
+
+    Business purpose: Prevent unnecessary HITL interrupts for code-level or technical
+    facts (including call paths, function wiring, and implementation behavior) that
+    must be resolved from the pinned repository snapshot rather than asked to humans.
+
+    Business rules:
+    - Operational/organizational questions (production deployment, commercial use,
+      external audit certificates) take precedence and are never blocked here.
+    - Technical questions asking whether an already-inspected function or code path
+      is wired/called are always blocked, even if resolution_attempts cites a search.
+    - Technical questions after a genuine zero-hit search (e.g. '0 hits') for an
+      absent artifact are allowed only when they do not ask about code wiring of an
+      already-located function.
+
+    Execution flow:
+    1. Combine question and unresolved_fact and classify into a canonical fact category.
+    2. If not TECHNICAL, return False.
+    3. If a zero-hit search is documented and no code-wiring markers are present, return False.
+    4. Otherwise return True.
+
+    Failure cases:
+    - Empty or operational questions return False so genuine operational HITL proceeds.
+
+    Side effects:
+    - None: pure classification check.
+    """
     combined = f"{question} {unresolved_fact}".strip()
     category = classify_fact_category(combined)
-    if category != FACT_CATEGORIES["TECHNICAL"]:
+    attempts_text = " ".join(resolution_attempts).lower()
+    if category in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]):
         return False
-    has_repo_attempt = any(
-        any(kw in attempt.lower() for kw in ("search", "read", "grep", "rg", "cite", "coverage", "inspect"))
-        for attempt in resolution_attempts
+    inspected_source_file = any(
+        m in attempts_text for m in ("/src/", ".py", ".ts", ".js", "helper", "review_gate")
     )
-    return not has_repo_attempt
+    if category != FACT_CATEGORIES["TECHNICAL"] and not inspected_source_file:
+        return False
+    combined_with_attempts = f"{combined.lower()} {attempts_text}"
+    if any(m in combined_with_attempts for m in _CODE_WIRING_MARKERS):
+        return True
+    has_zero_hit_search = any(m in attempts_text for m in _ZERO_HIT_MARKERS)
+    return not has_zero_hit_search

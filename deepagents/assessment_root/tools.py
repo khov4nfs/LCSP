@@ -404,6 +404,7 @@ class RootRun:
     decision_revisions: dict[str, int] = field(default_factory=dict)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
+    rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
     rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
     response_language: str = "en"
@@ -2419,6 +2420,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             run.rule_criteria[rule["assessmentRuleId"]] = [
                 c["criterionId"] for c in rule.get("criteria", [])
             ]
+            run.rule_criterion_details[rule["assessmentRuleId"]] = {
+                c["criterionId"]: c
+                for c in rule.get("criteria", [])
+                if isinstance(c, dict) and c.get("criterionId")
+            }
         total = len(visible_rules)
         result = {
             "ok": True, "ruleSetVersionId": rule_set["ruleSetVersionId"],
@@ -2491,6 +2497,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
+        }
+        run.rule_criterion_details[assessment_rule_id] = {
+            c["criterionId"]: c
+            for c in rule.get("criteria", [])
+            if isinstance(c, dict) and c.get("criterionId")
         }
         return {
             "ok": True,
@@ -2883,20 +2894,51 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         if "evidence" in ctx_for_verify:
             evidence_list = ctx_for_verify.get("evidence") or []
             facts_list = ctx_for_verify.get("facts") or []
-            ev_map = {
-                str(e.get("evidenceId") or e.get("id")): e
-                for e in evidence_list
-                if isinstance(e, dict) and (e.get("evidenceId") or e.get("id"))
-            }
+            ev_map: dict[str, dict[str, Any]] = {}
+            for e in evidence_list:
+                if not isinstance(e, dict) or not (e.get("evidenceId") or e.get("id")):
+                    continue
+                eid = str(e.get("evidenceId") or e.get("id"))
+                payload = e.get("payload")
+                if (
+                    e.get("type") == "REPOSITORY_SOURCE"
+                    and isinstance(payload, dict)
+                    and not payload.get("excerpt")
+                    and payload.get("path")
+                    and payload.get("startLine")
+                    and payload.get("endLine")
+                    and run.backend is not None
+                ):
+                    # Hydrate the pinned source excerpt locally for criterion-level entailment
+                    # verification without mutating the API post_evidence DTO.
+                    repo_key = payload.get("repositoryKey")
+                    rel_path = str(payload["path"]).lstrip("/")
+                    dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
+                    try:
+                        dl = run.backend.download_files([dl_path])
+                        raw = getattr(dl[0], "content", None) if dl else None
+                        if raw is not None:
+                            lines = raw.decode("utf-8", errors="replace").splitlines()
+                            s_ln = max(1, int(payload["startLine"]))
+                            e_ln = min(len(lines), int(payload["endLine"]))
+                            snippet = "\n".join(lines[s_ln - 1 : e_ln])
+                            ev_map[eid] = {**e, "payload": {**payload, "excerpt": snippet}}
+                            continue
+                    except Exception:
+                        pass
+                ev_map[eid] = e
             fact_map = {
                 str(f.get("factId") or f.get("id")): f
                 for f in facts_list
                 if isinstance(f, dict) and (f.get("factId") or f.get("id"))
             }
+            if args.assessment_rule_id not in run.rule_criterion_details:
+                _read_assessment_rule(args.assessment_rule_id)
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
                 fact_by_id=fact_map,
+                authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
                 pinned_commit=run.pins.get("repositoryCommit"),
             )
             if not verification.verified:
@@ -3481,7 +3523,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "ok": False,
                 "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
                 "disposition": "INVESTIGATE_FURTHER",
-                "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+                "hint": (
+                    "Technical/code-behavior facts (including whether a function or code path is called or enforced) "
+                    "cannot be escalated to human input. Inspect source code, configs, or tests, record SEARCH_COVERAGE, "
+                    "and submit a rule decision directly from the pinned repository snapshot."
+                ),
             }
         if not source_request_id and not fact_need:
             pre_context = client.context()
@@ -3668,7 +3714,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "ok": False,
                 "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
                 "disposition": "INVESTIGATE_FURTHER",
-                "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+                "hint": (
+                    "Technical/code-behavior facts (including whether a function or code path is called or enforced) "
+                    "cannot be escalated to human input. Inspect source code, configs, or tests, record SEARCH_COVERAGE, "
+                    "and submit a rule decision directly from the pinned repository snapshot."
+                ),
             }
         if not source_request_id and not fact_need:
             pre_context = client.context()
