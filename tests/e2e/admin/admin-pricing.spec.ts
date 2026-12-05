@@ -82,16 +82,16 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     await expect(pricingPage).toContainText("Immutable price history");
     await expect(page.getByTestId("pricing-db-utc-now")).toHaveCount(0);
 
-    // Coverage precedence table: EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT -> Coverage gap
+    // Coverage precedence table: version-only badge (v2 -> v1 -> v1) -> Coverage gap
     const coverageTable = page.getByTestId("admin-pricing-coverage-table");
     await expect(coverageTable).toBeVisible();
     const coverageRows = coverageTable.locator("tbody tr");
     await expect(coverageRows).toHaveCount(4);
-    await expect(coverageRows.nth(0)).toContainText("Exact model");
+    await expect(coverageRows.nth(0)).toContainText("v2");
     await expect(coverageRows.nth(0)).toContainText("claude-sonnet-4-6");
-    await expect(coverageRows.nth(1)).toContainText("Provider default");
+    await expect(coverageRows.nth(1)).toContainText("v1");
     await expect(coverageRows.nth(1)).toContainText("claude-opus-4-1");
-    await expect(coverageRows.nth(2)).toContainText("Global default");
+    await expect(coverageRows.nth(2)).toContainText("v1");
     await expect(coverageRows.nth(2)).toContainText("claude-haiku-4-5");
     await expect(coverageRows.nth(3)).toContainText("Coverage gap");
     await expect(coverageRows.nth(3)).toContainText("gpt-4o-mini");

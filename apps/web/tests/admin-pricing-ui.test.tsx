@@ -191,11 +191,40 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     const liveRegions = root.querySelectorAll('[aria-live="polite"]');
     assert.equal(liveRegions.length, 1);
 
-    // Coverage precedence & gap
-    assert.match(text, /Exact model/i);
-    assert.match(text, /Provider default/i);
-    assert.match(text, /Global default/i);
-    assert.match(text, /Coverage gap/i);
+    // Coverage table keeps only version tags (v2/v1) without Covered prefix, scope caption, or header unit explanation
+    const coverageTable = root.querySelector(
+      '[data-testid="admin-pricing-coverage-table"]',
+    );
+    assert.ok(coverageTable, "Expected coverage table");
+    const coverageRows = Array.from(
+      coverageTable.querySelectorAll("tbody tr"),
+    );
+    assert.equal(coverageRows.length, 4);
+    const resolutionCells = coverageRows.map(
+      (row) => row.querySelectorAll("td")[3]?.textContent?.trim() ?? "",
+    );
+    assert.deepEqual(resolutionCells, ["v2", "v1", "v1", "Coverage gap"]);
+    const resolutionText = resolutionCells.join(" ");
+    assert.doesNotMatch(resolutionText, /\bCovered\b/i);
+    assert.doesNotMatch(
+      resolutionText,
+      /Exact model|Provider default|Global default|Add a price before using this model/i,
+    );
+    assert.doesNotMatch(text, /Customer rates in credits per 1 million tokens/i);
+
+    // Icon-only inspect and copy buttons preserve accessible aria-labels without visible text clutter
+    const coverageInspectButton = coverageTable.querySelector(
+      'button[data-pricing-inspect="COVERAGE"]',
+    );
+    assert.ok(coverageInspectButton, "Expected coverage inspect icon button");
+    assert.equal(coverageInspectButton.textContent?.trim(), "");
+    assert.equal(coverageInspectButton.getAttribute("aria-label"), "Inspect");
+
+    const coverageCopyButton = coverageTable.querySelector(
+      'button[aria-label^="Copy ID"]',
+    );
+    assert.ok(coverageCopyButton, "Expected coverage copy ID icon button");
+    assert.equal(coverageCopyButton.textContent?.trim(), "");
 
     // Assignments (ACTIVE, SCHEDULED, SUPERSEDED)
     assert.match(text, /Active/i);

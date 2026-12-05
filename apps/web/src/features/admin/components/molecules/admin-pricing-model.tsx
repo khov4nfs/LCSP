@@ -2,7 +2,6 @@ import type { ModelPricingCoverageRow } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 import { resolveAppMessage } from "@/lib/i18n";
 import { formatMicrocreditRate } from "../../utils/admin-pricing-format";
-import { PRICING_SCOPE_LABEL_KEYS } from "../../config/admin-pricing.config";
 
 export function PricingModelIdentity({
   row,
@@ -55,41 +54,35 @@ export function PricingRate({
 }
 
 /**
- * Business purpose: Identify whether the displayed rate is usable and which scope supplied it.
- * Business rules: Missing coverage stays explicit; scope labels never imply a new or synthesized fallback tariff.
- * Execution flow: 1. Read the server coverage verdict. 2. Resolve its actual scope. 3. Include the pinned version when supplied.
- * Failure cases: A missing scope is labelled as a coverage gap.
- * Side effects: Read-only presentation of server evidence.
+ * Business purpose: Display the resolved tariff snapshot version concisely without repeating coverage or fallback scope captions.
+ * Business rules:
+ * - Covered rows render only the pinned snapshot version badge text (e.g., `v2`, `v1`) with no "Covered" prefix or scope subtitle.
+ * - Uncovered rows render only the missing-coverage indicator so pricing gaps remain unmistakable without verbose hints.
+ * Execution flow:
+ * 1. Check whether `row.hasCoverage` is true.
+ * 2. Format `v{snapshotVersion}` when covered, or resolve the localized missing-coverage label when uncovered.
+ * Failure cases: Covered rows without a numeric `snapshotVersion` fall back cleanly to the shared localized unavailable marker.
+ * Side effects: Read-only presentation component.
  */
 export function PricingCoverageState({
   row,
 }: {
   row: ModelPricingCoverageRow;
 }) {
-  // Text carries status independently of color, including the unavailable state on mobile.
+  // Rationale (Why): Keep the Resolution source column compact with version-only text (`v1`, `v2`) while retaining missing-coverage alerts.
+  if (!row.hasCoverage) {
+    return (
+      <span className="text-sm font-medium text-destructive">
+        {resolveAppMessage("pages.admin.pricing.labels.coverageGap")}
+      </span>
+    );
+  }
+
   return (
-    <div className="space-y-1">
-      <div
-        className={
-          row.hasCoverage
-            ? "text-sm font-medium text-foreground"
-            : "text-sm font-medium text-destructive"
-        }
-      >
-        {resolveAppMessage(
-          row.hasCoverage
-            ? "pages.admin.pricing.labels.covered"
-            : "pages.admin.pricing.labels.coverageGap",
-        )}
-        {row.hasCoverage && row.snapshotVersion !== null
-          ? ` · v${row.snapshotVersion}`
-          : ""}
-      </div>
-      <div className="text-xs text-muted-foreground">
-        {row.fallbackSource
-          ? resolveAppMessage(PRICING_SCOPE_LABEL_KEYS[row.fallbackSource])
-          : resolveAppMessage("pages.admin.pricing.workbench.noAssignedPrice")}
-      </div>
-    </div>
+    <span className="text-sm font-medium tabular-nums text-foreground">
+      {row.snapshotVersion !== null
+        ? `v${row.snapshotVersion}`
+        : resolveAppMessage("common.ui.notAvailable")}
+    </span>
   );
 }
