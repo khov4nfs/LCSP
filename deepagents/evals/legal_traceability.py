@@ -2,7 +2,7 @@
 
 Methodological reference: "Classifier or prompt: A case study on legal requirements traceability"
 (Empirical Software Engineering, 2026). All legal authority, pairs, and labels derive exclusively
-from the verified official Vietnamese Công báo corpus (lcsp-402-vn-cong-bao-v1).
+from the verified official Vietnamese Công báo corpus (vn-cong-bao-v1).
 """
 
 from __future__ import annotations

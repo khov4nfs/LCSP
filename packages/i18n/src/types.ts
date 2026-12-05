@@ -4612,21 +4612,6 @@ export type PagesMessages = {
         showingCount: string;
         viewHistory: string;
       };
-      operationalPriorities: {
-        title: string;
-        description: string;
-        awaitingInputTitle: string;
-        awaitingInputCategory: string;
-        failedAssessmentsTitle: string;
-        failedAssessmentsCategory: string;
-        legalReviewsTitle: string;
-        legalReviewsCategory: string;
-        viewAction: string;
-        assessmentExceptionsLabel: string;
-        assessmentExceptionsContext: string;
-        legalSourcesLabel: string;
-        legalSourcesContext: string;
-      };
       legalSourceStatus: {
         title: string;
         subtitle: string;
@@ -4634,6 +4619,21 @@ export type PagesMessages = {
         draftLabel: string;
         noPublished: string;
         noDraft: string;
+      };
+      operationalPriorities: {
+        title: string;
+        description: string;
+        viewAction: string;
+        awaitingInputTitle: string;
+        awaitingInputCategory: string;
+        failedAssessmentsTitle: string;
+        failedAssessmentsCategory: string;
+        pendingLegalReviewsTitle: string;
+        pendingLegalReviewsCategory: string;
+        assessmentExceptionsLabel: string;
+        assessmentExceptionsContext: string;
+        legalSourcesLabel: string;
+        legalSourcesContext: string;
       };
       loading: string;
       error: string;

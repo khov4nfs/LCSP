@@ -1,4 +1,4 @@
-"""P06 Legal Requirements Traceability tests on official Vietnamese Công báo corpus (lcsp-402-vn-cong-bao-v1)."""
+"""P06 Legal Requirements Traceability tests on official Vietnamese Công báo corpus (vn-cong-bao-v1)."""
 
 from __future__ import annotations
 

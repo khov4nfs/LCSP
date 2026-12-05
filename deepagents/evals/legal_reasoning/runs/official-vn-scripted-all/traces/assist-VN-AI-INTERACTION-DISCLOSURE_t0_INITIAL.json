@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
       "version": "LCSP-402 Công báo Việt Nam v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-assist-vn-ai-interaction-disclosure-1"
-    ],
+    "evidenceReferences": ["ev-assist-vn-ai-interaction-disclosure-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -294,9 +292,7 @@
       "state": "SUCCEEDED",
       "threadId": "4d00e187-27f9-4171-892c-39621eeed565"
     },
-    "targetRuleIds": [
-      "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
-    ],
+    "targetRuleIds": ["VN-AI-INTERACTION-DIRECT-DISCLOSURE"],
     "threadId": "4d00e187-27f9-4171-892c-39621eeed565",
     "trialIndex": 0
   },

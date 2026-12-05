@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-workbench-vn-ai-interaction-disclosure-1"
-    ],
+    "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -276,9 +274,7 @@
             "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
           }
         ],
-        "exceptions": [
-          "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-        ],
+        "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
         "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
         "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
         "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -295,9 +291,7 @@
       "state": "SUCCEEDED",
       "threadId": "54aca17b-f5db-4474-a364-7b82414ae043"
     },
-    "targetRuleIds": [
-      "VN-AI-ONGOING-TRANSPARENCY"
-    ],
+    "targetRuleIds": ["VN-AI-ONGOING-TRANSPARENCY"],
     "threadId": "54aca17b-f5db-4474-a364-7b82414ae043",
     "trialIndex": 1
   },

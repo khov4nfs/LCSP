@@ -329,6 +329,30 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
                 input,
                 output,
               );
+            const requirementById = new Map(
+              output.legalRequirements.map((req) => [
+                req.legalRequirementId,
+                req,
+              ]),
+            );
+            const sourceContent = input.citations
+              .map((citation) => citation.content?.trim() ?? "")
+              .filter(Boolean)
+              .join("\n\n");
+            const sourceHierarchy = buildSourceHierarchy(input.citations);
+            const assessmentRules = output.assessmentRules.map((rule) => ({
+              assessmentRuleId: rule.assessmentRuleId,
+              concept: rule.concept,
+              ...(rule.mainGroup ? { mainGroup: rule.mainGroup } : {}),
+              qualifiers: [
+                ...new Set(
+                  rule.legalRequirementIds.flatMap(
+                    (id) => requirementById.get(id)?.qualifiers ?? [],
+                  ),
+                ),
+              ],
+              investigationGoals: rule.investigationGoals ?? [],
+            }));
             preview.push({
               ruleId: input.ruleId,
               title: input.title,
@@ -337,6 +361,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
                 last && replayed ? last.revision : (last?.revision ?? 0) + 1,
               assessmentRuleCount: output.assessmentRules.length,
               replayed,
+              ...(sourceContent ? { sourceContent } : {}),
+              ...(sourceHierarchy ? { sourceHierarchy } : {}),
+              assessmentRules,
             });
           }
           return {
@@ -563,4 +590,75 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
       { timeout: 20000 },
     );
   }
+}
+
+/**
+ * Business purpose: Extract hierarchical Điều / Khoản / Điểm text from hydrated citation metadata for dry-run preview.
+ *
+ * Business rules:
+ * - Preserves article, clause, and point levels without inventing missing hierarchy fields.
+ * - Falls back to citation content at the deepest matching level when heading metadata is absent.
+ *
+ * Execution flow:
+ * 1. Inspect the primary hydrated citation's hierarchy metadata and locator.
+ * 2. Resolve article, clause, and point strings and return non-empty levels.
+ *
+ * Failure cases:
+ * - Missing citations or empty text yields undefined without throwing.
+ *
+ * Side effects:
+ * - Pure projection without database or I/O side effects.
+ */
+function buildSourceHierarchy(
+  citations: ReadonlyArray<{
+    locator: string;
+    content?: string;
+    hierarchy?: unknown;
+  }>,
+): { article?: string; clause?: string; point?: string } | undefined {
+  const first = citations[0];
+  if (!first) return undefined;
+  const hierarchy = (first.hierarchy ?? {}) as Record<string, unknown>;
+  const content = first.content?.trim() ?? "";
+  const articleHeading =
+    typeof hierarchy.articleHeading === "string"
+      ? hierarchy.articleHeading.trim()
+      : "";
+  const articleLeadIn =
+    typeof hierarchy.articleLeadIn === "string"
+      ? hierarchy.articleLeadIn.trim()
+      : "";
+  const clauseHeading =
+    typeof hierarchy.clauseHeading === "string"
+      ? hierarchy.clauseHeading.trim()
+      : "";
+  const clauseLeadIn =
+    typeof hierarchy.clauseLeadIn === "string"
+      ? hierarchy.clauseLeadIn.trim()
+      : "";
+  const hasPoint =
+    typeof hierarchy.pointLabel === "string" || first.locator.includes("::pt-");
+  const hasClause =
+    !hasPoint &&
+    (typeof hierarchy.clauseNumber === "string" ||
+      Boolean(clauseHeading) ||
+      first.locator.includes("::cl-"));
+
+  const article =
+    articleLeadIn && articleHeading && !articleHeading.includes(articleLeadIn)
+      ? `${articleHeading} ${articleLeadIn}`
+      : articleHeading || articleLeadIn;
+  const clause = hasClause
+    ? content
+    : (clauseHeading || clauseLeadIn).trim();
+  const point = hasPoint ? content : "";
+  const resolvedArticle =
+    !hasClause && !hasPoint && content ? content : article;
+
+  if (!resolvedArticle && !clause && !point) return undefined;
+  return {
+    ...(resolvedArticle ? { article: resolvedArticle } : {}),
+    ...(clause ? { clause } : {}),
+    ...(point ? { point } : {}),
+  };
 }

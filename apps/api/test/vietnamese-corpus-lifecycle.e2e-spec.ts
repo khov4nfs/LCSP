@@ -126,7 +126,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
 
     const pdfPath = resolve(
       process.cwd(),
-      "../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/05-05-2026-TT-BKHCN.pdf",
+      "../../deepagents/evals/corpora/vn-cong-bao-v1/05-05-2026-TT-BKHCN.pdf",
     );
     const pdfBytes = readFileSync(pdfPath);
     const pdfDigest = sha256(pdfBytes);

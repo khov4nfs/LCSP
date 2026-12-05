@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "workbench-VN-AI-RISK-VERSION",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-workbench-vn-ai-risk-version-1"
-    ],
+    "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -277,9 +275,7 @@
             "statement": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống AI đối với hệ thống rủi ro trung bình và cao. Kiểm tra việc lưu trữ hồ sơ phân loại và các cập nhật liên quan."
           }
         ],
-        "exceptions": [
-          "Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"
-        ],
+        "exceptions": ["Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"],
         "legal_requirement_id": "LR-VN-AI-RISK-DOSSIER-RETENTION",
         "requirement_proposition": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống",
         "requirement_title": "VN-AI-RISK-DOSSIER-RETENTION",
@@ -296,9 +292,7 @@
       "state": "SUCCEEDED",
       "threadId": "3049f7a6-a3da-48fd-9f7c-83d5ba569a00"
     },
-    "targetRuleIds": [
-      "VN-AI-RISK-DOSSIER-RETENTION"
-    ],
+    "targetRuleIds": ["VN-AI-RISK-DOSSIER-RETENTION"],
     "threadId": "3049f7a6-a3da-48fd-9f7c-83d5ba569a00",
     "trialIndex": 1
   },

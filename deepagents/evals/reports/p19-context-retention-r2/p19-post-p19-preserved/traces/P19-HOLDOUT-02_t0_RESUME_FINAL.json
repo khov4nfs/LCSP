@@ -315,7 +315,7 @@
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-02",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -563,10 +563,7 @@
       "executionId": "cbb43b75-6ea3-4eb2-bbb2-19f0d6e60242",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-AI-134-ART11-CL2",
-      "VN-PDPL-91-ART20-CL2"
-    ],
+    "targetRuleIds": ["VN-AI-134-ART11-CL2", "VN-PDPL-91-ART20-CL2"],
     "threadId": "73795730-5a30-4bc4-8d0a-829d127c9eb1",
     "trialIndex": 0
   },
@@ -594,41 +591,31 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context_page"
-      ]
+      "toolCalls": ["get_assessment_context_page"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",
@@ -649,9 +636,7 @@
       "args": {
         "assessment_rule_id": "VN-AI-134-ART11-CL2",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Please confirm deployment cross-border export/endpoint/region configuration for cross-border-sync-scope (CROSS_BORDER_SYNC_URL, REVIEW_MIN_SCORE, PASS).",
         "unresolved_fact": "cross_border_sync_scope"
       },

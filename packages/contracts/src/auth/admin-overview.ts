@@ -58,6 +58,18 @@ export interface AdminLegalSourceStatusSummary {
   } | null;
 }
 
+/**
+ * Real-time operational queue and exception counters displayed on the Admin Overview page.
+ */
+export interface AdminOperationalPriorities {
+  awaitingInputCount: number;
+  failedAssessmentsCount: number;
+  pendingLegalReviewsCount: number;
+  totalExceptionsCount: number;
+  totalOutstandingCount: number;
+  totalLegalSourcesCount: number;
+}
+
 export interface AdminOverviewStats {
   period: AdminOverviewPeriod;
   periodDays: number;
@@ -90,4 +102,5 @@ export interface AdminOverviewStats {
   accountDistribution: AdminOverviewAccountDistribution;
   recentActivity: AdminRecentActivityItem[];
   legalSourceStatus: AdminLegalSourceStatusSummary;
+  operationalPriorities: AdminOperationalPriorities;
 }

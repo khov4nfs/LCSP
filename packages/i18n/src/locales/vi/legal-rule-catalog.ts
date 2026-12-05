@@ -306,8 +306,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importFiles: "Tệp dữ liệu nhập",
   importNoFiles: "Hãy chọn ít nhất một tệp dữ liệu.",
   importTooManyFiles: "Mỗi lần chỉ chọn tối đa 32 tệp.",
-  importSelfAttest:
-    "Tôi tự xác nhận đã rà soát các quy tắc này (không cần người duyệt thứ hai)",
+  importSelfAttest: "Xác nhận đã rà soát các quy tắc này",
   importSelfAttestHelp:
     "Dùng khi bạn là Quản trị viên đã rà soát nội dung các tệp này. Bước này thay cho người duyệt độc lập với các quy tắc chưa từng được ai khác duyệt phạm vi, và được ghi vào nhật ký kiểm toán dưới tên bạn.",
   importSelfAttestReason: "Lý do tự xác nhận",
@@ -321,7 +320,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importFileReady: "Sẵn sàng kiểm tra",
   importItems: "Mục nhập",
   importExcluded: "Loại trừ",
-  importCheck: "Kiểm tra (chạy thử)",
+  importCheck: "Kiểm tra",
   importChecking: "Đang kiểm tra…",
   importConfirm: "Nhập dữ liệu",
   importRunning: "Đang nhập…",
@@ -332,10 +331,9 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Nhập xong. Hãy chọn các quy tắc đã chuẩn bị và kích hoạt để áp dụng.",
   importWouldRecord: "Sẽ ghi mới",
   importRecorded: "Đã ghi mới",
-  importUnmatched:
-    "Bỏ qua vì danh mục này không có điều khoản với nội dung trùng khớp",
-  importUnmatchedNotInCatalog: "chưa được thêm vào danh mục",
-  importUnmatchedTextChanged: "nội dung luật khác",
+  importUnmatched: "Không khớp điều khoản",
+  importUnmatchedNotInCatalog: "Chưa có",
+  importUnmatchedTextChanged: "Nội dung khác",
   importUnmatchedAmbiguous: "không phân biệt được quy tắc",
   importReplayed: "Không đổi",
   importErrorStale:

@@ -75,7 +75,7 @@
     "authorityViolations": [],
     "caseId": "P18-DEV-03",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -215,16 +215,11 @@
         "type": "SEARCH_COVERAGE"
       }
     },
-    "evidenceReferences": [
-      "ev-p18-dev-03-2",
-      "sc-p18-dev-03-1"
-    ],
+    "evidenceReferences": ["ev-p18-dev-03-2", "sc-p18-dev-03-1"],
     "facts": [],
     "finalReport": null,
     "hitl": {
-      "openRequestIds": [
-        "hr-p18-dev-03-1"
-      ],
+      "openRequestIds": ["hr-p18-dev-03-1"],
       "requests": [
         {
           "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
@@ -297,9 +292,7 @@
       "executionId": "a45979b7-24e1-44fe-9c88-131fbd4310ba",
       "state": "INTERRUPTED"
     },
-    "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTB"
-    ],
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTB"],
     "threadId": "d5d8ac8f-ba56-4479-9652-12ee6dfa5cae",
     "trialIndex": 0
   },
@@ -327,129 +320,97 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context"
-      ]
+      "toolCalls": ["get_assessment_context"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_pinned_rule_set"
-      ]
+      "toolCalls": ["get_pinned_rule_set"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_legal_source"
-      ]
+      "toolCalls": ["read_legal_source"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "write_todos"
-      ]
+      "toolCalls": ["write_todos"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "grep"
-      ]
+      "toolCalls": ["grep"]
     },
     {
       "callIndex": 6,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "glob"
-      ]
+      "toolCalls": ["glob"]
     },
     {
       "callIndex": 7,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 8,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 9,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 10,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 11,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 12,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "record_search_coverage"
-      ]
+      "toolCalls": ["record_search_coverage"]
     },
     {
       "callIndex": 13,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "write_todos"
-      ]
+      "toolCalls": ["write_todos"]
     },
     {
       "callIndex": 14,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 15,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "write_todos"
-      ]
+      "toolCalls": ["write_todos"]
     },
     {
       "callIndex": 16,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "open_human_request"
-      ]
+      "toolCalls": ["open_human_request"]
     }
   ],
   "threadId": "d5d8ac8f-ba56-4479-9652-12ee6dfa5cae",
@@ -797,9 +758,7 @@
       "args": {
         "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Confirm human review and validation threshold governance before deploying model updates?",
         "unresolved_fact": "human_validation_signoff"
       },

@@ -181,8 +181,8 @@ export function AdminOverviewPage() {
         {/* Left: Operational Priorities (#1682:1743) */}
         <div className="lg:col-span-5">
           <AdminOperationalPrioritiesCard
-            totalExceptions={data ? 18 : undefined}
-            totalLegalSources={data?.legalSourceStatus.current?.sourceCount ?? 184}
+            priorities={data?.operationalPriorities}
+            isLoading={isLoading}
           />
         </div>
 

@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -47,20 +46,21 @@ export function AssessmentRuleImportDialog({
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(value) => !busy && onOpenChange(value)}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[85dvh] sm:max-w-3xl">
         <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
           <DialogTitle>{t("importDialogTitle")}</DialogTitle>
-          <DialogDescription>{t("importDialogDescription")}</DialogDescription>
         </DialogHeader>
-        <AssessmentRuleImportPanel
-          catalogId={catalogId}
-          catalogRevision={catalogRevision}
-          legalSourceVersionId={legalSourceVersionId}
-          activeRuleSetVersion={activeRuleSetVersion}
-          activeRuleSetCount={activeRuleSetCount}
-          onClose={() => onOpenChange(false)}
-          onBusyChange={setBusy}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <AssessmentRuleImportPanel
+            catalogId={catalogId}
+            catalogRevision={catalogRevision}
+            legalSourceVersionId={legalSourceVersionId}
+            activeRuleSetVersion={activeRuleSetVersion}
+            activeRuleSetCount={activeRuleSetCount}
+            onClose={() => onOpenChange(false)}
+            onBusyChange={setBusy}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );

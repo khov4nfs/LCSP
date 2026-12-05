@@ -73,6 +73,13 @@ export const LEGAL_RELATION_REVIEWABLE_KINDS: ReadonlySet<LegalRelationKind> =
 const enumValues = <T extends Record<string, string>>(values: T) =>
   Object.values(values) as [T[keyof T], ...T[keyof T][]];
 
+const relationProvisionHierarchySchema = z.object({
+  chapter: z.string().nullable().optional(),
+  article: z.string().nullable().optional(),
+  clause: z.string().nullable().optional(),
+  point: z.string().nullable().optional(),
+});
+
 export const legalDocumentRelationSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(enumValues(LEGAL_RELATION_KINDS)),
@@ -81,11 +88,19 @@ export const legalDocumentRelationSchema = z.object({
   // Expose the warning independently of the review state used to evaluate legal effects.
   changedSinceRejection: z.boolean(),
   fromDocumentId: z.string().min(1),
+  fromDocumentTitle: z.string().nullable().optional(),
   fromNodeId: z.string().min(1),
   fromLocator: z.string().nullable(),
+  fromTitle: z.string().nullable().optional(),
+  fromContent: z.string().nullable().optional(),
+  fromHierarchy: relationProvisionHierarchySchema.nullable().optional(),
   toDocumentId: z.string().nullable(),
+  toDocumentTitle: z.string().nullable().optional(),
   toNodeId: z.string().nullable(),
   toLocator: z.string().nullable(),
+  toTitle: z.string().nullable().optional(),
+  toContent: z.string().nullable().optional(),
+  toHierarchy: relationProvisionHierarchySchema.nullable().optional(),
   targetText: z.string(),
   evidenceText: z.string(),
   effectiveDate: z.string().nullable(),

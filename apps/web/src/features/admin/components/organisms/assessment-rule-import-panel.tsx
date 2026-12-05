@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import type { LegalRuleActivationResult } from "@lcsp/contracts/legal-rule-catalog";
 import {
   StatusBadge,
@@ -15,7 +15,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   useAssessmentRuleImport,
   useLegalRuleActivation,
@@ -466,15 +465,6 @@ export function AssessmentRuleImportPanel({
     }
   }
 
-  const totalItemCount = parsed.reduce(
-    (sum, item) => sum + (item.ok ? item.request.items.length : 0),
-    0,
-  );
-  const totalExcludedCount = parsed.reduce(
-    (sum, item) => sum + (item.ok ? item.request.excludedItems.length : 0),
-    0,
-  );
-
   const step1Badge = isCheckFresh ||
     stage === STAGES.DONE ||
     stage === STAGES.PARTIAL ||
@@ -510,23 +500,6 @@ export function AssessmentRuleImportPanel({
           : { tone: STATUS_BADGE_TONES.info, label: t("importStepReady") }
         : { tone: STATUS_BADGE_TONES.muted, label: t("importStepNotActive") };
 
-  const heroTitle =
-    stage === STAGES.ACTIVATED && activationResult
-      ? `${activationResult.version} · ${t("importStepActive")}`
-      : stage === STAGES.ACTIVATION_CONFIRMING && activationSnapshot
-        ? `${activationSnapshot.resultsManifest.length} ${t("importItems")}`
-        : stage === STAGES.DONE
-          ? t("importHeroImportedSummary")
-          : stage === STAGES.PARTIAL
-            ? t("importPartialTitle")
-            : isCheckFresh
-              ? t("importHeroReadyToImport")
-              : isCheckStale || (stage === STAGES.IDLE && hasFailedOutcome)
-                ? t("importHeroCheckFailed")
-                : parsed.length > 0
-                  ? t("importHeroJsonReady")
-                  : `${t("revision")} ${catalogRevision}`;
-
   return (
     <FormProvider {...form}>
       <form
@@ -534,104 +507,8 @@ export function AssessmentRuleImportPanel({
         onSubmit={form.handleSubmit(() => run(true))}
         data-component="AssessmentRuleImportPanel"
       >
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
-            <p className="text-xs font-medium text-bento-muted">
-              {t("importHeroSelectedCatalog")}
-            </p>
-            <p className="text-xl font-semibold tracking-tight wrap-break-word">
-              {heroTitle}
-            </p>
-            <p className="text-xs text-bento-muted">
-              {stage === STAGES.ACTIVATED && activationResult
-                ? `${activationResult.selectedResultCount} ${t("importItems")} · ${activationResult.assessmentRuleCount} ${t("assessmentRuleCount")}`
-                : stage === STAGES.ACTIVATION_CONFIRMING && activationSnapshot
-                  ? `${t("importPinnedCatalogLabel")} ${activationSnapshot.committedCatalogRevision} · ${activationSnapshot.resultsManifest.length} ${t("importItems")} · ${activationSnapshot.totalAssessmentRules} ${t("assessmentRuleCount")}`
-                  : stage === STAGES.DONE || stage === STAGES.PARTIAL
-                    ? `${importedSummary.eligibleCount} ${t("importCandidateEligible")} · ${importedSummary.newRevisions} ${t("importRecorded")} · ${importedSummary.excludedCount} ${t("importExcluded")}`
-                    : `${t("revision")} ${catalogRevision} · ${totalItemCount} ${t("importItems")} · ${totalExcludedCount} ${t("importExcluded")}`}
-            </p>
-          </div>
-
-          <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-card p-5 text-sm">
-            {stage === STAGES.ACTIVATED ? (
-              <>
-                <h3 className="font-semibold text-foreground">
-                  {t("importHeroActivated")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importActivatedSummary")}
-                </p>
-              </>
-            ) : stage === STAGES.ACTIVATION_CONFIRMING ? (
-              <>
-                <h3 className="font-semibold text-foreground">
-                  {t("importHeroConfirmActivation")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importActivationNotice")}
-                </p>
-                <p className="text-xs font-medium text-foreground">
-                  {t("activateCurrentActiveLabel")}:{" "}
-                  {activationSnapshot?.activeRuleSetVersion ??
-                    activeRuleSetVersion ??
-                    t("noActiveRuleSet")}
-                </p>
-              </>
-            ) : stage === STAGES.DONE ? (
-              <>
-                <h3 className="font-semibold text-foreground">
-                  {t("importHeroImportedSummary")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importDone")}
-                </p>
-              </>
-            ) : isCheckFresh ? (
-              <>
-                <h3 className="font-semibold text-foreground">
-                  {t("importStepPassed")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importCheckPassed")}
-                </p>
-              </>
-            ) : isCheckStale ? (
-              <>
-                <h3 className="font-semibold text-destructive">
-                  {t("importStaleCheckTitle")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importStaleCheckDescription")}
-                </p>
-              </>
-            ) : stage === STAGES.IDLE && hasFailedOutcome ? (
-              <>
-                <h3 className="font-semibold text-destructive">
-                  {t("importHeroCheckFailed")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importCheckFailed")}
-                </p>
-              </>
-            ) : (
-              <>
-                <h3 className="font-semibold text-foreground">
-                  {t("importCheck")}
-                </h3>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("importDialogDescription")}
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-4 py-2.5 text-xs">
-          <span className="text-muted-foreground">
-            {t("importNoAgentExecutionNote")}
-          </span>
-          {provenanceState !== LEGAL_PROVENANCE_STATES.UNKNOWN ? (
+        {provenanceState !== LEGAL_PROVENANCE_STATES.UNKNOWN ? (
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
               tone={
                 provenanceState === LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO
@@ -644,8 +521,8 @@ export function AssessmentRuleImportPanel({
                   : t("importProvenanceBadgeWarning")
               }
             />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         <div className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-sm font-semibold text-foreground">
@@ -708,42 +585,6 @@ export function AssessmentRuleImportPanel({
                   {t("importSelfAttest")}
                 </Label>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {t("importSelfAttestHelp")}
-              </p>
-              {selfAttest ? (
-                <>
-                  <Label htmlFor="assessment-rule-import-self-attest-reason">
-                    {t("importSelfAttestReason")}
-                  </Label>
-                  <Controller
-                    control={form.control}
-                    name="selfAttestReason"
-                    render={({ field }) => (
-                      <Textarea
-                        id="assessment-rule-import-self-attest-reason"
-                        disabled={
-                          busy ||
-                          stage === STAGES.DONE ||
-                          stage === STAGES.PARTIAL
-                        }
-                        value={field.value}
-                        onBlur={field.onBlur}
-                        name={field.name}
-                        onChange={(event) => {
-                          field.onChange(event);
-                          invalidateCheck();
-                        }}
-                      />
-                    )}
-                  />
-                  {form.formState.errors.selfAttestReason?.message ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {t(form.formState.errors.selfAttestReason.message)}
-                    </p>
-                  ) : null}
-                </>
-              ) : null}
             </div>
 
             {parsed.length ? (

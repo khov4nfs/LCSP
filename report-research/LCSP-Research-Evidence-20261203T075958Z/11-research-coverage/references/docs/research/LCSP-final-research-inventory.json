@@ -4,7 +4,7 @@
   "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
   "branch": "feat/LCSP-428-consolidate-validate-outcomes",
   "sharedPins": {
-    "officialCorpusId": "lcsp-402-vn-cong-bao-v1",
+    "officialCorpusId": "vn-cong-bao-v1",
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
     "ingestionReceiptSha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
@@ -32,22 +32,22 @@
     ],
     "corpusFiles": [
       {
-        "path": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json",
+        "path": "deepagents/evals/corpora/vn-cong-bao-v1/manifest.json",
         "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
         "sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json"
+        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/vn-cong-bao-v1/manifest.json"
       },
       {
-        "path": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS",
+        "path": "deepagents/evals/corpora/vn-cong-bao-v1/SHA256SUMS",
         "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
         "sha256": "9a502c0e604db1405d36d92046ec796b0d765a08236f134507bd9545e59ff73f",
-        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS"
+        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/vn-cong-bao-v1/SHA256SUMS"
       },
       {
-        "path": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+        "path": "deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
         "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
         "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
-        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       }
     ],
     "xtraregGold": {
@@ -79,17 +79,12 @@
         "deepagents/evals/run_manifest.py",
         "deepagents/evals/evaluation_boundary.py"
       ],
-      "executableTests": [
-        "deepagents/tests/test_evals_benchmark.py"
-      ],
+      "executableTests": ["deepagents/tests/test_evals_benchmark.py"],
       "reports": [
         "deepagents/evals/reports/pilot-vn-v1/report.json",
         "deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
       ],
-      "executionModesObserved": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "goldReviewStatus": "SEEDED_UNREVIEWED",
       "mergeEvidence": {
         "number": 622,
@@ -182,9 +177,7 @@
         "docs/research/LCSP-400-executable-obligation-matrix.md",
         "docs/research/LCSP-400-production-evidence-acquisition-report.md"
       ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)",
       "mergeEvidence": {
         "number": 628,
@@ -286,19 +279,15 @@
       "mergeCommit": "8459bf147f54baea4bc7a1094f26cb657d48bf24",
       "mergedInDevelop": true,
       "affectedModules": [
-        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+        "deepagents/evals/corpora/vn-cong-bao-v1/",
         "deepagents/evals/source_admission.py"
       ],
-      "executableTests": [
-        "deepagents/tests/test_vn_source_admission.py"
-      ],
+      "executableTests": ["deepagents/tests/test_vn_source_admission.py"],
       "reports": [
-        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       ],
-      "executionModesObserved": [
-        "OFFLINE_INGESTION_AND_ADMISSION"
-      ],
+      "executionModesObserved": ["OFFLINE_INGESTION_AND_ADMISSION"],
       "goldReviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)",
       "mergeEvidence": {
         "number": 640,
@@ -348,16 +337,16 @@
       ],
       "sourceEvidence": [
         {
-          "path": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+          "path": "deepagents/evals/corpora/vn-cong-bao-v1/README.md",
           "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
           "sha256": "2ebadb48938e545bc692341507fdd6e13293e57aef50e2f49bffccee22c6201b",
-          "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md"
+          "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/vn-cong-bao-v1/README.md"
         },
         {
-          "path": "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+          "path": "deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json",
           "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
           "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
-          "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+          "url": "https://github.com/khov4nfs/LCSP/blob/c1386ec3c32deea9388c334b54f879e7170f795b/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
         },
         {
           "path": "deepagents/tests/test_vn_source_admission.py",
@@ -389,9 +378,7 @@
         "deepagents/evals/reports/xtrareg-vn-v1/report.md",
         "deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
       ],
-      "executionModesObserved": [
-        "OFFLINE_FIXTURE"
-      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE"],
       "goldReviewStatus": "SEEDED_UNREVIEWED (reviewers: [])",
       "mergeEvidence": {
         "number": 627,
@@ -485,9 +472,7 @@
       "reports": [
         "docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
       ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "UNREVIEWED_CANDIDATE (6 review candidates)",
       "mergeEvidence": {
         "number": 665,
@@ -564,17 +549,13 @@
         "deepagents/evals/fixtures/legal_traceability_vn_v1.json",
         "deepagents/rule_set_preparation/instructions-common.md"
       ],
-      "executableTests": [
-        "deepagents/tests/test_legal_traceability_p06.py"
-      ],
+      "executableTests": ["deepagents/tests/test_legal_traceability_p06.py"],
       "reports": [
         "deepagents/evals/reports/legal-traceability-v1/report.md",
         "deepagents/evals/reports/legal-traceability-v1/report.json",
         "deepagents/evals/reports/legal-traceability-v1/manifest.json"
       ],
-      "executionModesObserved": [
-        "OFFLINE_DIAGNOSTIC"
-      ],
+      "executionModesObserved": ["OFFLINE_DIAGNOSTIC"],
       "goldReviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)",
       "mergeEvidence": {
         "number": 643,
@@ -662,13 +643,8 @@
         "deepagents/tests/test_assessment_question_policy.py",
         "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
       ],
-      "reports": [
-        "docs/research/LCSP-405-grounded-hitl-candidate.md"
-      ],
-      "executionModesObserved": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "reports": ["docs/research/LCSP-405-grounded-hitl-candidate.md"],
+      "executionModesObserved": ["SCRIPTED", "UNIT_SPEC"],
       "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)",
       "mergeEvidence": {
         "number": 658,
@@ -746,17 +722,13 @@
         "deepagents/evals/cli.py",
         "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
       ],
-      "executableTests": [
-        "deepagents/tests/test_legal_retrieval_p16.py"
-      ],
+      "executableTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
       "reports": [
         "deepagents/evals/reports/legal-retrieval-v1/report.md",
         "deepagents/evals/reports/legal-retrieval-v1/report.json",
         "deepagents/evals/reports/legal-retrieval-v1/manifest.json"
       ],
-      "executionModesObserved": [
-        "OFFLINE_FIXTURE"
-      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE"],
       "goldReviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)",
       "mergeEvidence": {
         "number": 641,
@@ -769,9 +741,7 @@
       "jiraUrl": "https://minhpnq1807.atlassian.net/browse/LCSP-408",
       "implementationScope": "EVALUATION_ONLY",
       "recordedLiveEvidence": "NOT_ESTABLISHED",
-      "originalResearchReferences": [
-        "https://arxiv.org/abs/2408.10343"
-      ],
+      "originalResearchReferences": ["https://arxiv.org/abs/2408.10343"],
       "originalResearchAttribution": "**Research ID:** P16 | **Priority:** P1\n\nLegalBench-RAG: A Benchmark for Retrieval-Augmented Generation in the Legal Domain\n\narXiv preprint, 2024  |  [Nguồn nghiên cứu](https://arxiv.org/abs/2408.10343)\n\nModule  Legal Source Management · Legal retrieval\n\nPhụ thuộc  P14 (LCSP-399)",
       "originalResearchContext": "LegalBench-RAG nhấn mạnh truy xuất các đoạn luật ngắn, chính xác, liên quan trực tiếp, thay vì chỉ trả tài liệu hoặc chunk dài không tập trung.",
       "originalHypothesisContext": "Áp dụng:  Đánh giá chunking, retrieval, citation span và truy xuất điều khoản liên quan từ nguồn luật được pin; sử dụng cho preparation và audit.\n\nCải thiện:  Tăng độ chính xác của căn cứ luật và giảm context nhiễu, citation mơ hồ hoặc bị mất ngoại lệ khi chunk.",
@@ -841,15 +811,11 @@
         "deepagents/assessment_root/researcher.vi.md",
         "deepagents/evals/fixtures/s01-cross-artifact/"
       ],
-      "executableTests": [
-        "deepagents/tests/test_cross_artifact_s01.py"
-      ],
+      "executableTests": ["deepagents/tests/test_cross_artifact_s01.py"],
       "reports": [
         "docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
       ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "TECHNICAL_CONTROL (caseReviews: 0)",
       "mergeEvidence": {
         "number": 668,
@@ -919,17 +885,12 @@
         "deepagents/evals/cli.py",
         "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
       ],
-      "executableTests": [
-        "deepagents/tests/test_rag_baseline_b1.py"
-      ],
+      "executableTests": ["deepagents/tests/test_rag_baseline_b1.py"],
       "reports": [
         "deepagents/evals/reports/pilot-b1-vn-v1/report.json",
         "deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
       ],
-      "executionModesObserved": [
-        "SCRIPTED",
-        "OFFLINE_FIXTURE"
-      ],
+      "executionModesObserved": ["SCRIPTED", "OFFLINE_FIXTURE"],
       "goldReviewStatus": "SEEDED_UNREVIEWED (0 expert reviews)",
       "mergeEvidence": {
         "number": 626,
@@ -1017,10 +978,7 @@
       "reports": [
         "docs/research/LCSP-406-delegated-reconciliation-candidate.md"
       ],
-      "executionModesObserved": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "executionModesObserved": ["SCRIPTED", "UNIT_SPEC"],
       "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)",
       "mergeEvidence": {
         "number": 659,
@@ -1097,15 +1055,9 @@
         "deepagents/evals/rag_baseline.py",
         "deepagents/evals/cli.py"
       ],
-      "executableTests": [
-        "deepagents/tests/test_comparative_p12.py"
-      ],
-      "reports": [
-        "docs/research/LCSP-407-comparative-benchmark-candidate.md"
-      ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executableTests": ["deepagents/tests/test_comparative_p12.py"],
+      "reports": ["docs/research/LCSP-407-comparative-benchmark-candidate.md"],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "UNREVIEWED_CANDIDATE (LIVE hard-blocked in code)",
       "mergeEvidence": {
         "number": 664,
@@ -1184,9 +1136,7 @@
         "deepagents/evals/reports/repository-retrieval-v1/report.md",
         "deepagents/evals/reports/repository-retrieval-v2/report.md"
       ],
-      "executionModesObserved": [
-        "NATIVE_GRAPH_LOCAL"
-      ],
+      "executionModesObserved": ["NATIVE_GRAPH_LOCAL"],
       "goldReviewStatus": "SYNTHETIC_REPO_FIXTURES (0 LLM calls)",
       "mergeEvidence": {
         "number": 629,
@@ -1270,16 +1220,9 @@
         "deepagents/evals/fixtures/policy-baseline/",
         ".github/workflows/test.yml"
       ],
-      "executableTests": [
-        "deepagents/tests/test_policy_baseline.py"
-      ],
-      "reports": [
-        "deepagents/evals/reports/policy-baseline-v1/report.md"
-      ],
-      "executionModesObserved": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "executableTests": ["deepagents/tests/test_policy_baseline.py"],
+      "reports": ["deepagents/evals/reports/policy-baseline-v1/report.md"],
+      "executionModesObserved": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "goldReviewStatus": "SEEDED_UNREVIEWED",
       "mergeEvidence": {
         "number": 631,
@@ -1360,9 +1303,7 @@
         "docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
         "deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
       ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE (sharedRepositorySplits=True)",
       "mergeEvidence": {
         "number": 646,
@@ -1375,9 +1316,7 @@
       "jiraUrl": "https://minhpnq1807.atlassian.net/browse/LCSP-403",
       "implementationScope": "PRODUCT_CODE_PRESENT_DEPLOYMENT_UNVERIFIED",
       "recordedLiveEvidence": "NOT_ESTABLISHED",
-      "originalResearchReferences": [
-        "https://react-lm.github.io/"
-      ],
+      "originalResearchReferences": ["https://react-lm.github.io/"],
       "originalResearchAttribution": "**Research ID:** P18 | **Priority:** P0\n\nReAct: Synergizing Reasoning and Acting in Language Models\n\nICLR, 2023  |  [Nguồn nghiên cứu](https://react-lm.github.io/)\n\nModule  Assessment Root · Planning · Skills\n\nPhụ thuộc  P14 (LCSP-399), P15 (LCSP-400)",
       "originalResearchContext": "ReAct kết hợp suy luận và hành động tương tác với môi trường, để quan sát từ công cụ định hướng bước tiếp theo. Bài nghiên cứu hỗ trợ cách điều tra chủ động, không bảo đảm mọi chuỗi tool call là hữu ích.",
       "originalHypothesisContext": "Áp dụng:  Root dùng native planning/todos và công cụ tìm evidence, điều chỉnh hướng điều tra khi gặp chứng cứ mới, tìm phản chứng trước kết luận quan trọng.\n\nCải thiện:  Giảm keyword-driven audit, lặp tìm kiếm không hiệu quả và xác nhận thiên lệch giả thuyết ban đầu.",
@@ -1457,9 +1396,7 @@
         "deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
         "deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
       ],
-      "executionModesObserved": [
-        "SCRIPTED"
-      ],
+      "executionModesObserved": ["SCRIPTED"],
       "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE (independentRepoHoldout=True)",
       "mergeEvidence": {
         "number": 657,
@@ -1472,9 +1409,7 @@
       "jiraUrl": "https://minhpnq1807.atlassian.net/browse/LCSP-404",
       "implementationScope": "PRODUCT_CODE_PRESENT_DEPLOYMENT_UNVERIFIED",
       "recordedLiveEvidence": "NOT_ESTABLISHED",
-      "originalResearchReferences": [
-        "https://aclanthology.org/2024.tacl-1.9/"
-      ],
+      "originalResearchReferences": ["https://aclanthology.org/2024.tacl-1.9/"],
       "originalResearchAttribution": "**Research ID:** P19 | **Priority:** P0\n\nLost in the Middle: How Language Models Use Long Contexts\n\nTACL, 2024  |  [Nguồn nghiên cứu](https://aclanthology.org/2024.tacl-1.9/)\n\nModule  Assessment Root · Governed summarization · Checkpoint\n\nPhụ thuộc  P14 (LCSP-399), P15 (LCSP-400)",
       "originalResearchContext": "Nghiên cứu phát hiện hiệu quả dùng thông tin trong context dài có thể phụ thuộc vị trí; thông tin ở giữa dễ bị bỏ sót trong một số tác vụ và mô hình.",
       "originalHypothesisContext": "Áp dụng:  Kiểm chứng context isolation, summary, persistent Root và resume hiện có; lưu nguồn luật, điều kiện, ngoại lệ, fact HITL và evidence cần thiết để Root đọc lại.\n\nCải thiện:  Giảm mất thông tin khi audit dài, đánh giá nhiều rule hoặc tạm dừng rồi tiếp tục; tăng tính nhất quán mà không nạp toàn repo.",
@@ -1656,10 +1591,7 @@
       "jiraKey": "LCSP-266",
       "title": "Memory / hallucination research",
       "commitsFoundInRepo": 0,
-      "relatedCommits": [
-        "2dde1c469",
-        "8f0b2519c"
-      ],
+      "relatedCommits": ["2dde1c469", "8f0b2519c"],
       "note": "No literal LCSP-266 commits in git history; governed Scope A/B/C memory and anti-hallucination constraints are implemented via LCSP-265/LCSP-360."
     },
     {
@@ -1740,16 +1672,9 @@
       "FINDINGS_CITATIONS_COMPONENT",
       "FINDINGS_P10_POSTGRES_HTTP"
     ],
-    "LCSP-404": [
-      "P19_POSTGRES_GREEN",
-      "FINDINGS_P19_POSTGRES"
-    ],
-    "LCSP-414": [
-      "S01_CURRENT"
-    ],
-    "LCSP-405": [
-      "NATIVE_ROOT_CONTROLS"
-    ],
+    "LCSP-404": ["P19_POSTGRES_GREEN", "FINDINGS_P19_POSTGRES"],
+    "LCSP-414": ["S01_CURRENT"],
+    "LCSP-405": ["NATIVE_ROOT_CONTROLS"],
     "traceIndex": "LCSP-final-trace-and-results-index.json"
   }
 }

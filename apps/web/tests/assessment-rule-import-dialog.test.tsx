@@ -161,7 +161,10 @@ test("a clean dry run unlocks the import, which then sends the same document for
       await settle();
       assert.equal(importStub.calls.length, 1);
       assert.equal(JSON.parse(importStub.calls[0].body ?? "{}").dryRun, false);
-      assert.match(document.body.textContent ?? "", /Import finished/);
+      assert.match(
+        document.body.textContent ?? "",
+        /2 · Import prepared resultsPrepared/,
+      );
     } finally {
       importStub.restore();
     }
@@ -203,7 +206,7 @@ test("a file for another catalog is refused locally and nothing is sent", async 
   }
 });
 
-test("choosing self-attestation needs a reason, is sent with the check and invalidates an earlier check", async () => {
+test("choosing self-attestation sends default attestation with the check without a reason field and invalidates an earlier check", async () => {
   const fetchStub = installFetch({ [importRoute]: result(true) });
   try {
     renderDialog();
@@ -218,35 +221,18 @@ test("choosing self-attestation needs a reason, is sent with the check and inval
     click(attest);
     await settle();
 
-    // A blank reason blocks the check, so nothing is sent.
-    click(byText(document.body, "button", "Check (dry run)"));
-    await settle();
-    assert.equal(fetchStub.calls.length, 0);
-    assert.match(
-      document.body.textContent ?? "",
-      /Enter the reason for self-attestation/,
+    assert.equal(
+      document.querySelector("#assessment-rule-import-self-attest-reason"),
+      null,
+      "reason field is hidden",
     );
-
-    const reason = document.querySelector<HTMLTextAreaElement>(
-      "#assessment-rule-import-self-attest-reason",
-    );
-    assert.ok(reason, "reason field appears once self-attestation is chosen");
-    const setValue = Object.getOwnPropertyDescriptor(
-      HTMLTextAreaElement.prototype,
-      "value",
-    )?.set;
-    await act(async () => {
-      setValue?.call(reason, "  Đã rà soát nội dung  ");
-      reason.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await settle();
 
     click(byText(document.body, "button", "Check (dry run)"));
     await settle();
     assert.equal(fetchStub.calls.length, 1);
     assert.deepEqual(JSON.parse(fetchStub.calls[0].body ?? "{}").selfAttestation, {
       confirmsSelfAttestation: true,
-      reason: "Đã rà soát nội dung",
+      reason: "Admin self-attested via rule import dialog",
     });
     const importButton = () =>
       byText<HTMLButtonElement>(document.body, "button", "Import");

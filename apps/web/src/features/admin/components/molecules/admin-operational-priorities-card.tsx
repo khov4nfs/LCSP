@@ -1,14 +1,15 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import type { MessageKey } from "@lcsp/i18n";
+import type { AdminOperationalPriorities } from "@lcsp/contracts/auth";
 import { AlertCircle } from "lucide-react";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
-import { AdminSectionCardHeader } from "./admin-overview-primitives";
 import { cn } from "@/lib/utils";
+import { AdminSectionCardHeader } from "./admin-overview-primitives";
 
 export type AdminPriorityQueueItem = {
   id: string;
@@ -20,27 +21,37 @@ export type AdminPriorityQueueItem = {
 };
 
 export function AdminOperationalPrioritiesCard({
+  priorities,
   items,
-  totalExceptions,
-  totalLegalSources,
+  isLoading = false,
   className,
 }: {
+  priorities?: AdminOperationalPriorities;
   items?: AdminPriorityQueueItem[];
-  totalExceptions?: number;
-  totalLegalSources?: number;
+  isLoading?: boolean;
   className?: string;
 }) {
-  const defaultItems: AdminPriorityQueueItem[] = items ?? [
+  const awaitingInputCount = priorities?.awaitingInputCount ?? 0;
+  const failedAssessmentsCount = priorities?.failedAssessmentsCount ?? 0;
+  const pendingLegalReviewsCount = priorities?.pendingLegalReviewsCount ?? 0;
+  const totalExceptionsCount = priorities?.totalExceptionsCount ?? 0;
+  const totalOutstandingCount = priorities?.totalOutstandingCount ?? 0;
+  const totalLegalSourcesCount = priorities?.totalLegalSourcesCount ?? 0;
+
+  // Why: All queue counts and labels must come from real backend metrics and @lcsp/i18n.
+  // How: Build the priority list from AdminOperationalPriorities without hardcoded fallback numbers.
+  // Invariant: Zero counts render as 0 instead of synthetic placeholder figures.
+  const queueItems: AdminPriorityQueueItem[] = items ?? [
     {
       id: "awaiting-input",
       title: formatAppMessage(
         "pages.admin.overview.operationalPriorities.awaitingInputTitle" as MessageKey,
-        { count: 12 },
+        { count: awaitingInputCount },
       ),
       category: resolveAppMessage(
         "pages.admin.overview.operationalPriorities.awaitingInputCategory" as MessageKey,
       ),
-      count: 12,
+      count: awaitingInputCount,
       href: "/admin/overview",
       tone: "warning",
     },
@@ -48,30 +59,60 @@ export function AdminOperationalPrioritiesCard({
       id: "failed-assessments",
       title: formatAppMessage(
         "pages.admin.overview.operationalPriorities.failedAssessmentsTitle" as MessageKey,
-        { count: 6 },
+        { count: failedAssessmentsCount },
       ),
       category: resolveAppMessage(
         "pages.admin.overview.operationalPriorities.failedAssessmentsCategory" as MessageKey,
       ),
-      count: 6,
+      count: failedAssessmentsCount,
       href: "/admin/overview",
       tone: "danger",
     },
     {
       id: "legal-reviews",
       title: formatAppMessage(
-        "pages.admin.overview.operationalPriorities.legalReviewsTitle" as MessageKey,
-        { count: 4 },
+        "pages.admin.overview.operationalPriorities.pendingLegalReviewsTitle" as MessageKey,
+        { count: pendingLegalReviewsCount },
       ),
       category: resolveAppMessage(
-        "pages.admin.overview.operationalPriorities.legalReviewsCategory" as MessageKey,
+        "pages.admin.overview.operationalPriorities.pendingLegalReviewsCategory" as MessageKey,
       ),
-      count: 4,
+      count: pendingLegalReviewsCount,
       href: "/admin/legal-source-versions",
       tone: "warning",
     },
   ];
-  const totalOutstanding = defaultItems.reduce((sum, item) => sum + item.count, 0);
+
+  const viewLabel = resolveAppMessage(
+    "pages.admin.overview.operationalPriorities.viewAction" as MessageKey,
+  );
+
+  if (isLoading) {
+    return (
+      <div
+        className={cn(
+          "flex flex-col justify-between rounded-2xl border border-[#DDE5EB] bg-white p-5 shadow-xs",
+          className,
+        )}
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3.5 w-56" />
+          </div>
+          <div className="space-y-3 pt-2">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        </div>
+        <div className="mt-4 space-y-2 border-t border-[#D6DFE7] pt-3">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -79,7 +120,7 @@ export function AdminOperationalPrioritiesCard({
       data-figma-name="Operational priorities"
       className={cn(
         "flex flex-col justify-between rounded-2xl border border-[#DDE5EB] bg-white p-5 shadow-xs",
-        className
+        className,
       )}
     >
       <div>
@@ -91,7 +132,7 @@ export function AdminOperationalPrioritiesCard({
             )}
             description={formatAppMessage(
               "pages.admin.overview.operationalPriorities.description" as MessageKey,
-              { count: totalOutstanding },
+              { count: totalOutstandingCount },
             )}
             titleClassName="text-lg font-bold text-[#101C29]"
             descriptionClassName="text-xs text-[#48586A]"
@@ -100,7 +141,7 @@ export function AdminOperationalPrioritiesCard({
 
         {/* Priority items list */}
         <div className="mt-4 divide-y divide-[#D6DFE7]">
-          {defaultItems.map((item) => (
+          {queueItems.map((item) => (
             <div key={item.id} className="flex items-center justify-between py-3">
               <div className="flex items-center gap-3">
                 <div
@@ -108,7 +149,7 @@ export function AdminOperationalPrioritiesCard({
                     "flex size-8 shrink-0 items-center justify-center rounded-lg",
                     item.tone === "danger"
                       ? "bg-red-50 text-red-600"
-                      : "bg-amber-50 text-amber-600"
+                      : "bg-amber-50 text-amber-600",
                   )}
                 >
                   <AlertCircle className="size-4" />
@@ -122,11 +163,7 @@ export function AdminOperationalPrioritiesCard({
                 href={item.href}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#11545B] hover:text-[#0b383d] transition-colors"
               >
-                <span>
-                  {resolveAppMessage(
-                    "pages.admin.overview.operationalPriorities.viewAction" as MessageKey,
-                  )}
-                </span>
+                <span>{viewLabel}</span>
                 <span aria-hidden="true">›</span>
               </Link>
             </div>
@@ -140,10 +177,13 @@ export function AdminOperationalPrioritiesCard({
           label={resolveAppMessage(
             "pages.admin.overview.operationalPriorities.assessmentExceptionsLabel" as MessageKey,
           )}
-          value={totalExceptions ?? 18}
+          value={totalExceptionsCount}
           context={formatAppMessage(
             "pages.admin.overview.operationalPriorities.assessmentExceptionsContext" as MessageKey,
-            { awaiting: 12, failed: 6 },
+            {
+              awaiting: awaitingInputCount,
+              failed: failedAssessmentsCount,
+            },
           )}
           variant={NEXT_METRIC_VARIANTS.attention}
           href="/admin/overview"
@@ -152,7 +192,7 @@ export function AdminOperationalPrioritiesCard({
           label={resolveAppMessage(
             "pages.admin.overview.operationalPriorities.legalSourcesLabel" as MessageKey,
           )}
-          value={totalLegalSources ?? 184}
+          value={totalLegalSourcesCount}
           context={resolveAppMessage(
             "pages.admin.overview.operationalPriorities.legalSourcesContext" as MessageKey,
           )}

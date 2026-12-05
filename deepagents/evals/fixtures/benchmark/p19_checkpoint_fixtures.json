@@ -1,7 +1,7 @@
 {
   "schemaVersion": "LCSP_P19_CHECKPOINT_FIXTURES_R2_V1",
   "corpusPin": {
-    "corpus_id": "lcsp-402-vn-cong-bao-v1",
+    "corpus_id": "vn-cong-bao-v1",
     "version": "2026-11-28.vn-cong-bao-v1",
     "asOfDate": "2026-11-28",
     "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
@@ -15,10 +15,7 @@
       "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
       "repositorySnapshotId": "snap-repo10-p19-v1",
       "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "ruleIds": [
-        "VN-PDPL-91-ART14-CL1-PTA",
-        "VN-PDPL-91-ART14-CL2"
-      ],
+      "ruleIds": ["VN-PDPL-91-ART14-CL1-PTA", "VN-PDPL-91-ART14-CL2"],
       "legalCitation": {
         "documentId": "91-2025-QH15",
         "documentNumber": "91/2025/QH15",
@@ -66,10 +63,7 @@
       "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
       "repositorySnapshotId": "snap-repo12-p19-v1",
       "repositoryCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "ruleIds": [
-        "VN-AI-134-ART11-CL1",
-        "VN-ETHICS-05-ART3-CL1-PTC"
-      ],
+      "ruleIds": ["VN-AI-134-ART11-CL1", "VN-ETHICS-05-ART3-CL1-PTC"],
       "legalCitation": {
         "documentId": "134-2025-QH15",
         "documentNumber": "134/2025/QH15",

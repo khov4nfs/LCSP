@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "bulletin-VN-AI-RISK-VERSION",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
       "version": "LCSP-402 Công báo Việt Nam v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-bulletin-vn-ai-risk-version-1"
-    ],
+    "evidenceReferences": ["ev-bulletin-vn-ai-risk-version-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -276,9 +274,7 @@
             "statement": "Đối với hệ thống được phân loại là rủi ro trung bình hoặc rủi ro cao, nhà cung cấp phải thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng."
           }
         ],
-        "exceptions": [
-          "Hệ thống AI thuộc diện rủi ro thấp"
-        ],
+        "exceptions": ["Hệ thống AI thuộc diện rủi ro thấp"],
         "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
         "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
         "requirement_title": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
@@ -295,9 +291,7 @@
       "state": "SUCCEEDED",
       "threadId": "9123fdf1-2eda-4a0a-ad22-1dda04c23624"
     },
-    "targetRuleIds": [
-      "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
-    ],
+    "targetRuleIds": ["VN-AI-RISK-CLASSIFICATION-NOTIFICATION"],
     "threadId": "9123fdf1-2eda-4a0a-ad22-1dda04c23624",
     "trialIndex": 0
   },

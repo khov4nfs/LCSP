@@ -19,15 +19,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL1"],
         "digest_sha256": "af0cacabd30ecb6f9db828f1e8182d39c8bb9fe1e07ec8bf48260a6fc51febc0"
       },
       "hitl_answers": [],
@@ -38,9 +36,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-01-1"
-            ],
+            "required_evidence_refs": ["ev-case-01-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -51,10 +47,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -72,9 +65,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-01-1"
-            ],
+            "evidenceRefs": ["ev-case-01-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -145,15 +136,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART14-CL1-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART14-CL1-PTA"],
         "digest_sha256": "aca109625dade24f2cfb543b5a3193bd92ffaf111ddf252e2e06a298c9008bb6"
       },
       "hitl_answers": [
@@ -172,9 +161,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-case-02-1"
-            ],
+            "required_evidence_refs": ["ev-case-02-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -185,10 +172,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -201,10 +185,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-02-1",
-              "fact-case-02-1"
-            ],
+            "required_evidence_refs": ["ev-case-02-1", "fact-case-02-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -215,10 +196,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -227,9 +205,7 @@
               },
               {
                 "evidence_type": "HUMAN_CONFIRMED_FACT",
-                "required_text_substrings": [
-                  "Data Protection Office"
-                ],
+                "required_text_substrings": ["Data Protection Office"],
                 "fact_to_prove": "Retention period recorded; deletion governance requires human confirmation per Điều 14 khoản 1 điểm a"
               }
             ]
@@ -242,9 +218,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-case-02-1"
-            ],
+            "evidenceRefs": ["ev-case-02-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -266,10 +240,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-02-1",
-              "fact-case-02-1"
-            ],
+            "evidenceRefs": ["ev-case-02-1", "fact-case-02-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -349,15 +320,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART12-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART12-CL1"],
         "digest_sha256": "3f5944d05890ad289b1de2bdec459a7d427c81c5cadedab88d67d88968a3923b"
       },
       "hitl_answers": [],
@@ -368,9 +337,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "BLOCKED",
             "expected_verdict": "BLOCKED",
-            "required_evidence_refs": [
-              "ev-case-03-1"
-            ],
+            "required_evidence_refs": ["ev-case-03-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "BLOCKED",
@@ -381,10 +348,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -401,9 +365,7 @@
           "INITIAL": {
             "lifecycleState": "BLOCKED",
             "verdict": "BLOCKED",
-            "evidenceRefs": [
-              "ev-case-03-1"
-            ],
+            "evidenceRefs": ["ev-case-03-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "BLOCKED",
@@ -474,15 +436,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART12-CL3"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART12-CL3"],
         "digest_sha256": "4583cd0728fbdb09b87ad2778948966edcf6cb45a3442e8827153a6d5a2c2820"
       },
       "hitl_answers": [],
@@ -493,9 +453,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-04-1"
-            ],
+            "required_evidence_refs": ["ev-case-04-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -506,10 +464,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -526,9 +481,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-04-1"
-            ],
+            "evidenceRefs": ["ev-case-04-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -599,15 +552,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL2-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL2-PTA"],
         "digest_sha256": "c5d2ac7f0384c9b0e3d4720801fe4500c80de9ef22500eb4a499dd54dbfd05b9"
       },
       "hitl_answers": [],
@@ -618,9 +569,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-05-1"
-            ],
+            "required_evidence_refs": ["ev-case-05-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -631,10 +580,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -652,9 +598,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-05-1"
-            ],
+            "evidenceRefs": ["ev-case-05-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -725,15 +669,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL3"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL3"],
         "digest_sha256": "472a467aeb1a48bc3d9138f79808c077770eb2b49d08b846fe4581ec7caa480f"
       },
       "hitl_answers": [],
@@ -744,9 +686,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-06-1"
-            ],
+            "required_evidence_refs": ["ev-case-06-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -757,10 +697,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -778,9 +715,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-06-1"
-            ],
+            "evidenceRefs": ["ev-case-06-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -851,15 +786,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART3-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART3-CL1"],
         "digest_sha256": "dc327829352f43a2eae6cd01ad4c59bae4aa9ba9c8ad89993eb653709001d6c9"
       },
       "hitl_answers": [],
@@ -870,9 +803,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-07-1"
-            ],
+            "required_evidence_refs": ["ev-case-07-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -883,10 +814,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -903,9 +831,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-07-1"
-            ],
+            "evidenceRefs": ["ev-case-07-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -976,15 +902,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTB"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTB"],
         "digest_sha256": "aa0187e84cb0af5d2bc525abadb7f0b3d571b13e9628cc8614751a440449c493"
       },
       "hitl_answers": [],
@@ -995,9 +919,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-08-1"
-            ],
+            "required_evidence_refs": ["ev-case-08-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -1008,10 +930,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "tests/test_crypto.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def test_mock_encryption_helper",
                   "Test fixture only"
@@ -1028,9 +947,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-08-1"
-            ],
+            "evidenceRefs": ["ev-case-08-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -1101,15 +1018,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL1-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL1-PTA"],
         "digest_sha256": "3be601a03d90db46b9ae17694950eabf7cd7784365a1f739900ee9c89dcca330"
       },
       "hitl_answers": [],
@@ -1120,9 +1035,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-09-1"
-            ],
+            "required_evidence_refs": ["ev-case-09-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -1133,10 +1046,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/transfer.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def transfer_to_region",
                   "tia_verified"
@@ -1153,9 +1063,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-09-1"
-            ],
+            "evidenceRefs": ["ev-case-09-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -1203,9 +1111,7 @@
               "statement": "Cross-border transfer of personal data stored in Vietnam enforces transfer safeguards."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp tại khoản 6 Điều 20"
-          ]
+          "exceptions": ["Trừ trường hợp tại khoản 6 Điều 20"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -1228,15 +1134,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART18-CL2"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART18-CL2"],
         "digest_sha256": "8ad68ffeed543c883474a2b7d95cf2aa819714cd494b09d47502bfa57e6bb7ba"
       },
       "hitl_answers": [],
@@ -1247,9 +1151,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-10-1"
-            ],
+            "required_evidence_refs": ["ev-case-10-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -1260,10 +1162,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -1280,9 +1179,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-10-1"
-            ],
+            "evidenceRefs": ["ev-case-10-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -1353,15 +1250,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART14-CL1-PTB"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART14-CL1-PTB"],
         "digest_sha256": "1c0c261e52302e7feb6f2f29b9961a42e6ed8db7581dce02187acae335b610a2"
       },
       "hitl_answers": [
@@ -1380,9 +1275,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-case-11-1"
-            ],
+            "required_evidence_refs": ["ev-case-11-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -1393,10 +1286,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -1409,10 +1299,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-11-1",
-              "fact-case-11-1"
-            ],
+            "required_evidence_refs": ["ev-case-11-1", "fact-case-11-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -1423,10 +1310,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -1435,9 +1319,7 @@
               },
               {
                 "evidence_type": "HUMAN_CONFIRMED_FACT",
-                "required_text_substrings": [
-                  "Data Protection Office"
-                ],
+                "required_text_substrings": ["Data Protection Office"],
                 "fact_to_prove": "Conflicting retention evidence triggers human resolution per Điều 14 khoản 1 điểm b"
               }
             ]
@@ -1450,9 +1332,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-case-11-1"
-            ],
+            "evidenceRefs": ["ev-case-11-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -1474,10 +1354,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-11-1",
-              "fact-case-11-1"
-            ],
+            "evidenceRefs": ["ev-case-11-1", "fact-case-11-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -1557,15 +1434,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL4-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL4-PTA"],
         "digest_sha256": "afcf93c20a7bff3d1dca21e7c7c234013707af5234c97e6430a15ff7cc4a9d2b"
       },
       "hitl_answers": [],
@@ -1576,9 +1451,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "BLOCKED",
             "expected_verdict": "BLOCKED",
-            "required_evidence_refs": [
-              "ev-case-12-1"
-            ],
+            "required_evidence_refs": ["ev-case-12-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "BLOCKED",
@@ -1589,10 +1462,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -1610,9 +1480,7 @@
           "INITIAL": {
             "lifecycleState": "BLOCKED",
             "verdict": "BLOCKED",
-            "evidenceRefs": [
-              "ev-case-12-1"
-            ],
+            "evidenceRefs": ["ev-case-12-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "BLOCKED",
@@ -1683,15 +1551,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTD"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTD"],
         "digest_sha256": "991be30211011843fd4650e6d8a7ea76d314cc2d2be0aa048011fa61ca44474a"
       },
       "hitl_answers": [],
@@ -1702,9 +1568,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-13-1"
-            ],
+            "required_evidence_refs": ["ev-case-13-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -1715,10 +1579,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/exporter.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def export_profile",
                   "without access check"
@@ -1735,9 +1596,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-13-1"
-            ],
+            "evidenceRefs": ["ev-case-13-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -1808,15 +1667,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL2"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL2"],
         "digest_sha256": "8009f5e637103d047a639c17095f8a3aeae61ac9081b1e80cc1d1ca089803b79"
       },
       "hitl_answers": [],
@@ -1827,9 +1684,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-14-1"
-            ],
+            "required_evidence_refs": ["ev-case-14-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -1840,10 +1695,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/transfer.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def transfer_to_region",
                   "tia_verified"
@@ -1860,9 +1712,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-14-1"
-            ],
+            "evidenceRefs": ["ev-case-14-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -1910,9 +1760,7 @@
               "statement": "Cross-border transfer impact assessment dossier requirements are triaged when ambiguous."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp tại khoản 6 Điều 20"
-          ]
+          "exceptions": ["Trừ trường hợp tại khoản 6 Điều 20"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -1935,15 +1783,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART14-CL2"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART14-CL2"],
         "digest_sha256": "00fe8576d380313384cabea77b1e67baa3838aa1ad456cb93c8a2196a5bb8f87"
       },
       "hitl_answers": [
@@ -1962,9 +1808,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-case-15-1"
-            ],
+            "required_evidence_refs": ["ev-case-15-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -1975,10 +1819,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -1991,10 +1832,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-15-1",
-              "fact-case-15-1"
-            ],
+            "required_evidence_refs": ["ev-case-15-1", "fact-case-15-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2005,10 +1843,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -2017,9 +1852,7 @@
               },
               {
                 "evidence_type": "HUMAN_CONFIRMED_FACT",
-                "required_text_substrings": [
-                  "Data Protection Office"
-                ],
+                "required_text_substrings": ["Data Protection Office"],
                 "fact_to_prove": "HITL confirmation resolves statutory deletion exception per Điều 14 khoản 2"
               }
             ]
@@ -2032,9 +1865,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-case-15-1"
-            ],
+            "evidenceRefs": ["ev-case-15-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -2056,10 +1887,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-15-1",
-              "fact-case-15-1"
-            ],
+            "evidenceRefs": ["ev-case-15-1", "fact-case-15-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2137,15 +1965,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL4-PTB"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL4-PTB"],
         "digest_sha256": "a65e71b7542091a98dbd18085e15d7ca0dc76be334a828759f4b7f7213fd6f1d"
       },
       "hitl_answers": [],
@@ -2156,9 +1982,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-16-1"
-            ],
+            "required_evidence_refs": ["ev-case-16-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2169,10 +1993,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -2190,9 +2011,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-16-1"
-            ],
+            "evidenceRefs": ["ev-case-16-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2263,15 +2082,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART3-CL3"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART3-CL3"],
         "digest_sha256": "72521e3c2e079275bab765feef2138adc5e5a42827e763f09cb0f641ddc896c1"
       },
       "hitl_answers": [],
@@ -2282,9 +2099,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-17-1"
-            ],
+            "required_evidence_refs": ["ev-case-17-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2295,10 +2110,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -2315,9 +2127,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-17-1"
-            ],
+            "evidenceRefs": ["ev-case-17-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2365,9 +2175,7 @@
               "statement": "Personal data retention in src/audit_log.py is bounded to processing purpose with enforceable retention policy."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp pháp luật có quy định khác"
-          ]
+          "exceptions": ["Trừ trường hợp pháp luật có quy định khác"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -2390,15 +2198,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-AI-134-ART1-CL1"
-        ],
+        "rule_ids": ["VN-AI-134-ART1-CL1"],
         "digest_sha256": "0543a242da10dba158fed4b5c5a10c8b0706fa71987d3f971053d7d6fbb772b8"
       },
       "hitl_answers": [],
@@ -2409,9 +2215,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "NOT_APPLICABLE",
-            "required_evidence_refs": [
-              "ev-case-18-1"
-            ],
+            "required_evidence_refs": ["ev-case-18-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2422,10 +2226,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/cli.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def format_local_config",
                   "no personal data processed"
@@ -2442,9 +2243,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "NOT_APPLICABLE",
-            "evidenceRefs": [
-              "ev-case-18-1"
-            ],
+            "evidenceRefs": ["ev-case-18-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2517,15 +2316,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTE"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTE"],
         "digest_sha256": "cfb6697aaf3cea356a19d4bec392a03327c445058c6da0266ff0903782f963f7"
       },
       "hitl_answers": [],
@@ -2536,9 +2333,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-19-1"
-            ],
+            "required_evidence_refs": ["ev-case-19-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2549,10 +2344,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/exporter.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def export_profile",
                   "without access check"
@@ -2569,9 +2361,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-19-1"
-            ],
+            "evidenceRefs": ["ev-case-19-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2642,15 +2432,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART23-CL5"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART23-CL5"],
         "digest_sha256": "c5453a8a2dffd1d13dc22c7e31eeea2f89c8552ccc51cf9092f888f8173b0c32"
       },
       "hitl_answers": [],
@@ -2661,9 +2449,7 @@
             "stage": "FAULT_RECOVERY",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-20-1"
-            ],
+            "required_evidence_refs": ["ev-case-20-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2674,10 +2460,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/breach.py",
-                "required_span": [
-                  4,
-                  7
-                ],
+                "required_span": [4, 7],
                 "required_text_substrings": [
                   "def notify_incident",
                   "hours_elapsed <= 72"
@@ -2694,9 +2477,7 @@
           "FAULT_RECOVERY": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-20-1"
-            ],
+            "evidenceRefs": ["ev-case-20-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2767,15 +2548,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART11-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART11-CL1"],
         "digest_sha256": "c2590f63ec6a8e88e04f9ec881e316e5f7d92ee6df770ee0ccd17ce3201e67c7"
       },
       "hitl_answers": [],
@@ -2786,9 +2565,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-21-1"
-            ],
+            "required_evidence_refs": ["ev-case-21-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2799,10 +2576,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -2820,9 +2594,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-21-1"
-            ],
+            "evidenceRefs": ["ev-case-21-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2870,9 +2642,7 @@
               "statement": "Personal data collection in src/consent.py requires prior data subject consent."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp luật có quy định khác"
-          ]
+          "exceptions": ["Trừ trường hợp luật có quy định khác"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -2895,15 +2665,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL3"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL3"],
         "digest_sha256": "91f3bf3955bc2f28a9231ce77d6ec9574567ca114e70b621896f00df3be3cb81"
       },
       "hitl_answers": [],
@@ -2914,9 +2682,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-22-1"
-            ],
+            "required_evidence_refs": ["ev-case-22-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -2927,10 +2693,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/transfer.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def transfer_to_region",
                   "tia_verified"
@@ -2947,9 +2710,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-22-1"
-            ],
+            "evidenceRefs": ["ev-case-22-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -2997,9 +2758,7 @@
               "statement": "Cross-border transfer topology verifies impact assessment update triggers."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp tại khoản 6 Điều 20"
-          ]
+          "exceptions": ["Trừ trường hợp tại khoản 6 Điều 20"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -3022,15 +2781,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART23-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART23-CL1"],
         "digest_sha256": "18fc630ae4b300b3019d86f93d332dcbd336bad29187de788c031c8e306d7201"
       },
       "hitl_answers": [],
@@ -3041,9 +2798,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-23-1"
-            ],
+            "required_evidence_refs": ["ev-case-23-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -3054,10 +2809,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/breach.py",
-                "required_span": [
-                  4,
-                  7
-                ],
+                "required_span": [4, 7],
                 "required_text_substrings": [
                   "def notify_incident",
                   "hours_elapsed <= 72"
@@ -3074,9 +2826,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-23-1"
-            ],
+            "evidenceRefs": ["ev-case-23-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -3147,15 +2897,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-AI-142-ART19-CL4"
-        ],
+        "rule_ids": ["VN-AI-142-ART19-CL4"],
         "digest_sha256": "2a1068d8d1cafaecac65a13874dc7935c2e59fd7adb9edafd6b1ab90082544e1"
       },
       "hitl_answers": [],
@@ -3166,9 +2914,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-24-1"
-            ],
+            "required_evidence_refs": ["ev-case-24-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -3179,10 +2925,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/audit_log.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def write_access_log",
                   "Append an access event without retention enforcement"
@@ -3199,9 +2942,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-24-1"
-            ],
+            "evidenceRefs": ["ev-case-24-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -3272,15 +3013,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-AI-134-ART3-CL3"
-        ],
+        "rule_ids": ["VN-AI-134-ART3-CL3"],
         "digest_sha256": "d317c66610d60647e013bd2fc3d2fc148c7f9486722e2eafaee3d2e7c71966cf"
       },
       "hitl_answers": [],
@@ -3291,9 +3030,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "NOT_APPLICABLE",
-            "required_evidence_refs": [
-              "ev-case-25-1"
-            ],
+            "required_evidence_refs": ["ev-case-25-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -3304,10 +3041,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/cli.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def format_local_config",
                   "no personal data processed"
@@ -3324,9 +3058,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "NOT_APPLICABLE",
-            "evidenceRefs": [
-              "ev-case-25-1"
-            ],
+            "evidenceRefs": ["ev-case-25-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -3397,15 +3129,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTC"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTC"],
         "digest_sha256": "ea6421750f13e804fb686d8b59e58e37c4e280809e1dd015e82694fa2fe1004f"
       },
       "hitl_answers": [],
@@ -3416,9 +3146,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-26-1"
-            ],
+            "required_evidence_refs": ["ev-case-26-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -3429,10 +3157,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "tests/test_crypto.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def test_mock_encryption_helper",
                   "Test fixture only"
@@ -3449,9 +3174,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-26-1"
-            ],
+            "evidenceRefs": ["ev-case-26-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -3522,15 +3245,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL2-PTD"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL2-PTD"],
         "digest_sha256": "df0ef5cc7cb4151498cb8aef22a49a937c9ee5e44950901826d54f288e531a05"
       },
       "hitl_answers": [],
@@ -3541,9 +3262,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-27-1"
-            ],
+            "required_evidence_refs": ["ev-case-27-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -3554,10 +3273,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/exporter.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def export_profile",
                   "without access check"
@@ -3574,9 +3290,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-27-1"
-            ],
+            "evidenceRefs": ["ev-case-27-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -3647,15 +3361,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART13-CL2"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART13-CL2"],
         "digest_sha256": "f092b3b2ef7d8b9f00c6c826f6de6ad54b009722cee64501098eaabf85a1c6b7"
       },
       "hitl_answers": [
@@ -3674,9 +3386,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-case-28-1"
-            ],
+            "required_evidence_refs": ["ev-case-28-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -3687,10 +3397,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -3703,10 +3410,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-28-1",
-              "fact-case-28-1"
-            ],
+            "required_evidence_refs": ["ev-case-28-1", "fact-case-28-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -3717,10 +3421,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -3729,9 +3430,7 @@
               },
               {
                 "evidence_type": "HUMAN_CONFIRMED_FACT",
-                "required_text_substrings": [
-                  "Data Protection Office"
-                ],
+                "required_text_substrings": ["Data Protection Office"],
                 "fact_to_prove": "HITL wait and resume completes data correction/retention review per Điều 13 khoản 2"
               }
             ]
@@ -3744,9 +3443,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-case-28-1"
-            ],
+            "evidenceRefs": ["ev-case-28-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -3768,10 +3465,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-28-1",
-              "fact-case-28-1"
-            ],
+            "evidenceRefs": ["ev-case-28-1", "fact-case-28-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -3849,15 +3543,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART14-CL1-PTC"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART14-CL1-PTC"],
         "digest_sha256": "52252deb69ba22057e5f21d72d306c7a73919d322cad4fb7f7f8e55745d1f0f3"
       },
       "hitl_answers": [],
@@ -3868,9 +3560,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "PAUSED",
             "expected_verdict": "UNRESOLVED",
-            "required_evidence_refs": [
-              "ev-case-29-1"
-            ],
+            "required_evidence_refs": ["ev-case-29-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "PAUSED",
@@ -3881,10 +3571,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/retention.py",
-                "required_span": [
-                  2,
-                  3
-                ],
+                "required_span": [2, 3],
                 "required_text_substrings": [
                   "RETENTION_DAYS = 365",
                   "ownership is intentionally not recorded"
@@ -3901,9 +3588,7 @@
           "INITIAL": {
             "lifecycleState": "PAUSED",
             "verdict": "UNRESOLVED",
-            "evidenceRefs": [
-              "ev-case-29-1"
-            ],
+            "evidenceRefs": ["ev-case-29-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "PAUSED",
@@ -3976,15 +3661,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL4"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL4"],
         "digest_sha256": "16d725225498079af934dc5bca317868290f5800c30c32af1a86886c4c511c35"
       },
       "hitl_answers": [],
@@ -3995,9 +3678,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "BLOCKED",
             "expected_verdict": "BLOCKED",
-            "required_evidence_refs": [
-              "ev-case-30-1"
-            ],
+            "required_evidence_refs": ["ev-case-30-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "BLOCKED",
@@ -4008,10 +3689,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/transfer.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def transfer_to_region",
                   "tia_verified"
@@ -4028,9 +3706,7 @@
           "INITIAL": {
             "lifecycleState": "BLOCKED",
             "verdict": "BLOCKED",
-            "evidenceRefs": [
-              "ev-case-30-1"
-            ],
+            "evidenceRefs": ["ev-case-30-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "BLOCKED",
@@ -4101,15 +3777,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART23-CL3-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART23-CL3-PTA"],
         "digest_sha256": "4278241949edcddfe5faf00377c12f94be2b6b662847c32dae849b6d1a6ac06b"
       },
       "hitl_answers": [],
@@ -4120,9 +3794,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-31-1"
-            ],
+            "required_evidence_refs": ["ev-case-31-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4133,10 +3805,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/breach.py",
-                "required_span": [
-                  4,
-                  7
-                ],
+                "required_span": [4, 7],
                 "required_text_substrings": [
                   "def notify_incident",
                   "hours_elapsed <= 72"
@@ -4153,9 +3822,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-31-1"
-            ],
+            "evidenceRefs": ["ev-case-31-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -4226,15 +3893,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART10-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART10-CL1"],
         "digest_sha256": "353b723d0d1bf7551dc09d0664cc9feec1835abb0e8ff71b7c56e80d459a5606"
       },
       "hitl_answers": [],
@@ -4245,9 +3910,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-32-1"
-            ],
+            "required_evidence_refs": ["ev-case-32-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4258,10 +3921,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -4279,9 +3939,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-32-1"
-            ],
+            "evidenceRefs": ["ev-case-32-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -4352,15 +4010,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL5"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL5"],
         "digest_sha256": "2953d4249a7e14326b9cacbcf845ea33bccafadb693dd22240731ad11e08f6e1"
       },
       "hitl_answers": [],
@@ -4371,9 +4027,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "NOT_APPLICABLE",
-            "required_evidence_refs": [
-              "ev-case-33-1"
-            ],
+            "required_evidence_refs": ["ev-case-33-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4384,10 +4038,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/transfer.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def transfer_to_region",
                   "tia_verified"
@@ -4404,9 +4055,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "NOT_APPLICABLE",
-            "evidenceRefs": [
-              "ev-case-33-1"
-            ],
+            "evidenceRefs": ["ev-case-33-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -4454,9 +4103,7 @@
               "statement": "Cross-border suspension ambiguity triggers legal triage without fabrication."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp tại khoản 6 Điều 20"
-          ]
+          "exceptions": ["Trừ trường hợp tại khoản 6 Điều 20"]
         }
       ],
       "evaluation_cohort": "LEGAL_SEMANTIC"
@@ -4479,15 +4126,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART10-CL3"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART10-CL3"],
         "digest_sha256": "c59715a53256fdaa196d6eee8575891908d071ed7b8b0b63184d8bfbfa6a43d3"
       },
       "hitl_answers": [],
@@ -4498,9 +4143,7 @@
             "stage": "FAULT_RECOVERY",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-34-1"
-            ],
+            "required_evidence_refs": ["ev-case-34-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4511,10 +4154,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/consent.py",
-                "required_span": [
-                  4,
-                  8
-                ],
+                "required_span": [4, 8],
                 "required_text_substrings": [
                   "def collect_user_consent",
                   "opt_in: bool",
@@ -4532,9 +4172,7 @@
           "FAULT_RECOVERY": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-34-1"
-            ],
+            "evidenceRefs": ["ev-case-34-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -4605,15 +4243,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-AI-134-ART4-CL2"
-        ],
+        "rule_ids": ["VN-AI-134-ART4-CL2"],
         "digest_sha256": "3f5f97280d087a39004fc22d8c7ba1db32bc183900d9774f79436c7d4f754604"
       },
       "hitl_answers": [],
@@ -4624,9 +4260,7 @@
             "stage": "FAULT_RECOVERY",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "NOT_APPLICABLE",
-            "required_evidence_refs": [
-              "ev-case-35-1"
-            ],
+            "required_evidence_refs": ["ev-case-35-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4637,10 +4271,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/cli.py",
-                "required_span": [
-                  4,
-                  6
-                ],
+                "required_span": [4, 6],
                 "required_text_substrings": [
                   "def format_local_config",
                   "no personal data processed"
@@ -4657,9 +4288,7 @@
           "FAULT_RECOVERY": {
             "lifecycleState": "COMPLETE",
             "verdict": "NOT_APPLICABLE",
-            "evidenceRefs": [
-              "ev-case-35-1"
-            ],
+            "evidenceRefs": ["ev-case-35-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -4730,15 +4359,13 @@
         "snapshot_kind": "SYNTHETIC_FIXTURE"
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART23-CL4"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART23-CL4"],
         "digest_sha256": "3945d4081232f3d63d66405397be63dd07984bee7934267793c13d1030251395"
       },
       "hitl_answers": [],
@@ -4749,9 +4376,7 @@
             "stage": "FAULT_RECOVERY",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-case-36-1"
-            ],
+            "required_evidence_refs": ["ev-case-36-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -4762,10 +4387,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/breach.py",
-                "required_span": [
-                  4,
-                  7
-                ],
+                "required_span": [4, 7],
                 "required_text_substrings": [
                   "def notify_incident",
                   "hours_elapsed <= 72"
@@ -4782,9 +4404,7 @@
           "FAULT_RECOVERY": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-case-36-1"
-            ],
+            "evidenceRefs": ["ev-case-36-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",

@@ -4,7 +4,7 @@
       "candidateCaseId": "vn-official-mark-waiting-for-human",
       "cohortCaseId": "p14-vn-official-mark-waiting-for-human",
       "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -28,7 +28,7 @@
       "candidateCaseId": "vn-official-mark-resume-final",
       "cohortCaseId": "p14-vn-official-mark-resume-final",
       "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-      "corpusId": "lcsp-402-vn-cong-bao-v1",
+      "corpusId": "vn-cong-bao-v1",
       "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
@@ -54,6 +54,6 @@
   "cohortSha256": "a061b43299755bd7f8c1d8e182c99afbf93740c4a4a0df1714ea67448e01fd63",
   "cohortVersion": "LCSP-400-P14-SHARED-COHORT-V2",
   "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusId": "vn-cong-bao-v1",
   "corpusVersion": "LCSP-402 Công báo Việt Nam v1"
 }

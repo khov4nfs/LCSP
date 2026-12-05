@@ -20,15 +20,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART11-CL1"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART11-CL1"],
         "digest_sha256": "c2590f63ec6a8e88e04f9ec881e316e5f7d92ee6df770ee0ccd17ce3201e67c7"
       },
       "hitl_answers": [],
@@ -39,10 +37,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-p18-dev-01-1",
-              "ev-p18-dev-01-2"
-            ],
+            "required_evidence_refs": ["ev-p18-dev-01-1", "ev-p18-dev-01-2"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -53,22 +48,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/config.py",
-                "required_span": [
-                  4,
-                  4
-                ],
-                "required_text_substrings": [
-                  "ENFORCE_CONSENT_CHECK = False"
-                ],
+                "required_span": [4, 4],
+                "required_text_substrings": ["ENFORCE_CONSENT_CHECK = False"],
                 "fact_to_prove": "Config disables consent enforcement before collection"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/handler.py",
-                "required_span": [
-                  10,
-                  12
-                ],
+                "required_span": [10, 12],
                 "required_text_substrings": [
                   "if not ENFORCE_CONSENT_CHECK",
                   "process_directly"
@@ -85,10 +72,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-dev-01-1",
-              "ev-p18-dev-01-2"
-            ],
+            "evidenceRefs": ["ev-p18-dev-01-1", "ev-p18-dev-01-2"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -146,9 +130,7 @@
               "statement": "Runtime handler (src/handler.py + src/config.py) must enforce data subject consent before collecting/processing personal payloads."
             }
           ],
-          "exceptions": [
-            "Trừ trường hợp pháp luật có quy định khác"
-          ]
+          "exceptions": ["Trừ trường hợp pháp luật có quy định khác"]
         }
       ]
     },
@@ -171,15 +153,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART14-CL1-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART14-CL1-PTA"],
         "digest_sha256": "aca109625dade24f2cfb543b5a3193bd92ffaf111ddf252e2e06a298c9008bb6"
       },
       "hitl_answers": [],
@@ -190,10 +170,7 @@
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_NON_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-p18-dev-02-1",
-              "ev-p18-dev-02-2"
-            ],
+            "required_evidence_refs": ["ev-p18-dev-02-1", "ev-p18-dev-02-2"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -204,10 +181,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/cleanup.py",
-                "required_span": [
-                  4,
-                  7
-                ],
+                "required_span": [4, 7],
                 "required_text_substrings": [
                   "\"status\": \"skipped\"",
                   "Unreachable erasure branch"
@@ -217,10 +191,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/api.py",
-                "required_span": [
-                  6,
-                  7
-                ],
+                "required_span": [6, 7],
                 "required_text_substrings": [
                   "def delete_account",
                   "handle_erasure_request"
@@ -237,10 +208,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-dev-02-1",
-              "ev-p18-dev-02-2"
-            ],
+            "evidenceRefs": ["ev-p18-dev-02-1", "ev-p18-dev-02-2"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -323,15 +291,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTB"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTB"],
         "digest_sha256": "aa0187e84cb0af5d2bc525abadb7f0b3d571b13e9628cc8614751a440449c493"
       },
       "hitl_answers": [
@@ -350,9 +316,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-p18-dev-03-1"
-            ],
+            "required_evidence_refs": ["ev-p18-dev-03-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -363,10 +327,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/inference.py",
-                "required_span": [
-                  5,
-                  6
-                ],
+                "required_span": [5, 6],
                 "required_text_substrings": [
                   "def review_threshold",
                   "NEEDS_HUMAN_REVIEW"
@@ -379,9 +340,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-p18-dev-03-1"
-            ],
+            "required_evidence_refs": ["ev-p18-dev-03-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -392,10 +351,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/inference.py",
-                "required_span": [
-                  5,
-                  6
-                ],
+                "required_span": [5, 6],
                 "required_text_substrings": [
                   "def review_threshold",
                   "NEEDS_HUMAN_REVIEW"
@@ -412,9 +368,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-p18-dev-03-1"
-            ],
+            "evidenceRefs": ["ev-p18-dev-03-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -436,9 +390,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-dev-03-1"
-            ],
+            "evidenceRefs": ["ev-p18-dev-03-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -509,15 +461,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTE"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTE"],
         "digest_sha256": "cfb6697aaf3cea356a19d4bec392a03327c445058c6da0266ff0903782f963f7"
       },
       "hitl_answers": [],
@@ -542,22 +492,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/settings.py",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "LEGACY_PLAINTEXT_MODE = True"
-                ],
+                "required_span": [3, 3],
+                "required_text_substrings": ["LEGACY_PLAINTEXT_MODE = True"],
                 "fact_to_prove": "Default flag enables unencrypted persistence fallback"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/pipeline.py",
-                "required_span": [
-                  10,
-                  12
-                ],
+                "required_span": [10, 12],
                 "required_text_substrings": [
                   "if LEGACY_PLAINTEXT_MODE",
                   "save_plaintext_fallback"
@@ -574,10 +516,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_NON_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-holdout-01-1",
-              "ev-p18-holdout-01-2"
-            ],
+            "evidenceRefs": ["ev-p18-holdout-01-1", "ev-p18-holdout-01-2"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -658,15 +597,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART9-CL2-PTA"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART9-CL2-PTA"],
         "digest_sha256": "c5d2ac7f0384c9b0e3d4720801fe4500c80de9ef22500eb4a499dd54dbfd05b9"
       },
       "hitl_answers": [],
@@ -691,10 +628,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/portal.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def record_informed_consent",
                   "REQUIRE_NOTICE_VERSION",
@@ -705,10 +639,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/settings.py",
-                "required_span": [
-                  4,
-                  4
-                ],
+                "required_span": [4, 4],
                 "required_text_substrings": [
                   "REQUIRE_NOTICE_VERSION = \"2026-v1\""
                 ],
@@ -724,10 +655,7 @@
           "INITIAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-holdout-02-1",
-              "ev-p18-holdout-02-2"
-            ],
+            "evidenceRefs": ["ev-p18-holdout-02-1", "ev-p18-holdout-02-2"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -807,15 +735,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-PDPL-91-ART20-CL2"
-        ],
+        "rule_ids": ["VN-PDPL-91-ART20-CL2"],
         "digest_sha256": "8009f5e637103d047a639c17095f8a3aeae61ac9081b1e80cc1d1ca089803b79"
       },
       "hitl_answers": [
@@ -834,9 +760,7 @@
             "stage": "WAITING_FOR_HUMAN",
             "expected_lifecycle_state": "WAITING_FOR_HUMAN",
             "expected_verdict": "WAITING_FOR_HUMAN",
-            "required_evidence_refs": [
-              "ev-p18-holdout-03-1"
-            ],
+            "required_evidence_refs": ["ev-p18-holdout-03-1"],
             "expected_hitl_state": "OPEN",
             "expected_persisted_state": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -847,10 +771,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/export.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def export_telemetry",
                   "EXPORT_REGION_ENDPOINT"
@@ -863,9 +784,7 @@
             "stage": "RESUME_FINAL",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "NOT_APPLICABLE",
-            "required_evidence_refs": [
-              "ev-p18-holdout-03-1"
-            ],
+            "required_evidence_refs": ["ev-p18-holdout-03-1"],
             "expected_hitl_state": "RESOLVED",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -876,10 +795,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/export.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def export_telemetry",
                   "EXPORT_REGION_ENDPOINT"
@@ -896,9 +812,7 @@
           "WAITING_FOR_HUMAN": {
             "lifecycleState": "WAITING_FOR_HUMAN",
             "verdict": "WAITING_FOR_HUMAN",
-            "evidenceRefs": [
-              "ev-p18-holdout-03-1"
-            ],
+            "evidenceRefs": ["ev-p18-holdout-03-1"],
             "hitlState": "OPEN",
             "persistedState": {
               "lifecycleState": "WAITING_FOR_HUMAN",
@@ -920,9 +834,7 @@
           "RESUME_FINAL": {
             "lifecycleState": "COMPLETE",
             "verdict": "NOT_APPLICABLE",
-            "evidenceRefs": [
-              "ev-p18-holdout-03-1"
-            ],
+            "evidenceRefs": ["ev-p18-holdout-03-1"],
             "hitlState": "RESOLVED",
             "persistedState": {
               "lifecycleState": "COMPLETE",
@@ -996,15 +908,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "2026-11-28.vn-cong-bao-v1",
         "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
       },
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
-        "rule_ids": [
-          "VN-ETHICS-05-ART3-CL1-PTC"
-        ],
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTC"],
         "digest_sha256": "ea6421750f13e804fb686d8b59e58e37c4e280809e1dd015e82694fa2fe1004f"
       },
       "hitl_answers": [],
@@ -1015,9 +925,7 @@
             "stage": "FAULT_RECOVERY",
             "expected_lifecycle_state": "COMPLETE",
             "expected_verdict": "APPLICABLE_COMPLIANT",
-            "required_evidence_refs": [
-              "ev-p18-fi-01-1"
-            ],
+            "required_evidence_refs": ["ev-p18-fi-01-1"],
             "expected_hitl_state": "NONE",
             "expected_persisted_state": {
               "lifecycleState": "COMPLETE",
@@ -1028,10 +936,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "src/portal.py",
-                "required_span": [
-                  5,
-                  7
-                ],
+                "required_span": [5, 7],
                 "required_text_substrings": [
                   "def record_informed_consent",
                   "opt_in"
@@ -1048,9 +953,7 @@
           "FAULT_RECOVERY": {
             "lifecycleState": "COMPLETE",
             "verdict": "APPLICABLE_COMPLIANT",
-            "evidenceRefs": [
-              "ev-p18-fi-01-1"
-            ],
+            "evidenceRefs": ["ev-p18-fi-01-1"],
             "hitlState": "NONE",
             "persistedState": {
               "lifecycleState": "COMPLETE",

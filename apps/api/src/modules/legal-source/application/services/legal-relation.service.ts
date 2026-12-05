@@ -94,13 +94,78 @@ export class LegalRelationService {
         ]),
       ),
     ];
-    const paths = new Map(
+    const allNodeRows = new Map<
+      string,
+      {
+        nodeId: string;
+        parentNodeId: string | null;
+        nodeType: string;
+        structuralPath: string;
+        label: string;
+        title: string;
+        content: string;
+      }
+    >();
+    let pendingNodeIds = nodeIds;
+    // Rationale: Relations often point to a leaf point/clause node; walking up parentNodeId
+    // (at most 5 levels: point -> clause -> article -> section -> chapter) loads ancestor metadata.
+    for (let depth = 0; depth < 5 && pendingNodeIds.length > 0; depth += 1) {
+      const batch = await this.prisma.legalDocumentNode.findMany({
+        where: { materializationId, nodeId: { in: pendingNodeIds } },
+        select: {
+          nodeId: true,
+          parentNodeId: true,
+          nodeType: true,
+          structuralPath: true,
+          label: true,
+          title: true,
+          content: true,
+        },
+      });
+      const nextIds: string[] = [];
+      for (const row of batch) {
+        allNodeRows.set(row.nodeId, row);
+        if (row.parentNodeId && !allNodeRows.has(row.parentNodeId)) {
+          nextIds.push(row.parentNodeId);
+        }
+      }
+      pendingNodeIds = [...new Set(nextIds)];
+    }
+    const nodes = new Map(
+      nodeIds
+        .map((id) => allNodeRows.get(id))
+        .filter((node): node is NonNullable<typeof node> => Boolean(node))
+        .map((node) => [
+          node.nodeId,
+          {
+            locator: relationLocator(node.structuralPath),
+            title: [node.label, node.title]
+              .map((part) => part.trim())
+              .filter((part, index, all) => part && all.indexOf(part) === index)
+              .join(" — "),
+            content: node.content.trim() || null,
+            hierarchy: buildRelationNodeHierarchy(node.nodeId, allNodeRows),
+          },
+        ]),
+    );
+    const documentIds = [
+      ...new Set(
+        evaluation.relations.flatMap((r) => [
+          r.fromDocumentId,
+          ...(r.toDocumentId ? [r.toDocumentId] : []),
+        ]),
+      ),
+    ];
+    const documents = new Map(
       (
-        await this.prisma.legalDocumentNode.findMany({
-          where: { materializationId, nodeId: { in: nodeIds } },
-          select: { nodeId: true, structuralPath: true },
+        await this.prisma.legalSourceDocument.findMany({
+          where: {
+            legalSourceVersionId: versionId,
+            documentId: { in: documentIds },
+          },
+          select: { documentId: true, title: true },
         })
-      ).map((node) => [node.nodeId, relationLocator(node.structuralPath)]),
+      ).map((doc) => [doc.documentId, doc.title]),
     );
     const direction = query.direction ?? Directions.BOTH;
     /**
@@ -139,6 +204,17 @@ export class LegalRelationService {
       .map((relation) => {
         const state =
           evaluation.states.get(relation.id) ?? Effects.NOT_APPLICABLE;
+        const fromNode = nodes.get(relation.fromNodeId);
+        const toNode = relation.toNodeId
+          ? nodes.get(relation.toNodeId)
+          : undefined;
+        const resolvedToDocumentTitle = relation.toDocumentId
+          ? (documents.get(relation.toDocumentId) ?? null)
+          : extractReferencedDocumentTitle(
+              fromNode?.content,
+              fromNode?.title,
+              relation.evidenceText,
+            );
         return {
           id: relation.id,
           kind: relation.kind,
@@ -147,13 +223,19 @@ export class LegalRelationService {
           // Preserve the advisory flag from evaluation alongside the effective review state.
           changedSinceRejection: relation.changedSinceRejection,
           fromDocumentId: relation.fromDocumentId,
+          fromDocumentTitle: documents.get(relation.fromDocumentId) ?? null,
           fromNodeId: relation.fromNodeId,
-          fromLocator: paths.get(relation.fromNodeId) ?? null,
+          fromLocator: fromNode?.locator ?? null,
+          fromTitle: fromNode?.title ?? null,
+          fromContent: fromNode?.content ?? null,
+          fromHierarchy: fromNode?.hierarchy ?? null,
           toDocumentId: relation.toDocumentId,
+          toDocumentTitle: resolvedToDocumentTitle,
           toNodeId: relation.toNodeId,
-          toLocator: relation.toNodeId
-            ? (paths.get(relation.toNodeId) ?? null)
-            : null,
+          toLocator: toNode?.locator ?? null,
+          toTitle: toNode?.title ?? null,
+          toContent: toNode?.content ?? null,
+          toHierarchy: toNode?.hierarchy ?? null,
           targetText: relation.targetText,
           evidenceText: relation.evidenceText,
           effectiveDate: relation.actingEffectiveDate
@@ -283,4 +365,109 @@ export class LegalRelationService {
     );
     return views.find((view) => view.id === input.relationId)!;
   }
+}
+
+/**
+ * Business purpose: Extract the name/number of an external legal instrument referenced in a provision when no library document matched.
+ *
+ * Business rules:
+ * - Matches standard Vietnamese legal instrument phrases introduced after "của" or "theo" without fabricating titles.
+ *
+ * Execution flow:
+ * 1. Inspect source node content, source node title, and relation evidence text in order.
+ * 2. Return the first matched instrument title or null.
+ *
+ * Failure cases:
+ * - Returns null when no explicit instrument reference appears.
+ *
+ * Side effects:
+ * - Pure regex extraction without I/O.
+ */
+function extractReferencedDocumentTitle(
+  fromContent?: string | null,
+  fromTitle?: string | null,
+  evidenceText?: string | null,
+): string | null {
+  const candidates = [fromContent, fromTitle, evidenceText].filter(
+    (value): value is string => Boolean(value && value.trim()),
+  );
+  const pattern =
+    /(?:của|theo|với)\s+((?:Bộ luật|Luật|Nghị định|Thông tư|Quyết định|Nghị quyết|Pháp lệnh|Chỉ thị)\s+[^.\n,;]{3,140})/iu;
+  for (const text of candidates) {
+    const normalized = text.replace(/\s+/gu, " ").trim();
+    const match = pattern.exec(normalized);
+    if (match?.[1]) {
+      return match[1].trim();
+    }
+  }
+  return null;
+}
+
+/**
+ * Business purpose: Assemble Chương / Điều / Khoản / Điểm metadata along a node's ancestor chain.
+ *
+ * Business rules:
+ * - Walks parentNodeId up to 5 hops to avoid cycles and collects non-empty node labels/text per level.
+ *
+ * Execution flow:
+ * 1. Traverse from leaf nodeId to root via parentNodeId.
+ * 2. Map CHAPTER, ARTICLE, CLAUSE, and POINT nodes into their formatted display strings.
+ *
+ * Failure cases:
+ * - Missing ancestors leave those hierarchy levels undefined.
+ *
+ * Side effects:
+ * - Pure in-memory lookup.
+ */
+function buildRelationNodeHierarchy(
+  nodeId: string,
+  nodes: Map<
+    string,
+    {
+      nodeId: string;
+      parentNodeId: string | null;
+      nodeType: string;
+      label: string;
+      title: string;
+      content: string;
+    }
+  >,
+): {
+  chapter?: string;
+  article?: string;
+  clause?: string;
+  point?: string;
+} | null {
+  const result: {
+    chapter?: string;
+    article?: string;
+    clause?: string;
+    point?: string;
+  } = {};
+  let current = nodes.get(nodeId);
+  for (let hop = 0; hop < 6 && current; hop += 1) {
+    const type = current.nodeType.toUpperCase();
+    const normalizedContent = current.content.replace(/\s+/gu, " ").trim();
+    const label = current.label.trim();
+    const title = current.title.trim();
+    if (type === "CHAPTER" && !result.chapter) {
+      result.chapter =
+        normalizedContent || (label ? `Chương ${label}` : undefined);
+    } else if (type === "ARTICLE" && !result.article) {
+      result.article =
+        title && label
+          ? `Điều ${label}. ${title}`
+          : normalizedContent || (label ? `Điều ${label}` : undefined);
+    } else if (type === "CLAUSE" && !result.clause) {
+      result.clause =
+        current.content.trim() || (label ? `Khoản ${label}` : undefined);
+    } else if (type === "POINT" && !result.point) {
+      result.point =
+        current.content.trim() || (label ? `Điểm ${label}` : undefined);
+    }
+    current = current.parentNodeId
+      ? nodes.get(current.parentNodeId)
+      : undefined;
+  }
+  return Object.keys(result).length > 0 ? result : null;
 }
