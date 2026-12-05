@@ -2,7 +2,9 @@
 
 from assessment_root.fact_resolution import (
     classify_fact_category,
+    evaluate_hitl_necessity,
     extract_polarity,
+    extract_proposition_identity,
     find_matching_accepted_fact,
     has_conflicting_fact_polarity,
     is_repository_observable_question,
@@ -265,3 +267,126 @@ def test_semantic_verifier_rejects_unrelated_evidence_even_if_agent_rationale_ma
         pinned_commit="abc",
     )
     assert relevant.verified is True
+
+
+def test_canonical_proposition_reuse_and_hitl_necessity_heldout() -> None:
+    accepted = [
+        {
+            "factId": "fact-existing-1",
+            "caseRevision": 1,
+            "state": "ACCEPTED",
+            "authority": "HUMAN_PROVIDED",
+            "statement": "The company actively uses this CV ranking system for commercial hiring.",
+        }
+    ]
+    # Held-out paraphrase with different surface words but identical canonical proposition
+    # (ORGANIZATION, USE, COMMERCIAL_HIRING, FACTUAL, CURRENT)
+    prop = extract_proposition_identity("Does the organization use this tool for recruitment?")
+    assert prop["subject"] == "ORGANIZATION"
+    assert prop["predicate"] == "USE"
+    assert prop["purpose"] == "COMMERCIAL_HIRING"
+    match = find_matching_accepted_fact(
+        "Does the organization use this tool for recruitment?",
+        accepted,
+    )
+    assert match is not None
+    assert match.record_id == "fact-existing-1"
+
+    # Non-material HITL must be rejected without interrupting user
+    non_material = evaluate_hitl_necessity(
+        question="Is the variable name styled in camelCase?",
+        unresolved_fact="naming_style",
+        decision_impact=["Optional clarification, nice to have only."],
+        criterion_ids=["C-1"],
+    )
+    assert non_material.allow_hitl is False
+    assert non_material.code == "NON_MATERIAL_HUMAN_REQUEST"
+
+    # Genuine external operational unknown (held-out) must still allow HITL
+    genuine = evaluate_hitl_necessity(
+        question="Does the third-party vendor hold a current ISO/IEC 27001 audit certificate?",
+        unresolved_fact="vendor_audit_certificate",
+        decision_impact=["Determines whether third-party processor safeguard criterion is met."],
+        criterion_ids=["C-1"],
+        accepted_facts=accepted,
+    )
+    assert genuine.allow_hitl is True
+    assert genuine.code == "HITL_REQUIRED"
+
+
+def test_reachability_and_hash_mismatch_guards() -> None:
+    auth = {"C-1": {"criterionId": "C-1", "statement": "Active auth module must enforce user check."}}
+    legacy_vs_active = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "NON_COMPLIANT",
+            "rationale": "Found ENABLE_AUTH = False in legacy_auth.py.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-legacy"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "NOT_MET",
+                    "rationale": "legacy_auth disables auth check.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-legacy"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-legacy": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/legacy_auth.py", "excerpt": "ENABLE_AUTH = False # deprecated unused"},
+            },
+            "ev-v2": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/v2_auth.py", "excerpt": "ENABLE_AUTH = True\ndef enforce_auth(user): pass"},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id=auth,
+        pinned_commit="abc",
+    )
+    assert legacy_vs_active.verified is False
+    assert "REACHABILITY_VERIFICATION_REQUIRED" in legacy_vs_active.issues
+
+    tampered = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "COMPLIANT",
+            "rationale": "Active auth enforced.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-v2"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "MET",
+                    "rationale": "Active auth check enforced.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-v2"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-v2": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "excerptHashMismatch": True,
+                "payload": {"path": "src/v2_auth.py", "excerpt": "ENABLE_AUTH = True\ndef enforce_auth(user): pass"},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id=auth,
+        pinned_commit="abc",
+    )
+    assert tampered.verified is False
+    assert "EVIDENCE_EXCERPT_HASH_MISMATCH:ev-v2" in tampered.issues

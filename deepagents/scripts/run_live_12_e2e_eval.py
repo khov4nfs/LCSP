@@ -287,6 +287,15 @@ def _run_scenario(llm: Any, scenario: dict[str, Any], *, baseline_mode: bool) ->
         client = _LiveScenarioClient(scenario)
         run = _run(tmp_path, client)
         repo_dir = tmp_path / "repo"
+        marker_path = repo_dir / ".lcsp" / "repository.json"
+        if marker_path.exists():
+            marker = json.loads(marker_path.read_text(encoding="utf-8"))
+            marker["sourceCoverage"] = {
+                "coverageLimited": False,
+                "sourcePathPrefix": marker.get("sourcePathPrefix"),
+                "reason": "COMPLETE_PINNED_REPOSITORY",
+            }
+            marker_path.write_text(json.dumps(marker), encoding="utf-8")
         for rel, content in scenario["files"].items():
             target = repo_dir / rel
             target.parent.mkdir(parents=True, exist_ok=True)

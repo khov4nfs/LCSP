@@ -141,6 +141,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     def __init__(self, run: RootRun) -> None:
         self.run = run
+        self._last_progress_sig: tuple[int, int, int, str] | None = None
+        self._stagnant_turns: int = 0
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -229,10 +231,32 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             raise RuntimeError("open human blockers without a native interrupt")
         logger.info("ASSESSMENT_ROOT_CONTINUING", assessment_id=self.run.assessment_id,
                     execution_id=self.run.execution_id, lifecycle_state=context["lifecycleState"])
+        sig = (
+            len(context.get("evidence") or []),
+            len(context.get("facts") or []),
+            len(context.get("openHumanRequestIds") or []),
+            str(context.get("lifecycleState") or ""),
+        )
+        if sig == self._last_progress_sig:
+            self._stagnant_turns += 1
+        else:
+            self._last_progress_sig = sig
+            self._stagnant_turns = 0
+        # Why: Prevent infinite continuation loops when the agent stalls without calling tools
+        # or repeats the same rejection; force structured repair or honest UNKNOWN conclusion.
+        if self._stagnant_turns >= 5:
+            logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
+                           stagnant_turns=self._stagnant_turns)
+            return None
+        base_msg = runtime_instruction("assessment-root.continuation")
+        if self._stagnant_turns >= 2:
+            base_msg += (
+                "\n\n[REPAIR_GUIDANCE] Progress has stalled. Do not stop with an empty verdict: "
+                "either repair missing evidence/SEARCH_COVERAGE and call submit_rule_decision + request_finalization, "
+                "or submit an honest UNKNOWN outcome with the unresolved gaps clearly documented."
+            )
         return {
-            "messages": [HumanMessage(content=(
-                (runtime_instruction("assessment-root.continuation"))
-            ))],
+            "messages": [HumanMessage(content=base_msg)],
             "jump_to": "model",
         }
 

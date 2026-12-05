@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
+    evaluate_hitl_necessity,
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
@@ -2918,7 +2919,14 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                             s_ln = max(1, int(payload["startLine"]))
                             e_ln = min(len(lines), int(payload["endLine"]))
                             snippet = "\n".join(lines[s_ln - 1 : e_ln])
-                            ev_map[eid] = {**e, "payload": {**payload, "excerpt": snippet}}
+                            expected_sha = payload.get("excerptSha256")
+                            actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
+                            hash_mismatch = bool(expected_sha and actual_sha != expected_sha)
+                            ev_map[eid] = {
+                                **e,
+                                "excerptHashMismatch": hash_mismatch,
+                                "payload": {**payload, "excerpt": snippet},
+                            }
                             continue
                     except Exception:
                         pass
@@ -3512,36 +3520,35 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
-        # Why: Prevent unnecessary HITL interrupts for technical facts observable in the repo
-        # or facts already resolved in the current assessment snapshot (Tasks 05 & 10).
-        if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
-            return {
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            skip_duplicate_check=bool(source_request_id or fact_need),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
                 "ok": False,
-                "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-                "disposition": "INVESTIGATE_FURTHER",
-                "hint": (
-                    "Technical/code-behavior facts (including whether a function or code path is called or enforced) "
-                    "cannot be escalated to human input. Inspect source code, configs, or tests, record SEARCH_COVERAGE, "
-                    "and submit a rule decision directly from the pinned repository snapshot."
-                ),
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
             }
-        if not source_request_id and not fact_need:
-            pre_context = client.context()
-            match = find_matching_accepted_fact(
-                f"{question} {unresolved_fact}",
-                pre_context.get("facts", []),
-                pre_context.get("factNeeds", []),
-            )
-            if match and match.record_id:
-                return {
-                    "ok": False,
-                    "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
-                    "disposition": "AUTO_ACCEPT",
-                    "matchedFactId": match.record_id,
-                    "matchedSourceKind": match.source_kind,
-                    "statement": match.statement,
-                    "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
-                }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                resp.update({
+                    "matchedFactId": necessity.matched_fact.record_id,
+                    "matchedSourceKind": necessity.matched_fact.source_kind,
+                    "statement": necessity.matched_fact.statement,
+                })
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
         context = client.context()
@@ -3600,35 +3607,34 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             )
             if isinstance(impact, dict):
                 return impact
-            # Why: Enforce the same Pre-HITL Guard in batch mode as single open_human_request
-            # so technical repo-observable questions and duplicate facts never trigger interrupts.
-            if is_repository_observable_question(
-                item.question, item.unresolved_fact, item.resolution_attempts
-            ):
-                return {
+            # Why: Enforce the same evidence-driven HITL necessity gate in batch mode.
+            necessity = evaluate_hitl_necessity(
+                question=item.question,
+                unresolved_fact=item.unresolved_fact,
+                decision_impact=item.decision_impact,
+                resolution_attempts=item.resolution_attempts,
+                accepted_facts=pre_context.get("facts", []),
+                fact_needs=pre_context.get("factNeeds", []),
+                accepted_evidence=pre_context.get("evidence", []),
+                criterion_ids=item.criterion_ids,
+                condition_ref=item.condition_ref,
+                skip_duplicate_check=bool(item.source_request_id or item.fact_need),
+            )
+            if not necessity.allow_hitl:
+                resp_b: dict[str, Any] = {
                     "ok": False,
-                    "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-                    "disposition": "INVESTIGATE_FURTHER",
+                    "code": necessity.code,
+                    "disposition": necessity.disposition,
                     "assessmentRuleId": item.assessment_rule_id,
-                    "hint": "Inspect source code, configs, schemas, or tests and record search coverage before requesting human input for technical facts.",
+                    "hint": necessity.reason,
                 }
-            if not item.source_request_id and not item.fact_need:
-                match = find_matching_accepted_fact(
-                    f"{item.question} {item.unresolved_fact}",
-                    pre_context.get("facts", []),
-                    pre_context.get("factNeeds", []),
-                )
-                if match and match.record_id:
-                    return {
-                        "ok": False,
-                        "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
-                        "disposition": "AUTO_ACCEPT",
-                        "assessmentRuleId": item.assessment_rule_id,
-                        "matchedFactId": match.record_id,
-                        "matchedSourceKind": match.source_kind,
-                        "statement": match.statement,
-                        "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
-                    }
+                if necessity.matched_fact and necessity.matched_fact.record_id:
+                    resp_b.update({
+                        "matchedFactId": necessity.matched_fact.record_id,
+                        "matchedSourceKind": necessity.matched_fact.source_kind,
+                        "statement": necessity.matched_fact.statement,
+                    })
+                return resp_b
             content = {
                 "assessmentRuleId": item.assessment_rule_id,
                 "criterionIds": item.criterion_ids or [],
@@ -3703,36 +3709,35 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
-        # Why: Prevent unnecessary HITL interrupts for technical facts observable in the repo
-        # or facts already resolved in the current assessment snapshot (Tasks 05 & 10).
-        if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
-            return {
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            skip_duplicate_check=bool(source_request_id or fact_need),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
                 "ok": False,
-                "code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-                "disposition": "INVESTIGATE_FURTHER",
-                "hint": (
-                    "Technical/code-behavior facts (including whether a function or code path is called or enforced) "
-                    "cannot be escalated to human input. Inspect source code, configs, or tests, record SEARCH_COVERAGE, "
-                    "and submit a rule decision directly from the pinned repository snapshot."
-                ),
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
             }
-        if not source_request_id and not fact_need:
-            pre_context = client.context()
-            match = find_matching_accepted_fact(
-                f"{question} {unresolved_fact}",
-                pre_context.get("facts", []),
-                pre_context.get("factNeeds", []),
-            )
-            if match and match.record_id:
-                return {
-                    "ok": False,
-                    "code": "DUPLICATE_FACT_ALREADY_ACCEPTED",
-                    "disposition": "AUTO_ACCEPT",
-                    "matchedFactId": match.record_id,
-                    "matchedSourceKind": match.source_kind,
-                    "statement": match.statement,
-                    "hint": "Reuse this already-accepted fact instead of opening a duplicate human request.",
-                }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                resp.update({
+                    "matchedFactId": necessity.matched_fact.record_id,
+                    "matchedSourceKind": necessity.matched_fact.source_kind,
+                    "statement": necessity.matched_fact.statement,
+                })
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, [*resolution_attempts, unavailability_rationale],
             criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)

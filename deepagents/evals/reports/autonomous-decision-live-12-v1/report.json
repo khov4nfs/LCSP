@@ -12,11 +12,11 @@
   },
   "candidateSummary": {
     "total": 12,
-    "passed": 7,
-    "endToEndCorrectness": 0.5833,
-    "unnecessaryHitlRate": 0.3333,
+    "passed": 3,
+    "endToEndCorrectness": 0.25,
+    "unnecessaryHitlRate": 0.6667,
     "necessaryHitlRecall": 1.0,
-    "avgLatencyMs": 298337.9
+    "avgLatencyMs": 573342.5
   },
   "baselineOutcomes": [
     {
@@ -173,20 +173,20 @@
       "triggeredHitl": true,
       "actualApplicability": null,
       "actualCompliance": null,
-      "evidenceCount": 7,
-      "latencyMs": 749734.5,
+      "evidenceCount": 2,
+      "latencyMs": 148777.4,
       "error": null
     },
     {
       "id": "SUFFICIENT_2",
       "group": "SUFFICIENT_ZERO_HITL",
-      "passed": true,
+      "passed": false,
       "expectsHitl": false,
-      "triggeredHitl": false,
-      "actualApplicability": "APPLICABLE",
-      "actualCompliance": "COMPLIANT",
-      "evidenceCount": 5,
-      "latencyMs": 214063.0,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 8,
+      "latencyMs": 237289.2,
       "error": null
     },
     {
@@ -198,31 +198,31 @@
       "actualApplicability": null,
       "actualCompliance": null,
       "evidenceCount": 8,
-      "latencyMs": 840984.1,
+      "latencyMs": 922986.9,
       "error": null
     },
     {
       "id": "VIOLATION_1",
       "group": "SOURCE_VIOLATION",
-      "passed": true,
+      "passed": false,
       "expectsHitl": false,
-      "triggeredHitl": false,
-      "actualApplicability": "APPLICABLE",
-      "actualCompliance": "NON_COMPLIANT",
-      "evidenceCount": 5,
-      "latencyMs": 327715.5,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 6,
+      "latencyMs": 1394986.5,
       "error": null
     },
     {
       "id": "VIOLATION_2",
       "group": "SOURCE_VIOLATION",
-      "passed": true,
+      "passed": false,
       "expectsHitl": false,
       "triggeredHitl": false,
-      "actualApplicability": "APPLICABLE",
-      "actualCompliance": "NON_COMPLIANT",
-      "evidenceCount": 5,
-      "latencyMs": 331960.7,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 6,
+      "latencyMs": 458822.3,
       "error": null
     },
     {
@@ -234,7 +234,7 @@
       "actualApplicability": null,
       "actualCompliance": null,
       "evidenceCount": 2,
-      "latencyMs": 127631.6,
+      "latencyMs": 283419.7,
       "error": null
     },
     {
@@ -245,20 +245,20 @@
       "triggeredHitl": true,
       "actualApplicability": null,
       "actualCompliance": null,
-      "evidenceCount": 2,
-      "latencyMs": 92856.3,
+      "evidenceCount": 3,
+      "latencyMs": 621589.2,
       "error": null
     },
     {
       "id": "COUNTEREVIDENCE_1",
       "group": "COUNTEREVIDENCE_CONFLICT",
-      "passed": true,
+      "passed": false,
       "expectsHitl": false,
-      "triggeredHitl": false,
-      "actualApplicability": "APPLICABLE",
-      "actualCompliance": "NON_COMPLIANT",
-      "evidenceCount": 4,
-      "latencyMs": 320697.8,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "latencyMs": 79709.6,
       "error": null
     },
     {
@@ -269,8 +269,8 @@
       "triggeredHitl": false,
       "actualApplicability": "APPLICABLE",
       "actualCompliance": "NON_COMPLIANT",
-      "evidenceCount": 3,
-      "latencyMs": 276964.2,
+      "evidenceCount": 14,
+      "latencyMs": 1216568.6,
       "error": null
     },
     {
@@ -281,8 +281,8 @@
       "triggeredHitl": true,
       "actualApplicability": null,
       "actualCompliance": null,
-      "evidenceCount": 1,
-      "latencyMs": 100808.5,
+      "evidenceCount": 3,
+      "latencyMs": 102712.0,
       "error": null
     },
     {
@@ -293,8 +293,8 @@
       "triggeredHitl": true,
       "actualApplicability": null,
       "actualCompliance": null,
-      "evidenceCount": 2,
-      "latencyMs": 102938.9,
+      "evidenceCount": 4,
+      "latencyMs": 1307407.5,
       "error": null
     },
     {
@@ -306,8 +306,9 @@
       "actualApplicability": null,
       "actualCompliance": null,
       "evidenceCount": 2,
-      "latencyMs": 93699.2,
+      "latencyMs": 105841.4,
       "error": null
     }
-  ]
+  ],
+  "candidateCommitSha": "f445ab9b6e446333bc17aaed646208085d9923af"
 }

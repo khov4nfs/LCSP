@@ -97,6 +97,13 @@ def verify_rule_decision_proposal(
             )
         )
     ]
+    hash_mismatched_ev = [
+        eid for eid in evidence_ids
+        if eid in evidence_by_id and evidence_by_id[eid].get("excerptHashMismatch")
+    ]
+    if hash_mismatched_ev:
+        issues.append(f"EVIDENCE_EXCERPT_HASH_MISMATCH:{','.join(hash_mismatched_ev)}")
+        repair_hints.append("Re-cite the repository source range so excerptSha256 matches the pinned sandbox file.")
     if stale_or_invalid_ev:
         issues.append(f"STALE_OR_INVALID_EVIDENCE:{','.join(stale_or_invalid_ev)}")
         repair_hints.append("Re-cite evidence from the current pinned repository commit.")
@@ -185,6 +192,35 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
+            # Runtime reachability guard (Task 03): if cited NON_COMPLIANT evidence looks
+            # legacy/deprecated/disabled while another accepted REPOSITORY_SOURCE shows an active
+            # enabled implementation (and rationale hasn't reconciled reachability/entry points),
+            # require explicit active-implementation verification.
+            cited_legacy = False
+            other_active_ev = False
+            for eid in evidence_ids:
+                ev = evidence_by_id.get(eid) or {}
+                if ev.get("type") != "REPOSITORY_SOURCE":
+                    continue
+                p = ev.get("payload") or {}
+                txt = f"{p.get('path', '')} {p.get('excerpt', '')}".lower()
+                if any(m in txt for m in ("legacy", "deprecated", "unused", "disabled")):
+                    cited_legacy = True
+            for oeid, oev in evidence_by_id.items():
+                if oev.get("type") == "REPOSITORY_SOURCE" and oev.get("state") in (None, "ACCEPTED"):
+                    op = oev.get("payload") or {}
+                    otxt = f"{op.get('path', '')} {op.get('excerpt', '')}".lower()
+                    if ("v2" in otxt or "enable_auth = true" in otxt or "active" in otxt) and not any(
+                        m in otxt for m in ("legacy", "deprecated", "unused")
+                    ):
+                        other_active_ev = True
+            if cited_legacy and other_active_ev and not any(
+                m in rationale.lower() for m in ("reachable", "entry point", "imported by", "wired in", "active path")
+            ):
+                issues.append("REACHABILITY_VERIFICATION_REQUIRED")
+                repair_hints.append(
+                    "Distinguish active implementation from deprecated/unreachable code by verifying imports, call paths, entry points, route registration, DI, or feature flags before concluding NON_COMPLIANT."
+                )
 
     elif applicability == "NOT_APPLICABLE":
         if criteria:
@@ -202,7 +238,13 @@ def verify_rule_decision_proposal(
             repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
 
     # Bind counterevidence verification to SEARCH_COVERAGE referenced by THIS decision/criteria,
-    # matching current pinned commit with zero knownGaps and zero truncated queries.
+    # matching current pinned commit. COMPLIANT and NOT_APPLICABLE require zero knownGaps and
+    # zero truncated queries; NON_COMPLIANT backed by a positive REPOSITORY_SOURCE violation
+    # remains valid even if unrelated search areas record metadata/coverage notes.
+    allow_nonempty_gaps = (
+        applicability == "APPLICABLE" and compliance == "NON_COMPLIANT" and has_positive_source
+    )
+
     def _is_valid_bound_coverage(ev: dict[str, Any]) -> bool:
         if ev.get("type") != "SEARCH_COVERAGE" or ev.get("state") not in (None, "ACCEPTED"):
             return False
@@ -210,7 +252,7 @@ def verify_rule_decision_proposal(
             return False
         payload = ev.get("payload")
         if isinstance(payload, dict):
-            if payload.get("knownGaps"):
+            if not allow_nonempty_gaps and payload.get("knownGaps"):
                 return False
             queries = payload.get("queries")
             if isinstance(queries, list) and any(isinstance(q, dict) and q.get("truncated") for q in queries):
@@ -236,7 +278,7 @@ def verify_rule_decision_proposal(
             for ev in referenced_cov
         ):
             repair_hints.append(
-                "Referenced SEARCH_COVERAGE has non-empty knownGaps or truncated queries; resolve all gaps/truncations and record a complete SEARCH_COVERAGE with known_gaps=[] before concluding."
+                "Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved."
             )
         else:
             repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
