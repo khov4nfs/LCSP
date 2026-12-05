@@ -5,6 +5,12 @@ import { User } from "../../../domain/entities/user.entity.ts";
 import { ResendEmailVerificationCommand } from "./resend-email-verification.command.ts";
 import { ResendEmailVerificationHandler } from "./resend-email-verification.handler.ts";
 
+const mockFn = <T = void>(val?: T) =>
+  jest.fn((...args: unknown[]) => {
+    void args;
+    return Promise.resolve(val);
+  });
+
 describe("ResendEmailVerificationHandler", () => {
   const correlationId = "resend-verif-corr-1";
   const now = 1_700_000_000_000;
@@ -22,16 +28,16 @@ describe("ResendEmailVerificationHandler", () => {
       emailVerified: false,
       accessStatus: USER_ACCESS_STATUSES.active,
     });
-    const authAudit = { write: jest.fn(() => Promise.resolve()) };
+    const authAudit = { write: mockFn() };
     const users = {
-      findByEmail: jest.fn(() => Promise.resolve(user)),
+      findByEmail: mockFn(user),
     };
     const verifications = {
-      findVerificationRecordByFingerprint: jest.fn(),
-      issueVerificationToken: jest.fn(() => Promise.resolve()),
-      confirmEmailVerification: jest.fn(),
+      findVerificationRecordByFingerprint: mockFn(),
+      issueVerificationToken: mockFn(),
+      confirmEmailVerification: mockFn(),
     };
-    const notifier = { notify: jest.fn(() => Promise.resolve()) };
+    const notifier = { notify: mockFn() };
 
     const handler = new ResendEmailVerificationHandler(
       createSupport() as never,
@@ -74,16 +80,16 @@ describe("ResendEmailVerificationHandler", () => {
       emailVerified: true,
       accessStatus: USER_ACCESS_STATUSES.active,
     });
-    const authAudit = { write: jest.fn(() => Promise.resolve()) };
+    const authAudit = { write: mockFn() };
     const users = {
-      findByEmail: jest.fn(() => Promise.resolve(verifiedUser)),
+      findByEmail: mockFn(verifiedUser),
     };
     const verifications = {
-      findVerificationRecordByFingerprint: jest.fn(),
-      issueVerificationToken: jest.fn(),
-      confirmEmailVerification: jest.fn(),
+      findVerificationRecordByFingerprint: mockFn(),
+      issueVerificationToken: mockFn(),
+      confirmEmailVerification: mockFn(),
     };
-    const notifier = { notify: jest.fn() };
+    const notifier = { notify: mockFn() };
 
     const handler = new ResendEmailVerificationHandler(
       createSupport() as never,

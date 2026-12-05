@@ -376,9 +376,15 @@ test("AdminRecentActivityCard renders audit-safe table rows with localized actio
   const title = resolveAppMessage(
     "pages.admin.overview.recentActivity.title" as MessageKey,
   );
+  const suspendedStatusLabel = resolveAppMessage(
+    "pages.admin.overview.recentActivity.statuses.suspended" as MessageKey,
+  );
 
   assert.match(container.textContent ?? "", new RegExp(title, "i"));
-  assert.match(container.textContent ?? "", /Suspended/i);
+  assert.match(
+    container.textContent ?? "",
+    new RegExp(suspendedStatusLabel, "i"),
+  );
   assert.match(container.textContent ?? "", /linh@example\.com/);
   assert.match(container.textContent ?? "", /v2026\.08\.31/);
   cleanup();
@@ -410,7 +416,10 @@ test("AdminRecentActivityCard renders audit-safe table rows with localized actio
     fallbackContainer.textContent ?? "",
     /AUTH_ADMIN_USER_SUSPENDED/,
   );
-  assert.match(fallbackContainer.textContent ?? "", /Suspended/i);
+  assert.match(
+    fallbackContainer.textContent ?? "",
+    new RegExp(suspendedStatusLabel, "i"),
+  );
   fallbackCleanup();
 });
 
