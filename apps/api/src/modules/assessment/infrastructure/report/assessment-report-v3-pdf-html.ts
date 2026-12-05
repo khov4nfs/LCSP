@@ -12,6 +12,7 @@ import {
   RISK_ASSESSMENT_STATUSES,
 } from "@lcsp/contracts/assessment-report";
 import { ASSESSMENT_EVIDENCE_TYPES } from "@lcsp/contracts/assessment-domain";
+import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import {
   RESPONSE_LANGUAGES,
   resolveResponseLanguage,
@@ -20,7 +21,12 @@ import {
 import {
   localizedApplicability,
   localizedCompliance,
+  localizedContextRelationKind,
   localizedEvidenceType,
+  localizedScopeLimitationReason,
+  localizedSourceScopeMode,
+  localizedSourceVisibility,
+  readableLegalLocator,
   type ReportTranslationCatalog,
 } from "./assessment-report-v2-pdf-presentation.js";
 import {
@@ -72,17 +78,15 @@ const V3_COPY = {
     repositoriesLead: (count: number) =>
       `Hồ sơ này đánh giá đồng thời ${count} kho mã nguồn như một hệ thống thống nhất; mỗi bằng chứng ghi rõ kho mã mà nó thuộc về.`,
     repositoriesHeaders: [
-      "Mã kho",
-      "Kho mã",
-      "Commit",
-      "Thư mục con",
-      "Phạm vi (Mode · Visibility)",
+      "Kho mã nguồn",
+      "Thư mục kiểm tra",
+      "Phạm vi và độ khả kiến",
     ],
     entireRepository: "Toàn bộ kho mã",
     entireRepositoryLower: "toàn bộ kho mã",
-    entireRepositoryNull: "Toàn bộ kho mã (null)",
+    entireRepositoryNull: "Toàn bộ kho mã",
     repositoryTracePrefix: "Kho mã",
-    repositoryScopeTracePrefix: "Phạm vi kho",
+    repositoryScopeTracePrefix: "Phạm vi",
     previewPublication: "Bản xem trước; chưa phát hành",
     publishedPublication: "Đã phát hành",
     previewBanner: "BẢN XEM TRƯỚC — DỮ LIỆU MINH HỌA",
@@ -134,29 +138,17 @@ const V3_COPY = {
     section06Lead:
       "Hồ sơ đánh giá được ghim với phiên bản nguồn và kho mã cụ thể.",
     emptyListText: "Chưa có thông tin được ghi nhận.",
-    appendixPinsHeading: "Ghim dữ liệu và nguồn gốc",
-    appendixPinsHeaders: ["Trường", "Giá trị"],
+    appendixPinsHeading: "Thông tin cơ sở đánh giá và phạm vi",
+    appendixPinsHeaders: ["Hạng mục", "Nội dung"],
     pinFields: {
-      assessmentId: "Mã đánh giá",
-      artifactId: "Mã artifact",
-      schemaVersion: "Phiên bản báo cáo",
-      caseRevision: "Lần hiệu chỉnh",
       legalSourceVersion: "Phiên bản nguồn pháp lý",
       ruleSetVersion: "Phiên bản bộ quy tắc",
-      repositorySetDigest: "Mã băm tập kho mã",
-      repositorySnapshotId: "Bản chụp kho mã nguồn",
-      repositoryCommit: "Commit kho mã",
-      sourcePathPrefix: "Tiền tố thư mục con (sourcePathPrefix)",
-      scopeMode: "Chế độ phạm vi (Mode)",
-      scopeVisibility: "Độ khả kiến (Visibility)",
+      sourcePathPrefix: "Thư mục kiểm tra",
+      scopeMode: "Chế độ phạm vi",
+      scopeVisibility: "Độ khả kiến",
     },
     appendixSourcesHeading: "Nguồn pháp lý và vị trí căn cứ",
-    appendixSourcesHeaders: [
-      "Nghĩa vụ",
-      "Văn bản nguồn",
-      "Vị trí quy định",
-      "Mã băm nội dung",
-    ],
+    appendixSourcesHeaders: ["Nghĩa vụ", "Văn bản nguồn", "Vị trí quy định"],
   },
   [RESPONSE_LANGUAGES.en]: {
     eyebrowSingle: "LCSP · Legal obligation evaluation report V3",
@@ -184,17 +176,15 @@ const V3_COPY = {
     repositoriesLead: (count: number) =>
       `This dossier evaluates ${count} repositories together as one unified system; every evidence entry identifies the repository it belongs to.`,
     repositoriesHeaders: [
-      "Repository key",
       "Repository",
-      "Commit",
-      "Subdirectory",
-      "Scope (Mode · Visibility)",
+      "Inspected directory",
+      "Scope and visibility",
     ],
     entireRepository: "Entire repository",
     entireRepositoryLower: "entire repository",
-    entireRepositoryNull: "Entire repository (null)",
+    entireRepositoryNull: "Entire repository",
     repositoryTracePrefix: "Repository",
-    repositoryScopeTracePrefix: "Repository scope",
+    repositoryScopeTracePrefix: "Scope",
     previewPublication: "Preview; unpublished",
     publishedPublication: "Published",
     previewBanner: "PREVIEW — SAMPLE DATA",
@@ -246,29 +236,17 @@ const V3_COPY = {
     section06Lead:
       "This assessment dossier is pinned to the specified legal source versions and repositories.",
     emptyListText: "No recorded information.",
-    appendixPinsHeading: "Data pins and provenance",
-    appendixPinsHeaders: ["Field", "Value"],
+    appendixPinsHeading: "Assessment baseline and scope",
+    appendixPinsHeaders: ["Item", "Value"],
     pinFields: {
-      assessmentId: "Assessment ID",
-      artifactId: "Artifact ID",
-      schemaVersion: "Report schema version",
-      caseRevision: "Case revision",
       legalSourceVersion: "Legal source version",
       ruleSetVersion: "Rule set version",
-      repositorySetDigest: "Repository set digest",
-      repositorySnapshotId: "Repository snapshot ID",
-      repositoryCommit: "Repository commit",
-      sourcePathPrefix: "Subdirectory prefix (sourcePathPrefix)",
+      sourcePathPrefix: "Inspected directory",
       scopeMode: "Scope mode",
       scopeVisibility: "Scope visibility",
     },
     appendixSourcesHeading: "Legal sources and citation locators",
-    appendixSourcesHeaders: [
-      "Obligation",
-      "Source document",
-      "Citation locator",
-      "Content hash",
-    ],
+    appendixSourcesHeaders: ["Obligation", "Source document", "Citation"],
   },
 } as const;
 
@@ -299,65 +277,20 @@ type ReportObligationDetail = ReportModel["obligationDetails"][number];
 type ReportApplicabilityFact = ReportModel["applicabilityFacts"][number];
 type ReportFactEvidence = ReportApplicabilityFact["evidence"][number];
 
-function buildV3ReferenceIndex(model: ReportModel) {
-  const obligationDetails: ReportObligationDetail[] = model.obligationDetails;
-  const applicabilityFacts: ReportApplicabilityFact[] =
-    model.applicabilityFacts;
-  const ruleIds = [
-    ...new Set(obligationDetails.map((item) => item.assessmentRuleId)),
-  ];
-  const factIds = [
-    ...new Set(
-      applicabilityFacts.flatMap((group) => group.facts.map((f) => f.factId)),
-    ),
-  ];
-  const evidenceIds = [
-    ...new Set(
-      applicabilityFacts.flatMap((group) => {
-        const evidence: ReportFactEvidence[] = group.evidence;
-        return evidence.map((e) => e.evidenceId);
-      }),
-    ),
-  ];
-  const ruleLabels = new Map(
-    ruleIds.map((id, index) => [
-      id,
-      `QT-${String(index + 1).padStart(2, "0")}`,
-    ]),
-  );
-  const factLabels = new Map(
-    factIds.map((id, index) => [
-      id,
-      `DK-${String(index + 1).padStart(2, "0")}`,
-    ]),
-  );
-  const evidenceLabels = new Map(
-    evidenceIds.map((id, index) => [
-      id,
-      `BC-${String(index + 1).padStart(2, "0")}`,
-    ]),
-  );
-  return {
-    ruleReference: (id: string) => ruleLabels.get(id) ?? "",
-    factReference: (id: string) => factLabels.get(id) ?? "",
-    evidenceReference: (id: string) => evidenceLabels.get(id) ?? "",
-  };
-}
-
 /**
- * Business purpose: Produce valid, safe, and self-contained HTML for rendering Assessment Final Report V3 as PDF.
+ * Business purpose: Produce valid, safe, and self-contained HTML for rendering Assessment Final Report V3 and V4 as a business-readable customer PDF.
  *
  * Business rules:
  * - Render only accepted findings, canonical verdicts, authoritative source scope, and bounded action plans without recalculating compliance.
- * - Add repository citations only from validated pinned snapshot context; malformed or incomplete provenance remains an escaped locator.
+ * - Present business-meaningful repository names, obligation titles, localized scope/visibility states, and readable legal citations while omitting raw internal UUIDs, commit SHAs, content hashes, and rule/requirement codes.
  * - Treat all persisted narrative, facts, locators, and limitation text as untrusted data and strictly escape them for HTML output.
  * - Forbid script execution, active markup, or remote resource loading through strict CSP and isolated styling.
  *
  * Execution flow:
- * 1. Build canonical reference indexes for legal sources, criteria, facts, evidence, and technical texts.
- * 2. Format executive summary, source scope banners, obligations catalog, and rule details with localized terms.
+ * 1. Resolve active language copy and build lookup maps from technical repository keys and rule IDs to human-readable titles.
+ * 2. Format source scope banners, repository table, executive summary, applicability facts, evaluated obligations, and obligation details.
  * 3. Render bounded action plan derived from verified recommendations.
- * 4. Render technical traceability appendix with snapshot pins, scope limitations, and reference mappings.
+ * 4. Render scope limitations, version baseline, and readable legal citations in section 06.
  * 5. Return complete HTML document with embedded styles and security headers.
  *
  * Failure cases:
@@ -366,24 +299,41 @@ function buildV3ReferenceIndex(model: ReportModel) {
  * Side effects:
  * - Pure function: creates an in-memory HTML document string.
  */
+// Why: Customer-facing V3/V4 PDFs previously surfaced internal identifiers (QT/DK/BC codes, UUIDs, commit SHAs, SHA-256 digests, raw enum codes, and short rule/requirement/document IDs) that obscure business understanding.
+// How: Map internal keys and canonical enums to localized human labels and readable citations while retaining underlying cryptographic identifiers in JSON/Provenance artifacts.
+// Invariant: Accepted verdicts, repository bindings, file/line evidence locators, and HTML escaping semantics remain intact.
 export function assessmentReportV3Html(
   model: ReportModel,
   options: RenderOptions = {},
 ): string {
   const locale = resolveResponseLanguage(options.locale);
   const copy = V3_COPY[locale];
-  const refs = buildV3ReferenceIndex(model);
   const obligationDetails: ReportObligationDetail[] = model.obligationDetails;
   const applicabilityFacts: ReportApplicabilityFact[] =
     model.applicabilityFacts;
 
   const repositories =
     "repositories" in model.header ? model.header.repositories : null;
+  // Map internal repositoryKey tokens ("web", "api") to human-readable full names for banners and evidence attribution.
+  const repositoryDisplayNames = new Map(
+    (repositories ?? []).map((repo) => [
+      repo.repositoryKey,
+      repo.repositoryFullName,
+    ]),
+  );
+  // Map internal assessmentRuleId values to readable obligation titles so legal citation rows avoid internal codes.
+  const obligationTitleByRuleId = new Map(
+    obligationDetails.map((rule) => [
+      rule.assessmentRuleId,
+      rule.legalRequirements.map((r) => r.title).join("; ") ||
+        rule.assessmentRuleId,
+    ]),
+  );
   const scope = model.header.sourceScope;
   // Each repository declares its own scope; a limited one limits the whole report and is named in the warning.
   const declaredScopes = repositories
     ? repositories.map((repository) => ({
-        label: repository.repositoryKey,
+        label: repository.repositoryFullName,
         declared: repository.sourceScope,
       }))
     : [{ label: null as string | null, declared: scope }];
@@ -395,7 +345,11 @@ export function assessmentReportV3Html(
   );
   const limitationReasons = [
     ...new Set(
-      limitedScopes.flatMap(({ declared }) => declared.limitationReasons),
+      limitedScopes.flatMap(({ declared }) =>
+        declared.limitationReasons.map((reason) =>
+          localizedScopeLimitationReason(reason, locale),
+        ),
+      ),
     ),
   ];
 
@@ -403,7 +357,7 @@ export function assessmentReportV3Html(
     ? `<div class="scope-warning-banner"><strong>${inline(copy.scopeWarningPrefix)}</strong> ${inline(copy.scopeWarningLead)} (${limitedScopes
         .map(
           ({ label, declared }) =>
-            `${label ? `<code>${inline(label)}</code>: ` : ""}${inline(declared.mode)} · ${inline(declared.visibility)}`,
+            `${label ? `${inline(label)}: ` : ""}${inline(localizedSourceScopeMode(declared.mode, locale))} · ${inline(localizedSourceVisibility(declared.visibility, locale))}`,
         )
         .join("; ")}). ${
         limitationReasons.length
@@ -424,8 +378,6 @@ export function assessmentReportV3Html(
     const detail = obligationDetails.find(
       (d) => d.assessmentRuleId === factGroup.assessmentRuleId,
     );
-    const ruleRef = refs.ruleReference(factGroup.assessmentRuleId);
-    const ruleHeader = ruleRef ? `<strong>[${inline(ruleRef)}]</strong> ` : "";
     const obligationTitle =
       detail?.legalRequirements.map((r) => r.title).join("; ") ??
       factGroup.assessmentRuleId;
@@ -433,34 +385,29 @@ export function assessmentReportV3Html(
       ? localizedApplicability(detail.applicability, locale)
       : "";
     const factsList = factGroup.facts.length
-      ? factGroup.facts
-          .map((f) => {
-            const factRef = refs.factReference(f.factId);
-            const refLabel = factRef ? `[${inline(factRef)}] ` : "";
-            return `<div>${refLabel}${inline(f.statement)}</div>`;
-          })
-          .join("")
+      ? factGroup.facts.map((f) => `<div>${inline(f.statement)}</div>`).join("")
       : `<span class="muted">${inline(copy.emptyFacts)}</span>`;
     const groupEvidence: ReportFactEvidence[] = factGroup.evidence;
     const evidenceList = groupEvidence.length
       ? groupEvidence
           .map((e) => {
-            const evRef = refs.evidenceReference(e.evidenceId);
-            const refLabel = evRef ? `[${inline(evRef)}] ` : "";
             const repositoryKey = (e as { repositoryKey?: string | null })
               .repositoryKey;
-            const repositoryLabel = repositoryKey
-              ? `<code>${inline(repositoryKey)}</code> `
+            const repositoryName = repositoryKey
+              ? (repositoryDisplayNames.get(repositoryKey) ?? repositoryKey)
+              : null;
+            const repositoryLabel = repositoryName
+              ? `<strong>${inline(repositoryName)}</strong> · `
               : "";
             const locator = e.safeLocator
               ? `<br>${e.type === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE ? renderReportSourceLocator(e.safeLocator, options.repositorySource) : `<code>${inline(e.safeLocator)}</code>`}`
               : "";
-            return `<div>${refLabel}${repositoryLabel}${inline(localizedEvidenceType(e.type, locale))}${locator}</div>`;
+            return `<div>${repositoryLabel}${inline(localizedEvidenceType(e.type, locale))}${locator}</div>`;
           })
           .join("")
       : `<span class="muted">${inline(copy.emptyEvidence)}</span>`;
     return [
-      `${ruleHeader}${inline(obligationTitle)}`,
+      `<strong>${inline(obligationTitle)}</strong>`,
       applicabilityText,
       factsList,
       evidenceList,
@@ -471,27 +418,31 @@ export function assessmentReportV3Html(
     const detail = obligationDetails.find(
       (d) => d.assessmentRuleId === catalogItem.assessmentRuleId,
     );
-    const ruleRef = refs.ruleReference(catalogItem.assessmentRuleId);
-    const ruleHeader = ruleRef ? `<strong>[${inline(ruleRef)}]</strong> ` : "";
     const title =
       catalogItem.legalRequirements.map((r) => r.title).join("; ") ||
       catalogItem.assessmentRuleId;
     const related = catalogItem.relatedLegalContexts.length
       ? `<br><small class="muted">${inline(copy.relatedContextsPrefix)} ${catalogItem.relatedLegalContexts
-          .map(
-            (ctx) =>
-              `${inline(ctx.kind)}: ${inline(ctx.toLegalRequirementId)}${
-                ctx.sourceRefs.length
-                  ? ` (${ctx.sourceRefs
-                      .map((s) =>
-                        s.documentTitle && s.documentTitle !== s.documentId
-                          ? `${inline(s.documentTitle)} [${inline(s.documentId)}]`
-                          : inline(s.documentId),
-                      )
-                      .join(", ")})`
-                  : ""
-              }`,
-          )
+          .map((ctx) => {
+            const kindLabel = localizedContextRelationKind(ctx.kind, locale);
+            const sourcesText = ctx.sourceRefs
+              .map((s) => {
+                const docName = legalDocumentDisplayName(
+                  s.documentId,
+                  s.documentTitle,
+                );
+                const locatorText = s.locator
+                  ? readableLegalLocator(s.locator, locale)
+                  : "";
+                return locatorText
+                  ? `${inline(docName)} (${inline(locatorText)})`
+                  : inline(docName);
+              })
+              .join(", ");
+            return sourcesText
+              ? `${inline(kindLabel)}: ${sourcesText}`
+              : inline(kindLabel);
+          })
           .join("; ")}</small>`
       : "";
     const appBadge = badge(
@@ -514,7 +465,7 @@ export function assessmentReportV3Html(
       : '<span class="muted">—</span>';
     const rationale = detail ? inline(detail.rationale) : "";
     return [
-      `${ruleHeader}${inline(title)}${related}`,
+      `<strong>${inline(title)}</strong>${related}`,
       appBadge,
       compBadge,
       rationale,
@@ -529,23 +480,29 @@ export function assessmentReportV3Html(
 
   const detailBlocks = obligationDetails
     .map((rule) => {
-      const ruleRef = refs.ruleReference(rule.assessmentRuleId);
-      const ruleHeader = ruleRef ? `[${inline(ruleRef)}] ` : "";
       const title =
         rule.legalRequirements.map((r) => r.title).join("; ") ||
         rule.assessmentRuleId;
       const reqs = rule.legalRequirements
         .map(
           (r) =>
-            `<div style="margin-top:2mm"><strong>${inline(r.id)}:</strong> ${inline(r.title)} — ${inline(r.proposition)}</div>`,
+            `<div style="margin-top:2mm"><strong>${inline(r.title)}:</strong> ${inline(r.proposition)}</div>`,
         )
         .join("");
       const legalRefs = rule.legalReferences.length
         ? `<div style="margin-top:1mm"><small class="muted">${inline(copy.legalRefsPrefix)} ${rule.legalReferences
-            .map(
-              (s) =>
-                `${inline(s.documentTitle ?? s.documentId)}${s.documentTitle && s.documentTitle !== s.documentId ? ` [${inline(s.documentId)}]` : ""}${s.locator ? ` (${inline(s.locator)})` : ""}`,
-            )
+            .map((s) => {
+              const docName = legalDocumentDisplayName(
+                s.documentId,
+                s.documentTitle,
+              );
+              const locatorText = s.locator
+                ? readableLegalLocator(s.locator, locale)
+                : "";
+              return locatorText
+                ? `${inline(docName)} (${inline(locatorText)})`
+                : inline(docName);
+            })
             .join("; ")}</small></div>`
         : "";
       const rationale = rule.rationale
@@ -562,18 +519,18 @@ export function assessmentReportV3Html(
       const riskDetail = risk
         ? `<div><strong>Rủi ro của phát hiện:</strong> ${inline(risk.riskLevel ?? (risk.status === "UNKNOWN" ? "Chưa xác định" : "Chưa đánh giá"))}${risk.reviewedBasis ? `<div>Tác động: ${inline(risk.reviewedBasis.impact.level)} — ${inline(risk.reviewedBasis.impact.rationale)}</div><div>Mức độ phơi nhiễm: ${inline(risk.reviewedBasis.exposure.level)} — ${inline(risk.reviewedBasis.exposure.rationale)}</div>` : ""}</div>`
         : "";
-      return `<div class="obligation-detail-card" style="margin-bottom:4mm;border-bottom:1px solid #cbd9e0;padding-bottom:3mm"><h3>${ruleHeader}${inline(rule.assessmentRuleId)} · ${inline(title)}</h3>${reqs}${legalRefs}${rationale}${riskDetail}${recs}</div>`;
+      return `<div class="obligation-detail-card" style="margin-bottom:4mm;border-bottom:1px solid #cbd9e0;padding-bottom:3mm"><h3>${inline(title)}</h3>${reqs}${legalRefs}${rationale}${riskDetail}${recs}</div>`;
     })
     .join("");
 
   const legalSourceRows = obligationDetails.flatMap((rule) =>
     rule.legalReferences.map((source) => [
-      inline(rule.assessmentRuleId),
-      source.documentTitle && source.documentTitle !== source.documentId
-        ? `${inline(source.documentTitle)}<br><small><code>${inline(source.documentId)}</code></small>`
-        : `<code>${inline(source.documentId)}</code>`,
-      inline(source.locator),
-      `<code>${inline(source.contentSha256)}</code>`,
+      inline(
+        obligationTitleByRuleId.get(rule.assessmentRuleId) ??
+          rule.assessmentRuleId,
+      ),
+      inline(legalDocumentDisplayName(source.documentId, source.documentTitle)),
+      inline(readableLegalLocator(source.locator, locale)),
     ]),
   );
 
@@ -581,31 +538,37 @@ export function assessmentReportV3Html(
     ? `<h2>${inline(copy.repositoriesHeading)}</h2><p>${inline(copy.repositoriesLead(repositories.length))}</p>${table(
         [...copy.repositoriesHeaders],
         repositories.map((repository) => [
-          inline(repository.repositoryKey),
           inline(repository.repositoryFullName),
-          `<code>${inline(repository.repositoryCommit)}</code>`,
           inline(repository.sourcePathPrefix ?? copy.entireRepository),
           inline(
-            `${repository.sourceScope.mode} · ${repository.sourceScope.visibility}`,
+            `${localizedSourceScopeMode(repository.sourceScope.mode, locale)} · ${localizedSourceVisibility(repository.sourceScope.visibility, locale)}${
+              repository.sourceScope.limitationReasons.length
+                ? ` (${repository.sourceScope.limitationReasons
+                    .map((reason) =>
+                      localizedScopeLimitationReason(reason, locale),
+                    )
+                    .join("; ")})`
+                : ""
+            }`,
           ),
         ]),
         "compact",
       )}`
     : "";
   const repositoryTraceRows = repositories
-    ? repositories.flatMap((repository) => [
-        [
-          `${inline(copy.repositoryTracePrefix)} ${inline(repository.repositoryKey)}`,
-          `${inline(repository.repositoryFullName)} · ${inline(repository.repositorySnapshotId)} · <code>${inline(repository.repositoryCommit)}</code>`,
-        ],
-        [
-          `${inline(copy.repositoryScopeTracePrefix)} ${inline(repository.repositoryKey)}`,
-          `${inline(repository.sourceScope.mode)} · ${inline(repository.sourceScope.visibility)} · ${inline(repository.sourcePathPrefix ?? copy.entireRepositoryLower)}${
-            repository.sourceScope.limitationReasons.length
-              ? ` · ${inline(repository.sourceScope.limitationReasons.join("; "))}`
-              : ""
-          }`,
-        ],
+    ? repositories.map((repository) => [
+        `${inline(copy.repositoryTracePrefix)}: ${inline(repository.repositoryFullName)}`,
+        `${inline(localizedSourceScopeMode(repository.sourceScope.mode, locale))} · ${inline(localizedSourceVisibility(repository.sourceScope.visibility, locale))} · ${inline(repository.sourcePathPrefix ?? copy.entireRepositoryLower)}${
+          repository.sourceScope.limitationReasons.length
+            ? ` · ${inline(
+                repository.sourceScope.limitationReasons
+                  .map((reason) =>
+                    localizedScopeLimitationReason(reason, locale),
+                  )
+                  .join("; "),
+              )}`
+            : ""
+        }`,
       ])
     : [];
   // The web and PDF consume the same projection; legacy models never imply low risk.
@@ -649,7 +612,7 @@ export function assessmentReportV3Html(
 </style></head><body>${previewBanner}<div class="eyebrow">${inline(repositories ? copy.eyebrowMulti : copy.eyebrowSingle)}</div><h1>${inline(copy.title)}</h1><p class="lead">${inline(repositories ? copy.leadMulti : copy.leadSingle)}</p>${scopeBanner}<div class="meta"><div class="meta-card"><strong>${inline(copy.metaScopeLabel)}</strong>${
     repositories
       ? inline(copy.metaRepositoriesValue(repositories.length))
-      : `${inline(scope.mode)} (${inline(scope.visibility)})${
+      : `${inline(localizedSourceScopeMode(scope.mode, locale))} (${inline(localizedSourceVisibility(scope.visibility, locale))})${
           model.header.sourcePathPrefix
             ? ` · ${inline(copy.metaSubdirectoryPrefix)} ${inline(model.header.sourcePathPrefix)}`
             : ""
@@ -689,53 +652,24 @@ export function assessmentReportV3Html(
       ? table([...copy.section05Headers], actionPlanRows)
       : `<p class="note">${inline(copy.section05Empty)}</p>`
   }<h2>${inline(copy.section06Heading)}</h2><p>${inline(copy.section06Lead)}</p>${list(
-    model.scopeTraceability.scopeLimitations,
+    model.scopeTraceability.scopeLimitations.map((reason) =>
+      localizedScopeLimitationReason(reason, locale),
+    ),
     copy.emptyListText,
   )}<section class="appendix"><h3>${inline(copy.appendixPinsHeading)}</h3>${table(
     [...copy.appendixPinsHeaders],
     [
       [
-        copy.pinFields.assessmentId,
-        inline(model.scopeTraceability.assessmentId),
-      ],
-      [copy.pinFields.artifactId, inline(model.scopeTraceability.artifactId)],
-      [
-        copy.pinFields.schemaVersion,
-        inline(model.scopeTraceability.schemaVersion),
-      ],
-      [
-        copy.pinFields.caseRevision,
-        inline(String(model.scopeTraceability.caseRevision)),
-      ],
-      [
         copy.pinFields.legalSourceVersion,
-        `${inline(model.scopeTraceability.legalSourceVersion)} (${inline(model.scopeTraceability.legalSourceVersionId)})`,
+        inline(model.scopeTraceability.legalSourceVersion),
       ],
       [
         copy.pinFields.ruleSetVersion,
-        `${inline(model.scopeTraceability.ruleSetVersion)} (${inline(model.scopeTraceability.ruleSetVersionId)})`,
+        inline(model.scopeTraceability.ruleSetVersion),
       ],
       ...(repositories
-        ? [
-            [
-              copy.pinFields.repositorySetDigest,
-              inline(
-                "repositorySetDigest" in model.scopeTraceability
-                  ? model.scopeTraceability.repositorySetDigest
-                  : "",
-              ),
-            ],
-            ...repositoryTraceRows,
-          ]
+        ? repositoryTraceRows
         : [
-            [
-              copy.pinFields.repositorySnapshotId,
-              inline(model.scopeTraceability.repositorySnapshotId),
-            ],
-            [
-              copy.pinFields.repositoryCommit,
-              inline(model.scopeTraceability.repositoryCommit),
-            ],
             [
               copy.pinFields.sourcePathPrefix,
               inline(
@@ -745,11 +679,21 @@ export function assessmentReportV3Html(
             ],
             [
               copy.pinFields.scopeMode,
-              inline(model.scopeTraceability.sourceScope.mode),
+              inline(
+                localizedSourceScopeMode(
+                  model.scopeTraceability.sourceScope.mode,
+                  locale,
+                ),
+              ),
             ],
             [
               copy.pinFields.scopeVisibility,
-              inline(model.scopeTraceability.sourceScope.visibility),
+              inline(
+                localizedSourceVisibility(
+                  model.scopeTraceability.sourceScope.visibility,
+                  locale,
+                ),
+              ),
             ],
           ]),
     ],

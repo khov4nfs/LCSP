@@ -275,9 +275,9 @@ describe("multi-repository report presentation", () => {
     expect(html).toContain("Kho mã nguồn được đánh giá");
     expect(html).toContain("acme/billing-api");
     expect(html).toContain("services/billing");
-    expect(html).toContain("<code>api</code>");
+    expect(html).toContain("Chỉ ghi nhận phạm vi tìm kiếm một phần");
     expect(html).toContain("CẢNH BÁO PHẠM VI MÃ NGUỒN");
-    expect(html).toContain(report.pins.repositorySetDigest);
+    expect(html).not.toContain(report.pins.repositorySetDigest);
   });
 
   it("escapes repository names in the printable document", async () => {

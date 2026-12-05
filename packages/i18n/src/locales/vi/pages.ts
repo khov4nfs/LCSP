@@ -1533,7 +1533,19 @@ export const viPages = {
           VISIBILITY_UNKNOWN:
             "Chưa thể xác minh đầy đủ phạm vi hiển thị của kho mã",
         },
+        entireRepository: "Toàn bộ kho mã",
+        scopeMode: "Chế độ phạm vi",
+        scopeVisibility: "Độ khả kiến",
+        contextRelationKinds: {
+          DEFINITION: "Định nghĩa",
+          SCOPE: "Phạm vi",
+          QUALIFIER: "Giới hạn áp dụng",
+          EXCEPTION: "Ngoại lệ",
+          CROSS_REFERENCE: "Tham chiếu chéo",
+        },
       },
+      disclaimer:
+        "Tuyên bố miễn trừ trách nhiệm: Báo cáo này chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức.",
       v1Compatibility:
         "Báo cáo V1 lịch sử — chỉ hiển thị các trường có trong artifact gốc.",
     },
