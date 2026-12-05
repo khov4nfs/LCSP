@@ -44,6 +44,9 @@ import {
   type AssessmentReportSourceVisibilityState,
 } from "./constants.ts";
 
+import { storedAutomaticRiskMatchesReport } from "./risk-assessment.ts";
+import { reportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
+export { unassessedReportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
 const utf8Encoder = new TextEncoder();
 
 /**
@@ -1915,6 +1918,8 @@ export const assessmentFinalReportV3Schema = z
       .array(evidenceIndexSchemaV3)
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
+    // Optional for historical immutable artifacts and exact BUILDING replay.
+    riskAssessment: reportRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
@@ -1922,7 +1927,10 @@ export const assessmentFinalReportV3Schema = z
     boundedActionPlan: assessmentReportBoundedActionPlanSchema,
     publicationProvenance: publicationProvenanceSchemaV3,
   })
-  .superRefine(validateAssessmentFinalReportV3Invariants);
+  .superRefine(validateAssessmentFinalReportV3Invariants)
+  .superRefine((report, context) => {
+    if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the report" });
+  });
 
 export type AssessmentFinalReportV3 = z.infer<
   typeof assessmentFinalReportV3Schema

@@ -19,7 +19,7 @@ import {
   type AssessmentFinalReportV3,
 } from "./v3-schemas.ts";
 import type { AssessmentFinalReportV4 } from "./v4-schemas.ts";
-import { deriveReportRiskAssessment, type ReportRiskAssessment } from "./risk-assessment.ts";
+import { reportRiskPresentation, type ReportRiskAssessment } from "./risk-assessment.ts";
 
 export const ASSESSMENT_REPORT_SECTION_IDS = {
   result: "RESULT",
@@ -793,7 +793,7 @@ function buildV3Presentation(
 
   return {
     // A compliance decision and recommendation priority are not a verified risk review.
-    riskAssessment: deriveReportRiskAssessment(artifact),
+    riskAssessment: reportRiskPresentation(artifact),
     version: artifact.schemaVersion,
     header: {
       assessmentId: artifact.assessmentId,
@@ -944,7 +944,7 @@ function buildV4Presentation(
   return {
     ...base,
     // Inspect all pinned repositories rather than the V3 primary-repository projection.
-    riskAssessment: deriveReportRiskAssessment(artifact),
+    riskAssessment: reportRiskPresentation(artifact),
     version: artifact.schemaVersion,
     header: {
       ...base.header,

@@ -9,6 +9,7 @@ import {
 } from "./constants.ts";
 import type { AssessmentFinalReportV3 } from "./v3-schemas.ts";
 import type { AssessmentFinalReportV4 } from "./v4-schemas.ts";
+import type { FindingRiskProposal } from "../assessment-domain/schemas.ts";
 
 // Engineering severity is separate from statutory AI classification and remediation priority.
 export const COMPLIANCE_RISK_LEVELS = {
@@ -25,7 +26,7 @@ export const RISK_ASSESSMENT_STATUSES = {
   UNKNOWN: "UNKNOWN",
   ASSESSED: "ASSESSED",
 } as const;
-// Until independent review exists, the server may persist absence only.
+// Historical report format: absence is not a low-risk conclusion.
 export const UNASSESSED_REPORT_RISK_SNAPSHOT = {
   statutoryAiRisk: RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
   aggregateFindingRisk: {
@@ -65,7 +66,7 @@ type LegalBasis = Pick<
   "legalSourceVersionId" | "legalSourceVersion" | "documentId" | "locator" | "contentSha256"
 >;
 
-// No default production matrix: the caller must reload an independently approved policy.
+// Versioned engineering policy; never a statutory classification.
 export type ComplianceRiskRubric = {
   version: string;
   matrix: Record<RiskDimensionLevel, Record<RiskDimensionLevel, ComplianceRiskLevel>>;
@@ -316,4 +317,97 @@ export function deriveReportRiskAssessment(
     },
     findings,
   };
+}
+
+/**
+ * Business purpose: Automatically bind Root's risk reasoning to the frozen report.
+ * Business rules: Only a confirmed non-compliant rule can acquire a rating. The
+ * agent supplies two separately reasoned dimensions, never final severity, pins,
+ * legal references, or a review approval. Unsupported references are discarded;
+ * semantic assessment remains agent reasoning, not a claim of independent review.
+ * Execution flow: Bind each proposal to the server-owned decision and its direct
+ * legal references, validate evidence membership, then apply the fixed matrix.
+ * Failure cases: Missing, unrelated, stale or search-only support yields UNKNOWN.
+ * Side effects: None; the finalization transaction persists the computed result.
+ */
+export function deriveAutomaticReportRiskAssessment(
+  report: Report,
+  proposals: readonly { assessmentRuleId: string; riskBasis?: FindingRiskProposal | null }[],
+): ReportRiskAssessment {
+  const byRule = new Map(proposals.map((item) => [item.assessmentRuleId, item.riskBasis]));
+  const findings: ReviewedFindingRisk[] = [];
+  for (const rule of report.ruleDetails) {
+    if (
+      rule.decision.applicability !== RULE_DECISION_APPLICABILITIES.APPLICABLE ||
+      rule.decision.compliance !== RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT
+    ) continue;
+    const basis = byRule.get(rule.assessmentRuleId);
+    if (!basis) continue;
+    const candidate: ReviewedFindingRisk = {
+      assessmentRuleId: rule.assessmentRuleId,
+      decisionId: rule.decisionId,
+      decisionRevision: rule.decisionRevision,
+      impact: basis.impact,
+      exposure: basis.exposure,
+      legalBasis: rule.sourceRefs.map((source) => ({
+        legalSourceVersionId: source.legalSourceVersionId,
+        legalSourceVersion: source.legalSourceVersion,
+        documentId: source.documentId,
+        locator: source.locator,
+        contentSha256: source.contentSha256,
+      })),
+    };
+    if (findingHasBasis(report, rule, candidate)) findings.push(candidate);
+  }
+  return deriveReportRiskAssessment(report, {
+    artifactId: report.artifactId,
+    assessmentId: report.assessmentId,
+    caseRevision: report.caseRevision,
+    decisionFingerprint: report.decisionFingerprint,
+    legalSourceVersionId: report.pins.legalSourceVersionId,
+    ruleSetDigest: report.pins.ruleSetDigest,
+    rubricVersion: LCSP_AUTOMATIC_RISK_RUBRIC.version,
+    findings,
+  }, LCSP_AUTOMATIC_RISK_RUBRIC);
+}
+
+/** Return the stored validated automatic result; legacy artifacts remain unassessed. */
+export function reportRiskPresentation(report: Report): ReportRiskAssessment {
+  const stored = report.riskAssessment;
+  return stored && "findings" in stored ? stored : deriveReportRiskAssessment(report);
+}
+
+/**
+ * Business purpose: Reject a persisted rating whose basis or aggregate does not
+ * reproduce under the exact versioned server policy.
+ * Business rules: A legacy snapshot is valid without a rating. The automatic
+ * result must contain exactly the calculated findings, status, limitations and
+ * levels. All legal/evidence references are checked again against the report.
+ * Execution flow: Reconstruct proposals from accepted bases, recompute, compare
+ * canonical object contents (object key order is immaterial).
+ * Failure cases: Any changed level, source, decision, unsupported basis or
+ * aggregate fails validation. No semantic independence is implied.
+ * Side effects: None.
+ */
+export function storedAutomaticRiskMatchesReport(report: Report): boolean {
+  const stored = report.riskAssessment;
+  if (!stored || !("findings" in stored)) return true;
+  const expected = deriveAutomaticReportRiskAssessment(report,
+    stored.findings.map((item) => ({
+      assessmentRuleId: item.assessmentRuleId,
+      riskBasis: item.reviewedBasis ? {
+        impact: { ...item.reviewedBasis.impact, factIds: [...item.reviewedBasis.impact.factIds], evidenceIds: [...item.reviewedBasis.impact.evidenceIds] },
+        exposure: { ...item.reviewedBasis.exposure, factIds: [...item.reviewedBasis.exposure.factIds], evidenceIds: [...item.reviewedBasis.exposure.evidenceIds] },
+      } : null,
+    })),
+  );
+  const canonical = (value: unknown): string => {
+    if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+    if (value !== null && typeof value === "object") {
+      return "{" + Object.entries(value).sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, item]) => JSON.stringify(key) + ":" + canonical(item)).join(",") + "}";
+    }
+    return JSON.stringify(value) ?? "null";
+  };
+  return canonical(stored) === canonical(expected);
 }

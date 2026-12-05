@@ -1,3 +1,5 @@
+import { storedAutomaticRiskMatchesReport } from "./risk-assessment.ts";
+import { reportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
 import { z } from "zod";
 
 import {
@@ -21,7 +23,6 @@ import {
   identifierSchema,
   legalRequirementSchemaV3,
   outcomeSummarySchemaV3,
-  unassessedReportRiskSnapshotSchema,
   publicationProvenanceSchemaV3,
   revisionSchema,
   ruleDetailSchemaV3,
@@ -352,7 +353,7 @@ export const assessmentFinalReportV4Schema = z
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
     // Same server-owned optional field as V3; preserve historical artifacts.
-    riskAssessment: unassessedReportRiskSnapshotSchema.optional(),
+    riskAssessment: reportRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
@@ -360,7 +361,10 @@ export const assessmentFinalReportV4Schema = z
     boundedActionPlan: assessmentReportBoundedActionPlanSchema,
     publicationProvenance: publicationProvenanceSchemaV3,
   })
-  .superRefine(validateAssessmentFinalReportV4Invariants);
+  .superRefine(validateAssessmentFinalReportV4Invariants)
+  .superRefine((report, context) => {
+    if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the repository set" });
+  });
 
 export type AssessmentFinalReportV4 = z.infer<
   typeof assessmentFinalReportV4Schema

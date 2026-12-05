@@ -674,10 +674,25 @@ export type RequestAssessmentFinalization = z.infer<
   typeof requestAssessmentFinalizationSchema
 >;
 
+// Model supplies evidence-bound reasoning, never the final severity or approval.
+export const findingRiskDimensionProposalSchema = z.strictObject({
+  level: z.enum(["LOW", "MEDIUM", "HIGH"]),
+  rationale: privateTextSchema,
+  factIds: z.array(uuidSchema).max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
+  evidenceIds: z.array(uuidSchema).min(1).max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
+});
+export const findingRiskProposalSchema = z.strictObject({
+  impact: findingRiskDimensionProposalSchema,
+  exposure: findingRiskDimensionProposalSchema,
+});
+export type FindingRiskProposal = z.infer<typeof findingRiskProposalSchema>;
+
 const finalReportFindingRequestSchema = z.strictObject({
   assessmentRuleId: identifierSchema,
   summary: privateTextSchema,
   recommendations: z.array(privateTextSchema).max(20),
+  // Missing = legacy caller; null = attempted but material evidence remains insufficient.
+  riskBasis: findingRiskProposalSchema.nullable().optional(),
 });
 
 /** Root-authored narrative only. Rule outcomes and provenance are reloaded from accepted state. */
