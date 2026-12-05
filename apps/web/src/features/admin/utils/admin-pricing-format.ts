@@ -1,5 +1,6 @@
 import {
   MODEL_PRICING_SCOPES,
+  PRICING_ASSIGNMENT_STATUSES,
   formatMicrocreditsToDecimal,
   type AdminModelPricingOverviewResponse,
   type ModelPricingCoverageRow,
@@ -266,4 +267,51 @@ export function filterAdminPricingOverview(
     snapshots: filteredSnapshots,
     hasActiveFilters,
   };
+}
+
+/**
+ * Business purpose: Identify active model pricing assignments that are approaching `effectiveTo` without a scheduled successor.
+ * Business rules:
+ * - Only `ACTIVE` assignments with a non-null `effectiveTo` within `[now, now + windowHours]` are flagged.
+ * - An assignment is NOT flagged if there is already a `SCHEDULED` assignment for the same `normalizedScopeKey`.
+ * Execution flow:
+ * 1. Collect all `normalizedScopeKey` values that already have a `SCHEDULED` assignment.
+ * 2. Filter `ACTIVE` assignments whose `effectiveTo` falls within the warning window and lacks a scheduled successor.
+ * Failure cases:
+ * - Invalid or unparseable `effectiveTo` timestamps are safely ignored rather than crashing the admin dashboard.
+ * Side effects:
+ * - Pure read-only calculation; no network or state mutations.
+ */
+export function findExpiringAssignmentsWithoutSuccessor(
+  assignments: AdminModelPricingOverview["assignments"],
+  now: Date = new Date(),
+  windowHours = 72,
+): AdminModelPricingOverview["assignments"] {
+  // Why: Prevent false-positive alerts when Admin has already scheduled a replacement tariff for the same scope.
+  const scheduledScopes = new Set(
+    assignments
+      .filter((item) => item.status === PRICING_ASSIGNMENT_STATUSES.scheduled)
+      .map((item) => item.normalizedScopeKey),
+  );
+
+  const nowMs = now.getTime();
+  const windowEndMs = nowMs + windowHours * 60 * 60 * 1000;
+
+  return assignments.filter((item) => {
+    if (
+      item.status !== PRICING_ASSIGNMENT_STATUSES.active ||
+      item.effectiveTo === null ||
+      scheduledScopes.has(item.normalizedScopeKey)
+    ) {
+      return false;
+    }
+
+    const effectiveToMs = Date.parse(item.effectiveTo);
+    if (Number.isNaN(effectiveToMs)) {
+      return false;
+    }
+
+    // How: Flag assignments expiring within the upcoming warning window (including just-expired within the same check).
+    return effectiveToMs <= windowEndMs;
+  });
 }

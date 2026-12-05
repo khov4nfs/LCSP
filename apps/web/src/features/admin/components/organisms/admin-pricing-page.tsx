@@ -60,7 +60,10 @@ import {
   PRICING_DETAIL_KINDS,
   type PricingDetailTarget,
 } from "../../types/admin-pricing.types";
-import { filterAdminPricingOverview } from "../../utils/admin-pricing-format";
+import {
+  filterAdminPricingOverview,
+  findExpiringAssignmentsWithoutSuccessor,
+} from "../../utils/admin-pricing-format";
 
 /**
  * Business purpose: Let Admin create effective model prices and inspect immutable history without a draft workflow.
@@ -308,6 +311,53 @@ export function AdminPricingPage() {
             dbUtcNow={data.dbUtcNow}
             locale={locale}
           />
+
+          {(() => {
+            // Why: Warn admins early before an active tariff's effectiveTo lapses without a scheduled successor.
+            const expiringAssignments = findExpiringAssignmentsWithoutSuccessor(
+              data.assignments,
+            );
+            if (expiringAssignments.length === 0) {
+              return null;
+            }
+            const scopes = expiringAssignments
+              .map((item) => {
+                // How: Show human-readable model name and expiration timestamp instead of raw scope key alone.
+                const modelLabel = item.normalizedScopeKey.replace(
+                  /^EXACT_MODEL:[^:]+:/,
+                  "",
+                );
+                const expiryLabel = item.effectiveTo
+                  ? new Date(item.effectiveTo).toLocaleString(
+                      locale === "vi" ? "vi-VN" : "en-US",
+                      { dateStyle: "short", timeStyle: "short" },
+                    )
+                  : "";
+                return expiryLabel
+                  ? `${modelLabel} (${expiryLabel})`
+                  : modelLabel;
+              })
+              .join(", ");
+            return (
+              <Alert
+                variant="destructive"
+                data-testid="admin-pricing-expiring-alert"
+              >
+                <AlertCircleIcon aria-hidden="true" />
+                <AlertTitle>
+                  {formatAppMessage("pages.admin.pricing.expiringAlertTitle", {
+                    count: expiringAssignments.length,
+                  })}
+                </AlertTitle>
+                <AlertDescription>
+                  {formatAppMessage(
+                    "pages.admin.pricing.expiringAlertDescription",
+                    { scopes },
+                  )}
+                </AlertDescription>
+              </Alert>
+            );
+          })()}
 
           <AdminPricingOperationalSummary
             models={data.allowlistedModels.length}
