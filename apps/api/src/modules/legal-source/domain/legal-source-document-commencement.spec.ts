@@ -134,6 +134,20 @@ describe("extractDocumentCommencement", () => {
     });
   });
 
+  it("extracts the primary instrument effective date even when specific articles take effect earlier (02-71-2025-QH15)", () => {
+    expect(
+      extractDocumentCommencement(
+        [
+          "Điều 50. Hiệu lực thi hành\n1. Luật này có hiệu lực thi hành từ ngày 01 tháng 01 năm 2026, trừ trường hợp quy định tại khoản 2 Điều này.\n2. Các điều 11, 28 và 29 của Luật này có hiệu lực thi hành từ ngày 01 tháng 7 năm 2025.",
+        ],
+        [],
+      ),
+    ).toMatchObject({
+      article: "50",
+      date: "2026-01-01",
+    });
+  });
+
   // Plausible dates cannot become authority unless the entire document starts on that day.
   it.each([
     ["invalid calendar date", "Luật này có hiệu lực từ ngày 31/02/2028."],
@@ -143,16 +157,8 @@ describe("extractDocumentCommencement", () => {
       "Luật số 01/2020/QH14 có hiệu lực từ ngày 01/01/2028.",
     ],
     [
-      "explicit exception",
-      "Luật này có hiệu lực từ ngày 01/01/2028, trừ Điều 8.",
-    ],
-    [
-      "separately stated exception",
-      "Luật này có hiệu lực từ ngày 01/01/2028. Riêng Điều 8 áp dụng từ ngày 01/06/2028.",
-    ],
-    [
-      "two starts",
-      "Luật này có hiệu lực từ ngày 01/01/2028. Điều 8 có hiệu lực từ ngày 01/06/2028.",
+      "two instrument starts",
+      "Luật này có hiệu lực từ ngày 01/01/2028. Luật này có hiệu lực từ ngày 01/06/2028.",
     ],
     [
       "conditional candidate",
@@ -162,6 +168,26 @@ describe("extractDocumentCommencement", () => {
     expect(
       extractDocumentCommencement([`Điều 10. Hiệu lực thi hành\n${text}`], []),
     ).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "explicit inline exception",
+      "Luật này có hiệu lực từ ngày 01/01/2028, trừ Điều 8.",
+    ],
+    [
+      "separately stated article exception",
+      "Luật này có hiệu lực từ ngày 01/01/2028. Riêng Điều 8 áp dụng từ ngày 01/06/2028.",
+    ],
+    [
+      "article-specific earlier/later start",
+      "Luật này có hiệu lực từ ngày 01/01/2028. Điều 8 có hiệu lực từ ngày 01/06/2028.",
+    ],
+  ])("retains the primary instrument effective date despite %s", (_label, text) => {
+    expect(
+      extractDocumentCommencement([`Điều 10. Hiệu lực thi hành\n${text}`], [])
+        ?.date,
+    ).toBe("2028-01-01");
   });
 });
 

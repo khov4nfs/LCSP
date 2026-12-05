@@ -12,14 +12,16 @@ const TITLE =
 const SECTION_END =
   /^(?:#{1,6}\s+)?(?:Chương|Mục|Phần|Phụ lục|Nơi nhận)(?=$|[\s:.])/iu;
 const APPENDIX = /^(?:#{1,6}\s+)?Phụ lục(?=$|[\s:.])/iu;
-const COMMENCEMENT = /có hiệu lực(?: thi hành)? (?:(?:kể )?từ |vào )?ngày /giu;
-// The date sentence must end directly after the date. Separate exception clauses
-// or more specific application dates also make a whole-document date ambiguous.
-const QUALIFICATION =
-  /(?:^|[.!?]\s+)(?:\d{1,3}[.)]\s+)?(?:trừ|riêng|ngoại lệ|ngoại trừ|tuy nhiên)(?!\p{L})|(?<!\p{L})áp dụng từ ngày(?!\p{L})/iu;
+// Rationale: Count only whole-instrument commencement statements ("Luật này có hiệu lực...")
+// so staggered article-specific clauses ("Các điều 11, 28 và 29 của Luật này có hiệu lực...")
+// do not invalidate the document's primary effective date.
+const INSTRUMENT_COMMENCEMENT =
+  /(?:^|[.!?]\s+)(?:\d{1,3}[.)]\s+)?(?:Bộ luật|Luật|Nghị định|Thông tư|Quyết định|Nghị quyết|Pháp lệnh|Chỉ thị|Văn bản) này có hiệu lực(?: thi hành)? (?:(?:kể )?từ |vào )?ngày /giu;
 // Codes use “Bộ luật này”; the demonstrative still excludes clauses about a different code.
+// Allow an inline ", trừ ..." exception suffix (e.g. "trừ trường hợp quy định tại khoản 2 Điều này.")
+// when the sentence still states the primary effective date of the entire instrument.
 const DATE_SENTENCE =
-  /(?:^|[.!?]\s+)(?:\d{1,3}[.)]\s+)?((?:Bộ luật|Luật|Nghị định|Thông tư|Quyết định|Nghị quyết|Pháp lệnh|Chỉ thị|Văn bản) này có hiệu lực(?: thi hành)? (?:kể )?từ ngày (?:(\d{1,2}) tháng (\d{1,2}) năm (\d{4})|(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})|(ký(?: ban hành)?))(?:\.(?:\/\.)?(?=\s|$)|$))/iu;
+  /(?:^|[.!?]\s+)(?:\d{1,3}[.)]\s+)?((?:Bộ luật|Luật|Nghị định|Thông tư|Quyết định|Nghị quyết|Pháp lệnh|Chỉ thị|Văn bản) này có hiệu lực(?: thi hành)? (?:kể )?từ ngày (?:(\d{1,2}) tháng (\d{1,2}) năm (\d{4})|(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})|(ký(?: ban hành)?))(?:,\s*trừ [^.\n]{1,200})?(?:\.(?:\/\.)?(?=\s|$)|$))/iu;
 // Match the signed decision's location/date line above its title. Dates in the
 // citation preamble, the gazette stamp, and the appendix cannot supply it.
 const DECISION_NUMBER = /^Số\s*:\s*\d+(?:\/\d{4})?\/QĐ-[\p{L}\d-]+$/iu;
@@ -115,9 +117,11 @@ export function extractDocumentCommencement(
     }
   }
   text = text.trimEnd();
-  if (!article || QUALIFICATION.test(text)) return undefined;
+  if (!article) return undefined;
   const match = DATE_SENTENCE.exec(text);
-  if (!match || [...text.matchAll(COMMENCEMENT)].length !== 1) return undefined;
+  if (!match || [...text.matchAll(INSTRUMENT_COMMENCEMENT)].length !== 1) {
+    return undefined;
+  }
 
   const [
     ,
