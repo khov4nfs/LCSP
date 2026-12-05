@@ -8,6 +8,7 @@ import {
 } from "@lcsp/contracts/assessment-domain";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import {
   useDiscoveryInterviewPageQuery,
   useReviewDiscoveryInterviewAnswer,
@@ -121,7 +122,7 @@ export function AssessmentDiscoveryInterview({
       </p>
       {history.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {copy("ruleAudit.discovery.interviewLoading")}
+          <LoadingText text={copy("ruleAudit.discovery.interviewLoading")} />
         </p>
       ) : null}
       {history.isError || submit.isError || review.isError ? (

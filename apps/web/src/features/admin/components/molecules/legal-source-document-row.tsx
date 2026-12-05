@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -238,7 +239,11 @@ export function LegalSourceDocumentRow({
                       disabled={retry.isPending}
                       onClick={() => void retryDocument()}
                     >
-                      <RotateCwIcon aria-hidden="true" />
+                      {retry.isPending ? (
+                        <Spinner aria-hidden="true" />
+                      ) : (
+                        <RotateCwIcon aria-hidden="true" />
+                      )}
                     </Button>
                   }
                 />
@@ -263,7 +268,11 @@ export function LegalSourceDocumentRow({
                       disabled={rechunk.isPending}
                       onClick={() => setConfirmRechunk(true)}
                     >
-                      <RotateCwIcon aria-hidden="true" />
+                      {retry.isPending ? (
+                        <Spinner aria-hidden="true" />
+                      ) : (
+                        <RotateCwIcon aria-hidden="true" />
+                      )}
                     </Button>
                   }
                 />

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogBody,
@@ -118,6 +119,9 @@ export function DeleteAssessmentDialog({
                 ? "pages.appShell.assessmentActions.deleting"
                 : "pages.appShell.assessmentActions.deleteConfirm",
             )}
+            {deleteMutation.isPending ? (
+              <Spinner data-icon="inline-end" aria-hidden="true" />
+            ) : null}
           </Button>
         </DialogFooter>
       </DialogContent>

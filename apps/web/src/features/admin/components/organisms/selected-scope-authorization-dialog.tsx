@@ -1,5 +1,6 @@
 "use client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadingText } from "@/components/atoms/loading-text";
 import {
   Dialog,
   DialogContent,
@@ -77,7 +78,7 @@ export function HistoricalScopeAuthorizationInspector({
 
       {list.isPending ? (
         <p className="text-sm text-muted-foreground" role="status">
-          {t("loading")}
+          <LoadingText text={t("loading")} />
         </p>
       ) : list.data?.authorizations.length ? (
         list.data.authorizations.length > 1 ? (

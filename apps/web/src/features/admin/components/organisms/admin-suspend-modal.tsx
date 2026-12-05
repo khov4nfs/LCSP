@@ -14,6 +14,7 @@ import {
   DialogBody,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -203,6 +204,7 @@ export function AdminSuspendModal({
             className="h-9.5 min-w-34 rounded-lg px-4 text-[12.5px] font-semibold shadow-xs"
           >
             {isPending ? pendingLabel : confirmLabel}
+            {isPending ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
           </Button>
         </DialogFooter>
       </DialogContent>

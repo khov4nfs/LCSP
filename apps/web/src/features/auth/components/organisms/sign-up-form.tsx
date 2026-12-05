@@ -117,15 +117,16 @@ function RegularSignUpForm() {
             disabled={form.formState.isSubmitting}
             aria-busy={form.formState.isSubmitting}
           >
-            {form.formState.isSubmitting ? (
-              <Spinner data-icon="inline-start" />
-            ) : null}
             {resolveMessage(
               locale,
               form.formState.isSubmitting
                 ? "pages.signUp.submitting"
                 : "pages.signUp.submit",
             )}
+            {/* Keep the loading spinner to the right of the active button label. */}
+            {form.formState.isSubmitting ? (
+              <Spinner data-icon="inline-end" aria-hidden="true" />
+            ) : null}
           </AuthPrimaryButton>
         </form>
         <p className="mt-6 text-left text-xs leading-4 text-muted-foreground">

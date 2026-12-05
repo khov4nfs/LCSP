@@ -151,17 +151,27 @@ export function PaymentOrderCard({
             onClick={onRefreshStatus}
             className="h-9 px-4 font-medium"
           >
-            <RefreshCwIcon
-              aria-hidden="true"
-              data-icon="inline-start"
-              className={isRefreshing ? "size-3.5 animate-spin" : "size-3.5"}
-            />
+            {/* Keep idle refresh icon on the left, and move spinning loader to the right during active checks. */}
+            {!isRefreshing ? (
+              <RefreshCwIcon
+                aria-hidden="true"
+                data-icon="inline-start"
+                className="size-3.5"
+              />
+            ) : null}
             {resolveMessage(
               locale,
               isRefreshing
                 ? "pages.workspace.settingsHub.billing.checkingPaymentStatus"
                 : "pages.workspace.settingsHub.billing.checkPaymentStatus",
             )}
+            {isRefreshing ? (
+              <RefreshCwIcon
+                aria-hidden="true"
+                data-icon="inline-end"
+                className="size-3.5 animate-spin"
+              />
+            ) : null}
           </Button>
         ) : null}
 

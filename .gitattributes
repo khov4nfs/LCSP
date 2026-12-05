@@ -18,4 +18,8 @@ deepagents/tests/fixtures/compliance_rule_set_context/*.txt -text
 # Corpus admission hashes the original serialized extraction, including line endings.
 /output/ingestion/*.ingestion.json -text
 /deepagents/evals/fixtures/benchmark/repos/** text eol=lf
+/deepagents/evals/fixtures/benchmark/cases.json text eol=lf
+/deepagents/evals/fixtures/benchmark/context_retention_cases.json text eol=lf
+/deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json text eol=lf
+/deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json text eol=lf
 /deepagents/evals/legal_reasoning/actual-preparation/** text eol=lf

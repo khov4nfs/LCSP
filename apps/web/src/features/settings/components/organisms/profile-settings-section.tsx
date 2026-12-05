@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { FormTextField } from "@/components/molecules/form-text-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,11 @@ export function ProfileSettingsSection(props: ProfileSettingsSectionProps) {
         {t("pages.workspace.settingsHub.general.profileTitle")}
       </h2>
       {!hydrated || query.isPending ? (
-        <p role="status">{t("pages.workspace.settingsHub.profile.loading")}</p>
+        <p role="status">
+          <LoadingText
+            text={t("pages.workspace.settingsHub.profile.loading")}
+          />
+        </p>
       ) : null}
       {hydrated && query.isError ? (
         <div role="alert" className="space-y-2 text-sm text-destructive">
@@ -169,11 +174,19 @@ function ProfileSettingsEditor({
                 )}
               </Button>
               <Button type="submit" disabled={!isDirty || isSubmitting}>
-                {resolveMessage(
-                  appLocale,
-                  isSubmitting
-                    ? "pages.workspace.settingsHub.profile.saving"
-                    : "pages.workspace.settingsHub.profile.save",
+                {isSubmitting ? (
+                  <LoadingText
+                    inlineEnd
+                    text={resolveMessage(
+                      appLocale,
+                      "pages.workspace.settingsHub.profile.saving",
+                    )}
+                  />
+                ) : (
+                  resolveMessage(
+                    appLocale,
+                    "pages.workspace.settingsHub.profile.save",
+                  )
                 )}
               </Button>
             </>

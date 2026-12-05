@@ -13,6 +13,8 @@ import {
 } from "@lcsp/contracts/legal-source";
 import { PREPARATION_SOURCE_CONTENT_AVAILABILITY } from "@lcsp/contracts/compliance-rule-set";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { resolveAppMessage } from "@/lib/i18n";
 import { usePreparationSourceNodeContentQuery } from "@/lib/api/compliance-rule-set-queries";
 
@@ -183,7 +185,9 @@ export function PreparationSourceContentReader({
       ) : null}
       {contentQuery.isPending && viewedNodeId ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {t("pages.complianceRuleSets.sourceAnalysis.sourceContentLoading")}
+          <LoadingText
+            text={t("pages.complianceRuleSets.sourceAnalysis.sourceContentLoading")}
+          />
         </p>
       ) : null}
       {contentQuery.isError ? (
@@ -254,6 +258,9 @@ export function PreparationSourceContentReader({
                     ? "pages.complianceRuleSets.sourceAnalysis.sourceContentLoading"
                     : "pages.complianceRuleSets.sourceAnalysis.loadMoreSourceContent",
                 )}
+                {contentQuery.isFetchingNextPage ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             </div>
           ) : null}

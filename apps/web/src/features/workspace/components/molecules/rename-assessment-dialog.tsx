@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ASSESSMENT_NAME_MAX_LENGTH } from "@lcsp/contracts/assessment";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Dialog,
   DialogBody,
@@ -155,6 +156,9 @@ export function RenameAssessmentDialog({
                   ? "pages.appShell.assessmentActions.saving"
                   : "pages.appShell.assessmentActions.save",
               )}
+              {renameMutation.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </form>

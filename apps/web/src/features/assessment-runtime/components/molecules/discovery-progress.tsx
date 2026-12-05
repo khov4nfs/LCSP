@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
+import { LoadingText } from "@/components/atoms/loading-text";
 import type { DiscoveryProgressSummary } from "../../utils/discovery-interaction";
 import { copy } from "../../utils/conversation-copy";
 
@@ -51,14 +52,19 @@ export function DiscoveryProgress({
 
       <ul className="mt-4 space-y-1.5 text-sm text-primary-foreground/90">
         <li className="flex items-center gap-2">
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {isRunning
-              ? copy("ruleAudit.discovery.running")
-              : isFailed
-                ? copy("ruleAudit.discovery.failed")
-                : copy("ruleAudit.discovery.progressRepoInspected")}
-          </span>
+          {/* Show running status with a right-aligned spinner while discovery is active; show checkmark once completed. */}
+          {isRunning ? (
+            <LoadingText text={copy("ruleAudit.discovery.running")} />
+          ) : (
+            <>
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isFailed
+                  ? copy("ruleAudit.discovery.failed")
+                  : copy("ruleAudit.discovery.progressRepoInspected")}
+              </span>
+            </>
+          )}
         </li>
         <li className="flex items-center gap-2">
           {progress.isNoAi ? (

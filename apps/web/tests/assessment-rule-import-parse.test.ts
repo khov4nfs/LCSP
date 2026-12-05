@@ -62,7 +62,7 @@ test("an Admin self-attestation in the document is sent through unchanged", () =
     });
 });
 
-test("the form requires a reason only when self-attestation is chosen", () => {
+test("the form allows self-attestation without requiring a manual reason field", () => {
   const documents = [{ name: "doc.json", text: "{}" }];
   assert.equal(
     assessmentRuleImportFormSchema.safeParse({
@@ -72,16 +72,13 @@ test("the form requires a reason only when self-attestation is chosen", () => {
     }).success,
     true,
   );
+  // LCSP-436 removed the manual reason textarea while keeping optional string validation.
   const blank = assessmentRuleImportFormSchema.safeParse({
     documents,
     selfAttest: true,
     selfAttestReason: "   ",
   });
-  assert.equal(blank.success, false);
-  assert.equal(
-    blank.success ? null : blank.error.issues[0]?.message,
-    "importSelfAttestReasonRequired",
-  );
+  assert.equal(blank.success, true);
   assert.equal(
     assessmentRuleImportFormSchema.safeParse({
       documents,
@@ -92,7 +89,7 @@ test("the form requires a reason only when self-attestation is chosen", () => {
   );
 });
 
-test("withSelfAttestation adds the trimmed reason only when chosen and keeps a file's own attestation otherwise", () => {
+test("withSelfAttestation adds the trimmed reason or fallback when chosen and keeps a file's own attestation otherwise", () => {
   const base = { schemaVersion: 1, items: [], excludedItems: [] } as never;
   const chosen = withSelfAttestation(base, {
     selfAttest: true,
@@ -101,6 +98,14 @@ test("withSelfAttestation adds the trimmed reason only when chosen and keeps a f
   assert.deepEqual(chosen.selfAttestation, {
     confirmsSelfAttestation: true,
     reason: "đã rà soát",
+  });
+  const defaulted = withSelfAttestation(base, {
+    selfAttest: true,
+    selfAttestReason: "   ",
+  });
+  assert.deepEqual(defaulted.selfAttestation, {
+    confirmsSelfAttestation: true,
+    reason: "Admin self-attested via rule import dialog",
   });
   const own = {
     ...(base as object),

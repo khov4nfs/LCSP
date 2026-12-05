@@ -297,15 +297,15 @@ function ConfirmAccessDialogContent({
                   disabled={passwordForm.formState.isSubmitting}
                   aria-busy={passwordForm.formState.isSubmitting}
                 >
-                  {passwordForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     passwordForm.formState.isSubmitting
                       ? confirmingLabelKey
                       : confirmLabelKey,
                   )}
+                  {passwordForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>
@@ -369,15 +369,15 @@ function ConfirmAccessDialogContent({
                   disabled={otpForm.formState.isSubmitting}
                   aria-busy={otpForm.formState.isSubmitting}
                 >
-                  {otpForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     otpForm.formState.isSubmitting
                       ? mfa.verifyingLabelKey
                       : mfa.verifyLabelKey,
                   )}
+                  {otpForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>

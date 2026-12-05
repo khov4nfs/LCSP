@@ -8,6 +8,8 @@ import {
 } from "@lcsp/contracts/legal-source";
 import type { PreparationSourceUnitsResponse } from "@lcsp/contracts/compliance-rule-set";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -281,7 +283,9 @@ export function PreparationSourceAnalysisExplorer({
 
       {query.isPending && !revisionUnavailable ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {t("pages.complianceRuleSets.sourceAnalysis.loading")}
+          <LoadingText
+            text={t("pages.complianceRuleSets.sourceAnalysis.loading")}
+          />
         </p>
       ) : null}
       {query.isError ? (
@@ -396,6 +400,9 @@ export function PreparationSourceAnalysisExplorer({
               ? "pages.complianceRuleSets.sourceAnalysis.loadingMore"
               : "pages.complianceRuleSets.sourceAnalysis.loadMore",
           )}
+          {query.isFetchingNextPage ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       ) : null}
 

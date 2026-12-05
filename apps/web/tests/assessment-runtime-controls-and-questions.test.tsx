@@ -108,7 +108,7 @@ test("projectAssessmentRuntimeControl blocks Resume on COMPLETED and material HI
   assert.equal(staleControl.disabled, false);
 });
 
-test("AssessmentRuntimeControls handles Pause -> Pausing… disabled", async () => {
+test("AssessmentRuntimeControls handles Pause -> Stopping disabled", async () => {
   const stub = installFetch({
     [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
       state: CTRL.running,
@@ -172,7 +172,7 @@ test("AssessmentRuntimeControls handles Pause -> Pausing… disabled", async () 
     await settle();
     const pausingBtn = view.querySelector<HTMLButtonElement>('[data-runtime-action="stop"]');
     assert.ok(pausingBtn);
-    assert.match(pausingBtn.textContent ?? "", /Stopping…/);
+    assert.match(pausingBtn.textContent ?? "", /Stopping/);
     assert.equal(pausingBtn.disabled, true);
   } finally {
     stubPausing.restore();

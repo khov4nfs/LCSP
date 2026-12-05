@@ -283,17 +283,18 @@ export function AuditProgressPanel({
               className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-1.5"
               role="status"
             >
-              {isWorking ? (
-                <LoaderCircleIcon
-                  aria-hidden="true"
-                  className="size-3.5 animate-spin text-primary"
-                />
-              ) : null}
+              {/* Render active run spinner to the right of the StatusBadge label. */}
               <StatusBadge
                 tone={RUN_STATE_TONES[runState]}
                 className="h-auto py-0.5"
                 label={message(stateCopy.title)}
               />
+              {isWorking ? (
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="size-3.5 animate-spin text-primary motion-reduce:animate-none"
+                />
+              ) : null}
               <div
                 aria-hidden="true"
                 className="flex h-2 w-24 overflow-hidden rounded-full bg-muted"

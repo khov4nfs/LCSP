@@ -5,6 +5,7 @@ import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
 import { useAppLocale } from "@/components/providers/locale-provider";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { useLocalizationBacklogQuery } from "@/lib/api/localization-admin-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { ReviewStatusBadge } from "../atoms/review-status-badge";
@@ -30,7 +31,12 @@ export function LocalizationOperationsQueue() {
   const backlog = useLocalizationBacklogQuery(cursors.at(-1));
   const [selectedScopeId, setSelectedScopeId] = useState<string | null>(null);
 
-  if (backlog.isPending) return <p>{t("loading")}</p>;
+  if (backlog.isPending)
+    return (
+      <p role="status">
+        <LoadingText text={t("loading")} />
+      </p>
+    );
   if (backlog.isError || !backlog.data)
     return <p role="alert">{t("unavailable")}</p>;
 

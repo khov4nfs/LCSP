@@ -14,6 +14,7 @@ import {
   GitPermissionsBadges,
   ProviderStatus,
 } from "@/components/molecules/git-provider-identity";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,12 +142,15 @@ export function RepositoriesSettingsSection({
           className="flex flex-col gap-2"
           data-component="ConnectorProviderList"
         >
+          {/* Render repository connection status loading message with right-aligned spinner. */}
           {isLoading ? (
             <p role="status" className="text-sm text-muted-foreground">
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.repositories.statusLoading",
-              )}
+              <LoadingText
+                text={resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.repositories.statusLoading",
+                )}
+              />
             </p>
           ) : null}
           {loadFailed ? (

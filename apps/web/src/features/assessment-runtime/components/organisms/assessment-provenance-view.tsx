@@ -14,6 +14,7 @@ import {
   HistoryIcon,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,7 +60,7 @@ export function AssessmentProvenanceView({
         role="status"
       >
         <p className="text-sm text-muted-foreground">
-          {copy("provenance.loading")}
+          <LoadingText text={copy("provenance.loading")} />
         </p>
       </div>
     );

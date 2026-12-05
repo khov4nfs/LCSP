@@ -7,6 +7,8 @@ import {
   type PreparationRuleHistory,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -127,7 +129,12 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
     item.input.catalogVersionId === catalogId &&
     (!sourceVersionId || item.input.legalSourceVersionId === sourceVersionId),
   );
-  if (history.isPending) return <p role="status">{t("loading")}</p>;
+  if (history.isPending)
+    return (
+      <p role="status">
+        <LoadingText text={t("loading")} />
+      </p>
+    );
   if (history.isError) return <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>;
   if (requireCurrent && (history.data?.currentResultId !== resultId || (result && (result.executionState !== A.SUCCEEDED || !result.output)))) return <p role="status">{t("noResult")}</p>;
   if (!result) return <div className="space-y-2"><p role="status">{t("noResult")}</p>{history.hasNextPage ? <Button type="button" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>{t("previous")}</Button> : null}</div>;
@@ -308,7 +315,7 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
       {/* History loading / error */}
       {activity.history.isPending ? (
         <p role="status" className="py-2 text-xs text-muted-foreground">
-          {t("loading")}
+          <LoadingText text={t("loading")} />
         </p>
       ) : activity.history.isError ? (
         <p role="alert" className="py-2 text-xs text-destructive">
@@ -522,12 +529,27 @@ export function LegalRuleResultDialog({
         </div>
         {awaitingBatch || (displayedAttempt && (selectedId || isPreparationActivityLive(displayedAttempt.executionState) || displayedAttempt.id !== current?.id)) ? (
           <div data-testid="latest-attempt-regeneration-card" role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : displayedAttempt ? `${t("attemptLabel")} ${displayedAttempt.revision} · ${canonicalExecutionLabel(displayedAttempt.executionState)}` : t("loading")}</span>
+            <span>
+              {awaitingBatch ? (
+                t("resultRegenerationQueuedBadge").replace(
+                  "{attempt}",
+                  String(queuedAttemptNumber),
+                )
+              ) : displayedAttempt ? (
+                `${t("attemptLabel")} ${displayedAttempt.revision} · ${canonicalExecutionLabel(displayedAttempt.executionState)}`
+              ) : (
+                <LoadingText text={t("loading")} />
+              )}
+            </span>
             {requestedBatchId || displayedAttempt ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? displayedAttempt!.batchId)}>{t("openBatchRun")}</Button> : null}
           </div>
         ) : null}
       </header>
-      {history.isPending ? <p role="status">{t("loading")}</p> : history.isError ? (
+      {history.isPending ? (
+        <p role="status">
+          <LoadingText text={t("loading")} />
+        </p>
+      ) : history.isError ? (
         <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>
       ) : selected ? (
         <>
@@ -656,6 +678,9 @@ export function LegalRuleResultDialog({
                 }}
               >
                 {regenerate.isPending ? t("loading") : t("regenerate")}
+                {regenerate.isPending ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             </DialogFooter>
           </DialogContent>

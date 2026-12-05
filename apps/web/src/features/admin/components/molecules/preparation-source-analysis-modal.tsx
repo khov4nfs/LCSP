@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   canonicalExecutionLabel,
@@ -217,7 +218,7 @@ export function PreparationSourceAnalysisModal({
             role="status"
             className="px-4 text-sm text-muted-foreground sm:px-6"
           >
-            {t("pages.complianceRuleSets.sourceAnalysis.loading")}
+            <LoadingText text={t("pages.complianceRuleSets.sourceAnalysis.loading")} />
           </p>
         ) : null}
         {detail.isError ? (

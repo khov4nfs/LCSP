@@ -2,6 +2,7 @@
 
 import { resolveMessage } from "@lcsp/i18n";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { appLocale } from "@/lib/locale";
@@ -64,10 +65,13 @@ export function ProviderCredentialDisconnectConfirm({
           disabled={isPending}
           onClick={onConfirm}
         >
-          {t(
-            isPending
-              ? "pages.workspace.settingsHub.repositories.disconnecting"
-              : "pages.workspace.settingsHub.repositories.disconnectConfirm",
+          {isPending ? (
+            <LoadingText
+              inlineEnd
+              text={t("pages.workspace.settingsHub.repositories.disconnecting")}
+            />
+          ) : (
+            t("pages.workspace.settingsHub.repositories.disconnectConfirm")
           )}
         </Button>
       </DialogFooter>

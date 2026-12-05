@@ -8,6 +8,7 @@ import {
 } from "@/lib/api/admin-ai-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { ActionButton } from "@/components/molecules/action-button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { EyeIcon, RefreshCwIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -76,7 +77,9 @@ export function AdminAiConfigurationPage() {
           className="space-y-4"
         >
           <p className="text-sm text-muted-foreground">
-            {resolveAppMessage("pages.admin.aiConfiguration.loading")}
+            <LoadingText
+              text={resolveAppMessage("pages.admin.aiConfiguration.loading")}
+            />
           </p>
           <Skeleton className="h-11 w-full rounded-md" />
           <Skeleton className="h-96 w-full rounded-lg" />

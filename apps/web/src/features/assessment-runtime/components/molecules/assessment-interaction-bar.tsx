@@ -8,6 +8,7 @@ import {
 import type { AssessmentDetail } from "@lcsp/contracts/assessment-domain";
 import { ASSESSMENT_AUDIT_MODES } from "@lcsp/contracts/assessment-domain";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { ChatInteractionBar } from "@/components/molecules/chat-interaction-bar";
 import { useAssessmentRuntimeControl } from "@/lib/api/assessment-runtime-control-queries";
 import { useReconcileOrphanedAssessment } from "@/lib/api/assessment-domain-queries";
@@ -105,6 +106,9 @@ export function AssessmentInteractionBar({
               data-runtime-action="reconcile-orphaned"
             >
               {copy(reconcile.isPending ? "bar.reconciling" : "bar.reconcile")}
+              {reconcile.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </>
         ) : state === CUSTOMER_ASSESSMENT_STATES.WORKING ||

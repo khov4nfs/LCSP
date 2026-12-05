@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 export const SETUP_STATUS_ROW_TONES = {
@@ -78,8 +79,12 @@ export function SetupStatusPanel({
                 </p>
               </div>
 
+              {/* Render in-progress badge with a right-aligned spinner instead of ellipsis. */}
               <Badge variant="outline" className={cn("shrink-0", badgeClass)}>
                 {row.badgeLabel}
+                {row.tone === SETUP_STATUS_ROW_TONES.info ? (
+                  <Spinner className="size-3 shrink-0" aria-hidden="true" />
+                ) : null}
               </Badge>
             </li>
           );

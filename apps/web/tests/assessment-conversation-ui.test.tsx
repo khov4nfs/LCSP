@@ -108,8 +108,8 @@ test("the conversation owns the chronological activity: compact work disclosure,
   const disclosure = view.querySelector<HTMLDetailsElement>('[data-slot="work-disclosure"]');
   assert.ok(disclosure);
   assert.equal(disclosure.open, true, "an in-flight turn is expanded");
-  assert.match(disclosure.textContent ?? "", /Working…/);
-  assert.match(disclosure.textContent ?? "", /Inspecting repository evidence… ×2/);
+  assert.match(disclosure.textContent ?? "", /Working/);
+  assert.match(disclosure.textContent ?? "", /Inspecting repository evidence ×2/);
   assert.match(disclosure.textContent ?? "", /Investigated assessment rules/);
   const technical = view.querySelector<HTMLDetailsElement>('[data-slot="technical-details"]');
   assert.ok(technical);

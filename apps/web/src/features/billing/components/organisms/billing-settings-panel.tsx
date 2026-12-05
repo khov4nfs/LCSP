@@ -12,6 +12,7 @@ import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -260,10 +261,12 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
     return (
       <PanelShell locale={locale}>
         <p role="status" className="text-sm text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.loading",
-          )}
+          <LoadingText
+            text={resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.billing.loading",
+            )}
+          />
         </p>
       </PanelShell>
     );

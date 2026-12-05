@@ -46,7 +46,7 @@ export const viPages = {
       "Dòng activity hiển thị / đã tải (không phải toàn bộ lịch sử run)",
     showEarlier: "Hiện activity đã tải trước đó",
     loadOlder: "Tải sự kiện đã lưu cũ hơn",
-    historyLoading: "Đang tải lịch sử sự kiện đã lưu…",
+    historyLoading: "Đang tải lịch sử sự kiện đã lưu",
     historyError:
       "Chưa đọc được lịch sử đã lưu; telemetry trực tiếp và trạng thái canonical vẫn độc lập.",
     retryHistory: "Thử đọc lại lịch sử",
@@ -156,7 +156,7 @@ export const viPages = {
   },
   complianceRuleSets: {
     resume: "Tiếp tục chuẩn bị",
-    resuming: "Đang tiếp tục…",
+    resuming: "Đang tiếp tục",
     resumeFailed:
       "Không thể tiếp tục chuẩn bị. Hãy làm mới trang và kiểm tra trạng thái hiện tại.",
     stages: {
@@ -287,7 +287,7 @@ export const viPages = {
       documentFilter: "Tài liệu nguồn",
       allDocuments: "Tất cả tài liệu nguồn",
       documentGroup: "Cấu trúc nguồn",
-      loading: "Đang tải các đơn vị rà soát nguồn…",
+      loading: "Đang tải các đơn vị rà soát nguồn",
       loadFailed: "Không thể tải các đơn vị rà soát nguồn.",
       pageChanged:
         "Không thể tiếp tục trang này. Hãy làm mới danh sách để tải frontier hiện tại.",
@@ -296,7 +296,7 @@ export const viPages = {
       revisionUnavailable:
         "Lượt chạy này chưa có frontier rà soát nguồn đã lưu nên chưa thể hiển thị đơn vị nguồn.",
       loadMore: "Tải thêm đơn vị nguồn",
-      loadingMore: "Đang tải…",
+      loadingMore: "Đang tải",
       viewDetails: "Xem chi tiết",
       close: "Đóng phân tích nguồn",
       tabsLabel: "Chi tiết phân tích nguồn",
@@ -354,7 +354,7 @@ export const viPages = {
         "Đây là văn bản pháp lý đã lưu từ phiên bản nguồn và đồ thị được ghim cho lượt chạy này, tách biệt với nội dung Claim được tạo ra.",
       selectSourceContentNode:
         "Chọn đơn vị này hoặc một node tổ tiên đã lưu để xem văn bản nguồn.",
-      sourceContentLoading: "Đang tải nội dung nguồn pháp lý đã ghim…",
+      sourceContentLoading: "Đang tải nội dung nguồn pháp lý đã ghim",
       sourceContentUnavailable:
         "Không có nội dung của node này trong đồ thị nguồn đã ghim được chọn.",
       retrySourceContent: "Tải lại nội dung nguồn",
@@ -460,7 +460,7 @@ export const viPages = {
       search: "Tìm trong bộ sưu tập này",
       searchPlaceholder: "Tìm mã định danh và nội dung đã lưu",
       revisionUnavailable: "Lượt chạy này chưa có revision kiểm kê đã lưu.",
-      loading: "Đang tải các mục danh mục…",
+      loading: "Đang tải các mục danh mục",
       loadFailed: "Không thể tải các mục danh mục.",
       stale:
         "Trang danh mục này thuộc snapshot đã thay đổi. Hãy làm mới để tải trang hiện tại.",
@@ -480,7 +480,7 @@ export const viPages = {
       draftEntry: "Mục draft; không có thứ tự đã lưu",
       ordinal: "Thứ tự đã lưu",
       loadMore: "Tải thêm",
-      loadingMore: "Đang tải…",
+      loadingMore: "Đang tải",
       actorAndActions: "Chủ thể và chỉ dẫn pháp lý",
       conditions: "Điều kiện áp dụng",
       qualifiers: "Giới hạn và điều kiện bổ sung",
@@ -545,7 +545,7 @@ export const viPages = {
         "Lượt Chuẩn bị được chọn không ở trạng thái lỗi có thể thử lại.",
       RUN_NOT_LATEST_ATTEMPT: "Chỉ có thể thử lại lượt Chuẩn bị mới nhất.",
     },
-    preparing: "Đang chuẩn bị bộ quy tắc…",
+    preparing: "Đang chuẩn bị bộ quy tắc",
     prepareFailed:
       "Không thể bắt đầu chuẩn bị. Hãy làm mới trang và kiểm tra trạng thái hiện tại.",
     confirmTitle: "Chuẩn bị bộ quy tắc tuân thủ?",
@@ -570,13 +570,13 @@ export const viPages = {
     system: "Hệ thống",
     failure: "Lỗi",
     retry: "Thử lại lượt chuẩn bị bộ quy tắc thất bại",
-    retrying: "Đang thử lại…",
+    retrying: "Đang thử lại",
     retryFailed:
       "Không thể bắt đầu thử lại. Hãy làm mới trang và kiểm tra trạng thái lượt chuẩn bị.",
     cancelFailed:
       "Không thể hủy lượt chuẩn bị. Hãy làm mới trang và kiểm tra trạng thái hiện tại.",
     cancelPreparation: "Hủy lượt chuẩn bị",
-    cancelling: "Đang hủy…",
+    cancelling: "Đang hủy",
     confirmCancelTitle: "Hủy lượt chuẩn bị bộ quy tắc?",
     confirmCancelDescription:
       "Lượt chuẩn bị hiện tại sẽ dừng. Lượt này sẽ không tạo bộ quy tắc đang hoạt động. Lịch sử hoạt động vẫn được giữ lại.",
@@ -843,10 +843,10 @@ export const viPages = {
       empty: "Không có khác biệt",
       zeroOverlapNote:
         "Hai phiên bản này không có mã quy tắc nào chung, nên mọi quy tắc đều hiển thị là thêm mới hoặc bị gỡ. Có thể chúng được tạo từ các danh mục khác nhau.",
-      loading: "Đang tải bản so sánh…",
+      loading: "Đang tải bản so sánh",
       error: "Không thể tải bản so sánh.",
       kind: { ADDED: "Thêm mới", REMOVED: "Bị gỡ", CHANGED: "Thay đổi" },
-      previewLoading: "Đang đối chiếu với bộ quy tắc đang hoạt động hiện tại…",
+      previewLoading: "Đang đối chiếu với bộ quy tắc đang hoạt động hiện tại",
       previewError:
         "Không thể tải bản xem trước thay đổi. Hãy mở lại phần rà soát để thử lại.",
       removalTitle: "Lần phát hành này sẽ gỡ một số quy tắc",
@@ -878,7 +878,7 @@ export const viPages = {
       currentActiveTag: "ĐANG HOẠT ĐỘNG hiện tại",
       historicalTag: "ĐÃ THAY THẾ lịch sử",
       confirmButton: "Xác nhận kích hoạt lại",
-      confirming: "Đang kích hoạt lại…",
+      confirming: "Đang kích hoạt lại",
       reasonLabel: "Lý do quản trị",
       reasonContainment:
         "Khoanh vùng thẩm quyền ngữ nghĩa — phiên bản đang hoạt động không đạt chấp nhận ngữ nghĩa và cần quay về phiên bản đã duyệt trước đó.",
@@ -960,7 +960,7 @@ export const viPages = {
         start: "Khám phá các use case AI",
         retry: "Thử lại khám phá mã nguồn",
         running:
-          "Đang tìm hiểu source code và các biện pháp kiểm soát liên quan…",
+          "Đang tìm hiểu source code và các biện pháp kiểm soát liên quan",
         failed:
           "Không hoàn tất được phân tích mã nguồn. Bạn có thể thử lại hoặc chọn quy tắc thủ công; đánh giá sẽ tự điều tra mã nguồn. Chưa có kết luận pháp lý.",
         error: "Không thể đọc hoặc khởi chạy Discovery. Hãy thử lại.",
@@ -995,7 +995,7 @@ export const viPages = {
         queuedMessage: "Kho mã của bạn đang chờ đến lượt phân tích.",
         scanMessage:
           "Chúng tôi đang đọc phiên bản mã nguồn đã chọn để tìm các tính năng AI và phần mã hỗ trợ. Kết quả sẽ xuất hiện tại đây khi quá trình quét hoàn tất.",
-        statusRunning: "Đang phân tích…",
+        statusRunning: "Đang phân tích",
         statusCompleted: "Hoàn tất",
         statusFailed: "Thất bại",
         selectCandidateRulesFromRepository:
@@ -1008,7 +1008,7 @@ export const viPages = {
         interviewTitle: "Xác nhận thông tin tính năng trước khi chọn quy tắc",
         interviewDescription:
           "Gửi câu trả lời để xem lại, rồi xác nhận để lưu thông tin bạn cung cấp.",
-        interviewLoading: "Đang tải lịch sử câu trả lời…",
+        interviewLoading: "Đang tải lịch sử câu trả lời",
         interviewError:
           "Không thể gửi, duyệt hoặc tải câu trả lời. Kiểm tra phiên bản dữ kiện và thử lại.",
         interviewAccepted: "Khách hàng đã xác nhận:",
@@ -1065,7 +1065,7 @@ export const viPages = {
         suggestedRulesBadgeConfirmed: "Đã xác nhận",
         suggestedRulesBadgeReview: "Xem xét",
         evidenceProvenanceTitle: "Bằng chứng mã nguồn",
-        evidenceLoading: "Đang tải bằng chứng mã nguồn…",
+        evidenceLoading: "Đang tải bằng chứng mã nguồn",
         evidencePrevious: "Trước",
         evidenceNext: "Tiếp",
         evidencePage: "Trang {current}/{total}",
@@ -1094,12 +1094,12 @@ export const viPages = {
       viewResult: "Xem kết quả",
       viewActivity: "Xem hoạt động",
       exportPartial: "Tải kết quả một phần của quy tắc đã chọn",
-      exporting: "Đang chuẩn bị kết quả một phần…",
+      exporting: "Đang chuẩn bị kết quả một phần",
       exportFailed: "Không thể tải kết quả một phần.",
       legalBasis: "Phạm vi pháp lý",
       submitFailed:
         "Không thể bắt đầu yêu cầu đánh giá. Hãy tải lại và thử lại.",
-      loading: "Đang tải quy tắc đã ghim…",
+      loading: "Đang tải quy tắc đã ghim",
       progress: {
         NOT_SELECTED: "Chưa yêu cầu",
         QUEUED: "Đang chờ",
@@ -1120,7 +1120,7 @@ export const viPages = {
     openingRuleSet:
       "Bộ quy tắc tuân thủ {version} đã được ghim cho đánh giá này.",
     work: {
-      running: "Đang làm việc…",
+      running: "Đang làm việc",
       workedFor: "Đã làm việc {duration}",
       workedBriefly: "Đã làm việc trong chốc lát",
       technicalDetails: "Chi tiết kỹ thuật",
@@ -1171,12 +1171,12 @@ export const viPages = {
         OTHER: "Làm việc trên đánh giá",
       },
       activeSteps: {
-        FACT: "Đang ghi nhận một thông tin đã xác nhận…",
-        RULE: "Đang điều tra một quy tắc đánh giá…",
-        RESEARCH: "Đang nghiên cứu kho mã…",
-        REASONING: "Đang suy luận về đánh giá…",
-        INSPECTION: "Đang kiểm tra bằng chứng trong kho mã…",
-        OTHER: "Đang làm việc trên đánh giá…",
+        FACT: "Đang ghi nhận một thông tin đã xác nhận",
+        RULE: "Đang điều tra một quy tắc đánh giá",
+        RESEARCH: "Đang nghiên cứu kho mã",
+        REASONING: "Đang suy luận về đánh giá",
+        INSPECTION: "Đang kiểm tra bằng chứng trong kho mã",
+        OTHER: "Đang làm việc trên đánh giá",
       },
     },
     question: {
@@ -1199,7 +1199,7 @@ export const viPages = {
       send: "Gửi",
       submit: "Xác nhận",
       submitAnswer: "Gửi câu trả lời",
-      sending: "Đang gửi…",
+      sending: "Đang gửi",
       selectOne: "Chọn một câu trả lời",
       selectOneCount: "Chọn một · đã chọn {count}",
       selectMany: "Chọn tất cả những mục phù hợp",
@@ -1220,7 +1220,7 @@ export const viPages = {
         "Đã có phiên bản mới hơn. Bản nháp của bạn đã được giữ lại; vui lòng kiểm tra và gửi lại.",
     },
     preview: {
-      loading: "Đang chuẩn bị đánh giá cho bạn…",
+      loading: "Đang chuẩn bị đánh giá cho bạn",
       repository: "Đánh giá tuân thủ: {repository}",
       active: "Đang đánh giá",
       revision: "Phiên bản {revision} · {commit}",
@@ -1274,7 +1274,7 @@ export const viPages = {
       citationUnavailableStatus: "Không thể tải nguồn",
       citationUnverifiedStatus: "Chưa xác thực được nguồn",
       citationMissingStatus: "Thiếu căn cứ pháp lý",
-      citationLoadingBody: "Đang tải nội dung điều khoản đã ghim…",
+      citationLoadingBody: "Đang tải nội dung điều khoản đã ghim",
       partialLegalCitationBody:
         "Đã ghim vị trí điều khoản nhưng chưa có trích đoạn nguyên văn tại đây. Mở tài liệu gốc để đối chiếu.",
       unverifiedLegalCitationBody:
@@ -1355,7 +1355,7 @@ export const viPages = {
       titles: {
         PAUSED: "Đã tạm dừng",
         RESUMED: "Đang tiếp tục",
-        FINALIZING: "Đang hoàn thiện…",
+        FINALIZING: "Đang hoàn thiện",
         BLOCKED: "Cần chú ý",
         FAILED: "Lượt chạy đã thất bại",
         CANCELLED: "Lượt đánh giá đã bị hủy",
@@ -1416,15 +1416,15 @@ export const viPages = {
       downloadPdf: "Tải PDF",
     },
     bar: {
-      working: "Đang rà soát tuân thủ cho bạn…",
+      working: "Đang rà soát tuân thủ cho bạn",
       stop: "Dừng",
-      stopping: "Đang dừng…",
+      stopping: "Đang dừng",
       pause: "Tạm dừng",
-      pausing: "Đang tạm dừng…",
+      pausing: "Đang tạm dừng",
       continue: "Tiếp tục đánh giá",
-      continuing: "Đang tiếp tục…",
+      continuing: "Đang tiếp tục",
       resume: "Tiếp tục",
-      resuming: "Đang tiếp tục…",
+      resuming: "Đang tiếp tục",
       pausedSummary: "Đã lưu tiến độ. Tiếp tục để làm tiếp từ chỗ đã dừng.",
       waiting: "Hãy trả lời câu hỏi phía trên để tiếp tục",
       complete: "Đánh giá đã hoàn tất",
@@ -1436,7 +1436,7 @@ export const viPages = {
       orphaned:
         "Lượt chạy đang chờ này không có tiến trình thực thi. Hủy lượt chạy cũ?",
       reconcile: "Hủy lượt chạy cũ",
-      reconciling: "Đang hủy…",
+      reconciling: "Đang hủy",
     },
     state: {
       UNAVAILABLE: "Không khả dụng",
@@ -1501,7 +1501,7 @@ export const viPages = {
       findings: "Kết quả",
       recommendations: "Khuyến nghị",
       basedOn: "Dựa trên",
-      loading: "Đang tải báo cáo…",
+      loading: "Đang tải báo cáo",
       failed: "Không thể tải báo cáo.",
       sections: {
         result: "01 — KẾT QUẢ ĐÁNH GIÁ",
@@ -1584,8 +1584,8 @@ export const viPages = {
       back: "Quay lại đánh giá",
       viewProvenance: "Xem nguồn gốc đánh giá",
       downloadProvenance: "Tải nguồn gốc đánh giá",
-      downloading: "Đang tải xuống…",
-      loading: "Đang tải nguồn gốc đánh giá…",
+      downloading: "Đang tải xuống",
+      loading: "Đang tải nguồn gốc đánh giá",
       failed: "Không thể tải nguồn gốc đánh giá.",
       empty: "Chưa có dữ liệu nguồn gốc nào được ghi lại.",
       overview: "Tổng quan",
@@ -1704,7 +1704,7 @@ export const viPages = {
       COMPLIANT: "Tuân thủ",
       NON_COMPLIANT: "Không tuân thủ",
     },
-    loading: "Đang tải đánh giá…",
+    loading: "Đang tải đánh giá",
     unavailable: "Trạng thái đánh giá chính thức chưa khả dụng.",
     requestFailed:
       "Không thể hoàn tất yêu cầu. Vui lòng làm mới đánh giá trước khi thử lại.",
@@ -1716,13 +1716,13 @@ export const viPages = {
     unknownRecorded:
       "Câu trả lời đã được ghi nhận. Câu hỏi vẫn mở cho đến khi có thông tin.",
     submitFact: "Gửi thông tin",
-    saving: "Đang lưu…",
+    saving: "Đang lưu",
     decisions: "Quyết định đã được chấp nhận",
     activity: "Hoạt động đánh giá",
     downloadReport: "Tải báo cáo cuối cùng",
     stop: "Dừng",
     continue: "Tiếp tục",
-    controlPending: "Đang chờ hệ thống xác nhận…",
+    controlPending: "Đang chờ hệ thống xác nhận",
     facts: "Thông tin đã xác nhận",
   },
   accountLifecycle: {
@@ -1733,7 +1733,7 @@ export const viPages = {
     email: "Địa chỉ email",
     role: "Vai trò",
     sendInvite: "Gửi lời mời",
-    sending: "Đang gửi…",
+    sending: "Đang gửi",
     cancel: "Hủy",
     inviteSuccess:
       "Đã gửi lời mời. Người nhận có thể chấp nhận qua liên kết trong email.",
@@ -1747,7 +1747,7 @@ export const viPages = {
     lastAdmin:
       "Phải giữ ít nhất một Admin có thể truy cập. Không thể đình chỉ tài khoản của chính bạn.",
     restore: "Khôi phục tài khoản",
-    restoring: "Đang khôi phục…",
+    restoring: "Đang khôi phục",
     invitePending:
       "Đang chờ chấp nhận lời mời. Người nhận cần chấp nhận trước khi truy cập.",
     acceptTitle: "Chấp nhận lời mời",
@@ -1756,7 +1756,7 @@ export const viPages = {
     password: "Mật khẩu",
     confirmPassword: "Xác nhận mật khẩu",
     accept: "Kích hoạt tài khoản",
-    accepting: "Đang kích hoạt…",
+    accepting: "Đang kích hoạt",
     accepted: "Đã tạo tài khoản. Hãy đăng nhập để tiếp tục.",
     signIn: "Đăng nhập",
     invalidInvitation:
@@ -1795,15 +1795,15 @@ export const viPages = {
     chatSend: "Gửi tin nhắn",
     chatStopTurn: "Dừng",
     chatResumeTurn: "Tiếp tục",
-    chatStoppingTurn: "Đang dừng...",
-    chatContinuingTurn: "Đang tiếp tục...",
+    chatStoppingTurn: "Đang dừng",
+    chatContinuingTurn: "Đang tiếp tục",
     chatStoppedTurn: "Đã dừng",
     chatExpand: "Mở rộng ô soạn thảo",
     chatCollapse: "Thu gọn ô soạn thảo",
     chatShowMore: "Xem thêm",
     chatShowLess: "Thu gọn",
     chatCopy: "Sao chép phản hồi",
-    chatThinking: "Đang suy nghĩ...",
+    chatThinking: "Đang suy nghĩ",
     chatOptionsLabel: "Các lựa chọn trả lời",
     chatContinueInComposer: "Tiếp tục trong ô nhập ↓",
     chatChooseOption: "Chọn một phương án...",
@@ -1837,7 +1837,7 @@ export const viPages = {
     },
     agentStreamSelected: "Đã chọn",
     agentStreamLoadOlder: "Tải hoạt động cũ hơn",
-    agentStreamLoadingOlder: "Đang tải hoạt động cũ hơn...",
+    agentStreamLoadingOlder: "Đang tải hoạt động cũ hơn",
     agentStreamRetryHistory: "Thử tải lại lịch sử hoạt động",
     agentStreamHistoryLoadFailed: "Không thể tải hoạt động cũ hơn.",
     recentAssessments: "Đánh giá gần đây",
@@ -1889,12 +1889,12 @@ export const viPages = {
       nameLabel: "Tên đánh giá",
       cancel: "Hủy",
       save: "Lưu",
-      saving: "Đang lưu...",
+      saving: "Đang lưu",
       deleteTitle: "Xóa đánh giá?",
       deleteDescription:
         "Thao tác này sẽ xóa vĩnh viễn đánh giá và toàn bộ dữ liệu đã thu thập.",
       deleteConfirm: "Xóa đánh giá",
-      deleting: "Đang xóa...",
+      deleting: "Đang xóa",
       renameError: "Không thể đổi tên đánh giá. Vui lòng thử lại.",
       deleteError: "Không thể xóa đánh giá. Vui lòng thử lại.",
       nameRequired: "Tên đánh giá là bắt buộc.",
@@ -2323,7 +2323,7 @@ export const viPages = {
       feedbackMessagePlaceholder:
         "Chia sẻ cho chúng tôi những điểm hữu ích hoặc tính năng bạn mong muốn được bổ sung...",
       feedbackSubmitButton: "Gửi ý kiến phản hồi",
-      feedbackSubmittingButton: "Đang gửi góp ý...",
+      feedbackSubmittingButton: "Đang gửi góp ý",
       feedbackSuccessTitle: "Đã nhận phản hồi!",
       feedbackSuccessDescription:
         "Cảm ơn bạn đã đóng góp ý kiến quý báu. Đội ngũ của chúng tôi đã ghi nhận và sẽ xem xét trong thời gian sớm nhất.",
@@ -2500,7 +2500,7 @@ export const viPages = {
       feedbackMessageFieldPlaceholder:
         "Chia sẻ điều bạn hài lòng hoặc điều chúng tôi có thể cải thiện…",
       feedbackSendButton: "Gửi phản hồi",
-      feedbackSendingButton: "Đang gửi phản hồi...",
+      feedbackSendingButton: "Đang gửi phản hồi",
       feedbackDisclaimer:
         "Bản xem trước nguyên mẫu · Không có dữ liệu nào được gửi đi.",
       finalCtaSectionTitle:
@@ -3362,7 +3362,7 @@ export const viPages = {
       requestsResponseSubmitted: "Đã lưu phản hồi",
       requestsNoStructuredControl:
         "Mở yêu cầu này trong đánh giá để gửi phản hồi.",
-      requestsLoadingDetail: "Đang tải chi tiết yêu cầu...",
+      requestsLoadingDetail: "Đang tải chi tiết yêu cầu",
       showingRecords: "Hiển thị {shown} trên {total} bản ghi",
       complianceBreakdownTitle: "Phân bổ kết quả tuân thủ",
       complianceBreakdownSubtitle: "Nghĩa vụ đã đánh giá trên các đánh giá",
@@ -3581,7 +3581,7 @@ export const viPages = {
         notLinkedHint:
           "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
         linkGoogleAccount: "Liên kết tài khoản Google",
-        connecting: "Đang liên kết tài khoản…",
+        connecting: "Đang liên kết tài khoản",
         linkedOn: "Đã liên kết vào {date}",
         successBanner: "Tài khoản Google của bạn đã được liên kết thành công.",
         successToast: "Liên kết tài khoản thành công",
@@ -3654,10 +3654,10 @@ export const viPages = {
       },
       profile: {
         emptyName: "Chưa có tên hiển thị. Bạn có thể thêm tên bên dưới.",
-        loading: "Đang tải hồ sơ…",
+        loading: "Đang tải hồ sơ",
         retry: "Thử lại",
         save: "Lưu thay đổi",
-        saving: "Đang lưu…",
+        saving: "Đang lưu",
         saved: "Đã cập nhật hồ sơ.",
         nameHelp:
           "Tên hiển thị được dùng trong không gian làm việc. Nhập từ 1–120 ký tự.",
@@ -3734,7 +3734,7 @@ export const viPages = {
         enforcedByPolicy: "Chính sách bắt buộc",
         saveSuccess: "Cập nhật cài đặt quyền riêng tư thành công.",
         saveError: "Không thể cập nhật cài đặt quyền riêng tư.",
-        loading: "Đang tải cài đặt quyền riêng tư...",
+        loading: "Đang tải cài đặt quyền riêng tư",
         loadError: "Không thể tải cài đặt quyền riêng tư.",
         loadErrorDetail:
           "Không tải được cài đặt quyền riêng tư hiện tại. Vui lòng thử lại.",
@@ -3807,7 +3807,7 @@ export const viPages = {
           "Chuyển đúng số tiền với mã tham chiếu này; trạng thái được xác minh bởi SePay.",
         awaitingConfirmationNotice: "Đang chờ xác nhận · đơn hàng minh họa",
         checkPaymentStatus: "Kiểm tra trạng thái thanh toán",
-        checkingPaymentStatus: "Đang kiểm tra trạng thái...",
+        checkingPaymentStatus: "Đang kiểm tra trạng thái",
         pendingPaymentHint:
           "Đang chờ hệ thống ghi nhận chuyển khoản. Trang này kiểm tra trạng thái thanh toán authoritative.",
         pendingReconciliationTitle: "Thanh toán chờ đối soát",
@@ -3872,8 +3872,8 @@ export const viPages = {
         all: "Tất cả trạng thái",
         apply: "Áp dụng bộ lọc",
         refresh: "Làm mới mức sử dụng",
-        loading: "Đang tải mức sử dụng…",
-        refreshing: "Đang làm mới mức sử dụng…",
+        loading: "Đang tải mức sử dụng",
+        refreshing: "Đang làm mới mức sử dụng",
         loadFailed: "Không tải được mức sử dụng. Vui lòng thử lại.",
         forbidden: "Báo cáo mức sử dụng chỉ dành cho tài khoản khách hàng.",
         retry: "Thử lại",
@@ -3934,7 +3934,7 @@ export const viPages = {
         allowedPackageManagerDomains: "Các domain package manager được phép",
         noAllowedPackageManagerDomains:
           "Chính sách hiện không trả về domain package manager nào được phép.",
-        loading: "Đang tải cài đặt khả năng...",
+        loading: "Đang tải cài đặt khả năng",
         loadError: "Không thể tải cài đặt khả năng.",
         loadErrorDetail:
           "Không tải được cài đặt khả năng hiện tại. Vui lòng thử lại.",
@@ -4051,7 +4051,7 @@ export const viPages = {
         backupPolicy: "Chính sách email khôi phục dự phòng",
         emailRequired: "Nhập email khôi phục trước khi chọn làm địa chỉ chính.",
         save: "Lưu tùy chọn bảo mật",
-        saving: "Đang lưu…",
+        saving: "Đang lưu",
         reset: "Hủy thay đổi",
         saved: "Đã lưu và xác nhận tùy chọn bảo mật.",
         failed: "Thao tác thất bại. Các thay đổi của bạn được giữ lại.",
@@ -4061,7 +4061,7 @@ export const viPages = {
         rejected:
           "Email hoặc chính sách bị từ chối. Hãy kiểm tra địa chỉ và lựa chọn chính sách.",
         challenge: "Vẫn cần xác thực. Vui lòng thử lại thao tác.",
-        loading: "Đang tải bảo mật tài khoản…",
+        loading: "Đang tải bảo mật tài khoản",
         loadFailed: "Không thể tải bảo mật tài khoản.",
         mfaTitle: "Xác thực hai yếu tố",
         mfaEnabled: "Đã bật ứng dụng xác thực cho tài khoản này.",
@@ -4071,7 +4071,7 @@ export const viPages = {
         disable: "Tắt xác thực hai yếu tố",
         disabled: "Đã tắt và xác nhận xác thực hai yếu tố.",
         verified: "Đã xác minh và bật ứng dụng xác thực.",
-        busy: "Đang xử lý…",
+        busy: "Đang xử lý",
         regenerate: "Tạo bộ mã khôi phục mới",
         disableDescription:
           "Thao tác này gỡ ứng dụng xác thực và vô hiệu toàn bộ mã khôi phục. Bạn có thể cần xác minh bằng cả ứng dụng và mật khẩu.",
@@ -4091,9 +4091,9 @@ export const viPages = {
         restart: "Thiết lập lại ứng dụng xác thực",
       },
       sessions: {
-        revoking: "Đang thu hồi phiên đăng nhập…",
+        revoking: "Đang thu hồi phiên đăng nhập",
         refresh: "Tải lại phiên đăng nhập",
-        loading: "Đang tải phiên đăng nhập…",
+        loading: "Đang tải phiên đăng nhập",
         loadFailed: "Không thể tải phiên đăng nhập. Vui lòng thử lại.",
         actionFailed:
           "Không thể xác nhận việc thu hồi phiên. Vui lòng thử lại.",
@@ -4141,7 +4141,7 @@ export const viPages = {
         credentialConfirmationFailed:
           "Hệ thống đã ghi nhận thao tác lưu, nhưng chưa xác nhận được trạng thái kết nối.",
         credentialConfirmationRetry: "Kiểm tra trạng thái kết nối",
-        credentialSaving: "Đang lưu thông tin xác thực…",
+        credentialSaving: "Đang lưu thông tin xác thực",
         credentialConnected: "Đã kết nối nhà cung cấp",
         credentialUpdated: "Đã cập nhật thông tin xác thực",
         connectSuccessDescription:
@@ -4211,7 +4211,7 @@ export const viPages = {
         disconnectConfirmDescription:
           "Token truy cập đã lưu sẽ bị xóa vĩnh viễn. Các mã nguồn kết nối qua token này sẽ không thể quét được cho đến khi bạn kết nối lại provider.",
         disconnectConfirm: "Ngắt kết nối",
-        disconnecting: "Đang ngắt kết nối…",
+        disconnecting: "Đang ngắt kết nối",
         disconnectSuccessTitle: "Đã ngắt kết nối provider",
         disconnectFailedDescription:
           "Không thể ngắt kết nối provider. Chưa có thay đổi nào được áp dụng. Vui lòng thử lại.",
@@ -4219,7 +4219,7 @@ export const viPages = {
           "Đã hủy xác nhận danh tính. Provider vẫn đang được kết nối.",
         connectionExpired: "Đã hết hạn",
         connectionNeedsAttention: "Cần xử lý",
-        statusLoading: "Đang tải kết nối provider…",
+        statusLoading: "Đang tải kết nối provider",
         loadFailedTitle: "Không thể tải kết nối provider",
         loadFailedDescription:
           "Chưa xác định được trạng thái kết nối nên không provider nào được hiển thị là đã hoặc chưa kết nối. Vui lòng thử lại.",
@@ -4309,12 +4309,12 @@ export const viPages = {
     waitingForRulesDescription:
       "Mã nguồn đã kết nối và mã nguồn đã được lưu. Quản trị viên cần chuẩn bị và kích hoạt bộ quy tắc tuân thủ trước khi đánh giá có thể tiếp tục. Khi bộ quy tắc sẵn sàng, chọn Tiếp tục thiết lập lần nữa.",
     resumeSetup: "Tiếp tục thiết lập",
-    resumingSetup: "Đang tiếp tục thiết lập...",
+    resumingSetup: "Đang tiếp tục thiết lập",
     resumeSetupDescription: "Tiếp tục từ bước thiết lập đã được lưu.",
     reauthorizeRepository: "Ủy quyền lại mã nguồn",
     retrySetupState: "Tải lại trạng thái thiết lập",
     thinking: {
-      running: "Đang suy nghĩ...",
+      running: "Đang suy nghĩ",
       completed: "Đã suy nghĩ trong {seconds} giây",
       completedWithoutDuration: "Đã suy nghĩ",
     },
@@ -4335,7 +4335,7 @@ export const viPages = {
       "Một đánh giá có thể đánh giá tối đa {limit} mã nguồn.",
     removeRepository: "Xóa {repository}",
     startAnalysis: "Bắt đầu phân tích",
-    startingAnalysis: "Đang bắt đầu phân tích...",
+    startingAnalysis: "Đang bắt đầu phân tích",
     addRepository: "Thêm mã nguồn khác",
     multiRepositoryName: "{name} +{count}",
     providers: {
@@ -4351,7 +4351,7 @@ export const viPages = {
       pinnedCommit: "commit đã pin {commit}",
       sourceScope: "phạm vi {path}",
       pending: "Đang chờ",
-      loadingState: "Đang tải trạng thái mã nguồn...",
+      loadingState: "Đang tải trạng thái mã nguồn",
     },
     errors: {
       title: "Không thể hoàn tất mã nguồn setup",
@@ -4429,7 +4429,7 @@ export const viPages = {
       pinnedRevisionDefault:
         "Nhánh mặc định HEAD (tự động cố định khi kết nối)",
       connectAction: "Kết nối mã nguồn",
-      connectingAction: "Đang kết nối mã nguồn...",
+      connectingAction: "Đang kết nối mã nguồn",
       addAction: "Thêm mã nguồn",
     },
     actions: {
@@ -4606,7 +4606,7 @@ export const viPages = {
     startFromActiveVersion: "Bắt đầu từ phiên bản đang hoạt động ({version})",
     startFromSupersededVersion: "Bắt đầu từ phiên bản đã được thay thế mới nhất ({version})",
     startVersionEmptyHint: "Chưa có phiên bản trước nào để sao chép nên bản nháp mới bắt đầu trống.",
-    startingVersion: "Đang bắt đầu…",
+    startingVersion: "Đang bắt đầu",
     versionListMetadataTitle: "Phiên bản nguồn pháp lý | Quản trị LCSP",
     versionListMetadataDescription:
       "Quản lý Phiên bản nguồn pháp lý và tài liệu.",
@@ -4671,9 +4671,9 @@ export const viPages = {
     inspectChunks: "Kiểm tra điều khoản",
     downloadOriginal: "Tải tài liệu gốc",
     retryDocument: "Xử lý lại tài liệu",
-    retryingDocument: "Đang xử lý lại…",
+    retryingDocument: "Đang xử lý lại",
     rechunkDocument: "Chunk lại",
-    rechunkingDocument: "Đang chunk lại…",
+    rechunkingDocument: "Đang chunk lại",
     rechunkTitle: "Chunk lại tài liệu này?",
     // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
@@ -4683,7 +4683,7 @@ export const viPages = {
     removeTitle: "Xóa tài liệu này?",
     removeDescription: "Tài liệu sẽ bị xóa khỏi bản nháp này.",
     confirmRemove: "Xóa tài liệu",
-    removingDocument: "Đang xóa…",
+    removingDocument: "Đang xóa",
     originalUnavailable: "Tệp gốc không khả dụng.",
     provenanceTitle: "Thông tin nguồn nhập",
     requestedUrlLabel: "URL yêu cầu",
@@ -4703,7 +4703,7 @@ export const viPages = {
       "Dẫn nguồn siêu dữ liệu hoặc điều khoản làm căn cứ. Trạng thái đã biết cần có tham chiếu.",
     effectOverridesLabel: "Ghi đè theo điều khoản (JSON)",
     saveEffect: "Lưu trạng thái hiệu lực",
-    savingEffect: "Đang lưu…",
+    savingEffect: "Đang lưu",
     addDocument: "Thêm tài liệu",
     addDocumentDescription: "Tải tệp lên hoặc nhập tài liệu từ URL HTTPS.",
     uploadTab: "Tải tệp lên",
@@ -4722,7 +4722,7 @@ export const viPages = {
       'Dùng chính xác định vị điều khoản sau khi trích xuất làm khóa. Mỗi mục cần trạng thái và, với trạng thái đã xác định, cần tham chiếu nguồn. Mục bỏ trống sẽ là CHƯA XÁC ĐỊNH. Ví dụ: {"Article 1":{"status":"EFFECTIVE","sourceRef":"siêu dữ liệu nguồn trang 2"}}',
     upload: "Tải tài liệu lên",
     import: "Nhập tài liệu",
-    submittingDocument: "Đang thêm tài liệu…",
+    submittingDocument: "Đang thêm tài liệu",
     copySha256: "Sao chép SHA-256",
     copySuccess: "Đã sao chép SHA-256.",
     statuses: {
@@ -4779,13 +4779,13 @@ export const viPages = {
     activateDescription:
       "Phiên bản hiện tại sẽ được thay thế. Việc chuẩn bị quy tắc không tự bắt đầu; quản trị viên sẽ khởi chạy riêng.",
     confirmActivate: "Kích hoạt phiên bản",
-    activating: "Đang kích hoạt…",
+    activating: "Đang kích hoạt",
     discardDraft: "Loại bỏ bản nháp",
     discardTitle: "Loại bỏ phiên bản nháp này?",
     discardDescription:
       "Phiên bản nháp và tài liệu của phiên bản sẽ bị loại bỏ.",
     confirmDiscard: "Loại bỏ bản nháp",
-    discarding: "Đang loại bỏ…",
+    discarding: "Đang loại bỏ",
     draftDiscarded: "Đã loại bỏ phiên bản nháp.",
     chunkInspectorTitle: "Kiểm tra điều khoản",
     backToVersion: "Quay lại phiên bản",
@@ -4910,7 +4910,7 @@ export const viPages = {
     },
   },
   admin: {
-    actions: { saving: "Đang lưu…", checking: "Đang kiểm tra…", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại…", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Bộ lọc", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
+    actions: { saving: "Đang lưu", checking: "Đang kiểm tra", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Bộ lọc", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
     usage: {
       context: "Người dùng / Đánh giá",
       creditUnit: "credit",
@@ -5035,7 +5035,7 @@ export const viPages = {
       COMPLETE: "Đầy đủ",
       PARTIAL: "Một phần",
       UNPRICED: "Chưa có giá",
-      loading: "Đang tải dữ liệu sử dụng…",
+      loading: "Đang tải dữ liệu sử dụng",
       error: "Không thể tải dữ liệu sử dụng.",
       retry: "Thử lại",
       empty: "Không có lượt gọi mô hình trong khoảng thời gian này.",
@@ -5253,7 +5253,7 @@ export const viPages = {
         legalSourcesLabel: "Nguồn pháp lý",
         legalSourcesContext: "Văn bản đã xuất bản và bản thảo",
       },
-      loading: "Đang tải thống kê tổng quan...",
+      loading: "Đang tải thống kê tổng quan",
       error: "Không thể tải số liệu thống kê tổng quan",
       retry: "Thử lại",
     },
@@ -5265,7 +5265,7 @@ export const viPages = {
       statusAria: "Lọc thanh toán theo trạng thái đối soát",
       gatewayAria: "Lọc thanh toán theo cổng thanh toán",
       exportReport: "Xuất báo cáo",
-      exporting: "Đang chuẩn bị báo cáo...",
+      exporting: "Đang chuẩn bị báo cáo",
       exportError: "Không thể xuất báo cáo. Vui lòng thử lại.",
       filters: { all: "Trạng thái: Tất cả" },
       gateways: {
@@ -5454,7 +5454,7 @@ export const viPages = {
         "Hành động này phải được ủy quyền phía máy chủ và ghi nhận trong nhật ký kiểm toán quản trị.",
       cancel: "Hủy",
       confirmSuspend: "Khóa tài khoản",
-      suspending: "Đang khóa...",
+      suspending: "Đang khóa",
       defaultReason: "Tạm khóa bởi quản trị viên",
       reasonLabel: "Lý do (bắt buộc)",
       reasonPlaceholder: "Rà soát bảo mật",
@@ -5463,7 +5463,7 @@ export const viPages = {
       restoreBody:
         "{name} ({email}) sẽ được khôi phục quyền đăng nhập và truy cập workspace ngay sau khi máy chủ xác nhận.",
       confirmRestore: "Khôi phục tài khoản",
-      restoring: "Đang khôi phục...",
+      restoring: "Đang khôi phục",
     },
     capacity: {
       title: "Quản lý năng lực xử lý đánh giá",
@@ -5508,7 +5508,7 @@ export const viPages = {
         drain:
           "{count} lượt giữ chỗ đang hoạt động vượt quá năng lực mới và sẽ được giải phóng khi hoàn tất.",
         confirm: "Xác nhận thay đổi",
-        confirming: "Đang lưu thay đổi…",
+        confirming: "Đang lưu thay đổi",
         cancel: "Hủy",
       },
       recorded: {
@@ -5548,7 +5548,7 @@ export const viPages = {
         noReason: "Không có lý do được ghi",
       },
       states: {
-        loading: "Đang tải năng lực xử lý…",
+        loading: "Đang tải năng lực xử lý",
         errorTitle: "Không thể tải năng lực xử lý",
         errorDescription:
           "Không đọc được số liệu năng lực và lượt giữ chỗ. Thử lại để tải giá trị mới nhất.",
@@ -5597,7 +5597,7 @@ export const viPages = {
         success: "Đã ghi bồi hoàn và làm mới số tiền còn lại.",
         error: "Chưa ghi được bồi hoàn. Làm mới hồ sơ và thử lại.",
       },
-      loading: "Đang tải hồ sơ đối soát…",
+      loading: "Đang tải hồ sơ đối soát",
       errorTitle: "Không tải được hồ sơ đối soát",
       errorDescription:
         "Dịch vụ billing chưa trả được hàng đợi hiện tại. Hãy thử lại trước khi đưa ra quyết định vận hành.",
@@ -5609,7 +5609,7 @@ export const viPages = {
       detailTitle: "Chi tiết hồ sơ đối soát",
       detailDescription:
         "Thẩm quyền admission và bằng chứng nhà cung cấp của lượt gọi được chọn.",
-      detailLoading: "Đang tải bằng chứng…",
+      detailLoading: "Đang tải bằng chứng",
       detailError: "Không tải được bằng chứng của hồ sơ.",
       none: "Chưa ghi nhận",
       columns: {
@@ -5677,7 +5677,7 @@ export const viPages = {
       saved: "Đã lưu cấu hình",
       error:
         "Không thể lưu. Kiểm tra trường bắt buộc, phiên bản và khóa mã hóa trên server.",
-      loading: "Đang tải cấu hình…",
+      loading: "Đang tải cấu hình",
       reload: "Tải lại",
       name: "Tên",
       id: "Mã định danh",
@@ -5721,7 +5721,7 @@ export const viPages = {
       title: "Bảng giá mô hình",
       description:
         "Quản lý giá model, xem độ phủ giá hiệu lực, lịch áp dụng và lịch sử bất biến.",
-      loading: "Đang tải chính sách bảng giá mô hình…",
+      loading: "Đang tải chính sách bảng giá mô hình",
       errorTitle: "Không thể tải bảng giá mô hình",
       errorDescription:
         "Không thể tải chính sách bảng giá mô hình từ dịch vụ thanh toán. Hệ thống không tự tổng hợp mức giá dự phòng.",

@@ -1,6 +1,8 @@
 "use client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -922,6 +924,9 @@ export function LegalRuleCatalogWorkflow({
                   >
                     <DownloadIcon className="mr-2 size-4" />
                     {t(exporting ? "exportingStructure" : "exportStructure")}
+                    {exporting ? (
+                      <Spinner data-icon="inline-end" aria-hidden="true" />
+                    ) : null}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="whitespace-nowrap"
@@ -948,7 +953,11 @@ export function LegalRuleCatalogWorkflow({
           ) : null}
         </div>
       </div>
-      {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
+      {catalogs.isPending ? (
+        <p role="status">
+          <LoadingText text={t("loading")} />
+        </p>
+      ) : null}
       {catalogs.isError || catalogSource.isError || exportError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error")}</AlertDescription>
@@ -964,7 +973,11 @@ export function LegalRuleCatalogWorkflow({
           onChange={changeWorkflowMode}
         />
       ) : null}
-      {catalogId && catalogSource.isPending ? <p role="status">{t("loading")}</p> : null}
+      {catalogId && catalogSource.isPending ? (
+        <p role="status">
+          <LoadingText text={t("loading")} />
+        </p>
+      ) : null}
       {catalogId && catalogSource.isSuccess ? (
         !activeDocument ? (
           <div
@@ -1152,6 +1165,9 @@ export function LegalRuleCatalogWorkflow({
                       onClick={() => void previewSelection(activeDocument.documentId)}
                     >
                       {busy ? t("loading") : t("prepare")}
+                      {busy ? (
+                        <Spinner data-icon="inline-end" aria-hidden="true" />
+                      ) : null}
                     </Button>
                   ) : (
                     // Why: Remove the "start from current ACTIVE rules" baseline button per UX request; keep direct activation of selected rules.
@@ -1225,7 +1241,7 @@ export function LegalRuleCatalogWorkflow({
               ) : null}
               {rules.isPending ? (
                 <p className="p-4 text-sm text-muted-foreground" role="status">
-                  {t("loading")}
+                  <LoadingText text={t("loading")} />
                 </p>
               ) : null}
               <ul className="divide-y">
@@ -1397,6 +1413,9 @@ export function LegalRuleCatalogWorkflow({
                 {deleteMutation.isPending
                   ? t("loading")
                   : t("deleteCatalogConfirm")}
+                {deleteMutation.isPending ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </Button>
             </DialogFooter>
           </div>
@@ -1462,6 +1481,9 @@ export function LegalRuleCatalogWorkflow({
               onClick={() => void confirmSelection()}
             >
               {submit.isPending ? t("loading") : t("confirm")}
+              {submit.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1542,6 +1564,9 @@ export function LegalRuleCatalogWorkflow({
               {activate.isPending
                 ? t("activating")
                 : t("activateSelectedAssessmentRules")}
+              {activate.isPending ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </Button>
           </DialogFooter>
         </DialogContent>

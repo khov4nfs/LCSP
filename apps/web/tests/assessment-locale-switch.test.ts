@@ -156,7 +156,8 @@ test("AssessmentAppShell, navigation, and workspace presentation tree update liv
   // 1. Initial VI assertions
   assert.match(container.innerHTML, /Tổng quan/);
   assert.match(container.innerHTML, /Gần đây/);
-  assert.match(container.innerHTML, /Đang suy nghĩ\.\.\./);
+  // Assert localized thinking label renders without ellipsis and with a right-aligned spinner.
+  assert.match(container.innerHTML, /<span>Đang suy nghĩ<\/span><svg[^>]*data-slot="spinner"/);
   assert.match(container.innerHTML, /data-locale="vi"/);
   assert.equal(document.documentElement.lang, "vi");
 
@@ -168,7 +169,7 @@ test("AssessmentAppShell, navigation, and workspace presentation tree update liv
 
   assert.match(container.innerHTML, /Overview/);
   assert.match(container.innerHTML, /Recents/);
-  assert.match(container.innerHTML, /Thinking\.\.\./);
+  assert.match(container.innerHTML, /<span>Thinking<\/span><svg[^>]*data-slot="spinner"/);
   assert.match(container.innerHTML, /data-locale="en"/);
   assert.equal(document.documentElement.lang, "en");
 
@@ -180,7 +181,7 @@ test("AssessmentAppShell, navigation, and workspace presentation tree update liv
 
   assert.match(container.innerHTML, /Tổng quan/);
   assert.match(container.innerHTML, /Gần đây/);
-  assert.match(container.innerHTML, /Đang suy nghĩ\.\.\./);
+  assert.match(container.innerHTML, /<span>Đang suy nghĩ<\/span><svg[^>]*data-slot="spinner"/);
   assert.match(container.innerHTML, /data-locale="vi"/);
   assert.equal(document.documentElement.lang, "vi");
 

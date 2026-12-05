@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { resolveAppMessage } from "@/lib/i18n";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { AdminDetailRow } from "../atoms/admin-detail-row";
 import { MODEL_RECONCILIATION_STATE_LABEL_KEYS } from "../../config/admin-model-reconciliation.config";
 import { AdminModelReconciliationDecisionForm } from "./admin-model-reconciliation-decision-form";
@@ -84,9 +85,11 @@ export function AdminModelReconciliationDetailDialog({
         <DialogBody>
           {isLoading ? (
             <p role="status">
-              {resolveAppMessage(
-                "pages.admin.modelReconciliation.detailLoading",
-              )}
+              <LoadingText
+                text={resolveAppMessage(
+                  "pages.admin.modelReconciliation.detailLoading",
+                )}
+              />
             </p>
           ) : null}
           {isError ? (

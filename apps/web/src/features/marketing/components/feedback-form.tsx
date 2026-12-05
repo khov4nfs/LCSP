@@ -205,8 +205,9 @@ export function FeedbackForm() {
             >
               {isSubmitting ? (
                 <>
-                  <Spinner className="mr-2" />
-                  {t("pages.marketing.home.feedbackSubmittingButton")}
+                  <span>{t("pages.marketing.home.feedbackSubmittingButton")}</span>
+                  {/* Place loading spinner to the right of the submitting label. */}
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
                 </>
               ) : (
                 t("pages.marketing.home.feedbackSubmitButton")

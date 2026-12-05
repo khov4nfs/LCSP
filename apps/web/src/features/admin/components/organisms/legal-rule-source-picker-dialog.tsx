@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { FileTextIcon, CheckIcon, Loader2Icon } from "lucide-react";
+import { FileTextIcon, CheckIcon } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import {
   LEGAL_RULE_LIMITS,
   LEGAL_RULE_SOURCE_PROVISION_LIMITATIONS,
@@ -508,12 +509,13 @@ export function LegalRuleSourcePickerDialog({
                         savingProgress !== null
                       }
                     >
-                      {identitiesMutation.isPending ? (
-                        <Loader2Icon className="mr-2 size-3 animate-spin" />
-                      ) : null}
+                      {/* Place loading spinner to the right of button text. */}
                       {identitiesMutation.isPending
                         ? t("selectingAllInDocument")
                         : t("selectAllInDocument")}
+                      {identitiesMutation.isPending ? (
+                        <Spinner data-icon="inline-end" aria-hidden="true" />
+                      ) : null}
                     </Button>
                     <Button
                       size="sm"
@@ -704,11 +706,12 @@ export function LegalRuleSourcePickerDialog({
               }
               onClick={() => void handleImport()}
             >
+              {/* Place progress spinner to the right of importing count without trailing ellipsis. */}
               {savingProgress ? (
                 <>
-                  <Loader2Icon className="mr-2 size-4 animate-spin" />
                   {t("addingRulesProgress")} ({savingProgress.current}/
-                  {savingProgress.total})…
+                  {savingProgress.total})
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
                 </>
               ) : (
                 <>

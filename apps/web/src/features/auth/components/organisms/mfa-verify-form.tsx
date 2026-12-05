@@ -296,13 +296,14 @@ function OtpForm({
           disabled={isSubmitting || isLocked}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
           {resolveMessage(
             locale,
             isSubmitting
               ? "pages.mfaVerify.submitting"
               : "pages.mfaVerify.submit",
           )}
+          {/* Keep the loading spinner to the right of the active button label. */}
+          {isSubmitting ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
         </AuthPrimaryButton>
       </form>
       <AuthInlineLink
@@ -398,13 +399,14 @@ function RecoveryCodeForm({
           disabled={isSubmitting || isLocked}
           aria-busy={isSubmitting}
         >
-          {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
           {resolveMessage(
             locale,
             isSubmitting
               ? "pages.mfaVerify.submitting"
               : "pages.mfaVerify.recoveryCodeSubmit",
           )}
+          {/* Keep the loading spinner to the right of the active button label. */}
+          {isSubmitting ? <Spinner data-icon="inline-end" aria-hidden="true" /> : null}
         </AuthPrimaryButton>
       </form>
       <AuthInlineLink

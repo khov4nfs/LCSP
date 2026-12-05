@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/molecules/action-button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -273,6 +274,11 @@ export function AdminPricingPage() {
           aria-label={resolveAppMessage("pages.admin.pricing.loading")}
           data-testid="admin-pricing-loading"
         >
+          <p className="text-sm text-muted-foreground">
+            <LoadingText
+              text={resolveAppMessage("pages.admin.pricing.loading")}
+            />
+          </p>
           <Skeleton className="h-20 w-full rounded-md" />
           <Skeleton className="h-12 w-full rounded-md" />
           <Skeleton className="h-80 w-full rounded-lg" />

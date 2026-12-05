@@ -187,12 +187,13 @@ export function SignInForm({
               disabled={form.formState.isSubmitting}
               aria-busy={form.formState.isSubmitting}
             >
-              {form.formState.isSubmitting ? (
-                <Spinner data-icon="inline-start" />
-              ) : null}
               {form.formState.isSubmitting
                 ? resolveMessage(locale, "pages.signIn.submitting")
                 : resolveMessage(locale, "pages.signIn.submit")}
+              {/* Keep the loading spinner to the right of the active button label. */}
+              {form.formState.isSubmitting ? (
+                <Spinner data-icon="inline-end" aria-hidden="true" />
+              ) : null}
             </AuthPrimaryButton>
             <AuthNote className="sr-only">
               {resolveMessage(locale, "pages.signIn.accessHelp")}

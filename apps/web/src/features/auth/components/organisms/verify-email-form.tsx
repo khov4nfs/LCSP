@@ -141,9 +141,10 @@ export function VerifyEmailForm({
 
       {verificationState === VERIFY_EMAIL_STATES.verifying ? (
         <Alert className="mt-8 rounded-md border-blue-200 bg-blue-50 px-4 py-4 text-blue-800">
-          <Spinner data-icon="inline-start" />
-          <AlertTitle className="text-xs font-semibold">
-            {resolveMessage(locale, "pages.verifyEmail.verifyingTitle")}
+          {/* Place the verifying spinner on the right of the status heading. */}
+          <AlertTitle className="flex items-center gap-2 text-xs font-semibold">
+            <span>{resolveMessage(locale, "pages.verifyEmail.verifyingTitle")}</span>
+            <Spinner aria-hidden="true" className="shrink-0" />
           </AlertTitle>
           <AlertDescription className="text-xs leading-4 text-blue-800">
             {resolveMessage(locale, "pages.verifyEmail.verifyingDescription")}
@@ -244,15 +245,16 @@ export function VerifyEmailForm({
                 disabled={form.formState.isSubmitting}
                 aria-busy={form.formState.isSubmitting}
               >
-                {form.formState.isSubmitting ? (
-                  <Spinner data-icon="inline-start" />
-                ) : null}
                 {resolveMessage(
                   locale,
                   form.formState.isSubmitting
                     ? "pages.verifyEmail.resending"
                     : "pages.verifyEmail.resendSubmit",
                 )}
+                {/* Keep the loading spinner to the right of the active button label. */}
+                {form.formState.isSubmitting ? (
+                  <Spinner data-icon="inline-end" aria-hidden="true" />
+                ) : null}
               </AuthPrimaryButton>
             </form>
           </FormProvider>

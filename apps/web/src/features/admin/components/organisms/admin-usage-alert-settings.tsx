@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SaveIcon } from "lucide-react";
 import type { UsageAlertSettings } from "@lcsp/contracts/billing";
 import { ActionButton } from "@/components/molecules/action-button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Input } from "@/components/ui/input";
 import {
   useSaveUsageAlerts,
@@ -116,7 +117,9 @@ export function AdminUsageAlertSettingsPage() {
         <h1 className="text-2xl font-semibold">{m("alertSettings")}</h1>
       </header>
       {query.isPending ? (
-        <p role="status">{m("loading")}</p>
+        <p role="status">
+          <LoadingText text={m("loading")} />
+        </p>
       ) : query.isError ? (
         <p role="alert">{m("error")}</p>
       ) : (

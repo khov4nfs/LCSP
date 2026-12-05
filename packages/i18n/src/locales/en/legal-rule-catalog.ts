@@ -67,7 +67,7 @@ export const enLegalRuleCatalog = {
     "The new Rule Set contains only Assessment Rules from these selected results. Existing Assessments keep their pinned version; new Assessments use the replacement.",
   currentActiveRuleCount: "Assessment Rules in the current ACTIVE Rule Set",
   noActiveRuleSet: "No ACTIVE Rule Set is currently published",
-  activating: "Activating…",
+  activating: "Activating",
   activationSuccess: "Selected rules are now in ACTIVE Rule Set",
   empty: "No rules match these filters.",
   emptyCatalogRulesTitle: "This catalog has no rules yet",
@@ -80,7 +80,7 @@ export const enLegalRuleCatalog = {
   documentsInSource: "Document files",
   provisionsInFile: "Provisions / rules in file",
   selectAllInDocument: "Select all",
-  selectingAllInDocument: "Selecting…",
+  selectingAllInDocument: "Selecting",
   selectAllInDocumentFailed: "Could not load this file's provisions. Please try again.",
   provisionsAlreadyInCatalog: "provisions already in the catalog (hidden)",
   allProvisionsAlreadyInCatalog:
@@ -115,7 +115,7 @@ export const enLegalRuleCatalog = {
   sourceSelectLabel: "Legal source",
   chooseSource: "Choose legal source",
   importSuccess: "Successfully added rules to catalog.",
-  importing: "Adding rules to catalog…",
+  importing: "Adding rules to catalog",
   selectedFromFiles: "Selected rules across files",
   selectFileToViewProvisions:
     "Select a document file from the left list to view its provisions.",
@@ -143,7 +143,7 @@ export const enLegalRuleCatalog = {
     "The request failed. Refresh the catalog and retry; stale selections must be cleared and selected again.",
   versionExists:
     "A catalog with this version name already exists. Choose a different name, or delete the existing catalog first.",
-  loading: "Loading…",
+  loading: "Loading",
   noSelection: "Choose at least one eligible rule to continue.",
   batch: "Prepared Rule Set",
   selectedCount: "Selected",
@@ -284,7 +284,7 @@ export const enLegalRuleCatalog = {
   // Shortened catalog menu action labels to stay single-line beside their icons.
   importAssessmentRules: "Import",
   exportStructure: "Export",
-  exportingStructure: "Exporting...",
+  exportingStructure: "Exporting",
   importDialogTitle: "Import Assessment Rules",
   importDialogDescription:
     "Upload one or more Assessment Rule Import v1 documents authored for this catalog. Check them first; nothing is written until you confirm. Imported results are only prepared — activate them separately.",
@@ -307,9 +307,9 @@ export const enLegalRuleCatalog = {
   importItems: "Items",
   importExcluded: "Excluded",
   importCheck: "Check (dry run)",
-  importChecking: "Checking…",
+  importChecking: "Checking",
   importConfirm: "Import",
-  importRunning: "Importing…",
+  importRunning: "Importing",
   importClose: "Close",
   importCheckPassed: "Check passed. Review the summary, then import.",
   importCheckFailed:
@@ -405,7 +405,7 @@ export const enLegalRuleCatalog = {
   importNoActivatableRules:
     "No imported rule returned persisted Assessment Rules eligible for activation.",
   batchCancelRun: "Cancel run",
-  batchCancellingRun: "Cancelling…",
+  batchCancellingRun: "Cancelling",
   batchCancelError:
     "Could not cancel this rule run. Refresh to check its server state.",
   attemptHistoryTitle: "Attempt history",

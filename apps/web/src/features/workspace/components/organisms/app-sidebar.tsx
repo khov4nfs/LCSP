@@ -245,6 +245,7 @@ export function AppSidebar({
 
         {recentLoadState === SIDEBAR_RECENT_LOAD_STATES.loading ? (
           <RecentEmptyMessage
+            loading
             open={filterOpen}
             text={resolveAppMessage("pages.appShell.recentFilter.loading")}
           />

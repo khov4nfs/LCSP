@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { appLocale } from "@/lib/locale";
 import { useCustomerTrackingObligationAssessmentsPages } from "@/lib/api/tracking-queries";
 import {
@@ -77,6 +78,9 @@ export function TrackingObligationAssessments({
           {query.isFetchingNextPage
             ? trackingMessage("loading")
             : trackingMessage("loadMoreAssessments")}
+          {query.isFetchingNextPage ? (
+            <Spinner data-icon="inline-end" aria-hidden="true" />
+          ) : null}
         </Button>
       ) : null}
       {query.isError ? (

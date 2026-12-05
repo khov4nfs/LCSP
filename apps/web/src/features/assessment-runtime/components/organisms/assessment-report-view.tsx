@@ -23,6 +23,7 @@ import {
 } from "@lcsp/contracts/github-integration";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { LoadingText } from "@/components/atoms/loading-text";
 import {
   useAssessmentDetailQuery,
   useAssessmentReportQuery,
@@ -1229,7 +1230,7 @@ export function AssessmentReportView({
   if (detail.isPending || (artifact && report.isPending))
     return (
       <p className="p-6 text-sm text-muted-foreground" role="status">
-        {copy("loading")}
+        <LoadingText text={copy("loading")} />
       </p>
     );
   if (detail.isError || !artifact || report.isError || !report.data)
