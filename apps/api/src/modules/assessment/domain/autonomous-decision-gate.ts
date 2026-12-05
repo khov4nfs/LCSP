@@ -99,7 +99,8 @@ export function evaluateAutonomousProposalGate(
       (proposal.provenanceVerified ?? true) && validationFailures.length === 0,
     authorityValid:
       (proposal.authorityValid ?? true) && semanticFailures.length === 0,
-    isComplete: (proposal.isComplete ?? true) && validationFailures.length === 0,
+    isComplete:
+      (proposal.isComplete ?? true) && validationFailures.length === 0,
     hasMaterialConflict: proposal.hasMaterialConflict ?? false,
     isTraceable,
     isFresh: proposal.isFresh ?? true,
@@ -197,9 +198,7 @@ export function evaluateRuleDecisionGate(
       (c) => c.outcome !== RULE_DECISION_CRITERION_OUTCOMES.MET,
     );
     if (hasUnmetCriterion) {
-      semanticFailures.push(
-        "COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET",
-      );
+      semanticFailures.push("COMPLIANT_OUTCOME_REQUIRES_ALL_CRITERIA_MET");
     }
 
     const hasPositiveAuthority =
@@ -211,9 +210,7 @@ export function evaluateRuleDecisionGate(
         );
       });
     if (!hasPositiveAuthority) {
-      semanticFailures.push(
-        "COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE",
-      );
+      semanticFailures.push("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE");
     }
   }
 
@@ -226,9 +223,7 @@ export function evaluateRuleDecisionGate(
       (c) => c.outcome === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET,
     );
     if (!hasNotMetCriterion) {
-      semanticFailures.push(
-        "NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION",
-      );
+      semanticFailures.push("NON_COMPLIANT_OUTCOME_REQUIRES_NOT_MET_CRITERION");
     }
   }
 
