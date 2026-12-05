@@ -71,6 +71,17 @@ export type ComplianceRiskRubric = {
   matrix: Record<RiskDimensionLevel, Record<RiskDimensionLevel, ComplianceRiskLevel>>;
 };
 
+// LCSP-437: product owner explicitly authorized automatic acceptance of the
+// engineering policy. This is not government classification or reviewer attestation.
+export const LCSP_AUTOMATIC_RISK_RUBRIC = {
+  version: "LCSP_COMPLIANCE_RISK_V1",
+  matrix: {
+    LOW: { LOW: "LOW", MEDIUM: "LOW", HIGH: "MEDIUM" },
+    MEDIUM: { LOW: "LOW", MEDIUM: "MEDIUM", HIGH: "HIGH" },
+    HIGH: { LOW: "MEDIUM", MEDIUM: "HIGH", HIGH: "CRITICAL" },
+  },
+} as const satisfies ComplianceRiskRubric;
+
 type ReviewedDimension = {
   level: RiskDimensionLevel;
   rationale: string;
