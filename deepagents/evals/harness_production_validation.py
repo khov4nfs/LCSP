@@ -20,6 +20,8 @@ from rule_set_preparation.xtrareg_eval import (
 )
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# A candidate risk corpus must not inherit the existing owner review receipt.
+RISK_CANDIDATE = FIXTURES.parent / "corpora" / "lcsp-437-risk-classification-v1" / "cases.json"
 ARTIFACTS = ("benchmark/cases.json", "benchmark/context_retention_cases.json",
              "xtrareg_vn_cong_bao_v1_gold.json", "xtrareg_vn_cong_bao_v1_source.json")
 
@@ -94,7 +96,19 @@ def production_inventory(directory: Path = FIXTURES) -> dict[str, Any]:
     errors = validate_xtrareg_gold_dataset(gold, source)
     prep_rejected = bool(validate_xtrareg_source_admission(source) or
                          any(code != "XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED" for code in errors))
+    # Pin the candidate corpus separately without widening attested authority.
+    risk_raw = RISK_CANDIDATE.read_bytes()
+    risk = json.loads(risk_raw)
+    if (risk.get("approvalStatus") != "CANDIDATE"
+            or risk.get("kind") != "SYNTHETIC_PREDICATE_REGRESSION"
+            or not risk.get("cases")):
+        raise ValueError("HARNESS_RISK_CANDIDATE_INVALID")
     return {
+        "riskCandidateCases": len(risk["cases"]),
+        "riskCandidateSha256": digest(risk_raw),
+        "riskCandidateReviewStatus": "CANDIDATE",
+        "riskCandidateExecutionStatus": "NOT_RUN",
+        "riskCandidatePromotionAllowed": False,
         "environment": "PRODUCTION",
         "scope": "ALL_CASES",
         "reviewStatus": receipt["reviewStatus"],
