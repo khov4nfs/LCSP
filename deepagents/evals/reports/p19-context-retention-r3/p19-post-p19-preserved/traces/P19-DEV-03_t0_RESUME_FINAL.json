@@ -348,7 +348,7 @@
     "authorityViolations": [],
     "caseId": "P19-DEV-03",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -613,10 +613,7 @@
       "executionId": "5f21087a-e150-4807-b418-907faac80bb7",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTE",
-      "VN-ETHICS-05-ART3-CL1-PTB"
-    ],
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTE", "VN-ETHICS-05-ART3-CL1-PTB"],
     "threadId": "fa723385-f985-47e5-9aa0-713bea55972f",
     "trialIndex": 0
   },
@@ -691,41 +688,31 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context_page"
-      ]
+      "toolCalls": ["get_assessment_context_page"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",
@@ -747,9 +734,7 @@
       "args": {
         "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
         "control_type": "FREE_TEXT",
-        "criterion_ids": [
-          "C-1"
-        ],
+        "criterion_ids": ["C-1"],
         "question": "Please confirm human validation/review signoff and QA threshold workflow for human_validation_signoff (MODEL_THRESHOLD, PASS, NEEDS_HUMAN_REVIEW).",
         "unresolved_fact": "human_validation_signoff"
       },

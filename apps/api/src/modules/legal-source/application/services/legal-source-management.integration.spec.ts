@@ -1,7 +1,3 @@
-import { fixtureSourceAuthority } from "../../../../../test/support/fixture-source-authority.js";
-import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 import {
   afterAll,
   beforeAll,
@@ -11,31 +7,35 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
 import {
-  LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND,
-  LEGAL_SOURCE_CHUNK_STATUSES,
-  LEGAL_SOURCE_ERROR_CODES,
-  LEGAL_SOURCE_INGESTION_OUTCOMES as Outcomes,
-  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
-  LEGAL_SOURCE_IMPORT_REJECTION_REASONS as Reasons,
-  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
-  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
-  LEGAL_SOURCE_STRUCTURE_PROFILES as Profiles,
   LEGAL_SOURCE_VERSION_BLOCKERS as Blockers,
+  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
+  LEGAL_SOURCE_CHUNK_STATUSES,
+  LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND,
+  LEGAL_SOURCE_ERROR_CODES,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
+  LEGAL_SOURCE_INGESTION_OUTCOMES as Outcomes,
+  LEGAL_SOURCE_STRUCTURE_PROFILES as Profiles,
+  LEGAL_SOURCE_IMPORT_REJECTION_REASONS as Reasons,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
   type LegalSourceChunkStatus,
   type LegalSourceIngestionResult,
 } from "@lcsp/contracts/legal-source";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fixtureSourceAuthority } from "../../../../../test/support/fixture-source-authority.js";
+import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
+import { OFFICIAL_LEGAL_CORPUS } from "../../domain/official-legal-authority.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import { LegalSourceManagementService } from "./legal-source-management.service.js";
 import { sha256Ref } from "./legal-source-structure.js";
 import { LegalSourceService } from "./legal-source.service.js";
-import { OFFICIAL_LEGAL_CORPUS } from "../../domain/official-legal-authority.js";
 import {
   ImportRejectedError,
   type FetchedDocument,
@@ -362,7 +362,7 @@ database("Legal Source management on PostgreSQL", () => {
       const official = OFFICIAL_LEGAL_CORPUS[0];
       const original = readFileSync(
         new URL(
-          "../../../../../../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/01-134-2025-QH15.pdf",
+          "../../../../../../../deepagents/evals/corpora/vn-cong-bao-v1/01-134-2025-QH15.pdf",
           import.meta.url,
         ),
       );
@@ -999,7 +999,7 @@ database("Legal Source management on PostgreSQL", () => {
       const official = OFFICIAL_LEGAL_CORPUS[0];
       const original = readFileSync(
         new URL(
-          "../../../../../../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/01-134-2025-QH15.pdf",
+          "../../../../../../../deepagents/evals/corpora/vn-cong-bao-v1/01-134-2025-QH15.pdf",
           import.meta.url,
         ),
       );

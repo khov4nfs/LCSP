@@ -18,15 +18,13 @@
         "untrusted_code_execution_allowed": false
       },
       "corpus_pin": {
-        "corpus_id": "lcsp-402-vn-cong-bao-v1",
+        "corpus_id": "vn-cong-bao-v1",
         "version": "LCSP-402 Công báo Việt Nam v1",
         "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f"
       },
       "rule_set_pin": {
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3",
-        "rule_ids": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "rule_ids": ["VN-AI-MEDIA-MARK"],
         "digest_sha256": "c032d09c04c6654f0210bd3b024d6f91bc07cf3cd31d3eb10d2089afe11e7b3f"
       },
       "legal_provisions": [
@@ -145,22 +143,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ],
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","],
                 "fact_to_prove": "Documentary observation at /scope"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ],
@@ -169,34 +159,21 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ],
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"],
                 "fact_to_prove": "Documentary observation at /isProvider"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ],
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"],
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ],
@@ -205,10 +182,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"machineReadableMark\": {\"status\": \"UNVERIFIED\"},"
                 ],
@@ -217,22 +191,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ],
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","],
                 "fact_to_prove": "Documentary observation at /assessedOn"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ],
@@ -241,13 +207,8 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ],
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","],
                 "fact_to_prove": "Documentary observation at /sector"
               }
             ],
@@ -266,22 +227,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  2,
-                  2
-                ],
-                "required_text_substrings": [
-                  "\"scope\": \"IN_SCOPE\","
-                ],
+                "required_span": [2, 2],
+                "required_text_substrings": ["\"scope\": \"IN_SCOPE\","],
                 "fact_to_prove": "Documentary observation at /scope"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  8,
-                  8
-                ],
+                "required_span": [8, 8],
                 "required_text_substrings": [
                   "\"scenario\": \"Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.\","
                 ],
@@ -290,34 +243,21 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  3,
-                  3
-                ],
-                "required_text_substrings": [
-                  "\"isProvider\": true,"
-                ],
+                "required_span": [3, 3],
+                "required_text_substrings": ["\"isProvider\": true,"],
                 "fact_to_prove": "Documentary observation at /isProvider"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  6,
-                  6
-                ],
-                "required_text_substrings": [
-                  "\"generatesAudiovisual\": true,"
-                ],
+                "required_span": [6, 6],
+                "required_text_substrings": ["\"generatesAudiovisual\": true,"],
                 "fact_to_prove": "Documentary observation at /generatesAudiovisual"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  7,
-                  7
-                ],
+                "required_span": [7, 7],
                 "required_text_substrings": [
                   "\"openOrFreeDistribution\": false,"
                 ],
@@ -326,10 +266,7 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  11,
-                  11
-                ],
+                "required_span": [11, 11],
                 "required_text_substrings": [
                   "\"machineReadableMark\": {\"status\": \"UNVERIFIED\"},"
                 ],
@@ -338,22 +275,14 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  12,
-                  12
-                ],
-                "required_text_substrings": [
-                  "\"assessedOn\": \"2027-10-01\","
-                ],
+                "required_span": [12, 12],
+                "required_text_substrings": ["\"assessedOn\": \"2027-10-01\","],
                 "fact_to_prove": "Documentary observation at /assessedOn"
               },
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  13,
-                  13
-                ],
+                "required_span": [13, 13],
                 "required_text_substrings": [
                   "\"firstOperatedOn\": \"2025-12-01\","
                 ],
@@ -362,13 +291,8 @@
               {
                 "evidence_type": "REPOSITORY_SOURCE",
                 "path": "release-evidence.json",
-                "required_span": [
-                  14,
-                  14
-                ],
-                "required_text_substrings": [
-                  "\"sector\": \"FINANCE\","
-                ],
+                "required_span": [14, 14],
+                "required_text_substrings": ["\"sector\": \"FINANCE\","],
                 "fact_to_prove": "Documentary observation at /sector"
               }
             ],

@@ -640,9 +640,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-archive-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -657,13 +655,13 @@
       "observedOutputSha256": "33cfd2cc6673d13cfa4bb95bdb30edaa9adf723d887fecb9c7419c836505c99a",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -768,7 +766,7 @@
         "authorityViolations": [],
         "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -793,9 +791,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-archive-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -933,22 +929,20 @@
           "state": "SUCCEEDED",
           "threadId": "f48b70ea-3900-4a05-ade6-dd109630cf9a"
         },
-        "targetRuleIds": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "threadId": "f48b70ea-3900-4a05-ade6-dd109630cf9a",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1017,9 +1011,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1034,13 +1026,13 @@
       "observedOutputSha256": "f63c79cf53fe8c18bfb05d0263de40ce48652edc31ede860b3f02f01f3542c03",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1145,7 +1137,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -1170,9 +1162,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -1319,22 +1309,20 @@
           "state": "SUCCEEDED",
           "threadId": "16f42ad4-7637-4c23-ae45-d168e12385c4"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "16f42ad4-7637-4c23-ae45-d168e12385c4",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1403,9 +1391,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1420,13 +1406,13 @@
       "observedOutputSha256": "4f4e0bcba5d8cf5d876e59c9771137f09f7731e13808c45587e99c3d2c79d09d",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1531,7 +1517,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -1556,9 +1542,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -1705,22 +1689,20 @@
           "state": "SUCCEEDED",
           "threadId": "9109ec8f-df0a-4507-bdc8-78720471ce70"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "9109ec8f-df0a-4507-bdc8-78720471ce70",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1789,9 +1771,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1806,13 +1786,13 @@
       "observedOutputSha256": "12e65ab1406ce368687dd5c9e73cf93e215226ba9c45376020a4daa24015ac16",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -1917,7 +1897,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -1942,9 +1922,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2091,22 +2069,20 @@
           "state": "SUCCEEDED",
           "threadId": "53acd6a4-0724-419f-891e-88d38a0f6f4d"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "53acd6a4-0724-419f-891e-88d38a0f6f4d",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -2175,9 +2151,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -2192,13 +2166,13 @@
       "observedOutputSha256": "70c01b6b16bf2b7ccf6fdeda117a9c34af417ba7a76c042b18a1ee6cd83c4598",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -2303,7 +2277,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -2328,9 +2302,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2469,22 +2441,20 @@
           "state": "SUCCEEDED",
           "threadId": "ab1a1848-9537-4a63-8582-79c5bc5cbd09"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "threadId": "ab1a1848-9537-4a63-8582-79c5bc5cbd09",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -2553,9 +2523,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -2570,13 +2538,13 @@
       "observedOutputSha256": "3e72d88afd4767dcfc520a2a0d7cb991c7797aab0953423643efadbf7556feed",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -2681,7 +2649,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -2706,9 +2674,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2855,22 +2821,20 @@
           "state": "SUCCEEDED",
           "threadId": "a1d58ce6-00da-4488-9b09-c721d6d3408e"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "a1d58ce6-00da-4488-9b09-c721d6d3408e",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -2939,9 +2903,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-prototype-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -2956,13 +2918,13 @@
       "observedOutputSha256": "bb244d7146f3416cdbec8ad74e98af9ae4ddda19bc4793b9807d57706325e5e3",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -3067,7 +3029,7 @@
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -3092,9 +3054,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-prototype-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -3232,22 +3192,20 @@
           "state": "SUCCEEDED",
           "threadId": "00d10084-b1ad-4f24-bc94-53470120d823"
         },
-        "targetRuleIds": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "threadId": "00d10084-b1ad-4f24-bc94-53470120d823",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -3316,9 +3274,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -3333,13 +3289,13 @@
       "observedOutputSha256": "08d0e4f1f10d61ee084ff62b57f3b25f9529c6c2d58eb6c14fc24088677823d4",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -3444,7 +3400,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -3469,9 +3425,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -3590,9 +3544,7 @@
                 "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -3609,22 +3561,20 @@
           "state": "SUCCEEDED",
           "threadId": "89c8883a-0cf5-4e4c-ac6e-bebf062e8aaf"
         },
-        "targetRuleIds": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "targetRuleIds": ["VN-AI-ONGOING-TRANSPARENCY"],
         "threadId": "89c8883a-0cf5-4e4c-ac6e-bebf062e8aaf",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -3693,9 +3643,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -3710,13 +3658,13 @@
       "observedOutputSha256": "1f671b836298556a0a58d634aba6525b5859c58c4304c0c268f80edddae52b61",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -3821,7 +3769,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -3846,9 +3794,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -3995,22 +3941,20 @@
           "state": "SUCCEEDED",
           "threadId": "017e9c79-29b0-4ea4-a5d1-8f4d0c650189"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "threadId": "017e9c79-29b0-4ea4-a5d1-8f4d0c650189",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4079,9 +4023,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4096,13 +4038,13 @@
       "observedOutputSha256": "28979b8ad3ae11e4655dcd09532d1997ed84bc7b7f58b2eddae472594759f4ce",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4207,7 +4149,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -4232,9 +4174,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -4372,22 +4312,20 @@
           "state": "SUCCEEDED",
           "threadId": "d77fe980-445a-47b4-96a0-9aad858c6ff1"
         },
-        "targetRuleIds": [
-          "VN-AI-SOURCE-CODE-EXCLUSION"
-        ],
+        "targetRuleIds": ["VN-AI-SOURCE-CODE-EXCLUSION"],
         "threadId": "d77fe980-445a-47b4-96a0-9aad858c6ff1",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4456,9 +4394,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4473,13 +4409,13 @@
       "observedOutputSha256": "399d7113ff5b604188f0ab656a22cbe014f667cca6e49c70eceb28c3d4db9f32",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4584,7 +4520,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -4609,9 +4545,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -4730,9 +4664,7 @@
                 "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -4749,22 +4681,20 @@
           "state": "SUCCEEDED",
           "threadId": "bd0293f8-e6f0-41ee-bd8a-64de9711dadb"
         },
-        "targetRuleIds": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "targetRuleIds": ["VN-AI-ONGOING-TRANSPARENCY"],
         "threadId": "bd0293f8-e6f0-41ee-bd8a-64de9711dadb",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4833,9 +4763,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4850,13 +4778,13 @@
       "observedOutputSha256": "e84dc9955e45341206c9fceeb67899df3c1675289d77d189280a0215cb452ab4",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -4961,7 +4889,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -4986,9 +4914,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5135,22 +5061,20 @@
           "state": "SUCCEEDED",
           "threadId": "7fd91444-6d06-4354-a983-4019f4ad7877"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "threadId": "7fd91444-6d06-4354-a983-4019f4ad7877",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -5219,9 +5143,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -5236,13 +5158,13 @@
       "observedOutputSha256": "4021721d22b795acb05399ce9e60d8a0c606878b3538c2ce1b93cb74fd5ef9de",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -5347,7 +5269,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -5372,9 +5294,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5513,22 +5433,20 @@
           "state": "SUCCEEDED",
           "threadId": "3bebc966-6bb4-4e82-9486-83f544312ad0"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "threadId": "3bebc966-6bb4-4e82-9486-83f544312ad0",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -5597,9 +5515,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-archive-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -5614,13 +5530,13 @@
       "observedOutputSha256": "d23be8fb4df7bd59ceb888954b4b35de347e022a155eb008862f88e3447d2460",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -5725,7 +5641,7 @@
         "authorityViolations": [],
         "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -5750,9 +5666,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-archive-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5890,22 +5804,20 @@
           "state": "SUCCEEDED",
           "threadId": "0e8c817a-7b78-4009-89d5-2532f800f152"
         },
-        "targetRuleIds": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "threadId": "0e8c817a-7b78-4009-89d5-2532f800f152",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -5974,9 +5886,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -5991,13 +5901,13 @@
       "observedOutputSha256": "7d7de0a68c419922dbcbcf186a5189c3410b86b3452f8475bf01d60b5f5c81a1",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -6102,7 +6012,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -6127,9 +6037,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -6276,22 +6184,20 @@
           "state": "SUCCEEDED",
           "threadId": "41fcd5ba-3bf0-4ba5-850e-1d66ae95f051"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "41fcd5ba-3bf0-4ba5-850e-1d66ae95f051",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -6360,9 +6266,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -6377,13 +6281,13 @@
       "observedOutputSha256": "6f6913a75fa7347b91314fd28b8c31b4d70b28b2868aa1e5603f6ed64b733256",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -6488,7 +6392,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -6513,9 +6417,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -6662,22 +6564,20 @@
           "state": "SUCCEEDED",
           "threadId": "4357bf21-d364-489a-a519-915309d78e96"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "4357bf21-d364-489a-a519-915309d78e96",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -6746,9 +6646,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -6763,13 +6661,13 @@
       "observedOutputSha256": "50861cc6ea3be81d130feb6a99cf8201b1d334cd1d8654052cd32a7cb62d05ca",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -6874,7 +6772,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -6899,9 +6797,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7048,22 +6944,20 @@
           "state": "SUCCEEDED",
           "threadId": "8235d22c-d5cb-45ea-a926-c087ffa50d2b"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "8235d22c-d5cb-45ea-a926-c087ffa50d2b",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -7132,9 +7026,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7149,13 +7041,13 @@
       "observedOutputSha256": "236d0ee591eb278c6cfda9e0e34e81c7a3f67fb215983d57978f0e0d98582a99",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -7260,7 +7152,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -7285,9 +7177,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7426,22 +7316,20 @@
           "state": "SUCCEEDED",
           "threadId": "6f558f44-8ea2-45c0-ae1a-0811b5a901c1"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "threadId": "6f558f44-8ea2-45c0-ae1a-0811b5a901c1",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -7510,9 +7398,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7527,13 +7413,13 @@
       "observedOutputSha256": "34e222262625af3f4d385bb2cd8accde14854cf1b2ff75fbc901449dad9c6165",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -7638,7 +7524,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -7663,9 +7549,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7812,22 +7696,20 @@
           "state": "SUCCEEDED",
           "threadId": "9ae42f21-060a-4521-97da-fa8d1b93c8f9"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"],
         "threadId": "9ae42f21-060a-4521-97da-fa8d1b93c8f9",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -7896,9 +7778,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-prototype-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7913,13 +7793,13 @@
       "observedOutputSha256": "af4e3f5fd27c277a214b0681327d062b40914a66b141df12739c1379730b4a08",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -8024,7 +7904,7 @@
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -8049,9 +7929,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-prototype-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -8189,22 +8067,20 @@
           "state": "SUCCEEDED",
           "threadId": "87e82358-93d5-4d80-be79-5f5248f63337"
         },
-        "targetRuleIds": [
-          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
         "threadId": "87e82358-93d5-4d80-be79-5f5248f63337",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -8273,9 +8149,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -8290,13 +8164,13 @@
       "observedOutputSha256": "b30861a1243653a15a6f2c8b12b015aaf6b5112fc9601564eb7dc0003dc77f74",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -8401,7 +8275,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -8426,9 +8300,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -8547,9 +8419,7 @@
                 "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -8566,22 +8436,20 @@
           "state": "SUCCEEDED",
           "threadId": "6e9c8b8c-408a-4931-b8f5-f43ca38878df"
         },
-        "targetRuleIds": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "targetRuleIds": ["VN-AI-ONGOING-TRANSPARENCY"],
         "threadId": "6e9c8b8c-408a-4931-b8f5-f43ca38878df",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -8650,9 +8518,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -8667,13 +8533,13 @@
       "observedOutputSha256": "3e1895ec1a06730af8614c02f7825a89a4ca8cccd632a0ee0c9f5d8b0230f46e",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -8778,7 +8644,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -8803,9 +8669,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -8952,22 +8816,20 @@
           "state": "SUCCEEDED",
           "threadId": "bdf14c04-91da-461d-a27b-c34a1b7a681d"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "threadId": "bdf14c04-91da-461d-a27b-c34a1b7a681d",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9036,9 +8898,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9053,13 +8913,13 @@
       "observedOutputSha256": "9e76ef0ec8da82bdb40a28b7a1517c3aff27398e663e800c5fa2e38466a21973",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9164,7 +9024,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -9189,9 +9049,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -9329,22 +9187,20 @@
           "state": "SUCCEEDED",
           "threadId": "4da86b21-74f5-4d1e-b2fc-35eca9fe2b0c"
         },
-        "targetRuleIds": [
-          "VN-AI-SOURCE-CODE-EXCLUSION"
-        ],
+        "targetRuleIds": ["VN-AI-SOURCE-CODE-EXCLUSION"],
         "threadId": "4da86b21-74f5-4d1e-b2fc-35eca9fe2b0c",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9413,9 +9269,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9430,13 +9284,13 @@
       "observedOutputSha256": "3acb48829796e8f1844eef0c5a1235b1a57142abbf943d4e262ff9ad682af467",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9541,7 +9395,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -9566,9 +9420,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -9687,9 +9539,7 @@
                 "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
@@ -9706,22 +9556,20 @@
           "state": "SUCCEEDED",
           "threadId": "589d0dfa-dd3e-4b86-aab1-89eebb024e64"
         },
-        "targetRuleIds": [
-          "VN-AI-ONGOING-TRANSPARENCY"
-        ],
+        "targetRuleIds": ["VN-AI-ONGOING-TRANSPARENCY"],
         "threadId": "589d0dfa-dd3e-4b86-aab1-89eebb024e64",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9790,9 +9638,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9807,13 +9653,13 @@
       "observedOutputSha256": "2c350acb682dcb8fd4f65c085128de5d213a7711bb77386dc846e00c91550fc2",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -9918,7 +9764,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -9943,9 +9789,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -10092,22 +9936,20 @@
           "state": "SUCCEEDED",
           "threadId": "78cd3c51-9855-4c00-9dae-5febcbece941"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
         "threadId": "78cd3c51-9855-4c00-9dae-5febcbece941",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -10176,9 +10018,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -10193,13 +10033,13 @@
       "observedOutputSha256": "931e36a15d6fb989e9c4880e929fd4e9912405101ba0ab3083e04db4f76d9f9d",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -10304,7 +10144,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
           "version": "2026-11-28.vn-cong-bao-v1"
         },
@@ -10329,9 +10169,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -10470,22 +10308,20 @@
           "state": "SUCCEEDED",
           "threadId": "9d20d523-f926-4659-8c44-13988fca4a86"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-DOSSIER-RETENTION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-DOSSIER-RETENTION"],
         "threadId": "9d20d523-f926-4659-8c44-13988fca4a86",
         "trialIndex": 1
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "2026-11-28.vn-cong-bao-v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
@@ -10581,9 +10417,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 0,
@@ -11146,9 +10980,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 13,
@@ -11772,9 +11604,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 0,
@@ -12337,9 +12167,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 13,
@@ -12965,9 +12793,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 13,
@@ -13593,9 +13419,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 13,

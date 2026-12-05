@@ -1,9 +1,9 @@
 eb869c0c0d5fde31f753293418ad9f20da20bcc03c18328f1487271ac0efcddb  00-provenance/execution-manifest.json
 a40ee6154aec73138731d07cf9bb6093f72313673eed29fa6929c8120a9bfe35  00-provenance/implementation-index.json
 a918d1ff6d68c58bc78157e9b0eacbdf90c64242dd9ab7f08a5c430d025a7bed  01-legal-sources/chunk-node-links.jsonl
-9a502c0e604db1405d36d92046ec796b0d765a08236f134507bd9545e59ff73f  01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS
-c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813  01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json
-a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6  01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json
+9a502c0e604db1405d36d92046ec796b0d765a08236f134507bd9545e59ff73f  01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/SHA256SUMS
+c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813  01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json
+a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6  01-legal-sources/historical-corpus/deepagents/evals/corpora/vn-cong-bao-v1/manifest.json
 cc6a653ec878bec88fb4fda170393a9774ce2c567a7b73b9f2dda9e1a454fc6d  01-legal-sources/source-chunks.jsonl
 f1a24a5b5890d2105f50dd28c53cd6dda3f0bd11b399f5b1b0d4f4e1cc169a4b  01-legal-sources/source-inventory.json
 9bcfb151d90381b336cbafe6613e0d59356cd6ec0c2d21f37820772faf5261c5  01-legal-sources/source-nodes.jsonl
@@ -89,8 +89,8 @@ a6d4eae479188b3c112db1029fdf65f55c9be5a7d04b2cf14532c1b4613da8f5  08-telemetry/b
 dc1fdfe21a4928a288df3dfe7bc08edd5dc7cf8d8de0604b961f1167dc215236  08-telemetry/provider-admissions.jsonl
 eaae604d645b4dd0cd47ae06483f83907e9c9b413dbe4911717450f6822b466c  08-telemetry/provider-cost.jsonl
 1bdbdf0bb7d92509c8a2305e44981c79d32bae43ee1ae7965e1a05681dc64914  08-telemetry/run-performance.jsonl
-2ebadb48938e545bc692341507fdd6e13293e57aef50e2f49bffccee22c6201b  09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md
-c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813  09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json
+2ebadb48938e545bc692341507fdd6e13293e57aef50e2f49bffccee22c6201b  09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md
+c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813  09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json
 d62064469a5e8dfbdd1175f7d25b5d1d6f2123d33e28b7a557c5e8b68648fe35  09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json
 0cb00364f546130ff416973de171714773d41eedd3f12fb87a7c0ce3ac1f3cff  09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json
 d15f9331dfd8c486d8b389906497a350dbe7587025a5a1c6216400229c9a3f98  09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.md

@@ -8,9 +8,9 @@ Branch context: `fix/LCSP-428-semantic-evidence-closure` (design only; implement
 
 The legal library holds many documents that relate to each other: an implementing decree details articles of a
 law, a later law repeals or amends parts of an earlier one, and every instrument cites its legal basis. Today the
-system stores each document as an isolated set of chunks and only knows *that* one text mentions another, never
-*what kind* of relationship it is. Consequences seen on the LCSP-402 corpus
-(`deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1`):
+system stores each document as an isolated set of chunks and only knows _that_ one text mentions another, never
+_what kind_ of relationship it is. Consequences seen on the LCSP-402 corpus
+(`deepagents/evals/corpora/vn-cong-bao-v1`):
 
 - Law 134/2025/QH15 (AI) Article 33 repeals Law 71/2025/QH15 khoản 9 Điều 3, khoản 7 Điều 4, khoản 6 Điều 12,
   điểm đ khoản 2 Điều 34 and the whole of Chương IV (Điều 41-45, the AI chapter). Both laws are ingested as `READY`
@@ -28,7 +28,7 @@ re-uploading and de-duplicating files by hand.
 - `buildLegalDocumentGraph` (`apps/api/src/modules/legal-source/domain/document-graph.ts`) already builds
   `LegalDocumentReference` records between nodes of different documents of one version, resolving targets through
   preamble declarations ("Căn cứ ... số ..."), instrument numbers and normalised titles, with states `RESOLVED`,
-  `AMBIGUOUS`, `UNRESOLVED`. By design these are *syntactic*: "no legal relation type or legal meaning is inferred".
+  `AMBIGUOUS`, `UNRESOLVED`. By design these are _syntactic_: "no legal relation type or legal meaning is inferred".
 - Measured by running that builder on extracted text of 7 corpus documents (cross-document references only):
   142 → 134 resolved 40; 134 → 71 resolved 6 (the Article 33 repeal targets); 116 → 71 resolved 2;
   356 → 91 resolved 10; 33 → 134 resolved 2. Unresolved or ambiguous: 142 (21), 356 (27), 33 → Decree 142 (4),
@@ -39,7 +39,7 @@ re-uploading and de-duplicating files by hand.
   but only from VBPL HTML markup observations.
 - Admin screens already show references (chunk inspector, version page).
 
-So the gap is not "no links". It is (1) no relation *type*, (2) no effect propagation from amend/repeal text onto
+So the gap is not "no links". It is (1) no relation _type_, (2) no effect propagation from amend/repeal text onto
 the amended text, (3) some references that should resolve do not.
 
 ## Goals

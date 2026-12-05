@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-archive-vn-ai-interaction-disclosure-1"
-    ],
+    "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -295,9 +293,7 @@
       "state": "SUCCEEDED",
       "threadId": "0e8c817a-7b78-4009-89d5-2532f800f152"
     },
-    "targetRuleIds": [
-      "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
-    ],
+    "targetRuleIds": ["VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"],
     "threadId": "0e8c817a-7b78-4009-89d5-2532f800f152",
     "trialIndex": 1
   },

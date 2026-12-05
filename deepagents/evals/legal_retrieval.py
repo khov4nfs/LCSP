@@ -2,7 +2,7 @@
 
 Why:
     Evaluates chunking granularity, citation span accuracy, and retrieval
-    ranking on the official Vietnamese Công báo corpus (lcsp-402-vn-cong-bao-v1),
+    ranking on the official Vietnamese Công báo corpus (vn-cong-bao-v1),
     comparing an offline keyword-search proxy of SearchPinnedLegalSourceHandler
     (PRODUCT_SEARCH_PINNED_LEGAL_SOURCE) against experimental BM25 comparators
     (BASELINE_ARTICLE_BM25 and CLAUSE_LEADIN_BM25_V2).
@@ -122,7 +122,7 @@ class ReviewReceipt(BaseModel):
 
 
 class LegalRetrievalDataset(BaseModel):
-    """Versioned LegalBench-RAG dataset pinned to lcsp-402-vn-cong-bao-v1."""
+    """Versioned LegalBench-RAG dataset pinned to vn-cong-bao-v1."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

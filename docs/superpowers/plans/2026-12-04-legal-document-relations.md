@@ -37,11 +37,13 @@
 ### Task 1: Relation contracts
 
 **Files:**
+
 - Create: `packages/contracts/src/legal-source/relations.ts`
 - Modify: `packages/contracts/src/legal-source/index.ts` (re-export), `packages/contracts/src/legal-source/event-types.ts`, `packages/contracts/src/legal-source/management.ts` (error codes object near line 140)
 - Test: `packages/contracts/src/legal-source/relations.test.ts`
 
 **Interfaces:**
+
 - Produces (all exported from `@lcsp/contracts/legal-source`):
   - `LEGAL_RELATION_KINDS` = `{ LEGAL_BASIS, IMPLEMENTS, AMENDS, REPEALS, REPLACES, CITES }` and `type LegalRelationKind`.
   - `LEGAL_RELATION_GRANULARITIES` = `{ PROVISION, PHRASE }`; `LEGAL_RELATION_REVIEW_STATES` = `{ SUGGESTED, CONFIRMED, REJECTED }`; matching `type`s.
@@ -60,19 +62,30 @@
 ### Task 2: Classifier
 
 **Files:**
+
 - Create: `apps/api/src/modules/legal-source/domain/legal-relation-rules.config.ts`, `apps/api/src/modules/legal-source/domain/legal-relation-classifier.ts`
 - Test: `apps/api/src/modules/legal-source/domain/legal-relation-classifier.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `buildLegalDocumentGraph(versionId, docs)` and `LegalDocumentGraph` (`nodes`, `references`) from `domain/document-graph.ts`; Task 1 constants.
 - Produces:
   ```ts
   export interface ClassifiedRelation {
-    referenceId: string; kind: LegalRelationKind; granularity: LegalRelationGranularity | null;
-    fromNodeId: string; fromDocumentId: string; toNodeId: string | null; toDocumentId: string | null;
-    targetText: string; evidenceText: string; evidenceSha256: string;
+    referenceId: string;
+    kind: LegalRelationKind;
+    granularity: LegalRelationGranularity | null;
+    fromNodeId: string;
+    fromDocumentId: string;
+    toNodeId: string | null;
+    toDocumentId: string | null;
+    targetText: string;
+    evidenceText: string;
+    evidenceSha256: string;
   }
-  export function classifyLegalRelations(graph: LegalDocumentGraph): ClassifiedRelation[];
+  export function classifyLegalRelations(
+    graph: LegalDocumentGraph,
+  ): ClassifiedRelation[];
   ```
   Only references whose target document differs from the source document are classified (resolved, ambiguous, unresolved all kept). Output sorted by `(fromDocumentId, fromNodeId, charStart)` and deterministic. `evidenceText` = the node content from the governing lead-in through the reference (whitespace-collapsed, max 500 chars); `evidenceSha256` hashes it.
 - Rule data (`legal-relation-rules.config.ts`, exported `LEGAL_RELATION_RULES`): preamble marker `Căn cứ`, scope-article scope phrase `quy định chi tiết`, ordered lead-in patterns for `REPEALS` (`^Bãi bỏ` not followed by `cụm từ`), `REPLACES` (whole instrument: `thay thế` / `hết hiệu lực` followed by an instrument name), `AMENDS` + `PHRASE` (`cụm từ`), `AMENDS` + `PROVISION` (`Sửa đổi`, `bổ sung`), default `CITES`.
@@ -93,13 +106,14 @@
 ### Task 3: Graph resolution gaps
 
 **Files:**
+
 - Modify: `apps/api/src/modules/legal-source/domain/document-graph.ts` (heading-self-reference exclusion in the references builder around line 1091-1120; identifier matching in `legalDocumentIdentifiers` line 535 and the instrument-scope helper around line 850-1040)
 - Modify: `packages/contracts/src/legal-source/document-graph.ts` (`LEGAL_DOCUMENT_GRAPH.materializationRevision` — bump, the repo pins graphs by this constant)
 - Test: extend `apps/api/src/modules/legal-source/domain/document-graph.spec.ts`
 
 **Interfaces:** no signature change; changes which references are emitted/resolved.
 
-- [ ] **Step 1: Write failing tests** `"does not emit a reference for an article heading's own label"` (Law 134 Điều 33 heading fixture from Task 2; assert no reference with `text` "Điều 33" from that node) and `"resolves an instrument number split across a line break"` (QĐ 33 style: `khoản 1 Điều 8 của Nghị định số 142/2026/\nNĐ-CP` with Decree 142 in the document set → RESOLVED to Decree 142 ARTICLE 8 CLAUSE 1). Root-cause first: reproduce with the probe idea (extract text of `deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/04-33-2026-QD-TTg.pdf` with `pdftotext -layout`, build the graph, print the four unresolved references); if the cause is not the line break, write the test for the cause you find and record it in the commit message.
+- [ ] **Step 1: Write failing tests** `"does not emit a reference for an article heading's own label"` (Law 134 Điều 33 heading fixture from Task 2; assert no reference with `text` "Điều 33" from that node) and `"resolves an instrument number split across a line break"` (QĐ 33 style: `khoản 1 Điều 8 của Nghị định số 142/2026/\nNĐ-CP` with Decree 142 in the document set → RESOLVED to Decree 142 ARTICLE 8 CLAUSE 1). Root-cause first: reproduce with the probe idea (extract text of `deepagents/evals/corpora/vn-cong-bao-v1/04-33-2026-QD-TTg.pdf` with `pdftotext -layout`, build the graph, print the four unresolved references); if the cause is not the line break, write the test for the cause you find and record it in the commit message.
 - [ ] **Step 2: Run** `document-graph.spec.ts`. Expected: the two new tests FAIL.
 - [ ] **Step 3: Implement** the two fixes with minimal changes; bump `materializationRevision`.
 - [ ] **Step 4: Run** the whole `document-graph.spec.ts` and `legal-document-graph.integration.spec.ts`. Expected: PASS (update any snapshot/digest expectations that change only because of the revision bump).
@@ -108,25 +122,50 @@
 ### Task 4: Effect planner
 
 **Files:**
+
 - Create: `apps/api/src/modules/legal-source/domain/legal-relation-effects.ts`
 - Test: `apps/api/src/modules/legal-source/domain/legal-relation-effects.spec.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 constants; `LegalEffectStatus` from `@prisma/client` (use the repo's existing mapper conventions in `infrastructure/prisma/prisma-enum-mappers.ts`).
 - Produces:
+
   ```ts
   export interface RelationEffectInput {
-    relationId: string; kind: LegalRelationKind; reviewState: LegalRelationReviewState;
-    targetNodeId: string | null; targetDocumentId: string | null; actingEffectiveDate: Date | null;
+    relationId: string;
+    kind: LegalRelationKind;
+    reviewState: LegalRelationReviewState;
+    targetNodeId: string | null;
+    targetDocumentId: string | null;
+    actingEffectiveDate: Date | null;
   }
-  export interface NodeEffectState { nodeId: string; documentId: string; parentNodeId: string | null; chunkIds: string[];
-    status: LegalEffectStatus; recordedStatus: LegalEffectStatus | null; relationId: string | null; manuallySet: boolean; }
+  export interface NodeEffectState {
+    nodeId: string;
+    documentId: string;
+    parentNodeId: string | null;
+    chunkIds: string[];
+    status: LegalEffectStatus;
+    recordedStatus: LegalEffectStatus | null;
+    relationId: string | null;
+    manuallySet: boolean;
+  }
   export interface RelationEffectPlan {
-    writes: Array<{ chunkId: string; status: LegalEffectStatus; recordedStatus: LegalEffectStatus | null; relationId: string | null }>;
+    writes: Array<{
+      chunkId: string;
+      status: LegalEffectStatus;
+      recordedStatus: LegalEffectStatus | null;
+      relationId: string | null;
+    }>;
     states: Map<string, LegalRelationEffectState>; // by relationId
   }
-  export function planRelationEffects(relations: RelationEffectInput[], nodes: NodeEffectState[], evaluatedAt: Date): RelationEffectPlan;
+  export function planRelationEffects(
+    relations: RelationEffectInput[],
+    nodes: NodeEffectState[],
+    evaluatedAt: Date,
+  ): RelationEffectPlan;
   ```
+
   Rules: only `CONFIRMED` `REPEALS`/`REPLACES` with a resolved target act; `REPLACES` with `targetNodeId = null` acts on every node of `targetDocumentId`; acting date null → `PENDING_EFFECTIVE_DATE`, date after `evaluatedAt` → `PENDING_EFFECTIVE_DATE`; target and all descendants become `REPEALED` with `relationId`; a node with `manuallySet = true` is untouched and its relation state is `BLOCKED_BY_MANUAL_STATUS`; nodes previously set by a relation that no longer acts are restored to `recordedStatus` and `relationId = null`; planning twice from its own output yields `writes: []`.
 
 - [ ] **Step 1: Write failing tests** named `"confirmed repeal marks target and all descendants REPEALED"`, `"suggested or rejected repeal changes nothing"`, `"missing or future acting date changes nothing and reports PENDING_EFFECTIVE_DATE"`, `"manual status beats the relation and reports BLOCKED_BY_MANUAL_STATUS"`, `"un-confirming restores the recorded status"`, `"whole-document REPLACES repeals every node of the target document"`, `"planning is idempotent"`, `"PHRASE amendments never change status"`.
@@ -142,11 +181,13 @@
 ### Task 5: Schema and migration
 
 **Files:**
+
 - Modify: `apps/api/prisma/schema.prisma` (near `LegalDocumentReference` ~line 1236 and `LegalDocumentChunk` ~line 1122)
 - Create: `apps/api/prisma/migrations/20261204090000_legal_document_relations/migration.sql` (generate with `pnpm --dir apps/api exec prisma migrate dev --create-only --name legal_document_relations`, then review)
 - Modify: `apps/api/src/modules/legal-source/application/services/discard-draft-document-graph.ts`, `apps/api/src/infrastructure/prisma/prisma-enum-mappers.ts`
 
 **Interfaces (Prisma):**
+
 - Enums `LegalRelationKind`, `LegalRelationGranularity`, `LegalRelationReviewState` with the Task 1 members.
 - `model LegalDocumentRelation` (derived, per materialization): `id String @id` (= `structuralHash([referenceId, kind, evidenceSha256])`), `materializationId`, `legalSourceVersionId`, `referenceId`, `kind`, `granularity?`, `fromNodeId`, `toNodeId?`, `fromDocumentId`, `toDocumentId?`, `targetText`, `evidenceText`, `evidenceSha256`, `matchKey String`, `createdAt`; FK `(referenceId, materializationId)` → `LegalDocumentReference` `onDelete: Restrict`; index `[legalSourceVersionId, matchKey]`.
 - `model LegalDocumentRelationDecision` (durable): `legalSourceVersionId`, `matchKey`, `decision LegalRelationReviewState` (CONFIRMED or REJECTED only), `decidedBy`, `decidedAt`; `@@id([legalSourceVersionId, matchKey])`; FK to `LegalSourceVersion` `onDelete: Cascade`.
@@ -163,12 +204,15 @@
 ### Task 6: Relation service (synchronise, carry-over, review)
 
 **Files:**
+
 - Create: `apps/api/src/modules/legal-source/application/services/legal-relation.service.ts`, `apps/api/src/modules/legal-source/domain/legal-relation-match-key.ts`
 - Modify: `legal-document-graph.service.ts` (call after graph rows are inserted in `materialize`, also when an identical materialization is reused and has no relations yet), `legal-source-management.service.ts` (`seedDraftFromBase` ~line 639: copy decisions from the base version), `legal-source.module.ts` (provider)
 - Test: `legal-relation.postgres.integration.spec.ts` in the same folder; `legal-relation-match-key.spec.ts` in `domain/`
 
 **Interfaces:**
+
 - Produces:
+
   ```ts
   export function relationMatchKey(r: { fromDocumentNumber: string; fromLocator: string | null; evidenceSha256: string; toDocumentNumber: string | null; toLocator: string | null }): string;
   // LegalRelationService
@@ -176,6 +220,7 @@
   list(versionId: string, query: LegalRelationListQuery, correlationId: string): Promise<LegalDocumentRelationView[]>;
   review(input: { versionId: string; relationId: string; decision: LegalRelationReviewDecision; actorId: string; correlationId: string }): Promise<LegalDocumentRelationView>;
   ```
+
   `synchronize` classifies (Task 2), writes `LegalDocumentRelation` rows, and sets the in-memory review state from `LegalDocumentRelationDecision` by `matchKey`; kinds `REPEALS`/`REPLACES`/`AMENDS` default `SUGGESTED`, informational kinds are treated as not reviewable. A decision matches only on an identical `matchKey`; anything else is `SUGGESTED`. `review` rejects non-DRAFT versions (`versionImmutable`) and informational kinds (`relationNotReviewable`), upserts the decision, writes audit `LEGAL_SOURCE_RELATION_REVIEWED` in the same transaction, then calls the effect service (Task 7). `list` returns `effectEligibility` and `conflict` from the effect state, obtained by calling `LegalRelationEffectsService.apply` (Task 7) inside a read-only path (non-writing when the version is not DRAFT; for a DRAFT, `list` uses the planner output without writing).
   The document number used in `matchKey` is the instrument number parsed by `legalDocumentIdentifiers` from the document title; fall back to `documentId` when none.
 
@@ -188,11 +233,13 @@
 ### Task 7: Apply effects to chunks
 
 **Files:**
+
 - Create: `apps/api/src/modules/legal-source/application/services/legal-relation-effects.service.ts`
 - Modify: `legal-source-document.service.ts` (`setDocumentEffect` flow near line 619-700: after chunk updates and before `discardDraftDocumentGraphs`, mark manual writes), `legal-source-management.service.ts` (`activate`, line 389), `legal-relation.service.ts` (`review`), `legal-source.module.ts`
 - Test: `legal-relation-effects.postgres.integration.spec.ts` in the same folder
 
 **Interfaces:**
+
 - Produces: `LegalRelationEffectsService.apply(tx, versionId, evaluatedAt: Date): Promise<Map<string, LegalRelationEffectState>>` — loads confirmed relations, nodes with chunk mappings and current chunk statuses, calls `planRelationEffects`, writes `legalEffectStatus`, `recordedLegalEffectStatus`, `legalEffectRelationId` on chunks and `legalEffectStatus`/`legalStatusSourceRefs` on nodes; only for DRAFT versions (otherwise returns the computed states without writing).
 - Manual writers (`setDocumentEffect`, provision overrides) set `recordedLegalEffectStatus = status` and `legalEffectRelationId = null` on the chunks they touch; those chunks count as `manuallySet`.
 - `activate` first calls `graphs.materialize(versionId)` outside its transaction, then calls `apply` inside the transaction before `ensureStructuralIndex`.
@@ -207,10 +254,12 @@
 ### Task 8: HTTP endpoints
 
 **Files:**
+
 - Create: `apps/api/src/modules/legal-source/presentation/http/legal-relation.controller.ts`, `legal-relation.controller.spec.ts`
 - Modify: `legal-source.module.ts` (controller registration)
 
 **Interfaces:**
+
 - `GET admin/legal-source-versions/:versionId/relations` (query `legalRelationListQuerySchema`) → `resultEnvelope(LegalDocumentRelationView[])`.
 - `POST admin/legal-source-versions/:versionId/relations/:relationId/review` (body `reviewLegalRelationRequestSchema`) → `resultEnvelope(LegalDocumentRelationView)`.
 - Both under `@UseGuards(RbacGuard)` + `@RequireRoles(AUTH_USER_ROLES.admin)`; copy `validated(...)`/`uuid()` helpers from `legal-source-admin.controller.ts`.
@@ -228,10 +277,12 @@
 ### Task 9: BFF routes, schemas, query hook
 
 **Files:**
+
 - Create: `apps/web/src/app/api/admin/legal-source-versions/[versionId]/relations/route.ts`, `.../relations/[relationId]/review/route.ts`, `apps/web/src/features/admin/hooks/legal-relation-queries.ts`, `apps/web/src/features/admin/lib/legal-relation-client.ts`
 - Test: `apps/web/src/features/admin/hooks/legal-relation-queries.test.ts`
 
 **Interfaces:**
+
 - Routes follow `.../activate/route.ts` (use `parseLegalSourceRouteId`, `invalidLegalSourceRouteId`, `proxyLegalSourceJson`; validate result with `legalDocumentRelationSchema` array / single).
 - `useLegalRelations(versionId, query)` and `useReviewLegalRelation(versionId)` (TanStack Query; mutation invalidates the list). `legal-relation-client.ts` maps problem codes `relationNotFound`/`relationNotReviewable`/`versionImmutable` to outcome constants (no raw `kind` strings), calls `apiRequest`.
 
@@ -244,6 +295,7 @@
 ### Task 10: Relation list UI and review actions
 
 **Files:**
+
 - Create: `apps/web/src/features/admin/components/molecules/legal-relation-list.tsx`, `.../molecules/legal-relation-review-actions.tsx`, `apps/web/src/features/admin/config/legal-relation-display.config.ts`
 - Modify: `apps/web/src/features/admin/components/organisms/legal-source-chunk-inspector-page.tsx` (render list per provision beside `LegalRuleReferencePreview`, ~line 99-120), `packages/i18n/src/locales/en/pages.ts`, `packages/i18n/src/locales/vi/pages.ts`
 - Test: `legal-relation-list.test.tsx` beside the component

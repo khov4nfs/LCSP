@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import { describe, expect, it } from "@jest/globals";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   identifyOfficialLegalDocument,
   isOfficialCorpusAdmitted,
@@ -25,7 +25,7 @@ describe("official legal corpus admission identity", () => {
 
   it("matches the existing corpus manifest and checked-in original bytes", () => {
     const corpus = new URL(
-      "../../../../../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+      "../../../../../../deepagents/evals/corpora/vn-cong-bao-v1/",
       import.meta.url,
     );
     const manifest = JSON.parse(

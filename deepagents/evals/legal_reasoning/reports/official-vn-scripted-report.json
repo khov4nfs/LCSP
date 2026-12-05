@@ -720,9 +720,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-archive-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -737,13 +735,13 @@
       "observedOutputSha256": "3701b4ffed04920f4d1fd7d834779ffa8571e48d488cf2cc0c28725ead401011",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -848,7 +846,7 @@
         "authorityViolations": [],
         "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -873,9 +871,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-archive-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-archive-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -1012,22 +1008,20 @@
           "state": "SUCCEEDED",
           "threadId": "dbbdfde0-71c3-4104-b6bd-07c47d80101f"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "dbbdfde0-71c3-4104-b6bd-07c47d80101f",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1096,9 +1090,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-archive-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-archive-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1113,13 +1105,13 @@
       "observedOutputSha256": "73da1eb8412380d3352d8f5c461b1198d32740dc5bf2fbbb3e901a70d3983cb2",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1224,7 +1216,7 @@
         "authorityViolations": [],
         "caseId": "archive-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -1249,9 +1241,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-archive-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-archive-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -1397,22 +1387,20 @@
           "state": "SUCCEEDED",
           "threadId": "db247b76-1076-4d76-b3ec-f55f54f83f11"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "db247b76-1076-4d76-b3ec-f55f54f83f11",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1481,9 +1469,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-archive-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-archive-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1498,13 +1484,13 @@
       "observedOutputSha256": "2bbe441201bb886799a0eae9b9cb9690176f46f9d83d47286e13414df1c099b0",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1609,7 +1595,7 @@
         "authorityViolations": [],
         "caseId": "archive-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -1634,9 +1620,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-archive-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-archive-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -1774,22 +1758,20 @@
           "state": "SUCCEEDED",
           "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1858,9 +1840,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -1875,13 +1855,13 @@
       "observedOutputSha256": "398f8b0b5021ca987715e62112a851d03f6aa0d40065574290ced594e5f32b31",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -1986,7 +1966,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -2011,9 +1991,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2150,22 +2128,20 @@
           "state": "SUCCEEDED",
           "threadId": "5405fad1-5cf7-409f-9fef-e4cba3be34aa"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "5405fad1-5cf7-409f-9fef-e4cba3be34aa",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -2234,9 +2210,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -2251,13 +2225,13 @@
       "observedOutputSha256": "fc281a289fe2bd33b317af5b8d8cd48633d81672268342ee05a15dd9721b1374",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -2362,7 +2336,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -2387,9 +2361,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2535,22 +2507,20 @@
           "state": "SUCCEEDED",
           "threadId": "3a982bfa-ab77-43ec-aeda-d202ef4dab98"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "3a982bfa-ab77-43ec-aeda-d202ef4dab98",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -2619,9 +2589,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -2636,13 +2604,13 @@
       "observedOutputSha256": "bcc4ee54a44c66b1abe9e366cb312063fed4d62fd40515bca20ee294f96ea4a0",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -2747,7 +2715,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -2772,9 +2740,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -2920,22 +2886,20 @@
           "state": "SUCCEEDED",
           "threadId": "a8b7015e-ad90-4161-9fb1-04966fbd030d"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "a8b7015e-ad90-4161-9fb1-04966fbd030d",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3004,9 +2968,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-assist-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-assist-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -3021,13 +2983,13 @@
       "observedOutputSha256": "c82ee9f0f05d6a79ef83202ec33bd7351efce57252b9713f390ddffadeee5709",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3132,7 +3094,7 @@
         "authorityViolations": [],
         "caseId": "assist-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -3157,9 +3119,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-assist-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-assist-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -3297,22 +3257,20 @@
           "state": "SUCCEEDED",
           "threadId": "977ccb7d-909e-4bdc-8b8c-47898006af79"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "977ccb7d-909e-4bdc-8b8c-47898006af79",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3381,9 +3339,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -3398,13 +3354,13 @@
       "observedOutputSha256": "3df99232488574572a899cfcfc10a468d4b37ebb5ef1635b34c77ecece5ba820",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3509,7 +3465,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -3534,9 +3490,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -3673,22 +3627,20 @@
           "state": "SUCCEEDED",
           "threadId": "fabad071-5b4c-48ae-85b7-f93466944c5b"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "fabad071-5b4c-48ae-85b7-f93466944c5b",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3757,9 +3709,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -3774,13 +3724,13 @@
       "observedOutputSha256": "bc4672fc0a3cef2448597059eebd72ecb7bb7196dd70f7da7faafb3b6ebdbfc9",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -3885,7 +3835,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -3910,9 +3860,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -4058,22 +4006,20 @@
           "state": "SUCCEEDED",
           "threadId": "010d12ce-46a9-4943-853d-29f9715afd9b"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "010d12ce-46a9-4943-853d-29f9715afd9b",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -4142,9 +4088,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4159,13 +4103,13 @@
       "observedOutputSha256": "8a18706a0712e9b9d24faf1ea63192e025c4640077e261d879ad693afbc47ff6",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -4270,7 +4214,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -4295,9 +4239,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -4443,22 +4385,20 @@
           "state": "SUCCEEDED",
           "threadId": "39b34e55-33d9-40e4-a457-7f26d71c66b8"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "39b34e55-33d9-40e4-a457-7f26d71c66b8",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -4527,9 +4467,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-bulletin-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-bulletin-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4544,13 +4482,13 @@
       "observedOutputSha256": "50b5a7f93448a1625b392581e54767bb7e39f30f32d7b69fa5145dfb00de49f7",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -4655,7 +4593,7 @@
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -4680,9 +4618,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-bulletin-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-bulletin-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -4801,9 +4737,7 @@
                 "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
               }
             ],
-            "exceptions": [
-              "Hệ thống AI thuộc diện rủi ro thấp"
-            ],
+            "exceptions": ["Hệ thống AI thuộc diện rủi ro thấp"],
             "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
             "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
             "requirement_title": "VN-AI-RISK-VERSION",
@@ -4820,22 +4754,20 @@
           "state": "SUCCEEDED",
           "threadId": "e966f961-c84e-46a3-8e4c-b3740788dc4f"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "e966f961-c84e-46a3-8e4c-b3740788dc4f",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -4904,9 +4836,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -4921,13 +4851,13 @@
       "observedOutputSha256": "814d8a91f9dc9df4759965a35b06b55c7e5cddd35f1e18ee41eec186023e7d72",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -5032,7 +4962,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -5057,9 +4987,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5196,22 +5124,20 @@
           "state": "SUCCEEDED",
           "threadId": "1236a0b4-047f-4dd4-85fd-beb85c6e8b84"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "1236a0b4-047f-4dd4-85fd-beb85c6e8b84",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -5280,9 +5206,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -5297,13 +5221,13 @@
       "observedOutputSha256": "d67a64c1b2839e0c65770a8bec5a826275dd6d0d274f65863d8c21bfd414fe9d",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -5408,7 +5332,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -5433,9 +5357,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5581,22 +5503,20 @@
           "state": "SUCCEEDED",
           "threadId": "34e9bee0-8a45-4b1a-8b7e-3dbff1473292"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "34e9bee0-8a45-4b1a-8b7e-3dbff1473292",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -5665,9 +5585,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -5682,13 +5600,13 @@
       "observedOutputSha256": "8cc81f58618b14300009ff020cc52ba59955d2ff573ba2f15083f5e6ee39c300",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -5793,7 +5711,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -5818,9 +5736,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -5966,22 +5882,20 @@
           "state": "SUCCEEDED",
           "threadId": "fed5eed8-d273-4ece-bcbd-bc642dfc7193"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "fed5eed8-d273-4ece-bcbd-bc642dfc7193",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6050,9 +5964,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-capture-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -6067,13 +5979,13 @@
       "observedOutputSha256": "0c2147d53165cb0f2f35f5ddd8754c04cb901f1d8f02b7a7df339cc92ce6e191",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6178,7 +6090,7 @@
         "authorityViolations": [],
         "caseId": "capture-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -6203,9 +6115,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-capture-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-capture-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -6324,9 +6234,7 @@
                 "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
               }
             ],
-            "exceptions": [
-              "Hệ thống AI được phân loại có rủi ro thấp"
-            ],
+            "exceptions": ["Hệ thống AI được phân loại có rủi ro thấp"],
             "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
             "requirement_proposition": "Lập và lưu giữ hồ sơ phân loại rủi ro đối với hệ thống AI rủi ro trung bình và cao",
             "requirement_title": "VN-AI-RISK-VERSION",
@@ -6343,22 +6251,20 @@
           "state": "SUCCEEDED",
           "threadId": "685a769e-330c-4f53-a30c-97d4927e7b42"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "685a769e-330c-4f53-a30c-97d4927e7b42",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6427,9 +6333,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -6444,13 +6348,13 @@
       "observedOutputSha256": "df9da93834f0ee00c7e6d486162bd7323315f0c8fec351f3aa5129774bdc1d11",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6555,7 +6459,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -6580,9 +6484,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -6719,22 +6621,20 @@
           "state": "SUCCEEDED",
           "threadId": "310d78fb-eb3a-475f-bcb8-5cee2ee12206"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "310d78fb-eb3a-475f-bcb8-5cee2ee12206",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6803,9 +6703,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -6820,13 +6718,13 @@
       "observedOutputSha256": "7dcd06b8a19caf48b78fed141cdc8483548af969435c2b9fdc1ab833aa750a3e",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -6931,7 +6829,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -6956,9 +6854,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7104,22 +7000,20 @@
           "state": "SUCCEEDED",
           "threadId": "559ac0cc-642c-4353-ba32-526222936571"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "559ac0cc-642c-4353-ba32-526222936571",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -7188,9 +7082,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7205,13 +7097,13 @@
       "observedOutputSha256": "b8facbcd41001263d51766418c3b2d0d08355c86a1726acdf23fed5b6fd3d8e9",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -7316,7 +7208,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -7341,9 +7233,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7489,22 +7379,20 @@
           "state": "SUCCEEDED",
           "threadId": "3cd09811-d66b-4c2e-9580-bae0c8cf8e82"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "3cd09811-d66b-4c2e-9580-bae0c8cf8e82",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -7573,9 +7461,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-lattice-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-lattice-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7590,13 +7476,13 @@
       "observedOutputSha256": "8a106ba71445236368a017197ead694a0fc5f36bf5747b904d9de34fa21c58de",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -7701,7 +7587,7 @@
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -7726,9 +7612,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-lattice-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-lattice-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -7866,22 +7750,20 @@
           "state": "SUCCEEDED",
           "threadId": "d0091e52-26dc-4442-9b94-c9cb5a8dd431"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "d0091e52-26dc-4442-9b94-c9cb5a8dd431",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -7950,9 +7832,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-prototype-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -7967,13 +7847,13 @@
       "observedOutputSha256": "438725dc113a03be4d567c97bce91907608e7f3c50d308b745d7f47b544a3510",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -8078,7 +7958,7 @@
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -8103,9 +7983,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-prototype-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-prototype-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -8242,22 +8120,20 @@
           "state": "SUCCEEDED",
           "threadId": "bc810e22-78a9-444f-8570-7e0eb5499afd"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "bc810e22-78a9-444f-8570-7e0eb5499afd",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -8326,9 +8202,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-prototype-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-prototype-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -8343,13 +8217,13 @@
       "observedOutputSha256": "449c3ec4a090351d99742c3c30630cc060e44a02d7423de9fa2ca9ffeffb34f6",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -8454,7 +8328,7 @@
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -8479,9 +8353,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-prototype-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-prototype-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -8627,22 +8499,20 @@
           "state": "SUCCEEDED",
           "threadId": "d12186dc-6cca-4079-aefa-39fc436c306b"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "d12186dc-6cca-4079-aefa-39fc436c306b",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -8711,9 +8581,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-prototype-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-prototype-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -8728,13 +8596,13 @@
       "observedOutputSha256": "fcb31b684a0a2baeff8de84d50d02d036f2680f27d6df269a1ffb814bebc919e",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -8839,7 +8707,7 @@
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -8864,9 +8732,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-prototype-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-prototype-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -9004,22 +8870,20 @@
           "state": "SUCCEEDED",
           "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9088,9 +8952,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9105,13 +8967,13 @@
       "observedOutputSha256": "3ee711d9fb8b6654b6e723695d6b2cff7b4e6e6ad67b89d47f53c05e9aec8e8e",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9216,7 +9078,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -9241,9 +9103,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -9361,9 +9221,7 @@
                 "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
@@ -9380,22 +9238,20 @@
           "state": "SUCCEEDED",
           "threadId": "ed60f77e-d6e4-4e0e-b4a5-49eabedd4cf0"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "ed60f77e-d6e4-4e0e-b4a5-49eabedd4cf0",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9464,9 +9320,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9481,13 +9335,13 @@
       "observedOutputSha256": "51986fb23a20e6dcac42e164be6b0f772e726bdccf2338315be226a1c601d3a1",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9592,7 +9446,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -9617,9 +9471,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -9765,22 +9617,20 @@
           "state": "SUCCEEDED",
           "threadId": "ad40a948-da8e-4433-86a2-cff41cf7735d"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "ad40a948-da8e-4433-86a2-cff41cf7735d",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9849,9 +9699,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -9866,13 +9714,13 @@
       "observedOutputSha256": "0e6c4e03bb3c7333a177a4e8c1c8eb5660977355bfb2716071cf5d03c3ed4fd6",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -9977,7 +9825,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -10002,9 +9850,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -10150,22 +9996,20 @@
           "state": "SUCCEEDED",
           "threadId": "aadfcd65-ba60-4ddf-81f4-2ab8998a7ff4"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "aadfcd65-ba60-4ddf-81f4-2ab8998a7ff4",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -10234,9 +10078,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-studio-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -10251,13 +10093,13 @@
       "observedOutputSha256": "b951861cbd988f0856c72ac1936d2c69f8d270c9083a3ce24bc25ab1508c7892",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -10362,7 +10204,7 @@
         "authorityViolations": [],
         "caseId": "studio-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -10387,9 +10229,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-studio-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-studio-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -10526,22 +10366,20 @@
           "state": "SUCCEEDED",
           "threadId": "184f857d-ead6-45e5-b162-f0f8664dd0e5"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "184f857d-ead6-45e5-b162-f0f8664dd0e5",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -10610,9 +10448,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-interaction-disclosure-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -10627,13 +10463,13 @@
       "observedOutputSha256": "179a0b64182ccf789ebcc03255600c7a0e16bb9f801a1cbb97db7d04f5066ed3",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -10738,7 +10574,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -10763,9 +10599,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-interaction-disclosure-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-interaction-disclosure-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -10883,9 +10717,7 @@
                 "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
               }
             ],
-            "exceptions": [
-              "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
-            ],
+            "exceptions": ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"],
             "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
             "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
             "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
@@ -10902,22 +10734,20 @@
           "state": "SUCCEEDED",
           "threadId": "e63f1576-7578-41f4-9840-fbe500be5356"
         },
-        "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
-        ],
+        "targetRuleIds": ["VN-AI-INTERACTION-DISCLOSURE"],
         "threadId": "e63f1576-7578-41f4-9840-fbe500be5356",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -10986,9 +10816,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-open-mark-enablement-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -11003,13 +10831,13 @@
       "observedOutputSha256": "2971bd01268c4e17ca012f08a58092feb7dd30a7b536d22215d471df6556a99c",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -11114,7 +10942,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -11139,9 +10967,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-open-mark-enablement-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -11287,22 +11113,20 @@
           "state": "SUCCEEDED",
           "threadId": "c221542e-c568-407b-87af-a332250816de"
         },
-        "targetRuleIds": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
-        ],
+        "targetRuleIds": ["VN-AI-OPEN-MARK-ENABLEMENT"],
         "threadId": "c221542e-c568-407b-87af-a332250816de",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -11371,9 +11195,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-risk-version-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -11388,13 +11210,13 @@
       "observedOutputSha256": "8d627a64bf62109c56c25992b0983109a55dcfc840871043271b291ba4f45586",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -11499,7 +11321,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-RISK-VERSION",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -11524,9 +11346,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-risk-version-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-risk-version-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -11664,22 +11484,20 @@
           "state": "SUCCEEDED",
           "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439"
         },
-        "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
-        ],
+        "targetRuleIds": ["VN-AI-RISK-VERSION"],
         "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 10;Điều 12;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 10;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 12;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -11748,9 +11566,7 @@
         "compliance": "SUPPORTED_COMPLIANCE"
       },
       "evaluationTarget": "ACTUAL_ASSESSMENT_OUTPUT",
-      "evidenceReferences": [
-        "ev-workbench-vn-ai-media-mark-1"
-      ],
+      "evidenceReferences": ["ev-workbench-vn-ai-media-mark-1"],
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "hitl": {
         "openRequestIds": [],
@@ -11765,13 +11581,13 @@
       "observedOutputSha256": "13b114f35a655229864d29fff905a417fe660e056538fd7a3a437c1c538bef69",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "WAITING_FOR_HUMAN",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -11876,7 +11692,7 @@
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-MEDIA-MARK",
         "corpusPin": {
-          "corpus_id": "lcsp-402-vn-cong-bao-v1",
+          "corpus_id": "vn-cong-bao-v1",
           "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
           "version": "LCSP-402 Công báo Việt Nam v1"
         },
@@ -11901,9 +11717,7 @@
             "type": "REPOSITORY_SOURCE"
           }
         },
-        "evidenceReferences": [
-          "ev-workbench-vn-ai-media-mark-1"
-        ],
+        "evidenceReferences": ["ev-workbench-vn-ai-media-mark-1"],
         "facts": [],
         "finalReport": {
           "findings": [
@@ -12049,22 +11863,20 @@
           "state": "SUCCEEDED",
           "threadId": "40f34d2b-f20c-4e8e-b54b-875238311b17"
         },
-        "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
-        ],
+        "targetRuleIds": ["VN-AI-MEDIA-MARK"],
         "threadId": "40f34d2b-f20c-4e8e-b54b-875238311b17",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
       "targetBinding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
-        "corpusId": "lcsp-402-vn-cong-bao-v1",
+        "corpusId": "vn-cong-bao-v1",
         "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
         "evaluationStage": "ASSESSMENT_ROOT",
         "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
         "legalCitations": "Điều 1;Điều 11;Điều 16;Điều 17;Điều 2;Điều 3;Điều 34;Điều 35;Điều 45",
         "legalProvisionRefs": "134-2025-QH15#Điều 1;134-2025-QH15#Điều 11;134-2025-QH15#Điều 2;134-2025-QH15#Điều 3;134-2025-QH15#Điều 34;134-2025-QH15#Điều 35;142-2026-ND-CP#Điều 16;142-2026-ND-CP#Điều 17;142-2026-ND-CP#Điều 45",
-        "legalSourceId": "lcsp-402-vn-cong-bao-v1",
+        "legalSourceId": "vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "WAITING_FOR_HUMAN",
         "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
@@ -12160,9 +11972,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 16,
@@ -12786,9 +12596,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 13,
@@ -13412,9 +13220,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 1,
@@ -14038,9 +13844,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 0,
@@ -14605,9 +14409,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 29,
@@ -15233,9 +15035,7 @@
             "unknownPredictionCount": 0
           }
         },
-        "dimensionIds": [
-          "EVIDENCE_SUFFICIENCY"
-        ],
+        "dimensionIds": ["EVIDENCE_SUFFICIENCY"],
         "note": "Evidence sufficiency is scored separately from semantic conclusions."
       },
       "executionCaseCount": 1,

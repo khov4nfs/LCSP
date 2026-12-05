@@ -1,6 +1,6 @@
 {
   "acceptanceStatus": "BLOCKED_UNREVIEWED_GOLD",
-  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusId": "vn-cong-bao-v1",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "datasetContentSha256": "78370c3ea2b8d88b5d8268f7e1076c8c204158c5fe2367e406b6224d59e7abda",
   "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",

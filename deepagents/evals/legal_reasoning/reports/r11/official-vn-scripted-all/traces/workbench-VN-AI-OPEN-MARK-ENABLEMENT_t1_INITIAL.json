@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-workbench-vn-ai-open-mark-enablement-1"
-    ],
+    "evidenceReferences": ["ev-workbench-vn-ai-open-mark-enablement-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -285,9 +283,7 @@
             "statement": "Bên triển khai khi sử dụng hệ thống AI mã nguồn mở hoặc miễn phí để cung cấp nội dung âm thanh, hình ảnh, video ra công cộng phải áp dụng giải pháp kỹ thuật để thực hiện việc đánh dấu nội dung đầu ra."
           }
         ],
-        "exceptions": [
-          "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
-        ],
+        "exceptions": ["Nội dung sử dụng nội bộ không cung cấp ra công chúng"],
         "legal_requirement_id": "LR-VN-AI-OPEN-MARK-DEPLOYER-DUTY",
         "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
         "requirement_title": "VN-AI-OPEN-MARK-DEPLOYER-DUTY",
@@ -304,9 +300,7 @@
       "state": "SUCCEEDED",
       "threadId": "c46365e2-a633-4a29-9380-e707fa99f5eb"
     },
-    "targetRuleIds": [
-      "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
-    ],
+    "targetRuleIds": ["VN-AI-OPEN-MARK-DEPLOYER-DUTY"],
     "threadId": "c46365e2-a633-4a29-9380-e707fa99f5eb",
     "trialIndex": 1
   },

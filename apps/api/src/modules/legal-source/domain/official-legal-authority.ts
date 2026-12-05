@@ -1,6 +1,6 @@
 /**
  * LCSP-424/425: initial normative corpus approved by the product owner.
- * Pins mirror deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json.
+ * Pins mirror deepagents/evals/corpora/vn-cong-bao-v1/manifest.json.
  * This is business data, not parser logic or a legal-effect/semantic approval.
  * Extend the corpus by updating the reviewed manifest and these pins together.
  */

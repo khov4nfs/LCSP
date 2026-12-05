@@ -13,9 +13,7 @@
       "deepagents/evals/evaluation_boundary.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_evals_benchmark.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -23,10 +21,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -50,9 +45,7 @@
       "deepagents/evals/evaluation_boundary.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_evals_benchmark.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -60,10 +53,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -87,9 +77,7 @@
       "deepagents/evals/evaluation_boundary.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_evals_benchmark.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -97,10 +85,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -140,9 +125,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
         "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -182,9 +165,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
         "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -224,9 +205,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
         "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -247,9 +226,7 @@
       "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_rag_baseline_b1.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -257,10 +234,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -281,9 +255,7 @@
       "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_rag_baseline_b1.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -291,10 +263,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -315,9 +284,7 @@
       "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_rag_baseline_b1.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -325,10 +292,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -361,9 +325,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -396,9 +358,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -431,9 +391,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -468,9 +426,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -505,9 +461,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -542,9 +496,7 @@
         "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -581,9 +533,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -620,9 +570,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -659,9 +607,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -694,10 +640,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -730,10 +673,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -766,10 +706,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -805,10 +742,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -844,10 +778,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -883,10 +814,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED",
-        "UNIT_SPEC"
-      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -908,18 +836,14 @@
       "deepagents/evals/cli.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_comparative_p12.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -941,18 +865,14 @@
       "deepagents/evals/cli.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_comparative_p12.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -974,18 +894,14 @@
       "deepagents/evals/cli.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_comparative_p12.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1006,9 +922,7 @@
       "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_retrieval_p16.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1017,9 +931,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1040,9 +952,7 @@
       "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_retrieval_p16.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1051,9 +961,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1074,9 +982,7 @@
       "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_retrieval_p16.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1085,9 +991,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1119,9 +1023,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
       ],
-      "historicalModes": [
-        "NATIVE_GRAPH_LOCAL"
-      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1153,9 +1055,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
       ],
-      "historicalModes": [
-        "NATIVE_GRAPH_LOCAL"
-      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1187,9 +1087,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
         "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
       ],
-      "historicalModes": [
-        "NATIVE_GRAPH_LOCAL"
-      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1224,9 +1122,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1261,9 +1157,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1298,9 +1192,7 @@
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1322,9 +1214,7 @@
       "deepagents/rule_set_preparation/instructions-common.md"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_traceability_p06.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1333,9 +1223,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_DIAGNOSTIC"
-      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1357,9 +1245,7 @@
       "deepagents/rule_set_preparation/instructions-common.md"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_traceability_p06.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1368,9 +1254,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_DIAGNOSTIC"
-      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1392,9 +1276,7 @@
       "deepagents/rule_set_preparation/instructions-common.md"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_legal_traceability_p06.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
@@ -1403,9 +1285,7 @@
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
         "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
       ],
-      "historicalModes": [
-        "OFFLINE_DIAGNOSTIC"
-      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1427,19 +1307,14 @@
       ".github/workflows/test.yml"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_policy_baseline.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1461,19 +1336,14 @@
       ".github/workflows/test.yml"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_policy_baseline.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1495,19 +1365,14 @@
       ".github/workflows/test.yml"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_policy_baseline.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
       ],
-      "historicalModes": [
-        "OFFLINE_FIXTURE",
-        "SCRIPTED"
-      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1651,18 +1516,14 @@
       "deepagents/evals/fixtures/s01-cross-artifact/"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_cross_artifact_s01.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1686,18 +1547,14 @@
       "deepagents/evals/fixtures/s01-cross-artifact/"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_cross_artifact_s01.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1721,18 +1578,14 @@
       "deepagents/evals/fixtures/s01-cross-artifact/"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_cross_artifact_s01.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
         "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
       ],
-      "historicalModes": [
-        "SCRIPTED"
-      ],
+      "historicalModes": ["SCRIPTED"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1748,23 +1601,19 @@
     "description": "A single official Vietnam-only legal benchmark corpus and shared reviewed mappings with reproducible hashes. Negative tests reject foreign, invented, wrong-version, wrong-locator and mislabeled source material. No active legal case uses foreign or synthetic legal authority.",
     "status": "PARTIAL",
     "implementationEvidence": [
-      "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
       "deepagents/evals/source_admission.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_vn_source_admission.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       ],
-      "historicalModes": [
-        "OFFLINE_INGESTION_AND_ADMISSION"
-      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1780,23 +1629,19 @@
     "description": "P14/P17/P05/P13 linked controls can reproduce evidence/metrics with the same verified source and repository versions; report separately by mode, split and independent review status. No historical or scripted metrics claimed as verified semantic improvement.",
     "status": "PARTIAL",
     "implementationEvidence": [
-      "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
       "deepagents/evals/source_admission.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_vn_source_admission.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       ],
-      "historicalModes": [
-        "OFFLINE_INGESTION_AND_ADMISSION"
-      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1812,23 +1657,19 @@
     "description": "All research tasks LCSP-399–414 adopt this policy; LCSP-400 and LCSP-412 replace foreign datasets. Document any blocked evaluation and preserve prior Done implementation history without equating it to new acceptance.",
     "status": "PARTIAL",
     "implementationEvidence": [
-      "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
       "deepagents/evals/source_admission.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_vn_source_admission.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       ],
-      "historicalModes": [
-        "OFFLINE_INGESTION_AND_ADMISSION"
-      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1844,23 +1685,19 @@
     "description": "Tests and CI pass, report actual verified outputs and remaining limitations, no production rule changes or activation without existing validated authority.  ",
     "status": "PARTIAL",
     "implementationEvidence": [
-      "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
       "deepagents/evals/source_admission.py"
     ],
     "testEvidence": {
-      "indexedTests": [
-        "deepagents/tests/test_vn_source_admission.py"
-      ],
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
       "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
     },
     "actualExecutionEvidence": {
       "archivedReports": [
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
-        "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
       ],
-      "historicalModes": [
-        "OFFLINE_INGESTION_AND_ADMISSION"
-      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
       "localEvidenceScope": "manifest.json#databaseRowCounts",
       "recordedLiveEvidence": "NOT_ESTABLISHED"
     },
@@ -1885,9 +1722,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"
@@ -1912,9 +1747,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"
@@ -1939,9 +1772,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"
@@ -1966,9 +1797,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"
@@ -1993,9 +1822,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"
@@ -2020,9 +1847,7 @@
       "docs/research/LCSP-final-research-decision-matrix.json",
       "docs/research/LCSP-final-research-inventory.json"
     ],
-    "testEvidence": [
-      "docs/research/LCSP-final-trace-and-results-index.json"
-    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
     "actualExecutionEvidence": {
       "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
       "snapshot": "00-provenance/execution-manifest.json"

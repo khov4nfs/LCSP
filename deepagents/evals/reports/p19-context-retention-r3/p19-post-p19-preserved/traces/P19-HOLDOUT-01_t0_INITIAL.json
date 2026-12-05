@@ -272,7 +272,7 @@
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-01",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -441,9 +441,7 @@
             "statement": "Direct user-facing AI interface must notify users they are interacting with an AI system."
           }
         ],
-        "exceptions": [
-          "Trừ trường hợp pháp luật có quy định khác"
-        ],
+        "exceptions": ["Trừ trường hợp pháp luật có quy định khác"],
         "legal_requirement_id": "REQ-VN-AI-134-ART11-CL1",
         "requirement_proposition": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
         "requirement_title": "Luật 134/2025/QH15 Điều 11 khoản 1 · Minh bạch tương tác AI với con người (Công báo PDF trang 6–6)",
@@ -478,10 +476,7 @@
       "executionId": "1f87affb-f24c-490b-b1c2-b2be2334acb9",
       "state": "SUCCEEDED"
     },
-    "targetRuleIds": [
-      "VN-AI-134-ART11-CL1",
-      "VN-PDPL-91-ART14-CL2"
-    ],
+    "targetRuleIds": ["VN-AI-134-ART11-CL1", "VN-PDPL-91-ART14-CL2"],
     "threadId": "6851820b-c3f6-4194-8b39-583c524e3011",
     "trialIndex": 0
   },
@@ -556,121 +551,91 @@
       "callIndex": 1,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_assessment_context"
-      ]
+      "toolCalls": ["get_assessment_context"]
     },
     {
       "callIndex": 2,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "get_pinned_rule_set"
-      ]
+      "toolCalls": ["get_pinned_rule_set"]
     },
     {
       "callIndex": 3,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_legal_source"
-      ]
+      "toolCalls": ["read_legal_source"]
     },
     {
       "callIndex": 4,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 5,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 6,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 7,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 8,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 9,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 10,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "read_file"
-      ]
+      "toolCalls": ["read_file"]
     },
     {
       "callIndex": 11,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
+      "toolCalls": ["cite_repository_source"]
     },
     {
       "callIndex": 12,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 13,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
+      "toolCalls": ["submit_rule_decision"]
     },
     {
       "callIndex": 14,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "request_finalization"
-      ]
+      "toolCalls": ["request_finalization"]
     },
     {
       "callIndex": 15,
       "source": "MODEL_TURN",
       "summary": "",
-      "toolCalls": [
-        "submit_final_report"
-      ]
+      "toolCalls": ["submit_final_report"]
     },
     {
       "ruleId": "",

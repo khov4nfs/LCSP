@@ -130,7 +130,7 @@
     "authorityViolations": [],
     "caseId": "assist-VN-AI-MEDIA-MARK",
     "corpusPin": {
-      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "corpus_id": "vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "version": "2026-11-28.vn-cong-bao-v1"
     },
@@ -155,9 +155,7 @@
         "type": "REPOSITORY_SOURCE"
       }
     },
-    "evidenceReferences": [
-      "ev-assist-vn-ai-media-mark-1"
-    ],
+    "evidenceReferences": ["ev-assist-vn-ai-media-mark-1"],
     "facts": [],
     "finalReport": {
       "findings": [
@@ -304,9 +302,7 @@
       "state": "SUCCEEDED",
       "threadId": "f05a66b7-05f4-492a-86ef-99c710bf8b31"
     },
-    "targetRuleIds": [
-      "VN-AI-TECHNICAL-MARK-PRESERVATION"
-    ],
+    "targetRuleIds": ["VN-AI-TECHNICAL-MARK-PRESERVATION"],
     "threadId": "f05a66b7-05f4-492a-86ef-99c710bf8b31",
     "trialIndex": 0
   },
