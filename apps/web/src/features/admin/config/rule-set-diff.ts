@@ -10,6 +10,9 @@ export const DIFF_FILTERS = {
 } as const;
 export type DiffFilter = (typeof DIFF_FILTERS)[keyof typeof DIFF_FILTERS];
 
+/** Show twenty changes per page to reduce navigation through long comparisons. */
+export const RULE_SET_DIFF_PAGE_SIZE = 20;
+
 /** Load state of the server-side change preview that gates publication. */
 export const DIFF_PREVIEW_STATUSES = {
   PENDING: "pending",

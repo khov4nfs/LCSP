@@ -21,6 +21,9 @@ import {
   complianceRuleSetResultSchema,
 } from "@lcsp/contracts/compliance-rule-set";
 import { LocaleProvider } from "../src/components/providers/locale-provider.tsx";
+import { AdminBreadcrumb } from "../src/features/admin/components/molecules/admin-breadcrumb.tsx";
+import { resolveAdminBreadcrumb } from "../src/features/admin/config/admin-sidebar.config.ts";
+import { AdminBreadcrumbProvider } from "../src/features/admin/hooks/use-admin-breadcrumb-trail.tsx";
 import { problemEnvelope } from "../src/lib/api/problem-envelope.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { ComplianceRuleSetGroupsPage } from "../src/features/admin/components/organisms/compliance-rule-set-groups-page.tsx";
@@ -62,13 +65,21 @@ function open() {
   return render(
     <LocaleProvider initialLocale="en">
       <QueryClientProvider client={client}>
-        <ComplianceRuleSetGroupsPage ruleSetVersionId={ID} />
+        {/* Reproduce the admin shell so the page can register its parent links. */}
+        <AdminBreadcrumbProvider>
+          <AdminBreadcrumb
+            crumbs={resolveAdminBreadcrumb(
+              `/admin/compliance-rule-sets/${ID}/groups`,
+            )}
+          />
+          <ComplianceRuleSetGroupsPage ruleSetVersionId={ID} />
+        </AdminBreadcrumbProvider>
       </QueryClientProvider>
     </LocaleProvider>,
   );
 }
 
-test("the page lists the rule set's rules under their groups and links back, read-only", async () => {
+test("the page switches rule groups and links back, read-only", async () => {
   const stub = installFetch({ [ROUTE]: grouped });
   try {
     const rendered = open();
@@ -79,8 +90,14 @@ test("the page lists the rule set's rules under their groups and links back, rea
     assert.ok(
       text.includes(RULE_CATALOG_GROUP_DEFINITIONS.DATA_SUBJECT_RIGHTS.nameEn),
     );
-    assert.ok(text.includes("Rule A") && text.includes("Rule B"));
-    assert.ok(text.includes("Ungrouped"));
+    assert.match(text, /Rule A/);
+    assert.doesNotMatch(text, /Rule B/);
+    const ungrouped = rendered.querySelector(
+      '[role="tab"][aria-label^="Ungrouped"]',
+    );
+    click(ungrouped);
+    assert.match(rendered.textContent ?? "", /Rule B/);
+    assert.doesNotMatch(rendered.textContent ?? "", /Rule A/);
     const hrefs = [...rendered.querySelectorAll("a")].map((link) =>
       link.getAttribute("href"),
     );
