@@ -661,7 +661,10 @@ export type AssessmentCompletionBlocker = z.infer<
   typeof assessmentCompletionBlockerSchema
 >;
 
+// Independent persisted business phase; the runtime control lifecycle remains ACTIVE for native HITL.
+export const RISK_PHASE_STATES = { STARTED: "STARTED", COMPLETED: "COMPLETED" } as const;
 export const assessmentCompletionGateResultSchema = z.strictObject({
+  riskPhase: z.strictObject({ state: z.enum(RISK_PHASE_STATES), token: sha256Schema }).optional(),
   lifecycleState: assessmentLifecycleStateSchema,
   blockers: z.array(assessmentCompletionBlockerSchema),
 });
@@ -669,10 +672,6 @@ export type AssessmentCompletionGateResult = z.infer<
   typeof assessmentCompletionGateResultSchema
 >;
 
-export const requestAssessmentFinalizationSchema = z.strictObject({});
-export type RequestAssessmentFinalization = z.infer<
-  typeof requestAssessmentFinalizationSchema
->;
 
 // Model supplies evidence-bound reasoning, never the final severity or approval.
 export const findingRiskDimensionProposalSchema = z.strictObject({
@@ -686,6 +685,40 @@ export const findingRiskProposalSchema = z.strictObject({
   exposure: findingRiskDimensionProposalSchema,
 });
 export type FindingRiskProposal = z.infer<typeof findingRiskProposalSchema>;
+
+// Root submits only reasoned predicates, never a statutory level or an approval.
+export const statutoryRiskPredicateSchema = z.strictObject({
+  finding: z.enum(["ESTABLISHED", "REFUTED", "UNKNOWN"]),
+  rationale: privateTextSchema,
+  evidenceIds: z.array(uuidSchema).max(ASSESSMENT_DOMAIN_LIMITS.MAX_EVIDENCE_REFERENCES),
+  legalRefs: z.array(z.strictObject({
+    documentId: identifierSchema,
+    locator: privateTextSchema,
+    contentSha256: sha256Schema,
+  })).max(100),
+});
+export const statutoryRiskProposalSchema = z.strictObject({
+  isAiSystem: statutoryRiskPredicateSchema,
+  catalogueRows: z.array(z.strictObject({
+    rowId: identifierSchema,
+    predicate: statutoryRiskPredicateSchema,
+  })).max(46),
+  mediumRiskCondition: statutoryRiskPredicateSchema,
+  mediumRiskExclusion: statutoryRiskPredicateSchema,
+});
+export const riskPhaseSubmissionSchema = z.strictObject({
+  token: sha256Schema,
+  findings: z.array(z.strictObject({
+    assessmentRuleId: identifierSchema,
+    riskBasis: findingRiskProposalSchema.nullable(),
+  })).max(ASSESSMENT_DOMAIN_LIMITS.MAX_COVERAGE_ITEMS),
+  statutory: statutoryRiskProposalSchema,
+});
+export type RiskPhaseSubmission = z.infer<typeof riskPhaseSubmissionSchema>;
+export const requestAssessmentFinalizationSchema = z.strictObject({
+  riskAssessment: riskPhaseSubmissionSchema.optional(),
+});
+export type RequestAssessmentFinalization = z.infer<typeof requestAssessmentFinalizationSchema>;
 
 const finalReportFindingRequestSchema = z.strictObject({
   assessmentRuleId: identifierSchema,

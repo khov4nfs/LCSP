@@ -1,3 +1,4 @@
+import { statutoryRiskSnapshotSchema, statutoryRiskMatchesReport } from "./statutory-risk-snapshot.ts";
 import { storedAutomaticRiskMatchesReport } from "./risk-assessment.ts";
 import { reportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
 import { z } from "zod";
@@ -354,6 +355,7 @@ const assessmentFinalReportV4BaseSchema = z
     outcomeSummary: outcomeSummarySchemaV3,
     // Same server-owned optional field as V3; preserve historical artifacts.
     riskAssessment: reportRiskSnapshotSchema.optional(),
+    statutoryRiskClassification: statutoryRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
@@ -368,6 +370,7 @@ export type AssessmentFinalReportV4 = z.infer<typeof assessmentFinalReportV4Base
 export const assessmentFinalReportV4Schema = assessmentFinalReportV4BaseSchema
   .superRefine(validateAssessmentFinalReportV4Invariants)
   .superRefine((report, context) => {
+    if (report.statutoryRiskClassification && !statutoryRiskMatchesReport(report.statutoryRiskClassification, report.pins.legalSourceVersionId, report.evidenceIndex)) context.addIssue({ code: "custom", path: ["statutoryRiskClassification"], message: "Statutory risk does not reproduce from the report" });
     if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the repository set" });
   });
 

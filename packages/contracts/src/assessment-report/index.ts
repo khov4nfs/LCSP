@@ -10,3 +10,4 @@ export * from "./risk-assessment.ts";
 // Statutory classification uses distinct legal categories and reviewed predicates.
 export * from "./vn-ai-risk-classification.ts";
 export * from "./vn-high-risk-catalogue.ts";
+export * from "./statutory-risk-snapshot.ts";
