@@ -1371,7 +1371,10 @@ def _build_scripted_model_for_case(
             lambda _m: AIMessage(content="Assessment complete."),
         ])
     elif any(tag in case.task_category for tag in ("incomplete_coverage", "fabricated_ref", "test_only", "absence_negative")):
-        steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
+        # Repeat bounded unresolved AIMessage so AssessmentCompletionMiddleware's stagnant-turn
+        # guard terminates cleanly without exhausting scripted steps (IndexError).
+        for _ in range(6):
+            steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
     else:
         def _decide_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit COMPLIANT decision using cited repository evidence.

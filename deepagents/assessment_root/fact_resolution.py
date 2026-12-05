@@ -96,11 +96,21 @@ _TRAILING_VI_INTERROGATIVE_RE = re.compile(
 
 
 def extract_polarity(text: str) -> str:
-    """Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI.
+    """Business purpose: Extract statement polarity ('POSITIVE', 'NEGATIVE', or 'UNCERTAIN') in EN/VI.
 
-    Strips trailing Vietnamese interrogative particles ('... không?', '... hay không?',
-    '... phải không?') when the sentence is a question so yes/no questions are not
-    misclassified as NEGATIVE statements.
+    Business rules:
+    - Trailing Vietnamese interrogative particles ('... không?', '... hay không?', '... phải không?')
+      in questions are stripped so yes/no questions are not misclassified as NEGATIVE statements.
+
+    Execution flow:
+    1. Strip trailing Vietnamese yes/no question particles when the input is a question.
+    2. Check uncertainty markers and count negation tokens to classify polarity.
+
+    Failure cases:
+    - Empty or ambiguous inputs with uncertainty tokens return 'UNCERTAIN'.
+
+    Side effects:
+    - None: pure string classification.
     """
     stripped = text.strip()
     if stripped.endswith("?") or stripped.lower().startswith(("có ", "liệu ")):
@@ -150,6 +160,20 @@ _PURPOSE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 
 def _match_canonical_group(lowered: str, groups: tuple[tuple[str, tuple[str, ...]], ...]) -> str:
+    """Business purpose: Map normalized lowercase text to a canonical proposition dimension value.
+
+    Business rules:
+    - Returns the first matching canonical group label or 'UNSPECIFIED'.
+
+    Execution flow:
+    1. Iterate canonical marker groups in priority order and return the first match.
+
+    Failure cases:
+    - Returns 'UNSPECIFIED' when no marker matches.
+
+    Side effects:
+    - None: pure lookup helper.
+    """
     for canonical, markers in groups:
         if any(m in lowered for m in markers):
             return canonical
@@ -160,6 +184,19 @@ def extract_proposition_identity(text: str) -> dict[str, str]:
     """Business purpose: Extract canonical proposition dimensions (subject, predicate,
     object, purpose, polarity, modality, temporalScope, operationalScope) for
     cross-rule semantic fact equivalence.
+
+    Business rules:
+    - Combines semantic profile attributes with canonical actor, predicate, object, and purpose.
+
+    Execution flow:
+    1. Extract governed semantic profile attributes.
+    2. Match canonical subject, predicate, object, and purpose groups.
+
+    Failure cases:
+    - Unrecognized dimensions default to 'UNSPECIFIED'.
+
+    Side effects:
+    - None: pure extraction helper.
     """
     profile = extract_semantic_profile(text)
     lowered = text.lower()
@@ -173,7 +210,21 @@ def extract_proposition_identity(text: str) -> dict[str, str]:
 
 
 def _propositions_equivalent(a: dict[str, str], b: dict[str, str]) -> bool:
-    """Return True when two FACTUAL propositions share subject, predicate, and purpose/object."""
+    """Business purpose: Determine whether two FACTUAL propositions express the same canonical claim.
+
+    Business rules:
+    - Requires matching, specified subject and predicate, plus matching purpose or object.
+
+    Execution flow:
+    1. Verify subject and predicate are specified and equal.
+    2. Compare purpose (or object when purpose is unspecified).
+
+    Failure cases:
+    - Unspecified or mismatched dimensions return False.
+
+    Side effects:
+    - None: pure predicate comparison.
+    """
     if a["subject"] == "UNSPECIFIED" or b["subject"] == "UNSPECIFIED" or a["subject"] != b["subject"]:
         return False
     if a["predicate"] == "UNSPECIFIED" or b["predicate"] == "UNSPECIFIED" or a["predicate"] != b["predicate"]:
@@ -186,7 +237,21 @@ def _propositions_equivalent(a: dict[str, str], b: dict[str, str]) -> bool:
 
 
 def extract_semantic_profile(text: str) -> dict[str, str]:
-    """Extract governed semantic attributes: polarity, modality, temporal_scope, operational_scope."""
+    """Business purpose: Extract governed semantic attributes (polarity, modality, temporalScope, operationalScope).
+
+    Business rules:
+    - Distinguishes factual statements from conditional/hypothetical obligations and current vs planned/historical scope.
+
+    Execution flow:
+    1. Extract polarity and modality markers.
+    2. Classify temporalScope and operationalScope from governed marker sets.
+
+    Failure cases:
+    - Unmatched operational scope defaults to 'UNSPECIFIED'.
+
+    Side effects:
+    - None: pure profile extraction.
+    """
     lowered = text.lower()
     polarity = extract_polarity(text)
     modality = (
@@ -217,6 +282,21 @@ def extract_semantic_profile(text: str) -> dict[str, str]:
 
 
 def _normalized_tokens(text: str) -> set[str]:
+    """Business purpose: Tokenize English and Vietnamese text into normalized content tokens for lexical retrieval.
+
+    Business rules:
+    - Excludes stop words, negation tokens, and short tokens (<= 2 chars), and strips simple ASCII plurals.
+
+    Execution flow:
+    1. Extract Unicode word tokens and filter out stop/negation words.
+    2. Normalize simple ASCII plural suffixes.
+
+    Failure cases:
+    - Empty input returns an empty set.
+
+    Side effects:
+    - None: pure tokenization helper.
+    """
     tokens: set[str] = set()
     for tok in _TOKEN_RE.findall(text.lower()):
         if len(tok) <= 2 or tok in _STOP_WORDS or tok in _NEGATION_TOKENS:
@@ -234,6 +314,16 @@ def classify_fact_category(text: str) -> str:
     - Operational markers take precedence over technical markers so questions about whether
       an API or feature is actually deployed/used in production are never misclassified as TECHNICAL.
     - Technical facts observable in source code/config must be resolved from the repository.
+
+    Execution flow:
+    1. Check operational, technical, and legal markers in precedence order.
+    2. Default to BUSINESS when no specialized markers match.
+
+    Failure cases:
+    - Empty text falls back to BUSINESS.
+
+    Side effects:
+    - None: pure classification helper.
     """
     lowered = text.lower()
     if any(marker in lowered for marker in _OPERATIONAL_MARKERS):
@@ -270,6 +360,17 @@ def find_matching_accepted_fact(
     Business rules:
     - Lexical overlap retrieves candidates only; polarity, modality (FACTUAL), temporalScope (CURRENT),
       operationalScope, caseRevision, and provenance MUST align before suppressing HITL.
+    - Canonical proposition equivalence enables cross-rule reuse without lowering min_overlap.
+
+    Execution flow:
+    1. Extract query tokens and canonical proposition identity; reject UNCERTAIN or non-FACTUAL queries.
+    2. Scan accepted facts and resolved FactNeeds for matching semantic profile and lexical/proposition match.
+
+    Failure cases:
+    - Returns None when no verified, revision-valid, matching fact exists.
+
+    Side effects:
+    - None: pure lookup against supplied snapshots.
     """
     query_tokens = _normalized_tokens(query_text)
     if len(query_tokens) < 2:
@@ -511,23 +612,30 @@ def evaluate_hitl_necessity(
 
     # Structural observability check: if REPOSITORY_SOURCE evidence is already accepted
     # and the question asks about software visibility/behavior ("see how", "calculated",
-    # "output", "does the function") without external operational/legal markers, keep investigating in code.
+    # "output", "score") while any operational context mentioned is already established
+    # by an ACCEPTED fact, keep investigating in code instead of escalating to HITL.
     combined = f"{question} {unresolved_fact}".strip()
     category = classify_fact_category(combined)
     has_repo_evidence = any(
         isinstance(ev, dict) and ev.get("type") == "REPOSITORY_SOURCE" and ev.get("state") in (None, "ACCEPTED")
         for ev in accepted_evidence
     )
+    query_prop = extract_proposition_identity(combined)
+    op_already_established = query_prop["purpose"] != "UNSPECIFIED" and any(
+        (not f.get("state") or f.get("state") == "ACCEPTED")
+        and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
+        for f in accepted_facts
+    )
     if (
         has_repo_evidence
-        and category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"])
-        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score", "calculated"))
+        and (category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]) or op_already_established)
+        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score"))
     ):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
             code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-            reason="Cited REPOSITORY_SOURCE already exists and the question asks about code-level output/behavior.",
+            reason="Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source.",
         )
 
     if not skip_duplicate_check:

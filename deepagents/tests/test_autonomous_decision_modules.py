@@ -390,3 +390,80 @@ def test_reachability_and_hash_mismatch_guards() -> None:
     )
     assert tampered.verified is False
     assert "EVIDENCE_EXCERPT_HASH_MISMATCH:ev-v2" in tampered.issues
+
+
+def test_unsupported_non_compliant_from_absence_of_caller_rejected() -> None:
+    auth = {"C-1": {"criterionId": "C-1", "statement": "System must enforce human_approved review gate before automated action."}}
+    false_nc = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "NON_COMPLIANT",
+            "rationale": "Found review_gate in oversight.py, but no caller was found in the repository, so it does not establish enforcement.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-gate"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "NOT_MET",
+                    "rationale": "review_gate checks human_approved, but no caller or entrypoint was located.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-gate"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-gate": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {
+                    "path": "src/oversight.py",
+                    "excerpt": "def review_gate(human_approved: bool) -> bool:\n    if not human_approved:\n        raise PermissionError('Human review required')\n    return True",
+                },
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id=auth,
+        pinned_commit="abc",
+    )
+    assert false_nc.verified is False
+    assert "UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER" in false_nc.issues
+
+    # Concrete violation (e.g. plaintext PII print) MUST still be accepted as NON_COMPLIANT!
+    real_nc = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "NON_COMPLIANT",
+            "rationale": "logger.py prints raw email and phone numbers in plaintext.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-log"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "NOT_MET",
+                    "rationale": "log_user prints RAW_PII email and phone directly.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-log"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-log": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {
+                    "path": "src/logger.py",
+                    "excerpt": "def log_user(email: str, phone: str) -> None:\n    print(f'RAW_PII email={email} phone={phone}')",
+                },
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id={"C-1": {"criterionId": "C-1", "statement": "System must not log raw email or phone numbers in plaintext."}},
+        pinned_commit="abc",
+    )
+    assert real_nc.verified is True

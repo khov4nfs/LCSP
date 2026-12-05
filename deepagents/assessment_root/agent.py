@@ -143,6 +143,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         self.run = run
         self._last_progress_sig: tuple[int, int, int, str] | None = None
         self._stagnant_turns: int = 0
+        self._total_continuations: int = 0
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -243,10 +244,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             self._last_progress_sig = sig
             self._stagnant_turns = 0
         # Why: Prevent infinite continuation loops when the agent stalls without calling tools
-        # or repeats the same rejection; force structured repair or honest UNKNOWN conclusion.
-        if self._stagnant_turns >= 5:
+        # or exceeds bounded continuation turns; force structured repair or honest termination.
+        self._total_continuations += 1
+        if self._stagnant_turns >= 5 or self._total_continuations >= 12:
             logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
-                           stagnant_turns=self._stagnant_turns)
+                           stagnant_turns=self._stagnant_turns, total_continuations=self._total_continuations)
             return None
         base_msg = runtime_instruction("assessment-root.continuation")
         if self._stagnant_turns >= 2:

@@ -192,6 +192,41 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
+            # P0: Distinguish evidence of non-compliance from absence of compliance/caller evidence.
+            # Under DEVELOPMENT_ONLY scope, finding an implemented control without a caller/entrypoint
+            # does not prove a legal violation (NON_COMPLIANT).
+            _ABSENCE_CALLER_MARKERS = (
+                "no caller", "no invocation", "not invoked", "never called", "not wired",
+                "not connected", "no entrypoint", "no entry point", "does not demonstrate",
+                "does not establish", "not integrated", "no sink", "not routed",
+            )
+            _VIOLATION_CODE_MARKERS = (
+                "raw_pii", "raw email", "plaintext", "unencrypted", "no human review",
+                "without human", "without review", "skips", "bypass", "disables",
+                "enable_auth = false", "no check", "prints", "print(", "write(",
+            )
+            for crit in criteria:
+                if crit.get("outcome") != "NOT_MET":
+                    continue
+                c_rat = f"{rationale} {crit.get('rationale') or ''}".lower()
+                c_refs = crit.get("references") or []
+                c_excerpts = " ".join(
+                    str((evidence_by_id.get(r.get("evidenceId") or "") or {}).get("payload", {}).get("excerpt") or "")
+                    for r in c_refs
+                    if r.get("evidenceId")
+                ).lower()
+                argues_absence_of_caller = any(m in c_rat for m in _ABSENCE_CALLER_MARKERS)
+                has_concrete_violation = any(
+                    m in c_rat or m in c_excerpts for m in _VIOLATION_CODE_MARKERS
+                )
+                if argues_absence_of_caller and not has_concrete_violation:
+                    issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
+                    repair_hints.append(
+                        "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
+                        "If source code implements the technical control required by the criterion, mark MET/COMPLIANT; "
+                        "if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code."
+                    )
+                    break
             # Runtime reachability guard (Task 03): if cited NON_COMPLIANT evidence looks
             # legacy/deprecated/disabled while another accepted REPOSITORY_SOURCE shows an active
             # enabled implementation (and rationale hasn't reconciled reachability/entry points),
