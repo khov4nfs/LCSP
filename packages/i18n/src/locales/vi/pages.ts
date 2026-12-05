@@ -1512,6 +1512,8 @@ export const viPages = {
           NOT_ASSESSED: "Chưa đánh giá",
           UNKNOWN: "Chưa xác định",
           ASSESSED: "Đã đánh giá",
+          CLASSIFIED: "Đã phân loại",
+          NOT_APPLICABLE: "Không áp dụng",
         },
         notAssessedExplanation:
           "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.",

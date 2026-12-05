@@ -393,7 +393,9 @@ export function assessmentReportV3Html(
   const riskExplanation = model.riskAssessment?.rubricVersion
     ? "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập."
     : "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.";
-  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: Chưa đánh giá<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskAggregate?.riskLevel ?? riskText)}${knownRisk}<br>${inline(riskExplanation)}</div>`;
+  const statutory = model.statutoryRiskClassification;
+  const statutoryLabel = statutory?.riskLevel ?? (statutory?.status === "NOT_APPLICABLE" ? "Không áp dụng" : statutory ? "Chưa xác định" : "Chưa đánh giá");
+  const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: ${inline(statutoryLabel)}<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskAggregate?.riskLevel ?? riskText)}${knownRisk}<br>${inline(riskExplanation)}</div>`;
 
   const publicationText = options.preview
     ? "Bản xem trước; chưa phát hành"

@@ -39,7 +39,7 @@ export const unassessedReportRiskSnapshotSchema = z.strictObject({
 
 export const automaticReportRiskSnapshotSchema = z.strictObject({
   rubricVersion: z.literal(LCSP_AUTOMATIC_RISK_RUBRIC.version),
-  statutoryAiRisk: z.literal(RISK_ASSESSMENT_STATUSES.NOT_ASSESSED),
+  statutoryAiRisk: z.enum(["NOT_ASSESSED", "CLASSIFIED", "UNKNOWN", "NOT_APPLICABLE"]),
   aggregateFindingRisk: z.strictObject({
     status,
     riskLevel: level,
