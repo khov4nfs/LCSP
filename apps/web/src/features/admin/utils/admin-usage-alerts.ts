@@ -1,5 +1,8 @@
 import {
   USAGE_ALERT_KINDS,
+  MODEL_ATTEMPT_STATUSES,
+  adminUsageQuerySchema,
+  type AdminUsageQuery,
   parseDecimalToMicrocredits,
   type UsageAlertSettings,
   type UsageAnalyticsSummary,
@@ -43,4 +46,27 @@ export function usageWarnings(
   )
     warnings.push(USAGE_ALERT_KINDS.errors);
   return warnings;
+}
+
+/**
+ * Business purpose: Open the failed physical calls that explain the selected report or a system-wide daily warning.
+ * Business rules:
+ * - Daily warning investigation uses the exact server interval and clears account, model and latency scopes.
+ * - Ordinary report investigation retains existing scopes; both reset pagination and select canonical FAILED attempts.
+ * Execution flow: 1. Choose the appropriate scope. 2. Apply failure status and page one. 3. Validate the resulting query.
+ * Failure cases:
+ * - Invalid dates or query values reject through the shared query schema; never guess the current UTC day.
+ * Side effects:
+ * - Pure query projection with no network requests, provider calls or billing mutations.
+ */
+export function failedUsageQuery(
+  query: AdminUsageQuery,
+  dailyWindow?: Pick<AdminUsageQuery, "from" | "to">,
+): AdminUsageQuery {
+  // A global warning must not silently retain a narrower model/user/latency filter.
+  return adminUsageQuerySchema.parse({
+    ...(dailyWindow ? { ...dailyWindow, pageSize: query.pageSize } : query),
+    attemptStatus: MODEL_ATTEMPT_STATUSES.FAILED,
+    page: 1,
+  });
 }

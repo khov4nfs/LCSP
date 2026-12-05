@@ -23,6 +23,7 @@ type Aggregate = {
   dimension: string;
   key: string;
   label?: string | null;
+  displayName?: string | null;
   summary: UsageAnalyticsSummary & { costAttodollars: string };
 };
 // Customer presentation reads confirmed debits only; the original analytics fields retain their existing meaning.
@@ -139,7 +140,9 @@ export class UsageAnalyticsReader {
       'unknownInvocations', count(*) FILTER (WHERE ${Prisma.raw(`u."${field}"`)} IS NULL))`,
     );
     // Aggregate in PostgreSQL: pagination never limits the overview, and rows are not loaded into API memory.
+    // Names are a separate presentation field; email labels and owner-scoped filters remain unchanged.
     const aggregate = Prisma.sql`SELECT dimension, key,
+      max(CASE WHEN dimension = ${USAGE_ANALYTICS_DIMENSIONS.USER} THEN nullif(trim(person."displayName"), '') END) AS "displayName",
       max(CASE WHEN dimension = ${USAGE_ANALYTICS_DIMENSIONS.USER} THEN coalesce(person.email, person."displayName") WHEN dimension = ${USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT} THEN assessment.name END) AS label,
       jsonb_build_object(
       'inferredFeatureInvocations', count(*) FILTER (WHERE ${operationSource} = ${USAGE_METADATA_SOURCES.inferred}),
@@ -320,6 +323,7 @@ export class UsageAnalyticsReader {
             x.dimension as (typeof USAGE_ANALYTICS_DIMENSIONS)[keyof typeof USAGE_ANALYTICS_DIMENSIONS],
           key: x.key,
           label: x.label ?? null,
+          displayName: x.displayName ?? null,
           summary: convert(x),
         })),
       items: result.items.map((x) => ({

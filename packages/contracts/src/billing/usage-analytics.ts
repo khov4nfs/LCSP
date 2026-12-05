@@ -74,10 +74,11 @@ export const adminUsageQuerySchema = z
   .superRefine((x, ctx) => {
     const to = x.to ? Date.parse(x.to) : Date.now();
     const from = x.from ? Date.parse(x.from) : to - 30 * 86400000;
-    if ((x.minDurationMs !== undefined && x.maxDurationMs !== undefined && x.minDurationMs > x.maxDurationMs) || from > to || to - from > 90 * 86400000)
+    // Annual usage views need a bounded year-long window, including leap years.
+    if ((x.minDurationMs !== undefined && x.maxDurationMs !== undefined && x.minDurationMs > x.maxDurationMs) || from > to || to - from > 366 * 86400000)
       ctx.addIssue({
         code: "custom",
-        message: "Usage period must be ordered and at most 90 days",
+        message: "Usage period must be ordered and at most 366 days",
       });
   });
 export type AdminUsageQuery = z.infer<typeof adminUsageQuerySchema>;
@@ -156,6 +157,8 @@ export const adminUsageAnalyticsSchema = z.object({
       dimension: z.enum(USAGE_ANALYTICS_DIMENSIONS),
       key: z.string(),
       label: z.string().nullable().optional(),
+      // Keep the recorded account name separate from the email-backed filter label.
+      displayName: z.string().nullable().optional(),
       summary: usageAnalyticsSummarySchema,
     }),
   ),

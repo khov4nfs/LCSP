@@ -3951,6 +3951,13 @@ export type PagesMessages = {
     actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
       context: string;
+      // Peak labels identify both the measurement unit and aggregation interval.
+      creditUnit: string;
+      tokenUnit: string;
+      peakHour: string;
+      peakDay: string;
+      peakWeek: string;
+      peakMonth: string;
       peakUsage: string;
       featureAssessment: string;
       featurePreparation: string;
@@ -3987,6 +3994,10 @@ export type PagesMessages = {
       monthly: string;
       automaticGrain: string;
       invalidAlertSettings: string;
+      viewFailedCalls: string;
+      dailyErrorThresholdReached: string;
+      todayErrorRate: string;
+      thresholdLabel: string;
       alertSettings: string;
       backToUsage: string;
       alertsEnabled: string;
@@ -4010,6 +4021,11 @@ export type PagesMessages = {
       tabmodels: string;
       tabhistory: string;
       trend: string;
+      // Usage preview and account naming share typed locale keys across both languages.
+      userNameUnavailable: string;
+      samplePreview: string;
+      sampleErrorScenario: string;
+      period365: string;
       topUsers: string;
       topModels: string;
       period1: string;
