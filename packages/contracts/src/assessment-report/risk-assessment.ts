@@ -371,10 +371,23 @@ export function deriveAutomaticReportRiskAssessment(
   }, LCSP_AUTOMATIC_RISK_RUBRIC);
 }
 
-/** Return the stored validated automatic result; legacy artifacts remain unassessed. */
+/**
+ * Reproduce the automatic result from the persisted accepted evidence basis.
+ * Legacy artifacts remain unassessed; optional schema inference never becomes
+ * authority to fabricate a level or omit a required null.
+ */
 export function reportRiskPresentation(report: Report): ReportRiskAssessment {
   const stored = report.riskAssessment;
-  return stored && "findings" in stored ? stored : deriveReportRiskAssessment(report);
+  if (!stored || !("findings" in stored)) return deriveReportRiskAssessment(report);
+  return deriveAutomaticReportRiskAssessment(report,
+    stored.findings.map((item) => ({
+      assessmentRuleId: item.assessmentRuleId,
+      riskBasis: item.reviewedBasis ? {
+        impact: { ...item.reviewedBasis.impact, factIds: [...item.reviewedBasis.impact.factIds], evidenceIds: [...item.reviewedBasis.impact.evidenceIds] },
+        exposure: { ...item.reviewedBasis.exposure, factIds: [...item.reviewedBasis.exposure.factIds], evidenceIds: [...item.reviewedBasis.exposure.evidenceIds] },
+      } : null,
+    })),
+  );
 }
 
 /**
@@ -392,15 +405,7 @@ export function reportRiskPresentation(report: Report): ReportRiskAssessment {
 export function storedAutomaticRiskMatchesReport(report: Report): boolean {
   const stored = report.riskAssessment;
   if (!stored || !("findings" in stored)) return true;
-  const expected = deriveAutomaticReportRiskAssessment(report,
-    stored.findings.map((item) => ({
-      assessmentRuleId: item.assessmentRuleId,
-      riskBasis: item.reviewedBasis ? {
-        impact: { ...item.reviewedBasis.impact, factIds: [...item.reviewedBasis.impact.factIds], evidenceIds: [...item.reviewedBasis.impact.evidenceIds] },
-        exposure: { ...item.reviewedBasis.exposure, factIds: [...item.reviewedBasis.exposure.factIds], evidenceIds: [...item.reviewedBasis.exposure.evidenceIds] },
-      } : null,
-    })),
-  );
+  const expected = reportRiskPresentation(report);
   const canonical = (value: unknown): string => {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
     if (value !== null && typeof value === "object") {
