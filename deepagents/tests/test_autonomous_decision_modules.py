@@ -57,6 +57,23 @@ def test_operational_precedence_over_technical_markers() -> None:
         "production_deployment",
         resolution_attempts=[],
     ) is False
+    # Live-LLM regression: asking whether an already-inspected function or logging path
+    # is actually called in the workflow must still be blocked even after repo search attempts.
+    assert is_repository_observable_question(
+        "Does the application actually call this event-formatting function when writing application logs?",
+        "Whether actual application log writes route email values through the redacting function.",
+        resolution_attempts=["Inspected the available source for the event-formatting function and searched /src; no caller was located."],
+    ) is True
+    assert is_repository_observable_question(
+        "Does a human reviewer have to approve the specific rejection before it takes effect?",
+        "Whether the assessed system's actual automated-rejection workflow enforces a human approval gate.",
+        resolution_attempts=["Inspected /src/oversight.py:1-4; searched /src for 'reject'; no matches were found."],
+    ) is True
+    assert is_repository_observable_question(
+        "Does this logging function run in a workflow that handles real users' email addresses?",
+        "Whether this logging path is used with real user email and phone data.",
+        resolution_attempts=["Inspected the logging implementation in /src/logger.py; searched /src."],
+    ) is True
 
 
 def test_conflicting_fact_polarity_detection() -> None:
@@ -170,3 +187,81 @@ def test_semantic_verifier_rejects_missing_counterevidence_stale_commit_and_cont
     )
     assert ok.verified is True
     assert ok.disposition == "AUTO_ACCEPT"
+
+
+def test_semantic_verifier_rejects_unrelated_evidence_even_if_agent_rationale_matches() -> None:
+    """Criterion entailment resolves pinned criterion statement and rejects unrelated source excerpts."""
+    auth_criteria = {
+        "C-1": {
+            "criterionId": "C-1",
+            "statement": "The system must log user consent timestamps in persistent audit storage.",
+        }
+    }
+    # Agent rationale copies criterion words, but cited source code is an unrelated UI button!
+    unrelated = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "COMPLIANT",
+            "rationale": "Verified consent logging.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-unrelated"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "MET",
+                    "rationale": "The system logs user consent timestamps in persistent audit storage.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-unrelated"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-unrelated": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/ui/button.tsx", "excerpt": "export const PrimaryButton = () => <button>Save</button>;"},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id=auth_criteria,
+        pinned_commit="abc",
+    )
+    assert unrelated.verified is False
+    assert "CRITERION_EVIDENCE_LACKS_ENTAILMENT:C-1" in unrelated.issues
+
+    # Relevant source excerpt passes entailment without needing statement in agent's criterion packet.
+    relevant = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "COMPLIANT",
+            "rationale": "Verified consent logging.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-relevant"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "MET",
+                    "rationale": "Verified in audit logger.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-relevant"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-relevant": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/audit/consent.ts", "excerpt": "auditLogger.record({ userConsent: true, timestamp: Date.now() });"},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id=auth_criteria,
+        pinned_commit="abc",
+    )
+    assert relevant.verified is True

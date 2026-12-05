@@ -49,6 +49,7 @@ def verify_rule_decision_proposal(
     *,
     evidence_by_id: dict[str, dict[str, Any]],
     fact_by_id: dict[str, dict[str, Any]],
+    authoritative_criteria_by_id: dict[str, dict[str, Any]] | None = None,
     pinned_commit: str | None = None,
     counterevidence_checked: bool | None = None,
 ) -> SemanticVerificationResult:
@@ -119,7 +120,12 @@ def verify_rule_decision_proposal(
             crit_id = str(crit.get("criterionId") or "")
             crit_outcome = str(crit.get("outcome") or "")
             crit_rationale = str(crit.get("rationale") or "").strip()
-            crit_statement = str(crit.get("statement") or "").strip()
+            # Resolve criterion statement ONLY from the pinned AssessmentRule (authoritative_criteria_by_id),
+            # never from agent-authored criterion fields.
+            auth_crit = (authoritative_criteria_by_id or {}).get(crit_id) or {}
+            crit_statement = str(
+                auth_crit.get("statement") or auth_crit.get("description") or auth_crit.get("requirement") or ""
+            ).strip()
             crit_refs = crit.get("references") or []
             if crit_outcome in {"MET", "NOT_MET"} and not crit_refs:
                 issues.append(f"CRITERION_MISSING_EVIDENCE:{crit_id}")
@@ -128,23 +134,45 @@ def verify_rule_decision_proposal(
                 has_material_conflict = True
                 issues.append(f"CRITERION_MET_CONTRADICTS_RATIONALE:{crit_id}")
                 repair_hints.append(f"Criterion {crit_id} is marked MET but rationale states missing/absent implementation.")
-            # Criterion-level legal entailment check when criterion statement and source excerpt/claim are available.
-            if crit_statement and crit_refs and crit_outcome in {"MET", "NOT_MET"}:
+            # Criterion-level legal entailment check against ACTUAL evidence/fact content ONLY
+            # (never allow agent's own crit_rationale to self-certify).
+            is_placeholder_stmt = crit_statement.lower() in {
+                f"criterion {crit_id.lower()} statement",
+                f"criterion {crit_id.lower()}",
+            }
+            if crit_statement and not is_placeholder_stmt and crit_refs and crit_outcome in {"MET", "NOT_MET"}:
                 stmt_terms = {
-                    t for t in crit_statement.lower().split()
+                    t.strip(".,;:()[]{}\"'")
+                    for t in crit_statement.lower().split()
+                }
+                stmt_terms = {
+                    t for t in stmt_terms
                     if len(t) > 3 and t not in _ENTAILMENT_STOP_WORDS
                 }
-                ev_texts: list[str] = [crit_rationale.lower()]
+                ev_texts: list[str] = []
                 for ref in crit_refs:
                     eid = ref.get("evidenceId")
                     if eid and eid in evidence_by_id:
                         payload = evidence_by_id[eid].get("payload") or {}
                         if isinstance(payload, dict):
-                            ev_texts.append(str(payload.get("excerpt") or payload.get("claim") or "").lower())
-                combined_ev = " ".join(ev_texts)
-                if stmt_terms and not any(term in combined_ev for term in stmt_terms):
-                    issues.append(f"CRITERION_EVIDENCE_LACKS_ENTAILMENT:{crit_id}")
-                    repair_hints.append(f"Cite evidence content that directly addresses criterion {crit_id} requirements.")
+                            ev_texts.append(
+                                " ".join(
+                                    str(payload.get(k) or "")
+                                    for k in ("excerpt", "claim", "path", "symbol")
+                                ).lower()
+                            )
+                    fid = ref.get("factId")
+                    if fid and fid in fact_by_id:
+                        ev_texts.append(str(fact_by_id[fid].get("statement") or "").lower())
+                combined_ev = " ".join(ev_texts).strip()
+                if combined_ev and stmt_terms:
+                    overlap_count = sum(1 for term in stmt_terms if term in combined_ev)
+                    required_overlap = min(2, len(stmt_terms))
+                    if overlap_count < required_overlap:
+                        issues.append(f"CRITERION_EVIDENCE_LACKS_ENTAILMENT:{crit_id}")
+                        repair_hints.append(
+                            f"Cite source code or accepted fact content that directly addresses criterion {crit_id} obligations."
+                        )
 
         if compliance == "COMPLIANT":
             if any(c.get("outcome") != "MET" for c in criteria):
@@ -198,7 +226,20 @@ def verify_rule_decision_proposal(
     )
     if not resolved_counterevidence:
         issues.append("COUNTEREVIDENCE_NOT_CHECKED")
-        repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
+        referenced_cov = [
+            evidence_by_id[eid]
+            for eid in evidence_ids
+            if eid in evidence_by_id and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
+        ]
+        if referenced_cov and any(
+            isinstance(ev.get("payload"), dict) and (ev["payload"].get("knownGaps") or any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or [])))
+            for ev in referenced_cov
+        ):
+            repair_hints.append(
+                "Referenced SEARCH_COVERAGE has non-empty knownGaps or truncated queries; resolve all gaps/truncations and record a complete SEARCH_COVERAGE with known_gaps=[] before concluding."
+            )
+        else:
+            repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
 
     sufficiency = evaluate_evidence_sufficiency(
         has_relevant_evidence=bool(evidence_ids or fact_ids),

@@ -100,12 +100,25 @@ const UNCERTAINTY_TOKENS = new Set([
 
 export type StatementPolarity = "POSITIVE" | "NEGATIVE" | "UNCERTAIN";
 
+const TRAILING_VI_INTERROGATIVE_RE =
+  /(?:\bhay\s+không|\bphải\s+không|\bkhông)\s*\?*\s*$/iu;
+
 /**
  * Extract statement polarity in English and Vietnamese so opposite-polarity
- * statements (e.g. 'encrypted' vs 'not encrypted') are never treated as equivalent.
+ * statements (e.g. 'encrypted' vs 'not encrypted') are never treated as equivalent,
+ * while trailing Vietnamese yes/no question particles ('... không?') stay POSITIVE.
  */
 export function extractStatementPolarity(text: string): StatementPolarity {
-  const lowered = text.toLowerCase();
+  let stripped = text.trim();
+  const loweredOrig = stripped.toLowerCase();
+  if (
+    stripped.endsWith("?") ||
+    loweredOrig.startsWith("có ") ||
+    loweredOrig.startsWith("liệu ")
+  ) {
+    stripped = stripped.replace(TRAILING_VI_INTERROGATIVE_RE, "").trim();
+  }
+  const lowered = stripped.toLowerCase();
   const rawTokens = lowered.replace(/'/g, "").match(/[\p{L}\p{N}_]+/gu) ?? [];
   if (rawTokens.some((tok) => UNCERTAINTY_TOKENS.has(tok))) {
     return "UNCERTAIN";
