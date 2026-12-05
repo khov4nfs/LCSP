@@ -36,7 +36,12 @@ const phaseSchema = z.discriminatedUnion("state", [
   base.extend({
     state: z.literal(RISK_PHASE_STATES.COMPLETED),
     findings: riskPhaseSubmissionSchema.shape.findings,
-    findingLevels: z.array(z.strictObject({ assessmentRuleId: z.string(), riskLevel: z.enum(COMPLIANCE_RISK_LEVELS).nullable() })),
+    findingLevels: z.array(
+      z.strictObject({
+        assessmentRuleId: z.string(),
+        riskLevel: z.enum(COMPLIANCE_RISK_LEVELS).nullable(),
+      }),
+    ),
     statutory: statutoryRiskSnapshotSchema,
   }),
 ]);
@@ -49,7 +54,13 @@ type Predicate = RiskPhaseSubmission["statutory"]["isAiSystem"];
 
 /** Migration-only marker for assessments already frozen before phase deployment. */
 export function isLegacyFinalizingRiskPhase(value: unknown): boolean {
-  return value !== null && typeof value === "object" && Object.keys(value).length === 1 && "state" in value && value.state === "LEGACY_FINALIZING";
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    Object.keys(value).length === 1 &&
+    "state" in value &&
+    value.state === "LEGACY_FINALIZING"
+  );
 }
 type SourceRole = keyof typeof VN_STATUTORY_SOURCE_PINS;
 
@@ -128,13 +139,21 @@ export async function verifyStatutoryRisk(
       ingestionState: "READY",
       sourceEffectStatus: "EFFECTIVE",
     },
-    select: { documentId: true, sourceUrl: true, sourceSha256: true, blobSha256: true, effectiveDate: true },
+    select: {
+      documentId: true,
+      sourceUrl: true,
+      sourceSha256: true,
+      blobSha256: true,
+      effectiveDate: true,
+    },
   });
   const sources: Array<z.infer<typeof statutoryRiskSourceSchema>> = [];
   for (const role of Object.keys(VN_STATUTORY_SOURCE_PINS) as SourceRole[]) {
     const hash = VN_STATUTORY_SOURCE_PINS[role];
     const matches = documents.filter(
-      (d) => d.sourceSha256.replace(/^sha256:/, "") === hash && isOfficialCorpusAdmitted([d]),
+      (d) =>
+        d.sourceSha256.replace(/^sha256:/, "") === hash &&
+        isOfficialCorpusAdmitted([d]),
     );
     const document = matches.length === 1 ? matches[0] : undefined;
     if (
@@ -286,9 +305,14 @@ export async function advanceRiskPhase(
     )
     .map(({ decision }) => decision.assessmentRuleId)
     .sort();
-  const rowIds = submission?.statutory.catalogueRows.map(row => row.rowId) ?? [];
-  const allowedRowIds = new Set<string>(VN_HIGH_RISK_CATALOGUE.map(row => row.id));
-  const validRows = new Set(rowIds).size === rowIds.length && rowIds.every(id => allowedRowIds.has(id));
+  const rowIds =
+    submission?.statutory.catalogueRows.map((row) => row.rowId) ?? [];
+  const allowedRowIds = new Set<string>(
+    VN_HIGH_RISK_CATALOGUE.map((row) => row.id),
+  );
+  const validRows =
+    new Set(rowIds).size === rowIds.length &&
+    rowIds.every((id) => allowedRowIds.has(id));
   const supplied =
     submission?.findings.map((finding) => finding.assessmentRuleId).sort() ??
     [];
@@ -314,33 +338,57 @@ export async function advanceRiskPhase(
   );
   // Compute per-finding severity now, before lifecycle transition, from only
   // the accepted evidence reachable through this exact decision's references.
-  const evidenceById = new Map(snapshot.evidence.map(e => [e.evidenceId, e]));
-  const factsById = new Map(snapshot.facts.map(f => [f.factId, f]));
-  const decisionsByRule = new Map(snapshot.decisions.map(d => [d.decision.assessmentRuleId, d.decision]));
-  const findings = submission.findings.map(finding => {
+  const evidenceById = new Map(snapshot.evidence.map((e) => [e.evidenceId, e]));
+  const factsById = new Map(snapshot.facts.map((f) => [f.factId, f]));
+  const decisionsByRule = new Map(
+    snapshot.decisions.map((d) => [d.decision.assessmentRuleId, d.decision]),
+  );
+  const findings = submission.findings.map((finding) => {
     const decision = decisionsByRule.get(finding.assessmentRuleId);
     const factIds = new Set<string>();
     const evidenceIds = new Set<string>();
-    if (decision) for (const ref of ruleDecisionReferences(decision)) {
-      if (ref.type === RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE) evidenceIds.add(ref.evidenceId);
-      else {
-        factIds.add(ref.factId);
-        for (const id of factsById.get(ref.factId)?.evidenceIds ?? []) evidenceIds.add(id);
+    if (decision)
+      for (const ref of ruleDecisionReferences(decision)) {
+        if (ref.type === RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE)
+          evidenceIds.add(ref.evidenceId);
+        else {
+          factIds.add(ref.factId);
+          for (const id of factsById.get(ref.factId)?.evidenceIds ?? [])
+            evidenceIds.add(id);
+        }
       }
-    }
     const basis = finding.riskBasis;
-    const supported = basis && [basis.impact, basis.exposure].every(dimension =>
-      dimension.factIds.every(id => factIds.has(id) && factsById.has(id)) &&
-      new Set(dimension.factIds).size === dimension.factIds.length &&
-      new Set(dimension.evidenceIds).size === dimension.evidenceIds.length &&
-      dimension.evidenceIds.every(id => evidenceIds.has(id) && evidenceById.has(id)) &&
-      dimension.evidenceIds.some(id => evidenceById.get(id)?.type !== ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE)
-    );
-    return { assessmentRuleId: finding.assessmentRuleId, riskBasis: supported ? basis : null };
+    const supported =
+      basis &&
+      [basis.impact, basis.exposure].every(
+        (dimension) =>
+          dimension.factIds.every(
+            (id) => factIds.has(id) && factsById.has(id),
+          ) &&
+          new Set(dimension.factIds).size === dimension.factIds.length &&
+          new Set(dimension.evidenceIds).size ===
+            dimension.evidenceIds.length &&
+          dimension.evidenceIds.every(
+            (id) => evidenceIds.has(id) && evidenceById.has(id),
+          ) &&
+          dimension.evidenceIds.some(
+            (id) =>
+              evidenceById.get(id)?.type !==
+              ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+          ),
+      );
+    return {
+      assessmentRuleId: finding.assessmentRuleId,
+      riskBasis: supported ? basis : null,
+    };
   });
-  const findingLevels = findings.map(f => ({
+  const findingLevels = findings.map((f) => ({
     assessmentRuleId: f.assessmentRuleId,
-    riskLevel: f.riskBasis ? LCSP_AUTOMATIC_RISK_RUBRIC.matrix[f.riskBasis.impact.level][f.riskBasis.exposure.level] : null,
+    riskLevel: f.riskBasis
+      ? LCSP_AUTOMATIC_RISK_RUBRIC.matrix[f.riskBasis.impact.level][
+          f.riskBasis.exposure.level
+        ]
+      : null,
   }));
   const completed = phaseSchema.parse({
     state: RISK_PHASE_STATES.COMPLETED,

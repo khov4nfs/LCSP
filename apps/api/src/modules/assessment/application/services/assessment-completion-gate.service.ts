@@ -712,7 +712,8 @@ export class AssessmentCompletionGate {
     // The risk phase reuses the same transitive fact evidence that report assembly includes.
     for (const fact of factSnapshots) {
       if (referencedFactIds.has(fact.factId)) {
-        for (const evidenceId of fact.evidenceIds) referencedEvidenceIds.add(evidenceId);
+        for (const evidenceId of fact.evidenceIds)
+          referencedEvidenceIds.add(evidenceId);
       }
     }
     const finalizationSnapshot: AssessmentFinalizationSnapshot = {
