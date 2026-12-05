@@ -6,13 +6,16 @@ import {
   DEFAULT_ADMISSION_TTL_SECONDS,
   MODEL_USAGE_DEBIT_MODES,
   PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET,
-  computeAdmissionRequestFingerprint,
-  deriveAdmissionCapabilityDigest,
-  deriveAdmissionCapabilitySecret,
   type AdmissionFundingPrincipal,
   type BillableInvocationAdmissionResponse,
   type ModelPricingScope,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import {
+  computeAdmissionRequestFingerprint,
+  deriveAdmissionCapabilityDigest,
+  deriveAdmissionCapabilitySecret,
+} from "@lcsp/contracts/billing/server";
 import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";

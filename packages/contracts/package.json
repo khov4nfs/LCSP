@@ -13,6 +13,7 @@
     "./assessment-domain": "./src/assessment-domain/index.ts",
     "./assessment-report": "./src/assessment-report/index.ts",
     "./billing": "./src/billing/index.ts",
+    "./billing/server": { "node": "./src/billing/server.ts" },
     "./assessment/actions": "./src/assessment/actions.ts",
     "./assessment/codes": "./src/assessment/codes.ts",
     "./assessment/types": "./src/assessment/types.ts",

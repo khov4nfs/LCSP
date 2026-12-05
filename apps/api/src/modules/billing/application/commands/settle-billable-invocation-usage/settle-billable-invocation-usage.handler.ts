@@ -21,11 +21,12 @@ import {
   PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
-  deriveAdmissionCapabilityDigest,
   type BillableInvocationSettlementRequest,
   type MicrocreditTariffRates,
   type MicrocreditUsageBuckets,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { deriveAdmissionCapabilityDigest } from "@lcsp/contracts/billing/server";
 import {
   OUTBOX_AGGREGATE_TYPES,
   OUTBOX_STATUSES,

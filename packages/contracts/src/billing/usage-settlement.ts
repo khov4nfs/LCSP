@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Why: WP8 Phase A/A2 introduces direct-credit usage admission, completion/evaluation separation,
  * and a production feature gate (`MODEL_USAGE_DEBIT_MODES`) that starts at `OFF` so schema and
@@ -142,38 +144,6 @@ export const RECONCILIATION_CASE_STATES = {
 
 export type ReconciliationCaseState =
   (typeof RECONCILIATION_CASE_STATES)[keyof typeof RECONCILIATION_CASE_STATES];
-
-import { createHmac } from "node:crypto";
-import { z } from "zod";
-
-/**
- * Business purpose: Calculate a valid HMAC signature for worker pre-socket error claims.
- * Business rules:
- * - Worker signs failure details using its capabilityToken.
- * - Used in acceptance testing to prove that even a 100% cryptographically valid worker-signed
- *   HMAC is still rejected for IN_FLIGHT invocations (ADR-028 Line 94).
- * Execution flow:
- * 1. Normalize payload string: admissionId:invocationId:failureCategory:clientTimestamp.
- * 2. Hash payload with HMAC-SHA256 using capabilityToken as secret.
- * 3. Return 64-character hexadecimal digest.
- * Failure cases:
- * - Throws Error if capabilityToken or identifiers are empty.
- * Side effects:
- * - Pure computation; no external I/O.
- */
-export function computeWorkerPreSocketRejectionHmac(
-  capabilityToken: string,
-  admissionId: string,
-  invocationId: string,
-  failureCategory: string,
-  clientTimestamp: string,
-): string {
-  if (!capabilityToken || !admissionId || !invocationId) {
-    throw new Error("Missing required parameters for worker pre-socket HMAC computation");
-  }
-  const payload = `${admissionId}:${invocationId}:${failureCategory}:${clientTimestamp}`;
-  return createHmac("sha256", capabilityToken).update(payload).digest("hex");
-}
 
 /**
  * Rationale ("Why"): Worker reports physical LLM invocation results (tokens, status, or failure)

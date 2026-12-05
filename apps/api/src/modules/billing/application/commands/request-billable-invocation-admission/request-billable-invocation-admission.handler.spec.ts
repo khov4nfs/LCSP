@@ -1,8 +1,9 @@
 import { jest } from "@jest/globals";
 import {
   ADMISSION_STATES,
-  computeAdmissionRequestFingerprint,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { computeAdmissionRequestFingerprint } from "@lcsp/contracts/billing/server";
 import type { ConfigService } from "@nestjs/config";
 import type { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import type { ModelPricingRepositoryPort } from "../../../domain/repositories/model-pricing.port.js";

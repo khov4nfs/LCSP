@@ -43,7 +43,6 @@ import {
   PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
-  computeWorkerPreSocketRejectionHmac,
   type BillableInvocationAdmissionRequest,
   type BillableInvocationAdmissionResponse,
   type BillableInvocationAdmissionConsume,
@@ -51,6 +50,8 @@ import {
   type BillableInvocationSettlementResponse,
   type BillableInvocationCancelRequest,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { computeWorkerPreSocketRejectionHmac } from "@lcsp/contracts/billing/server";
 
 import { AppModule } from "../src/app.module.js";
 import type { SignInSuccess } from "../src/modules/auth/application/contracts/auth/sign-in.contract.js";
