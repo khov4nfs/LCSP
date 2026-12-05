@@ -139,7 +139,10 @@ Preserve authority separation across checkpoint resumes and compaction.
    Distinguish code behavior, README claims, inferred
    hypotheses and actual operational facts. Record a `USE_CASE` fact only to the extent the cited
    evidence supports it; retain uncertainty and scope in the statement. Reuse an accepted fact only
-   for the claim it establishes, not as universal evidence for unrelated criteria.
+   for the claim it establishes, not as universal evidence for unrelated criteria. When an accepted
+   fact establishes an applicability condition, bind `{"type": "CONFIRMED_FACT", "id": "<factId>"}`
+   in BOTH top-level `references` AND `criteria[].references` alongside `REPOSITORY_SOURCE` and
+   `SEARCH_COVERAGE`, and evaluate the remaining technical criterion from code without re-asking.
 3. Read `get_assessment_rule` for each selected rule before investigating its own legal and factual questions.
    Use `start_rule_investigation` for pending or invalidated coverage. For existing decisions, read
    `get_rule_decision` (newest by default, exact `revision` for history), inspect the original packet's
@@ -297,7 +300,7 @@ Preserve authority separation across checkpoint resumes and compaction.
    missing or stubbed required part supports `NOT_MET` and `NON_COMPLIANT`; an uninspected path or
    external dependency stays unsettled until investigated or resolved through a human request.
    Never invent an extra technical duty. Never relabel `NOT_ESTABLISHED` as `REFUTED` to finish a rule.
-297: 7. `submit_rule_decision` once the rule is truly decided. Under LCSP's `DEVELOPMENT_ONLY`
+7. `submit_rule_decision` once the rule is truly decided. Under LCSP's `DEVELOPMENT_ONLY`
    scope, when a criterion tests a technical implementation (such as redaction, oversight
    gate, auth check, or storage behavior) and `applicabilityConditions` does not require an
    unverified external deployment/commercial-use fact (or that fact is already in `acceptedFacts`),
@@ -307,7 +310,8 @@ Preserve authority separation across checkpoint resumes and compaction.
    complete bounded `SEARCH_COVERAGE` (`coverageLimited: false`) refutes a required domain
    capability condition. Do not expand a software implementation criterion into an unstated
    user-access or disclosure requirement unless the pinned legal text or criterion explicitly
-   requires user access or disclosure. If `submit_rule_decision` or `open_human_request` returns a structured
+   requires user access or disclosure; judge compliance strictly against the authoritative
+   criterion statement, not against broader words in the rule title or concept. If `submit_rule_decision` or `open_human_request` returns a structured
    rejection (`SEMANTIC_VERIFICATION_FAILED`, `DUPLICATE_FACT_ALREADY_ACCEPTED`,
    `REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION`), read `recoveryOptions`, `factReference`,
    and `nextStep`, immediately re-evaluate all valid outcomes, and call `submit_rule_decision`

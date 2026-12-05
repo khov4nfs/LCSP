@@ -478,7 +478,22 @@ def has_conflicting_fact_polarity(
     *,
     min_overlap: float = 0.65,
 ) -> bool:
-    """Detect whether two ACCEPTED facts share the same subject tokens but have opposite polarity."""
+    """Business purpose: Detect whether two ACCEPTED facts share the same subject tokens but have opposite polarity.
+
+    Business rules:
+    - Only ACCEPTED (or stateless) facts with at least 2 normalized tokens and known polarity are compared.
+    - Opposite polarity with token overlap >= min_overlap signals a material conflict.
+
+    Execution flow:
+    1. Filter accepted fact statements and extract normalized tokens and polarity.
+    2. Compare pairs for opposite polarity and sufficient token overlap.
+
+    Failure cases:
+    - Fewer than two valid facts or uncertain polarities return False.
+
+    Side effects:
+    - Pure read-only analysis; no state or I/O.
+    """
     accepted = [
         (str(f.get("statement") or f.get("summary") or "").strip())
         for f in facts
@@ -505,8 +520,9 @@ _ZERO_HIT_MARKERS = (
 
 _CODE_WIRING_MARKERS = (
     "this function", "this helper", "this logging", "this event-formatting",
-    "call this", "calls this", "logging path", "log-writing path",
-    "route email", "approval gate", "logging implementation",
+    "call this", "calls this", "call the ", "handlers call", "request handler",
+    "logging path", "log-writing path", "route email", "approval gate",
+    "logging implementation", "wired to", "connected to",
 )
 
 
@@ -543,8 +559,11 @@ def is_repository_observable_question(
     - None: pure classification check.
     """
     combined = f"{question} {unresolved_fact}".strip()
-    category = classify_fact_category(combined)
+    combined_lower = combined.lower()
     attempts_text = " ".join(resolution_attempts).lower()
+    if any(m in f"{combined_lower} {attempts_text}" for m in _CODE_WIRING_MARKERS):
+        return True
+    category = classify_fact_category(combined)
     if category in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]):
         return False
     inspected_source_file = any(
@@ -552,9 +571,6 @@ def is_repository_observable_question(
     )
     if category != FACT_CATEGORIES["TECHNICAL"] and not inspected_source_file:
         return False
-    combined_with_attempts = f"{combined.lower()} {attempts_text}"
-    if any(m in combined_with_attempts for m in _CODE_WIRING_MARKERS):
-        return True
     has_zero_hit_search = any(m in attempts_text for m in _ZERO_HIT_MARKERS)
     return not has_zero_hit_search
 
@@ -587,6 +603,7 @@ def evaluate_hitl_necessity(
     accepted_evidence: list[dict[str, Any]] = (),
     criterion_ids: list[str] | None = None,
     condition_ref: dict[str, Any] | None = None,
+    repository_view: dict[str, Any] | None = None,
     skip_duplicate_check: bool = False,
 ) -> HITLNecessityResult:
     """Business purpose: Determine whether a proposed human request is truly necessary
@@ -649,13 +666,80 @@ def evaluate_hitl_necessity(
     if (
         has_repo_evidence
         and (category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]) or op_already_established)
-        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score"))
+        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score", "scoring", "function"))
+    ):
+        # If an accepted fact already established the operational purpose, attach its factReference
+        # so the agent can immediately consume it in submit_rule_decision.
+        matched_op = next(
+            (
+                FactResolutionMatch(
+                    source_kind="ACCEPTED_FACT",
+                    record_id=str(f.get("factId") or f.get("id") or ""),
+                    statement=str(f.get("statement") or f.get("summary") or ""),
+                    overlap_score=0.85,
+                    polarity="POSITIVE",
+                    authority=str(f.get("authority") or "HUMAN_PROVIDED"),
+                    case_revision=int(f["caseRevision"]) if f.get("caseRevision") is not None else None,
+                    evidence_ids=tuple(str(e) for e in (f.get("evidenceIds") or []) if e),
+                    operational_scope=query_prop["operationalScope"],
+                    temporal_scope="CURRENT",
+                    fact_id=str(f.get("factId") or f.get("id") or "") or None,
+                )
+                for f in accepted_facts
+                if (not f.get("state") or f.get("state") == "ACCEPTED")
+                and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
+                and (f.get("factId") or f.get("id"))
+            ),
+            None,
+        )
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="AUTO_ACCEPT" if matched_op else "INVESTIGATE_FURTHER",
+            code="DUPLICATE_FACT_ALREADY_ACCEPTED" if matched_op else "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+            reason=(
+                "Operational scope is already established by an accepted fact and code behavior is repository-observable; "
+                "consume factReference and cite repository source in submit_rule_decision."
+                if matched_op
+                else "Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source."
+            ),
+            matched_fact=matched_op,
+        )
+
+    # If repositoryView is complete (coverageLimited=False) and an ACCEPTED SEARCH_COVERAGE
+    # with zero knownGaps and zero truncated queries already exists, software-capability
+    # applicability questions (not external deployment/commercial-use/audit-certificate)
+    # are already settled by bounded repository absence (NOT_APPLICABLE).
+    has_complete_coverage = (
+        isinstance(repository_view, dict)
+        and repository_view.get("coverageLimited") is False
+        and any(
+            isinstance(ev, dict)
+            and ev.get("type") == "SEARCH_COVERAGE"
+            and ev.get("state") in (None, "ACCEPTED")
+            and isinstance(ev.get("payload"), dict)
+            and not ev["payload"].get("knownGaps")
+            and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
+            for ev in accepted_evidence
+        )
+    )
+    _EXTERNAL_ONLY_MARKERS = (
+        "deployed in production", "external customer", "commercial", "hiring",
+        "third-party", "audit certificate", "operator", "company", "organization",
+    )
+    is_non_limited_view = isinstance(repository_view, dict) and repository_view.get("coverageLimited") is False
+    if (
+        (has_complete_coverage or is_non_limited_view)
+        and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):
         return HITLNecessityResult(
             allow_hitl=False,
-            disposition="INVESTIGATE_FURTHER",
+            disposition="CONTINUE_ASSESSMENT",
             code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-            reason="Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source.",
+            reason=(
+                "Repository view is complete (coverageLimited=false): verify software capabilities "
+                "directly via read_file/grep and record_search_coverage, then submit NOT_APPLICABLE "
+                "or COMPLIANT/NON_COMPLIANT instead of opening HITL."
+            ),
         )
 
     if not skip_duplicate_check:

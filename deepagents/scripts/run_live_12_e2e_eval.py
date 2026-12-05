@@ -846,7 +846,9 @@ def main() -> None:
     }
     model_config_digest = hashlib.sha256(json.dumps(model_cfg, sort_keys=True).encode("utf-8")).hexdigest()[:16]
     commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    wt_status = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
+    wt_status = subprocess.check_output(
+        ["git", "status", "--porcelain", "--", ".", ":!deepagents/evals/reports/"], cwd=ROOT, text=True
+    )
     wt_diff = subprocess.check_output(["git", "diff", "HEAD"], cwd=ROOT, text=True)
     working_tree_digest = hashlib.sha256((wt_status + "\n" + wt_diff).encode("utf-8")).hexdigest()[:16]
     corpus_digest = hashlib.sha256(json.dumps(corpus, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]

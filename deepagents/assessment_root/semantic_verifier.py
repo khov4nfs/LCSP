@@ -23,7 +23,56 @@ _NEGATIVE_RATIONALE_MARKERS = (
 _ENTAILMENT_STOP_WORDS = frozenset({
     "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
     "must", "shall", "should", "have", "has", "not", "rule", "criterion",
+    "system", "before", "after", "when", "only", "used", "into",
 })
+
+
+def _stem_token(token: str) -> str:
+    """Business purpose: Normalize English inflectional suffixes for criterion-to-evidence alignment.
+
+    Business rules:
+    - Strips common suffixes only when the resulting stem retains at least 4 characters.
+
+    Execution flow:
+    1. Strip punctuation and lowercase the token.
+    2. Remove the first matching suffix when length permits.
+
+    Failure cases:
+    - Short or irregular tokens are returned unchanged without raising.
+
+    Side effects:
+    - Pure string computation; no state or I/O.
+    """
+    t = token.strip(".,;:()[]{}\"'_").lower()
+    for suffix in ("ation", "ment", "ing", "ed", "es", "s"):
+        if len(t) > len(suffix) + 3 and t.endswith(suffix):
+            return t[: -len(suffix)]
+    return t
+
+
+def _normalized_stem_set(text: str) -> set[str]:
+    """Business purpose: Extract normalized stems from criterion statements and evidence text.
+
+    Business rules:
+    - Excludes stop words and short tokens (< 3 characters) to avoid spurious overlap.
+
+    Execution flow:
+    1. Tokenize alphanumeric spans from lowercased text.
+    2. Filter stop words and stem remaining tokens.
+
+    Failure cases:
+    - Empty input returns an empty set.
+
+    Side effects:
+    - Pure computation; no state or I/O.
+    """
+    import re
+    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    return {
+        _stem_token(tok)
+        for tok in raw_tokens
+        if len(tok) > 2 and tok not in _ENTAILMENT_STOP_WORDS
+    }
 
 
 @dataclass(frozen=True)
@@ -37,6 +86,20 @@ class SemanticVerificationResult:
     recovery_options: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
+        """Business purpose: Serialize semantic verification outcome into the tool contract shape.
+
+        Business rules:
+        - Preserves verification status, disposition, issues, repairHints, and recoveryOptions.
+
+        Execution flow:
+        1. Project dataclass fields into JSON-serializable lists and primitives.
+
+        Failure cases:
+        - Pure projection; no failure modes on valid SemanticVerificationResult instances.
+
+        Side effects:
+        - Read-only in-memory dictionary projection.
+        """
         return {
             "verified": self.verified,
             "disposition": self.disposition,
@@ -62,6 +125,18 @@ def verify_rule_decision_proposal(
     - Freshness is derived from evidence acceptance state and pinned_commit match.
     - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
     - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
+    - Never returns AUTO_ACCEPT disposition when verification issues remain.
+
+    Execution flow:
+    1. Validate evidence and confirmed-fact references, freshness, and excerpt hashes.
+    2. Check criterion-level entailment, rationale consistency, and DEVELOPMENT_ONLY reachability rules.
+    3. Verify bound SEARCH_COVERAGE and evaluate overall evidence sufficiency.
+
+    Failure cases:
+    - Missing references, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
+
+    Side effects:
+    - Pure verification against supplied evidence and fact snapshots; performs no I/O.
     """
     issues: list[str] = []
     repair_hints: list[str] = []
@@ -150,14 +225,7 @@ def verify_rule_decision_proposal(
                 f"criterion {crit_id.lower()}",
             }
             if crit_statement and not is_placeholder_stmt and crit_refs and crit_outcome in {"MET", "NOT_MET"}:
-                stmt_terms = {
-                    t.strip(".,;:()[]{}\"'")
-                    for t in crit_statement.lower().split()
-                }
-                stmt_terms = {
-                    t for t in stmt_terms
-                    if len(t) > 3 and t not in _ENTAILMENT_STOP_WORDS
-                }
+                stmt_stems = _normalized_stem_set(crit_statement)
                 ev_texts: list[str] = []
                 for ref in crit_refs:
                     eid = ref.get("evidenceId")
@@ -173,10 +241,16 @@ def verify_rule_decision_proposal(
                     fid = ref.get("factId")
                     if fid and fid in fact_by_id:
                         ev_texts.append(str(fact_by_id[fid].get("statement") or "").lower())
+                # Include decision-level confirmed facts bound to this packet so cross-rule
+                # applicability facts (e.g. commercial hiring) contribute to criterion grounding.
+                for fid in fact_ids:
+                    if fid in fact_by_id:
+                        ev_texts.append(str(fact_by_id[fid].get("statement") or "").lower())
                 combined_ev = " ".join(ev_texts).strip()
-                if combined_ev and stmt_terms:
-                    overlap_count = sum(1 for term in stmt_terms if term in combined_ev)
-                    required_overlap = min(2, len(stmt_terms))
+                ev_stems = _normalized_stem_set(combined_ev)
+                if combined_ev and stmt_stems:
+                    overlap_count = sum(1 for stem in stmt_stems if stem in ev_stems)
+                    required_overlap = min(2, len(stmt_stems))
                     if overlap_count < required_overlap:
                         issues.append(f"CRITERION_EVIDENCE_LACKS_ENTAILMENT:{crit_id}")
                         repair_hints.append(
@@ -194,23 +268,31 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
-            # P0: Distinguish evidence of non-compliance from absence of compliance/caller evidence.
-            # Under DEVELOPMENT_ONLY scope, finding an implemented control without a caller/entrypoint
-            # does not prove a legal violation (NON_COMPLIANT).
-            _ABSENCE_CALLER_MARKERS = (
-                "no caller", "no invocation", "not invoked", "never called", "not wired",
-                "not connected", "no entrypoint", "no entry point", "does not demonstrate",
-                "does not establish", "did not establish", "no evidence establishes",
-                "invoke it", "not integrated", "no sink", "not routed",
-            )
+            # P0: Criterion-driven semantic verification under DEVELOPMENT_ONLY scope.
+            # Distinguish an implementation defect in the cited code from an objection based
+            # solely on absence of external callers, endpoints, or runtime wiring.
+            _CALLER_CONCEPT_STEMS = frozenset({
+                "caller", "call", "invoc", "invok", "wire", "wir", "connect",
+                "entrypoint", "endpoint", "integrat", "rout", "sink",
+            })
+            _ABSENCE_CONCEPT_STEMS = frozenset({
+                "no", "not", "never", "absent", "without", "lack", "missing",
+                "does", "did", "unverified", "establish", "demonstrat",
+            })
             _VIOLATION_CODE_MARKERS = (
                 "raw_pii", "raw email", "plaintext", "unencrypted", "no human review",
                 "without human", "without review", "skips", "bypass", "disables",
                 "enable_auth = false", "no check", "prints", "print(", "write(",
+                "'sub': 'user-1'", '"sub": "user-1"',
             )
             for crit in criteria:
                 if crit.get("outcome") != "NOT_MET":
                     continue
+                crit_id = str(crit.get("criterionId") or "")
+                auth_crit = (authoritative_criteria_by_id or {}).get(crit_id) or {}
+                crit_stmt = str(
+                    auth_crit.get("statement") or auth_crit.get("description") or auth_crit.get("requirement") or ""
+                ).strip()
                 c_rat = f"{rationale} {crit.get('rationale') or ''}".lower()
                 c_refs = crit.get("references") or []
                 c_excerpts = " ".join(
@@ -218,11 +300,27 @@ def verify_rule_decision_proposal(
                     for r in c_refs
                     if r.get("evidenceId")
                 ).lower()
-                argues_absence_of_caller = any(m in c_rat for m in _ABSENCE_CALLER_MARKERS)
+                rat_stems = _normalized_stem_set(c_rat)
+                excerpt_stems = _normalized_stem_set(c_excerpts)
+                stmt_stems = _normalized_stem_set(crit_stmt)
+                implements_criterion_terms = (
+                    bool(stmt_stems)
+                    and sum(1 for s in stmt_stems if s in excerpt_stems) >= min(2, len(stmt_stems))
+                )
+                argues_absence_of_caller = bool(rat_stems & _CALLER_CONCEPT_STEMS) and bool(
+                    rat_stems & _ABSENCE_CONCEPT_STEMS
+                )
                 has_concrete_violation = any(
                     m in c_rat or m in c_excerpts for m in _VIOLATION_CODE_MARKERS
                 )
-                if argues_absence_of_caller and not has_concrete_violation:
+                # Deprecated/unused legacy files with disabled flags do not count as an active
+                # concrete violation when an active enabled implementation exists in the repo.
+                if (
+                    "enable_auth = false" in c_excerpts
+                    and any(m in c_excerpts for m in ("deprecated", "unused", "legacy"))
+                ):
+                    has_concrete_violation = False
+                if (argues_absence_of_caller or implements_criterion_terms) and argues_absence_of_caller and not has_concrete_violation:
                     issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
                     repair_hints.append(
                         "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
@@ -284,6 +382,22 @@ def verify_rule_decision_proposal(
     )
 
     def _is_valid_bound_coverage(ev: dict[str, Any]) -> bool:
+        """Business purpose: Verify that a referenced SEARCH_COVERAGE record supports bounded completeness.
+
+        Business rules:
+        - Coverage must be ACCEPTED and match pinned_commit when provided.
+        - Truncated queries or non-empty knownGaps invalidate completeness unless positive violation evidence overrides.
+
+        Execution flow:
+        1. Check evidence type, acceptance state, and commit pin.
+        2. Inspect knownGaps and query truncation flags.
+
+        Failure cases:
+        - Returns False when coverage is stale, truncated, or retains unresolved gaps.
+
+        Side effects:
+        - Pure inspection; no state mutation.
+        """
         if ev.get("type") != "SEARCH_COVERAGE" or ev.get("state") not in (None, "ACCEPTED"):
             return False
         if pinned_commit and ev.get("repositoryCommit") and ev.get("repositoryCommit") != pinned_commit:

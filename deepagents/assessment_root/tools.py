@@ -3538,6 +3538,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             accepted_evidence=pre_context.get("evidence", []),
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
+            repository_view=_repository_view(run),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:
@@ -3769,6 +3770,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             accepted_evidence=pre_context.get("evidence", []),
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
+            repository_view=_repository_view(run),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:
