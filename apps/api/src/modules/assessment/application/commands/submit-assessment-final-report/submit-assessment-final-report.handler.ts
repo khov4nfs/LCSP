@@ -69,6 +69,9 @@ import {
 } from "./assessment-final-report-v3.builder.js";
 import {
   assessmentFinalReportArtifactVersionedSchema,
+  assessmentFinalReportV3Schema,
+  assessmentFinalReportV4Schema,
+  UNASSESSED_REPORT_RISK_SNAPSHOT,
   type AssessmentFinalReportV3,
   type AssessmentFinalReportV4,
 } from "@lcsp/contracts/assessment-report";
@@ -487,6 +490,7 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
           command,
           requestDigest,
           snapshot,
+          existing,
         );
         await this.persistBuildingAuthority(
           tx,
@@ -588,6 +592,7 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
     command: SubmitAssessmentFinalReportCommand,
     requestDigest: string,
     snapshot: CompletionSnapshot,
+    existing: AssessmentArtifact | null,
   ): Promise<PreparedBuildingReport> {
     const artifactId = deterministicUuid(
       `${command.assessmentId}:${requestDigest}`,
@@ -621,6 +626,18 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
       throw error;
     }
     rejectUnresolvedLanguage(report, command.correlationId);
+    // Preserve legacy BUILDING bytes only when their reconstructed hash matches.
+    // Every retry still passes the existing full immutable metadata comparison.
+    const legacyHash = `sha256:${sha256Hex(canonicalJson(report))}`;
+    if (existing?.contentSha256 !== legacyHash) {
+      const withRisk = {
+        ...report,
+        riskAssessment: UNASSESSED_REPORT_RISK_SNAPSHOT,
+      };
+      report = report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
+        ? assessmentFinalReportV4Schema.parse(withRisk)
+        : assessmentFinalReportV3Schema.parse(withRisk);
+    }
     const content = canonicalJson(report);
     const hash = sha256Hex(content);
     const { manifest, sizeBytes } = buildChunkedManifest(artifactId, content);

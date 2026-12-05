@@ -25,6 +25,16 @@ export const RISK_ASSESSMENT_STATUSES = {
   UNKNOWN: "UNKNOWN",
   ASSESSED: "ASSESSED",
 } as const;
+// Until independent review exists, the server may persist absence only.
+export const UNASSESSED_REPORT_RISK_SNAPSHOT = {
+  statutoryAiRisk: RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+  aggregateFindingRisk: {
+    status: RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+    riskLevel: null,
+  },
+  rubricVersion: null,
+} as const;
+
 type RiskAssessmentStatus =
   (typeof RISK_ASSESSMENT_STATUSES)[keyof typeof RISK_ASSESSMENT_STATUSES];
 

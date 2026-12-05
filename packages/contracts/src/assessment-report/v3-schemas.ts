@@ -46,6 +46,18 @@ import {
   type AssessmentReportSourceVisibilityState,
 } from "./constants.ts";
 
+import { RISK_ASSESSMENT_STATUSES } from "./risk-assessment.ts";
+
+// Persist explicit absence only; neither a client nor a model may claim assessed risk here.
+export const unassessedReportRiskSnapshotSchema = z.strictObject({
+  statutoryAiRisk: z.literal(RISK_ASSESSMENT_STATUSES.NOT_ASSESSED),
+  aggregateFindingRisk: z.strictObject({
+    status: z.literal(RISK_ASSESSMENT_STATUSES.NOT_ASSESSED),
+    riskLevel: z.null(),
+  }),
+  rubricVersion: z.null(),
+});
+
 const utf8Encoder = new TextEncoder();
 
 /**
@@ -1917,6 +1929,8 @@ export const assessmentFinalReportV3Schema = z
       .array(evidenceIndexSchemaV3)
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
+    // Optional for historical immutable artifacts and exact BUILDING replay.
+    riskAssessment: unassessedReportRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
@@ -2071,6 +2085,13 @@ export const ASSESSMENT_FINAL_REPORT_V3_FIELD_PATH_CLASSIFICATIONS: ReadonlyArra
       c2ProtectedKeysRecommendation: null,
       notes:
         "Pinned snapshot, scan job, commit, rule-set, and legal-source version metadata.",
+    },
+    {
+      pathPattern: "/riskAssessment/*",
+      classification: ASSESSMENT_REPORT_FIELD_CLASSIFICATIONS.PROTECTED_DATA,
+      b1AuthoredFieldsIncluded: false,
+      c2ProtectedKeysRecommendation: "riskAssessment",
+      notes: "Server-owned risk availability; never model-authored or translatable.",
     },
     {
       pathPattern: "/sourceScope/*",

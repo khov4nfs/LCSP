@@ -21,6 +21,7 @@ import {
   identifierSchema,
   legalRequirementSchemaV3,
   outcomeSummarySchemaV3,
+  unassessedReportRiskSnapshotSchema,
   publicationProvenanceSchemaV3,
   revisionSchema,
   ruleDetailSchemaV3,
@@ -350,6 +351,8 @@ export const assessmentFinalReportV4Schema = z
       .array(assessmentReportEvidenceIndexSchemaV4)
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
+    // Same server-owned optional field as V3; preserve historical artifacts.
+    riskAssessment: unassessedReportRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
