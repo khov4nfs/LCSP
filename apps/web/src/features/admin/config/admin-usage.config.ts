@@ -87,7 +87,7 @@ export const USAGE_CHART_METRICS = {
   tokens: "TOKENS",
   credits: "CREDITS",
 } as const;
-export const USAGE_PERIODS = [1, 7, 30] as const;
+export const USAGE_PERIODS = [1, 7, 30, 365] as const;
 
 export const USAGE_TIME_GRAINS = { auto: "AUTO", month: "MONTH" } as const;
 // Agent and feature are separate observed dimensions, never inferred from model assignments.

@@ -416,3 +416,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Agent import resolves managed routes synchronously during runtime startup; a missing configuration returns HTTP 503 and aborts the process.
 - **Resolution & Invariant**: Await authenticated configuration availability before agent import and capacity registration. Retry only transport availability failures and HTTP 503 every fifteen seconds; authentication, invalid bundles and runtime/persistence failures remain fatal. Waiting must never dispatch a model or change wallet state.
 - **Verification**: Startup retry, fatal status classification, lifecycle ordering, cancellation and FILE-mode bypass tests; managed-route and cancel/resume regression suites. HTTP runtime readiness remains unavailable until initialization completes.
+
+## 2026-12-05 — Usage warnings need scoped investigation actions
+- **Context / Symptom**: A global daily error warning was visible separately from its KPI, with no direct route to the failed calls behind it.
+- **Root Cause**: Warning policy used a daily server summary while KPI totals followed report filters; investigation had no explicit scope transition.
+- **Resolution & Invariant**: Highlight the Error rate KPI using daily policy, label daily rate and threshold separately from filtered totals, and investigate through the exact server-owned UTC interval. Clear unrelated user/model/latency filters only for global daily warnings; preserve report filters for ordinary failed-call investigation.
+- **Verification**: Query projection and explicit button-click tests, seeded 12-of-100 warning preview, and browser validation of the failed invocation list/detail flow. Preview assets remain development-only and never write billing records.

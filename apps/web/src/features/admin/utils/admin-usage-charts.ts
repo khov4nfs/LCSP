@@ -68,10 +68,11 @@ export function usageMetric(
 /**
  * Business purpose: Plot complete UTC time buckets and preserve gaps for calls missing token evidence.
  * Business rules:
- * - Short periods use hours; longer periods use days. No calls means zero, all token evidence missing means a gap.
+ * - Up to one day uses hours, up to one week uses days, monthly windows use seven-day buckets and longer windows use calendar months.
+ * - Quiet buckets are zero; missing evidence remains a gap, including inside a weekly bucket.
  * Execution flow: 1. Choose granularity. 2. Walk bounded buckets. 3. Match full-period aggregates.
  * Failure cases:
- * - Invalid or inverted windows return no points; maximum 90-day window is enforced by API.
+ * - Invalid or inverted windows return no points; the API bounds reporting windows to one year.
  * Side effects:
  * - Pure projection; never fabricates provider usage.
  */
@@ -84,7 +85,9 @@ export function usageTimeline(
     end = Date.parse(report.to);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
     return [];
-  const monthly = grain === USAGE_TIME_GRAINS.month;
+  const monthly =
+    grain === USAGE_TIME_GRAINS.month || end - start > 62 * 86400000;
+  const weekly = !monthly && end - start > 8 * 86400000;
   const hourly = !monthly && end - start <= 86400000;
   const step = hourly ? 3600000 : 86400000;
   const dimension = monthly
@@ -115,6 +118,7 @@ export function usageTimeline(
     const row = rows.get(key);
     const missing =
       row &&
+      row.summary.calls > 0 &&
       (metric === USAGE_CHART_METRICS.credits
         ? row.summary.debitedMicrocredits === undefined ||
           (row.summary.missingSettlementInvocations ?? 0) >= row.summary.calls
@@ -130,7 +134,40 @@ export function usageTimeline(
       ? Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
       : at + step;
   }
-  return points;
+  if (!weekly) return points;
+  // Sum daily evidence into non-overlapping weeks anchored at the selected start.
+  // Any unknown day keeps that weekly value unknown instead of implying a complete total.
+  return Array.from({ length: Math.ceil(points.length / 7) }, (_, index) => {
+    const days = points.slice(index * 7, index * 7 + 7);
+    const recorded = days.flatMap((day) => (day.row ? [day.row] : []));
+    const first = recorded[0];
+    return {
+      key: days[0].key,
+      value: days.some((day) => day.value === null)
+        ? null
+        : days.reduce((sum, day) => sum + (day.value ?? BigInt(0)), BigInt(0)),
+      row: first
+        ? {
+            ...first,
+            summary: {
+              ...first.summary,
+              calls: recorded.reduce((sum, row) => sum + row.summary.calls, 0),
+              debitedMicrocredits: recorded.some(
+                (row) => row.summary.debitedMicrocredits === undefined,
+              )
+                ? undefined
+                : recorded
+                    .reduce(
+                      (sum, row) =>
+                        sum + BigInt(row.summary.debitedMicrocredits ?? 0),
+                      BigInt(0),
+                    )
+                    .toString(),
+            },
+          }
+        : undefined,
+    };
+  });
 }
 
 /**
@@ -154,4 +191,57 @@ export function usagePeriod(
     to: now.toISOString(),
     page: 1,
   };
+}
+
+/**
+ * Business purpose: Name usage time buckets in a familiar calendar format without losing precise tooltip dates.
+ * Business rules:
+ * - Axis labels use UTC weekdays for daily buckets, bounded day ranges for weeks and month names for annual views.
+ * - Detailed labels retain the year and full bucket interval; the final week never extends past the report end.
+ * Execution flow: 1. Resolve bucket granularity. 2. Bound weekly intervals. 3. Format in the selected locale.
+ * Failure cases:
+ * - Invalid timestamps display an unavailable marker rather than an invented date.
+ * Side effects:
+ * - Pure display formatting; does not regroup or change measured usage.
+ */
+export function usageTimeLabel(
+  report: Pick<AdminUsageAnalytics, "from" | "to">,
+  key: string,
+  locale: string,
+  detailed = false,
+): string {
+  const at = new Date(key);
+  const duration = Date.parse(report.to) - Date.parse(report.from);
+  if (!Number.isFinite(at.getTime()) || !Number.isFinite(duration)) return "—";
+  const monthly = duration > 62 * 86400000;
+  const hourly = duration <= 86400000;
+  const weekly = !monthly && duration > 8 * 86400000;
+  const format = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    ...(detailed
+      ? {
+          year: "numeric",
+          month: "short",
+          ...(monthly ? {} : { day: "2-digit" }),
+          ...(hourly
+            ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const }
+            : {}),
+        }
+      : monthly
+        ? { month: "short" }
+        : hourly
+          ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const }
+          : { weekday: "short" }),
+  });
+  if (!weekly) return format.format(at);
+  // Inclusive day ranges match seven-day aggregation, including a shorter final bucket.
+  const end = new Date(
+    Math.min(at.getTime() + 6 * 86400000, Date.parse(report.to)),
+  );
+  if (detailed) return format.formatRange(at, end);
+  const day = new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
+    day: "2-digit",
+  });
+  return `${day.format(at)}–${day.format(end)}`;
 }

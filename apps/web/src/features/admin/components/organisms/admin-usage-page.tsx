@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useUsageAlertOverview } from "@/lib/api/admin-usage-alert-queries";
 import { useAdminUsageNavigation } from "../../hooks/use-admin-usage-navigation";
 import { AdminUsageAlerts } from "../molecules/admin-usage-alerts";
 import { USAGE_MODEL_GROUPS } from "../../config/admin-usage.config";
@@ -13,6 +14,7 @@ import { ActionButton } from "@/components/molecules/action-button";
 import {
   adminUsageQuerySchema,
   USAGE_ANALYTICS_DIMENSIONS,
+  USAGE_ALERT_KINDS,
   type AdminUsageQuery,
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
@@ -38,24 +40,69 @@ import {
 } from "../../config/admin-usage.config";
 import { rankUsage, usagePeriod } from "../../utils/admin-usage-charts";
 import {
-  AdminUsageBarChart,
   AdminUsageTrend,
   AdminUsageMetricSwitch,
 } from "../molecules/admin-usage-chart";
+import { AdminUsageTopUsers } from "../molecules/admin-usage-top-users";
 import { AdminUsageRanking } from "./admin-usage-ranking";
+import {
+  failedUsageQuery,
+  usageWarnings,
+} from "../../utils/admin-usage-alerts";
 import { toUsageQuery } from "../../schemas/admin-usage.schema";
+/**
+ * Business purpose: Present filtered usage reports with independent daily operational warnings.
+ * Business rules:
+ * - Daily policy never derives from filtered account/model aggregates; authorization remains server-owned.
+ * Execution flow: 1. Load report and daily warning overview. 2. Render scoped metrics and charts. 3. Delegate explicit filter actions.
+ * Failure cases:
+ * - Report or warning query failures remain visible through existing error states; missing warning data never creates a healthy claim.
+ * Side effects:
+ * - Authenticated read queries and local navigation only; no provider calls or billing mutations.
+ */
 export function AdminUsagePage() {
   const [query, setQuery] = useState<AdminUsageQuery>(() =>
     usagePeriod(adminUsageQuerySchema.parse({}), 7),
   );
   const { tab, setTab, metric, setMetric, modelGroup, setModelGroup } =
     useAdminUsageNavigation();
+  // Reuse the same cached daily overview as the banner, without issuing a separate policy write.
+  const dailyAlerts = useUsageAlertOverview();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [period, setPeriod] = useState<number | null>(7);
   const { data, isLoading, isFetching, isError, refetch } =
     useAdminUsageQuery(query);
   const m = (key: string) =>
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
+  /**
+   * Business purpose: Investigate physical failures from the error-rate metric with the correct warning scope.
+   * Business rules:
+   * - Active daily warnings use the server-owned UTC day and clear unrelated report filters.
+   * - Without a daily warning, investigate failures within the current filtered report.
+   * Execution flow: 1. Select warning or report scope. 2. Reset query and pagination. 3. Open History and close filters.
+   * Failure cases:
+   * - Unavailable daily telemetry cannot supply a fabricated day; the current report scope remains usable.
+   * Side effects:
+   * - Updates local report query and tab only, causing the existing authenticated analytics read to refresh.
+   */
+  function viewErrors() {
+    const daily = !dailyAlerts.isError ? dailyAlerts.data : undefined;
+    const dailyWarning =
+      daily &&
+      usageWarnings(daily.settings, daily.today).includes(
+        USAGE_ALERT_KINDS.errors,
+      );
+    setQuery(
+      failedUsageQuery(
+        query,
+        dailyWarning ? { from: daily.from, to: daily.to } : undefined,
+      ),
+    );
+    if (dailyWarning) setPeriod(null);
+    setFiltersOpen(false);
+    setTab(USAGE_DASHBOARD_TABS.history);
+  }
+
   /**
    * Business purpose: Drill from a ranked chart into matching physical invocation history.
    * Business rules:
@@ -207,7 +254,8 @@ export function AdminUsagePage() {
           query.provider ||
           query.operationType ||
           query.agentRole ||
-          query.assessmentId ? (
+          query.assessmentId ||
+          query.attemptStatus ? (
             <Button
               variant="ghost"
               size="sm"
@@ -222,6 +270,7 @@ export function AdminUsagePage() {
                   operationType: undefined,
                   agentRole: undefined,
                   assessmentId: undefined,
+                  attemptStatus: undefined,
                   page: 1,
                 }))
               }
@@ -258,11 +307,15 @@ export function AdminUsagePage() {
               value={USAGE_DASHBOARD_TABS.overview}
               className="space-y-4"
             >
-              <AdminUsageMetrics summary={data.summary} />
+              <AdminUsageMetrics
+                summary={data.summary}
+                onViewErrors={viewErrors}
+                alerts={dailyAlerts.isError ? undefined : dailyAlerts.data}
+              />
               {/* The overview compares system usage with its top consumers in one desktop row; model analysis stays in its own tab. */}
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
                 <AdminUsageTrend report={data} metric={metric} />
-                <AdminUsageBarChart
+                <AdminUsageTopUsers
                   title={m("topUsers")}
                   rows={rankUsage(
                     data.breakdowns,
