@@ -11,6 +11,7 @@ import {
 } from "@lcsp/contracts/assessment-report";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import { AssessmentPdfRenderer } from "./assessment-pdf-renderer.service.js";
+import { RESPONSE_LANGUAGES } from "@lcsp/contracts/shared/locale";
 import { assessmentReportV2Html } from "./assessment-report-v2-pdf-html.js";
 import { legalLocator } from "./assessment-report-v2-pdf-presentation.js";
 
@@ -251,6 +252,7 @@ describe("AssessmentPdfRenderer", () => {
     options: {
       preview?: boolean;
       translations?: Readonly<Record<string, string>>;
+      locale?: (typeof RESPONSE_LANGUAGES)[keyof typeof RESPONSE_LANGUAGES];
     } = {},
   ) => {
     const renderer = new AssessmentPdfRenderer();
@@ -808,5 +810,17 @@ describe("AssessmentPdfRenderer", () => {
     extracted.text = extracted.text.normalize("NFC");
     await parser.destroy();
     expect(extracted.text).toContain(locator);
+  });
+
+  it("renders English PDF labels and Page X of Y footer when locale is en", async () => {
+    const bytes = await render(fixture(), { locale: RESPONSE_LANGUAGES.en });
+    const parser = new PDFParse({ data: bytes });
+    const extracted = await parser.getText();
+    extracted.text = extracted.text.normalize("NFC");
+    await parser.destroy();
+    expect(extracted.text).toContain("01 — EVALUATION RESULTS");
+    expect(extracted.text).toContain("Page 1 of");
+    expect(extracted.text).not.toContain("Trang 1 trên");
+    expect(extracted.text).not.toContain("KẾT QUẢ ĐÁNH GIÁ");
   });
 });

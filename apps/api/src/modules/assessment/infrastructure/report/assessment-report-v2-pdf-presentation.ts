@@ -8,6 +8,12 @@ import {
   RULE_DECISION_CRITERION_OUTCOMES,
 } from "@lcsp/contracts/assessment";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
+import {
+  DEFAULT_RESPONSE_LANGUAGE,
+  RESPONSE_LANGUAGES,
+  resolveResponseLanguage,
+  type ResponseLanguage,
+} from "@lcsp/contracts/shared/locale";
 import type { AssessmentReportV2Presentation } from "@lcsp/contracts/assessment-report";
 
 type RulePresentation =
@@ -60,6 +66,9 @@ export type ReportReferenceIndex = {
   criterionMappings: ReportCriterionMapping[];
 };
 
+// Why: PDF presentation chrome previously existed only as hardcoded Vietnamese constants, leaving English PDF downloads half-Vietnamese.
+// How: Store canonical Vietnamese and English presentation dictionaries under ResponseLanguage so every helper selects the caller's language consistently.
+// Invariant: Vietnamese strings remain unchanged when no locale is provided.
 const VIETNAMESE_LABELS = {
   applicable: "Áp dụng",
   notApplicable: "Không áp dụng",
@@ -73,9 +82,84 @@ const VIETNAMESE_LABELS = {
   repositoryDerived: "Quan sát từ mã nguồn",
   otherFact: "Dữ kiện đã được ghi nhận",
   repositoryEvidence: "Bằng chứng từ mã nguồn",
-  citedEvidence: "Bằng chứng được trích dẫn",
+  humanEvidence: "Thông tin/bằng chứng do người dùng cung cấp",
+  searchCoverageEvidence: "Phạm vi tìm kiếm đã ghi nhận",
   otherEvidence: "Bằng chứng đã được ghi nhận",
+  articlePrefix: "Điều ",
+  clausePrefix: "khoản ",
+  pointPrefix: "điểm ",
+  appendixLocatorFallback: "Vị trí được ghi trong phụ lục",
+  legalDocumentFallback: "Tài liệu pháp lý",
+  missingRuleTitle: "Chưa có tiêu đề nghĩa vụ tiếng Việt đã được xác minh.",
+  missingCriterionText:
+    "Mô tả tiêu chí chưa có bản tiếng Việt đã được xác minh; nguyên văn được giữ trong phụ lục.",
+  fields: {
+    requirementTitle: "Nội dung nghĩa vụ",
+    requirementProposition: "Mô tả nghĩa vụ",
+    conditions: "Điều kiện",
+    qualifiers: "Điều kiện bổ sung",
+    exceptions: "Ngoại lệ",
+    applicabilityGuidance: "Hướng dẫn áp dụng",
+    facts: "Dữ kiện",
+    concept: "Khái niệm",
+    legalIntent: "Ý định pháp lý",
+    decisionRationale: "Lý do quyết định",
+    criteria: "Tiêu chí",
+    criterionRationale: "Lý do tiêu chí",
+    recommendations: "Khuyến nghị",
+    scopeLimitations: "Giới hạn phạm vi",
+  },
 } as const;
+
+const ENGLISH_LABELS = {
+  applicable: "Applicable",
+  notApplicable: "Not applicable",
+  compliant: "Compliant",
+  nonCompliant: "Non-compliant",
+  notEvaluated: "Not evaluated (not applicable)",
+  insufficient: "Insufficient information",
+  met: "Met",
+  notMet: "Not met",
+  humanProvided: "User-provided",
+  repositoryDerived: "Observed from repository",
+  otherFact: "Recorded fact",
+  repositoryEvidence: "Repository source evidence",
+  humanEvidence: "User-provided information/evidence",
+  searchCoverageEvidence: "Recorded search coverage",
+  otherEvidence: "Recorded evidence",
+  articlePrefix: "Article ",
+  clausePrefix: "Clause ",
+  pointPrefix: "Point ",
+  appendixLocatorFallback: "Locator recorded in appendix",
+  legalDocumentFallback: "Legal document",
+  missingRuleTitle: "No verified obligation title available.",
+  missingCriterionText:
+    "Criterion description pending verification; raw text retained in appendix.",
+  fields: {
+    requirementTitle: "Obligation title",
+    requirementProposition: "Obligation description",
+    conditions: "Conditions",
+    qualifiers: "Qualifiers",
+    exceptions: "Exceptions",
+    applicabilityGuidance: "Applicability guidance",
+    facts: "Facts",
+    concept: "Concept",
+    legalIntent: "Legal intent",
+    decisionRationale: "Decision rationale",
+    criteria: "Criteria",
+    criterionRationale: "Criterion rationale",
+    recommendations: "Recommendations",
+    scopeLimitations: "Scope limitations",
+  },
+} as const;
+
+const LABELS_BY_LANGUAGE: Record<
+  ResponseLanguage,
+  typeof VIETNAMESE_LABELS | typeof ENGLISH_LABELS
+> = {
+  [RESPONSE_LANGUAGES.vi]: VIETNAMESE_LABELS,
+  [RESPONSE_LANGUAGES.en]: ENGLISH_LABELS,
+};
 
 const KNOWN_TRANSLATIONS = new Map<string, string>([
   ["UNCONDITIONAL", "Áp dụng chung, không có điều kiện riêng"],
@@ -126,33 +210,42 @@ const containsInternalNarrativeLabels = (text: string) =>
   );
 
 /**
- * Business purpose: Select the appropriate Vietnamese text projection for report narrative strings without mutating or destroying substantive content.
+ * Business purpose: Select the appropriate localized text projection for report narrative strings without mutating or destroying substantive content.
  *
  * Business rules:
- * - Prefer explicit user-supplied translations from the translation catalog, then known canonical translations, and preserve substantive Vietnamese text with diacritics.
- * - Never strip parenthetical English clauses, legal exceptions, or qualifications via heuristic regexes; substantive content must remain intact.
+ * - Prefer explicit caller-supplied translations from the translation catalog.
+ * - For Vietnamese output, apply known canonical translations and preserve substantive Vietnamese text with diacritics.
+ * - For English output, preserve readable non-internal prose so English authored content is never replaced with missing-translation placeholders.
+ * - Never strip parenthetical clauses, legal exceptions, or qualifications via heuristic regexes; substantive content must remain intact.
  *
  * Execution flow:
  * 1. Trim the input value and return undefined for empty strings.
  * 2. Look up the value in the translation catalog and return the non-empty translation if found.
- * 3. Check for an exact canonical translation in KNOWN_TRANSLATIONS.
- * 4. If the text contains Vietnamese diacritics and no internal narrative labels, preserve the substantive text as-is.
- * 5. Return undefined if no suitable translation is available so the caller can fall back to the truthful original in the appendix.
+ * 3. When targeting English, return readable non-internal prose directly.
+ * 4. Otherwise check KNOWN_TRANSLATIONS or substantive Vietnamese text without internal labels.
  *
  * Failure cases:
- * - Empty text returns undefined; unrecognized untranslated text returns undefined for truthful fallback rather than corrupted output.
+ * - Empty text returns undefined; unrecognized internal narrative strings return undefined for truthful fallback rather than corrupted output.
  *
  * Side effects:
  * - Pure function; no external or persistent state changes.
  */
+// Why: English localized reports already have English prose in the artifact, which failed the Vietnamese-diacritics guard and triggered Vietnamese fallback warnings.
+// How: Resolve ResponseLanguage and allow non-internal prose directly when rendering English output while retaining strict Vietnamese validation for Vietnamese output.
+// Invariant: Internal technical narrative markers are never exposed verbatim in customer-facing text.
 export function localizeReportText(
   text: string,
   translations: ReportTranslationCatalog = {},
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
 ): string | undefined {
   const value = text.trim();
   if (!value) return undefined;
   const translated = translations[value];
   if (translated?.trim()) return translated.trim();
+  const targetLocale = resolveResponseLanguage(locale);
+  if (targetLocale === RESPONSE_LANGUAGES.en) {
+    return containsInternalNarrativeLabels(value) ? undefined : value;
+  }
   const exact = KNOWN_TRANSLATIONS.get(value);
   if (exact) return exact;
   if (
@@ -164,62 +257,127 @@ export function localizeReportText(
   return undefined;
 }
 
-export function localizedApplicability(value: string): string {
+/**
+ * Business purpose: Map canonical rule applicability outcomes to human-readable labels in the active report language.
+ * Business rules: Recognized canonical outcomes map deterministically; unrecognized outcomes fall back to insufficient-information text without altering findings.
+ * Execution flow: 1. Resolve the active label table. 2. Match canonical applicability constants.
+ * Failure cases: Unknown strings return the localized insufficient-information label.
+ * Side effects: Pure mapping; no persisted state is mutated.
+ */
+export function localizedApplicability(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const labels = LABELS_BY_LANGUAGE[resolveResponseLanguage(locale)];
   if (value === RULE_DECISION_APPLICABILITIES.APPLICABLE)
-    return VIETNAMESE_LABELS.applicable;
+    return labels.applicable;
   if (value === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE)
-    return VIETNAMESE_LABELS.notApplicable;
-  return VIETNAMESE_LABELS.insufficient;
+    return labels.notApplicable;
+  return labels.insufficient;
 }
 
+/**
+ * Business purpose: Map canonical rule compliance outcomes to human-readable labels in the active report language.
+ * Business rules: Non-applicable rules always render as not-evaluated regardless of stale compliance values; compliance verdicts never upgrade non-applicable scope.
+ * Execution flow: 1. Check applicability scope. 2. Map compliance verdict using the active language dictionary.
+ * Failure cases: Missing or unrecognized compliance codes render as insufficient information.
+ * Side effects: Pure mapping; accepted compliance conclusions are unchanged.
+ */
 export function localizedCompliance(
   applicability: string,
   compliance: string | null,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
 ): string {
+  const labels = LABELS_BY_LANGUAGE[resolveResponseLanguage(locale)];
   if (applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE)
-    return VIETNAMESE_LABELS.notEvaluated;
+    return labels.notEvaluated;
   if (compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT)
-    return VIETNAMESE_LABELS.compliant;
+    return labels.compliant;
   if (compliance === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT)
-    return VIETNAMESE_LABELS.nonCompliant;
-  return VIETNAMESE_LABELS.insufficient;
+    return labels.nonCompliant;
+  return labels.insufficient;
 }
 
-export function localizedCriterionOutcome(value: string): string {
-  if (value === RULE_DECISION_CRITERION_OUTCOMES.MET)
-    return VIETNAMESE_LABELS.met;
-  if (value === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET)
-    return VIETNAMESE_LABELS.notMet;
-  return localizeReportText(value) ?? VIETNAMESE_LABELS.insufficient;
+/**
+ * Business purpose: Map canonical criterion outcomes to human-readable labels in the active report language.
+ * Business rules: Standard met/not-met outcomes map to approved labels; custom text passes through report text localization before falling back.
+ * Execution flow: 1. Resolve active language labels. 2. Match met/not-met outcomes or localize custom outcome text.
+ * Failure cases: Empty or unlocalizable values return the insufficient-information label.
+ * Side effects: Pure formatting.
+ */
+export function localizedCriterionOutcome(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
+  if (value === RULE_DECISION_CRITERION_OUTCOMES.MET) return labels.met;
+  if (value === RULE_DECISION_CRITERION_OUTCOMES.NOT_MET) return labels.notMet;
+  return localizeReportText(value, {}, targetLocale) ?? labels.insufficient;
 }
 
-export function localizedFactAuthority(value: string): string {
+/**
+ * Business purpose: Map fact authority indicators to clear provenance labels in the active report language.
+ * Business rules: Distinguish user-supplied answers from repository-derived evidence facts cleanly.
+ * Execution flow: 1. Resolve language label set. 2. Map canonical authority constants or localize text fallback.
+ * Failure cases: Unrecognized authorities display the generic recorded-fact label.
+ * Side effects: Pure formatting.
+ */
+export function localizedFactAuthority(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
   if (value === ASSESSMENT_FACT_AUTHORITIES.HUMAN_PROVIDED)
-    return VIETNAMESE_LABELS.humanProvided;
+    return labels.humanProvided;
   if (value === ASSESSMENT_FACT_AUTHORITIES.EVIDENCE_CITED)
-    return VIETNAMESE_LABELS.repositoryDerived;
-  return localizeReportText(value) ?? VIETNAMESE_LABELS.otherFact;
+    return labels.repositoryDerived;
+  return localizeReportText(value, {}, targetLocale) ?? labels.otherFact;
 }
 
-export function localizedEvidenceType(value: string): string {
+/**
+ * Business purpose: Map evidence source types to human-readable labels in the active report language.
+ * Business rules: Repository code, user answers, and search coverage retain distinct provenance descriptions.
+ * Execution flow: 1. Resolve active language labels. 2. Match canonical evidence type constants or localize fallback text.
+ * Failure cases: Unknown types render with the localized generic evidence label.
+ * Side effects: Pure formatting.
+ */
+export function localizedEvidenceType(
+  value: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
   if (value === ASSESSMENT_EVIDENCE_TYPES.REPOSITORY_SOURCE)
-    return VIETNAMESE_LABELS.repositoryEvidence;
+    return labels.repositoryEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.HUMAN_ANSWER)
-    return "Thông tin/bằng chứng do người dùng cung cấp";
+    return labels.humanEvidence;
   if (value === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE)
-    return "Phạm vi tìm kiếm đã ghi nhận";
-  return localizeReportText(value) ?? VIETNAMESE_LABELS.otherEvidence;
+    return labels.searchCoverageEvidence;
+  return localizeReportText(value, {}, targetLocale) ?? labels.otherEvidence;
 }
 
-export function legalLocator(locator: string): string {
+/**
+ * Business purpose: Format structured legal citation locators (`art-X::cl-Y::pt-z`) into readable references in the active language.
+ * Business rules: Only extract standard article, clause, and point identifiers without inventing unparsed locators.
+ * Execution flow: 1. Parse article, clause, and point segments. 2. Prefix each segment using the target language table or return the appendix fallback.
+ * Failure cases: Non-standard locators return the localized appendix fallback while raw locators remain visible in traceability tables.
+ * Side effects: Pure formatting.
+ */
+export function legalLocator(
+  locator: string,
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
+): string {
+  const labels = LABELS_BY_LANGUAGE[resolveResponseLanguage(locale)];
   const parts: string[] = [];
   const article = locator.match(/(?:^|::)art-(\d+)/u);
   const clause = locator.match(/(?:^|::)cl-(\d+)/u);
   const point = locator.match(/(?:^|::)pt-([a-z0-9đ]+)/iu);
-  if (article) parts.push(`Điều ${article[1]}`);
-  if (clause) parts.push(`khoản ${clause[1]}`);
-  if (point) parts.push(`điểm ${point[1]}`);
-  return parts.join(", ") || "Vị trí được ghi trong phụ lục";
+  if (article) parts.push(`${labels.articlePrefix}${article[1]}`);
+  if (clause) parts.push(`${labels.clausePrefix}${clause[1]}`);
+  if (point) parts.push(`${labels.pointPrefix}${point[1]}`);
+  return parts.join(", ") || labels.appendixLocatorFallback;
 }
 
 function sourceKey(
@@ -228,10 +386,20 @@ function sourceKey(
   return `${source.documentId}\u0000${source.locator}\u0000${source.contentSha256}`;
 }
 
+/**
+ * Business purpose: Build deterministic technical reference codes and localized traceability appendix tables for a V2 report model.
+ * Business rules: Every rule, legal reference, fact, evidence item, and raw unlocalized narrative preserves its canonical identifier in the appendix.
+ * Execution flow: 1. Deduplicate canonical rules, facts, evidence, and legal sources. 2. Record unlocalized technical strings according to the target language. 3. Return reference lookups and localized appendix projections.
+ * Failure cases: Empty or unlocalizable field values remain traced under technical IDs without altering source hashes or verdicts.
+ * Side effects: Pure indexing and projection; does not mutate the presentation model.
+ */
 export function buildReportReferenceIndex(
   model: AssessmentReportV2Presentation,
   translations: ReportTranslationCatalog = {},
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
 ): ReportReferenceIndex {
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
   const ruleIds = [
     ...new Set(model.obligationDetails.map((item) => item.assessmentRuleId)),
   ];
@@ -309,8 +477,10 @@ export function buildReportReferenceIndex(
     if (value.startsWith("LegalRequirement:")) return;
     if (
       !value ||
-      (localizeReportText(value, translations) &&
-        (!translations[value] || hasVietnameseDiacritics(value)))
+      (localizeReportText(value, translations, targetLocale) &&
+        (targetLocale === RESPONSE_LANGUAGES.en ||
+          !translations[value] ||
+          hasVietnameseDiacritics(value)))
     )
       return;
     let reference = rawTextLabels.get(value);
@@ -330,40 +500,40 @@ export function buildReportReferenceIndex(
     for (const requirement of rule.legalRequirements) {
       retainOriginal(
         rule.assessmentRuleId,
-        "Nội dung nghĩa vụ",
+        labels.fields.requirementTitle,
         requirement.title,
       );
       retainOriginal(
         rule.assessmentRuleId,
-        "Mô tả nghĩa vụ",
+        labels.fields.requirementProposition,
         requirement.proposition,
       );
     }
     for (const [field, values] of [
-      ["Điều kiện", rule.conditions],
-      ["Điều kiện bổ sung", rule.qualifiers],
-      ["Ngoại lệ", rule.exceptions],
-      ["Hướng dẫn áp dụng", [rule.applicabilityGuidance]],
-      ["Dữ kiện", rule.observedFacts.map((fact) => fact.statement)],
-      ["Khái niệm", [rule.concept]],
-      ["Ý định pháp lý", [rule.legalIntent]],
-      ["Lý do quyết định", [rule.rationale]],
+      [labels.fields.conditions, rule.conditions],
+      [labels.fields.qualifiers, rule.qualifiers],
+      [labels.fields.exceptions, rule.exceptions],
+      [labels.fields.applicabilityGuidance, [rule.applicabilityGuidance]],
+      [labels.fields.facts, rule.observedFacts.map((fact) => fact.statement)],
+      [labels.fields.concept, [rule.concept]],
+      [labels.fields.legalIntent, [rule.legalIntent]],
+      [labels.fields.decisionRationale, [rule.rationale]],
       [
-        "Tiêu chí",
+        labels.fields.criteria,
         rule.criterionDecisions.map((criterion) => criterion.statement),
       ],
       [
-        "Lý do tiêu chí",
+        labels.fields.criterionRationale,
         rule.criterionDecisions.map((criterion) => criterion.rationale),
       ],
-      ["Khuyến nghị", rule.recommendations],
+      [labels.fields.recommendations, rule.recommendations],
     ] as Array<[string, string[]]>) {
       for (const value of values)
         retainOriginal(rule.assessmentRuleId, field, value);
     }
   }
   for (const limitation of model.scopeTraceability.scopeLimitations)
-    retainOriginal("", "Giới hạn phạm vi", limitation);
+    retainOriginal("", labels.fields.scopeLimitations, limitation);
 
   return {
     ruleReference: (id) => ruleLabels.get(id) ?? "",
@@ -373,27 +543,35 @@ export function buildReportReferenceIndex(
     factReference: (id) => factLabels.get(id) ?? "",
     evidenceReference: (id) => evidenceLabels.get(id) ?? "",
     textReference: (text) => rawTextLabels.get(text.trim()) ?? "",
-    sources: [...sourceRecords.entries()].map(([key, source]) => ({
-      reference: sourceLabels.get(key) ?? "",
-      documentName: legalDocumentDisplayName(
+    sources: [...sourceRecords.entries()].map(([key, source]) => {
+      const displayName = legalDocumentDisplayName(
         source.documentId,
         source.documentTitle,
-      ),
-      locator: legalLocator(source.locator),
-      sourceLocator: source.locator,
-      documentId: source.documentId,
-      sourceHash: source.contentSha256,
-    })),
+      );
+      return {
+        reference: sourceLabels.get(key) ?? "",
+        documentName:
+          targetLocale === RESPONSE_LANGUAGES.en &&
+          !source.documentTitle &&
+          displayName === VIETNAMESE_LABELS.legalDocumentFallback
+            ? ENGLISH_LABELS.legalDocumentFallback
+            : displayName,
+        locator: legalLocator(source.locator, targetLocale),
+        sourceLocator: source.locator,
+        documentId: source.documentId,
+        sourceHash: source.contentSha256,
+      };
+    }),
     facts: [...factRecords.entries()].map(([id, record]) => ({
       reference: factLabels.get(id) ?? "",
       id,
-      authority: localizedFactAuthority(record.authority),
+      authority: localizedFactAuthority(record.authority, targetLocale),
     })),
     evidence: [...evidenceRecords.entries()].map(([id, record]) => ({
       reference: evidenceLabels.get(id) ?? "",
       id,
       locator: record.locator,
-      type: localizedEvidenceType(record.type),
+      type: localizedEvidenceType(record.type, targetLocale),
       contentHash: record.contentHash,
     })),
     technicalTexts,
@@ -414,12 +592,22 @@ export function buildReportReferenceIndex(
   };
 }
 
+/**
+ * Business purpose: Select the localized display title for a legal obligation rule card without omitting unverified titles.
+ * Business rules: Prefer localized requirement titles, fall back to the opening sentence of localized propositions, and emit an explicit missing-title message when none is available.
+ * Execution flow: 1. Resolve target language labels. 2. Localize requirement titles and strip legacy bilingual markers. 3. Fall back to proposition excerpt or missing-title notice.
+ * Failure cases: Rules with only raw unlocalized technical strings render the localized missing-title placeholder.
+ * Side effects: Pure projection.
+ */
 export function ruleTitleInVietnamese(
   rule: RulePresentation,
   translations: ReportTranslationCatalog = {},
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
 ): string {
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
   const title = rule.legalRequirements
-    .map((item) => localizeReportText(item.title, translations))
+    .map((item) => localizeReportText(item.title, translations, targetLocale))
     .find((item): item is string => Boolean(item));
   if (title)
     return title.replace(
@@ -427,7 +615,9 @@ export function ruleTitleInVietnamese(
       "",
     );
   const proposition = rule.legalRequirements
-    .map((item) => localizeReportText(item.proposition, translations))
+    .map((item) =>
+      localizeReportText(item.proposition, translations, targetLocale),
+    )
     .find((item): item is string => Boolean(item));
   if (proposition)
     return (
@@ -435,14 +625,28 @@ export function ruleTitleInVietnamese(
         .replace(/ \(nguyên văn song ngữ được lưu trong phụ lục\)$/u, "")
         .split(/(?<=[.!?])\s/u, 1)[0] ?? proposition
     );
-  return "Chưa có tiêu đề nghĩa vụ tiếng Việt đã được xác minh.";
+  return labels.missingRuleTitle;
 }
 
+/**
+ * Business purpose: Extract the human-readable criterion description in the active report language while shielding internal technical directives.
+ * Business rules: Prefer explicit translations; extract embedded Proposition clauses when safe in the active language; otherwise return a transparent placeholder.
+ * Execution flow: 1. Attempt direct text localization. 2. Extract embedded Proposition clause if applicable. 3. Return localized proposition or placeholder text.
+ * Failure cases: Unlocalizable raw criterion markup falls back to the localized missing-criterion notice.
+ * Side effects: Pure projection.
+ */
 export function criterionPresentation(
   criterion: RulePresentation["criterionDecisions"][number],
   translations: ReportTranslationCatalog = {},
+  locale: ResponseLanguage = DEFAULT_RESPONSE_LANGUAGE,
 ): string {
-  const statement = localizeReportText(criterion.statement, translations);
+  const targetLocale = resolveResponseLanguage(locale);
+  const labels = LABELS_BY_LANGUAGE[targetLocale];
+  const statement = localizeReportText(
+    criterion.statement,
+    translations,
+    targetLocale,
+  );
   if (statement) return statement;
   const proposition = criterion.statement
     .match(
@@ -453,6 +657,11 @@ export function criterionPresentation(
       /\s*\([^()]*\b(?:must|agencies|organizations|individuals)\b[^()]*\)/giu,
       "",
     );
-  if (proposition && hasVietnameseDiacritics(proposition)) return proposition;
-  return "Mô tả tiêu chí chưa có bản tiếng Việt đã được xác minh; nguyên văn được giữ trong phụ lục.";
+  if (
+    proposition &&
+    (targetLocale === RESPONSE_LANGUAGES.en ||
+      hasVietnameseDiacritics(proposition))
+  )
+    return proposition;
+  return labels.missingCriterionText;
 }
