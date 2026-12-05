@@ -370,13 +370,15 @@ export function assessmentReportV3Html(
       ])
     : [];
   // The web and PDF consume the same projection; legacy models never imply low risk.
-  const riskStatus = model.riskAssessment?.aggregateFindingRisk.status ??
+  const riskStatus =
+    model.riskAssessment?.aggregateFindingRisk.status ??
     RISK_ASSESSMENT_STATUSES.NOT_ASSESSED;
-  const riskText = riskStatus === RISK_ASSESSMENT_STATUSES.ASSESSED
-    ? "Đã đánh giá"
-    : riskStatus === RISK_ASSESSMENT_STATUSES.UNKNOWN
-      ? "Chưa xác định"
-      : "Chưa đánh giá";
+  const riskText =
+    riskStatus === RISK_ASSESSMENT_STATUSES.ASSESSED
+      ? "Đã đánh giá"
+      : riskStatus === RISK_ASSESSMENT_STATUSES.UNKNOWN
+        ? "Chưa xác định"
+        : "Chưa đánh giá";
   const riskSection = `<div class="note"><strong>Đánh giá rủi ro</strong><br>Phân loại rủi ro hệ thống AI: Chưa đánh giá<br>Rủi ro tuân thủ của các phát hiện: ${inline(riskText)}<br>Báo cáo chưa có đánh giá rủi ro được xác minh độc lập. Kết quả tuân thủ và ưu tiên khắc phục không xác lập mức độ rủi ro.</div>`;
 
   const publicationText = options.preview
