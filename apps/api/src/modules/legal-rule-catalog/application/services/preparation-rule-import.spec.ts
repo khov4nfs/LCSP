@@ -787,6 +787,19 @@ describe("PreparationRuleService.importAssessmentRules", () => {
         revision: 1,
         assessmentRuleCount: 1,
         replayed: false,
+        sourceContent: "Legal text",
+        sourceHierarchy: {
+          clause: "Legal text",
+        },
+        assessmentRules: [
+          {
+            assessmentRuleId: `${ruleId}:check-mark`,
+            concept: "Kiểm tra dấu máy đọc",
+            mainGroup: "AI_RISK_MANAGEMENT_ASSURANCE",
+            qualifiers: [],
+            investigationGoals: [],
+          },
+        ],
       },
     ]);
     expect(tx.preparationRule.upsert).not.toHaveBeenCalled();

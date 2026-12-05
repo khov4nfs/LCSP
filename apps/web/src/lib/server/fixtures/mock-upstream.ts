@@ -137,6 +137,14 @@ export async function getMockUpstreamResponse(
           createdAt: "2026-09-02T00:00:00.000Z",
         },
       },
+      operationalPriorities: {
+        awaitingInputCount: 12,
+        failedAssessmentsCount: 6,
+        pendingLegalReviewsCount: 4,
+        totalExceptionsCount: 18,
+        totalOutstandingCount: 22,
+        totalLegalSourcesCount: 372,
+      },
     };
     return okResult(overviewData);
   }

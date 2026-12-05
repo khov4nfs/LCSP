@@ -40,6 +40,46 @@ export function AdminRecentActivityCard({
     "pages.admin.overview.recentActivity.subtitle" as MessageKey,
   );
 
+  const resolveActionLabel = (item: AdminRecentActivityItem): string => {
+    switch (item.actionKey) {
+      case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.actions.suspendedAccount" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.actions.restoredAccount" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.actions.invitedUser" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.actions.activatedLegalSource" as MessageKey,
+        );
+      default:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.targets.system" as MessageKey,
+        );
+    }
+  };
+
+  // Why: Raw eventType strings ("event.legal-source.activated.v1") and prefixed UUIDs ("legal-source-version:<uuid>")
+  // are internal audit identifiers that end users cannot understand.
+  // How: Combine the localized action label with the human-readable target when available, stripping opaque prefixes.
+  // Invariant: Never expose raw "event.*" or "legal-source-version:<uuid>" strings in the Event column.
+  const formatEventTitle = (item: AdminRecentActivityItem): string => {
+    const actionLabel = resolveActionLabel(item);
+    const rawTarget = item.target?.trim();
+    const isOpaqueTarget =
+      !rawTarget ||
+      /^legal-source-version:[0-9a-f-]+$/i.test(rawTarget) ||
+      /^event\.[a-z0-9.-]+$/i.test(rawTarget);
+
+    return isOpaqueTarget ? actionLabel : `${actionLabel} · ${rawTarget}`;
+  };
+
   const resolveAreaLabel = (item: AdminRecentActivityItem): string => {
     switch (item.actionKey) {
       case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
@@ -188,7 +228,7 @@ export function AdminRecentActivityCard({
           <div>
             {/* Table Header (#1711:9049) */}
             <div className="flex min-h-9.5 items-center bg-[#E8EEF3] px-4 text-xs font-semibold text-[#435367]">
-              <div className="w-70 shrink-0">Assessment / event</div>
+              <div className="w-70 shrink-0">Event</div>
               <div className="w-45 shrink-0">Area</div>
               <div className="w-40 shrink-0">Status</div>
               <div className="w-42.5 shrink-0">Updated</div>
@@ -202,11 +242,7 @@ export function AdminRecentActivityCard({
                 return (
                   <AdminEventsTableRow
                     key={item.id}
-                    event={
-                      item.target
-                        ? item.target
-                        : item.eventType || "Operational event"
-                    }
+                    event={formatEventTitle(item)}
                     area={resolveAreaLabel(item)}
                     statusBadge={
                       <AdminStatusBadge
