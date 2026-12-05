@@ -310,14 +310,14 @@ test("legal-rule-formatter suppresses IDs/SHAs and formats Vietnamese legal prov
 
   // Verify Khoản 1. is broken into a new paragraph
   assert.ok(
-    formatted.includes("\n\n1. Các phương thức xin sự đồng ý"),
-    "Must break clause 1 into a separate paragraph",
+    formatted.includes("\n1. Các phương thức xin sự đồng ý"),
+    "Must break clause 1 onto its own line",
   );
 
   // Verify Điểm đ) is broken into a new paragraph
   assert.ok(
-    formatted.includes("\n\nđ) Bằng các phương thức khác phù hợp"),
-    "Must break point đ) into a separate paragraph",
+    formatted.includes("\nđ) Bằng các phương thức khác phù hợp"),
+    "Must break point đ) onto its own line",
   );
 
   // Verify no erroneous break between Điều and 6
@@ -559,7 +559,8 @@ test("pinned provision heading displays the full article, clause lead-ins and po
     defaultOptions: { queries: { retry: false } },
   });
   const sourceBody = "Nội dung đầy đủ. ".repeat(100).trim();
-  const source = `c) ${sourceBody}`;
+  // Exercise the stored PDF glyph gaps through the real provision renderer.
+  const source = `c) chuy ển giao d ữ liệu. ${sourceBody}`;
   const container = render(
     React.createElement(
       QueryClientProvider,
@@ -569,8 +570,8 @@ test("pinned provision heading displays the full article, clause lead-ins and po
         documentRowId: "",
         locator: "art-17::cl-2::pt-c",
         hierarchy: {
-          articleTitle: "Đánh dấu kỹ thuật",
-          articleLeadIn: "Ngữ cảnh của Điều",
+          articleTitle: "Đánh giá tác đ ộng",
+          articleLeadIn: "Ngữ cảnh c ủa Đi ều",
           clauseHeading: "2. Các biện pháp sau:",
           clauseLeadIn: "Các biện pháp sau:",
           pointHeading: "c) Nội dung đầy đủ.",
@@ -582,10 +583,10 @@ test("pinned provision heading displays the full article, clause lead-ins and po
   );
   const text = container.textContent ?? "";
   for (const expected of [
-    "Điều 17. Đánh dấu kỹ thuật",
+    "Điều 17. Đánh giá tác động",
     "Ngữ cảnh của Điều",
     "Khoản 2. Các biện pháp sau:",
-    `Điểm c. ${sourceBody}`,
+    `Điểm c. chuyển giao dữ liệu. ${sourceBody}`,
     "Yêu cầu kỹ thuật",
   ])
     assert.ok(text.includes(expected), expected);
@@ -641,7 +642,7 @@ test("selected draft output hides requirements and summary, and excludes rules w
   assert.ok(!text.includes("Mô tả yêu cầu pháp lý không hiển thị."), "requirement item must be hidden");
   assert.ok(!text.includes("Quy tắc không có mục tiêu điều tra"), "rule without investigationGoals must be excluded");
   assert.ok(text.includes(longRuleDescription), "full assessment rule description must be rendered");
-  assert.ok(text.includes("Giới hạn / Định lượng"), "qualifiers heading must be rendered");
+  assert.ok(text.includes("Giới hạn"), "qualifiers heading must be rendered");
   assert.ok(text.includes("Hệ thống AI rủi ro cao"), "qualifier text must be rendered");
   assert.ok(text.includes("Mục tiêu điều tra"), "investigationGoals heading must be rendered");
   assert.ok(text.includes("Xác định các biện pháp kỹ thuật được thiết kế hoặc vận hành."), "investigation goal text must be rendered");

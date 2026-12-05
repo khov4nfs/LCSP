@@ -25,6 +25,8 @@ import {
 
 export interface EvaluatedRelation {
   id: string;
+  // Keeps the exact reference span available for the relation's read projection.
+  referenceId: string | null;
   kind: LegalRelationKind;
   granularity: LegalRelationGranularity | null;
   reviewState: LegalRelationReviewState;
@@ -72,7 +74,7 @@ export class LegalRelationEffectsService {
    * 1. Load the materialization's relations, the version's decisions and the citing documents' effective dates.
    * 2. Load nodes, chunk mappings and the current chunk effect state.
    * 3. Apply exact review decisions and flag relations with matching loose rejection history.
-   * 4. Run the planner at the supplied moment and return the relations with their effect states.
+   * 4. Run the planner at the supplied moment and return the relations with their reference identities and effect states.
    *
    * Failure cases:
    * - Database errors propagate; an empty graph yields an empty evaluation.
@@ -158,6 +160,8 @@ export class LegalRelationEffectsService {
       const kind = fromPrismaLegalRelationKind(row.kind);
       return {
         id: row.id,
+        // Reference identity identifies the cited span without changing the effect plan.
+        referenceId: row.referenceId,
         kind,
         granularity: row.granularity
           ? fromPrismaLegalRelationGranularity(row.granularity)
