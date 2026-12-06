@@ -661,9 +661,7 @@ function buildSourceHierarchy(
     articleLeadIn && articleHeading && !articleHeading.includes(articleLeadIn)
       ? `${articleHeading} ${articleLeadIn}`
       : articleHeading || articleLeadIn;
-  const clause = hasClause
-    ? content
-    : (clauseHeading || clauseLeadIn).trim();
+  const clause = hasClause ? content : (clauseHeading || clauseLeadIn).trim();
   const point = hasPoint ? content : "";
   const resolvedArticle =
     !hasClause && !hasPoint && content ? content : article;
