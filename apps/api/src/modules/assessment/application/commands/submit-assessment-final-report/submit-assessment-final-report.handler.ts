@@ -671,7 +671,9 @@ export class SubmitAssessmentFinalReportHandler implements ICommandHandler<Submi
         // Why: `statutoryRiskClassification` is only defined on the strict V4 report schema (`v4-schemas.ts`).
         // How: Narrow `report` to V4 before attaching `riskPhase.statutory` so V3 strict-object parsing and `tsc` agree.
         // Invariants: Persisted V4 statutory risk snapshots remain verified while V3 schemas remain untouched.
-        if (report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION) {
+        if (
+          report.schemaVersion === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
+        ) {
           report = {
             ...report,
             statutoryRiskClassification: riskPhase.statutory,
