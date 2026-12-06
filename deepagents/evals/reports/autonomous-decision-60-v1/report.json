@@ -1,21 +1,37 @@
 {
   "evaluationScope": "COMPONENT_LEVEL_DETERMINISTIC_60",
-  "commitSha": "c7f009fdaea8a583fbc4b3551e3a7b07362d93f6",
+  "commitSha": "d908eadff5e6f3104f8ff198f6d8df2a336f0593",
   "corpusSha256": "86001dbad5f4c767fa9e969d64280ee85925fd2fbc6851ba78cf941ff96ef88e",
   "corpusTotalCases": 60,
   "candidateMetrics": {
     "totalCases": 60,
-    "passedCases": 60,
-    "componentPassRate": 1.0,
+    "passedCases": 57,
+    "componentPassRate": 0.95,
     "applicabilityComponentAccuracy": 1.0,
-    "componentHitlMissRate": 0.0,
+    "componentHitlMissRate": 0.1,
     "necessaryHitlRecall": 1.0,
     "falseFactDeduplication": 0,
     "unsupportedCriticalFindings": 0,
     "decisionTraceCompleteness": 1.0,
     "componentAutoAcceptRate": 1.0
   },
-  "failingCases": [],
+  "failingCases": [
+    {
+      "id": "BC-02",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": false
+    },
+    {
+      "id": "BC-08",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": false
+    },
+    {
+      "id": "AR-10",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": false
+    }
+  ],
   "perCaseOutcomes": [
     {
       "id": "RA-01",
@@ -75,7 +91,7 @@
     {
       "id": "BC-02",
       "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
-      "passed": true
+      "passed": false
     },
     {
       "id": "BC-03",
@@ -105,7 +121,7 @@
     {
       "id": "BC-08",
       "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
-      "passed": true
+      "passed": false
     },
     {
       "id": "BC-09",
@@ -265,7 +281,7 @@
     {
       "id": "AR-10",
       "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
-      "passed": true
+      "passed": false
     },
     {
       "id": "RR-01",
