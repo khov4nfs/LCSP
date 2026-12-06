@@ -16,6 +16,8 @@ import {
   ASSESSMENT_ROOT_BOUNDARY,
   ASSESSMENT_ROOT_COMMAND_TYPES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
   ROOT_CAPACITY_ID,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
@@ -880,7 +882,20 @@ integration(
       });
     });
 
-    it("requires every current open dependency to have a newest UNKNOWN response", async () => {
+    it("admits a saved uncertainty proposal for review at its exact checkpoint", async () => {
+      const review = await enqueueHumanReview({
+        latest: {
+          doesNotKnow: false,
+          answer: "The source is public. We cannot confirm who operates it.",
+          proposalId: randomUUID(),
+          proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
+          guardFailure: HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW,
+        },
+      });
+      expect(await a.reserve(review.reservation)).toMatchObject({ admitted: true });
+    });
+
+    it("requires every current open dependency to have a newest reviewable response", async () => {
       const review = await enqueueHumanReview({ answered: false });
       expect(await a.reserve(review.reservation)).toMatchObject({
         admitted: false,

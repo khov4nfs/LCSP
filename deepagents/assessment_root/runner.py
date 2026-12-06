@@ -20,7 +20,7 @@ from evals.run_manifest import save_runtime_manifest, settle_runtime_manifest
 from pathlib import Path
 import os
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
-from assessment_root.tools import RootRun, SearchTrace
+from assessment_root.tools import RootRun, SearchTrace, is_reviewable_human_answer
 from assessment_root.runtime_control import RootRuntimeControl
 from middleware.failure_policy import AgentRunBudgetExceeded
 from middleware.usage_metering import active_agent_run_state, activate_agent_run_state
@@ -268,7 +268,8 @@ def _review_checkpoint_recovery_authorized(agent: Any, saved: Any, claim: dict[s
         latest = answers[-1] if answers else {}
         if (not row or row.get("status") != "OPEN" or row.get("resolvedFactId") is not None
                 or row.get("checkpointId") != authorized or latest.get("checkpointId") != authorized
-                or latest.get("doesNotKnow") is not True or latest.get("answer") is not None
+                # An uncertainty-held proposal can be read on the same bound review path.
+                or not is_reviewable_human_answer(latest)
                 or latest.get("requestRevision") != row.get("requestRevision")):
             return False
     prior_producer = claim.get("humanAnswerReviewExecutionId")

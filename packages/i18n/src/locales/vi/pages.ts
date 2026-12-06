@@ -1137,8 +1137,8 @@ export const viPages = {
       selectOneCount: "Chọn một · đã chọn {count}",
       selectMany: "Chọn tất cả những mục phù hợp",
       selectManyCount: "Chọn tất cả mục phù hợp · đã chọn {count}",
-      booleanHint:
-        "Chọn một đáp án. Nếu chưa thể xác minh, chọn Tôi không biết.",
+      // The answer form has only its Yes and No choices.
+      booleanHint: "Chọn một đáp án.",
       yes: "Có",
       no: "Không",
       typeSingle: "Chọn một đáp án",
@@ -6597,7 +6597,7 @@ export const viPages = {
       answerPendingReview:
         "Câu trả lời đã được lưu để xem xét. Yêu cầu này vẫn đang mở.",
       answerNeedsClarification:
-        "Câu trả lời đã được lưu, nhưng yêu cầu vẫn cần thông tin xác nhận. Hãy làm rõ câu trả lời hoặc chọn “Tôi không biết”.",
+        "Câu trả lời đã được lưu. Yêu cầu vẫn mở trong lúc thông tin được xem xét.",
       answeredNote:
         "Câu trả lời của bạn đã được ghi nhận và gắn với {rule}. Kết quả giữ nguyên cho đến khi quy tắc được đánh giá lại.",
       reviewFindings: "Xem kết quả",

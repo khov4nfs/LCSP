@@ -78,7 +78,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
   ) {}
 
   /**
-   * Business purpose: Record an authenticated customer's factual answer and resume the same Assessment only when its human blockers are resolved.
+   * Business purpose: Record a customer's answer and let the same Assessment resume or review it under checkpoint authority.
    *
    * Business rules:
    * - Only the Assessment owner may answer an open request at the current request and case revisions and its bound native checkpoint.
@@ -89,7 +89,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * - Clear proposals are accepted with their evidence/fact atomically; ambiguous or conflicting proposals remain pending without case mutation.
    * - Pending-review historical answers are audit history, not conflicting accepted facts; legacy resolved responses without proposal metadata retain their existing conservative guard.
    * - Unknown answers keep the request open and create no accepted fact or case revision.
-   * - Once every open dependency has an unknown response at the current checkpoint, enqueue one review-only continuation while preserving WAITING_FOR_HUMAN.
+   * - Once every open dependency has an explicit unknown or uncertainty-held proposal at the current checkpoint, enqueue one review-only continuation while preserving WAITING_FOR_HUMAN.
    * - A shared request resolves one fact; only dependencies in the current audit return to investigation after their other open requests resolve, while unrelated dependency-complete decisions remain accepted.
    * - A typed FactNeed resolves to the same accepted human fact atomically; legacy requests without a FactNeed keep their historical behavior.
    * - Historical requests outside selected membership neither authorize an answer nor block this audit's continuation.
@@ -98,7 +98,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * 1. Lock the owned Assessment and validate replay identity, revisions, checkpoint, selected choice and typed value.
    * 2. Normalize the answer and classify material ambiguity/conflict into an immutable pending or accepted fact proposal.
    * 3. For an accepted proposal, advance the case revision, invalidate any whole-case final report, persist answer evidence/fact, and resolve any linked FactNeed.
-   * 4. Append checkpoint-bound answer history, update dependent coverage only for acceptance, and enqueue a language-independent continuation only after blockers resolve or all open dependencies have replied UNKNOWN.
+   * 4. Append checkpoint-bound history, update coverage only for acceptance, and enqueue continuation when all blockers resolve or all open dependencies are eligible for review.
    *
    * Failure cases:
    * - Missing, closed, stale, conflicting or checkpoint-mismatched requests are rejected with the existing domain problem codes.

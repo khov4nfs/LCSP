@@ -1128,8 +1128,8 @@ export const enPages = {
       selectOneCount: "Select one · {count} selected",
       selectMany: "Select all that apply",
       selectManyCount: "Select all that apply · {count} selected",
-      booleanHint:
-        "Select one. If you cannot verify the fact, choose I don't know.",
+      // The answer form has only its Yes and No choices.
+      booleanHint: "Select one answer.",
       yes: "Yes",
       no: "No",
       typeSingle: "Single select",
@@ -6570,7 +6570,7 @@ export const enPages = {
       answerPendingReview:
         "Your answer was saved for review. This request remains open.",
       answerNeedsClarification:
-        "Your answer was saved, but this request still needs a confirmed fact. Clarify your answer or select “I don’t know”.",
+        "Your answer was saved. This request is still open while the information is reviewed.",
       answeredNote:
         "Your answer is recorded and linked to {rule}. The result stays as it is until the rule is evaluated again.",
       reviewFindings: "Review findings",

@@ -2161,6 +2161,26 @@ def test_unknown_review_requires_server_flag_and_exact_answer_checkpoint(tmp_pat
             run.authorize_human_answer_review(claim, context)
 
 
+def test_root_can_review_uncertainty_proposal_without_resolving_it(tmp_path):
+    row = _unknown_request()
+    row["answers"][0].update(
+        doesNotKnow=False,
+        answer="The source is public. Deployment has not been confirmed.",
+        proposalId="33333333-3333-4333-8333-333333333333",
+        proposalStatus="PENDING_REVIEW",
+        guardFailure="UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW",
+    )
+    client = FakeClient(open_requests=[row["requestId"]])
+    run = _run(tmp_path, client)
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [row]}
+    claim = {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint"}
+    assert run.authorize_human_answer_review(claim, context)
+    assert row["resolvedFactId"] is None
+    row["answers"][0]["guardFailure"] = "CONTRADICTS_PRIOR_HUMAN_FACT"
+    with pytest.raises(RuntimeError, match="human answer review"):
+        run.authorize_human_answer_review(claim, context)
+
+
 def test_unknown_review_requires_latest_unknown_answer_for_every_open_request(tmp_path):
     client = FakeClient(open_requests=[_unknown_request()["requestId"], "other-request"])
     run = _run(tmp_path, client)
@@ -2170,7 +2190,8 @@ def test_unknown_review_requires_latest_unknown_answer_for_every_open_request(tm
             {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint"}, context)
 
 
-def test_unknown_response_review_rewaits_without_fact_or_duplicate_question(tmp_path):
+@pytest.mark.parametrize("qualified_text", [False, True])
+def test_unknown_response_review_rewaits_without_fact_or_duplicate_question(tmp_path, qualified_text):
     from langgraph.types import Command
 
     class UnknownClient(FakeClient):
@@ -2198,6 +2219,14 @@ def test_unknown_response_review_rewaits_without_fact_or_duplicate_question(tmp_
     first = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
     checkpoint = agent.get_state(config).config["configurable"]["checkpoint_id"]
     client.requests = [_unknown_request(checkpoint_id=checkpoint)]
+    if qualified_text:
+        client.requests[0]["answers"][0].update(
+            doesNotKnow=False,
+            answer="The source is public. Deployment has not been confirmed.",
+            proposalId="33333333-3333-4333-8333-333333333333",
+            proposalStatus="PENDING_REVIEW",
+            guardFailure="UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW",
+        )
     client.lifecycle_state = "WAITING_FOR_HUMAN"
     assert run.authorize_human_answer_review(
         {"humanAnswerReviewRequired": True, "resumeCheckpointId": checkpoint}, client.context())

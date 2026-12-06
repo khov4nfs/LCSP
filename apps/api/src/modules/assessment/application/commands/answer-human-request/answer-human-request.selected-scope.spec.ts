@@ -243,8 +243,12 @@ function fixture(selectedRules = ["RULE-SELECTED"]) {
 }
 
 describe("shared human answers inside a selected audit", () => {
-  it.each(["I do not know", "Tôi không biết"])(
-    "retains an uncertain ordinary answer as a proposal without accepting a fact: %s",
+  it.each([
+    "I do not know",
+    "Tôi không biết",
+    "Mã nguồn được công bố theo giấy phép MIT. Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế.",
+  ])(
+    "queues a checkpoint review for uncertain text without accepting a fact: %s",
     async (answer) => {
       const f = fixture();
       f.request.question = "Where are customer records hosted?";
@@ -259,7 +263,11 @@ describe("shared human answers inside a selected audit", () => {
         acceptedFactId: null,
         acceptedEvidenceId: null,
       });
-      expect(f.outbox.enqueue).not.toHaveBeenCalled();
+      expect(result.resumed).toBe(true);
+      expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
+      expect(f.outbox.enqueue.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^human-review:/),
+      }));
     },
   );
   it("accepts a shared answer through its selected dependency and resumes without unrelated historical blockers", async () => {

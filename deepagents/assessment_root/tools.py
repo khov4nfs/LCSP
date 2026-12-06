@@ -381,6 +381,32 @@ class SearchTrace(BaseCallbackHandler):
             return [dict(entry) for entry in self.entries], self.dropped_entries
 
 
+def is_reviewable_human_answer(answer: dict[str, Any]) -> bool:
+    """Business purpose: Recognize unresolved customer input eligible for Root review.
+
+    Business rules:
+    - Only explicit unknowns or uncertainty-held proposals may be reviewed by this path.
+    - Checkpoint and request authority must still be verified by the caller.
+    Execution flow:
+    1. Match the explicit unknown or the API-owned pending uncertainty proposal.
+    Failure cases:
+    - Accepted, contradictory and malformed responses are ineligible.
+    Side effects:
+    - Pure classification; the response remains customer text without fact authority.
+    """
+    if answer.get("doesNotKnow") is True:
+        return "answer" in answer and answer["answer"] is None
+    return (
+        answer.get("doesNotKnow") is False
+        and isinstance(answer.get("answer"), str)
+        and bool(answer["answer"].strip())
+        and isinstance(answer.get("proposalId"), str)
+        and bool(answer["proposalId"])
+        and answer.get("proposalStatus") == "PENDING_REVIEW"
+        and answer.get("guardFailure") == "UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW"
+    )
+
+
 @dataclass
 class RootRun:
     """Everything one Root execution binds: client/lease, repository backend, caches."""
@@ -448,10 +474,10 @@ class RootRun:
             answers = row.get("answers", []) if row else []
             latest = answers[-1] if answers else {}
             if (not row or row.get("status") != "OPEN" or row.get("resolvedFactId") is not None
-                    or latest.get("doesNotKnow") is not True or latest.get("answer") is not None
+                    or not is_reviewable_human_answer(latest)
                     or latest.get("checkpointId") != checkpoint or row.get("checkpointId") != checkpoint
                     or latest.get("requestRevision") != row.get("requestRevision")):
-                raise RuntimeError("human answer review does not match every latest unknown response")
+                raise RuntimeError("human answer review does not match every latest unresolved response")
         self.human_answer_review_checkpoint_id = checkpoint
         self.human_answer_review_request_ids = request_ids
         return True
@@ -3331,8 +3357,7 @@ def build_root_tools(
                 request_id not in run.human_answer_review_request_ids
                 or row.get("status") != "OPEN"
                 or row.get("resolvedFactId") is not None
-                or latest.get("doesNotKnow") is not True
-                or latest.get("answer") is not None
+                or not is_reviewable_human_answer(latest)
                 or latest.get("checkpointId")
                 != run.human_answer_review_checkpoint_id
                 or row.get("checkpointId") != run.human_answer_review_checkpoint_id
@@ -3351,7 +3376,7 @@ def build_root_tools(
                 "contextSnapshotToken": context_snapshot_token,
                 "contextPageTool": "get_assessment_context_page",
                 "contextDetailTool": "get_assessment_context_detail",
-                "instruction": "This UNKNOWN response is not a fact or verdict. Read accepted facts/evidence through the bounded context tools; report permanent unavailability only if supported, otherwise call wait_for_human_requests.",
+                "instruction": "The requested fact is still UNKNOWN. Read any submitted text verbatim in humanRequests via the bounded context tools. Treat pending proposals as customer context only. Report permanent unavailability only if supported; otherwise call wait_for_human_requests.",
             }
         return {
             "ok": True,
@@ -3406,8 +3431,7 @@ def build_root_tools(
                 request_id not in run.human_answer_review_request_ids
                 or row.get("status") != "OPEN"
                 or row.get("resolvedFactId") is not None
-                or latest.get("doesNotKnow") is not True
-                or latest.get("answer") is not None
+                or not is_reviewable_human_answer(latest)
                 or latest.get("checkpointId")
                 != run.human_answer_review_checkpoint_id
                 or row.get("checkpointId")
@@ -3471,7 +3495,7 @@ def build_root_tools(
         has_unknown = any(item.get("responseKind") == "UNKNOWN" for item in projected)
         all_resolved = all(item.get("resolved") is True for item in projected)
         instruction = (
-            "This UNKNOWN response is not a fact or verdict. Read accepted facts/evidence through the bounded context tools; report permanent unavailability only if supported, otherwise call wait_for_human_requests."
+            "The requested facts are still UNKNOWN. Read submitted text verbatim in humanRequests via the bounded context tools. Pending proposals are customer context only. Report permanent unavailability only if supported; otherwise call wait_for_human_requests."
             if has_unknown
             else "Continue investigation using accepted facts from bounded context reads; re-evaluate stale decisions."
         )
