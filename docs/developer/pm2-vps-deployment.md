@@ -10,7 +10,7 @@ LCSP production trên VPS, nên chạy từ `develop` sẽ cập nhật producti
 | --- | --- |
 | `keep` | Mặc định cho mọi lần deploy. Giữ các kho dữ liệu đang cấu hình, chạy Prisma migrations và khởi động lại LCSP trên PM2. |
 | `disk-only` | Báo cáo dung lượng filesystem, Docker, các thư mục lớn và tuổi của sandbox LCSP. Có thể chạy khi checkout bẩn hoặc dung lượng dưới ngưỡng. |
-| `prune-images` | Chạy thủ công để dọn Docker image dangling trên VPS và ghi dung lượng ổ trước và sau. |
+| `prune-images` | Chạy thủ công để gỡ image sandbox cũ và tag rollback, dọn image dangling và build cache không dùng, ghi dung lượng trước/sau. |
 | `reset` | Chỉ chạy thủ công với xác nhận `RESET LCSP PRODUCTION`. Yêu cầu VPS có trình reset dành riêng cho LCSP. |
 
 ## Cấu hình GitHub và VPS
@@ -42,10 +42,11 @@ hiển thị ID rút gọn, trạng thái Docker và tuổi của sandbox có nh
 Nhóm từ 24 giờ trở lên dùng để ưu tiên điều tra. Cần đối chiếu assessment và
 checkpoint trước khi quyết định dọn sandbox.
 
-Chọn `prune-images` trong **Run workflow** để chạy `docker image prune --force`.
-Chế độ này dùng chung khóa với deploy. Docker giữ các image có tag, gồm
-`lcsp-agent-runtime:production-sandbox`, và các image đang được container tham chiếu.
-Log có tổng dung lượng Docker báo thu hồi và số liệu filesystem trước và sau.
+Chọn `prune-images` trong **Run workflow** để gỡ tag rollback cũ, gỡ các
+tham chiếu image LCSP GHCR không trùng image production, dọn dangling image
+và build cache không dùng. Chế độ này dùng chung khóa với deploy; không dùng
+force khi xóa image, không xóa container hoặc volume. Nếu không xác định được
+image production thì dừng dọn image. Log ghi số liệu filesystem trước và sau.
 
 ## Image sandbox
 
@@ -56,18 +57,14 @@ chối quyền, kiểm tra package `lcsp-pm2-sandbox` có cấp quyền Actions 
 
 PM2 dùng tag cục bộ `lcsp-agent-runtime:production-sandbox`. Khi chuyển release,
 tag này trỏ tới image theo digest đã kiểm tra để sandbox cũ tiếp tục được nhận
-diện theo tên hiện có. Sau khi API, Web và Agent Runtime đạt kiểm tra, deploy
-cập nhật tag `production-sandbox-last-good` và giữ bản tốt trước đó ở
-`production-sandbox-previous`. Quay lui cả ứng dụng vẫn cần đối chiếu với
-schema sau migration.
+diện theo tên hiện có. LCSP không còn tạo tag rollback
+`production-sandbox-last-good` hay `production-sandbox-previous`.
+Sau khi API, Web và Agent Runtime đạt kiểm tra và lưu PM2, CI chạy cùng cơ chế
+`prune-images` để gỡ cả hai tag cũ và các tham chiếu GHCR sandbox lỗi thời.
+Muốn quay lui cần pull lại digest còn tồn tại trên GHCR và đối chiếu schema
+sau migration. Docker không bị ép xóa image còn được container sử dụng.
 
-Để tiết kiệm ổ đĩa, sau khi lưu trạng thái PM2, CI chỉ giữ lại image sandbox
-của bản đang chạy: gỡ tag `production-sandbox-previous` và xoá mọi image
-`lcsp-pm2-sandbox` khác. Image đang được sandbox container dùng không bị ép
-xoá và sẽ được dọn ở lần deploy sau. Vì vậy VPS không còn image sandbox của
-bản trước để quay lui; muốn quay lui cần pull lại image theo digest từ GHCR.
-
-Sau đó CI tự dọn image dangling.
+CI cũng dọn image dangling và build cache không sử dụng.
 Docker bảo vệ image có tag và image đang được container tham chiếu. Log ghi
 dung lượng Docker thu hồi. Nếu dọn lỗi, workflow ghi cảnh báo riêng cho lần
 deploy đã vượt qua các bước kiểm tra dịch vụ.

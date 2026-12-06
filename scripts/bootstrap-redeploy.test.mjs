@@ -127,8 +127,8 @@ test("bootstrap-redeploy: disk-only distinguishes an empty sandbox inventory fro
 });
 
 // Simulate the exact Docker command without exposing the local daemon to a destructive test.
-test("bootstrap-redeploy: manual image maintenance only prunes dangling images and reports both measurements", () => {
-  for (const pruneStatus of [0, 17]) {
+test("bootstrap-redeploy: manual maintenance removes only obsolete LCSP image references and unused cache", () => {
+  for (const [pruneStatus, activePresent] of [[0, true], [17, true], [0, false]]) {
     const result = spawnSync(
       "bash",
       [
@@ -137,6 +137,10 @@ test("bootstrap-redeploy: manual image maintenance only prunes dangling images a
           "docker() {",
           "  case \"$*\" in",
           "    'info --format {{.DockerRootDir}}') echo . ;;",
+          "    'image inspect --format {{.Id}} lcsp-agent-runtime:production-sandbox') if [[ $ACTIVE_PRESENT == yes ]]; then echo active-id; else return 1; fi ;;",
+          "    'image ls --no-trunc --digests --format {{.Repository}} {{.Tag}} {{.Digest}} {{.ID}}') printf '%s\\n' 'lcsp-agent-runtime production-sandbox <none> active-id' 'lcsp-agent-runtime production-sandbox-last-good <none> active-id' 'lcsp-agent-runtime production-sandbox-previous <none> stale-id' 'ghcr.io/khov4nfs/lcsp-pm2-sandbox <none> sha256:old stale-id' 'ghcr.io/khov4nfs/lcsp-pm2-sandbox <none> sha256:active active-id' 'postgres latest <none> other-id' ;;",
+          "    'image rm lcsp-agent-runtime:production-sandbox-last-good'|'image rm lcsp-agent-runtime:production-sandbox-previous'|'image rm ghcr.io/khov4nfs/lcsp-pm2-sandbox@sha256:old') echo REMOVE:\\ \"$3\" ;;",
+          "    'builder prune --all --force') echo PRUNE_BUILD_CACHE ;;",
           "    'image prune --force') echo PRUNE_DANGLING; return \"$PRUNE_STATUS\" ;;",
           "    *) echo UNEXPECTED_DOCKER_COMMAND >&2; return 99 ;;",
           "  esac",
@@ -153,16 +157,23 @@ test("bootstrap-redeploy: manual image maintenance only prunes dangling images a
           ...process.env,
           APP: ".",
           PRUNE_STATUS: String(pruneStatus),
+          ACTIVE_PRESENT: activePresent ? "yes" : "no",
           LCSP_DEPLOY_EXPECTED_SHA: "not-a-deploy",
           LCSP_DEPLOY_MIN_FREE_MIB: "not-a-deploy-threshold",
         },
         encoding: "utf8",
       },
     );
+    if (!activePresent) {
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stderr, /Active sandbox image unavailable/);
+      assert.doesNotMatch(result.stdout, /REMOVE:|PRUNE_DANGLING|PRUNE_BUILD_CACHE/);
+      continue;
+    }
     assert.equal(result.status, pruneStatus, result.stderr);
     assert.match(
       result.stdout,
-      /Disk before image prune\r?\nDISK_MEASUREMENT\r?\nPRUNE_DANGLING\r?\nDisk after image prune\r?\nDISK_MEASUREMENT/,
+      /Disk before image prune[\s\S]*REMOVE: lcsp-agent-runtime:production-sandbox-last-good[\s\S]*REMOVE: lcsp-agent-runtime:production-sandbox-previous[\s\S]*REMOVE: ghcr.io\/khov4nfs\/lcsp-pm2-sandbox@sha256:old[\s\S]*PRUNE_DANGLING[\s\S]*PRUNE_BUILD_CACHE[\s\S]*Disk after image prune\r?\nDISK_MEASUREMENT/,
     );
     assert.doesNotMatch(result.stdout + result.stderr, /UNEXPECTED_|Minimum free disk/);
   }
@@ -257,8 +268,10 @@ test("bootstrap-redeploy: CI hands off only the verified sandbox digest and stri
 });
 
 // Trace the deploy entry point with a staged image and isolate cleanup from release failure.
-test("redeploy: CI prunes dangling images after readiness and recovery tags are saved", () => {
+test("redeploy: CI removes rollback aliases only after readiness without recreating them", () => {
   const app = fs.mkdtempSync(path.join(os.tmpdir(), "redeploy-image-test-"));
+  fs.mkdirSync(path.join(app, "scripts"));
+  fs.copyFileSync(bootstrapScript, path.join(app, "scripts/bootstrap-redeploy.sh"));
   const sha = "a".repeat(40);
   const image = `ghcr.io/fixture/lcsp-pm2-sandbox@sha256:${"b".repeat(64)}`;
   try {
@@ -276,10 +289,11 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
             "  if [[ $1 == build ]]; then echo UNEXPECTED_LOCAL_BUILD; return 99; fi",
             "  case $2 in",
             '    tag) echo TAG:\\ "$3 $4" ;;',
-            "    inspect) if [[ ${!#} == *-last-good ]]; then echo previous-id; else echo candidate-id; fi ;;",
-            '    prune) [[ "$*" == "image prune --force" ]] || return 99; echo PRUNE_DANGLING; return "$PRUNE_STATUS" ;;',
-            '    ls) if [[ $3 == -q ]]; then echo active-id; else printf "%s\\n" "ghcr.io/fixture/lcsp-pm2-sandbox active-id" "ghcr.io/fixture/lcsp-pm2-sandbox stale-id" "postgres other-id"; fi ;;',
-            '    rm) echo REMOVE:\\ "$3" ;;',
+            '    --format) [[ $1 == info ]] || return 99; echo . ;;',
+            '    inspect) [[ $3 == --format && ${!#} == lcsp-agent-runtime:production-sandbox ]] || return 99; echo active-id ;;',
+            '    prune) if [[ "$*" == "builder prune --all --force" ]]; then echo PRUNE_BUILD_CACHE; return 0; fi; [[ "$*" == "image prune --force" ]] || return 99; echo PRUNE_DANGLING; return "$PRUNE_STATUS" ;;',
+            '    ls) [[ $3 == --no-trunc ]] || return 99; printf "%s\\n" "lcsp-agent-runtime production-sandbox <none> active-id" "lcsp-agent-runtime production-sandbox-last-good <none> active-id" "lcsp-agent-runtime production-sandbox-previous <none> stale-id" "ghcr.io/khov4nfs/lcsp-pm2-sandbox <none> sha256:old stale-id" "ghcr.io/khov4nfs/lcsp-pm2-sandbox <none> sha256:active active-id" "postgres latest <none> other-id" ;;',
+            '    rm) [[ $# == 3 && $3 != lcsp-agent-runtime:production-sandbox ]] || return 99; echo REMOVE:\\ "$3" ;;',
             "    *) return 99 ;;",
             "  esac",
             "}",
@@ -340,12 +354,12 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
         const stages = [
           "ADMISSION_PROBE",
           "Web is healthy",
-          "TAG: lcsp-agent-runtime:production-sandbox-last-good lcsp-agent-runtime:production-sandbox-previous",
-          "TAG: lcsp-agent-runtime:production-sandbox lcsp-agent-runtime:production-sandbox-last-good",
           "PM2: save",
+          "REMOVE: lcsp-agent-runtime:production-sandbox-last-good",
           "REMOVE: lcsp-agent-runtime:production-sandbox-previous",
-          "REMOVE: stale-id",
+          "REMOVE: ghcr.io/khov4nfs/lcsp-pm2-sandbox@sha256:old",
           "PRUNE_DANGLING",
+          "PRUNE_BUILD_CACHE",
           "LCSP redeploy completed",
         ];
         let offset = 0;
@@ -355,7 +369,7 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
           offset = position + stage.length;
         }
         // Only the active image and unrelated repositories survive the retention sweep.
-        assert.doesNotMatch(result.stdout, /REMOVE: (active-id|other-id)/);
+        assert.doesNotMatch(result.stdout, /REMOVE: (?:lcsp-agent-runtime:production-sandbox\s|.*sha256:active|postgres)|TAG: .*production-sandbox-(?:previous|last-good)/);
         if (pruneStatus === "0") {
           assert.doesNotMatch(result.stderr, /image prune failed/);
         } else {

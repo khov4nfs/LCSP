@@ -9,8 +9,6 @@ readonly WEB_HEALTH_URL=http://127.0.0.1:3002/
 readonly AGENT_HEALTH_URL=http://127.0.0.1:2024/health
 # Keep the runtime alias stable because changing its string invalidates reusable sandbox containers.
 readonly SANDBOX_IMAGE=lcsp-agent-runtime:production-sandbox
-readonly SANDBOX_LAST_GOOD=lcsp-agent-runtime:production-sandbox-last-good
-readonly SANDBOX_PREVIOUS=lcsp-agent-runtime:production-sandbox-previous
 readonly SANDBOX_LOCAL_BUILD=lcsp-agent-runtime:production-sandbox-local-build
 readonly LEGACY_PM2_APPS=(
   lcsp-scanner-worker
@@ -92,57 +90,17 @@ restart_pm2() {
 }
 
 # Business purpose: Route new sandboxes to the staged image without invalidating existing workspaces.
-# Business rules: Switch only after drain and build preparation. Keep the prior good image available for recovery.
-# Execution flow: 1. Seed the last-good tag from the existing release when first adopting image retention.
-# 2. Move the stable runtime tag to the image selected for this release.
+# Business rules: Switch only after drain and build preparation. Do not retain local rollback tags.
+# Execution flow: 1. Move the stable runtime tag to the selected image. 2. Release the temporary local build alias.
 # Failure cases: An image tagging failure aborts before PM2 restart.
 # Side effects: Update local Docker tags and release the temporary local build alias. Existing containers keep their layers.
 activate_sandbox_image() {
   local image="$1"
-  if ! docker image inspect "$SANDBOX_LAST_GOOD" >/dev/null 2>&1 &&
-    docker image inspect "$SANDBOX_IMAGE" >/dev/null 2>&1; then
-    docker image tag "$SANDBOX_IMAGE" "$SANDBOX_LAST_GOOD"
-  fi
   docker image tag "$image" "$SANDBOX_IMAGE"
   # A direct deployment stages with a temporary tag. The stable alias now retains the image.
   if [[ "$image" == "$SANDBOX_LOCAL_BUILD" ]]; then
     docker image rm "$SANDBOX_LOCAL_BUILD"
   fi
-}
-
-# Business purpose: Track the sandbox images of the two most recent healthy releases.
-# Business rules: Only a release passing all services' checks can advance last-good. A retry of the same image keeps the previous release.
-# Execution flow: 1. Compare content IDs for the healthy image and the saved last-good image.
-# 2. Preserve a distinct last-good image as previous, then mark the healthy image as last-good.
-# Failure cases: Docker inspection or tag failures fail the release receipt.
-# Side effects: Persist rollback anchors as local Docker tags.
-record_healthy_sandbox_image() {
-  local active_id last_good_id
-  active_id="$(docker image inspect --format '{{.Id}}' "$SANDBOX_IMAGE")"
-  if last_good_id="$(docker image inspect --format '{{.Id}}' "$SANDBOX_LAST_GOOD" 2>/dev/null)" &&
-    [[ "$last_good_id" != "$active_id" ]]; then
-    docker image tag "$SANDBOX_LAST_GOOD" "$SANDBOX_PREVIOUS"
-  fi
-  docker image tag "$SANDBOX_IMAGE" "$SANDBOX_LAST_GOOD"
-}
-
-# Business purpose: Keep a single sandbox image on the small VPS disk once a release is proven healthy.
-# Business rules: Only the active release image stays; the rollback tag and every older registry image are released.
-# Images still used by a running sandbox container are never forced out and are retried on the next release.
-# Execution flow: 1. Resolve the active image ID. 2. Drop the previous-release tag.
-# 3. Remove every other registry sandbox image by ID.
-# Failure cases: Any removal failure is ignored because the release already passed its checks.
-# Side effects: Deletes unused local Docker images; running containers, volumes and the active image are untouched.
-prune_stale_sandbox_images() {
-  local active_id repository image_id
-  active_id="$(docker image ls -q "$SANDBOX_IMAGE" | head -n 1)"
-  [[ -n "$active_id" ]] || return 0
-  docker image rm "$SANDBOX_PREVIOUS" 2>/dev/null || true
-  while read -r repository image_id; do
-    [[ "$repository" == */lcsp-pm2-sandbox && "$image_id" != "$active_id" ]] || continue
-    echo "Removing stale sandbox image $image_id"
-    docker image rm "$image_id" 2>/dev/null || true
-  done < <(docker image ls --format '{{.Repository}} {{.ID}}' | sort -u)
 }
 
 if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
@@ -313,16 +271,13 @@ LCSP_AGENT_SERVER_URL="${AGENT_HEALTH_URL%/health}" node scripts/drain-agent-run
 echo "==> Web"
 wait_for_health "Web" "$WEB_HEALTH_URL"
 
-# Advance recovery metadata and PM2's saved startup state only after all checks pass.
-record_healthy_sandbox_image
+# Save PM2's startup state only after all checks pass.
 pm2 save
 
-# CI still holds the deploy lock. Docker can reclaim dangling images after the recovery tags are secured.
+# CI still holds the deploy lock. The same bounded maintenance path is available manually.
 if [[ -n "${LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE:-}" ]]; then
-  echo '==> Keep only the active sandbox image after deploy'
-  prune_stale_sandbox_images
-  echo '==> Prune dangling Docker images after deploy'
-  if ! docker image prune --force; then
+  echo '==> Remove obsolete sandbox images and unused build cache after deploy'
+  if ! env APP="$APP" bash scripts/bootstrap-redeploy.sh --prune-images; then
     echo '::warning::Post-deploy image prune failed. The release passed its checks.' >&2
   fi
 fi
