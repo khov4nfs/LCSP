@@ -166,6 +166,7 @@ export function extractStatementPolarity(text: string): StatementPolarity {
  * Side effects:
  * - Pure read-only tokenization with no external side effects.
  */
+function normalizedTokens(text: string): Set<string> {
   const tokens = new Set<string>();
   const matches = text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [];
   for (const raw of matches) {

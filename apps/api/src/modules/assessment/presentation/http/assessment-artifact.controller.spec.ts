@@ -226,20 +226,9 @@ describe("assessment PDF response headers", () => {
         () => Promise.resolve(Buffer.from("%PDF-1.7")),
       ),
     };
-    const localization = {
-      localizedReportDocument: jest.fn<
-        (
-          assessmentId: string,
-          artifactId: string,
-          sha: string,
-          canonical: unknown,
-        ) => Promise<unknown>
-      >((...args) => Promise.resolve(args[3])),
-    };
     const controller = new AssessmentArtifactController(
       queries as never,
       renderer as never,
-      localization,
     );
     const response = { setHeader: jest.fn() };
     const request = {

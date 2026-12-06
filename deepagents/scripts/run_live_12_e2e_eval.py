@@ -700,6 +700,21 @@ class _LiveScenarioClient(FakeClient):
         self._fact_seq = 0
 
     def context(self) -> dict[str, Any]:
+        """Business purpose: Return the live evaluation scenario's assessment context snapshot with seeded evidence and facts.
+
+        Business rules:
+        - Preserves complete repository view metadata matching production sandbox envelopes.
+
+        Execution flow:
+        1. Copy base fake context and attach live `accepted_evidence` and `accepted_facts`.
+        2. Attach complete repository view metadata (`COMPLETE_PINNED_REPOSITORY`).
+
+        Failure cases:
+        - Missing superclass context attributes raise cleanly without synthesizing snapshot state.
+
+        Side effects:
+        - Read-only snapshot construction with no network or database persistence.
+        """
         ctx = super().context()
         ctx["evidence"] = list(self.accepted_evidence)
         ctx["facts"] = list(self.accepted_facts)
@@ -713,6 +728,21 @@ class _LiveScenarioClient(FakeClient):
         return ctx
 
     def rule_set(self) -> dict[str, Any]:
+        """Business purpose: Build the pinned single-rule assessment specification for the active live scenario.
+
+        Business rules:
+        - Configures authoritative title, proposition, criteria, and optional applicability conditions from the scenario definition.
+
+        Execution flow:
+        1. Populate ER-1 and LR-1 fields with the scenario concept and criterion statement.
+        2. Attach applicability conditions when specified on the scenario.
+
+        Failure cases:
+        - Missing required scenario keys raises `KeyError` immediately.
+
+        Side effects:
+        - Read-only dictionary construction with no external I/O.
+        """
         rs = super().rule_set()
         rs["legalRequirements"][0]["title"] = self.scenario["ruleConcept"]
         rs["legalRequirements"][0]["proposition"] = self.scenario["criterionStatement"]
@@ -727,6 +757,21 @@ class _LiveScenarioClient(FakeClient):
         return rs
 
     def legal_source_text(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        """Business purpose: Return pinned effective authoritative legal text corresponding to the active scenario rule.
+
+        Business rules:
+        - Always returns an EFFECTIVE chunk bearing deterministic SHA-256 and document identifiers.
+
+        Execution flow:
+        1. Construct legal text combining `ruleConcept` and `criterionStatement`.
+        2. Return standard legal source payload dictionary.
+
+        Failure cases:
+        - Missing scenario fields raises `KeyError` rather than returning blank legal text.
+
+        Side effects:
+        - Read-only deterministic return value with no network calls.
+        """
         return {
             "ok": True,
             "documentId": "doc-1",
@@ -739,6 +784,21 @@ class _LiveScenarioClient(FakeClient):
     legal_text = legal_source_text
 
     def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Record accepted repository or search-coverage evidence emitted during live evaluation.
+
+        Business rules:
+        - Assigns sequential `ev-*` identifiers and records items as ACCEPTED against the pinned repository commit.
+
+        Execution flow:
+        1. Append request to `calls`, increment `_ev_seq`, and generate `ev-{seq}`.
+        2. Append accepted evidence metadata to `accepted_evidence` and return acknowledgment.
+
+        Failure cases:
+        - Missing `type` or `repositoryCommit` keys raises `KeyError` instead of storing malformed evidence.
+
+        Side effects:
+        - Appends in-memory trace records to `self.calls` and `self.accepted_evidence`.
+        """
         self.calls.append(("evidence", body))
         self._ev_seq += 1
         ev_id = f"ev-{self._ev_seq}"
@@ -752,6 +812,21 @@ class _LiveScenarioClient(FakeClient):
         return {"evidenceId": ev_id, "state": "ACCEPTED", "replayed": False}
 
     def post_fact(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Record an accepted operational or repository-observed case fact and advance case revision.
+
+        Business rules:
+        - Assigns sequential `fact-*` identifiers, marks state as ACCEPTED, and bumps `case_revision` monotonically.
+
+        Execution flow:
+        1. Append call entry, increment `_fact_seq` and `case_revision`, and construct the ACCEPTED fact record.
+        2. Store the fact in `accepted_facts` and return its ID and updated revision.
+
+        Failure cases:
+        - Invalid payload structure fails synchronously before mutating revision counters if required keys fail.
+
+        Side effects:
+        - Mutates in-memory `case_revision`, `calls`, and `accepted_facts`.
+        """
         self.calls.append(("fact", body))
         self._fact_seq += 1
         self.case_revision += 1
@@ -768,6 +843,21 @@ class _LiveScenarioClient(FakeClient):
         return {"factId": fid, "caseRevision": self.case_revision}
 
     def post_decision(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Persist an accepted rule decision into per-rule live evaluation history.
+
+        Business rules:
+        - Indexes each submitted decision under its `assessmentRuleId` paired with the assigned `decisionRevision`.
+
+        Execution flow:
+        1. Delegate validation and revision assignment to `super().post_decision(body)`.
+        2. Store the decision revision snapshot under `decisions_by_rule[rule_id]`.
+
+        Failure cases:
+        - Upstream superclass errors propagate cleanly without recording partial decisions.
+
+        Side effects:
+        - Mutates `decisions_by_rule` and superclass call trace in memory.
+        """
         res = super().post_decision(body)
         dec = body.get("decision") or {}
         rule_id = str(dec.get("assessmentRuleId") or "")
@@ -778,7 +868,21 @@ class _LiveScenarioClient(FakeClient):
         return res
 
     def rule_decisions(self, rule_id: str, revision: int | None = None) -> dict[str, Any]:
-        """Return stored rule decision records for read_rule_decision."""
+        """Business purpose: Return persisted rule decision records for `read_rule_decision` inspection.
+
+        Business rules:
+        - Filters stored decisions by exact `decisionRevision` when an explicit revision is requested.
+
+        Execution flow:
+        1. Record lookup call and retrieve stored decisions for `rule_id`.
+        2. Optionally filter by `revision` and return `{"records": records}`.
+
+        Failure cases:
+        - Missing or unrecognized rule IDs yield an empty `records` list cleanly.
+
+        Side effects:
+        - Appends read audit entry to `self.calls`.
+        """
         self.calls.append(("rule_decisions", (rule_id, revision)))
         records = list(self.decisions_by_rule.get(rule_id) or [])
         if revision is not None:
@@ -786,7 +890,21 @@ class _LiveScenarioClient(FakeClient):
         return {"records": records}
 
     def post_human_request(self, body: dict[str, Any]) -> dict[str, Any]:
-        """Persist open human request so tools.py enters native LangGraph interrupt instead of auto-resolving."""
+        """Business purpose: Persist an open human resolution request so native LangGraph interrupt triggers genuinely.
+
+        Business rules:
+        - Records open request IDs and moves scenario lifecycle state to `WAITING_FOR_HUMAN`.
+
+        Execution flow:
+        1. Delegate request creation to superclass and extract `requestId`.
+        2. Add ID to `open_requests`, set `lifecycle_state = "WAITING_FOR_HUMAN"`, and return server response.
+
+        Failure cases:
+        - Upstream rejection propagates without transitioning lifecycle state prematurely.
+
+        Side effects:
+        - Mutates `open_requests` and `lifecycle_state` in memory.
+        """
         res = super().post_human_request(body)
         req_id = str(res.get("requestId") or "")
         if req_id and req_id not in self.open_requests:
@@ -795,7 +913,21 @@ class _LiveScenarioClient(FakeClient):
         return res
 
     def request_finalization(self, body: dict | None = None) -> dict[str, Any]:
-        """Enforce server-owned completion gate: reject finalization if decisions are missing or HITL is open."""
+        """Business purpose: Enforce the server-owned completion gate during live evaluation scenarios.
+
+        Business rules:
+        - Rejects finalization whenever open human requests exist or `ER-1` lacks an accepted decision.
+
+        Execution flow:
+        1. Record finalization attempt in `calls` and check for unresolved `open_requests` or missing `ER-1` decision.
+        2. Transition `lifecycle_state` to `COMPLETE` only when both blockers are absent.
+
+        Failure cases:
+        - Returns explicit `OPEN_HUMAN_REQUESTS` or `MISSING_RULE_DECISIONS` blockers instead of forcing completion.
+
+        Side effects:
+        - Records call in `self.calls` and updates `self.lifecycle_state` when finalized.
+        """
         self.calls.append(("finalization", body))
         if self.open_requests:
             return {
@@ -812,7 +944,21 @@ class _LiveScenarioClient(FakeClient):
 
 
 def _serialize_message(msg: Any) -> dict[str, Any]:
-    """Serialize a LangChain message to a JSON-safe trace record without truncating tool payloads."""
+    """Business purpose: Serialize a LangChain message to a JSON-safe trace record preserving full payloads.
+
+    Business rules:
+    - Retains tool names, tool call requests, and tool call IDs without truncating diagnostic evidence.
+
+    Execution flow:
+    1. Extract message role and raw content into a base dictionary.
+    2. Attach optional `name`, `toolCalls`, and `toolCallId` fields when present.
+
+    Failure cases:
+    - Relies on caller JSON serialization with default string fallback for exotic message objects.
+
+    Side effects:
+    - Pure read-only transformation with no mutation or I/O.
+    """
     role = getattr(msg, "type", type(msg).__name__)
     record: dict[str, Any] = {"role": role, "content": getattr(msg, "content", None)}
     name = getattr(msg, "name", None)
@@ -837,7 +983,21 @@ def _classify_outcome(
     human_calls: list[Any],
     last_dec: dict[str, Any] | None,
 ) -> str:
-    """Classify scenario outcome into execution vs decision categories for trace-driven diagnosis."""
+    """Business purpose: Categorize a scenario attempt outcome into diagnostic execution vs reasoning buckets.
+
+    Business rules:
+    - Evaluates outcome precedence as PASSED, EXECUTION_TIMEOUT, PROVIDER_ERROR, MISSED_HITL, UNNECESSARY_HITL, STAGNATION, or INCORRECT_DECISION.
+
+    Execution flow:
+    1. Return explicit pass, timeout, or error classification first when triggered.
+    2. Check HITL trigger alignment against `scenario['expectsHitl']` and inspect whether a final decision exists.
+
+    Failure cases:
+    - Missing final decision without HITL classifies explicitly as `STAGNATION` rather than hiding failure.
+
+    Side effects:
+    - Pure classification helper with no state mutation or I/O.
+    """
     if passed:
         return "PASSED"
     if timed_out:
@@ -855,7 +1015,23 @@ def _classify_outcome(
 
 
 def _execute_attempt_worker(spec: dict[str, Any]) -> None:
-    """Child-process worker: streams LangGraph steps to trace_tmp_path so hard termination preserves partial traces."""
+    """Business purpose: Execute one isolated live assessment scenario attempt and stream persistent traces.
+
+    Business rules:
+    - Configures `semantic_verification=True`, complete pinned repository metadata, and native LangGraph checkpointing.
+    - Streams intermediate state snapshots to disk and checks native HITL interrupts vs expected gold verdict.
+
+    Execution flow:
+    1. Load environment variables, initialize scenario workspace files and pinned metadata, and compile the root agent graph.
+    2. Stream graph execution while writing incremental trace snapshots, then evaluate pass/fail outcome and classification.
+    3. Write the final attempt summary record JSON to `resultTmpPath`.
+
+    Failure cases:
+    - Exceptions during graph execution capture error details, classify as `PROVIDER_ERROR`, and persist the partial trace.
+
+    Side effects:
+    - Performs live Anthropic API inference and writes JSON trace/result files inside the temporary IPC directory.
+    """
     load_dotenv(ROOT / ".env", override=True)
     # The explicit synthetic live-eval seam enables the same reviewer graph;
     # no process-wide flag can disable or enable production admission.
@@ -925,6 +1101,21 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
         last_state: dict[str, Any] = {}
 
         def _write_trace_snapshot(classification: str, passed: bool) -> None:
+            """Business purpose: Atomically flush the latest streamed agent messages, decisions, and evidence to the worker trace file.
+
+            Business rules:
+            - Writes to a `.tmp` sibling and atomically replaces the target file so hard interrupts leave valid JSON.
+
+            Execution flow:
+            1. Extract decisions, human requests, interrupt state, messages, evidence, and facts into a snapshot payload.
+            2. Write `.tmp` JSON and atomically replace `trace_tmp_path`.
+
+            Failure cases:
+            - Filesystem serialization errors surface immediately instead of leaving corrupt half-written JSON.
+
+            Side effects:
+            - Atomically overwrites `trace_tmp_path` on disk.
+            """
             decisions = [b["decision"] for k, b in client.calls if k == "decision"]
             human_calls = [b for k, b in client.calls if k == "human"]
             payload = {
@@ -1030,7 +1221,21 @@ def _run_single_attempt(
     timeout_sec: int | None,
     attempt_index: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run one isolated attempt in a dedicated OS subprocess so optional timeout kills provider/graph execution cleanly."""
+    """Business purpose: Run one scenario attempt in an isolated OS child process with optional timeout enforcement.
+
+    Business rules:
+    - Treats `timeout_sec <= 0` or `None` as unbounded execution, terminating child processes cleanly if an explicit deadline expires.
+
+    Execution flow:
+    1. Write worker spec to a temporary IPC directory and launch `run_live_12_e2e_eval.py --worker-spec`.
+    2. Await completion or terminate cleanly on timeout, then load streamed trace and attempt result records.
+
+    Failure cases:
+    - Process crashes or missing result files return structured `PROVIDER_ERROR` or `EXECUTION_TIMEOUT` records with preserved partial traces.
+
+    Side effects:
+    - Spawns a child Python process performing live inference and reading/writing temporary IPC JSON files.
+    """
     # Why: Agent reasoning + independent semantic verification can legitimately exceed short fixed deadlines;
     # treat timeout_sec <= 0 or None as unbounded (no artificial timeout on agent responses).
     effective_timeout = timeout_sec if timeout_sec is not None and timeout_sec > 0 else None
@@ -1140,7 +1345,21 @@ _IDENTITY_KEYS = (
 
 
 def _identity_matches(record: dict[str, Any], expected: dict[str, Any] | None) -> bool:
-    """Verify a cached or aggregated scenario artifact belongs to the exact current experiment identity."""
+    """Business purpose: Verify that a cached scenario artifact matches the exact current experiment identity pins.
+
+    Business rules:
+    - Requires exact match across commit, working tree digest, corpus version/digest, model, config, and bundle hash.
+
+    Execution flow:
+    1. Return True when no expected identity metadata is provided.
+    2. Compare every key in `_IDENTITY_KEYS` between `record` and `expected`.
+
+    Failure cases:
+    - Any mismatched commit, prompt digest, or corpus digest returns False so stale artifacts are never reused.
+
+    Side effects:
+    - Pure read-only comparison with no I/O.
+    """
     if not expected:
         return True
     return all(record.get(k) == expected.get(k) for k in _IDENTITY_KEYS)
@@ -1156,7 +1375,23 @@ def _run_scenario(
     resume: bool = False,
     experiment_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run one scenario with per-scenario persistence, resume support, and bounded retries."""
+    """Business purpose: Execute one live scenario with optional resume matching, transient retry handling, and disk persistence.
+
+    Business rules:
+    - Reuses persisted passed/decision results on `--resume` only when experiment identity matches exactly.
+    - Retries only transient `EXECUTION_TIMEOUT` or `PROVIDER_ERROR` failures up to `max_retries`.
+
+    Execution flow:
+    1. Check cached scenario JSON on resume and return immediately if valid.
+    2. Invoke `_run_single_attempt` up to `1 + max_retries` times, persisting per-attempt and latest traces.
+    3. Write scenario outcome summary JSON and print progress line to stdout.
+
+    Failure cases:
+    - Exhausted retries persist and return the final failed classification cleanly.
+
+    Side effects:
+    - Writes immutable scenario and trace JSON files under `output_dir` and prints status output.
+    """
     arm = "base" if baseline_mode else "cand"
     scenario_file = output_dir / "scenarios" / f"{arm}_{scenario['id']}.json"
     trace_file = output_dir / "traces" / f"{arm}_{scenario['id']}.json"
@@ -1228,6 +1463,21 @@ def _run_scenario(
 
 
 def _summarize(outcomes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Business purpose: Aggregate live evaluation outcomes into pass rate, unnecessary HITL rate, recall, latency, and classification counts.
+
+    Business rules:
+    - Computes unnecessary HITL over non-HITL scenarios and necessary HITL recall strictly over HITL-expected scenarios.
+
+    Execution flow:
+    1. Partition outcomes by `expectsHitl` and tally passed, triggered HITL, and classification breakdown counts.
+    2. Return normalized rates and mean latency in milliseconds.
+
+    Failure cases:
+    - Empty outcome lists guard division by zero via `max(..., 1)`.
+
+    Side effects:
+    - Pure in-memory aggregation with no I/O.
+    """
     non_hitl = [o for o in outcomes if not o["expectsHitl"]]
     hitl = [o for o in outcomes if o["expectsHitl"]]
     unnecessary_hitl = sum(1 for o in non_hitl if o["triggeredHitl"])
@@ -1254,7 +1504,21 @@ def _aggregate_arm_outcomes(
     corpus: list[dict[str, Any]],
     experiment_meta: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Aggregate persisted per-scenario artifacts matching the current experiment identity in corpus order."""
+    """Business purpose: Collect persisted per-scenario JSON outcomes belonging to the current experiment identity in corpus order.
+
+    Business rules:
+    - Filters out stale scenario files whose identity metadata does not match `experiment_meta`.
+
+    Execution flow:
+    1. Iterate scenarios in corpus order and check `output_dir/scenarios/{arm}_{id}.json`.
+    2. Parse matching records whose identity verifies via `_identity_matches` and return the ordered list.
+
+    Failure cases:
+    - Malformed scenario JSON raises cleanly instead of silently dropping corrupted artifacts.
+
+    Side effects:
+    - Read-only filesystem reads from `output_dir/scenarios`.
+    """
     outcomes: list[dict[str, Any]] = []
     for scenario in corpus:
         p = output_dir / "scenarios" / f"{arm}_{scenario['id']}.json"
@@ -1266,6 +1530,23 @@ def _aggregate_arm_outcomes(
 
 
 def main() -> None:
+    """Business purpose: CLI entrypoint for parallel live end-to-end evaluation across corpora and arms with immutable reporting.
+
+    Business rules:
+    - Computes pinned experiment identity metadata (`commitSha`, `corpusDigest`, `bundleSha256`) and persists `report.json`.
+    - Dispatches worker mode cleanly when invoked with `--worker-spec`.
+
+    Execution flow:
+    1. Parse CLI arguments, load `.env` credentials, and select corpus and scenario subset.
+    2. Execute baseline and/or candidate arms via `ThreadPoolExecutor` with per-scenario crash/resume persistence.
+    3. Aggregate arm summaries, comparison metrics, and identity pins into `output_dir/report.json`.
+
+    Failure cases:
+    - Missing `ANTHROPIC_API_KEY`, unknown `--scenarios` IDs, or worker invocation errors raise explicitly.
+
+    Side effects:
+    - Spawns worker processes against live LLM providers and writes scenario/trace/report JSON files to `output_dir`.
+    """
     parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
     parser.add_argument("--worker-spec", type=Path, default=None, help="Internal child-worker spec JSON path")
     parser.add_argument("--corpus", choices=["v1", "v2", "heldout", "integrated"], default="v1", help="Scenario corpus version")

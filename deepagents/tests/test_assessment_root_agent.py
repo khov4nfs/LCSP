@@ -1997,11 +1997,16 @@ def test_generic_runtime_code_names_no_legal_role_category_or_instrument() -> No
         *sorted((root / "apps" / "api" / "src" / "modules" / "compliance-rule-set").rglob("*.ts")),
     ]
     offenders = []
-    # Statutory risk classification contract validation lives specifically in assessment-risk-phase.ts and the
-    # Mandatory Risk Assessment phase paragraph of instructions.md; compliance rule-evaluation runtime stays generic.
-    risk_phase_service = root / "apps" / "api" / "src" / "modules" / "assessment" / "application" / "services" / "assessment-risk-phase.ts"
+    # Statutory risk classification and report template copy live in explicit LCSP-437 statutory files
+    # (`assessment-risk-phase.ts`, `assessment-report-v3-pdf-html.ts`, `assessment-report-v3-template-copy.ts`)
+    # and the Mandatory Risk Assessment phase paragraph of instructions.md; compliance rule evaluation stays generic.
+    statutory_excluded = {
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "application" / "services" / "assessment-risk-phase.ts",
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "infrastructure" / "report" / "assessment-report-v3-pdf-html.ts",
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "infrastructure" / "report" / "assessment-report-v3-template-copy.ts",
+    }
     for path in generic:
-        if path.name.endswith((".spec.ts", ".test.ts")) or path == risk_phase_service:
+        if path.name.endswith((".spec.ts", ".test.ts")) or path in statutory_excluded:
             continue
         raw_text = path.read_text(encoding="utf-8")
         if path == root / "deepagents" / "assessment_root" / "instructions.md":

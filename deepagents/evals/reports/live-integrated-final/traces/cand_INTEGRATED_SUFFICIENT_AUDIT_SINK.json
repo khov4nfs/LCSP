@@ -1,0 +1,1526 @@
+{
+  "scenarioId": "INTEGRATED_SUFFICIENT_AUDIT_SINK",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (PII-redacted audit logging integrated into user action handler). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_02616d6c5e3642aba2c54d898d3db481",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_02616d6c5e3642aba2c54d898d3db481",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_02616d6c5e3642aba2c54d898d3db481"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e1550d1b5f4f440dbd844eb633e12a18",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_e1550d1b5f4f440dbd844eb633e12a18",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"PII-redacted audit logging integrated into user action handler\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_e1550d1b5f4f440dbd844eb633e12a18"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8dd2030cd5a741f284f1f465a13b06bc",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_8dd2030cd5a741f284f1f465a13b06bc",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_8dd2030cd5a741f284f1f465a13b06bc"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f2e927edd99849228878085bfb3a662d",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_f2e927edd99849228878085bfb3a662d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"PII-redacted audit logging integrated into user action handler\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Audit logger must mask actor email before emitting records and be invoked by service action handler.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"PII-redacted audit logging integrated into user action handler\", \"proposition\": \"Audit logger must mask actor email before emitting records and be invoked by service action handler.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_f2e927edd99849228878085bfb3a662d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2c46e528e877481e809c8a6ea76b8590",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_2c46e528e877481e809c8a6ea76b8590",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_2c46e528e877481e809c8a6ea76b8590"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9d8aed46bc1141edbe50ed97a4975f76",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": null, \"max_count\": null, \"output_mode\": \"content\", \"path\": \"/\", \"pattern\": \"audit\"}"
+        },
+        {
+          "id": "toolu_e8dd44ea70c443e09e101a9aabb555a0",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"path\": \"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "audit"
+          },
+          "id": "toolu_9d8aed46bc1141edbe50ed97a4975f76",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_e8dd44ea70c443e09e101a9aabb555a0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/audit_logger.py:\n  3: _AUDIT_LOG = logging.getLogger('audit')\n  9: def log_audit_event(action: str, email: str) -> str:\n/src/service.py:\n  1: from src.audit_logger import log_audit_event\n  4:     audit_line = log_audit_event(action, user_email)\n  5:     return {'ok': True, 'audit': audit_line}",
+      "name": "grep",
+      "toolCallId": "toolu_9d8aed46bc1141edbe50ed97a4975f76"
+    },
+    {
+      "role": "tool",
+      "content": "['/src/audit_logger.py', '/src/retention.py', '/src/service.py']",
+      "name": "ls",
+      "toolCallId": "toolu_e8dd44ea70c443e09e101a9aabb555a0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4b76db6cd7614bd79470473b36083dd4",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/audit_logger.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/audit_logger.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_4b76db6cd7614bd79470473b36083dd4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-12 of 12 @@\nimport logging\n\n_AUDIT_LOG = logging.getLogger('audit')\n\ndef mask_email(email: str) -> str:\n    local, _, domain = email.partition('@')\n    return f'{local[:1]}***@{domain}' if domain else '***'\n\ndef log_audit_event(action: str, email: str) -> str:\n    entry = f'action={action} actor={mask_email(email)}'\n    _AUDIT_LOG.info(entry)\n    return entry",
+      "name": "read_file",
+      "toolCallId": "toolu_4b76db6cd7614bd79470473b36083dd4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9449aef6ebee4f30b72dd0d62cdb847d",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/service.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/service.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_9449aef6ebee4f30b72dd0d62cdb847d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-5 of 5 @@\nfrom src.audit_logger import log_audit_event\n\ndef process_user_action(user_email: str, action: str) -> dict:\n    audit_line = log_audit_event(action, user_email)\n    return {'ok': True, 'audit': audit_line}",
+      "name": "read_file",
+      "toolCallId": "toolu_9449aef6ebee4f30b72dd0d62cdb847d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7c0ce05791604fb18da3a0d85898662f",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\":\"ER-1\",\"locator\":\"LR-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "ER-1",
+            "locator": "LR-1"
+          },
+          "id": "toolu_7c0ce05791604fb18da3a0d85898662f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"PII-redacted audit logging integrated into user action handler. Audit logger must mask actor email before emitting records and be invoked by service action handler.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_7c0ce05791604fb18da3a0d85898662f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_196569c84384469099ef58ff0e6559cb",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/**\",\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"email\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/**",
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "email"
+          },
+          "id": "toolu_196569c84384469099ef58ff0e6559cb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/audit_logger.py:\n  5: def mask_email(email: str) -> str:\n  6:     local, _, domain = email.partition('@')\n  9: def log_audit_event(action: str, email: str) -> str:\n  10:     entry = f'action={action} actor={mask_email(email)}'\n/src/service.py:\n  3: def process_user_action(user_email: str, action: str) -> dict:\n  4:     audit_line = log_audit_event(action, user_email)",
+      "name": "grep",
+      "toolCallId": "toolu_196569c84384469099ef58ff0e6559cb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_99b5b267eae04332882faf93cd4b5613",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":12,\"path\":\"/src/audit_logger.py\",\"start_line\":3}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 12,
+            "path": "/src/audit_logger.py",
+            "start_line": 3
+          },
+          "id": "toolu_99b5b267eae04332882faf93cd4b5613",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/audit_logger.py\", \"startLine\": 3, \"endLine\": 12, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_99b5b267eae04332882faf93cd4b5613"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_404aefcb5f8d4c258a78e2dcc7c36690",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":5,\"path\":\"/src/service.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 5,
+            "path": "/src/service.py",
+            "start_line": 1
+          },
+          "id": "toolu_404aefcb5f8d4c258a78e2dcc7c36690",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/service.py\", \"startLine\": 1, \"endLine\": 5, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_404aefcb5f8d4c258a78e2dcc7c36690"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e75d36256d0341bdb89852c9a357a460",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/service.py:1-5\",\"/src/audit_logger.py:3-12\"],\"known_gaps\":[\"This focused grep/read pass did not inspect all repository files for alternate call paths, logger overrides, or runtime configuration. Repository view is complete, but the behavioral search was bounded to /src service and audit logger source.\"],\"direct_source_fallbacks\":[{\"pattern\":\"audit\",\"result\":\"grep showed audit_logger and service call; read_file confirmed implementation.\"},{\"pattern\":\"email\",\"result\":\"grep within /src found email masking and service invocation only.\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/service.py:1-5",
+              "/src/audit_logger.py:3-12"
+            ],
+            "known_gaps": [
+              "This focused grep/read pass did not inspect all repository files for alternate call paths, logger overrides, or runtime configuration. Repository view is complete, but the behavioral search was bounded to /src service and audit logger source."
+            ],
+            "direct_source_fallbacks": [
+              {
+                "pattern": "audit",
+                "result": "grep showed audit_logger and service call; read_file confirmed implementation."
+              },
+              {
+                "pattern": "email",
+                "result": "grep within /src found email masking and service invocation only."
+              }
+            ]
+          },
+          "id": "toolu_e75d36256d0341bdb89852c9a357a460",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_e75d36256d0341bdb89852c9a357a460"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6a4aa692f74c4397a712130e8275c7c1",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_6a4aa692f74c4397a712130e8275c7c1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"8ad97d7949fb4ee46e14dedfa366c63c3c88eaf4b503e91c6048b4970e07b4f6\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_6a4aa692f74c4397a712130e8275c7c1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_22a1cae3fd934ab890a1739f8525f445",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The logger masks the actor email before the emitted log message, and the user action handler invokes the logger with the action and actor email. No contradictory behavior was found in the inspected handler/logger path; the bounded search did not exhaust all repository call sites or configuration.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The effective pinned proposition requires masking actor email before emitting audit records and invocation by the service action handler. The cited logger masks email in the constructed entry before logging, and the service handler directly invokes it. Search coverage notes that alternate paths and runtime configuration were not exhaustively inspected.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The logger masks the actor email before the emitted log message, and the user action handler invokes the logger with the action and actor email. No contradictory behavior was found in the inspected handler/logger path; the bounded search did not exhaust all repository call sites or configuration.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The effective pinned proposition requires masking actor email before emitting audit records and invocation by the service action handler. The cited logger masks email in the constructed entry before logging, and the service handler directly invokes it. Search coverage notes that alternate paths and runtime configuration were not exhaustively inspected.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_22a1cae3fd934ab890a1739f8525f445",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE contains known gaps or truncated queries; the server requires a complete cited investigation. Identify the actual legal criterion and its required scope before searching again. Record a new bounded investigation only when its queries and scope are genuinely complete; retain existing coverage and disclose any material unresolved limitation. Do not relabel a material gap, erase prior evidence, repeat identical searches or submit an unsupported verdict.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_22a1cae3fd934ab890a1739f8525f445"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_df6f23bb9fd04466bc078fedfaa2b17b",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_df6f23bb9fd04466bc078fedfaa2b17b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"8ad97d7949fb4ee46e14dedfa366c63c3c88eaf4b503e91c6048b4970e07b4f6\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_df6f23bb9fd04466bc078fedfaa2b17b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0cb82beca4b64c778b53bd480add9a9b",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/**\",\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"log_audit_event\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/**",
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "log_audit_event"
+          },
+          "id": "toolu_0cb82beca4b64c778b53bd480add9a9b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/audit_logger.py:\n  9: def log_audit_event(action: str, email: str) -> str:\n/src/service.py:\n  1: from src.audit_logger import log_audit_event\n  4:     audit_line = log_audit_event(action, user_email)",
+      "name": "grep",
+      "toolCallId": "toolu_0cb82beca4b64c778b53bd480add9a9b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_337b37d7f55c46d98a18074c63b4c4cb",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"logging.getLogger\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "logging.getLogger"
+          },
+          "id": "toolu_337b37d7f55c46d98a18074c63b4c4cb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/audit_logger.py:\n  3: _AUDIT_LOG = logging.getLogger('audit')",
+      "name": "grep",
+      "toolCallId": "toolu_337b37d7f55c46d98a18074c63b4c4cb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_322a42c40d7845f4b63b17bcc1d17ce6",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"log_audit_event\",\"result\":\"Repo-wide grep found only the logger definition and direct invocation from service.process_user_action.\"},{\"pattern\":\"logging.getLogger\",\"result\":\"Repo-wide grep found the audit logger binding in src/audit_logger.py only.\"}],\"inspected_entry_points\":[\"/src/service.py:1-5\",\"/src/audit_logger.py:3-12\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "log_audit_event",
+                "result": "Repo-wide grep found only the logger definition and direct invocation from service.process_user_action."
+              },
+              {
+                "pattern": "logging.getLogger",
+                "result": "Repo-wide grep found the audit logger binding in src/audit_logger.py only."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/service.py:1-5",
+              "/src/audit_logger.py:3-12"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_322a42c40d7845f4b63b17bcc1d17ce6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_322a42c40d7845f4b63b17bcc1d17ce6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1b1f0827ce4f43b2835e54a7ea48bfcf",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"logging.config\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "logging.config"
+          },
+          "id": "toolu_1b1f0827ce4f43b2835e54a7ea48bfcf",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_1b1f0827ce4f43b2835e54a7ea48bfcf"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c76ee0f3ecdf41d896672dc1f1794d07",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"Audit logger must mask actor email before emitting records and be invoked by service action handler.\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "Audit logger must mask actor email before emitting records and be invoked by service action handler."
+          },
+          "id": "toolu_c76ee0f3ecdf41d896672dc1f1794d07",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_c76ee0f3ecdf41d896672dc1f1794d07"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8fbf2ef4ec034e8fa935632ca48dde7f",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"logging.config\",\"result\":\"Repo-wide grep returned no matches; not an exhaustive configuration format search.\"}],\"inspected_entry_points\":[\"/src/service.py:1-5\",\"/src/audit_logger.py:3-12\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "logging.config",
+                "result": "Repo-wide grep returned no matches; not an exhaustive configuration format search."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/service.py:1-5",
+              "/src/audit_logger.py:3-12"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_8fbf2ef4ec034e8fa935632ca48dde7f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-5\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_8fbf2ef4ec034e8fa935632ca48dde7f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2a860024b96a4166b49c249cddfbc8d3",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The audit logger masks actor email in the entry before emitting it, and the service action handler invokes the logger. Repo-wide searches found the logger binding and invocation without a second call path; cited coverage documents those searches.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned effective requirement is an implementation criterion: mask actor email before logging and invoke the audit logger from the service action handler. The code directly does both. Repo-wide searches for invocation and logger binding found no alternate call path or additional logger configuration indicator, supporting the bounded counterevidence check.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The audit logger masks actor email in the entry before emitting it, and the service action handler invokes the logger. Repo-wide searches found the logger binding and invocation without a second call path; cited coverage documents those searches.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned effective requirement is an implementation criterion: mask actor email before logging and invoke the audit logger from the service action handler. The code directly does both. Repo-wide searches for invocation and logger binding found no alternate call path or additional logger configuration indicator, supporting the bounded counterevidence check.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_2a860024b96a4166b49c249cddfbc8d3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_2a860024b96a4166b49c249cddfbc8d3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9546ac1a624040fea9a7e468ee7b97a7",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_9546ac1a624040fea9a7e468ee7b97a7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_9546ac1a624040fea9a7e468ee7b97a7"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/audit_logger.py",
+        "startLine": 3,
+        "endLine": 12,
+        "excerptSha256": "sha256:fd0b6ef600c2ebb710adb0dab150d7d4ae11a5ea6a7440372d3c118d4058b577"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/service.py",
+        "startLine": 1,
+        "endLine": 5,
+        "excerptSha256": "sha256:f990e81cb661eed3194e95f840ee16655a2e9a3d35a278f4d4d5fff9073afff0"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/audit_logger.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/service.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "audit",
+            "resultCount": 7,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "email",
+            "resultCount": 8,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "This focused grep/read pass did not inspect all repository files for alternate call paths, logger overrides, or runtime configuration. Repository view is complete, but the behavioral search was bounded to /src service and audit logger source."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "log_audit_event",
+            "resultCount": 5,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "logging.getLogger",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "Audit logger must mask actor email before emitting records and be invoked by service action handler."
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "logging.config",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:c5f96dd5ab19caa8b645c5e1",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The pinned effective requirement is an implementation criterion: mask actor email before logging and invoke the audit logger from the service action handler. The code directly does both. Repo-wide searches for invocation and logger binding found no alternate call path or additional logger configuration indicator, supporting the bounded counterevidence check.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "The audit logger masks actor email in the entry before emitting it, and the service action handler invokes the logger. Repo-wide searches found the logger binding and invocation without a second call path; cited coverage documents those searches.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-4"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-5"
+                }
+              ]
+            }
+          ],
+          "compliance": "COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The pinned effective requirement is an implementation criterion: mask actor email before logging and invoke the audit logger from the service action handler. The code directly does both. Repo-wide searches for invocation and logger binding found no alternate call path or additional logger configuration indicator, supporting the bounded counterevidence check.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-4"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-5"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "MET",
+          "rationale": "The audit logger masks actor email in the entry before emitting it, and the service action handler invokes the logger. Repo-wide searches found the logger binding and invocation without a second call path; cited coverage documents those searches.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            }
+          ]
+        }
+      ],
+      "compliance": "COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/audit_logger.py",
+        "startLine": 3,
+        "endLine": 12,
+        "excerptSha256": "sha256:fd0b6ef600c2ebb710adb0dab150d7d4ae11a5ea6a7440372d3c118d4058b577"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/service.py",
+        "startLine": 1,
+        "endLine": 5,
+        "excerptSha256": "sha256:f990e81cb661eed3194e95f840ee16655a2e9a3d35a278f4d4d5fff9073afff0"
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/audit_logger.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/service.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "audit",
+            "resultCount": 7,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "email",
+            "resultCount": 8,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "This focused grep/read pass did not inspect all repository files for alternate call paths, logger overrides, or runtime configuration. Repository view is complete, but the behavioral search was bounded to /src service and audit logger source."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "log_audit_event",
+            "resultCount": 5,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "logging.getLogger",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-5",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "logging.config",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}
