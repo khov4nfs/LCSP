@@ -1,3 +1,4 @@
+import { OUTBOX_STATUSES } from "@lcsp/contracts/outbox";
 // These defaults mirror the existing route's token settings; they are editable model settings, not new run budgets.
 export const NEW_AI_MODEL_OPTIONS = {
   contextWindowTokens: 1000000,
@@ -26,11 +27,12 @@ export const AI_FIELD_LABEL_KEYS = {
   output: "output",
 } as const;
 
-// Task navigation is UI-only; all tabs share one RHF form and one versioned server save.
+// Routing tabs share one RHF form; monitoring has its own validated settings save in the dedicated tab.
 export const AI_SETTINGS_TABS = {
   connections: "CONNECTIONS",
   models: "MODELS",
   roles: "ROLES",
+  monitoring: "MONITORING",
 } as const;
 export const AI_SETTINGS_CONTROL_CLASS =
   "h-11 w-full min-w-0 rounded-md border border-muted-foreground bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 sm:h-10 sm:text-sm";
@@ -92,3 +94,13 @@ export const AI_PRICE_COMPARISON_FIELDS = [
     policy: "reasoningPolicy",
   },
 ] as const;
+
+// Delivery labels distinguish queue acceptance from actual SMTP acknowledgement without exposing provider diagnostics.
+export const AI_ALERT_DELIVERY_LABELS = {
+  [OUTBOX_STATUSES.pending]: "pages.admin.aiConfiguration.alertQueued",
+  [OUTBOX_STATUSES.ownedPending]: "pages.admin.aiConfiguration.alertQueued",
+  [OUTBOX_STATUSES.published]: "pages.admin.aiConfiguration.alertSent",
+  [OUTBOX_STATUSES.failed]: "pages.admin.aiConfiguration.alertRetry",
+  [OUTBOX_STATUSES.dlq]: "pages.admin.aiConfiguration.alertFailed",
+  [OUTBOX_STATUSES.cancelled]: "pages.admin.aiConfiguration.alertCancelled",
+} as const;

@@ -1,4 +1,16 @@
 "use client";
+import { aiProviderTestEmailSchema } from "@lcsp/contracts/shared";
+import {
+  aiProviderMonitoringViewSchema,
+  aiProviderMonitoringWriteSchema,
+  type AiProviderMonitoringWrite,
+} from "@lcsp/contracts/shared";
+import {
+  aiProviderDiscoverySchema,
+  aiProviderModelListSchema,
+  aiProviderAccountSchema,
+  type AiProviderDiscovery,
+} from "@lcsp/contracts/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   aiConnectionCheckSchema,
@@ -287,16 +299,23 @@ export function useCheckAdminAiConnectionDraft() {
      * Side effects:
      * - Performs an explicit authenticated check without saving configuration.
      */
-    mutationFn: async (input: import("@lcsp/contracts/shared").AiConnectionCheckRequest) => {
+    mutationFn: async (
+      input: import("@lcsp/contracts/shared").AiConnectionCheckRequest,
+    ) => {
       // Keep secret transport in the shared authenticated client; only safe status leaves the API.
-      const response = await apiRequest("/api/admin/ai-configuration/connections/check", {
-        method: "POST", body: JSON.stringify(input),
-      });
+      const response = await apiRequest(
+        "/api/admin/ai-configuration/connections/check",
+        {
+          method: "POST",
+          body: JSON.stringify(input),
+        },
+      );
       if (!response.ok) throw new Error(SHARED_ERROR_CODES.validationFailed);
       return aiConnectionCheckSchema.parse(response.payload);
     },
   });
-  return { ...mutation,
+  return {
+    ...mutation,
     /**
      * Business purpose: Check draft credentials and discard secret request state.
      * Business rules:
@@ -307,7 +326,220 @@ export function useCheckAdminAiConnectionDraft() {
      * Side effects:
      * - Performs an explicit authenticated check without saving configuration.
      */
-mutateAsync: async (input: import("@lcsp/contracts/shared").AiConnectionCheckRequest) => {
-    try { return await mutation.mutateAsync(input); } finally { mutation.reset(); }
-  } };
+    mutateAsync: async (
+      input: import("@lcsp/contracts/shared").AiConnectionCheckRequest,
+    ) => {
+      try {
+        return await mutation.mutateAsync(input);
+      } finally {
+        mutation.reset();
+      }
+    },
+  };
+}
+
+/**
+ * Business purpose: Run an explicit provider metadata diagnostic for Admin.
+ * Business rules:
+ * - Mutations do not retry, persist credentials or infer model capacity and pricing.
+ * Execution flow:
+ * 1. POST through the shared client and validate normalized metadata.
+ * Failure cases:
+ * - Problems reject the diagnostic without changing runtime configuration.
+ * Side effects:
+ * - One authenticated metadata request; temporary mutation state is not retained.
+ */
+export function useDiscoverAdminAiModels() {
+  return useMutation({
+    gcTime: 0,
+    retry: false,
+    /**
+     * Business purpose: Fetch normalized provider metadata.
+     * Business rules:
+     * - Only shared schema data crosses the BFF boundary.
+     * Execution flow:
+     * 1. Submit and parse the provider projection.
+     * Failure cases:
+     * - Failed responses throw a bounded error.
+     * Side effects:
+     * - External metadata read without wallet mutations.
+     */
+    mutationFn: async (input: AiProviderDiscovery) => {
+      const response = await apiRequest(
+        "/api/admin/ai-configuration/providers/models",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(aiProviderDiscoverySchema.parse(input)),
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiProviderModelListSchema.parse(response.payload);
+    },
+  });
+}
+
+/**
+ * Business purpose: Run an explicit provider metadata diagnostic for Admin.
+ * Business rules:
+ * - Mutations do not retry, persist credentials or infer model capacity and pricing.
+ * Execution flow:
+ * 1. POST through the shared client and validate normalized metadata.
+ * Failure cases:
+ * - Problems reject the diagnostic without changing runtime configuration.
+ * Side effects:
+ * - One authenticated metadata request; temporary mutation state is not retained.
+ */
+export function useCheckAdminAiAccount() {
+  return useMutation({
+    gcTime: 0,
+    retry: false,
+    /**
+     * Business purpose: Fetch normalized provider metadata.
+     * Business rules:
+     * - Only shared schema data crosses the BFF boundary.
+     * Execution flow:
+     * 1. Submit and parse the provider projection.
+     * Failure cases:
+     * - Failed responses throw a bounded error.
+     * Side effects:
+     * - External metadata read without wallet mutations.
+     */
+    mutationFn: async (input: string) => {
+      const response = await apiRequest(
+        `/api/admin/ai-configuration/connections/${encodeURIComponent(input)}/account`,
+        { method: "POST", headers: { "content-type": "application/json" } },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiProviderAccountSchema.parse(response.payload);
+    },
+  });
+}
+
+/**
+ * Business purpose: Read an Admin connection's opt-in monitoring policy.
+ * Business rules:
+ * - Status is separate from model configuration and only validated public metadata enters the cache.
+ * Execution flow:
+ * 1. Request the BFF and parse the safe monitoring projection.
+ * Failure cases:
+ * - Problems reject without changing model routes or inventing account balances.
+ * Side effects:
+ * - One authenticated monitoring metadata request.
+ */
+export function useAdminAiMonitoring(id: string) {
+  return useQuery({
+    queryKey: [...key, "monitoring", id],
+    enabled: !!id,
+    retry: false,
+    /**
+     * Business purpose: Transfer validated monitoring metadata through the authenticated BFF.
+     * Business rules:
+     * - No provider keys or runtime model settings are part of this request.
+     * Execution flow:
+     * 1. Request metadata, reject problems and validate the public response.
+     * Failure cases:
+     * - Network and validation failures reject without synthesizing quota.
+     * Side effects:
+     * - One monitoring metadata request; no inference or wallet mutation.
+     */
+    queryFn: async () => {
+      const response = await apiRequest(
+        `/api/admin/ai-configuration/connections/${encodeURIComponent(id)}/monitoring`,
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiProviderMonitoringViewSchema.parse(response.payload);
+    },
+  });
+}
+
+/**
+ * Business purpose: Save an Admin connection's opt-in monitoring policy.
+ * Business rules:
+ * - Status is separate from model configuration and only validated public metadata enters the cache.
+ * Execution flow:
+ * 1. Request the BFF and parse the safe monitoring projection.
+ * Failure cases:
+ * - Problems reject without changing model routes or inventing account balances.
+ * Side effects:
+ * - One authenticated monitoring metadata request.
+ */
+export function useSaveAdminAiMonitoring(id: string) {
+  return useMutation({
+    retry: false,
+    /**
+     * Business purpose: Transfer validated monitoring metadata through the authenticated BFF.
+     * Business rules:
+     * - No provider keys or runtime model settings are part of this request.
+     * Execution flow:
+     * 1. Request metadata, reject problems and validate the public response.
+     * Failure cases:
+     * - Network and validation failures reject without synthesizing quota.
+     * Side effects:
+     * - One monitoring metadata request; no inference or wallet mutation.
+     */
+    mutationFn: async (input: AiProviderMonitoringWrite) => {
+      const response = await apiRequest(
+        `/api/admin/ai-configuration/connections/${encodeURIComponent(id)}/monitoring`,
+        {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(aiProviderMonitoringWriteSchema.parse(input)),
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiProviderMonitoringViewSchema.parse(response.payload);
+    },
+  });
+}
+
+/**
+ * Business purpose: Send an Admin-requested quota alert to the server-owned test recipient.
+ * Business rules:
+ * - No retries or recipient input; success means SMTP acknowledged the quota alert.
+ * Execution flow:
+ * 1. POST the explicit action and validate its acknowledgement.
+ * Failure cases:
+ * - SMTP/network problems remain errors rather than optimistic success.
+ * Side effects:
+ * - One quota email with a provider metadata read, without model usage or wallet mutation.
+ */
+export function useSendAdminAiTestEmail(id: string) {
+  return useMutation({
+    retry: false,
+    /**
+     * Business purpose: Request one current-quota alert.
+     * Business rules:
+     * - Connection identity is the only selector and the server controls email content/destination.
+     * Execution flow:
+     * 1. Submit the action and parse acknowledgement.
+     * Failure cases:
+     * - Failed responses reject without claiming delivery.
+     * Side effects:
+     * - One authenticated manual-alert request.
+     */
+    mutationFn: async () => {
+      const response = await apiRequest(
+        `/api/admin/ai-configuration/connections/${encodeURIComponent(id)}/monitoring/test-email`,
+        { method: "POST" },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiProviderTestEmailSchema.parse(response.payload);
+    },
+  });
 }

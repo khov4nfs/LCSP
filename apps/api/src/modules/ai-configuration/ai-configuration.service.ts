@@ -4,6 +4,7 @@ import { ConfigService } from "@nestjs/config";
 import { z } from "zod";
 import {
   AI_PROTOCOLS,
+  AI_PROVIDER_TYPES,
   AI_RUNTIME_PROVIDER,
   aiConfigurationWriteSchema,
   aiConnectionCheckRequestSchema,
@@ -38,6 +39,48 @@ export class AiConfigurationService implements OnModuleInit {
     private readonly repository: AiConfigurationRepository,
     private readonly config: ConfigService,
   ) {}
+  /**
+   * Business purpose: Resolve credentials for explicit provider discovery before the first model is saved.
+   * Business rules:
+   * - Saved secrets may only be reused for the same enabled connection, vendor and exact endpoint.
+   * Execution flow:
+   * 1. Refresh authority and locate the saved connection.
+   * 2. Use the explicit draft key or decrypt the unchanged saved credential.
+   * Failure cases:
+   * - Missing or changed credentials reject without forwarding an unrelated saved key.
+   * Side effects:
+   * - Reads configuration and decrypts one key in server memory; never persists the draft.
+   */
+  async providerContext(
+    input: import("@lcsp/contracts/shared").AiProviderDiscovery,
+    correlationId: string,
+  ) {
+    await this.refresh();
+    const saved = this.current
+      ? storedSchema
+          .parse(this.current.data)
+          .connections.find((c) => c.id === input.id)
+      : undefined;
+    // Vendor identity is part of credential scope even when two vendors use the same SDK protocol.
+    const apiKey =
+      input.apiKey ??
+      (saved?.enabled &&
+      saved.baseUrl === input.baseUrl &&
+      saved.providerType === input.providerType
+        ? decryptAiKey(
+            saved.encryptedKey,
+            saved.id,
+            this.config.get<string>("AI_CONFIGURATION_ENCRYPTION_KEY", ""),
+          )
+        : undefined);
+    if (!apiKey)
+      throw problemException(
+        SHARED_ERROR_CODES.validationFailed,
+        correlationId,
+        { status: 422 },
+      );
+    return { connection: { ...input, apiKey, enabled: true }, correlationId };
+  }
   /**
    * Business purpose: Test actual inference for a saved model rather than provider key discovery.
    * Business rules: Only enabled saved models/connections are eligible; unsaved browser configuration and raw secrets are never accepted.
@@ -122,7 +165,7 @@ export class AiConfigurationService implements OnModuleInit {
   /**
    * Business purpose: Persist Admin-selected model routes and encrypted provider credentials together.
    * Business rules:
-   * - Admin authorization is enforced at transport; endpoint changes require key re-entry and stale forms cannot overwrite newer settings.
+   * - Admin authorization is enforced at transport; endpoint/protocol/provider-type changes require key re-entry and stale forms cannot overwrite newer settings.
    * Execution flow: 1. Validate references/endpoints. 2. Preserve or encrypt keys. 3. CAS save. 4. Refresh safe view.
    * Failure cases:
    * - Invalid settings yield 422, stale version 409, missing encryption key 503; no key is echoed.
@@ -168,7 +211,10 @@ export class AiConfigurationService implements OnModuleInit {
         !connection.apiKey &&
         (!prior ||
           prior.baseUrl !== connection.baseUrl ||
-          prior.protocol !== connection.protocol)
+          prior.protocol !== connection.protocol ||
+          // Management adapters may use a different approved host; switching provider requires explicit credential re-entry.
+          (prior.providerType ?? AI_PROVIDER_TYPES.custom) !==
+            (connection.providerType ?? AI_PROVIDER_TYPES.custom))
       )
         throw problemException(
           SHARED_ERROR_CODES.validationFailed,

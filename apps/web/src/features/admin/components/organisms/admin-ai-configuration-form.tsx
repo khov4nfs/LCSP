@@ -46,6 +46,7 @@ import {
   DialogTitle,
   DialogBody,
 } from "@/components/ui/dialog";
+import { AdminAiMonitoringTab } from "./admin-ai-monitoring-tab";
 import { AdminAiModelProbe } from "../molecules/admin-ai-model-probe";
 
 /**
@@ -151,11 +152,13 @@ export function AdminAiConfigurationForm({
         className="min-w-0 space-y-5"
         data-testid="ai-configuration-form"
       >
-        <AdminAiSaveBar pending={pending} saved={saved} failed={failed} />
+        {activeTab !== AI_SETTINGS_TABS.monitoring ? (
+          <AdminAiSaveBar pending={pending} saved={saved} failed={failed} />
+        ) : null}
         {/* Mounted panels share one form: navigation never drops a typed key or edits in another task. */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList
-            className="grid grid-cols-3 overflow-visible sm:flex sm:overflow-x-auto"
+            className="grid grid-cols-2 overflow-visible sm:flex sm:overflow-x-auto"
             aria-label={t("title")}
           >
             <TabsTrigger
@@ -185,7 +188,17 @@ export function AdminAiConfigurationForm({
             >
               {t("rolesTab")}
             </TabsTrigger>
+            <TabsTrigger
+              value={AI_SETTINGS_TABS.monitoring}
+              data-testid="ai-tab-monitoring"
+              className="min-h-11 justify-center whitespace-normal px-2 sm:px-4 sm:whitespace-nowrap"
+            >
+              {t("monitoringTitle")}
+            </TabsTrigger>
           </TabsList>
+          <TabsContent value={AI_SETTINGS_TABS.monitoring}>
+            <AdminAiMonitoringTab initial={initial} />
+          </TabsContent>
           <TabsContent value={AI_SETTINGS_TABS.connections}>
             <section className="space-y-4">
               <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

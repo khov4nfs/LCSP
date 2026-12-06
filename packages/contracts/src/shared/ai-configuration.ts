@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AI_PROVIDER_TYPES } from "./ai-provider-types.ts";
 
 // Stable UI/API values are distinct from the existing lower-case SDK provider names.
 export const AI_PROTOCOLS = {
@@ -35,6 +36,8 @@ const endpoint = z.url().refine((value) => {
 export const aiConnectionSchema = z.strictObject({
   id,
   name: z.string().trim().min(1).max(100),
+  // Optional metadata preserves old saved connections and does not change SDK routing.
+  providerType: z.enum(AI_PROVIDER_TYPES).optional(),
   protocol: z.enum(AI_PROTOCOLS),
   baseUrl: endpoint,
   enabled: z.boolean(),

@@ -27,8 +27,10 @@ const view = aiConfigurationViewSchema.parse(
 test("safe configuration form does not turn key-presence metadata into a secret or payload field", () => {
   const form = toAdminAiForm(view);
   assert.equal("hasApiKey" in form.connections[0], false);
-  assert.equal("apiKey" in form.connections[0], false);
-  assert.equal(aiConfigurationWriteSchema.safeParse(form).success, true);
+  // RHF needs an explicit undefined baseline; serialized requests must still omit the secret.
+  assert.equal(form.connections[0].apiKey, undefined);
+  assert.equal("apiKey" in JSON.parse(JSON.stringify(form.connections[0])), false);
+  assert.equal(aiConfigurationWriteSchema.safeParse(normalizeAdminAiRoles(form)).success, true);
   assert.equal(
     aiConfigurationWriteSchema.safeParse({
       ...form,

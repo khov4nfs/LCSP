@@ -204,3 +204,7 @@ const doc = await prisma.document.findFirst({
 - Billing report verification: dashboard, trend and export must use the same UTC calendar window; the attention KPI and drilldown/export must include the same canonical unresolved-payment group.
 
 - Resume verification: replacement assessment leases may retry uncertain operations with server-assigned monotonic ordinals; same-lease retries, live/completed attempts and prior integrity holds stay blocked. Verify late usage settles the original invocation exactly once without replacing the new attempt.
+
+- Provider-adapter verification: legacy connections must remain valid without providerType; selecting a new provider requires key re-entry. Management capabilities must not change inference protocol, manufacture zero quota, follow credential-bearing redirects or attribute history without an exact provider request identity.
+
+- Provider monitoring verification: use the owned disposable PostgreSQL target for lease/outbox tests; assert unchanged SYSTEM_AI version, one concurrent lease owner, millisecond-safe delivery acknowledgement, credential rotation fencing, no duplicate threshold enqueue and no ledger/receipt writes from history inspection. Never treat message IDs or matching time/model/counts as provider request attribution.

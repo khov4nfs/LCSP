@@ -25,9 +25,7 @@ import {
   MODEL_RECONCILIATION_STATE_LABEL_KEYS,
   MODEL_RECONCILIATION_DETAIL_TABS,
 } from "../../config/admin-model-reconciliation.config";
-import {
-  reconciliationView,
-} from "../../utils/admin-model-reconciliation-view";
+import { reconciliationView } from "../../utils/admin-model-reconciliation-view";
 import { AdminReconciliationImpact } from "./admin-reconciliation-impact";
 import { AdminModelReconciliationDecisionForm } from "./admin-model-reconciliation-decision-form";
 import { AdminModelReconciliationCompensationForm } from "./admin-model-reconciliation-compensation-form";
@@ -35,6 +33,7 @@ import type { ReactNode } from "react";
 import { AdminReconciliationUsageEvidence } from "./admin-reconciliation-usage-evidence";
 type Props = {
   settlementContent?: ReactNode;
+  providerHistoryContent?: ReactNode;
   caseId: string | null;
   detail: BillingReconciliationCaseDetailResponse | undefined;
   isLoading: boolean;
@@ -88,7 +87,7 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
       RECONCILIATION_CASE_STATES.OPEN,
       RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
       RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-    ].some(state => state === detail.state);
+    ].some((state) => state === detail.state);
   const canCompensate =
     detail?.compensationPreview &&
     BigInt(detail.compensationPreview.remainingUncompensatedMicrocredits) >
@@ -163,7 +162,9 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                   <TabsTrigger
                     value={MODEL_RECONCILIATION_DETAIL_TABS.actions}
                     // Keep the settlement result reachable after the case closes, including zero-debit receipts.
-                    disabled={!canDecide && !canCompensate && !props.settlementContent}
+                    disabled={
+                      !canDecide && !canCompensate && !props.settlementContent
+                    }
                   >
                     {resolveAppMessage(
                       "pages.admin.modelReconciliation.workspace.actionsTab",
@@ -203,12 +204,29 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                       </dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-xs text-muted-foreground">{resolveAppMessage("pages.admin.modelReconciliation.workspace.readReason")}</dt>
-                      <dd className="mt-1">{resolveAppMessage(view.reasonKey)}</dd>
+                      <dt className="text-xs text-muted-foreground">
+                        {resolveAppMessage(
+                          "pages.admin.modelReconciliation.workspace.readReason",
+                        )}
+                      </dt>
+                      <dd className="mt-1">
+                        {resolveAppMessage(view.reasonKey)}
+                      </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted-foreground">{resolveAppMessage("pages.admin.modelReconciliation.workspace.started")}</dt>
-                      <dd className="mt-1">{detail.admission.consumedAt ? formatUsageDateTime(detail.admission.consumedAt, locale) : none}</dd>
+                      <dt className="text-xs text-muted-foreground">
+                        {resolveAppMessage(
+                          "pages.admin.modelReconciliation.workspace.started",
+                        )}
+                      </dt>
+                      <dd className="mt-1">
+                        {detail.admission.consumedAt
+                          ? formatUsageDateTime(
+                              detail.admission.consumedAt,
+                              locale,
+                            )
+                          : none}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">
@@ -222,7 +240,8 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                     </div>
                   </dl>
                   <AdminReconciliationUsageEvidence detail={detail} />
-                <details className="border-t pt-3">
+                  {props.providerHistoryContent}
+                  <details className="border-t pt-3">
                     <summary className="cursor-pointer text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {resolveAppMessage(
                         "pages.admin.modelReconciliation.workspace.technical",
@@ -230,7 +249,14 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                     </summary>
                     <dl className="mt-3 space-y-3 text-xs">
                       {[
-                        ["pages.admin.modelReconciliation.columns.state", resolveAppMessage(MODEL_RECONCILIATION_STATE_LABEL_KEYS[detail.state] ?? "pages.admin.modelReconciliation.none")],
+                        [
+                          "pages.admin.modelReconciliation.columns.state",
+                          resolveAppMessage(
+                            MODEL_RECONCILIATION_STATE_LABEL_KEYS[
+                              detail.state
+                            ] ?? "pages.admin.modelReconciliation.none",
+                          ),
+                        ],
                         [
                           "pages.admin.modelReconciliation.columns.caseId",
                           detail.caseId,
@@ -259,8 +285,11 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                           "pages.admin.modelReconciliation.columns.exposure",
                           detail.admission.maximumExposureMicrocredits,
                         ],
-                        ["pages.admin.modelReconciliation.fields.auditRationale", detail.auditRationale],
-                    ].map(([key, value]) => (
+                        [
+                          "pages.admin.modelReconciliation.fields.auditRationale",
+                          detail.auditRationale,
+                        ],
+                      ].map(([key, value]) => (
                         <div key={key}>
                           <dt className="text-muted-foreground">
                             {resolveAppMessage(
@@ -281,14 +310,21 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                 >
                   {props.settlementContent}
                   {canDecide ? (
-                    <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-medium">{resolveAppMessage("pages.admin.modelReconciliation.settlement.otherActions")}</summary><div className="mt-3">
-                    <AdminModelReconciliationDecisionForm
-                      key={detail.caseId}
-                      detail={detail}
-                      onSubmit={onDecide}
-                      isSubmitting={isDeciding}
-                    />
-                    </div></details>
+                    <details className="rounded-lg border border-border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">
+                        {resolveAppMessage(
+                          "pages.admin.modelReconciliation.settlement.otherActions",
+                        )}
+                      </summary>
+                      <div className="mt-3">
+                        <AdminModelReconciliationDecisionForm
+                          key={detail.caseId}
+                          detail={detail}
+                          onSubmit={onDecide}
+                          isSubmitting={isDeciding}
+                        />
+                      </div>
+                    </details>
                   ) : null}
                   {decisionError ? (
                     <p role="alert" className="text-sm text-destructive">
@@ -305,13 +341,20 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                     </p>
                   ) : null}
                   {canCompensate && detail.compensationPreview ? (
-                    <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-medium">{resolveAppMessage("pages.admin.modelReconciliation.settlement.compensate")}</summary><div className="mt-3">
-                    <AdminModelReconciliationCompensationForm
-                      preview={detail.compensationPreview}
-                      onSubmit={onCompensate}
-                      isSubmitting={isCompensating}
-                    />
-                    </div></details>
+                    <details className="rounded-lg border border-border p-3">
+                      <summary className="cursor-pointer text-sm font-medium">
+                        {resolveAppMessage(
+                          "pages.admin.modelReconciliation.settlement.compensate",
+                        )}
+                      </summary>
+                      <div className="mt-3">
+                        <AdminModelReconciliationCompensationForm
+                          preview={detail.compensationPreview}
+                          onSubmit={onCompensate}
+                          isSubmitting={isCompensating}
+                        />
+                      </div>
+                    </details>
                   ) : null}
                   {compensationError ? (
                     <p role="alert" className="text-destructive">

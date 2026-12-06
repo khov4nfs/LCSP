@@ -1,0 +1,133 @@
+{
+  "configuration": {
+    "version": 1,
+    "connections": [
+      {
+        "id": "primary",
+        "name": "TeamSocLo test",
+        "protocol": "ANTHROPIC",
+        "baseUrl": "https://gpt.teamsoclo.site",
+        "enabled": true,
+        "hasApiKey": true,
+        "providerType": "TEAMSOCLO"
+      }
+    ],
+    "models": [
+      {
+        "id": "sonnet",
+        "name": "Test model",
+        "connectionId": "primary",
+        "model": "claude-sonnet-4-6",
+        "enabled": true,
+        "contextWindowTokens": 1000000,
+        "maxOutputTokens": 65536,
+        "streaming": true
+      }
+    ],
+    "roles": {
+      "default": "sonnet"
+    }
+  },
+  "account": {
+    "checkedAt": "2026-12-06T04:00:00Z",
+    "state": "ACTIVE",
+    "tier": "Test quota",
+    "expiresAt": null,
+    "unlimited": false,
+    "requestsPerMinute": 100,
+    "quota": {
+      "unit": "PROVIDER_TOKEN_CREDITS",
+      "total": "1000000",
+      "used": "810000",
+      "remaining": "190000",
+      "usedPercent": 81
+    }
+  },
+  "monitoring": {
+    "version": 1,
+    "settings": {
+      "enabled": true,
+      "emailEnabled": true,
+      "thresholdPercent": 80,
+      "recipient": "minhpnq1807@gmail.com"
+    },
+    "lastCheckedAt": "2026-12-06T04:00:00Z",
+    "lastSuccessfulAt": "2026-12-06T04:00:00Z",
+    "lastError": null,
+    "account": {
+      "checkedAt": "2026-12-06T04:00:00Z",
+      "state": "ACTIVE",
+      "tier": "Test quota",
+      "expiresAt": null,
+      "unlimited": false,
+      "requestsPerMinute": 100,
+      "quota": {
+        "unit": "PROVIDER_TOKEN_CREDITS",
+        "total": "1000000",
+        "used": "810000",
+        "remaining": "190000",
+        "usedPercent": 81
+      }
+    },
+    "nextCheckAt": null,
+    "alertQueuedAt": null
+  },
+  "models": {
+    "checkedAt": "2026-12-06T04:00:00Z",
+    "models": [
+      {
+        "id": "claude-sonnet-4-6",
+        "owner": "claude",
+        "protocols": [
+          "ANTHROPIC",
+          "OPENAI"
+        ]
+      },
+      {
+        "id": "claude-sonnet-5.5",
+        "owner": "claude",
+        "protocols": [
+          "ANTHROPIC"
+        ]
+      }
+    ]
+  },
+  "history": {
+    "checkedAt": "2026-12-06T04:00:00Z",
+    "page": 1,
+    "total": 11,
+    "requests": [
+      {
+        "requestId": "request-demo-1",
+        "model": "claude-sonnet-4-6",
+        "occurredAt": "2026-12-06T04:00:00Z",
+        "inputTokens": "12",
+        "cachedInputTokens": "1000",
+        "cacheWriteTokens": "200",
+        "outputTokens": "42",
+        "durationMs": 1234,
+        "state": "SUCCEEDED",
+        "providerQuotaUnits": "12345"
+      }
+    ]
+  },
+  "evidence": {
+    "evidenceId": "provider-demo-evidence",
+    "caseId": "recon-demo-settlement",
+    "invocationId": "inv-recon-demo-settlement",
+    "checkedAt": "2026-12-06T04:00:00Z",
+    "verification": "MANUAL_REVIEW_REQUIRED",
+    "request": {
+      "requestId": "request-demo-1",
+      "model": "claude-sonnet-4-6",
+      "occurredAt": "2026-12-06T04:00:00Z",
+      "inputTokens": "12",
+      "cachedInputTokens": "1000",
+      "cacheWriteTokens": "200",
+      "outputTokens": "42",
+      "durationMs": 1234,
+      "state": "SUCCEEDED",
+      "providerQuotaUnits": "12345"
+    }
+  }
+}

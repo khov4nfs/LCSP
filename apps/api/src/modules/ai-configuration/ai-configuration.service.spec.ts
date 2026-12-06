@@ -2,6 +2,8 @@ import { describe, expect, it, jest } from "@jest/globals";
 import { ConfigService } from "@nestjs/config";
 import {
   AI_PROTOCOLS,
+  AI_PROVIDER_TYPES,
+  AI_RUNTIME_PROVIDER,
   aiConfigurationWriteSchema,
 } from "@lcsp/contracts/shared";
 import type {
@@ -246,4 +248,62 @@ it("clears a deleted configuration instead of continuing to expose its cached pr
   await service.refresh();
   expect(service.view().version).toBe(0);
   expect(() => service.runtime("test")).toThrow();
+});
+
+it("does not reuse an encrypted credential when its provider adapter identity changes", async () => {
+  let row: AiConfigurationRow | null = null;
+  const repo = {
+    read: () => Promise.resolve(row),
+    save: (version: number, data: unknown) => {
+      row = { version: version + 1, data };
+      return Promise.resolve(true);
+    },
+  };
+  const service = new AiConfigurationService(
+    repo as AiConfigurationRepository,
+    new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "a".repeat(64) }),
+  );
+  await service.save(
+    {
+      ...input,
+      connections: input.connections.map((c) => ({
+        ...c,
+        providerType: AI_PROVIDER_TYPES.teamSoclo,
+      })),
+    },
+    "save-provider",
+  );
+  const changed = {
+    ...input,
+    version: 1,
+    connections: input.connections.map(({ apiKey, ...c }) => {
+      void apiKey;
+      return { ...c, providerType: AI_PROVIDER_TYPES.awsBedrock };
+    }),
+  };
+  await expect(service.save(changed, "switch-provider")).rejects.toThrow();
+  expect(service.view().version).toBe(1);
+  await service.save(
+    {
+      ...changed,
+      connections: changed.connections.map((c) => ({
+        ...c,
+        apiKey: "new-private-provider-key",
+      })),
+    },
+    "switch-with-new-key",
+  );
+  expect(service.view().connections[0].providerType).toBe(
+    AI_PROVIDER_TYPES.awsBedrock,
+  );
+  expect(JSON.stringify(service.view())).not.toContain(
+    "new-private-provider-key",
+  );
+  expect(service.runtime("read-new-key").connections[0].apiKey).toBe(
+    "new-private-provider-key",
+  );
+  // Provider metadata selects management adapters, never the native SDK used by an existing route.
+  expect(service.routes()?.routes.sonnet.provider).toBe(
+    AI_RUNTIME_PROVIDER.ANTHROPIC,
+  );
 });
