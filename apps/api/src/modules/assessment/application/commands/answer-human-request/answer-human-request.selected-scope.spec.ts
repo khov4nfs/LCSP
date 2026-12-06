@@ -20,7 +20,10 @@ import type { OutboxRepository } from "../../../../../platform/outbox/outbox.rep
 import { AnswerHumanRequestCommand } from "./answer-human-request.command.js";
 import { AnswerHumanRequestHandler } from "./answer-human-request.handler.js";
 
-function fixture(selectedRules = ["RULE-SELECTED"]) {
+function fixture(
+  selectedRules = ["RULE-SELECTED"],
+  runtimeOverride: Record<string, unknown> = {},
+) {
   const assessmentId = randomUUID();
   const requestId = randomUUID();
   const auditRequestId = randomUUID();
@@ -196,6 +199,9 @@ function fixture(selectedRules = ["RULE-SELECTED"]) {
             checkpointId,
             currentAuditRequestId: auditRequestId,
             executionState: AGENT_EXECUTION_STATES.INTERRUPTED,
+            leaseToken: null,
+            leaseExpiresAt: null,
+            ...runtimeOverride,
           },
         }),
     } as never,
@@ -616,5 +622,39 @@ describe("shared human answers inside a selected audit", () => {
         }),
       }),
     );
+  });
+});
+
+describe("an answer to a wait whose Root execution died", () => {
+  const orphan = {
+    executionState: AGENT_EXECUTION_STATES.RUNNING,
+    leaseToken: "dead-lease",
+    leaseExpiresAt: new Date(Date.now() - 60_000),
+  };
+  it("accepts the answer and queues a new review under a key that is not the failed attempt's", async () => {
+    const f = fixture(["RULE-SELECTED"], orphan);
+    const result = await f.handler.execute(
+      f.input(false, "Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế."),
+    );
+    expect(result.resumed).toBe(true);
+    expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
+    expect(f.outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^human-review:.+:recovered:1$/),
+      }),
+      f.tx,
+    );
+  });
+  it("still rejects a run whose lease is live", async () => {
+    const f = fixture(["RULE-SELECTED"], {
+      ...orphan,
+      leaseExpiresAt: new Date(Date.now() + 60_000),
+    });
+    await expect(f.handler.execute(f.input(false))).rejects.toMatchObject({
+      response: expect.objectContaining({
+        problem: expect.objectContaining({ code: "ASSESSMENT_CHECKPOINT_INVALID" }),
+      }),
+    });
+    expect(f.outbox.enqueue).not.toHaveBeenCalled();
   });
 });

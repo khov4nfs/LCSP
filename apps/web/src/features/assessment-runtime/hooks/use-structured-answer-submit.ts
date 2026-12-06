@@ -1,7 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
+import {
+  ASSESSMENT_DOMAIN_ERROR_CODES,
+  type AssessmentHumanRequestView,
+} from "@lcsp/contracts/assessment-domain";
 import { useAnswerAnyHumanRequestMutation } from "@/lib/api/assessment-domain-queries";
 import { ApiRequestError } from "@/lib/api/api-request";
 import type { StructuredAnswer } from "../types/structured-answer.types";
@@ -97,7 +100,11 @@ export function useStructuredAnswerSubmit(
         (error instanceof ApiRequestError &&
           (error.problemCode === "ASSESSMENT_CASE_REVISION_MISMATCH" ||
             error.problemCode === "HUMAN_REQUEST_REVISION_MISMATCH"));
-      if (is409) {
+      // A checkpoint the run cannot accept is not a newer-version conflict; retrying a stale revision would not help.
+      const checkpointUnavailable =
+        error instanceof ApiRequestError &&
+        error.problemCode === ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID;
+      if (is409 && !checkpointUnavailable) {
         setStaleConflictRequestId(target.requestId);
         replay.current.delete(target.requestId);
         void queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] });
