@@ -1,4 +1,5 @@
 import type { MessageKey } from "@lcsp/i18n";
+import type { ReactNode } from "react";
 
 import type { ProviderCredentialStatus } from "@/lib/api/github-repository-client";
 import {
@@ -30,6 +31,19 @@ export type SettingsSensitiveAction = {
 export type SettingsAlertMessage = {
   titleKey: MessageKey;
   detailKey: MessageKey;
+};
+
+// Pane titles and optional section help share the same localized text inputs.
+export type SettingsPanelHeadingProps = {
+  title: string;
+  description: string;
+};
+
+export type SettingsSectionHeadingProps = {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  description?: string;
 };
 
 export type RepositoriesSettingsSectionProps = {

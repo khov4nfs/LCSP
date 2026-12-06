@@ -43,7 +43,7 @@ import { TransactionHistory } from "./transaction-history";
  * Execution flow:
  * 1. Fetch wallet balance, paginated order history, live top-up estimate, and active order status.
  * 2. Synchronize wallet and history caches whenever a pending order transitions to a terminal status.
- * 3. Compose WalletBalanceCard, TopUpForm (with companion TopUpEstimate), PaymentOrderCard, and TransactionHistory.
+ * 3. Show the wallet, the selected or pending order, the new order form, and transaction history in that order.
  * Failure cases:
  * - Loading and error states render localized feedback with an explicit retry trigger instead of partial or unverified balances.
  * Side effects:
@@ -184,6 +184,8 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     if (selectedOrderId && displayedOrder?.id === selectedOrderId) {
+      // Move keyboard focus with the selected order after its details are rendered.
+      paymentSectionRef.current?.focus({ preventScroll: true });
       paymentSectionRef.current?.scrollIntoView?.({
         behavior: "smooth",
         block: "start",
@@ -230,10 +232,23 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
     await createOrder(values);
   }
 
+  /**
+   * Business purpose: Return the customer to an existing order from the top-up form or history.
+   * Business rules: The action only selects an existing order and clears any pending confirmation to create another.
+   * Execution flow:
+   * 1. Clear the prior confirmation and clipboard feedback, then select the requested order.
+   * 2. Return focus to the payment details immediately if this order was already selected.
+   * Failure cases: The existing order read supplies its own fallback and no payment is created.
+   * Side effects: Updates local selection and may scroll the Settings pane.
+   */
   function openOrder(orderId: string) {
     setAdditionalOrderConfirmation(null);
     setSelectedOrderId(orderId);
     setCopiedPaymentCode(false);
+    if (orderId === selectedOrderId) {
+      paymentSectionRef.current?.focus({ preventScroll: true });
+      paymentSectionRef.current?.scrollIntoView?.({ block: "start" });
+    }
   }
 
   async function copyPaymentCode(paymentCode: string) {
@@ -311,11 +326,12 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
 
   return (
     <PanelShell locale={locale}>
-      <header>
-        <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
+      {/* Match the account settings pane rhythm and put an existing order before new funding. */}
+      <header className="space-y-1.5 border-b border-border pb-4">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {resolveMessage(locale, "pages.workspace.settingsHub.billing.title")}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.description",
@@ -323,88 +339,60 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
         </p>
       </header>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-2">
-        <WalletBalanceCard
-          locale={locale}
-          formattedAvailableBalance={formatVnd(
-            walletQuery.data.availableCredits,
-            locale,
-          )}
-          formattedReservedBalance={formatVnd(
-            walletQuery.data.reservedCredits,
-            locale,
-          )}
-          creditedCountNotice={
-            visibleHistoryOrders.filter(
-              (o) => o.status === BILLING_ORDER_STATUSES.CREDITED,
-            ).length > 0
-              ? `${visibleHistoryOrders.filter((o) => o.status === BILLING_ORDER_STATUSES.CREDITED).length} credited payments in this example`
-              : undefined
-          }
-        />
+      <WalletBalanceCard
+        locale={locale}
+        formattedAvailableBalance={formatVnd(
+          walletQuery.data.availableCredits,
+          locale,
+        )}
+        formattedReservedBalance={formatVnd(
+          walletQuery.data.reservedCredits,
+          locale,
+        )}
+      />
 
-        <TopUpForm
-          locale={locale}
-          form={form}
-          isSubmitting={createOrderMutation.isPending}
-          isSubmitError={createOrderMutation.isError}
-          hasPendingOrders={pendingOrders.length > 0}
-          hasPendingHistoryOrder={Boolean(pendingHistoryOrder)}
-          showAdditionalConfirmation={additionalOrderConfirmation !== null}
-          estimateSlot={
-            <TopUpEstimate
-              locale={locale}
-              query={estimateQuery}
-              formatVnd={formatVnd}
-            />
-          }
-          onSubmit={handleSubmit}
-          onOpenExistingOrder={() => {
-            if (pendingHistoryOrder) openOrder(pendingHistoryOrder.id);
-          }}
-          onConfirmAdditionalOrder={() => void confirmAdditionalOrder()}
-          onCancelAdditionalOrder={() => setAdditionalOrderConfirmation(null)}
-        />
-      </div>
-
-      <div ref={paymentSectionRef}>
-        {displayedOrder ? (
+      {displayedOrder ? (
+        <div ref={paymentSectionRef} tabIndex={-1} className="scroll-mt-4">
           <PaymentOrderCard
             locale={locale}
             order={displayedOrder}
             copied={copiedPaymentCode}
             isRefreshing={orderQuery.isFetching || walletQuery.isFetching}
             formattedAmount={formatVnd(displayedOrder.amountVnd, locale)}
-            formattedCredits={formatCredits(displayedOrder.creditUnits, locale)}
             formattedExpiresAt={
               displayedOrder.expiresAt
                 ? formatDate(displayedOrder.expiresAt, locale)
-                : resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.unavailable",
-                  )
+                : undefined
             }
-            formattedCreatedAt={formatDate(displayedOrder.createdAt, locale)}
             onCopy={() => void copyPaymentCode(displayedOrder.paymentCode)}
             onRefreshStatus={refreshOrderStatus}
           />
-        ) : (
-          <section className="mt-4 rounded-xl border border-dashed border-border/70 p-5">
-            <h3 className="text-sm font-medium">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.activeOrderTitle",
-              )}
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.noActiveOrder",
-              )}
-            </p>
-          </section>
-        )}
-      </div>
+        </div>
+      ) : null}
+
+      <TopUpForm
+        locale={locale}
+        form={form}
+        isSubmitting={createOrderMutation.isPending}
+        isSubmitError={createOrderMutation.isError}
+        hasPendingOrders={pendingOrders.length > 0}
+        hasPendingHistoryOrder={Boolean(pendingHistoryOrder)}
+        showAdditionalConfirmation={additionalOrderConfirmation !== null}
+        estimateSlot={
+          <TopUpEstimate
+            locale={locale}
+            query={estimateQuery}
+            formatVnd={formatVnd}
+            formatCredits={formatCredits}
+          />
+        }
+        onSubmit={handleSubmit}
+        onOpenExistingOrder={() => {
+          if (pendingHistoryOrder) openOrder(pendingHistoryOrder.id);
+        }}
+        onConfirmAdditionalOrder={() => void confirmAdditionalOrder()}
+        onCancelAdditionalOrder={() => setAdditionalOrderConfirmation(null)}
+      />
 
       <TransactionHistory
         locale={locale}
@@ -421,7 +409,7 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
           locale,
           "pages.workspace.settingsHub.billing.nextPage",
         )}
-        formatAmount={(value) => formatCredits(value, locale)}
+        formatAmount={(value) => formatVnd(value, locale)}
         formatDate={(value) => formatShortDate(value, locale)}
         onPageChange={setHistoryPage}
         onOpenOrder={openOrder}
@@ -443,22 +431,14 @@ function PanelShell({
         locale,
         "pages.workspace.settingsHub.billing.title",
       )}
-      className="h-full min-h-0 overflow-y-auto px-6 py-8 text-foreground md:px-8.5 md:py-10"
+      className="h-full min-h-0 overflow-y-auto text-foreground"
       data-component="BillingSettingsPanel"
     >
-      {children}
+      {/* Respond to the width left by the Settings navigation, including in its modal. */}
+      <div className="@container mx-auto max-w-4xl space-y-5 p-4 sm:p-8">
+        {children}
+      </div>
     </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <span className="block text-xs text-muted-foreground">{label}</span>
-      <span className="mt-1 block truncate font-medium tabular-nums">
-        {value}
-      </span>
-    </div>
   );
 }
 

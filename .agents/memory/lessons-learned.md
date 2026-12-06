@@ -11,6 +11,11 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-06] [WEB-CONTRACTS/ASSESSMENT] Keep repository digest validation browser-compatible
+- **Context / Symptom**: Admin Tracking returned HTTP 500 in Webpack after the billing browser imports were fixed.
+- **Root Cause**: The assessment-domain entry imported three repository modules using Node crypto. Repository set and report refinement also validate pinned digests synchronously.
+- **Resolution & Invariant**: Hash the same canonical UTF-8 JSON with a browser-compatible synchronous SHA-256 implementation. Preserve digest prefixes and published vectors. Verify the full Webpack build and the Admin Tracking route.
+
 ### [2026-12-06] [WEB-CONTRACTS/BILLING] Keep Node crypto outside shared billing imports
 - **Context / Symptom**: Authenticated Usage and Model Reconciliation pages returned HTTP 500 in Webpack with an unhandled `node:crypto` scheme.
 - **Root Cause**: The shared billing entry re-exported modules that combined browser schemas with Node-only hashes and HMAC signing. Webpack visited those dependencies while resolving the client import graph.
@@ -609,3 +614,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Route allowlist omitted the reviewed endpoints, a display test assumed an English version prefix, and the retirement checker treated every export as a string.
 - Invariant: Register intentional routes explicitly; derive localized expectations from message keys; validate every conditional-export leaf without removing server-only packaging conditions.
 - Verification: Focused route/overview tests and the retirement gate reproduce failures before changes; conditional-export tests preserve invalid-target rejection across nested branches.
+
+### [2026-12-06] [BILLING/TOP-UP-PRESENTATION] Keep transfer amounts and quoted credits distinct
+- **Context / Symptom**: The top-up history omitted the VND unit, the estimate omitted received credits, and pending orders prioritized a new-order form over payment details.
+- **Root Cause**: History formatted the server's VND amount as credits, while the estimate and payment views only rendered some of the available response fields.
+- **Resolution & Invariant**: Format order amounts as VND and use the server quote for received credits. Reuse the same order data in the table and narrow list. Only pending transfers present the configured recipient and copy action. Resuming an existing order must not create a new one.
+- **Verification**: Focused tests reproduced missing units, quote fields, and recipient details, then passed after the changes. The Chromium lifecycle covers resuming an order and disclosing a mobile history reference.
+
+### [2026-12-06] [BILLING/USAGE-PRESENTATION] Separate applied usage filters from hidden drafts
+- **Context / Symptom**: The selected period was invisible and every advanced field preceded the report on narrow screens. Each history record repeated all token details.
+- **Root Cause**: Preset buttons had no applied state and submitted the shared form draft. The history used the same expanded layout at every pane width.
+- **Resolution & Invariant**: Match presets against the applied UTC range. Change only the dates and page when choosing a preset, preserving applied model, provider, and status while leaving other drafts for explicit submission. In both history layouts, display only receipt-backed VND charges and distinguish zero from an absent receipt.
+- **Verification**: The responsive Playwright reproducer fails without the pressed period state. Regression coverage also exercises advanced drafts, keyboard disclosure, exact charges, and layout at 320 through 1440 pixels.

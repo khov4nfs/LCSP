@@ -31,11 +31,12 @@ export function LinkedIdentityRow({
   onAction,
 }: LinkedIdentityRowProps) {
   return (
+    // Let localized status and actions wrap within the pane, including long account addresses.
     <div
-      className="flex flex-wrap items-center justify-between gap-4 pt-1"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4"
       data-component="LinkedIdentityRow"
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex min-w-0 items-center gap-3">
         <Image
           src={googleIcon}
           alt=""
@@ -43,21 +44,21 @@ export function LinkedIdentityRow({
           height={24}
           className="size-6 shrink-0"
         />
-        <div className="space-y-0.5">
-          <p className="text-[15px] font-medium text-foreground">
-            {providerLabel}
-          </p>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-sm font-medium text-foreground">{providerLabel}</p>
           {isLoading ? (
             <Skeleton className="h-4 w-44" />
           ) : (
-            <p className="text-[13px] text-muted-foreground">{statusText}</p>
+            <p className="text-sm wrap-anywhere text-muted-foreground">
+              {statusText}
+            </p>
           )}
         </div>
       </div>
 
       <div>
         {isLoading ? (
-          <Skeleton className="h-9 w-[210px]" />
+          <Skeleton className="h-9 w-40" />
         ) : isLinked ? (
           <Badge
             variant="secondary"
@@ -71,7 +72,8 @@ export function LinkedIdentityRow({
             variant="outline"
             disabled={isActionDisabled}
             onClick={onAction}
-            className="h-9 min-w-[210px] rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
+            size="lg"
+            className="px-3"
           >
             {actionLabel}
           </Button>

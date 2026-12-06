@@ -10,7 +10,8 @@ import type { AccountSecurityValues } from "../../schemas/account-security.schem
 
 export function AccountEmailFields() {
   return (
-    <div className="grid gap-4 sm:max-w-lg">
+    // Give the address a full row and pair the policies when the pane has room.
+    <div className="grid gap-4 @xl:grid-cols-2 @xl:[&>*:first-child]:col-span-2 [&>*]:min-w-0">
       <FormTextField<AccountSecurityValues>
         name="recovery_email"
         id="settings-recovery-email"

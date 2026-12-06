@@ -337,14 +337,17 @@ const server = createServer(async (request, response) => {
     const orderNumber = account.orders.length + 1;
     const paymentCode = `LCSP-E2E-${orderNumber}`;
     const amountVnd = String(input.amount_vnd);
+    // Keep new fixture orders within the same quote duration shown by the billing API.
+    const createdAt = new Date();
     const order = {
       ...fixture.orderPrototype,
       id: `billing-order-e2e-${orderNumber}`,
       amountVnd,
       creditUnits: amountVnd,
       paymentCode,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: createdAt.toISOString(),
+      updatedAt: createdAt.toISOString(),
+      expiresAt: new Date(createdAt.getTime() + fixture.estimate.expiresInHours * 3_600_000).toISOString(),
       paymentInstructions: {
         ...fixture.orderPrototype.paymentInstructions,
         paymentCode,

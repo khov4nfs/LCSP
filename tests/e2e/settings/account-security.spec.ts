@@ -578,8 +578,15 @@ test("mobile Settings modal renders security and preserves keyboard access", asy
     .getByText("Settings", { exact: true })
     .click();
   const modal = page.locator('[data-presentation="modal"]');
-  await modal.getByRole("button", { name: "Account", exact: true }).click();
-  const panel = modal.locator('[data-component="AccountSettingsPanel"]');
+  // Check the actual Security pane and the primary action at a phone viewport.
+  await modal.getByRole("button", { name: "Security", exact: true }).click();
+  const panel = modal.locator('[data-component="SecuritySettingsPanel"]');
+  await expect(
+    panel.getByRole("heading", { name: "Security", exact: true }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Set up authenticator" }),
+  ).toBeVisible();
   await expect(
     panel.getByRole("heading", {
       name: "Recovery email and email preferences",

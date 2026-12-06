@@ -351,6 +351,28 @@ test("Billing Settings visibly renders credited state", async (context) => {
   );
 });
 
+// A completed order remains a receipt, while history presents the transferred VND amount.
+test("billing history labels currency and omits example copy", async (context) => {
+  const credited = order(
+    "history-currency",
+    BILLING_ORDER_STATUSES.CREDITED,
+    "2026-09-19T01:00:00.000Z",
+  );
+  const container = await renderBilling(fixtureFor([credited]), context);
+  await waitFor(
+    () => container.querySelector("tbody tr") !== null,
+    "expected a transaction",
+  );
+  const history = container.querySelector(
+    '[data-component="TransactionHistory"]',
+  );
+  assert.match(history?.querySelector("tbody tr")?.textContent ?? "", /VND/);
+  assert.doesNotMatch(
+    container.textContent ?? "",
+    /in this example|illustrative payment orders/,
+  );
+});
+
 test("Billing Settings visibly renders expired state", async (context) => {
   await assertLifecycleStatus(
     context,
@@ -419,9 +441,13 @@ test("a pending history order can be reopened to show its own payment instructio
   const olderRow = [...container.querySelectorAll("tbody tr")].find((row) =>
     row.textContent?.includes(olderOrder.paymentCode),
   );
-  assert.ok(olderRow, "pending history row should be clickable");
+  const resumeButton = olderRow?.querySelector("button");
+  assert.ok(
+    resumeButton,
+    "pending history row should expose a keyboard-accessible action",
+  );
 
-  await act(async () => (olderRow as HTMLElement).click());
+  await act(async () => resumeButton.click());
   await waitFor(
     () =>
       (fixture.orderCalls.get(olderOrder.id) ?? 0) > 0 &&
@@ -638,6 +664,9 @@ test("Billing Settings renders the top-up quote without usage-charge fields", as
   );
   const text = container.textContent ?? "";
   assert.match(text, /Estimated top-up/);
+  // Show both authoritative quote values next to the amount field.
+  assert.match(text, /You pay/);
+  assert.match(text, /Credits received/);
   assert.doesNotMatch(
     text,
     /usage charge|Effective model|Effective provider|Estimate unavailable/i,

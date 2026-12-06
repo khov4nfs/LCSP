@@ -160,7 +160,8 @@ test("Account settings composes a responsive, actionable session section", async
   assert.match(sessions, /query.isPending/);
   assert.match(sessions, /query.isError/);
   assert.match(sessions, /query.refetch/);
-  assert.match(row, /sm:grid-cols/);
+  // Dates stay associated with their labels in both pane widths.
+  assert.match(row, /<dl[\s\S]*?<dt[\s\S]*?<time/);
   assert.doesNotMatch(sessions, /trustedDevicesDescription/);
 });
 

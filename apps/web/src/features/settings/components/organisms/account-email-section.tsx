@@ -1,5 +1,7 @@
 "use client";
 
+import { MailIcon } from "lucide-react";
+import { SettingsSectionHeading } from "../molecules/settings-section-heading";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -100,32 +102,29 @@ export function AccountEmailSection({
 
   return (
     <section
-      className="space-y-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 @md:p-5"
       aria-labelledby="settings-email-heading"
     >
-      <div className="space-y-1">
-        <h2
-          id="settings-email-heading"
-          className="text-lg font-semibold text-foreground"
-        >
-          {t("pages.workspace.settingsHub.accountSecurity.emailTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("pages.workspace.settingsHub.accountSecurity.emailHelp")}
-        </p>
-      </div>
+      {/* Keep recovery details and save feedback in one form surface. */}
+      <SettingsSectionHeading
+        id="settings-email-heading"
+        icon={<MailIcon />}
+        title={t("pages.workspace.settingsHub.accountSecurity.emailTitle")}
+        description={t("pages.workspace.settingsHub.accountSecurity.emailHelp")}
+      />
       <FormProvider {...form}>
         <form
           noValidate
           onSubmit={form.handleSubmit(save)}
           aria-busy={isSubmitting}
-          className="space-y-4"
+          className="space-y-4 border-t border-border pt-4"
         >
           <AccountEmailFields />
-          <div className="flex flex-wrap gap-3 pt-1">
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4 @md:justify-end">
             <Button
               type="submit"
-              className="h-9 rounded-[7px] px-4 text-sm font-medium"
+              size="lg"
+              className="px-3"
               disabled={!isDirty || isSubmitting || readFailed}
             >
               {isSubmitting ? (
@@ -140,7 +139,8 @@ export function AccountEmailSection({
             <Button
               type="button"
               variant="outline"
-              className="h-9 rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
+              size="lg"
+              className="px-3"
               disabled={!isDirty || isSubmitting}
               onClick={() => {
                 reset({

@@ -165,7 +165,11 @@ test("read errors stay local, retry distinguishes empty data", async ({
   await expect(page.getByText("Could not load your profile")).toHaveCount(0);
   state.failRead = false;
   state.sessions = [];
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  // Retry the session read independently of the Google identity status.
+  await page
+    .getByRole("region", { name: "Sessions", exact: true })
+    .getByRole("button", { name: "Retry", exact: true })
+    .click();
   await expect(page.getByText("No sessions found.")).toBeVisible();
 });
 

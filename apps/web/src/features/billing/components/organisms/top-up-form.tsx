@@ -32,7 +32,7 @@ type TopUpFormProps = {
  * Business rules:
  * - Validates input against billingTopUpSchema via react-hook-form before allowing order creation.
  * - Requires explicit customer confirmation before creating an additional order when a pending order already exists.
- * - Adheres strictly to Figma Frame 32 (node 1687:3315) layout with side-by-side amount input and authoritative estimate preview.
+ * - Keeps the authoritative quote alongside the amount when the pane is wide enough to read both.
  * Execution flow:
  * 1. Render the VND amount input with canonical Field primitive, min/max hint, and companion estimateSlot.
  * 2. Submit validated values to onSubmit, or display the additional-order confirmation alert when requested.
@@ -56,32 +56,51 @@ export function TopUpForm({
   onCancelAdditionalOrder,
 }: TopUpFormProps) {
   const errorMessage = form.formState.errors.amountVnd
-    ? resolveMessage(locale, "pages.workspace.settingsHub.billing.amountInvalid")
+    ? resolveMessage(
+        locale,
+        "pages.workspace.settingsHub.billing.amountInvalid",
+      )
     : undefined;
 
   return (
     <section
       aria-labelledby="billing-top-up-heading"
-      className="flex h-full flex-col justify-between rounded-[10px] border border-border/70 bg-card p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 @md:p-5"
       data-component="TopUpForm"
     >
       <div>
-        <h3 id="billing-top-up-heading" className="text-sm font-semibold text-foreground">
+        <h3
+          id="billing-top-up-heading"
+          className="text-base font-semibold text-foreground"
+        >
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.topUpTitle",
           )}
         </h3>
+        {/* An idle wallet needs only a short status under the form heading. */}
+        {!hasPendingOrders ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.billing.noActiveOrder",
+            )}
+          </p>
+        ) : null}
       </div>
 
       <form
-        className="mt-2 flex flex-1 flex-col justify-between gap-2.5"
+        className="space-y-4 border-t border-border pt-4"
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
       >
-        <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto]">
-          <Field className="space-y-1">
-            <FieldLabel htmlFor="billing-amount-vnd" className="text-xs font-medium text-foreground">
+        {/* Keep amount validation and the live quote readable in a narrow settings pane. */}
+        <div className="grid items-start gap-4 @2xl:grid-cols-2">
+          <Field className="min-w-0">
+            <FieldLabel
+              htmlFor="billing-amount-vnd"
+              className="text-xs font-medium text-foreground"
+            >
               {resolveMessage(
                 locale,
                 "pages.workspace.settingsHub.billing.amountLabel",
@@ -91,7 +110,14 @@ export function TopUpForm({
               id="billing-amount-vnd"
               inputMode="numeric"
               disabled={isSubmitting || showAdditionalConfirmation}
-              aria-invalid={form.formState.errors.amountVnd ? "true" : undefined}
+              aria-invalid={
+                form.formState.errors.amountVnd ? "true" : undefined
+              }
+              aria-describedby={
+                errorMessage
+                  ? "billing-amount-hint billing-amount-error"
+                  : "billing-amount-hint"
+              }
               placeholder={resolveMessage(
                 locale,
                 "pages.workspace.settingsHub.billing.amountPlaceholder",
@@ -100,21 +126,32 @@ export function TopUpForm({
               {...form.register("amountVnd")}
             />
             {errorMessage ? (
-              <FieldError errors={[{ message: errorMessage }]} />
+              <FieldError
+                id="billing-amount-error"
+                errors={[{ message: errorMessage }]}
+              />
             ) : null}
+            <p
+              id="billing-amount-hint"
+              className="text-xs text-muted-foreground"
+            >
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.billing.amountHint",
+              )}
+            </p>
           </Field>
 
-          {estimateSlot ? (
-            <div className="sm:pt-0.5">{estimateSlot}</div>
-          ) : null}
+          {estimateSlot}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="submit"
-            size="sm"
+            size="lg"
+            variant={hasPendingOrders ? "outline" : "default"}
             disabled={isSubmitting || showAdditionalConfirmation}
-            className="h-9 shrink-0 px-4 font-medium"
+            className="h-auto min-h-9 px-3 py-2 whitespace-normal"
           >
             {isSubmitting
               ? resolveMessage(
@@ -128,13 +165,6 @@ export function TopUpForm({
                     : "pages.workspace.settingsHub.billing.createOrder",
                 )}
           </Button>
-
-          <span className="truncate text-[11px] text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.amountHint",
-            )}
-          </span>
         </div>
 
         {isSubmitError ? (

@@ -48,7 +48,9 @@ for (const { locale, heading, reason, investigationUnavailable } of [
       route.fulfill({ json: { ok: true, data: operationalData } }),
     );
 
-    await page.goto("/admin/tracking");
+    // Catch module compilation failures before checking the localized content.
+    const response = await page.goto("/admin/tracking");
+    expect(response?.status()).toBe(200);
 
     await expect(page.getByText(heading, { exact: true }).last()).toBeVisible();
     await expect(page.getByText(reason)).toBeVisible();
