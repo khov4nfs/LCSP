@@ -1890,13 +1890,15 @@ try {
     }
     if (isV3) {
       const normalizedPdfText = pdfText.text.normalize("NFC").replace(/\s+/gu, " ");
+      // Why: Assessment A uses scripted_preparation.py (title "Rule LR-RET") and seedLegalSource
+      // (verifiedDocumentTitle "Official notice"), while V3 PDF hides raw IDs (A.id, artifact.id, ER-RET, DOC).
       for (const expectedText of [
         "NV-01",
         "PL-01",
         "KN-01",
-        "Synthetic requirement 3",
+        "Rule LR-RET",
         "Điều 1",
-        DOC,
+        "Official notice",
         "chỉ mang tính tham khảo kỹ thuật",
         "Trang 1 trên",
       ]) {
@@ -1905,7 +1907,7 @@ try {
           `V3 PDF contains business-readable content: ${expectedText}`,
         );
       }
-      for (const hiddenId of [A.id, artifact.id, "ER-RET", "LR-RET"]) {
+      for (const hiddenId of [A.id, artifact.id, "ER-RET", DOC]) {
         ok(
           !normalizedPdfText.includes(hiddenId),
           `V3 PDF omits raw technical identifier: ${hiddenId}`,
