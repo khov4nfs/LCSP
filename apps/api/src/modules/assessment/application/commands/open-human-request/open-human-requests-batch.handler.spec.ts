@@ -489,4 +489,39 @@ describe("OpenHumanRequestsBatchHandler", () => {
     await f.handler.execute(command);
     expect(recordHumanRequestBatchInTx).toHaveBeenCalledTimes(1);
   });
+
+  it("shares one execution-scoped batchKey across multiple sequential open_human_request calls in the same run", async () => {
+    const recordHumanRequestBatchInTx = jest.fn<
+      (
+        tx: unknown,
+        input: RecordHumanRequestBatchInput,
+      ) => Promise<{ createdCount: number; emailQueued: boolean }>
+    >(() => Promise.resolve({ createdCount: 1, emailQueued: true }));
+    const f = fixture(null, {
+      recordHumanRequestBatchInTx,
+    } as unknown as NotificationLifecycleService);
+
+    await f.handler.execute(
+      new OpenHumanRequestsBatchCommand(
+        f.assessmentId,
+        "lease-token",
+        { requests: [f.makeRequest("RULE-A", "notify-seq-1")] },
+        "corr-seq-1",
+      ),
+    );
+    await f.handler.execute(
+      new OpenHumanRequestsBatchCommand(
+        f.assessmentId,
+        "lease-token",
+        { requests: [f.makeRequest("RULE-B", "notify-seq-2")] },
+        "corr-seq-2",
+      ),
+    );
+
+    expect(recordHumanRequestBatchInTx).toHaveBeenCalledTimes(2);
+    const firstBatchKey = recordHumanRequestBatchInTx.mock.calls[0]?.[1].batchKey;
+    const secondBatchKey = recordHumanRequestBatchInTx.mock.calls[1]?.[1].batchKey;
+    expect(firstBatchKey).toBe("execution:execution");
+    expect(secondBatchKey).toBe(firstBatchKey);
+  });
 });

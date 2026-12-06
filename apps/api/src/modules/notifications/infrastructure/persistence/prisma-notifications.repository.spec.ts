@@ -336,4 +336,39 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
       ),
     ).rejects.toMatchObject({ status: HttpStatus.NOT_FOUND });
   });
+
+  it("skips enqueueing a duplicate email when an undelivered HITL email outbox row already exists for the assessment", async () => {
+    const f = buildFixture();
+    const outboxWithPending = {
+      enqueue: f.enqueue,
+      hasPendingEventForAggregate: jest
+        .fn<() => Promise<boolean>>()
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true),
+    };
+    const repo = new PrismaNotificationsRepository(
+      { assessmentNotification: { findMany: jest.fn(), count: jest.fn() } } as unknown as PrismaService,
+      outboxWithPending as unknown as OutboxRepository,
+    );
+
+    const first = await repo.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "execution:exec-shared",
+      humanRequestIds: [requestId1],
+      correlationId: "corr-shared-1",
+      actorId: "system",
+    });
+    const second = await repo.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "execution:exec-shared",
+      humanRequestIds: [requestId2],
+      correlationId: "corr-shared-2",
+      actorId: "system",
+    });
+
+    expect(first).toEqual({ createdCount: 1, emailQueued: true });
+    expect(second).toEqual({ createdCount: 1, emailQueued: false });
+    expect(f.notifications).toHaveLength(2);
+    expect(f.enqueue).toHaveBeenCalledTimes(1);
+  });
 });

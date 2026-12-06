@@ -938,4 +938,86 @@ describe("OutboxPublisherService", () => {
       expect.any(Date),
     );
   });
+
+  it("coalesces multiple pending humanInputEmail outbox rows for the same recipient and assessment into one email", async () => {
+    const firstMsg = makeMessage({
+      id: "notif-outbox-coalesce-1",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-coalesce-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        assessmentId: "assessment-coalesce-1",
+        recipientUserId: "user-coalesce-1",
+        batchKey: "batch-1",
+        humanRequestIds: ["req-1"],
+        primaryHumanRequestId: "req-1",
+        questionCount: 1,
+        correlationId: "corr-1",
+      },
+    });
+    const secondMsg = makeMessage({
+      id: "notif-outbox-coalesce-2",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-coalesce-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        assessmentId: "assessment-coalesce-1",
+        recipientUserId: "user-coalesce-1",
+        batchKey: "batch-2",
+        humanRequestIds: ["req-2"],
+        primaryHumanRequestId: "req-2",
+        questionCount: 1,
+        correlationId: "corr-2",
+      },
+    });
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockResolvedValue(null);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (eventType, _batchSize, handler) => {
+        if (eventType === NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail) {
+          return handler([firstMsg, secondMsg], {} as Prisma.TransactionClient);
+        }
+        return null;
+      });
+    const markPublished = jest
+      .fn<MarkPublishedFn>()
+      .mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockResolvedValue(undefined);
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch,
+        withPendingBatchByEventType,
+        markPublished,
+        markFailure: jest.fn<MarkFailureFn>().mockResolvedValue(undefined),
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({}),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(deliverHumanInputEmail).toHaveBeenCalledTimes(1);
+    expect(markPublished).toHaveBeenCalledTimes(2);
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-coalesce-1",
+      expect.any(Date),
+    );
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-coalesce-2",
+      expect.any(Date),
+    );
+  });
 });

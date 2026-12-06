@@ -420,6 +420,16 @@ export type HumanRequestCitationBinding = z.infer<
   typeof humanRequestCitationBindingSchema
 >;
 
+// Why: Represent verified statutory ancestor provisions (such as Điều and Khoản above a Điểm) in HITL legal citations.
+// How: Strict object schema storing each ancestor locator and its verified statutory wording in document order.
+export const humanRequestLegalCitationParentSchema = z.strictObject({
+  locator: z.string().min(1),
+  content: z.string().min(1),
+});
+export type HumanRequestLegalCitationParent = z.infer<
+  typeof humanRequestLegalCitationParentSchema
+>;
+
 export const humanRequestLegalCitationSchema = z.strictObject({
   documentId: z.string().min(1),
   documentTitle: z.string().min(1),
@@ -432,6 +442,7 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   effectiveDate: z.string().nullable().default(null),
   hasOriginal: z.boolean().default(false),
   rawContent: z.string().nullable().default(null),
+  parentContexts: z.array(humanRequestLegalCitationParentSchema).default([]),
   contentSha256: z.string().min(1).nullable().default(null),
   sourceSha256: z.string().min(1).nullable().default(null),
   provenanceVerified: z.boolean().default(false),

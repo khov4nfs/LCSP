@@ -196,4 +196,20 @@ describe("HumanRequestEmailDeliveryService", () => {
     expect(send).not.toHaveBeenCalled();
     expect(NOTIFICATION_TYPES.humanInputRequired).toBe("HUMAN_INPUT_REQUIRED");
   });
+
+  it("counts all OPEN notifications for the recipient and assessment across batches", async () => {
+    const { service, tx } = buildService({ openCount: 3 });
+
+    await service.deliverHumanInputEmail(makeOutboxMessage(), tx);
+
+    const countCall = (tx.notification.count as jest.Mock).mock.calls[0]?.[0] as {
+      where: Record<string, unknown>;
+    };
+    expect(countCall.where).toEqual({
+      recipientUserId: ownerId,
+      assessmentId,
+      resolutionState: "OPEN",
+    });
+    expect(countCall.where).not.toHaveProperty("batchKey");
+  });
 });

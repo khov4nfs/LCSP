@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import {
   CITATION_ROLES,
   type CitationRole,
+  type HumanRequestLegalCitationParent,
 } from "@lcsp/contracts/assessment-domain";
 import {
   BookOpenIcon,
@@ -37,6 +38,7 @@ export type RawLegalRuleViewerProps = {
   effectiveDate: string | null;
   hasOriginal: boolean;
   rawContent?: string | null;
+  parentContexts?: readonly HumanRequestLegalCitationParent[];
   contentSha256?: string | null;
   sourceSha256?: string | null;
   legalSourceVersionId?: string | null;
@@ -66,6 +68,7 @@ export type CitationViewState =
  * - Requires `provenanceVerified === true` plus `contentSha256` and `legalSourceVersionId` (or verified exact chunk match) to enter `PINNED`; unverified or hash-mismatched content fails closed to `UNAVAILABLE`/`PARTIAL`.
  * - Never performs fuzzy substring locator matching or exposes internal criterion IDs to customers.
  * - Normalizes PDF gazette headers for display via `normalizeLegalExcerptForDisplay` while keeping immutable hashes intact.
+ * - Renders verified ancestor provisions (`Điều`, `Khoản`) above the cited `Điểm` when supplied so customers see full statutory hierarchy.
  * Execution flow:
  * 1. Query chunk page only when `rawContent` is absent, `documentRowId` is present, and `allowLibraryFallback` is true.
  * 2. Compute `citationState` across `LOADING`, `UNAVAILABLE`, `PINNED`, `PARTIAL`, and `MISSING`.
@@ -86,6 +89,7 @@ export function RawLegalRuleViewer({
   effectiveDate,
   hasOriginal,
   rawContent,
+  parentContexts = [],
   contentSha256,
   sourceSha256,
   legalSourceVersionId,
@@ -165,6 +169,24 @@ export function RawLegalRuleViewer({
             : (matchedChunk?.content as string),
         )
       : null;
+
+  // Why: Display verified parent statutory provisions (Điều, Khoản) above the cited leaf provision (Điểm) when available.
+  // How: Restrict parent rendering strictly to PINNED state and compute leaf heading via formatHumanReadableLocator on the trailing locator segment.
+  // Invariant: Unverified or unavailable citations fail closed and never display unverified parent text.
+  const verifiedParentContexts =
+    citationState === CITATION_VIEW_STATES.PINNED
+      ? parentContexts
+          .map((parent) => ({
+            locator: parent.locator,
+            label: formatHumanReadableLocator(
+              parent.locator.split("::").at(-1) ?? parent.locator,
+            ),
+            content: normalizeLegalExcerptForDisplay(parent.content),
+          }))
+          .filter((parent) => parent.content.length > 0)
+      : [];
+  const leafLocatorSegment = locator.split("::").at(-1) ?? locator;
+  const leafLabel = formatHumanReadableLocator(leafLocatorSegment);
 
   const isLong = (displayContent?.length ?? 0) > 280;
   const requirementLabels =
@@ -302,15 +324,48 @@ export function RawLegalRuleViewer({
             <Skeleton className="h-4 w-4/6" />
           </div>
         ) : displayContent ? (
-          <div
-            id={contentId}
-            className={cn(
-              "whitespace-pre-wrap font-sans text-sm",
-              !isExpanded && isLong && "line-clamp-3 overflow-hidden",
-            )}
-          >
-            {displayContent}
-          </div>
+          verifiedParentContexts.length > 0 ? (
+            <div className="space-y-2.5">
+              {verifiedParentContexts.map((parent) => (
+                <div
+                  key={parent.locator}
+                  data-parent-locator={parent.locator}
+                  className="space-y-0.5 border-b border-border/50 pb-2 text-xs text-muted-foreground"
+                >
+                  <p className="font-semibold text-foreground/85">
+                    {parent.label}
+                  </p>
+                  <p className="whitespace-pre-wrap leading-relaxed">
+                    {parent.content}
+                  </p>
+                </div>
+              ))}
+              <div className="space-y-1 border-l-2 border-primary/70 pl-2.5">
+                <p className="text-xs font-semibold text-primary">
+                  {leafLabel}
+                </p>
+                <div
+                  id={contentId}
+                  className={cn(
+                    "whitespace-pre-wrap font-sans text-sm text-foreground",
+                    !isExpanded && isLong && "line-clamp-3 overflow-hidden",
+                  )}
+                >
+                  {displayContent}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div
+              id={contentId}
+              className={cn(
+                "whitespace-pre-wrap font-sans text-sm",
+                !isExpanded && isLong && "line-clamp-3 overflow-hidden",
+              )}
+            >
+              {displayContent}
+            </div>
+          )
         ) : (
           <p className="font-sans text-xs italic text-muted-foreground">
             {copy(

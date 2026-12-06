@@ -46,6 +46,7 @@ export function HumanRequestLegalBasis({
               effectiveDate={citation.effectiveDate}
               hasOriginal={citation.hasOriginal}
               rawContent={citation.rawContent}
+              parentContexts={citation.parentContexts}
               contentSha256={citation.contentSha256}
               sourceSha256={citation.sourceSha256}
               legalSourceVersionId={citation.legalSourceVersionId}

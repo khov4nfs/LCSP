@@ -48,7 +48,7 @@ export class HumanRequestEmailDeliveryService implements NotificationOutboxDeliv
    *
    * Execution flow:
    * 1. Parse outbox payload and verify `mailService.isConfigured()`.
-   * 2. Load owner email/policy, `NotificationPreference` (`emailEnabled`, `locale`), assessment name, and remaining `OPEN` notification count for the batch.
+   * 2. Load owner email/policy, `NotificationPreference` (`emailEnabled`, `locale`), assessment name, and total `OPEN` notification count for the owner in that assessment.
    * 3. Skip cleanly if email preference is disabled, owner/assessment is missing, or `openCount === 0`.
    * 4. Render localized HTML/plain-text templates and send via `MailService`.
    *
@@ -105,11 +105,13 @@ export class HumanRequestEmailDeliveryService implements NotificationOutboxDeliv
           locale: true,
         },
       }),
+      // Why: Coalesced or deduplicated HITL email delivery represents every still-open question for the customer in this assessment.
+      // How: Count OPEN notifications by `(recipientUserId, assessmentId)` instead of narrowing to a single `batchKey`.
+      // Invariant: Still skips email when `openCount === 0` if the customer already answered all open requests before delivery ran.
       tx.notification.count({
         where: {
           recipientUserId: payload.recipientUserId,
           assessmentId: payload.assessmentId,
-          batchKey: payload.batchKey,
           resolutionState: toPrismaNotificationResolutionState(
             NOTIFICATION_RESOLUTION_STATES.open,
           ),
