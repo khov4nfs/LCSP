@@ -218,8 +218,9 @@ def verify_rule_decision_proposal(
                 has_material_conflict = True
                 issues.append(f"CRITERION_MET_CONTRADICTS_RATIONALE:{crit_id}")
                 repair_hints.append(f"Criterion {crit_id} is marked MET but rationale states missing/absent implementation.")
-            # Criterion-level legal entailment check against ACTUAL evidence/fact content ONLY
-            # (never allow agent's own crit_rationale to self-certify).
+            # Relevance-floor check against ACTUAL evidence/fact content ONLY (P1-04):
+            # morphological stem overlap serves strictly as a minimum relevance filter to reject
+            # completely off-topic evidence, never as semantic proof of compliance.
             is_placeholder_stmt = crit_statement.lower() in {
                 f"criterion {crit_id.lower()} statement",
                 f"criterion {crit_id.lower()}",
@@ -268,9 +269,10 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
-            # P0: Criterion-driven semantic verification under DEVELOPMENT_ONLY scope.
-            # Distinguish an implementation defect in the cited code from an objection based
-            # solely on absence of external callers, endpoints, or runtime wiring.
+            # P0-02: General criterion-driven verification under DEVELOPMENT_ONLY scope.
+            # Rejects NON_COMPLIANT when rationale argues solely from absence of callers/wiring
+            # without a structural implementation defect in the cited source.
+            import re
             _CALLER_CONCEPT_STEMS = frozenset({
                 "caller", "call", "invoc", "invok", "wire", "wir", "connect",
                 "entrypoint", "endpoint", "integrat", "rout", "sink",
@@ -279,11 +281,14 @@ def verify_rule_decision_proposal(
                 "no", "not", "never", "absent", "without", "lack", "missing",
                 "does", "did", "unverified", "establish", "demonstrat",
             })
-            _VIOLATION_CODE_MARKERS = (
-                "raw_pii", "raw email", "plaintext", "unencrypted", "no human review",
-                "without human", "without review", "skips", "bypass", "disables",
-                "enable_auth = false", "no check", "prints", "print(", "write(",
-                "'sub': 'user-1'", '"sub": "user-1"',
+            _STRUCTURAL_DEFECT_PATTERNS = (
+                re.compile(r"\braw[_\s]+(pii|email|phone|password|token)\b"),
+                re.compile(r"\b(plaintext|unencrypted)\b"),
+                re.compile(r"\b(no|without|skip|skips|bypass|disables?)\s+(human|review|auth|check|verif|encrypt)"),
+                re.compile(r"\b(print|write)\s*\("),
+                re.compile(r"=\s*false\b"),
+                re.compile(r"\bnotimplementederror\b"),
+                re.compile(r"\bhardcoded\b"),
             )
             for crit in criteria:
                 if crit.get("outcome") != "NOT_MET":
@@ -301,26 +306,14 @@ def verify_rule_decision_proposal(
                     if r.get("evidenceId")
                 ).lower()
                 rat_stems = _normalized_stem_set(c_rat)
-                excerpt_stems = _normalized_stem_set(c_excerpts)
-                stmt_stems = _normalized_stem_set(crit_stmt)
-                implements_criterion_terms = (
-                    bool(stmt_stems)
-                    and sum(1 for s in stmt_stems if s in excerpt_stems) >= min(2, len(stmt_stems))
-                )
                 argues_absence_of_caller = bool(rat_stems & _CALLER_CONCEPT_STEMS) and bool(
                     rat_stems & _ABSENCE_CONCEPT_STEMS
                 )
+                combined_src_and_rat = f"{c_rat} {c_excerpts}"
                 has_concrete_violation = any(
-                    m in c_rat or m in c_excerpts for m in _VIOLATION_CODE_MARKERS
+                    pat.search(combined_src_and_rat) for pat in _STRUCTURAL_DEFECT_PATTERNS
                 )
-                # Deprecated/unused legacy files with disabled flags do not count as an active
-                # concrete violation when an active enabled implementation exists in the repo.
-                if (
-                    "enable_auth = false" in c_excerpts
-                    and any(m in c_excerpts for m in ("deprecated", "unused", "legacy"))
-                ):
-                    has_concrete_violation = False
-                if (argues_absence_of_caller or implements_criterion_terms) and argues_absence_of_caller and not has_concrete_violation:
+                if argues_absence_of_caller and not has_concrete_violation:
                     issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
                     repair_hints.append(
                         "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
@@ -328,34 +321,28 @@ def verify_rule_decision_proposal(
                         "if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code."
                     )
                     break
-            # Runtime reachability guard (Task 03): if cited NON_COMPLIANT evidence looks
-            # legacy/deprecated/disabled while another accepted REPOSITORY_SOURCE shows an active
-            # enabled implementation (and rationale hasn't reconciled reachability/entry points),
-            # require explicit active-implementation verification.
-            cited_legacy = False
-            other_active_ev = False
-            for eid in evidence_ids:
-                ev = evidence_by_id.get(eid) or {}
-                if ev.get("type") != "REPOSITORY_SOURCE":
-                    continue
-                p = ev.get("payload") or {}
-                txt = f"{p.get('path', '')} {p.get('excerpt', '')}".lower()
-                if any(m in txt for m in ("legacy", "deprecated", "unused", "disabled")):
-                    cited_legacy = True
-            for oeid, oev in evidence_by_id.items():
-                if oev.get("type") == "REPOSITORY_SOURCE" and oev.get("state") in (None, "ACCEPTED"):
-                    op = oev.get("payload") or {}
-                    otxt = f"{op.get('path', '')} {op.get('excerpt', '')}".lower()
-                    if ("v2" in otxt or "enable_auth = true" in otxt or "active" in otxt) and not any(
-                        m in otxt for m in ("legacy", "deprecated", "unused")
-                    ):
-                        other_active_ev = True
-            if cited_legacy and other_active_ev and not any(
+            # P0-02: General multi-source reachability check (zero benchmark-specific filenames/values).
+            # If cited NON_COMPLIANT source shows a disabled flag (= False) while another accepted
+            # REPOSITORY_SOURCE in the assessment enables/implements the control (= True), require
+            # explicit call-path, entry-point, or configuration reconciliation.
+            cited_disabled_source = any(
+                evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
+                and bool(re.search(r"=\s*false\b", str((evidence_by_id.get(eid, {}).get("payload") or {}).get("excerpt") or "").lower()))
+                for eid in evidence_ids
+            )
+            other_enabled_source = any(
+                oeid not in evidence_ids
+                and oev.get("type") == "REPOSITORY_SOURCE"
+                and oev.get("state") in (None, "ACCEPTED")
+                and bool(re.search(r"=\s*true\b", str((oev.get("payload") or {}).get("excerpt") or "").lower()))
+                for oeid, oev in evidence_by_id.items()
+            )
+            if cited_disabled_source and other_enabled_source and not any(
                 m in rationale.lower() for m in ("reachable", "entry point", "imported by", "wired in", "active path")
             ):
                 issues.append("REACHABILITY_VERIFICATION_REQUIRED")
                 repair_hints.append(
-                    "Distinguish active implementation from deprecated/unreachable code by verifying imports, call paths, entry points, route registration, DI, or feature flags before concluding NON_COMPLIANT."
+                    "Distinguish active implementation from disabled/unreachable code by verifying imports, call paths, entry points, route registration, DI, or feature flags before concluding NON_COMPLIANT."
                 )
 
     elif applicability == "NOT_APPLICABLE":

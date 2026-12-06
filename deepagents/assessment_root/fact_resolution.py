@@ -668,47 +668,15 @@ def evaluate_hitl_necessity(
         and (category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]) or op_already_established)
         and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score", "scoring", "function"))
     ):
-        # If an accepted fact already established the operational purpose, attach its factReference
-        # so the agent can immediately consume it in submit_rule_decision.
-        matched_op = next(
-            (
-                FactResolutionMatch(
-                    source_kind="ACCEPTED_FACT",
-                    record_id=str(f.get("factId") or f.get("id") or ""),
-                    statement=str(f.get("statement") or f.get("summary") or ""),
-                    overlap_score=0.85,
-                    polarity="POSITIVE",
-                    authority=str(f.get("authority") or "HUMAN_PROVIDED"),
-                    case_revision=int(f["caseRevision"]) if f.get("caseRevision") is not None else None,
-                    evidence_ids=tuple(str(e) for e in (f.get("evidenceIds") or []) if e),
-                    operational_scope=query_prop["operationalScope"],
-                    temporal_scope="CURRENT",
-                    fact_id=str(f.get("factId") or f.get("id") or "") or None,
-                )
-                for f in accepted_facts
-                if (not f.get("state") or f.get("state") == "ACCEPTED")
-                and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
-                and (f.get("factId") or f.get("id"))
-            ),
-            None,
-        )
         return HITLNecessityResult(
             allow_hitl=False,
-            disposition="AUTO_ACCEPT" if matched_op else "INVESTIGATE_FURTHER",
-            code="DUPLICATE_FACT_ALREADY_ACCEPTED" if matched_op else "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-            reason=(
-                "Operational scope is already established by an accepted fact and code behavior is repository-observable; "
-                "consume factReference and cite repository source in submit_rule_decision."
-                if matched_op
-                else "Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source."
-            ),
-            matched_fact=matched_op,
+            disposition="INVESTIGATE_FURTHER",
+            code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
+            reason="Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source.",
         )
 
-    # If repositoryView is complete (coverageLimited=False) and an ACCEPTED SEARCH_COVERAGE
-    # with zero knownGaps and zero truncated queries already exists, software-capability
-    # applicability questions (not external deployment/commercial-use/audit-certificate)
-    # are already settled by bounded repository absence (NOT_APPLICABLE).
+    # Only suppress software-capability HITL when BOTH repositoryView is complete (coverageLimited=False)
+    # AND an ACCEPTED SEARCH_COVERAGE record with zero knownGaps and zero truncated queries exists.
     has_complete_coverage = (
         isinstance(repository_view, dict)
         and repository_view.get("coverageLimited") is False
@@ -726,9 +694,8 @@ def evaluate_hitl_necessity(
         "deployed in production", "external customer", "commercial", "hiring",
         "third-party", "audit certificate", "operator", "company", "organization",
     )
-    is_non_limited_view = isinstance(repository_view, dict) and repository_view.get("coverageLimited") is False
     if (
-        (has_complete_coverage or is_non_limited_view)
+        has_complete_coverage
         and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):
         return HITLNecessityResult(
@@ -736,9 +703,9 @@ def evaluate_hitl_necessity(
             disposition="CONTINUE_ASSESSMENT",
             code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
             reason=(
-                "Repository view is complete (coverageLimited=false): verify software capabilities "
-                "directly via read_file/grep and record_search_coverage, then submit NOT_APPLICABLE "
-                "or COMPLIANT/NON_COMPLIANT instead of opening HITL."
+                "Complete SEARCH_COVERAGE on a non-limited repositoryView already establishes "
+                "whether this software capability exists in the codebase; evaluate NOT_APPLICABLE "
+                "or COMPLIANT/NON_COMPLIANT and call submit_rule_decision instead of opening HITL."
             ),
         )
 

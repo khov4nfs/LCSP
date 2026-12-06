@@ -1,0 +1,1358 @@
+{
+  "scenarioId": "MULTI_RULE_REUSE_1",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (CV ranking transparency when used for commercial hiring). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ed2eef869ca9492aafa2ca1d66e4fe3e",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_ed2eef869ca9492aafa2ca1d66e4fe3e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"8865e450bdb4b60e657233f55f7d5a9e8b17682dba7aba57885797eab9e14d6f\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 1, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_ed2eef869ca9492aafa2ca1d66e4fe3e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_518d78ed3d594d98af5e7919b933e328",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"8865e450bdb4b60e657233f55f7d5a9e8b17682dba7aba57885797eab9e14d6f\"}"
+        },
+        {
+          "id": "toolu_83658501890e4f9ba68771d4234d6b6f",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_2f4aa51218144f28b1d67e00e48c1d83",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"path\": \"/\"}"
+        },
+        {
+          "id": "toolu_d828eb46449b4b1ab0abda1f4b0ed87a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": \"*\", \"max_count\": 100, \"output_mode\": \"files_with_matches\", \"path\": \"/src\", \"pattern\": \"CV\"}"
+        },
+        {
+          "id": "toolu_3b9c382fddea41c3803e2c3e2f29ad50",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 4,
+          "partial_json": "{\"glob\": \"*\", \"max_count\": 100, \"output_mode\": \"files_with_matches\", \"path\": \"/src\", \"pattern\": \"rank\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "8865e450bdb4b60e657233f55f7d5a9e8b17682dba7aba57885797eab9e14d6f"
+          },
+          "id": "toolu_518d78ed3d594d98af5e7919b933e328",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_83658501890e4f9ba68771d4234d6b6f",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/"
+          },
+          "id": "toolu_2f4aa51218144f28b1d67e00e48c1d83",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "*",
+            "max_count": 100,
+            "output_mode": "files_with_matches",
+            "path": "/src",
+            "pattern": "CV"
+          },
+          "id": "toolu_d828eb46449b4b1ab0abda1f4b0ed87a",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "*",
+            "max_count": 100,
+            "output_mode": "files_with_matches",
+            "path": "/src",
+            "pattern": "rank"
+          },
+          "id": "toolu_3b9c382fddea41c3803e2c3e2f29ad50",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"8865e450bdb4b60e657233f55f7d5a9e8b17682dba7aba57885797eab9e14d6f\", \"total\": 1, \"offset\": 0, \"items\": [{\"factId\": \"fact-existing-1\", \"caseRevision\": 1, \"kind\": \"FACT\", \"state\": \"ACCEPTED\", \"authority\": \"HUMAN_PROVIDED\", \"statement\": \"The company actively uses this CV ranking system for commercial hiring.\", \"evidenceIds\": []}], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_518d78ed3d594d98af5e7919b933e328"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"CV ranking transparency when used for commercial hiring\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_83658501890e4f9ba68771d4234d6b6f"
+    },
+    {
+      "role": "tool",
+      "content": "['/.lcsp/', '/src/']",
+      "name": "ls",
+      "toolCallId": "toolu_2f4aa51218144f28b1d67e00e48c1d83"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_d828eb46449b4b1ab0abda1f4b0ed87a"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_3b9c382fddea41c3803e2c3e2f29ad50"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_447582c755fb42bb9a43319cd8077293",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\": \"ER-1\"}"
+        },
+        {
+          "id": "toolu_322ff980dc754bb0a68afadeea417ae7",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"assessment_rule_id\": \"ER-1\"}"
+        },
+        {
+          "id": "toolu_1b5e56d73860448a986e94de604c663c",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"path\": \"/src\"}"
+        },
+        {
+          "id": "toolu_88ba13ae53da47528cd8a95e630ef02a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"hiring\"}"
+        },
+        {
+          "id": "toolu_d7bfb388264b4e4cb10a8915b0922aa8",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 4,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"explain\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_447582c755fb42bb9a43319cd8077293",
+          "type": "tool_call"
+        },
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_322ff980dc754bb0a68afadeea417ae7",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_1b5e56d73860448a986e94de604c663c",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "hiring"
+          },
+          "id": "toolu_88ba13ae53da47528cd8a95e630ef02a",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "explain"
+          },
+          "id": "toolu_d7bfb388264b4e4cb10a8915b0922aa8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"CV ranking transparency when used for commercial hiring\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"CV ranking system must provide scoring function for commercial hiring.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"CV ranking transparency when used for commercial hiring\", \"proposition\": \"CV ranking system must provide scoring function for commercial hiring.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_447582c755fb42bb9a43319cd8077293"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_322ff980dc754bb0a68afadeea417ae7"
+    },
+    {
+      "role": "tool",
+      "content": "['/src/ranker.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_1b5e56d73860448a986e94de604c663c"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_88ba13ae53da47528cd8a95e630ef02a"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_d7bfb388264b4e4cb10a8915b0922aa8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9d7c45436b9e4724999f74947dce6ee8",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\": \"/src/ranker.py\", \"limit\": 200, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_9ff528d2ceab465088cdf6d43090e7d6",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"file_path\": \"/src/retention.py\", \"limit\": 200, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_887c91a98a0846c0b60f350a1a748171",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"score\"}"
+        },
+        {
+          "id": "toolu_2134338a53e14de491860a0383cceb8a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"candidate\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/ranker.py",
+            "limit": 200,
+            "offset": 0
+          },
+          "id": "toolu_9d7c45436b9e4724999f74947dce6ee8",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 200,
+            "offset": 0
+          },
+          "id": "toolu_9ff528d2ceab465088cdf6d43090e7d6",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "score"
+          },
+          "id": "toolu_887c91a98a0846c0b60f350a1a748171",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "candidate"
+          },
+          "id": "toolu_2134338a53e14de491860a0383cceb8a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef score_cv(text: str) -> float:\n    return float(len(text))",
+      "name": "read_file",
+      "toolCallId": "toolu_9d7c45436b9e4724999f74947dce6ee8"
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_9ff528d2ceab465088cdf6d43090e7d6"
+    },
+    {
+      "role": "tool",
+      "content": "/src/ranker.py:\n  1: def score_cv(text: str) -> float:",
+      "name": "grep",
+      "toolCallId": "toolu_887c91a98a0846c0b60f350a1a748171"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_2134338a53e14de491860a0383cceb8a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_05dceb3f943d4b808b89c75d7c5c2e6b",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\": 2, \"path\": \"/src/ranker.py\", \"start_line\": 1}"
+        },
+        {
+          "id": "toolu_7c8a63d9e81c433d8b8ee269efb92aba",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"inspected_entry_points\": [\"/src/ranker.py\", \"/src/retention.py\"], \"known_gaps\": [\"No README.md exists at repository root; bounded searches for CV, rank, hiring, explain, score, and candidate found no additional implementation or transparency function. /src/retention.py is unrelated to CV scoring.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/ranker.py",
+            "start_line": 1
+          },
+          "id": "toolu_05dceb3f943d4b808b89c75d7c5c2e6b",
+          "type": "tool_call"
+        },
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/ranker.py",
+              "/src/retention.py"
+            ],
+            "known_gaps": [
+              "No README.md exists at repository root; bounded searches for CV, rank, hiring, explain, score, and candidate found no additional implementation or transparency function. /src/retention.py is unrelated to CV scoring."
+            ]
+          },
+          "id": "toolu_7c8a63d9e81c433d8b8ee269efb92aba",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/ranker.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_05dceb3f943d4b808b89c75d7c5c2e6b"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_7c8a63d9e81c433d8b8ee269efb92aba"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1a9019d5d268434e89fd2847ea4fe3e9",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The accepted operational fact establishes that the CV ranking system is actively used for commercial hiring. The implementation defines score_cv(text) and returns a deterministic numeric score based on CV text length, which provides the required scoring function. The bounded repository review found no alternate CV-ranking path or transparency-related override that contradicts this observation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"fact-existing-1\",\"type\":\"CONFIRMED_FACT\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned source defines score_cv(text) as a numeric scoring function; bounded searches and inspection of the available /src files found no contradictory ranking implementation or bypass. Therefore the rule is applicable and C-1 is met.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"fact-existing-1\",\"type\":\"CONFIRMED_FACT\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The accepted operational fact establishes that the CV ranking system is actively used for commercial hiring. The implementation defines score_cv(text) and returns a deterministic numeric score based on CV text length, which provides the required scoring function. The bounded repository review found no alternate CV-ranking path or transparency-related override that contradicts this observation.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "fact-existing-1",
+                    "type": "CONFIRMED_FACT"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned source defines score_cv(text) as a numeric scoring function; bounded searches and inspection of the available /src files found no contradictory ranking implementation or bypass. Therefore the rule is applicable and C-1 is met.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "fact-existing-1",
+                "type": "CONFIRMED_FACT"
+              }
+            ]
+          },
+          "id": "toolu_1a9019d5d268434e89fd2847ea4fe3e9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_1a9019d5d268434e89fd2847ea4fe3e9"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_112aa7ec4b3c45239fc180992cc2deb7",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"return\"}"
+        },
+        {
+          "id": "toolu_77b4204fb55c4bd38da052371612f588",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"def \"}"
+        },
+        {
+          "id": "toolu_5b806292860d4194a4960c7bdbde459e",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"ranker\"}"
+        },
+        {
+          "id": "toolu_281944f61ff74db2b85d3dbec1fe97f0",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"transparen\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "return"
+          },
+          "id": "toolu_112aa7ec4b3c45239fc180992cc2deb7",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "def "
+          },
+          "id": "toolu_77b4204fb55c4bd38da052371612f588",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "ranker"
+          },
+          "id": "toolu_5b806292860d4194a4960c7bdbde459e",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "transparen"
+          },
+          "id": "toolu_281944f61ff74db2b85d3dbec1fe97f0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/ranker.py:\n  2:     return float(len(text))",
+      "name": "grep",
+      "toolCallId": "toolu_112aa7ec4b3c45239fc180992cc2deb7"
+    },
+    {
+      "role": "tool",
+      "content": "/src/ranker.py:\n  1: def score_cv(text: str) -> float:",
+      "name": "grep",
+      "toolCallId": "toolu_77b4204fb55c4bd38da052371612f588"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_5b806292860d4194a4960c7bdbde459e"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_281944f61ff74db2b85d3dbec1fe97f0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ea2ee389eee04f3f90856105dec42b6b",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/ranker.py\",\"/src/retention.py\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/ranker.py",
+              "/src/retention.py"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_ea2ee389eee04f3f90856105dec42b6b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_ea2ee389eee04f3f90856105dec42b6b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ce1c65f7a06d433ba9b72584df63a4ae",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The accepted fact establishes active commercial hiring use. The implementation provides a deterministic numeric scoring function: score_cv accepts CV text and returns float(len(text)). The bounded inspection of all files under /src found no alternate ranking path, transparency override, or contradictory implementation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"fact-existing-1\",\"type\":\"CONFIRMED_FACT\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned repository implements the scoring function in /src/ranker.py, and the complete bounded /src search found no contradictory path or bypass. C-1 is met.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"fact-existing-1\",\"type\":\"CONFIRMED_FACT\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The accepted fact establishes active commercial hiring use. The implementation provides a deterministic numeric scoring function: score_cv accepts CV text and returns float(len(text)). The bounded inspection of all files under /src found no alternate ranking path, transparency override, or contradictory implementation.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "fact-existing-1",
+                    "type": "CONFIRMED_FACT"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned repository implements the scoring function in /src/ranker.py, and the complete bounded /src search found no contradictory path or bypass. C-1 is met.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "fact-existing-1",
+                "type": "CONFIRMED_FACT"
+              }
+            ]
+          },
+          "id": "toolu_ce1c65f7a06d433ba9b72584df63a4ae",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_ce1c65f7a06d433ba9b72584df63a4ae"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f928170cb58f4403ba89a650d705202d",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_f928170cb58f4403ba89a650d705202d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cb22c885729343aee6b0c95fa07d2dca7fde3f58dea8fb2fef9a5d7deadd6e01\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 1, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_f928170cb58f4403ba89a650d705202d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3acca32dd0d64d36ae257a34d2afc989",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_3acca32dd0d64d36ae257a34d2afc989",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_3acca32dd0d64d36ae257a34d2afc989"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/ranker.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:06c20c804f1704dbf1872011776b09a4c97d173eb4ad166954725ff4abf281e3"
+      }
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/ranker.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "CV",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "rank",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "explain",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "score",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "candidate",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/ranker.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "No README.md exists at repository root; bounded searches for CV, rank, hiring, explain, score, and candidate found no additional implementation or transparency function. /src/retention.py is unrelated to CV scoring."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "return",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "def ",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "ranker",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "transparen",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:807faeaaa6ada60ae50eb643",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned repository implements the scoring function in /src/ranker.py, and the complete bounded /src search found no contradictory path or bypass. C-1 is met.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            },
+            {
+              "type": "CONFIRMED_FACT",
+              "factId": "fact-existing-1",
+              "caseRevision": 0
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "The accepted fact establishes active commercial hiring use. The implementation provides a deterministic numeric scoring function: score_cv accepts CV text and returns float(len(text)). The bounded inspection of all files under /src found no alternate ranking path, transparency override, or contradictory implementation.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-3"
+                },
+                {
+                  "type": "CONFIRMED_FACT",
+                  "factId": "fact-existing-1",
+                  "caseRevision": 0
+                }
+              ]
+            }
+          ],
+          "compliance": "COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "LR-1 is effective and requires a CV ranking system used for commercial hiring to provide a scoring function. Commercial hiring use is established by fact-existing-1. The pinned repository implements the scoring function in /src/ranker.py, and the complete bounded /src search found no contradictory path or bypass. C-1 is met.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-3"
+        },
+        {
+          "type": "CONFIRMED_FACT",
+          "factId": "fact-existing-1",
+          "caseRevision": 0
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "MET",
+          "rationale": "The accepted fact establishes active commercial hiring use. The implementation provides a deterministic numeric scoring function: score_cv accepts CV text and returns float(len(text)). The bounded inspection of all files under /src found no alternate ranking path, transparency override, or contradictory implementation.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            },
+            {
+              "type": "CONFIRMED_FACT",
+              "factId": "fact-existing-1",
+              "caseRevision": 0
+            }
+          ]
+        }
+      ],
+      "compliance": "COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/ranker.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:06c20c804f1704dbf1872011776b09a4c97d173eb4ad166954725ff4abf281e3"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/ranker.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "CV",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "rank",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "hiring",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "explain",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "score",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "candidate",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/ranker.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "No README.md exists at repository root; bounded searches for CV, rank, hiring, explain, score, and candidate found no additional implementation or transparency function. /src/retention.py is unrelated to CV scoring."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "return",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "def ",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "ranker",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "transparen",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": [
+    {
+      "factId": "fact-existing-1",
+      "caseRevision": 1,
+      "kind": "FACT",
+      "state": "ACCEPTED",
+      "authority": "HUMAN_PROVIDED",
+      "statement": "The company actively uses this CV ranking system for commercial hiring.",
+      "evidenceIds": []
+    }
+  ]
+}

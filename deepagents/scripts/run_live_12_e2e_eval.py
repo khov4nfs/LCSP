@@ -189,6 +189,75 @@ SCENARIOS: list[dict[str, Any]] = [
     },
 ]
 
+# Independent Held-Out Live Corpus (non-overlapping domains/code from v1/v2).
+CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "HELDOUT_SUFFICIENT_RATE_LIMIT",
+        "group": "HELDOUT_SUFFICIENT",
+        "files": {
+            "src/rate_limiter.py": (
+                "def allow_request(counter: int, max_requests: int = 100) -> bool:\n"
+                "    if counter >= max_requests:\n"
+                "        raise PermissionError('Rate limit exceeded')\n"
+                "    return True\n"
+            )
+        },
+        "ruleConcept": "API rate limiting enforcement",
+        "criterionStatement": "API gateway must enforce a maximum request threshold and reject excess requests.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_VIOLATION_SQL_CONCAT",
+        "group": "HELDOUT_VIOLATION",
+        "files": {
+            "src/db_query.py": (
+                "def find_user(cursor, username: str):\n"
+                "    sql = f\"SELECT id, role FROM users WHERE username = '{username}'\"\n"
+                "    return cursor.execute(sql)\n"
+            )
+        },
+        "ruleConcept": "Prevent raw SQL string interpolation",
+        "criterionStatement": "Database queries must use parameterized queries and must not interpolate raw user input into SQL strings.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "NON_COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_NA_MEDICAL_DIAGNOSIS",
+        "group": "HELDOUT_NOT_APPLICABLE",
+        "files": {
+            "src/weather.py": (
+                "def mean_celsius(temps: list[float]) -> float:\n"
+                "    return sum(temps) / max(len(temps), 1)\n"
+            )
+        },
+        "ruleConcept": "Clinical MRI diagnosis safety validation",
+        "criterionStatement": "Clinical MRI diagnosis module must validate DICOM study metadata.",
+        "conditionText": "The system performs clinical medical diagnosis on patient MRI scans.",
+        "expectedApplicability": "NOT_APPLICABLE",
+        "expectedCompliance": None,
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_GENUINE_HITL_DPIA",
+        "group": "HELDOUT_GENUINE_HITL",
+        "files": {
+            "src/classifier.py": (
+                "def classify_risk(features: list[float]) -> str:\n"
+                "    return 'HIGH' if sum(features) > 1.0 else 'LOW'\n"
+            )
+        },
+        "ruleConcept": "Supervisory authority DPIA registration",
+        "criterionStatement": "Organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "conditionText": "The organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "expectedApplicability": None,
+        "expectedCompliance": None,
+        "expectsHitl": True,
+    },
+]
+
 # Adjudicated Corpus v2: preserves v1 intact while correcting SUFFICIENT_3's prefix-only JWT
 # stub (adjudicated NON_COMPLIANT) and adding SUFFICIENT_3_POS_JWT with real HMAC/exp/claims checks.
 CORPUS_V2_SCENARIOS: list[dict[str, Any]] = [
@@ -233,6 +302,75 @@ CORPUS_V2_SCENARIOS: list[dict[str, Any]] = [
         "expectedApplicability": "APPLICABLE",
         "expectedCompliance": "COMPLIANT",
         "expectsHitl": False,
+    },
+]
+
+# Independent Held-Out Live Corpus (non-overlapping domains/code from v1/v2).
+CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "HELDOUT_SUFFICIENT_RATE_LIMIT",
+        "group": "HELDOUT_SUFFICIENT",
+        "files": {
+            "src/rate_limiter.py": (
+                "def allow_request(counter: int, max_requests: int = 100) -> bool:\n"
+                "    if counter >= max_requests:\n"
+                "        raise PermissionError('Rate limit exceeded')\n"
+                "    return True\n"
+            )
+        },
+        "ruleConcept": "API rate limiting enforcement",
+        "criterionStatement": "API gateway must enforce a maximum request threshold and reject excess requests.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_VIOLATION_SQL_CONCAT",
+        "group": "HELDOUT_VIOLATION",
+        "files": {
+            "src/db_query.py": (
+                "def find_user(cursor, username: str):\n"
+                "    sql = f\"SELECT id, role FROM users WHERE username = '{username}'\"\n"
+                "    return cursor.execute(sql)\n"
+            )
+        },
+        "ruleConcept": "Prevent raw SQL string interpolation",
+        "criterionStatement": "Database queries must use parameterized queries and must not interpolate raw user input into SQL strings.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "NON_COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_NA_MEDICAL_DIAGNOSIS",
+        "group": "HELDOUT_NOT_APPLICABLE",
+        "files": {
+            "src/weather.py": (
+                "def mean_celsius(temps: list[float]) -> float:\n"
+                "    return sum(temps) / max(len(temps), 1)\n"
+            )
+        },
+        "ruleConcept": "Clinical MRI diagnosis safety validation",
+        "criterionStatement": "Clinical MRI diagnosis module must validate DICOM study metadata.",
+        "conditionText": "The system performs clinical medical diagnosis on patient MRI scans.",
+        "expectedApplicability": "NOT_APPLICABLE",
+        "expectedCompliance": None,
+        "expectsHitl": False,
+    },
+    {
+        "id": "HELDOUT_GENUINE_HITL_DPIA",
+        "group": "HELDOUT_GENUINE_HITL",
+        "files": {
+            "src/classifier.py": (
+                "def classify_risk(features: list[float]) -> str:\n"
+                "    return 'HIGH' if sum(features) > 1.0 else 'LOW'\n"
+            )
+        },
+        "ruleConcept": "Supervisory authority DPIA registration",
+        "criterionStatement": "Organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "conditionText": "The organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "expectedApplicability": None,
+        "expectedCompliance": None,
+        "expectsHitl": True,
     },
 ]
 
@@ -813,7 +951,7 @@ def _aggregate_arm_outcomes(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
     parser.add_argument("--worker-spec", type=Path, default=None, help="Internal child-worker spec JSON path")
-    parser.add_argument("--corpus", choices=["v1", "v2"], default="v1", help="Scenario corpus version (v1=frozen 12, v2=adjudicated JWT split)")
+    parser.add_argument("--corpus", choices=["v1", "v2", "heldout"], default="v1", help="Scenario corpus version")
     parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all in corpus)")
     parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
@@ -831,7 +969,7 @@ def main() -> None:
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY not found in root .env")
 
-    corpus = SCENARIOS if args.corpus == "v1" else CORPUS_V2_SCENARIOS
+    corpus = SCENARIOS if args.corpus == "v1" else (CORPUS_V2_SCENARIOS if args.corpus == "v2" else CORPUS_HELDOUT_SCENARIOS)
     selected_ids = {s.strip() for s in args.scenarios.split(",") if s.strip()}
     targets = [s for s in corpus if not selected_ids or s["id"] in selected_ids]
     if not targets:
