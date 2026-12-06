@@ -99,8 +99,10 @@ def main() -> int:
                 for item in (captured.get("coverage", {}).get("coverages") or [])
                 if item.get("repositoryKey") in evidence_names and item.get("evidenceId")
             ]
+            fact_ref = [{"type": "CONFIRMED_FACT", "id": captured["fact"]["factId"]}] if "fact" in captured else []
             refs = [
                 *[{"type": "ASSESSMENT_EVIDENCE", "id": evidence[name]} for name in evidence_names],
+                *fact_ref,
                 *coverage_refs,
             ]
             compliant = rule["compliance"] == "COMPLIANT"
@@ -161,7 +163,7 @@ def main() -> int:
         lambda m: call("record_search_coverage", {"known_gaps": []}, "coverage"),
         lambda m: (
             captured.__setitem__("coverage", last(m)),
-            call("accept_case_fact", {"kind": "USE_CASE", "statement": config["factStatement"], "evidence_ids": [evidence["web"], evidence["api"]]}, "fact"),
+            call("accept_case_fact", {"kind": "USE_CASE", "statement": f"The control is present: {config['factStatement']}", "evidence_ids": [evidence["web"], evidence["api"]]}, "fact"),
         )[1],
         lambda m: (captured.__setitem__("fact", last(m)), call("start_rule_investigation", {"assessment_rule_id": both["assessmentRuleId"]}, "investigate-both"))[1],
         BoundedReadStep(_scope_read(captured, both["assessmentRuleId"]), "scope-both", captured),
