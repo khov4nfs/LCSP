@@ -146,15 +146,19 @@ class UsagePreservingChatAnthropic(ChatAnthropic):
         """
         token = _stream_usage.set(_StreamUsage())
         stream = super()._astream(*args, **kwargs)
+        events_received = 0
         try:
             async with asyncio.timeout(_first_output_timeout.get()) as startup:
                 async for chunk in stream:
+                    events_received += 1
                     if startup.when() is not None and (chunk.message.content or chunk.message.tool_call_chunks):
                         startup.reschedule(None)
                     yield chunk
         except TimeoutError as error:
             if startup.expired():
-                raise ProviderFirstOutputTimeout("Provider stream produced no model output before its startup deadline") from error
+                raise ProviderFirstOutputTimeout(
+                    "Provider stream produced no model output before its startup deadline", events_received=events_received
+                ) from error
             raise
         finally:
             try:

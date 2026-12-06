@@ -7,6 +7,49 @@ from typing import Any
 QUOTA_REJECTION = {"providerCompletionState": "FAILED", "responseStatus": "402", "finishReason": "QUOTA_EXCEEDED"}
 
 
+# Mirrors PROVIDER_REJECTION_REASONS.firstOutputTimeout: the gateway accepted the request but sent no event at all.
+FIRST_OUTPUT_TIMEOUT_REJECTION = {"providerCompletionState": "FAILED", "finishReason": "FIRST_OUTPUT_TIMEOUT"}
+
+
+def first_output_timeout_evidence(error: BaseException) -> dict[str, str] | None:
+    """Business purpose: Recognize a provider stream that stayed completely silent until its startup deadline.
+
+    Business rules:
+
+    - Only a first-output timeout that received zero stream events qualifies; any event, even metadata, may carry billed input and stays unknown.
+    Execution flow: 1. Walk the cause chain. 2. Require zero received events. 3. Return the normalized evidence.
+    Failure cases:
+    - Other timeouts, partial streams and non-timeout errors return None and remain unknown outcomes.
+    Side effects:
+    - Pure classification; performs no network I/O.
+    """
+    from middleware.failure_policy import ProviderFirstOutputTimeout
+
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, ProviderFirstOutputTimeout):
+            return dict(FIRST_OUTPUT_TIMEOUT_REJECTION) if current.events_received == 0 else None
+        current = current.__cause__ or current.__context__
+    return None
+
+
+def provider_no_usage_evidence(error: BaseException) -> dict[str, str] | None:
+    """Business purpose: Pick the adapter-verified evidence, if any, that proves a failed attempt consumed no usage.
+
+    Business rules:
+
+    - Exact quota refusal or a fully silent first-output timeout; everything else remains OUTCOME_UNKNOWN.
+    Execution flow: 1. Try quota refusal. 2. Try silent timeout.
+    Failure cases:
+    - No match returns None.
+    Side effects:
+    - Pure classification.
+    """
+    return quota_rejection_evidence(error) or first_output_timeout_evidence(error)
+
+
 def quota_rejection_evidence(error: BaseException) -> dict[str, str] | None:
     """Business purpose: Recognize a provider refusing inference because its prepaid quota is exhausted.
 
@@ -49,6 +92,8 @@ def verified_quota_rejection(record: Any) -> dict[str, str] | None:
     - Pure validation of decrypted data; never dispatches a provider.
     """
     # Persisted rejection evidence is intentionally disjoint from token buckets and model responses.
-    if isinstance(record, dict) and set(record) == {"providerRejection"} and record["providerRejection"] == QUOTA_REJECTION:
-        return dict(QUOTA_REJECTION)
+    if isinstance(record, dict) and set(record) == {"providerRejection"}:
+        for evidence in (QUOTA_REJECTION, FIRST_OUTPUT_TIMEOUT_REJECTION):
+            if record["providerRejection"] == evidence:
+                return dict(evidence)
     return None

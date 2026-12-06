@@ -41,7 +41,11 @@ export type BillingRolloutMode =
   (typeof BILLING_ROLLOUT_MODES)[keyof typeof BILLING_ROLLOUT_MODES];
 
 // Authenticated worker adapters normalize only a structured pre-execution provider quota refusal.
-export const PROVIDER_REJECTION_REASONS = { quotaExceeded: "QUOTA_EXCEEDED" } as const;
+// A silent stream (zero events before the startup deadline) is the only transport failure workers may normalize as no-usage.
+export const PROVIDER_REJECTION_REASONS = {
+  quotaExceeded: "QUOTA_EXCEEDED",
+  firstOutputTimeout: "FIRST_OUTPUT_TIMEOUT",
+} as const;
 
 /**
  * Canonical provider-level completion states, kept separate from downstream output quality
