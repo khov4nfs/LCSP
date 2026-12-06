@@ -1,5 +1,7 @@
 "use client";
 
+import { ShieldCheckIcon } from "lucide-react";
+import { SettingsSectionHeading } from "../molecules/settings-section-heading";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
@@ -154,55 +156,55 @@ export function AccountMfaSection({
 
   return (
     <section
-      className="space-y-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 @md:p-5"
       aria-labelledby="settings-mfa-heading"
       aria-busy={pending}
     >
-        <div className="space-y-1">
-          <h2
-            id="settings-mfa-heading"
-            className="text-lg font-semibold text-foreground"
-          >
-            {t("pages.workspace.settingsHub.accountSecurity.mfaTitle")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              profile.mfa_enrolled
-                ? "pages.workspace.settingsHub.accountSecurity.mfaEnabled"
-                : "pages.workspace.settingsHub.accountSecurity.mfaDisabled",
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {profile.mfa_enrolled ? (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
-                disabled={pending || blocked || codes.length > 0}
-                onClick={() =>
-                  setConfirmation(ACCOUNT_SECURITY_ACTIONS.regenerate)
-                }
-              >
-                {t("pages.workspace.settingsHub.accountSecurity.regenerate")}
-              </Button>
-              <Button
-                type="button"
-                className="h-9 rounded-[7px] bg-[#B91C1C] px-4 text-sm font-medium text-white shadow-xs hover:bg-[#991B1B]"
-                disabled={pending || blocked}
-                onClick={() => setConfirmation(ACCOUNT_SECURITY_ACTIONS.disable)}
-              >
-                {t("pages.workspace.settingsHub.accountSecurity.disable")}
-              </Button>
-            </>
-          ) : (
+      {/* Keep authenticator status beside the section title and its controls in a distinct row. */}
+      <SettingsSectionHeading
+        id="settings-mfa-heading"
+        icon={<ShieldCheckIcon />}
+        title={t("pages.workspace.settingsHub.accountSecurity.mfaTitle")}
+        description={t(
+          profile.mfa_enrolled
+            ? "pages.workspace.settingsHub.accountSecurity.mfaEnabled"
+            : "pages.workspace.settingsHub.accountSecurity.mfaDisabled",
+        )}
+      />
+      <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+        {profile.mfa_enrolled ? (
+          <>
             <Button
               type="button"
-              className="h-9 rounded-[7px] px-4 text-sm font-medium"
-              disabled={pending || blocked}
-              onClick={() => void execute()}
+              variant="outline"
+              size="lg"
+              className="h-auto min-h-9 px-3 py-2 whitespace-normal"
+              disabled={pending || blocked || codes.length > 0}
+              onClick={() =>
+                setConfirmation(ACCOUNT_SECURITY_ACTIONS.regenerate)
+              }
             >
+              {t("pages.workspace.settingsHub.accountSecurity.regenerate")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="lg"
+              className="h-auto min-h-9 px-3 py-2 whitespace-normal"
+              disabled={pending || blocked}
+              onClick={() => setConfirmation(ACCOUNT_SECURITY_ACTIONS.disable)}
+            >
+              {t("pages.workspace.settingsHub.accountSecurity.disable")}
+            </Button>
+          </>
+        ) : (
+          <Button
+            type="button"
+            size="lg"
+            className="h-auto min-h-9 px-3 py-2 whitespace-normal"
+            disabled={pending || blocked}
+            onClick={() => void execute()}
+          >
             {pending ? (
               <LoadingText
                 inlineEnd

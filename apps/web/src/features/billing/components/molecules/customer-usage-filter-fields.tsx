@@ -13,7 +13,7 @@ import type { CustomerUsageFilters } from "../../schemas/customer-usage.schema";
 export function CustomerUsageFilterFields() {
   return (
     // Keep bounded, equally sized fields on one compact grid; long model IDs must not set the modal width.
-    <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid min-w-0 gap-4 @lg:grid-cols-2 @3xl:grid-cols-5 [&>*]:min-w-0">
       {CUSTOMER_USAGE_FILTER_FIELDS.map((field) => (
         <FormTextField<CustomerUsageFilters>
           key={field}

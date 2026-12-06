@@ -542,7 +542,7 @@ export class BillingUsageKernel {
    * 2. Reject `MODEL_USAGE_DEBIT_MODES.ON` if either input or config is ON (fail-closed).
    * 3. Verify reported invocationId matches admitted invocationId.
    * 4. Compute `actualChargeMicrocredits` using canonical integer microcredit arithmetic.
-   * 5. Flag `exceededAdmittedExposure` if actual charge exceeds `maximumExposureMicrocredits`.
+   * 5. Flag `exceededAdmittedExposure` for Admin information without changing the settled projection state.
    * 6. Compute signed wallet projection without persisting financial ledger/wallet mutations.
    *
    * Failure cases:
@@ -617,9 +617,8 @@ export class BillingUsageKernel {
       walletId: input.admission.walletId,
       actualChargeMicrocredits,
       exceededAdmittedExposure,
-      state: exceededAdmittedExposure
-        ? ADMISSION_STATES.BILLING_INTEGRITY_REVIEW
-        : ADMISSION_STATES.SETTLED,
+      // Exceeding the forecast is an Admin observation, not evidence of corrupt billing or an executing call.
+      state: ADMISSION_STATES.SETTLED,
       projectedWallet: projectSignedWalletBalance(nextLedgerBalance),
     };
   }

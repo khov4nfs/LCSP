@@ -7,6 +7,7 @@ import { usageAgentLabel, usageFeatureLabel } from "../../utils/admin-usage-labe
 import type { UsageInvocation, UsageInvocationsProps } from "../../types/admin-usage.types";
 import { USAGE_INVOCATION_COLUMNS, USAGE_HISTORY_COLUMN_WIDTHS } from "../../config/admin-usage.config";
 import { AdminUsageInspectAction } from "../molecules/admin-usage-inspect-action";
+import { AdminUsageOperationalWarnings } from "../molecules/admin-usage-operational-warnings";
 import { AdminUsageStatus } from "../molecules/admin-usage-status";
 import { AdminUsageInvocationDetails } from "../molecules/admin-usage-invocation-details";
 import { usageMessage as m } from "../molecules/admin-usage-chart";
@@ -32,7 +33,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
       {items.map((item) => <article key={item.id} className="space-y-3 rounded-lg border border-border bg-card p-4">
         <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-semibold">{item.model}</p><p className="text-xs text-muted-foreground">{item.provider}</p></div><AdminUsageInspectAction item={item} onInspect={select} /></div>
         <p className="break-words text-sm">{(item.userLabel?.trim() && item.userLabel !== item.userEmail && !item.userLabel.includes("@") ? item.userLabel : (item.userId ? m("userUnavailable") : m("platform")))}<span className="mt-0.5 block text-xs text-muted-foreground">{item.assessmentName ?? (item.assessmentId ? m("assessmentUnavailable") : m("platform"))}</span></p>
-        <div className="flex flex-wrap items-center justify-between gap-2"><AdminUsageStatus status={item.attemptStatus} /><span className="text-xs text-muted-foreground">{formatUsageLatency(item.durationMs, locale)}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex flex-wrap items-center gap-2"><AdminUsageStatus status={item.attemptStatus} /><AdminUsageOperationalWarnings item={item} compact /></span><span className="text-xs text-muted-foreground">{formatUsageLatency(item.durationMs, locale)}</span></div>
         <p className="text-sm">{usageAgentLabel(item.agentRole)}<span className="block text-xs text-muted-foreground">{usageFeatureLabel(item.operationType)}</span></p>
         <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
           <div><dt className="text-xs text-muted-foreground">{m("totalTokens")}</dt><dd className="mt-1 font-semibold tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</dd></div>
@@ -56,7 +57,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
           <td className="overflow-hidden px-3 py-3"><p className="max-w-full truncate font-medium">{(item.userLabel?.trim() && item.userLabel !== item.userEmail && !item.userLabel.includes("@") ? item.userLabel : (item.userId ? m("userUnavailable") : m("platform")))}</p><p className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">{item.assessmentName ?? (item.assessmentId ? m("assessmentUnavailable") : m("platform"))}</p></td>
           <td className="overflow-hidden px-3 py-3"><p className="max-w-full truncate font-medium">{item.model}</p><p className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">{item.provider}</p></td>
           <td className="overflow-hidden px-3 py-3"><p className="max-w-full truncate">{usageAgentLabel(item.agentRole)}</p><p className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">{usageFeatureLabel(item.operationType)}</p></td>
-          <td className="overflow-hidden px-3 py-3"><AdminUsageStatus status={item.attemptStatus} /></td>
+          <td className="overflow-hidden px-3 py-3"><span className="inline-flex flex-wrap items-center gap-2"><AdminUsageStatus status={item.attemptStatus} /><AdminUsageOperationalWarnings item={item} compact /></span></td>
           <td className="overflow-hidden max-w-full truncate px-3 py-3 text-right font-medium tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</td>
           <td className="overflow-hidden truncate px-3 py-3 text-right font-medium tabular-nums">{item.debitedMicrocredits == null ? <span className="text-xs font-normal text-muted-foreground">{m("notSettled")}</span> : formatUsageCredits(item.debitedMicrocredits, locale)}</td>
           <td className="overflow-hidden whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatUsageLatency(item.durationMs, locale)}</td>

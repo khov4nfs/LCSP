@@ -134,7 +134,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     );
   });
 
-  it("renders WalletBalanceCard with NextMetricCard embedded variant in EN and VI", () => {
+  it("renders one visible wallet balance with reserved funds in EN and VI", () => {
     const enEl = renderNode(
       createElement(WalletBalanceCard, {
         locale: EN_LOCALE,
@@ -149,7 +149,8 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
         ?.textContent,
       "15,000,000 VND",
     );
-    assert.ok(enEl.querySelector(".bg-bento-card"));
+    // Do not mirror the same total in a second metric hidden from sight.
+    assert.equal((enEl.textContent?.match(/15,000,000 VND/g) ?? []).length, 1);
 
     act(() => {
       activeRoot!.unmount();
@@ -224,26 +225,29 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
           isError: false,
         } as Parameters<typeof TopUpEstimate>[0]["query"],
         formatVnd: (v) => `${v} VND`,
+        formatCredits: (v) => v,
       }),
     );
 
     assert.match(el.textContent ?? "", /Estimated top-up/);
     assert.match(el.textContent ?? "", /1000000 VND/);
+    assert.match(el.textContent ?? "", /Credits received1000000/);
   });
 
   it("renders PaymentOrderCard and invokes copy and status refresh callbacks", () => {
     let copied = 0;
     let refreshed = 0;
     const order = makeOrder("2401", BILLING_ORDER_STATUSES.PENDING_PAYMENT);
+    // Exercise the API-provided image without replacing the existing transfer actions.
+    order.paymentInstructions.qrCodeUrl =
+      "https://payments.test/qr?amount=1000000&content=LCSP-2401";
     const el = renderNode(
       createElement(PaymentOrderCard, {
         locale: EN_LOCALE,
         order,
         copied: false,
         formattedAmount: "1,000,000 VND",
-        formattedCredits: "1,000,000",
         formattedExpiresAt: "Nov 25, 2026",
-        formattedCreatedAt: "Nov 24, 2026",
         onCopy: () => {
           copied += 1;
         },
@@ -255,6 +259,10 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
 
     assert.match(el.textContent ?? "", /LCSP-2401/);
     assert.match(el.textContent ?? "", /1,000,000 VND/);
+    assert.match(el.textContent ?? "", /Vietcombank/);
+    assert.match(el.textContent ?? "", /0123456789/);
+    const qr = el.querySelector('img[alt="Bank transfer QR code"]');
+    assert.equal(qr?.getAttribute("src"), order.paymentInstructions.qrCodeUrl);
     const buttons = [...el.querySelectorAll("button")];
     const copyBtn = buttons.find((b) =>
       b.textContent?.includes("Copy reference"),
@@ -271,6 +279,52 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     });
     assert.equal(copied, 1);
     assert.equal(refreshed, 1);
+
+    // A failed provider request leaves the account details and copy action usable.
+    act(() => qr?.dispatchEvent(new dom.window.Event("error")));
+    assert.match(
+      el.querySelector('[role="status"]')?.textContent ?? "",
+      /Could not load the QR code/,
+    );
+    assert.equal(el.querySelector('img[alt="Bank transfer QR code"]'), null);
+    assert.match(el.textContent ?? "", /0123456789/);
+    assert.ok(copyBtn.isConnected);
+  });
+
+  it("does not show a QR for an unconfigured or non-payable order", () => {
+    const pending = makeOrder(
+      "pending",
+      BILLING_ORDER_STATUSES.PENDING_PAYMENT,
+    );
+    const reconciliation = makeOrder(
+      "review",
+      BILLING_ORDER_STATUSES.PENDING_RECONCILIATION,
+    );
+    const credited = makeOrder("credited", BILLING_ORDER_STATUSES.CREDITED);
+    // The API can return a provider URL for any status, including settled orders.
+    reconciliation.paymentInstructions.qrCodeUrl =
+      "https://payments.test/qr/review";
+    credited.paymentInstructions.qrCodeUrl =
+      "https://payments.test/qr/credited";
+    const el = renderNode(
+      createElement(
+        "div",
+        null,
+        [pending, reconciliation, credited].map((order) =>
+          createElement(PaymentOrderCard, {
+            key: order.id,
+            locale: EN_LOCALE,
+            order,
+            copied: false,
+            formattedAmount: "1,000,000 VND",
+            onCopy: () => {},
+          }),
+        ),
+      ),
+    );
+
+    assert.equal(el.querySelector("img"), null);
+    assert.match(el.textContent ?? "", /0123456789/);
   });
 
   it("renders TransactionHistory empty and populated states with pagination", () => {
@@ -321,10 +375,11 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
       }),
     );
     assert.equal(popEl.querySelectorAll("tbody tr").length, 2);
-    const firstRow = popEl.querySelector("tbody tr") as HTMLElement;
-    assert.ok(firstRow);
+    const firstRowAction =
+      popEl.querySelector<HTMLButtonElement>("tbody tr button");
+    assert.ok(firstRowAction);
     act(() => {
-      firstRow.click();
+      firstRowAction.click();
     });
     assert.equal(openedId, "101");
   });

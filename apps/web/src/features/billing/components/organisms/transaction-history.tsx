@@ -1,46 +1,25 @@
-"use client";
+﻿"use client";
 
-import {
-  BILLING_ORDER_STATUSES,
-  type BillingOrderView,
-} from "@lcsp/contracts/billing";
-import type { Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
 
 import { Button } from "@/components/ui/button";
-
+import type { TransactionHistoryProps } from "../../types/transaction-history.types";
+import { BillingHistoryOrderAction } from "../molecules/billing-history-order-action";
 import { PaymentStatusBadge } from "../molecules/payment-status-badge";
-
-type TransactionHistoryProps = {
-  locale: Locale;
-  orders: BillingOrderView[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  isFetching: boolean;
-  previousLabel: string;
-  nextLabel: string;
-  formatAmount: (value: string) => string;
-  formatDate: (value: string) => string;
-  onPageChange: (page: number) => void;
-  onOpenOrder: (orderId: string) => void;
-};
+import { TransactionHistoryMobileList } from "../molecules/transaction-history-mobile-list";
 
 /**
- * Business purpose: Render the paginated customer top-up transaction history table aligned to Figma master 1682:1261 (LCSP Data / Table row / payment)
- * and Frame 32 (1687:3338 "Top-up history").
+ * Business purpose: Let customers review past top-ups and reopen unresolved orders at any pane width.
  * Business rules:
- * - Table header uses muted light blue-gray background `#EAF1F4` matching Figma node 1687:3340.
- * - Rows include leading status dot (yellow for pending, green for credited, red for failed/expired), formatted date, tabular VND amount, payment code, and StatusBadge.
- * - Shows empty state when no orders exist and exposes view actions only for actionable pending/reconciliation orders.
- * - Preserves server pagination bounds and disables navigation while fetching.
+ * - Both layouts present the same server page and format order amounts in VND.
+ * - Pagination stays within server-reported bounds and is disabled while fetching.
  * Execution flow:
- * 1. Render table rows with status indicator dot, formatted date, tabular VND amount, monospace payment code, and PaymentStatusBadge.
- * 2. Render bottom summary text "Showing X illustrative payment orders" and pagination controls when totalCount > 0.
+ * 1. Present transactions as a table in a wide pane or a list in a narrow pane.
+ * 2. Offer the shared order action for unresolved statuses and show navigation when multiple pages exist.
  * Failure cases:
- * - Empty orders array renders localized empty-state copy without crashing.
+ * - An empty order list displays localized empty-state text.
  * Side effects:
- * - Triggers onPageChange and onOpenOrder callbacks for parent query state updates.
+ * - Delegates page changes and selection of existing orders to the parent.
  */
 export function TransactionHistory({
   locale,
@@ -57,160 +36,139 @@ export function TransactionHistory({
   onOpenOrder,
 }: TransactionHistoryProps) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const title = resolveMessage(
+    locale,
+    "pages.workspace.settingsHub.billing.historyTitle",
+  );
 
   return (
     <section
       aria-labelledby="billing-history-heading"
-      className="mt-4 rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+      className="rounded-xl border border-border bg-card p-4 @md:p-5"
       data-component="TransactionHistory"
     >
-      <h3 id="billing-history-heading" className="text-base font-semibold text-foreground">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.historyTitle",
-        )}
+      <h3
+        id="billing-history-heading"
+        className="text-base font-semibold text-foreground"
+      >
+        {title}
       </h3>
 
       {orders.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-dashed border-border/70 p-5 text-xs text-muted-foreground">
+        <p className="mt-3 text-sm text-muted-foreground">
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.historyEmpty",
           )}
         </p>
       ) : (
-        <div className="mt-3 overflow-x-auto rounded-xl border border-border/70 bg-background">
-          <table className="w-full min-w-145 text-left text-xs">
-            <caption className="sr-only">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.historyTitle",
-              )}
-            </caption>
-            <thead className="bg-[#EAF1F4] text-[#48586A] dark:bg-muted/40 dark:text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-semibold">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.createdAt",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-semibold">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.orderAmount",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-semibold">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.paymentCode",
-                  )}
-                </th>
-                <th className="px-4 py-2.5 font-semibold">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.statusLabel",
-                  )}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/70">
-              {orders.map((order) => {
-                const dotColorClass =
-                  order.status === BILLING_ORDER_STATUSES.CREDITED
-                    ? "bg-[#087F75]"
-                    : order.status === BILLING_ORDER_STATUSES.PENDING_PAYMENT ||
-                        order.status === BILLING_ORDER_STATUSES.PENDING_RECONCILIATION
-                      ? "bg-[#E47F0A]"
-                      : "bg-[#D44D58]";
-                const isActionable =
-                  order.status === BILLING_ORDER_STATUSES.PENDING_PAYMENT ||
-                  order.status === BILLING_ORDER_STATUSES.PENDING_RECONCILIATION;
-
-                return (
-                  <tr
-                    key={order.id}
-                    onClick={isActionable ? () => onOpenOrder(order.id) : undefined}
-                    className={
-                      isActionable
-                        ? "cursor-pointer transition-colors hover:bg-muted/20"
-                        : "transition-colors hover:bg-muted/20"
-                    }
-                  >
-                    <td className="px-4 py-3 font-medium text-foreground">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          aria-hidden="true"
-                          className={`size-2 shrink-0 rounded-full ${dotColorClass}`}
-                        />
-                        <span>{formatDate(order.createdAt)}</span>
-                      </div>
+        <>
+          {/* Base the layout on the content pane so the modal can reflow independently of the viewport. */}
+          <TransactionHistoryMobileList
+            locale={locale}
+            orders={orders}
+            formatAmount={formatAmount}
+            formatDate={formatDate}
+            onOpenOrder={onOpenOrder}
+          />
+          <div className="mt-3 hidden overflow-x-auto rounded-lg border border-border @2xl:block">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">{title}</caption>
+              <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {resolveMessage(
+                      locale,
+                      "pages.workspace.settingsHub.billing.createdAt",
+                    )}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {resolveMessage(
+                      locale,
+                      "pages.workspace.settingsHub.billing.amountLabel",
+                    )}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {resolveMessage(
+                      locale,
+                      "pages.workspace.settingsHub.billing.paymentCode",
+                    )}
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    {resolveMessage(
+                      locale,
+                      "pages.workspace.settingsHub.billing.statusLabel",
+                    )}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {orders.map((order) => (
+                  <tr key={order.id}>
+                    <td className="px-3 py-3">
+                      <time dateTime={order.createdAt}>
+                        {formatDate(order.createdAt)}
+                      </time>
                     </td>
-                    <td className="px-4 py-3 tabular-nums font-medium text-foreground">
+                    <td className="px-3 py-3 font-medium tabular-nums">
                       {formatAmount(order.amountVnd)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-muted-foreground">
+                    <td className="px-3 py-3 font-mono text-xs wrap-anywhere text-muted-foreground">
                       {order.paymentCode}
                     </td>
-                    <td className="px-4 py-3">
-                      <PaymentStatusBadge
-                        locale={locale}
-                        status={order.status}
-                        showDot={false}
-                      />
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <PaymentStatusBadge
+                          locale={locale}
+                          status={order.status}
+                          showDot
+                        />
+                        <BillingHistoryOrderAction
+                          locale={locale}
+                          order={order}
+                          onOpenOrder={onOpenOrder}
+                        />
+                      </div>
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
-      {totalCount > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-          <span>
+      {totalPages > 1 ? (
+        <nav
+          aria-label={title}
+          className="mt-4 flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground"
+        >
+          <span aria-live="polite">
             {resolveMessage(
               locale,
-              "pages.workspace.settingsHub.billing.historyCountSubtitle",
-            ).replace("{count}", String(orders.length))}
+              "pages.workspace.settingsHub.billing.historyPage",
+            )}{" "}
+            {page} / {totalPages}
           </span>
-
-          <nav
-            aria-label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.historyTitle",
-            )}
-            className="flex flex-wrap items-center gap-3"
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1 || isFetching}
+            onClick={() => onPageChange(page - 1)}
           >
-            <span aria-live="polite">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.historyPage",
-              )}{" "}
-              {page} / {totalPages}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page <= 1 || isFetching}
-              onClick={() => onPageChange(page - 1)}
-            >
-              {previousLabel}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages || isFetching}
-              onClick={() => onPageChange(page + 1)}
-            >
-              {nextLabel}
-            </Button>
-          </nav>
-        </div>
+            {previousLabel}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages || isFetching}
+            onClick={() => onPageChange(page + 1)}
+          >
+            {nextLabel}
+          </Button>
+        </nav>
       ) : null}
     </section>
   );

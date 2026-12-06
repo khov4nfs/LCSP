@@ -174,6 +174,11 @@ class MockSettlementApiClient:
         self.timeline.append("settle_invocation_usage")
         self.settlement_requests.append(dict(payload))
         state = payload.get("providerCompletionState")
+        if state == "COMPLETED" and ("inputTokens" not in payload or "outputTokens" not in payload):
+            # A response can complete without billable evidence; the real API preserves it without a zero-cost receipt.
+            resp = {"settled": False, "state": "USAGE_PENDING", "slotReleased": True, "debitMode": "OFF", "calculatedMicrocredits": None}
+            self.settlement_responses.append(dict(resp))
+            return resp
         if state == "COMPLETED":
             # Why: Match the contract's microcredits-per-million-token rate unit in this test double.
             # How: Sum weighted buckets once, then apply the canonical integer divisor.
@@ -506,6 +511,40 @@ def test_settlement_timeout_keeps_sync_response_and_recovery_evidence(tmp_path, 
     ) is not None
     assert store.get_usage_evidence("inv-recovery-test-01") is not None
     assert store.get_terminal_model_response("run-recovery-test-01", "op-recovery-test-01") is None
+
+
+@pytest.mark.parametrize("async_call", [False, True])
+@pytest.mark.parametrize("missing_usage", [False, True])
+def test_completed_unpriced_usage_returns_answer_and_promotes_recovery(tmp_path, monkeypatch, async_call, missing_usage):
+    # Live middleware must checkpoint the existing answer when only financial pricing remains open.
+    store = CapabilityRecoveryStore(tmp_path / "pending.db", WorkerEnvelopeKeyring(active_key_id=TEST_ACTIVE_KEY_ID, active_key_bytes=TEST_ACTIVE_KEY_BYTES))
+
+    class PendingClient(MockSettlementApiClient):
+        def settle_invocation_usage(self, payload):
+            self.settlement_requests.append(dict(payload))
+            return {"state": "USAGE_PENDING" if missing_usage else "PRICING_PENDING", "settled": False, "slotReleased": True, "calculatedMicrocredits": None, "debitedMicrocredits": "0", "paymentRequired": False}
+
+    client = PendingClient()
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *args, **kwargs: client)
+    middleware = UsageMeteringMiddleware(recovery_store=store)
+    calls = []
+    def handler(_):
+        calls.append("provider")
+        return SimpleNamespace(content="provider answer", usage_metadata={}, response_metadata={}) if missing_usage else _mock_provider_response()
+
+    async def async_handler(request):
+        return handler(request)
+
+    if async_call:
+        import asyncio
+        response = asyncio.run(middleware.awrap_model_call(_valid_model_request(), async_handler))
+    else:
+        response = middleware.wrap_model_call(_valid_model_request(), handler)
+    assert response.content == "provider answer"
+    assert calls == ["provider"]
+    assert len(client.settlement_requests) == 1
+    assert store.get_in_flight_admission("adm-recovery-test-01") is None
+    assert store.get_terminal_model_response("run-recovery-test-01", "op-recovery-test-01") is not None
 
 
 def test_terminal_settlement_depletion_signals_pause_after_receipt_without_redispatch(tmp_path, monkeypatch):
@@ -964,7 +1003,7 @@ async def test_async_awrap_model_call_fails_closed_when_key_corrupt_zero_consume
 # ---------------------------------------------------------------------------
 # Test 11: Settlement Without Provider Usage Metadata (OUTCOME_UNKNOWN & Retain Envelope)
 # ---------------------------------------------------------------------------
-def test_settlement_without_provider_usage_reports_outcome_unknown_and_retains_envelope(tmp_path, monkeypatch):
+def test_settlement_without_provider_usage_reports_completion_without_zero_usage(tmp_path, monkeypatch):
     """RED Test 11: If provider does not report valid usage metadata, worker must NOT send COMPLETED with 0 tokens.
 
     Must send OUTCOME_UNKNOWN and retain envelope in recovery store to prevent leaking unbilled usage.
@@ -995,8 +1034,8 @@ def test_settlement_without_provider_usage_reports_outcome_unknown_and_retains_e
     # Verify settlement request was sent with OUTCOME_UNKNOWN (NOT COMPLETED with 0 tokens)
     assert len(mock_client.settlement_requests) == 1
     req_sent = mock_client.settlement_requests[0]
-    assert req_sent["providerCompletionState"] == "OUTCOME_UNKNOWN", (
-        f"Expected OUTCOME_UNKNOWN when provider reported no usage, got {req_sent['providerCompletionState']}"
+    assert req_sent["providerCompletionState"] == "COMPLETED", (
+        f"Expected completed-without-usage acknowledgement, got {req_sent['providerCompletionState']}"
     )
     assert req_sent.get("inputTokens") is None
     assert req_sent.get("outputTokens") is None
@@ -1005,9 +1044,9 @@ def test_settlement_without_provider_usage_reports_outcome_unknown_and_retains_e
     # Invariant: Only COMPLETED settlement pins the physical response's bounded tool-call list.
     assert "toolCallIds" not in req_sent
 
-    # Invariant: Envelope MUST BE RETAINED in SQLite store for integrity audit!
+    # Server acknowledgement permits capability cleanup; financial evidence stays in the open case.
     retained = store.get_in_flight_admission("adm-recovery-test-01")
-    assert retained is not None, "Envelope MUST NOT be removed when usage evidence is absent/unknown!"
+    assert retained is None, "Completed missing usage should clean up after USAGE_PENDING acknowledgement"
 
 
 # ---------------------------------------------------------------------------
@@ -1222,8 +1261,8 @@ async def test_async_awrap_model_call_fails_closed_when_capability_token_missing
 # ---------------------------------------------------------------------------
 # Test 16: Settlement with Partial Usage Evidence (OUTCOME_UNKNOWN & Retain Envelope)
 # ---------------------------------------------------------------------------
-def test_settlement_with_partial_usage_bucket_reports_outcome_unknown_and_retains_envelope(tmp_path, monkeypatch):
-    """RED Test 16: If provider reports only input_tokens (missing output_tokens), must send OUTCOME_UNKNOWN and retain envelope."""
+def test_settlement_with_partial_usage_bucket_reports_completed_without_fabricating_usage(tmp_path, monkeypatch):
+    """RED Test 16: If provider reports only input_tokens (missing output_tokens), must send COMPLETED without fabricated token counts."""
     db_path = tmp_path / "worker_recovery.db"
     keyring = WorkerEnvelopeKeyring(active_key_id=TEST_ACTIVE_KEY_ID, active_key_bytes=TEST_ACTIVE_KEY_BYTES)
     store = CapabilityRecoveryStore(db_path, keyring)
@@ -1249,13 +1288,16 @@ def test_settlement_with_partial_usage_bucket_reports_outcome_unknown_and_retain
 
     assert len(mock_client.settlement_requests) == 1
     req_sent = mock_client.settlement_requests[0]
-    assert req_sent["providerCompletionState"] == "OUTCOME_UNKNOWN", (
-        f"Must report OUTCOME_UNKNOWN for partial usage evidence, got {req_sent['providerCompletionState']}"
+    assert req_sent["providerCompletionState"] == "COMPLETED", (
+        f"Must report physical completion without pricing partial usage, got {req_sent['providerCompletionState']}"
     )
-    # Envelope must be retained
+    # Explicit completed acknowledgement permits capability cleanup without a receipt.
     retained = store.get_in_flight_admission("adm-recovery-test-01")
-    assert retained is not None, "Envelope MUST NOT be removed when token evidence is incomplete!"
+    assert retained is None, "Completed missing usage should clean up after USAGE_PENDING acknowledgement"
 
+
+    assert "inputTokens" not in req_sent and "outputTokens" not in req_sent
+    assert mock_client.settlement_responses[0]["state"] == "USAGE_PENDING"
 
 # ---------------------------------------------------------------------------
 # Test 17: Crash Recovery with Partial/Corrupted Stored Usage Reports OUTCOME_UNKNOWN
@@ -1764,16 +1806,16 @@ def test_recovery_fails_closed_when_cancellation_error_is_409_with_non_in_flight
 # ---------------------------------------------------------------------------
 # Test 24: Contradictory Usage Buckets (Input < Cached) Rejects COMPLETED and Routes to OUTCOME_UNKNOWN
 # ---------------------------------------------------------------------------
-def test_contradictory_usage_buckets_rejects_completed_settlement_and_reports_outcome_unknown(tmp_path, monkeypatch):
+def test_contradictory_usage_buckets_report_completion_without_fabricating_usage(tmp_path, monkeypatch):
     """RED Test 24: When provider reports contradictory token usage (input=100, cached=200 in inclusive accounting),
 
     settlement must NOT fallback to raw un-normalized usage to send COMPLETED.
-    It must report OUTCOME_UNKNOWN, and retain the envelope and concurrency slot for reconciliation.
+    It reports physical completion without token counts, leaving monetary settlement pending.
     """
     # Business purpose: Prevent billing corruption when provider returns mathematically impossible/contradictory token buckets.
     # Rationale ("Why"): Falling back to raw un-normalized usage bypasses cache-discount verification and double-counting protection.
     # Mechanism ("How"): extract_provider_usage returns None on negative derived uncached input; middleware must NOT fallback to raw usage.
-    # Invariants & Constraints: State must be OUTCOME_UNKNOWN; envelope and slot must remain retained.
+    # Invariants & Constraints: Invalid token counts must not become a confirmed receipt.
     db_path = tmp_path / "worker_recovery.db"
     keyring = WorkerEnvelopeKeyring(active_key_id=TEST_ACTIVE_KEY_ID, active_key_bytes=TEST_ACTIVE_KEY_BYTES)
     store = CapabilityRecoveryStore(db_path, keyring)
@@ -1808,13 +1850,28 @@ def test_contradictory_usage_buckets_rejects_completed_settlement_and_reports_ou
     assert len(mock_client.settlement_requests) == 1
     req_sent = mock_client.settlement_requests[0]
 
-    # Invariant 1: Must NEVER settle as COMPLETED with contradictory/invalid usage
-    assert req_sent["providerCompletionState"] != "COMPLETED", (
-        "CRITICAL: Contradictory usage (input=100, cached=200) must NEVER be settled as COMPLETED!"
+    # Invariant 1: Never send invalid token counts as billable evidence.
+    assert "inputTokens" not in req_sent and "outputTokens" not in req_sent, (
+        "Contradictory usage must not become billable evidence."
     )
-    # Invariant 2: Must report OUTCOME_UNKNOWN to server
-    assert req_sent["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    # Invariant 2: Report physical completion independently from usage validity.
+    assert req_sent["providerCompletionState"] == "COMPLETED"
 
-    # Invariant 3: Envelope and slot must be retained for integrity review / reconciliation
+    # Invariant 3: Server retains review; only acknowledged capability recovery is removed.
     retained = store.get_in_flight_admission("adm-recovery-test-01")
-    assert retained is not None, "Envelope must be retained when usage is contradictory!"
+    assert retained is None, "Capability cleanup requires USAGE_PENDING acknowledgement"
+
+
+def test_output_limit_finish_reason_is_durable_and_forwarded_for_operational_warning(tmp_path, monkeypatch):
+    store = CapabilityRecoveryStore(tmp_path / "warning.db", WorkerEnvelopeKeyring(TEST_ACTIVE_KEY_ID, TEST_ACTIVE_KEY_BYTES))
+    client = MockSettlementApiClient()
+    # Keep evidence for inspection by simulating an unavailable settlement transport after the durable write.
+    def unavailable(payload):
+        client.settlement_requests.append(dict(payload))
+        raise RuntimeError("settlement unavailable")
+    client.settle_invocation_usage = unavailable
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *args, **kwargs: client)
+    response = SimpleNamespace(content="bounded answer", usage_metadata={"input_tokens": 10, "output_tokens": 20, "total_tokens": 30}, response_metadata={"stop_reason": "max_tokens"})
+    UsageMeteringMiddleware(recovery_store=store).wrap_model_call(_valid_model_request(), lambda _: response)
+    assert client.settlement_requests[0]["finishReason"] == "max_tokens"
+    assert store.get_usage_evidence("inv-recovery-test-01")["finishReason"] == "max_tokens"

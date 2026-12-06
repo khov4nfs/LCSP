@@ -12,6 +12,9 @@ describe("GetOAuthIdentitiesHandler", () => {
       .fn<OAuthIdentityRepository["findByUserId"]>()
       .mockResolvedValue([]);
     const mockRepo: OAuthIdentityRepository = {
+      // Reading linked identities must never provision a customer.
+      createCustomerWithIdentity:
+        jest.fn<OAuthIdentityRepository["createCustomerWithIdentity"]>(),
       findByProviderAccount:
         jest.fn<OAuthIdentityRepository["findByProviderAccount"]>(),
       findByUserId,
@@ -49,6 +52,9 @@ describe("GetOAuthIdentitiesHandler", () => {
       .fn<OAuthIdentityRepository["findByUserId"]>()
       .mockResolvedValue([identity]);
     const mockRepo: OAuthIdentityRepository = {
+      // Keep provisioning outside the read-only query.
+      createCustomerWithIdentity:
+        jest.fn<OAuthIdentityRepository["createCustomerWithIdentity"]>(),
       findByProviderAccount:
         jest.fn<OAuthIdentityRepository["findByProviderAccount"]>(),
       findByUserId,

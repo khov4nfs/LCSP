@@ -7,6 +7,7 @@ type TopUpEstimateProps = {
   locale: Locale;
   query: UseQueryResult<BillingPrepaidEstimate, Error>;
   formatVnd: (value: string, locale: Locale) => string;
+  formatCredits: (value: string, locale: Locale) => string;
 };
 
 /**
@@ -16,7 +17,7 @@ type TopUpEstimateProps = {
  * - Displays loading, error, prompt, or computed estimate values without UI regression.
  * Execution flow:
  * 1. Evaluate query loading, error, data or empty states.
- * 2. Render localized estimate title and formatted credit/VND conversion metrics.
+ * 2. Show payable VND and the returned credit estimate with separate labels.
  * Failure cases:
  * - Query error displays localized alert text without disrupting input focus.
  * Side effects:
@@ -26,19 +27,20 @@ export function TopUpEstimate({
   locale,
   query,
   formatVnd,
+  formatCredits,
 }: TopUpEstimateProps) {
   return (
     <div
       aria-live="polite"
-      className="flex min-w-36 flex-col justify-center py-0.5 sm:min-w-40"
+      className="min-w-0 space-y-2 rounded-lg bg-muted/50 p-3"
       data-component="TopUpEstimate"
     >
-      <span className="text-[11px] font-medium text-muted-foreground">
+      <p className="text-xs font-medium text-foreground">
         {resolveMessage(
           locale,
           "pages.workspace.settingsHub.billing.estimateTitle",
         )}
-      </span>
+      </p>
 
       {query.isFetching ? (
         <span role="status" className="mt-1 text-xs text-muted-foreground">
@@ -55,15 +57,38 @@ export function TopUpEstimate({
           )}
         </span>
       ) : query.data ? (
-        <div className="mt-1">
-          <span className="text-base font-semibold text-foreground tabular-nums">
-            {formatVnd(query.data.amountVnd, locale)}
-          </span>
-        </div>
+        // Separate currency and credit units, using only the authoritative quote.
+        <dl className="grid grid-cols-2 gap-3 text-xs text-muted-foreground">
+          <div className="min-w-0">
+            <dt>
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.billing.estimateAmount",
+              )}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-foreground tabular-nums">
+              {formatVnd(query.data.amountVnd, locale)}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt>
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.billing.estimateCredits",
+              )}
+            </dt>
+            <dd className="mt-1 text-sm font-semibold wrap-anywhere text-foreground tabular-nums">
+              {formatCredits(query.data.creditUnits, locale)}
+            </dd>
+          </div>
+        </dl>
       ) : (
-        <span className="mt-1 text-base font-semibold text-muted-foreground tabular-nums">
-          — VND
-        </span>
+        <p className="text-xs text-muted-foreground">
+          {resolveMessage(
+            locale,
+            "pages.workspace.settingsHub.billing.estimatePrompt",
+          )}
+        </p>
       )}
     </div>
   );

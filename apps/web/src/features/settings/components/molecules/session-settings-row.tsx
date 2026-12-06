@@ -12,8 +12,9 @@ export function SessionSettingsRow({
 }: SessionSettingsRowProps) {
   const t = (key: MessageKey) => resolveMessage(locale, key);
   return (
-    <li className="grid grid-cols-1 items-center gap-3 px-5 py-4 text-sm sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-4">
-      <div className="min-w-0 space-y-1.5">
+    // Keep dates labeled in each row so they remain clear when columns collapse.
+    <li className="flex flex-col gap-3 px-3 py-3 text-sm @2xl:flex-row @2xl:items-center @2xl:gap-4 @md:px-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @2xl:flex-1">
         <p className="font-medium text-foreground">
           {t("pages.workspace.settingsHub.sessions.webSession")}
         </p>
@@ -26,29 +27,40 @@ export function SessionSettingsRow({
           </Badge>
         ) : null}
       </div>
-      <div className="text-muted-foreground">
-        {formatDateTime(session.created_at, locale)}
-      </div>
-      <div className="text-muted-foreground">
-        {formatDateTime(session.expires_at, locale)}
-      </div>
-      <div className="sm:flex sm:min-w-[104px] sm:justify-end">
-        {session.is_current ? (
-          <span className="text-xs text-muted-foreground">
-            {t("pages.workspace.settingsHub.states.currentSession")}
-          </span>
-        ) : (
+      <dl className="grid grid-cols-2 gap-2 @2xl:flex-2 @2xl:gap-4">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">
+            {t("pages.workspace.settingsHub.labels.createdAt")}
+          </dt>
+          <dd className="mt-0.5">
+            <time dateTime={session.created_at}>
+              {formatDateTime(session.created_at, locale)}
+            </time>
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">
+            {t("pages.workspace.settingsHub.sessions.expiresAt")}
+          </dt>
+          <dd className="mt-0.5">
+            <time dateTime={session.expires_at}>
+              {formatDateTime(session.expires_at, locale)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+      <div className="empty:hidden @2xl:flex @2xl:min-w-24 @2xl:justify-end @2xl:empty:flex">
+        {!session.is_current ? (
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-9 min-w-[120px] rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
+            size="lg"
             disabled={disabled}
             onClick={() => onRevoke(session.id)}
           >
             {t("pages.workspace.settingsHub.actions.revoke")}
           </Button>
-        )}
+        ) : null}
       </div>
     </li>
   );

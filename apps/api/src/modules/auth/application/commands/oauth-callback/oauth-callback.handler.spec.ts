@@ -1,6 +1,7 @@
 import { AUDIT_DECISIONS } from "@lcsp/contracts/audit";
 import {
   AUTH_ERROR_CODES,
+  AUTH_USER_ROLES,
   USER_ACCESS_STATUSES,
   AUTH_LEGACY_AUDIT_EVENT_TYPES,
   oauthCallbackSchema,
@@ -39,7 +40,8 @@ const EXPECTED_AUDIENCE = "expected-audience";
 const CORRECT_NONCE = "correct-nonce";
 
 class StubOidcProvider implements OAuthProvider {
-  readonly name = "stub-oidc";
+  // Let the same verifier exercise both existing links and Google's signup path.
+  constructor(readonly name = "stub-oidc") {}
   expectedIssuer: string | null = EXPECTED_ISSUER;
   expectedAudience: string | null = EXPECTED_AUDIENCE;
   claims: OAuthCallbackClaims = {
@@ -188,6 +190,8 @@ function buildRepositories(input: {
       },
     },
     oauthIdentities: {
+      // Default to a conflict so existing-account cases cannot create a customer accidentally.
+      createCustomerWithIdentity: () => Promise.resolve(false),
       findByProviderAccount: () => Promise.resolve(input.identity),
       findByUserId: (userId: string) =>
         Promise.resolve(
@@ -257,6 +261,79 @@ function buildLoginHarness(
 }
 
 describe("OAuthCallbackHandler", () => {
+  // Cover first-time Google sign-in without depending on a live provider or database.
+  it("provisions and signs in a verified customer for a new Google identity", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: " New.Customer@Example.com ",
+      emailVerified: true,
+    };
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+      user: null,
+    });
+    const createCustomerWithIdentity = jest
+      .spyOn(repositories.oauthIdentities, "createCustomerWithIdentity")
+      .mockResolvedValue(true);
+    const save = jest.spyOn(repositories.sessions, "save");
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true, mfa_required: false });
+
+    const [customer, identityProvider, subject] =
+      createCustomerWithIdentity.mock.calls[0];
+    expect(customer.email.toString()).toBe("new.customer@example.com");
+    expect(customer.emailVerified).toBe(true);
+    expect(customer.role).toBe(AUTH_USER_ROLES.customer);
+    expect([identityProvider, subject]).toEqual(["google", "acct-1"]);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  // If another callback committed the same identity, issue the session for its owner.
+  it("resolves a provisioning conflict by Google subject", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: "oidc-user@acme.test",
+      emailVerified: true,
+    };
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+    });
+    const findIdentity = jest
+      .spyOn(repositories.oauthIdentities, "findByProviderAccount")
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(makeIdentity({ provider: "google" }));
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true });
+    expect(findIdentity).toHaveBeenNthCalledWith(2, "google", "acct-1");
+    expect(repositories.auditRecords).toContainEqual(
+      expect.objectContaining({
+        event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLoginSucceeded,
+        actor_id: "user-1",
+      }),
+    );
+  });
   it("denies a suspended account even with a valid OAuth identity and provider claims", async () => {
     const { handler, repositories } = buildLoginHarness({
       user: makeUser({ accessStatus: USER_ACCESS_STATUSES.suspended }),

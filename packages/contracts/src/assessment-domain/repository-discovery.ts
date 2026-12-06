@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import { hashCanonicalRepositoryJson } from "./repository-digest.ts";
 import {
   REPOSITORY_SCANNER_VERSIONS,
   type RepositoryScannerVersion,
@@ -743,7 +743,8 @@ export function computeRepositoryDiscoveryCacheIdentity(input: {
     input.scannerSignature,
     input.graphIndexVersion,
   ]);
-  return `sha256:${createHash("sha256").update(canonical, "utf-8").digest("hex")}`;
+  // Keep existing cache identities so previous discovery runs remain reusable.
+  return hashCanonicalRepositoryJson(canonical);
 }
 
 /**
@@ -782,5 +783,6 @@ export function computeRepositoryDiscoveryDigest(
     ),
   );
   const canonical = JSON.stringify(canonicalize(digestInput));
-  return `sha256:${createHash("sha256").update(canonical, "utf-8").digest("hex")}`;
+  // Match the stored discovery digest with the same canonical JSON bytes.
+  return hashCanonicalRepositoryJson(canonical);
 }

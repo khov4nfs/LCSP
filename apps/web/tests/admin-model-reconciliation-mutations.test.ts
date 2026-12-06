@@ -138,3 +138,23 @@ test("Admin mutation BFF forwards validated decision and compensation with corre
     "http://localhost:3001/admin/billing/compensate",
   ]);
 });
+
+// The route selects the operation; client payloads cannot inject financial authority.
+test("recovered usage BFF validates evidence and binds preview to its case", async (t) => {
+ const {POST:preview}=await import("../src/app/api/admin/billing/reconciliation/cases/[caseId]/settlement/preview/route.ts");
+ const {POST:confirm}=await import("../src/app/api/admin/billing/reconciliation/cases/[caseId]/settlement/confirm/route.ts");
+ const context={params:Promise.resolve({caseId:"case-1"})};
+ const evidence={inputTokens:12,outputTokens:3,providerResponseId:"req-1",auditRationale:"Verified provider evidence"};
+ let calls=0;
+ t.mock.method(globalThis,"fetch",async(url:URL|string,init?:RequestInit)=>{
+  calls++;assert.ok(String(url).endsWith("/cases/case-1/settlement/preview"));
+  assert.equal(new Headers(init?.headers).get("x-correlation-id"),"corr-mutation-test");
+  return Response.json({ok:true,data:{caseId:"case-1",invocationId:"inv-1",previewToken:"a".repeat(64),calculatedMicrocredits:"30",debitedMicrocredits:"30",debitMode:"ON",tariffSnapshotId:"snap-1",walletBalanceMicrocredits:"100",walletAfterMicrocredits:"70"}});
+ });
+ assert.equal((await preview(request("/preview",evidence,false),context)).status,401);
+ assert.equal((await preview(request("/preview",{...evidence,walletId:"injected"}),context)).status,400);
+ assert.equal((await confirm(request("/confirm",evidence),context)).status,400);
+ assert.equal(calls,0);
+ assert.equal((await preview(request("/preview",evidence),context)).status,200);
+ assert.equal(calls,1);
+});

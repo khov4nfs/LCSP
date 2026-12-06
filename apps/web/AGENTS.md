@@ -113,6 +113,8 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 
 - [ ] For billing contract dependency changes, open authenticated Admin Usage and Model Reconciliation under Webpack to catch Node-only imports in the browser bundle.
 
+- [ ] For assessment contract dependency changes, verify the full Webpack build and open authenticated Admin Tracking in Chromium.
+
 - [ ] For Windows dev launcher changes, start via `pnpm --dir apps/web dev`, open a localized page in Chromium, and verify the global CSS request and page both succeed.
 
 - [ ] For cache-write pricing, verify aggregate/5m/1h effective rates all appear in review and match the request; inactive TTL draft fields cannot block flat mode, and bounded replacements show/pin their existing end.
@@ -136,6 +138,8 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] For role-separated customer/ADMIN routes, stop rendering on profile verification failure and reject unknown role strings instead of treating them as an authenticated customer.
 - [ ] For PAT dialog changes, verify dismissal during step-up prevents a later write and a failed post-save read retries only the status read.
 - [ ] For nested Settings confirmation dialogs at narrow or enlarged text sizes, verify child content remains readable inside the scroll body and Escape restores focus to a mounted parent control.
+- [ ] For customer Billing, verify history shows VND in both layouts, the quote labels paid VND and received credits separately, and resuming an existing order sends no create request.
+- [ ] For customer Usage, verify quick periods preserve applied filters without submitting advanced drafts, and both history layouts distinguish a recorded zero debit from a missing receipt.
 - [ ] For Admin dashboards, render real zero metrics and empty charts as zero/empty; never substitute fixture totals through truthy fallbacks. Match every displayed metric label to its persisted source.
 
 - For Admin provider-key forms, verify key fields and mutation variables clear after successful save; existing keys are never read back, and blank optional agent roles inherit the required default.
@@ -144,3 +148,5 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - **Business-Oriented UI (Zero Technical Leakage)**: Never display raw `SCREAMING_SNAKE_CASE` enums (`EFFECTIVE`, `NOT_APPLICABLE`, `ACTIVITY_RECORDED`, `HUMAN_PROVIDED`, etc.), raw canonical locators (`art-7::cl-5`), UUIDs, SHA-256 hashes, `Schema`, or `Snapshot` IDs in user-facing UI; always map to localized business copy and format dates with `Intl.DateTimeFormat`.
 - **Legal Provision & Reference Presentation**: When showing legal citations or provisions, render the full hierarchical structure (`Điều X. ...` → `Khoản Y. ...` → `Điểm Z. ...`) with reflowed wording (`LegalProvisionHeading`) and referenced provisions (`LegalRuleReferencePreview`) when available—never just a bare locator or raw PDF line-broken snippet.
 - **Base UI `Select` & Deep Breadcrumbs**: Always pass `items` to Base UI `<Select>` so closed triggers display localized labels rather than raw values (`ALL`); register deeper in-page navigation levels in shell breadcrumbs (`useAdminBreadcrumbTrail` / `useWorkspaceBreadcrumbTrail`) and remove redundant inline back links.
+
+- [ ] For reconciliation UI, distinguish PRICING_PENDING from held unknown execution, explain same-wallet AI waiting without implying an account ban, keep missing monetary receipts unknown, hide no-usage actions for completed usage/IN_FLIGHT, and verify stacked dialog identity plus narrow-screen content access.

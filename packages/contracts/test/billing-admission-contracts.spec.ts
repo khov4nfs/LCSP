@@ -19,8 +19,8 @@ import {
 } from "../src/billing/server.ts";
 
 describe("WP8 Phase B Billing Admission Contracts", () => {
-  it("enforces pilot concurrency slot limit of 1 in-flight invocation per wallet (AD-07, ADR-028)", () => {
-    expect(PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET).toBe(1);
+  it("enforces wallet concurrency slot limit of 3 in-flight invocation per wallet (AD-07, ADR-028)", () => {
+    expect(PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET).toBe(3);
     expect(DEFAULT_ADMISSION_TTL_SECONDS).toBe(300);
   });
 

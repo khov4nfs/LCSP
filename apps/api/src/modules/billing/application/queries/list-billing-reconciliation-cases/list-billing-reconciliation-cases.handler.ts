@@ -1,3 +1,4 @@
+import { loadReconciliationOperationalContext } from "../../shared/reconciliation-operational-context.js";
 import { reconciliationFromAdmission } from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Rationale ("Why"): Enables Admin queue visualization of unresolved or in-review reconciliation cases.
@@ -7,7 +8,11 @@ import { reconciliationFromAdmission } from "../../../infrastructure/persistence
 
 import { type IQueryHandler, QueryHandler } from "@nestjs/cqrs";
 import { Injectable } from "@nestjs/common";
-import type { BillingReconciliationCaseItem } from "@lcsp/contracts/billing";
+import {
+  RECONCILIATION_QUEUE_VIEWS,
+  RECONCILIATION_CASE_STATES,
+  type BillingReconciliationCaseItem,
+} from "@lcsp/contracts/billing";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { ListBillingReconciliationCasesQuery } from "./list-billing-reconciliation-cases.query.js";
 
@@ -29,7 +34,7 @@ export class ListBillingReconciliationCasesHandler implements IQueryHandler<
    *
    * Business rules:
    * - Caller must be an authenticated administrator.
-   * - Supports filtering by reconciliation state and provider.
+   * - Supports server-side attention/resolved grouping, state and provider filters.
    * - Default page is 1, default pageSize is 20 (max 100).
    * - Results are ordered by reconciliation update time descending with admission ID as a stable tie-breaker.
    *
@@ -52,11 +57,26 @@ export class ListBillingReconciliationCasesHandler implements IQueryHandler<
     page: number;
     pageSize: number;
   }> {
-    const { state, provider, page = 1, pageSize = 20 } = query.query;
+    const { state, provider, view, page = 1, pageSize = 20 } = query.query;
 
     const where: Record<string, unknown> = {
       reconciliationCaseId: { not: null },
     };
+    // Apply queue grouping before count and pagination; never filter only the visible page in the browser.
+    const resolved = [
+      RECONCILIATION_CASE_STATES.SETTLED_WITH_USAGE,
+      RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
+      RECONCILIATION_CASE_STATES.CLOSED,
+    ];
+    if (view)
+      where.AND = [
+        {
+          reconciliationState:
+            view === RECONCILIATION_QUEUE_VIEWS.resolved
+              ? { in: resolved }
+              : { notIn: resolved },
+        },
+      ];
     if (state) {
       where.reconciliationState = state;
     }
@@ -77,10 +97,15 @@ export class ListBillingReconciliationCasesHandler implements IQueryHandler<
       }),
     ]);
 
+    const contexts = await loadReconciliationOperationalContext(
+      this.prisma,
+      records.map((row) => row.id),
+    );
     const cases = records
       .map(reconciliationFromAdmission)
       .filter((r) => r !== null);
     const items: BillingReconciliationCaseItem[] = cases.map((r) => ({
+      operational: contexts.get(r.admissionId),
       caseId: r.caseId,
       invocationId: r.invocationId,
       admissionId: r.admissionId,

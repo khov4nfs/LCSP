@@ -1707,6 +1707,10 @@ enum AdmissionState {
   SETTLED
   BILLING_INTEGRITY_REVIEW
   COMPENSATED
+  /// Provider completed; usage awaits pricing and does not occupy a physical-call slot.
+  PRICING_PENDING
+  /// Provider response completed without valid usage; no debit or physical slot is retained.
+  USAGE_PENDING
 }
 
 enum ProviderCompletionState {

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 import {
   RECONCILIATION_DECISION_ACTIONS,
+  ADMISSION_STATES,
   type BillingReconciliationCaseDetailResponse,
 } from "@lcsp/contracts/billing";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,13 @@ type Props = {
 
 /**
  * Business purpose: Collect an auditable Admin decision for one uncertain model invocation.
- * Business rules: A manual Admin decision requires a rationale; the API enforces role, state and idempotency without provider signatures.
+ * Business rules: A manual Admin decision requires a rationale; known usage and active calls cannot offer no-usage closure. The API enforces authorization and state independently.
  * Execution flow: 1. Bind fields to a strict shared schema. 2. Require rationale. 3. Submit one idempotent decision.
  * Failure cases: Invalid inputs stay local; mutation failures remain visible to the parent dialog.
  * Side effects: Calls the parent's decision mutation; no direct wallet or ledger writes.
  */
 export function AdminModelReconciliationDecisionForm({
+  detail,
   onSubmit,
   isSubmitting,
 }: Props) {
@@ -67,6 +69,11 @@ export function AdminModelReconciliationDecisionForm({
     }
   }
 
+  // Known completed usage cannot be erased as no usage, and an active provider call cannot be closed prematurely.
+  const canConfirmNoUsage =
+    detail.admission?.state !== ADMISSION_STATES.PRICING_PENDING &&
+    detail.admission?.state !== ADMISSION_STATES.USAGE_PENDING &&
+    detail.admission?.state !== ADMISSION_STATES.IN_FLIGHT;
   // Manual closure is a human Admin action; no artifact field is sent as supposedly verified evidence.
   // The server independently rejects unauthorized, active or settled invocations and preserves retry identity.
   return (
@@ -83,7 +90,7 @@ export function AdminModelReconciliationDecisionForm({
             )}
           </span>
           <select
-            className="h-8 w-full rounded-lg border border-input bg-background px-2"
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             {...form.register("decision")}
           >
             <option value={RECONCILIATION_DECISION_ACTIONS.maintainExposure}>
@@ -101,11 +108,13 @@ export function AdminModelReconciliationDecisionForm({
                 "pages.admin.modelReconciliation.decision.escalate",
               )}
             </option>
-            <option value={RECONCILIATION_DECISION_ACTIONS.confirmNoUsage}>
-              {resolveAppMessage(
-                "pages.admin.modelReconciliation.decision.confirmNoUsage",
-              )}
-            </option>
+            {canConfirmNoUsage ? (
+              <option value={RECONCILIATION_DECISION_ACTIONS.confirmNoUsage}>
+                {resolveAppMessage(
+                  "pages.admin.modelReconciliation.decision.confirmNoUsage",
+                )}
+              </option>
+            ) : null}
           </select>
         </label>
         <label className="block space-y-1">

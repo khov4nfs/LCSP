@@ -5,6 +5,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma, type ModelUsageReceipt } from "@prisma/client";
 import {
   MODEL_ATTEMPT_STATUSES,
+  modelUsageOperationalWarnings,
   USAGE_METADATA_SOURCES,
   USAGE_INFERRED_FEATURES,
   USAGE_OPERATION_TYPES,
@@ -45,6 +46,7 @@ export class UsageAnalyticsReader {
    * - Compute overview/group totals over all matching receipts, independently of pagination,
    *   and retain unknown-token and incomplete-cost counts.
    * - Historical features may be inferred from explicit assessment/agent context; recovered latency requires matching physical invocation, run and assessment and is labeled with provenance.
+   * - Output/cost warnings use recorded settlement and immutable admission evidence, never change charges, and do not imply failed execution.
    * - Official reference estimates are informational and do not establish provider charges or
    *   financial settlement.
    *
@@ -222,6 +224,16 @@ export class UsageAnalyticsReader {
                 debitedMicrocredits: true,
                 durationMs: true,
                 operationType: true,
+                calculatedMicrocredits: true,
+                providerCompletionState: true,
+                finishReason: true,
+                outputTokens: true,
+                admission: {
+                  select: {
+                    initialExposureMicrocredits: true,
+                    appliedMaxOutputTokens: true,
+                  },
+                },
               },
             })
           : [];
@@ -326,64 +338,86 @@ export class UsageAnalyticsReader {
           displayName: x.displayName ?? null,
           summary: convert(x),
         })),
-      items: result.items.map((x) => ({
-        userId: x.userId,
-        userEmail:
-          result.users.find((user) => user.id === x.userId)?.email ?? null,
-        assessmentName:
-          result.aggregates.find(
-            (row) =>
-              row.dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT &&
-              row.key === x.assessmentId,
-          )?.label ?? null,
-        userLabel:
-          result.users.find((user) => user.id === x.userId)?.displayName ??
-          result.users.find((user) => user.id === x.userId)?.email ??
-          null,
-        durationSource:
-          result.evidence.find((row) => row.id === x.id)?.durationSource ??
-          USAGE_METADATA_SOURCES.unknown,
-        operationTypeSource:
-          result.evidence.find((row) => row.id === x.id)?.operationTypeSource ??
-          USAGE_METADATA_SOURCES.unknown,
-        durationMs:
-          result.evidence.find((row) => row.id === x.id)?.durationMs ??
-          result.settlements.find(
-            (receipt) => receipt.invocationId === x.observedInvocationId,
-          )?.durationMs ??
-          x.durationMs ??
-          null,
-        operationType:
-          result.evidence.find((row) => row.id === x.id)?.operationType ??
-          result.settlements.find(
-            (receipt) => receipt.invocationId === x.observedInvocationId,
-          )?.operationType ??
-          x.operationType ??
-          null,
-        debitedMicrocredits:
-          result.settlements
-            .find(
-              (settlement) =>
-                settlement.invocationId === x.observedInvocationId,
-            )
-            ?.debitedMicrocredits.toString() ?? null,
-        id: x.telemetryEventId!,
-        invocationId: x.observedInvocationId!,
-        runId: x.runId,
-        assessmentId: x.assessmentId,
-        agentRole: x.agentRole,
-        provider: x.provider!,
-        model: x.model!,
-        attemptStatus: x.attemptStatus,
-        failureClass: x.failureClass,
-        occurredAt: x.occurredAt.toISOString(),
-        referenceCost: x.referenceCostSnapshot
-          ? referenceCostSnapshotSchema.parse(x.referenceCostSnapshot)
-          : null,
-        tokens: Object.fromEntries(
-          USAGE_TOKEN_FIELDS.map((k) => [k, x[k]?.toString() ?? null]),
-        ) as AdminUsageAnalytics["items"][number]["tokens"],
-      })),
+      items: result.items.map((x) => {
+        // Read warnings from the matching financial receipt and original admission, never estimated telemetry charges.
+        const settlement = result.settlements.find(
+          (receipt) => receipt.invocationId === x.observedInvocationId,
+        );
+        return {
+          operationalWarnings: settlement
+            ? modelUsageOperationalWarnings({
+                ...settlement,
+                initialExposureMicrocredits:
+                  settlement.admission?.initialExposureMicrocredits,
+                appliedMaxOutputTokens:
+                  settlement.admission?.appliedMaxOutputTokens,
+              })
+            : [],
+          expectedCostMicrocredits:
+            settlement?.admission?.initialExposureMicrocredits?.toString() ??
+            null,
+          calculatedMicrocredits:
+            settlement?.calculatedMicrocredits?.toString() ?? null,
+          outputTokenLimit:
+            settlement?.admission?.appliedMaxOutputTokens ?? null,
+          userId: x.userId,
+          userEmail:
+            result.users.find((user) => user.id === x.userId)?.email ?? null,
+          assessmentName:
+            result.aggregates.find(
+              (row) =>
+                row.dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT &&
+                row.key === x.assessmentId,
+            )?.label ?? null,
+          userLabel:
+            result.users.find((user) => user.id === x.userId)?.displayName ??
+            result.users.find((user) => user.id === x.userId)?.email ??
+            null,
+          durationSource:
+            result.evidence.find((row) => row.id === x.id)?.durationSource ??
+            USAGE_METADATA_SOURCES.unknown,
+          operationTypeSource:
+            result.evidence.find((row) => row.id === x.id)
+              ?.operationTypeSource ?? USAGE_METADATA_SOURCES.unknown,
+          durationMs:
+            result.evidence.find((row) => row.id === x.id)?.durationMs ??
+            result.settlements.find(
+              (receipt) => receipt.invocationId === x.observedInvocationId,
+            )?.durationMs ??
+            x.durationMs ??
+            null,
+          operationType:
+            result.evidence.find((row) => row.id === x.id)?.operationType ??
+            result.settlements.find(
+              (receipt) => receipt.invocationId === x.observedInvocationId,
+            )?.operationType ??
+            x.operationType ??
+            null,
+          debitedMicrocredits:
+            result.settlements
+              .find(
+                (settlement) =>
+                  settlement.invocationId === x.observedInvocationId,
+              )
+              ?.debitedMicrocredits.toString() ?? null,
+          id: x.telemetryEventId!,
+          invocationId: x.observedInvocationId!,
+          runId: x.runId,
+          assessmentId: x.assessmentId,
+          agentRole: x.agentRole,
+          provider: x.provider!,
+          model: x.model!,
+          attemptStatus: x.attemptStatus,
+          failureClass: x.failureClass,
+          occurredAt: x.occurredAt.toISOString(),
+          referenceCost: x.referenceCostSnapshot
+            ? referenceCostSnapshotSchema.parse(x.referenceCostSnapshot)
+            : null,
+          tokens: Object.fromEntries(
+            USAGE_TOKEN_FIELDS.map((k) => [k, x[k]?.toString() ?? null]),
+          ) as AdminUsageAnalytics["items"][number]["tokens"],
+        };
+      }),
       page: f.page,
       pageSize: f.pageSize,
       totalCount: summary.calls,

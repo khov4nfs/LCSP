@@ -6,7 +6,7 @@ POST /internal/billing/usage/settle without redispatching the provider.
 
 Business rules:
 - The recovery adapter supplies authenticated ciphertext bound to admission, invocation, and run IDs.
-- Only terminal acknowledgement removes the record from the accessible recovery set.
+- Settled usage or explicit completed PRICING_PENDING/USAGE_PENDING acknowledgement removes capability recovery; the server retains financial evidence.
 - OUTCOME_UNKNOWN responses (settled: false, slotReleased: false) retain the envelope.
 - Structured quota refusal evidence replays the exact nonbillable callback; absent usage/refusal evidence reports OUTCOME_UNKNOWN.
 
@@ -34,6 +34,27 @@ from middleware.envelope_encryption import EnvelopeCryptoStartupError, WorkerEnv
 
 
 
+def response_replay_ready(response: Any) -> bool:
+    """Business purpose: Recognize the server's acknowledgement that completed provider work may be replayed.
+
+    Business rules:
+    - A released slot alone is insufficient; only settlement or explicit PRICING_PENDING/USAGE_PENDING qualifies.
+    - Pricing pending is physical completion, not financial settlement or a zero-price assertion.
+    Execution flow:
+    1. Validate the acknowledgement object. 2. Require released concurrency and an approved completed outcome.
+    Failure cases:
+    - Missing, unknown or contradictory acknowledgement returns false and retains recovery evidence.
+    Side effects:
+    - Pure classification without provider requests or persistence.
+    """
+    # The server retains pricing evidence; the worker may checkpoint the existing answer without redispatch.
+    return isinstance(response, dict) and response.get("slotReleased") is True and (
+        response.get("settled") is True or (
+            response.get("state") in {"PRICING_PENDING", "USAGE_PENDING"} and response.get("settled") is False
+        )
+    )
+
+
 def extract_verified_token_evidence(usage_source: Any) -> dict[str, int] | None:
     """Business purpose: Extract and validate complete provider token usage evidence across normal and recovery paths.
 
@@ -41,7 +62,7 @@ def extract_verified_token_evidence(usage_source: Any) -> dict[str, int] | None:
     - Both inputTokens (or input_tokens) and outputTokens (or output_tokens) must be explicitly present.
     - Token counts must be non-negative integers or numeric strings.
     - At least one token count must be strictly greater than 0.
-    - Missing or malformed buckets return None to enforce OUTCOME_UNKNOWN routing and prevent underbilling.
+    - Missing or malformed buckets return None so they cannot become a billable receipt. Explicit completed answers may await usage; unknown outcomes remain held.
 
     Execution flow:
     1. Inspect dict or response object for input and output token keys.
@@ -58,7 +79,7 @@ def extract_verified_token_evidence(usage_source: Any) -> dict[str, int] | None:
     """
     # Why: Prevent underbilling where omitted provider tokens default to 0 and get settled as COMPLETED.
     # How: Require explicit presence of both input and output buckets as non-negative ints with total > 0.
-    # Invariants & Constraints: Incomplete or ambiguous evidence returns None -> routes to OUTCOME_UNKNOWN.
+    # Invariants & Constraints: Incomplete evidence never fabricates a receipt; only a separate durable completion marker can release a missing-usage slot.
     if not isinstance(usage_source, dict):
         if hasattr(usage_source, "usage_metadata") or hasattr(usage_source, "response_metadata"):
             usage_dict = getattr(usage_source, "usage_metadata", None)
@@ -228,8 +249,8 @@ def recover_in_flight_capabilities(
     - If cancellation returns 409 Conflict (consume already executed), reports providerCompletionState: OUTCOME_UNKNOWN and retains envelope.
     - If crash occurred after consume or evidence is partial, reports providerCompletionState: OUTCOME_UNKNOWN.
     - Guarantees zero redispatch of downstream provider model.
-    - Only deletes admission envelope from store when server returns terminal confirmation (settled: true, slotReleased: true) or cancel succeeds.
-    - If server returns non-terminal response (settled: false), retains envelope for audit/reconciliation.
+    - Deletes capability recovery only after settlement or completed PRICING_PENDING/USAGE_PENDING releases the slot, or safe cancellation succeeds.
+    - If server returns a held, non-replayable acknowledgement, retain the envelope; settled=false alone is not a physical hold.
 
     Execution flow:
     1. Require a caller-selected recovery store; production startup supplies the API store.
@@ -237,7 +258,7 @@ def recover_in_flight_capabilities(
     3. For each admission, decrypt capability envelope.
     4. Check for verified complete token usage evidence via extract_verified_token_evidence().
     5. If evidence verified: call settle_invocation_usage(COMPLETED).
-    6. Replay durable quota refusals without inference; if no usage evidence exists: attempt cancel_invocation_admission(). If 200 OK, delete envelope; if 409 Conflict, fall back to settle_invocation_usage(OUTCOME_UNKNOWN) and retain envelope.
+    6. Accept completed PRICING_PENDING/USAGE_PENDING as response-replay authority without calling it financially settled. Replay durable quota refusals without inference; if no usage evidence exists: attempt cancel_invocation_admission(). If 200 OK, delete envelope; if 409 Conflict, fall back to settle_invocation_usage(OUTCOME_UNKNOWN) and retain envelope.
     7. Return list of settlement and cancellation responses.
 
     Failure cases:
@@ -297,7 +318,18 @@ def recover_in_flight_capabilities(
                 verified_evidence = None
             else:
                 verified_evidence["toolCallIds"] = tool_ids
-        if verified_evidence is not None:
+        # Only the live completion path writes this exact marker. Partial legacy evidence alone remains unknown.
+        # Require the authenticated saved answer as well; a timeout/crash without completion never frees its slot.
+        # Stop reason is advisory metadata, but must survive replay unchanged because it participates in callback identity.
+        finish_reason = raw_usage.get("finishReason") if isinstance(raw_usage, dict) else None
+        completion_metadata = {"finishReason": finish_reason} if isinstance(finish_reason, str) and 0 < len(finish_reason.strip()) <= 100 else {}
+        completed_without_usage = (
+            isinstance(raw_usage, dict)
+            and set(raw_usage) <= {"providerCompletionState", "finishReason"}
+            and raw_usage.get("providerCompletionState") == "COMPLETED"
+            and store.get_pending_model_response_record(adm_id, inv_id, admission["runId"]) is not None
+        )
+        if verified_evidence is not None or completed_without_usage:
             # Complete verified usage evidence: report COMPLETED with all priced token buckets
             settle_payload = {
                 "admissionId": adm_id,
@@ -305,13 +337,14 @@ def recover_in_flight_capabilities(
                 "capabilityToken": cap_token,
                 "attemptOrdinal": attempt_ordinal,
                 "providerCompletionState": "COMPLETED",
-                **verified_evidence,
+                **(verified_evidence or {}),
+                **completion_metadata,
             }
             response = api_client.settle_invocation_usage(settle_payload)
             results.append(response)
 
             # Invariant: Only remove from recovery store on terminal confirmation
-            if response.get("settled") is True and response.get("slotReleased") is True:
+            if response_replay_ready(response):
                 # Why: The worker may have crashed after writing the answer but before receiving settlement.
                 # How: Promote only this admission's authenticated response after the server confirms terminal.
                 # Invariant: Unknown outcomes retain the slot and cannot make a response replayable.

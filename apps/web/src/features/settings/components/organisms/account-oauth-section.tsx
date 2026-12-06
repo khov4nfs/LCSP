@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, Link2Icon } from "lucide-react";
+import { SettingsSectionHeading } from "../molecules/settings-section-heading";
 import { toast } from "sonner";
 import { OAUTH_LINK_QUERY_RESULTS } from "@lcsp/contracts/auth";
 import type { Locale } from "@lcsp/contracts/shared";
@@ -238,15 +239,13 @@ export function AccountOAuthSection({
           onBackToAccount={handleDismissResult}
         />
       ) : (
-        <div className="space-y-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border">
-          <div>
-            <h2
-              id="settings-oauth-heading"
-              className="text-lg font-semibold text-foreground"
-            >
-              {t("pages.workspace.settingsHub.connectedAccounts.title")}
-            </h2>
-          </div>
+        <div className="space-y-4 rounded-xl border border-border bg-card p-4 @md:p-5">
+          {/* Keep provider state and its action inside the linked-accounts section. */}
+          <SettingsSectionHeading
+            id="settings-oauth-heading"
+            icon={<Link2Icon />}
+            title={t("pages.workspace.settingsHub.connectedAccounts.title")}
+          />
 
           {isError ? (
             <Alert variant="destructive" data-testid="oauth-load-error-alert">
@@ -256,7 +255,7 @@ export function AccountOAuthSection({
                   "pages.workspace.settingsHub.connectedAccounts.loadFailedTitle",
                 )}
               </AlertTitle>
-              <AlertDescription className="mt-2 flex items-center justify-between">
+              <AlertDescription className="mt-2 flex flex-wrap items-center gap-2">
                 <span>
                   {t(
                     "pages.workspace.settingsHub.connectedAccounts.loadFailedDetail",

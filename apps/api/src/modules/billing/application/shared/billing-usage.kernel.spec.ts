@@ -756,7 +756,7 @@ describe("BillingUsageKernel direct-credit admission & settlement (MODEL_USAGE_D
       ).toThrow(BillingDomainError);
     });
 
-    it("computes signed SHADOW projection (including negative balance) and flags BILLING_INTEGRITY_REVIEW when exceeding maximumExposureMicrocredits", () => {
+    it("computes signed SHADOW projection (including negative balance) and treats an estimate overrun as informational", () => {
       const kernel = createKernel(MODEL_USAGE_DEBIT_MODES.SHADOW);
       const settled = kernel.settleAdmittedUsage({
         admission,
@@ -771,7 +771,7 @@ describe("BillingUsageKernel direct-credit admission & settlement (MODEL_USAGE_D
       expect(settled.debitMode).toBe(MODEL_USAGE_DEBIT_MODES.SHADOW);
       expect(settled.actualChargeMicrocredits).toBe(300_000n);
       expect(settled.exceededAdmittedExposure).toBe(true);
-      expect(settled.state).toBe(ADMISSION_STATES.BILLING_INTEGRITY_REVIEW);
+      expect(settled.state).toBe(ADMISSION_STATES.SETTLED);
       expect(settled.projectedWallet).toEqual({
         ledgerBalanceMicrocredits: "-200000",
         spendableMicrocredits: "0",

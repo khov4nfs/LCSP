@@ -5,6 +5,7 @@ import {
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
 
+import { STATUS_BADGE_TONES } from "@/components/atoms/status-badge";
 import type { FormSelectOption } from "@/components/types/form-select-field.types";
 
 export const CUSTOMER_USAGE_PERIODS = [7, 30, 90] as const;
@@ -59,6 +60,22 @@ export const CUSTOMER_USAGE_STATUS_OPTIONS = [
     labelKey: CUSTOMER_USAGE_STATUS_LABELS[status],
   })),
 ] satisfies FormSelectOption[];
+
+// Use the same status semantics in the table and the narrow history list.
+export const CUSTOMER_USAGE_STATUS_TONES = {
+  [MODEL_ATTEMPT_STATUSES.STARTED]: STATUS_BADGE_TONES.info,
+  [MODEL_ATTEMPT_STATUSES.COMPLETED]: STATUS_BADGE_TONES.success,
+  [MODEL_ATTEMPT_STATUSES.FAILED]: STATUS_BADGE_TONES.danger,
+  [MODEL_ATTEMPT_STATUSES.OUTCOME_UNKNOWN]: STATUS_BADGE_TONES.muted,
+} as const;
+
+export const CUSTOMER_USAGE_HISTORY_COLUMNS = [
+  "pages.workspace.settingsHub.usage.model",
+  "pages.workspace.settingsHub.usage.occurredAt",
+  "pages.workspace.settingsHub.usage.status",
+  "pages.workspace.settingsHub.usage.totalTokens",
+  "pages.workspace.settingsHub.usage.actualChargeVnd",
+] as const satisfies readonly MessageKey[];
 export const CUSTOMER_USAGE_COST_LABELS = {
   [REFERENCE_COST_STATUSES.COMPLETE]:
     "pages.workspace.settingsHub.usage.completeCost",
