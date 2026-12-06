@@ -48,29 +48,55 @@ pull_verified_sandbox_image() (
   printf 'Verified sandbox image %s for %s\n' "$LCSP_DEPLOY_SANDBOX_IMAGE" "$LCSP_DEPLOY_EXPECTED_SHA"
 )
 
-# Business purpose: Let the production operator reclaim dangling image storage between deployments.
-# Business rules: The manual workflow holds the deploy lock. Tagged images and images referenced by containers are retained.
-# Execution flow:
-# 1. Measure free disk at the checkout and Docker storage paths.
-# 2. Prune dangling images and measure free disk again, including after a failed prune.
-# Failure cases: An unavailable initial measurement blocks cleanup. Docker and measurement failures fail the job.
-# Side effects: Docker removes eligible dangling images and reports the recovered space. No deploy is started.
+# Business purpose: Reclaim obsolete LCSP sandbox images and unused Docker build cache.
+# Business rules: The manual workflow and CI share the deploy lock. Keep the active runtime alias,
+# unrelated images, container-referenced layers and volumes; never force image removal.
+# Execution flow: 1. Measure disk and resolve the active image before changing Docker.
+# 2. Remove the two retired rollback aliases and obsolete references in the LCSP GHCR repository.
+# 3. Prune dangling images and unused build cache, then re-measure free disk.
+# Failure cases: Missing active image or inventory prevents removal. Failed cleanup is reported after measuring disk.
+# Side effects: Removes eligible image references and build cache, without stopping containers or deploying.
 prune_dangling_images() {
-  local docker_root prune_status=0
+  local docker_root prune_status=0 active_id inventory repository tag digest image_id ref
   local -a paths
-  docker_root="$(docker_storage_root)"
+  local -A seen=()
+  docker_root="$(docker_storage_root)" || return
   paths=("$APP" "$docker_root")
-  # The standard containerd image store can live on a different mount from DockerRootDir.
   if [[ -d /var/lib/containerd ]]; then
     paths+=(/var/lib/containerd)
   fi
 
   echo 'Disk before image prune'
-  LC_ALL=C df -Pk -- "${paths[@]}"
-  # Docker's default scope protects the tagged production sandbox even between assessments.
+  LC_ALL=C df -Pk -- "${paths[@]}" || return
+  if ! active_id="$(docker image inspect --format '{{.Id}}' lcsp-agent-runtime:production-sandbox)" ||
+    [[ -z "$active_id" ]]; then
+    echo 'Active sandbox image unavailable; refusing image cleanup.' >&2
+    return 1
+  fi
+  inventory="$(docker image ls --no-trunc --digests --format '{{.Repository}} {{.Tag}} {{.Digest}} {{.ID}}')" || return
+  while read -r repository tag digest image_id; do
+    [[ -n "$image_id" ]] || continue
+    ref=
+    if [[ "$repository" == lcsp-agent-runtime &&
+      ( "$tag" == production-sandbox-last-good || "$tag" == production-sandbox-previous ) ]]; then
+      ref="$repository:$tag"
+    elif [[ "$repository" == ghcr.io/khov4nfs/lcsp-pm2-sandbox && "$image_id" != "$active_id" ]]; then
+      if [[ "$tag" != '<none>' ]]; then
+        ref="$repository:$tag"
+      elif [[ "$digest" != '<none>' ]]; then
+        ref="$repository@$digest"
+      fi
+    fi
+    [[ -n "$ref" && -z "${seen[$ref]:-}" ]] || continue
+    seen[$ref]=1
+    echo "Removing obsolete sandbox reference $ref"
+    # Docker rejects a removal that would delete an image still needed by a container.
+    docker image rm "$ref" || prune_status=$?
+  done <<< "$inventory"
   docker image prune --force || prune_status=$?
+  docker builder prune --all --force || prune_status=$?
   echo 'Disk after image prune'
-  LC_ALL=C df -Pk -- "${paths[@]}"
+  LC_ALL=C df -Pk -- "${paths[@]}" || return
   return "$prune_status"
 }
 
