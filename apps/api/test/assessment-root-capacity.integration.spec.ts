@@ -209,13 +209,20 @@ integration(
           aggregateId: demand.assessmentId,
           eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
           status: OutboxStatus.PUBLISHED,
-          payload: { assessmentId: demand.assessmentId, idempotencyKey: supersededId },
+          payload: {
+            assessmentId: demand.assessmentId,
+            idempotencyKey: supersededId,
+          },
           createdAt: overdue,
           publishedAt: overdue,
         },
       });
       await first.assessmentRootAdmissionRequest.create({
-        data: { commandId: supersededId, assessmentId: demand.assessmentId, requestedAt: overdue },
+        data: {
+          commandId: supersededId,
+          assessmentId: demand.assessmentId,
+          requestedAt: overdue,
+        },
       });
 
       const publish = async () =>
