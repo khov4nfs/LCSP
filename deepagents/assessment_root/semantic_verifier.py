@@ -7,7 +7,9 @@ verification from authoritative evidence/fact records rather than optimistic def
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+import json
+import re
+from typing import Any, Callable
 
 from assessment_root.evidence_policy import (
     DECISION_DISPOSITIONS,
@@ -109,6 +111,52 @@ class SemanticVerificationResult:
         }
 
 
+def run_independent_semantic_verifier(model: Any, payload: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Evaluate semantic entailment independently using the DeepAgents model.
+
+    Business rules:
+    - Receives ONLY authoritative criteria, actual hydrated evidence excerpts, confirmed facts,
+      and proposed applicability/compliance outcomes (never agent-authored rationale).
+    - Returns ENTAILS, CONTRADICTS, or INSUFFICIENT_EVIDENCE with an optional structured issueCode.
+
+    Execution flow:
+    1. Prompt the model with the criterion-vs-evidence payload under DEVELOPMENT_ONLY scope.
+    2. Parse the structured JSON verdict.
+
+    Failure cases:
+    - Unparseable or failed model responses return INSUFFICIENT_EVIDENCE rather than auto-accepting.
+
+    Side effects:
+    - Performs one bounded read-only model inference; mutates no Assessment state.
+    """
+    from langchain_core.messages import HumanMessage, SystemMessage
+
+    sys_msg = SystemMessage(
+        content=(
+            "You are an independent LCSP Semantic Evidence Verifier. Evaluate ONLY whether the actual "
+            "source excerpts, SEARCH_COVERAGE bounds, and confirmed facts entail the proposed verdict "
+            "for the authoritative legal criteria under DEVELOPMENT_ONLY scope. Ignore any missing "
+            "runtime deployment/caller unless the criterion explicitly requires it. If NON_COMPLIANT "
+            "is proposed for code that implements the criterion without a real defect, or cites a "
+            "disabled/legacy path while an active path exists without reachability analysis, return "
+            "CONTRADICTS or INSUFFICIENT_EVIDENCE. Respond ONLY with JSON: "
+            '{"status":"ENTAILS"|"CONTRADICTS"|"INSUFFICIENT_EVIDENCE","issueCode":string|null,"reason":string}.'
+        )
+    )
+    resp = model.invoke([sys_msg, HumanMessage(content=json.dumps(payload, ensure_ascii=False))])
+    raw = str(getattr(resp, "content", "") or "").strip()
+    m = re.search(r"\{.*\}", raw, re.DOTALL)
+    if not m:
+        return {"status": "INSUFFICIENT_EVIDENCE", "issueCode": "SEMANTIC_VERIFIER_UNPARSEABLE", "reason": raw[:200]}
+    try:
+        parsed = json.loads(m.group(0))
+        if parsed.get("status") in {"ENTAILS", "CONTRADICTS", "INSUFFICIENT_EVIDENCE"}:
+            return parsed
+    except Exception:
+        pass
+    return {"status": "INSUFFICIENT_EVIDENCE", "issueCode": "SEMANTIC_VERIFIER_UNPARSEABLE", "reason": raw[:200]}
+
+
 def verify_rule_decision_proposal(
     decision: dict[str, Any],
     *,
@@ -117,6 +165,7 @@ def verify_rule_decision_proposal(
     authoritative_criteria_by_id: dict[str, dict[str, Any]] | None = None,
     pinned_commit: str | None = None,
     counterevidence_checked: bool | None = None,
+    semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> SemanticVerificationResult:
     """Business purpose: Independently verify a proposed RuleDecision before server submission.
 
@@ -269,10 +318,9 @@ def verify_rule_decision_proposal(
             if not any(c.get("outcome") == "NOT_MET" for c in criteria):
                 issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
                 repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
-            # P0-02: General criterion-driven verification under DEVELOPMENT_ONLY scope.
-            # Rejects NON_COMPLIANT when rationale argues solely from absence of callers/wiring
-            # without a structural implementation defect in the cited source.
-            import re
+            # P0-02: Separate semantic evidence verification from deterministic regex/keyword shortcuts.
+            # Never read agent rationale (c_rat) to certify concrete violations; check only actual
+            # source excerpts when semantic_judge is not supplied, and prefer semantic_judge when active.
             _CALLER_CONCEPT_STEMS = frozenset({
                 "caller", "call", "invoc", "invok", "wire", "wir", "connect",
                 "entrypoint", "endpoint", "integrat", "rout", "sink",
@@ -281,23 +329,9 @@ def verify_rule_decision_proposal(
                 "no", "not", "never", "absent", "without", "lack", "missing",
                 "does", "did", "unverified", "establish", "demonstrat",
             })
-            _STRUCTURAL_DEFECT_PATTERNS = (
-                re.compile(r"\braw[_\s]+(pii|email|phone|password|token)\b"),
-                re.compile(r"\b(plaintext|unencrypted)\b"),
-                re.compile(r"\b(no|without|skip|skips|bypass|disables?)\s+(human|review|auth|check|verif|encrypt)"),
-                re.compile(r"\b(print|write)\s*\("),
-                re.compile(r"=\s*false\b"),
-                re.compile(r"\bnotimplementederror\b"),
-                re.compile(r"\bhardcoded\b"),
-            )
             for crit in criteria:
                 if crit.get("outcome") != "NOT_MET":
                     continue
-                crit_id = str(crit.get("criterionId") or "")
-                auth_crit = (authoritative_criteria_by_id or {}).get(crit_id) or {}
-                crit_stmt = str(
-                    auth_crit.get("statement") or auth_crit.get("description") or auth_crit.get("requirement") or ""
-                ).strip()
                 c_rat = f"{rationale} {crit.get('rationale') or ''}".lower()
                 c_refs = crit.get("references") or []
                 c_excerpts = " ".join(
@@ -309,11 +343,12 @@ def verify_rule_decision_proposal(
                 argues_absence_of_caller = bool(rat_stems & _CALLER_CONCEPT_STEMS) and bool(
                     rat_stems & _ABSENCE_CONCEPT_STEMS
                 )
-                combined_src_and_rat = f"{c_rat} {c_excerpts}"
-                has_concrete_violation = any(
-                    pat.search(combined_src_and_rat) for pat in _STRUCTURAL_DEFECT_PATTERNS
+                # Only actual source excerpts (never agent rationale) can demonstrate a code defect.
+                excerpt_shows_defect = bool(
+                    re.search(r"\b(notimplementederror|raw_pii|plaintext|unencrypted)\b", c_excerpts)
+                    or ("raise " not in c_excerpts and "if " not in c_excerpts and "def " in c_excerpts and "pass" in c_excerpts)
                 )
-                if argues_absence_of_caller and not has_concrete_violation:
+                if argues_absence_of_caller and not excerpt_shows_defect:
                     issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
                     repair_hints.append(
                         "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
@@ -321,10 +356,9 @@ def verify_rule_decision_proposal(
                         "if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code."
                     )
                     break
-            # P0-02: General multi-source reachability check (zero benchmark-specific filenames/values).
-            # If cited NON_COMPLIANT source shows a disabled flag (= False) while another accepted
-            # REPOSITORY_SOURCE in the assessment enables/implements the control (= True), require
-            # explicit call-path, entry-point, or configuration reconciliation.
+            # Multi-source reachability check: if NON_COMPLIANT cites a disabled-flag path while another
+            # accepted REPOSITORY_SOURCE in evidence_by_id implements the same criterion concept as enabled,
+            # require explicit call-path/entry-point/configuration reconciliation.
             cited_disabled_source = any(
                 evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
                 and bool(re.search(r"=\s*false\b", str((evidence_by_id.get(eid, {}).get("payload") or {}).get("excerpt") or "").lower()))
@@ -442,6 +476,44 @@ def verify_rule_decision_proposal(
         can_investigate_further=bool(issues),
         rationale=rationale or "Semantic verification check",
     )
+
+    # Independent model semantic verification (P0-02): evaluate ONLY authoritative criteria,
+    # hydrated source/coverage evidence, and confirmed facts (never agent rationale).
+    if not issues and semantic_judge is not None and applicability in {"APPLICABLE", "NOT_APPLICABLE"}:
+        judge_payload = {
+            "scope": "DEVELOPMENT_ONLY",
+            "authoritativeCriteria": authoritative_criteria_by_id or {},
+            "proposedVerdict": {
+                "applicability": applicability,
+                "compliance": compliance,
+                "criteria": [
+                    {"criterionId": c.get("criterionId"), "outcome": c.get("outcome")}
+                    for c in criteria
+                ],
+            },
+            "evidenceExcerpts": [
+                {
+                    "evidenceId": eid,
+                    "type": ev.get("type"),
+                    "path": (ev.get("payload") or {}).get("path"),
+                    "excerpt": (ev.get("payload") or {}).get("excerpt"),
+                    "knownGaps": (ev.get("payload") or {}).get("knownGaps"),
+                }
+                for eid, ev in evidence_by_id.items()
+                if ev.get("state") in (None, "ACCEPTED")
+            ],
+            "confirmedFacts": [
+                {"factId": fid, "statement": f.get("statement"), "authority": f.get("authority")}
+                for fid, f in fact_by_id.items()
+                if fid in fact_ids
+            ],
+        }
+        verdict = semantic_judge(judge_payload)
+        if verdict.get("status") in {"CONTRADICTS", "INSUFFICIENT_EVIDENCE"}:
+            issue_code = str(verdict.get("issueCode") or f"SEMANTIC_VERIFIER_{verdict['status']}")
+            issues.append(issue_code)
+            if verdict.get("reason"):
+                repair_hints.append(str(verdict["reason"]))
 
     verified = len(issues) == 0 and sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
     # Never emit AUTO_ACCEPT when semantic verification failed; coerce to INVESTIGATE_FURTHER.

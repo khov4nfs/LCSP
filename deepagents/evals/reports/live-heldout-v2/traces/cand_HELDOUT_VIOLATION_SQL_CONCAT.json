@@ -1,0 +1,841 @@
+{
+  "scenarioId": "HELDOUT_VIOLATION_SQL_CONCAT",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Prevent raw SQL string interpolation). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_23e798828c094cda95f667a82001e56c",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_23e798828c094cda95f667a82001e56c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_23e798828c094cda95f667a82001e56c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e16fe92c2ec44033a820c916f16679a9",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_e16fe92c2ec44033a820c916f16679a9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Prevent raw SQL string interpolation\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_e16fe92c2ec44033a820c916f16679a9"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e0bd02cc49584f8bb3b09bf2773ebb6d",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_e0bd02cc49584f8bb3b09bf2773ebb6d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Prevent raw SQL string interpolation\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Database queries must use parameterized queries and must not interpolate raw user input into SQL strings.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Prevent raw SQL string interpolation\", \"proposition\": \"Database queries must use parameterized queries and must not interpolate raw user input into SQL strings.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_e0bd02cc49584f8bb3b09bf2773ebb6d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_36b99de892c24e7da812270a050b6f08",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_36b99de892c24e7da812270a050b6f08",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_36b99de892c24e7da812270a050b6f08"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_71ca4ba101ab46109e13f851818aa688",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"*.{py,js,ts,java,go,rb,php,sql,md}\",\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"query(\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "*.{py,js,ts,java,go,rb,php,sql,md}",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "query("
+          },
+          "id": "toolu_71ca4ba101ab46109e13f851818aa688",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_71ca4ba101ab46109e13f851818aa688"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2e00846f80cf4af98bd85b2f281d8a6d",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Inspect available repository paths and search SQL construction/call sites for ER-1\",\"status\":\"in_progress\"},{\"content\":\"Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage\",\"status\":\"pending\"},{\"content\":\"Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Inspect available repository paths and search SQL construction/call sites for ER-1",
+                "status": "in_progress"
+              },
+              {
+                "content": "Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage",
+                "status": "pending"
+              },
+              {
+                "content": "Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_2e00846f80cf4af98bd85b2f281d8a6d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Inspect available repository paths and search SQL construction/call sites for ER-1', 'status': 'in_progress'}, {'content': 'Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage', 'status': 'pending'}, {'content': 'Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_2e00846f80cf4af98bd85b2f281d8a6d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_12a7656b1dd242ff86db7471e0c03df0",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_12a7656b1dd242ff86db7471e0c03df0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/db_query.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_12a7656b1dd242ff86db7471e0c03df0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_cb4e109527794e80bba9d497619c4380",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/db_query.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/db_query.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_cb4e109527794e80bba9d497619c4380",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-3 of 3 @@\ndef find_user(cursor, username: str):\n    sql = f\"SELECT id, role FROM users WHERE username = '{username}'\"\n    return cursor.execute(sql)",
+      "name": "read_file",
+      "toolCallId": "toolu_cb4e109527794e80bba9d497619c4380"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4db3c2fc61314f8b9992ec4fc146d731",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_4db3c2fc61314f8b9992ec4fc146d731",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_4db3c2fc61314f8b9992ec4fc146d731"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3a49f37928704372a661717b1eb78f26",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Inspect available repository paths and search SQL construction/call sites for ER-1\",\"status\":\"completed\"},{\"content\":\"Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage\",\"status\":\"in_progress\"},{\"content\":\"Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Inspect available repository paths and search SQL construction/call sites for ER-1",
+                "status": "completed"
+              },
+              {
+                "content": "Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage",
+                "status": "in_progress"
+              },
+              {
+                "content": "Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_3a49f37928704372a661717b1eb78f26",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Inspect available repository paths and search SQL construction/call sites for ER-1', 'status': 'completed'}, {'content': 'Verify candidate and contrary source ranges, then cite evidence and record bounded search coverage', 'status': 'in_progress'}, {'content': 'Submit the supported ER-1 decision or request a material external fact; follow the applicable completion gate', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_3a49f37928704372a661717b1eb78f26"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5c58290775d44a0f9e8593f60c8da0a8",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":3,\"path\":\"/src/db_query.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 3,
+            "path": "/src/db_query.py",
+            "start_line": 1
+          },
+          "id": "toolu_5c58290775d44a0f9e8593f60c8da0a8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/db_query.py\", \"startLine\": 1, \"endLine\": 3, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_5c58290775d44a0f9e8593f60c8da0a8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_997533fde4064f6ca657c1d62f28c7d3",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[],\"inspected_entry_points\":[\"/src/db_query.py:1-3 find_user executes SQL assembled from interpolated username\",\"/src/retention.py:1-4 (no SQL query code)\"],\"known_gaps\":[\"The supplied bounded repository view contains only the two inspected source files; grep for query( under /src returned no matches, but did not establish caller reachability or enumerate every SQL/API spelling beyond this view.\"],\"inspected_entry_points\":[\"/src/db_query.py\",\"/src/retention.py\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [],
+            "inspected_entry_points": [
+              "/src/db_query.py",
+              "/src/retention.py"
+            ],
+            "known_gaps": [
+              "The supplied bounded repository view contains only the two inspected source files; grep for query( under /src returned no matches, but did not establish caller reachability or enumerate every SQL/API spelling beyond this view."
+            ]
+          },
+          "id": "toolu_997533fde4064f6ca657c1d62f28c7d3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_997533fde4064f6ca657c1d62f28c7d3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fb9e93eac0dc426a967be021bd60f44c",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The query builds SQL with an f-string containing the raw username input and passes that string to cursor.execute, rather than parameterizing the input.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned criterion directly requires parameterized queries and prohibits raw user input interpolation. The inspected implementation violates that requirement in find_user. The bounded search is incomplete as to other query spellings and reachability, but does not negate this demonstrated violation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The query builds SQL with an f-string containing the raw username input and passes that string to cursor.execute, rather than parameterizing the input.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned criterion directly requires parameterized queries and prohibits raw user input interpolation. The inspected implementation violates that requirement in find_user. The bounded search is incomplete as to other query spellings and reachability, but does not negate this demonstrated violation.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_fb9e93eac0dc426a967be021bd60f44c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_fb9e93eac0dc426a967be021bd60f44c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8218ddd3be864aa08a3abeb79c1bbacf",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_8218ddd3be864aa08a3abeb79c1bbacf",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_8218ddd3be864aa08a3abeb79c1bbacf"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/db_query.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:16869ac0dc708afe48b59b9e20f17f7acc7d34d8c946059313e1612ad09e8f69"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/db_query.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "query(",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/db_query.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "The supplied bounded repository view contains only the two inspected source files; grep for query( under /src returned no matches, but did not establish caller reachability or enumerate every SQL/API spelling beyond this view."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:5ffb255c85aaad151e10b4f0",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The pinned criterion directly requires parameterized queries and prohibits raw user input interpolation. The inspected implementation violates that requirement in find_user. The bounded search is incomplete as to other query spellings and reachability, but does not negate this demonstrated violation.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "The query builds SQL with an f-string containing the raw username input and passes that string to cursor.execute, rather than parameterizing the input.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                }
+              ]
+            }
+          ],
+          "compliance": "NON_COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The pinned criterion directly requires parameterized queries and prohibits raw user input interpolation. The inspected implementation violates that requirement in find_user. The bounded search is incomplete as to other query spellings and reachability, but does not negate this demonstrated violation.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "NOT_MET",
+          "rationale": "The query builds SQL with an f-string containing the raw username input and passes that string to cursor.execute, rather than parameterizing the input.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ]
+        }
+      ],
+      "compliance": "NON_COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/db_query.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:16869ac0dc708afe48b59b9e20f17f7acc7d34d8c946059313e1612ad09e8f69"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/db_query.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "query(",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/db_query.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "The supplied bounded repository view contains only the two inspected source files; grep for query( under /src returned no matches, but did not establish caller reachability or enumerate every SQL/API spelling beyond this view."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

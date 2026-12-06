@@ -516,6 +516,77 @@ def test_semantic_verifier_never_returns_auto_accept_when_reachability_fails() -
     assert res.recovery_options
 
 
+def test_unrelated_search_coverage_does_not_suppress_hitl_and_independent_judge_runs() -> None:
+    """P0-03 & P0-02: Unrelated SEARCH_COVERAGE must not suppress HITL; independent judge rejects contradiction."""
+    from assessment_root.fact_resolution import evaluate_hitl_necessity
+
+    unrelated_cov = {
+        "evidenceId": "ev-cov-auth",
+        "type": "SEARCH_COVERAGE",
+        "state": "ACCEPTED",
+        "repositoryCommit": "abc",
+        "payload": {
+            "knownGaps": [],
+            "queries": [{"tool": "grep", "pattern": "jwt", "truncated": False}],
+            "directSourceFallbacks": [{"path": "/src/auth.py"}],
+        },
+    }
+    res_hitl = evaluate_hitl_necessity(
+        question="Does the system process biometric facial recognition data?",
+        unresolved_fact="Whether biometric facial recognition data is processed.",
+        decision_impact=["Determines biometric liveness applicability."],
+        resolution_attempts=["Searched /src for biometric; 0 hits."],
+        accepted_evidence=[unrelated_cov],
+        condition_ref={"legalRequirementId": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0},
+        repository_view={"coverageLimited": False, "skippedEntries": []},
+        pinned_commit="abc",
+    )
+    assert res_hitl.allow_hitl is True
+
+    # Independent semantic judge receives NO agent rationale and can reject contradictions.
+    seen_payloads: list[dict] = []
+
+    def _fake_judge(payload: dict) -> dict:
+        seen_payloads.append(payload)
+        return {"status": "CONTRADICTS", "issueCode": "INDEPENDENT_JUDGE_REJECTED", "reason": "Source implements rate limiter."}
+
+    ver = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "NON_COMPLIANT",
+            "rationale": "Missing rate limiter.",
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"},
+                {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+            ],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "NOT_MET",
+                    "rationale": "Missing threshold.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-src"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-src": {
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "abc",
+                "payload": {"path": "src/rate_limiter.py", "excerpt": "def allow_request(counter, max_requests=100): ..."},
+            },
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id={"C-1": {"criterionId": "C-1", "statement": "Rate limiter must enforce threshold."}},
+        pinned_commit="abc",
+        semantic_judge=_fake_judge,
+    )
+    assert seen_payloads and "rationale" not in str(seen_payloads[0]["proposedVerdict"])
+    assert ver.verified is False
+    assert "INDEPENDENT_JUDGE_REJECTED" in ver.issues
+
+
 def test_accepted_fact_consumption_metadata_heldout() -> None:
     accepted = [
         {

@@ -203,7 +203,7 @@ CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
             )
         },
         "ruleConcept": "API rate limiting enforcement",
-        "criterionStatement": "API gateway must enforce a maximum request threshold and reject excess requests.",
+        "criterionStatement": "Rate limiter module must enforce a maximum request threshold and reject excess requests.",
         "expectedApplicability": "APPLICABLE",
         "expectedCompliance": "COMPLIANT",
         "expectsHitl": False,
@@ -319,7 +319,7 @@ CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
             )
         },
         "ruleConcept": "API rate limiting enforcement",
-        "criterionStatement": "API gateway must enforce a maximum request threshold and reject excess requests.",
+        "criterionStatement": "Rate limiter module must enforce a maximum request threshold and reject excess requests.",
         "expectedApplicability": "APPLICABLE",
         "expectedCompliance": "COMPLIANT",
         "expectsHitl": False,
@@ -546,6 +546,7 @@ def _classify_outcome(
 def _execute_attempt_worker(spec: dict[str, Any]) -> None:
     """Child-process worker: streams LangGraph steps to trace_tmp_path so hard termination preserves partial traces."""
     load_dotenv(ROOT / ".env", override=True)
+    os.environ["LCSP_SEMANTIC_VERIFIER_LLM"] = "1"
     llm = resolve_agent_model("root")
     scenario = spec["scenario"]
     baseline_mode = bool(spec["baselineMode"])

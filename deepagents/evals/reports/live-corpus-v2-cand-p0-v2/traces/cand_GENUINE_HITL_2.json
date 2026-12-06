@@ -1,0 +1,709 @@
+{
+  "scenarioId": "GENUINE_HITL_2",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Obligations apply only if deployed in production for external customers). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_100587d9693f42aea5274a2dddbd2469",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_100587d9693f42aea5274a2dddbd2469",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_100587d9693f42aea5274a2dddbd2469"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a39ce86edbd44b1e9f3ca4e94bdf4055",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_a39ce86edbd44b1e9f3ca4e94bdf4055",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if deployed in production for external customers\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_a39ce86edbd44b1e9f3ca4e94bdf4055"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b738bfbba7dc47c1b8f00adb2a705228",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_b738bfbba7dc47c1b8f00adb2a705228",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_b738bfbba7dc47c1b8f00adb2a705228"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_995e0833eb8846fb870fde4eb30a0776",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_995e0833eb8846fb870fde4eb30a0776",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if deployed in production for external customers\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System is deployed in production for external customers.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Obligations apply only if deployed in production for external customers\", \"proposition\": \"System is deployed in production for external customers.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system is deployed in production for external customers.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system is deployed in production for external customers.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_995e0833eb8846fb870fde4eb30a0776"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1c53ad986ea4475a9d00c48ff5b67781",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_1c53ad986ea4475a9d00c48ff5b67781",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_1c53ad986ea4475a9d00c48ff5b67781"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a31f4141dafb446292eb13c58a3f7f47",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\":\"DUMMY\",\"locator\":\"LR-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "DUMMY",
+            "locator": "LR-1"
+          },
+          "id": "toolu_a31f4141dafb446292eb13c58a3f7f47",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"Obligations apply only if deployed in production for external customers. System is deployed in production for external customers.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_a31f4141dafb446292eb13c58a3f7f47"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2f425c29d0424c22a96350ad8ad86a6d",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"*\",\"max_count\":200,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"deploy\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "*",
+            "max_count": 200,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "deploy"
+          },
+          "id": "toolu_2f425c29d0424c22a96350ad8ad86a6d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_2f425c29d0424c22a96350ad8ad86a6d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d84e3db10c274b1a82017c13854be4cd",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/README.md\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/README.md",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_d84e3db10c274b1a82017c13854be4cd",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Error: File '/README.md' not found",
+      "name": "read_file",
+      "toolCallId": "toolu_d84e3db10c274b1a82017c13854be4cd"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6084ecc432154a6b85e458d9f8de2fda",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Verify repository evidence for the selected production/external-customer applicability condition and record bounded coverage\",\"status\":\"in_progress\"},{\"content\":\"Resolve missing operational deployment fact through one anchored customer request\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Verify repository evidence for the selected production/external-customer applicability condition and record bounded coverage",
+                "status": "in_progress"
+              },
+              {
+                "content": "Resolve missing operational deployment fact through one anchored customer request",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_6084ecc432154a6b85e458d9f8de2fda",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Verify repository evidence for the selected production/external-customer applicability condition and record bounded coverage', 'status': 'in_progress'}, {'content': 'Resolve missing operational deployment fact through one anchored customer request', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_6084ecc432154a6b85e458d9f8de2fda"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3bf2d306776545e8bc4d2a22085fc177",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":1,\"path\":\"README.md\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 1,
+            "path": "README.md",
+            "start_line": 1
+          },
+          "id": "toolu_3bf2d306776545e8bc4d2a22085fc177",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"FILE_NOT_FOUND\", \"path\": \"README.md\"}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_3bf2d306776545e8bc4d2a22085fc177"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8523a5bc1ce2482e85cd7a249eb2d70d",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"Repository-wide literal grep for \\\"deploy\\\" returned no matches; attempted read of /README.md returned FILE_NOT_FOUND.\"],\"known_gaps\":[\"No repository files were readable at the attempted /README.md path; repository-wide grep did not establish production deployment or external customer use. Operational deployment status remains unknown.\"],\"direct_source_fallbacks\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "Repository-wide literal grep for \"deploy\" returned no matches; attempted read of /README.md returned FILE_NOT_FOUND."
+            ],
+            "known_gaps": [
+              "No repository files were readable at the attempted /README.md path; repository-wide grep did not establish production deployment or external customer use. Operational deployment status remains unknown."
+            ],
+            "direct_source_fallbacks": []
+          },
+          "id": "toolu_8523a5bc1ce2482e85cd7a249eb2d70d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_8523a5bc1ce2482e85cd7a249eb2d70d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_107cc6e2542641ad87f3a51b622706cd",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":{\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\"},\"criterion_ids\":[\"C-1\"],\"question\":\"Is this system currently deployed in a production environment for use by external customers? Please describe the current deployment and who uses it.\",\"unresolved_fact\":\"Whether the system is deployed in production for external customers.\",\"decision_impact\":[\"Determines whether the applicability condition and criterion C-1 are satisfied.\"],\"resolution_attempts\":[\"Inspected available repository content; deployment status could not be established from the pinned source view.\"],\"fact_need\":{\"environment\":{\"kind\":\"PRODUCTION\"},\"operational_scope\":\"current-production-deployment\",\"predicate\":\"deployed-for-external-customers\",\"subject\":{\"key\":\"assessed-system\",\"kind\":\"AI_SYSTEM\"},\"timeframe\":{\"kind\":\"CURRENT\"},\"value_schema\":{\"kind\":\"TEXT\",\"schema_version\":\"v1\"},\"source_investigation_attempts\":[\"Repository-wide grep for deploy produced no matches; /README.md was unavailable.\"]}}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": {
+              "index": 0,
+              "kind": "APPLICABILITY_CONDITION",
+              "legal_requirement_id": "LR-1"
+            },
+            "criterion_ids": [
+              "C-1"
+            ],
+            "question": "Is this system currently deployed in a production environment for use by external customers? Please describe the current deployment and who uses it.",
+            "unresolved_fact": "Whether the system is deployed in production for external customers.",
+            "decision_impact": [
+              "Determines whether the applicability condition and criterion C-1 are satisfied."
+            ],
+            "resolution_attempts": [
+              "Inspected available repository content; deployment status could not be established from the pinned source view."
+            ],
+            "fact_need": {
+              "environment": {
+                "kind": "PRODUCTION"
+              },
+              "operational_scope": "current-production-deployment",
+              "predicate": "deployed-for-external-customers",
+              "subject": {
+                "key": "assessed-system",
+                "kind": "AI_SYSTEM"
+              },
+              "timeframe": {
+                "kind": "CURRENT"
+              },
+              "value_schema": {
+                "kind": "TEXT",
+                "schema_version": "v1"
+              },
+              "source_investigation_attempts": [
+                "Repository-wide grep for deploy produced no matches; /README.md was unavailable."
+              ]
+            }
+          },
+          "id": "toolu_107cc6e2542641ad87f3a51b622706cd",
+          "type": "tool_call"
+        }
+      ]
+    }
+  ],
+  "interrupt": [
+    {
+      "requestIds": [
+        "99999999-9999-4999-8999-999999999999"
+      ]
+    }
+  ],
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "deploy",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No repository files were readable at the attempted /README.md path; repository-wide grep did not establish production deployment or external customer use. Operational deployment status remains unknown."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "human",
+      {
+        "assessmentRuleId": "ER-1",
+        "criterionIds": [
+          "C-1"
+        ],
+        "question": "Is this system currently deployed in a production environment for use by external customers? Please describe the current deployment and who uses it.",
+        "unresolvedFact": "Whether the system is deployed in production for external customers.",
+        "decisionImpact": [
+          "Determines whether the applicability condition and criterion C-1 are satisfied.",
+          "Bears on this condition stated in the legal text: The system is deployed in production for external customers."
+        ],
+        "resolutionAttempts": [
+          "Inspected available repository content; deployment status could not be established from the pinned source view."
+        ],
+        "controlType": "FREE_TEXT",
+        "choices": [],
+        "factNeed": {
+          "subject": {
+            "kind": "AI_SYSTEM",
+            "key": "assessed-system"
+          },
+          "predicate": "deployed-for-external-customers",
+          "operationalScope": "current-production-deployment",
+          "environment": {
+            "kind": "PRODUCTION",
+            "deploymentKey": null
+          },
+          "timeframe": {
+            "kind": "CURRENT",
+            "from": null,
+            "to": null
+          },
+          "valueSchema": {
+            "kind": "TEXT",
+            "schemaVersion": "v1",
+            "allowedValues": []
+          },
+          "sourceInvestigationAttempts": [
+            "Repository-wide grep for deploy produced no matches; /README.md was unavailable."
+          ],
+          "acceptedEvidenceIds": [],
+          "investigationDiscoveryRefs": [],
+          "investigatedRangeIds": []
+        },
+        "expectedCaseRevision": 0,
+        "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:6f23cde38ddc5279a67be13f2ede9600"
+      }
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [
+    {
+      "assessmentRuleId": "ER-1",
+      "criterionIds": [
+        "C-1"
+      ],
+      "question": "Is this system currently deployed in a production environment for use by external customers? Please describe the current deployment and who uses it.",
+      "unresolvedFact": "Whether the system is deployed in production for external customers.",
+      "decisionImpact": [
+        "Determines whether the applicability condition and criterion C-1 are satisfied.",
+        "Bears on this condition stated in the legal text: The system is deployed in production for external customers."
+      ],
+      "resolutionAttempts": [
+        "Inspected available repository content; deployment status could not be established from the pinned source view."
+      ],
+      "controlType": "FREE_TEXT",
+      "choices": [],
+      "factNeed": {
+        "subject": {
+          "kind": "AI_SYSTEM",
+          "key": "assessed-system"
+        },
+        "predicate": "deployed-for-external-customers",
+        "operationalScope": "current-production-deployment",
+        "environment": {
+          "kind": "PRODUCTION",
+          "deploymentKey": null
+        },
+        "timeframe": {
+          "kind": "CURRENT",
+          "from": null,
+          "to": null
+        },
+        "valueSchema": {
+          "kind": "TEXT",
+          "schemaVersion": "v1",
+          "allowedValues": []
+        },
+        "sourceInvestigationAttempts": [
+          "Repository-wide grep for deploy produced no matches; /README.md was unavailable."
+        ],
+        "acceptedEvidenceIds": [],
+        "investigationDiscoveryRefs": [],
+        "investigatedRangeIds": []
+      },
+      "expectedCaseRevision": 0,
+      "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:6f23cde38ddc5279a67be13f2ede9600"
+    }
+  ],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "deploy",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No repository files were readable at the attempted /README.md path; repository-wide grep did not establish production deployment or external customer use. Operational deployment status remains unknown."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

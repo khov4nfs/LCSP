@@ -29,7 +29,7 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
-from assessment_root.semantic_verifier import verify_rule_decision_proposal
+from assessment_root.semantic_verifier import run_independent_semantic_verifier, verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
@@ -2938,12 +2938,19 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             }
             if args.assessment_rule_id not in run.rule_criterion_details:
                 _read_assessment_rule(args.assessment_rule_id)
+            import os
+            judge_fn = None
+            if os.environ.get("LCSP_SEMANTIC_VERIFIER_LLM") == "1":
+                from model_policy import resolve_agent_model
+                _verifier_model = resolve_agent_model("root")
+                judge_fn = lambda payload: run_independent_semantic_verifier(_verifier_model, payload)
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
                 fact_by_id=fact_map,
                 authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
                 pinned_commit=run.pins.get("repositoryCommit"),
+                semantic_judge=judge_fn,
             )
             if not verification.verified:
                 return {
@@ -3539,6 +3546,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
             repository_view=_repository_view(run),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:
@@ -3771,6 +3780,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
             repository_view=_repository_view(run),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:

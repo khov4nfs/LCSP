@@ -7,6 +7,7 @@ without ever falsely deduplicating opposite-polarity facts or blocking operation
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -416,7 +417,28 @@ def find_matching_accepted_fact(
         shared = len(query_tokens & fact_tokens)
         score = shared / min(len(query_tokens), len(fact_tokens))
         prop_equiv = _propositions_equivalent(query_prop, fact_prop)
-        if (shared >= 2 and score >= min_overlap) or prop_equiv:
+        # Lexical overlap retrieves candidates ONLY; require verified proposition equivalence
+        # (canonical group match, or strict dimension alignment with high token overlap).
+        # When the query omits an explicit canonical object ('UNSPECIFIED') but all query
+        # tokens are entailed by a more specific accepted fact (score == 1.0, shared >= 3),
+        # allow object refinement without relaxing subject/predicate/purpose alignment.
+        object_compatible = (
+            fact_prop["object"] == query_prop["object"]
+            or (
+                query_prop["object"] == "UNSPECIFIED"
+                and fact_prop["object"] != "UNSPECIFIED"
+                and shared >= 3
+                and score >= 1.0
+            )
+        )
+        strict_dims_match = (
+            fact_prop["subject"] == query_prop["subject"]
+            and object_compatible
+            and fact_prop["purpose"] == query_prop["purpose"]
+            and (fact_prop["predicate"] == query_prop["predicate"] or (shared >= 4 and score >= 0.85))
+        )
+        is_equivalent = prop_equiv or (strict_dims_match and shared >= 3 and score >= max(min_overlap, 0.75))
+        if is_equivalent:
             effective_score = max(score, 0.85) if prop_equiv else score
             if best is None or effective_score > best.overlap_score:
                 best = FactResolutionMatch(
@@ -425,7 +447,7 @@ def find_matching_accepted_fact(
                     statement=statement,
                     overlap_score=round(effective_score, 4),
                     polarity=fact_prop["polarity"],
-                    authority=str(fact.get("authority") or "HUMAN_PROVIDED"),
+                    authority=str(fact.get("authority") or "UNSPECIFIED"),
                     case_revision=int(fact["caseRevision"]) if fact.get("caseRevision") is not None else None,
                     evidence_ids=tuple(str(e) for e in (fact.get("evidenceIds") or []) if e),
                     operational_scope=fact_prop["operationalScope"],
@@ -604,6 +626,8 @@ def evaluate_hitl_necessity(
     criterion_ids: list[str] | None = None,
     condition_ref: dict[str, Any] | None = None,
     repository_view: dict[str, Any] | None = None,
+    pinned_commit: str | None = None,
+    expected_case_revision: int | None = None,
     skip_duplicate_check: bool = False,
 ) -> HITLNecessityResult:
     """Business purpose: Determine whether a proposed human request is truly necessary
@@ -675,20 +699,54 @@ def evaluate_hitl_necessity(
             reason="Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source.",
         )
 
-    # Only suppress software-capability HITL when BOTH repositoryView is complete (coverageLimited=False)
-    # AND an ACCEPTED SEARCH_COVERAGE record with zero knownGaps and zero truncated queries exists.
+    # Bind SEARCH_COVERAGE to BOTH pinned_commit AND the actual unresolved proposition
+    # so unrelated search coverage (e.g. auth search) cannot suppress HITL for another domain (e.g. biometric).
+    prop_tokens = _normalized_tokens(combined)
+
+    def _coverage_matches_proposition(ev: dict[str, Any]) -> bool:
+        """Business purpose: Verify that a SEARCH_COVERAGE artifact is complete and bound to the unresolved proposition.
+
+        Business rules:
+        - Requires accepted SEARCH_COVERAGE at the pinned repositoryCommit with no knownGaps or truncated queries.
+        - Requires lexical overlap between coverage queries/fallbacks/entryPoints and the unresolved proposition.
+
+        Execution flow:
+        1. Validate evidence type, acceptance state, pinned commit, and completeness flags.
+        2. Compare normalized coverage tokens against the unresolved proposition tokens.
+
+        Failure cases:
+        - Returns False for stale, incomplete, truncated, or unrelated search coverage.
+
+        Side effects:
+        - None: pure predicate helper.
+        """
+        if not isinstance(ev, dict) or ev.get("type") != "SEARCH_COVERAGE":
+            return False
+        if ev.get("state") not in (None, "ACCEPTED"):
+            return False
+        if pinned_commit and ev.get("repositoryCommit") and ev.get("repositoryCommit") != pinned_commit:
+            return False
+        payload = ev.get("payload")
+        if not isinstance(payload, dict) or payload.get("knownGaps"):
+            return False
+        queries = payload.get("queries") or []
+        if any(isinstance(q, dict) and q.get("truncated") for q in queries):
+            return False
+        cov_text = json.dumps(
+            {
+                "queries": queries,
+                "fallbacks": payload.get("directSourceFallbacks") or [],
+                "entrypoints": payload.get("inspectedEntryPoints") or [],
+            },
+            ensure_ascii=False,
+        )
+        cov_tokens = _normalized_tokens(cov_text)
+        return bool(prop_tokens and cov_tokens and (prop_tokens & cov_tokens))
+
     has_complete_coverage = (
         isinstance(repository_view, dict)
         and repository_view.get("coverageLimited") is False
-        and any(
-            isinstance(ev, dict)
-            and ev.get("type") == "SEARCH_COVERAGE"
-            and ev.get("state") in (None, "ACCEPTED")
-            and isinstance(ev.get("payload"), dict)
-            and not ev["payload"].get("knownGaps")
-            and not any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or []))
-            for ev in accepted_evidence
-        )
+        and any(_coverage_matches_proposition(ev) for ev in accepted_evidence)
     )
     _EXTERNAL_ONLY_MARKERS = (
         "deployed in production", "external customer", "commercial", "hiring",
@@ -714,6 +772,7 @@ def evaluate_hitl_necessity(
             f"{question} {unresolved_fact}",
             list(accepted_facts),
             fact_needs,
+            expected_case_revision=expected_case_revision,
         )
         if match and match.record_id:
             return HITLNecessityResult(
