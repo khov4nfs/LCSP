@@ -679,3 +679,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Financial uncertainty doubled as physical occupancy and graph-task request IDs were reused across replacement execution leases.
 - **Resolution & Invariant**: Release timeout/failure slots while preserving old evidence; only validated replacement assessment leases can obtain a new physical ordinal. Keep live/completed and genuine integrity guards. Hash lease-bound request identity and use server ordinals for recovery/callbacks. Slot release is never proof of zero cost or replayable output.
 - **Verification**: Permanent RED→GREEN worker identity/timeout callback tests, admission policy tests, PostgreSQL replacement admission and late-usage replay, and browser reconciliation status verification.
+### [2026-12-06] [DEPLOY/SANDBOX] Preserve sandbox identity across image releases
+- **Context / Symptom**: Deploying a sandbox image by assigning its digest directly to the runtime would change the identity of otherwise reusable repository containers.
+- **Root Cause**: Sandbox reuse checks compare the configured image reference with the stored container label, so a reference change can recreate the container and its workspace on resume.
+- **Resolution & Invariant**: Pull and verify the digest before drain and switch the stable runtime alias at cutover. Advance last-good and previous tags only after service and admission checks pass.
+- **Verification**: Bootstrap fixtures cover pull failure, revision mismatch, and low disk after pull. Deploy fixtures cover stable alias activation and preserving last-good when the runtime admission check fails.
