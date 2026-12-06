@@ -9,3 +9,6 @@ export * from "./ai-configuration.ts";
 
 // Provider management results carry no credentials and are distinct from model invocation authority.
 export * from "./ai-provider.ts";
+
+// Share the bounded infrastructure snapshot across API and Web.
+export * from "./system-monitoring.ts";

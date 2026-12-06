@@ -23,6 +23,19 @@ const commonEnv = {
 module.exports = {
   apps: [
     {
+      // Host-side read-only collector shares the existing PM2 operator context.
+      name: "lcsp-system-monitoring",
+      cwd: APP,
+      script: "scripts/system-monitoring.mjs",
+      interpreter: "/root/.nvm/versions/node/v24.19.0/bin/node",
+      env: { PATH, LCSP_MONITORING_SNAPSHOT: `${APP}/.cache/system-monitoring/snapshot.json` },
+      instances: 1,
+      exec_mode: "fork",
+      autorestart: true,
+      restart_delay: 5000,
+      kill_timeout: 5000
+    },
+    {
       name: "lcsp-api",
       cwd: APP,
 
@@ -38,6 +51,8 @@ module.exports = {
 
       env: {
         ...commonEnv,
+        // API reads an atomic private snapshot; Docker access remains outside HTTP handlers.
+        LCSP_MONITORING_SNAPSHOT: `${APP}/.cache/system-monitoring/snapshot.json`,
         PORT: "8080"
       },
 

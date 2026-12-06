@@ -4973,6 +4973,8 @@ export const viPages = {
     },
   },
   admin: {
+    // Phân biệt dữ liệu không khả dụng với số liệu bằng 0.
+    systemMonitoring: { title: "Giám sát hệ thống", loading: "Đang tải số liệu", unavailable: "Không có số liệu", stale: "Dữ liệu đã cũ", live: "Trực tiếp", cpu: "CPU", memory: "RAM", disk: "Ổ đĩa gốc", swap: "Swap", containers: "Docker container đang chạy", container: "Container", partial: "Số liệu container không khả dụng hoặc chưa đầy đủ", empty: "Không có container đang chạy" },
     actions: {
       saving: "Đang lưu",
       checking: "Đang kiểm tra",
