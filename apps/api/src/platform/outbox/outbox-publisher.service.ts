@@ -164,29 +164,44 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
       );
 
       if (this.notificationDeliverer) {
-        // Local HITL email delivery also runs independently of RabbitMQ availability so
-        // broker outages never delay customer email alerts, while reusing outbox retry/DLQ.
+        const notificationDeliverer = this.notificationDeliverer;
+        // Why: Even if multiple humanInputEmail outbox rows accumulate in one poll window (e.g., race or pre-fix backlog),
+        // customers must receive at most one email per assessment per delivery pass.
+        // How: Coalesce locked rows by `(recipientUserId, assessmentId)`, send once using the latest message in the group,
+        // and mark every coalesced row published (or record shared failure on error).
+        // Invariant: Delivery skips RabbitMQ outages and still preserves atomic retry/DLQ tracking across all rows in the group.
         await this.outboxRepository.withPendingBatchByEventType(
           NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
           batchSize,
           async (messages, tx) => {
-            for (const message of messages) {
+            const groups = coalesceHumanInputEmailMessages(messages);
+            for (const group of groups) {
               const now = new Date();
+              const primaryMessage = group[group.length - 1];
+              if (!primaryMessage) continue;
               try {
-                await this.notificationDeliverer!.deliverHumanInputEmail(
-                  message,
+                await notificationDeliverer.deliverHumanInputEmail(
+                  primaryMessage,
                   tx,
                 );
-                await this.outboxRepository.markPublished(tx, message.id, now);
+                for (const message of group) {
+                  await this.outboxRepository.markPublished(
+                    tx,
+                    message.id,
+                    now,
+                  );
+                }
               } catch (error) {
-                await this.recordDeliveryFailure({
-                  error,
-                  message,
-                  maxAttempts,
-                  now,
-                  failures,
-                  tx,
-                });
+                for (const message of group) {
+                  await this.recordDeliveryFailure({
+                    error,
+                    message,
+                    maxAttempts,
+                    now,
+                    failures,
+                    tx,
+                  });
+                }
               }
             }
           },
@@ -668,4 +683,53 @@ function safeReasonCode(reason: string): string {
   return (
     reason.replace(/[^A-Z0-9_]/gi, "_").slice(0, 120) || "OUTBOX_PUBLISH_FAILED"
   );
+}
+
+/**
+ * Business purpose: Coalesce queued HITL notification email outbox messages targeting the same owner and assessment so at most one email is dispatched per poll batch.
+ * Business rules:
+ * - Groups messages with matching `(recipientUserId, assessmentId)` in payload order; falls back to isolated single-message groups when target identifiers are absent or malformed.
+ * Execution flow:
+ * 1. Extract non-empty `recipientUserId` and `assessmentId` (or non-empty `aggregateId`) from each outbox row.
+ * 2. Group matching messages into ordered arrays while keeping isolated fallback entries keyed by `message.id`.
+ * 3. Return the ordered list of delivery groups.
+ * Failure cases:
+ * - Malformed payloads never crash grouping and fall back to single-row delivery so payload validation in the deliverer still DLQs them cleanly.
+ * Side effects:
+ * - Pure grouping helper; no I/O or state mutation.
+ */
+function coalesceHumanInputEmailMessages(
+  messages: readonly OutboxMessageEntity[],
+): OutboxMessageEntity[][] {
+  // Why: Sequential HITL tool calls during an assessment can enqueue multiple outbox rows before poll runs.
+  // How: Group rows sharing recipientUserId + assessmentId into one batch group preserving insertion order.
+  // Invariant: Malformed payloads get their own group key so schema error handling/DLQ continues per message.
+  const groups = new Map<string, OutboxMessageEntity[]>();
+  for (const message of messages) {
+    const rawPayload =
+      message.payload && typeof message.payload === "object"
+        ? message.payload
+        : {};
+    const recipientUserId =
+      typeof rawPayload.recipientUserId === "string" &&
+      rawPayload.recipientUserId.trim().length > 0
+        ? rawPayload.recipientUserId.trim()
+        : null;
+    const assessmentId =
+      typeof rawPayload.assessmentId === "string" &&
+      rawPayload.assessmentId.trim().length > 0
+        ? rawPayload.assessmentId.trim()
+        : null;
+    const groupKey =
+      recipientUserId && assessmentId
+        ? `${recipientUserId}::${assessmentId}`
+        : `isolated::${message.id}`;
+    const bucket = groups.get(groupKey);
+    if (bucket) {
+      bucket.push(message);
+    } else {
+      groups.set(groupKey, [message]);
+    }
+  }
+  return [...groups.values()];
 }

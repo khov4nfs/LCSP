@@ -4,8 +4,13 @@ import * as React from "react";
 import type { MessageKey } from "@lcsp/i18n";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleDateTime } from "@/lib/date-format";
+import { getAppLocaleSnapshot } from "@/lib/locale";
 import type { AdminUsageSummaryProps } from "@/features/admin/types/admin.types";
 import { AdminMetricCard } from "@/features/admin/components/atoms/admin-metric-card";
+import {
+  formatAdminDecimalMoney,
+  formatAdminIntegerStat,
+} from "@/features/admin/utils/admin-number-format";
 
 export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
   const sectionTitle = resolveAppMessage(
@@ -24,9 +29,10 @@ export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
     "pages.admin.userDetail.usageSummary.metrics.openFindings" as MessageKey,
   );
 
+  const locale = getAppLocaleSnapshot();
   const formatAssessments =
     usageSummary?.assessments30d !== null && usageSummary?.assessments30d !== undefined
-      ? String(usageSummary.assessments30d)
+      ? formatAdminIntegerStat(usageSummary.assessments30d, locale)
       : "0";
 
   const formatLastAssessment = usageSummary?.lastAssessmentAt
@@ -35,12 +41,12 @@ export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
 
   const formatCreditSpend =
     usageSummary?.creditSpend30d !== null && usageSummary?.creditSpend30d !== undefined
-      ? `₫${usageSummary.creditSpend30d.toLocaleString()}M`
-      : "₫0";
+      ? `₫${formatAdminDecimalMoney(usageSummary.creditSpend30d, locale)}M`
+      : `₫${formatAdminDecimalMoney(0, locale)}`;
 
   const formatFindings =
     usageSummary?.openFindingsCount !== null && usageSummary?.openFindingsCount !== undefined
-      ? String(usageSummary.openFindingsCount)
+      ? formatAdminIntegerStat(usageSummary.openFindingsCount, locale)
       : "0";
 
   const cards = [

@@ -2,12 +2,17 @@
 
 import { LOCALES, type Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
-import { ChevronDownIcon, PanelLeftIcon } from "lucide-react";
+import { ChevronDownIcon, PanelLeftIcon, ZapIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { NotificationBell } from "@/features/notifications/components/organisms/notification-bell";
 import { SettingsModal } from "@/features/settings/components/organisms/settings-modal";
 import {
@@ -72,6 +77,20 @@ function useSafeRouter() {
   }
 }
 
+/**
+ * Business purpose: Render the canonical customer workspace shell with collapsible desktop navigation, mobile navigation sheet, breadcrumbs, Notification Center, Quick actions, and Settings modal.
+ * Business rules:
+ * - Header actions (NotificationBell, Zap Quick actions trigger, and locale switch) render identically across desktop and mobile viewports without responsive hiding.
+ * - Left sidebar collapses completely on desktop while transferring Search/Back/Forward controls to the top bar.
+ * Execution flow:
+ * 1. Resolve workspace assessments, breadcrumbs, and shell open/collapsed states.
+ * 2. Render shared AppSidebar (desktop slot + mobile sheet) and ShellHeaderMain with NotificationBell and Zap Quick actions trigger.
+ * 3. Host SettingsModal and QuickActionsDialog overlays.
+ * Failure cases:
+ * - Unavailable assessment or workspace queries degrade inside sidebar/page content without hiding header controls.
+ * Side effects:
+ * - Persists locale/sidebar state and opens modals or navigation routes on user interaction.
+ */
 export function AssessmentAppShell({
   assessmentId,
   children,
@@ -312,14 +331,28 @@ export function AssessmentAppShell({
               <>
                 <NotificationBell />
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setQuickActionsOpen(true)}
-                >
-                  {t("pages.appShell.quickActions")}
-                </Button>
+                {/* Why: Replace visible "Thao tác nhanh" text with a compact Zap icon button next to NotificationBell across desktop and mobile.
+                    How: Use icon-sm Button with ZapIcon and accessible aria-label wrapped in shadcn Tooltip instead of native HTML title.
+                    Invariant: Preserves setQuickActionsOpen(true) behavior and keeps NotificationBell visible beside Quick actions on every viewport. */}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        data-slot="quick-actions-trigger"
+                        aria-label={t("pages.appShell.quickActions")}
+                        onClick={() => setQuickActionsOpen(true)}
+                      >
+                        <ZapIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>
+                    {t("pages.appShell.quickActions")}
+                  </TooltipContent>
+                </Tooltip>
 
                 <Button
                   type="button"

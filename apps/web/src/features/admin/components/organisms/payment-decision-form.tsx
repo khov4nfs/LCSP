@@ -19,6 +19,7 @@ import type {
 } from "../../types/payment-decision.types";
 import { PaymentDecisionFields } from "../molecules/payment-decision-fields";
 import { PAYMENT_DECISION_ERROR_KEYS } from "../../config/payment-decision.config";
+import { formatAdminMoneyVnd } from "../../utils/admin-number-format";
 
 /**
  * Business purpose: Let Admins review the exact recipient before crediting or record an external refund.
@@ -76,11 +77,8 @@ export function PaymentDecisionForm({
     failure instanceof Error
       ? PAYMENT_DECISION_ERROR_KEYS[failure.message]
       : undefined;
-  const currency = new Intl.NumberFormat(getAppLocaleSnapshot(), {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  });
+  const formatVndAmount = (amount: string | bigint) =>
+    formatAdminMoneyVnd(amount, getAppLocaleSnapshot());
 
   /**
    * Business purpose: Preview a server-owned order selected by its exact human-readable payment code.
@@ -230,7 +228,7 @@ export function PaymentDecisionForm({
                           {preview.data.order.paymentCode}
                         </p>
                         <p className="pt-2 font-semibold tabular-nums">
-                          {currency.format(BigInt(preview.data.amountVnd))} ·{" "}
+                          {formatVndAmount(preview.data.amountVnd)} ·{" "}
                           {new Intl.NumberFormat(getAppLocaleSnapshot()).format(
                             BigInt(preview.data.order.creditUnits),
                           )}{" "}
@@ -246,7 +244,7 @@ export function PaymentDecisionForm({
                         ? "refundSummary"
                         : "rejectSummary",
                     )}
-                    : {currency.format(BigInt(payment.amountVnd))}
+                    : {formatVndAmount(payment.amountVnd)}
                   </p>
                 )}
               </PaymentDecisionFields>

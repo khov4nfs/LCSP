@@ -7,10 +7,11 @@ import {
   formatUsageErrorRate,
 } from "../../utils/admin-usage-display";
 import { getAppLocaleSnapshot } from "@/lib/locale";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
 import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+  formatAdminMoneyCredits,
+  formatAdminPercent,
+} from "../../utils/admin-number-format";
 import { resolveAppMessage } from "@/lib/i18n";
 import type { MessageKey } from "@lcsp/i18n";
 import type { UsageMetricsProps } from "../../types/admin-usage.types";
@@ -48,7 +49,7 @@ export function AdminUsageMetrics({
       value:
         summary.debitedMicrocredits === undefined
           ? "—"
-          : formatUsageCredits(summary.debitedMicrocredits, locale),
+          : formatAdminMoneyCredits(summary.debitedMicrocredits, locale),
     },
     { key: "calls", value: formatUsageCount(summary.calls, locale) },
     {
@@ -105,10 +106,10 @@ export function AdminUsageMetrics({
                   locale,
                 )}{" "}
                 · {m("thresholdLabel")}:{" "}
-                {new Intl.NumberFormat(locale, {
-                  style: "percent",
-                  maximumFractionDigits: 1,
-                }).format(alerts.settings.errorRateLimit / 100)}
+                {formatAdminPercent(
+                  alerts.settings.errorRateLimit / 100,
+                  locale,
+                )}
               </p>
             </dd>
           ) : null}

@@ -740,4 +740,42 @@ export class OutboxRepository {
     `;
     return deletedCount > 0;
   }
+
+  /**
+   * Business purpose: Check whether an undelivered outbox message already exists for an aggregate and event type.
+   * Business rules:
+   * - Considers `PENDING` and `FAILED` rows as still queued for delivery; `PUBLISHED`, `DLQ`, and `CANCELLED` rows do not suppress new notifications.
+   * Execution flow:
+   * 1. Query `tx.outboxMessage.findFirst` filtered by aggregate identity, event type, and active delivery statuses.
+   * 2. Return true when at least one undelivered row exists.
+   * Failure cases:
+   * - Database errors propagate to abort the enclosing transaction cleanly.
+   * Side effects:
+   * - Read-only query inside the caller's transaction.
+   */
+  async hasPendingEventForAggregate(
+    tx: Prisma.TransactionClient,
+    aggregateType: OutboxAggregateType,
+    aggregateId: string,
+    eventType: string,
+  ): Promise<boolean> {
+    // Rationale (Why): Prevents duplicate notification emails when multiple HITL tool calls enqueue within the same assessment before the outbox worker drains the existing message.
+    // Mechanism (How): Checks for an existing PENDING or retryable FAILED outbox row for the same aggregate and eventType inside `tx`.
+    // Invariants (What): Only active undelivered rows match; once delivered (PUBLISHED), future HITL rounds can enqueue cleanly.
+    const existing = await tx.outboxMessage.findFirst({
+      where: {
+        aggregateType: toPrismaOutboxAggregateType(aggregateType),
+        aggregateId,
+        eventType,
+        status: {
+          in: [
+            toPrismaOutboxStatus(OUTBOX_STATUSES.pending),
+            toPrismaOutboxStatus(OUTBOX_STATUSES.failed),
+          ],
+        },
+      },
+      select: { id: true },
+    });
+    return Boolean(existing);
+  }
 }

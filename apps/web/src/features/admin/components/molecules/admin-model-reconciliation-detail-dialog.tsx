@@ -17,10 +17,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import { LoadingText } from "@/components/atoms/loading-text";
-import {
-  formatUsageCredits,
-  formatUsageDateTime,
-} from "@/features/billing/utils/customer-usage";
+import { formatUsageDateTime } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import {
   MODEL_RECONCILIATION_STATE_LABEL_KEYS,
   MODEL_RECONCILIATION_DETAIL_TABS,
@@ -194,7 +192,7 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                       </dt>
                       <dd className="mt-1 font-medium tabular-nums">
                         {detail.operational?.debitedMicrocredits != null
-                          ? formatUsageCredits(
+                          ? formatAdminMoneyCredits(
                               detail.operational.debitedMicrocredits,
                               locale,
                             )

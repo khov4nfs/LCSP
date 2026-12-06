@@ -11,10 +11,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
 import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+  formatAdminCompactMoneyCredits,
+  formatAdminCompactStat,
+  formatAdminMoneyCredits,
+} from "../../utils/admin-number-format";
 import {
   usageMetric,
   usageTimeline,
@@ -52,10 +54,6 @@ export function AdminUsageBarChart({
     (n, row) => (usageMetric(row, metric) > n ? usageMetric(row, metric) : n),
     BigInt(1),
   );
-  const compact = new Intl.NumberFormat(locale, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
   return (
     <section
       data-testid="usage-column-chart"
@@ -74,7 +72,10 @@ export function AdminUsageBarChart({
               metric === USAGE_CHART_METRICS.credits
                 ? row.summary.debitedMicrocredits === undefined
                   ? "—"
-                  : formatUsageCredits(row.summary.debitedMicrocredits, locale)
+                  : formatAdminMoneyCredits(
+                      row.summary.debitedMicrocredits,
+                      locale,
+                    )
                 : formatUsageCount(
                     row.summary.tokens.totalTokens.known,
                     locale,
@@ -92,11 +93,15 @@ export function AdminUsageBarChart({
                   }
                 >
                   <span className="text-xs font-medium tabular-nums">
-                    {compact.format(
-                      metric === USAGE_CHART_METRICS.credits
-                        ? Number(usageMetric(row, metric)) / 1e6
-                        : Number(usageMetric(row, metric)),
-                    )}
+                    {metric === USAGE_CHART_METRICS.credits
+                      ? formatAdminCompactMoneyCredits(
+                          usageMetric(row, metric),
+                          locale,
+                        )
+                      : formatAdminCompactStat(
+                          usageMetric(row, metric),
+                          locale,
+                        )}
                   </span>
                   <span className="flex w-full flex-1 items-end border-b border-border">
                     <span
@@ -161,7 +166,7 @@ export function AdminUsageTrend({
   const fillId = `usage-area-${useId().replace(/:/g, "")}`;
   const formatValue = (value: bigint) =>
     metric === USAGE_CHART_METRICS.credits
-      ? formatUsageCredits(value.toString(), locale)
+      ? formatAdminMoneyCredits(value, locale)
       : formatUsageCount(value.toString(), locale);
   const max = points.reduce(
     (n, p) => (p.value !== null && p.value > n ? p.value : n),
@@ -261,14 +266,9 @@ export function AdminUsageTrend({
                 className="absolute right-0 -translate-y-1/2"
                 style={{ top: `${((20 + index * 80) / 190) * 100}%` }}
               >
-                {new Intl.NumberFormat(locale, {
-                  notation: "compact",
-                  maximumFractionDigits: 1,
-                }).format(
-                  metric === USAGE_CHART_METRICS.credits
-                    ? Number(value) / 1e6
-                    : Number(value),
-                )}
+                {metric === USAGE_CHART_METRICS.credits
+                  ? formatAdminCompactMoneyCredits(value, locale)
+                  : formatAdminCompactStat(value, locale)}
               </span>
             ))}
           </div>

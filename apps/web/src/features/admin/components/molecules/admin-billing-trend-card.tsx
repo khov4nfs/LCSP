@@ -2,6 +2,7 @@ import type { AdminBillingTrendCardProps } from "../../types/admin-billing-trend
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import { groupBillingTrend } from "../../utils/admin-billing-trend";
+import { formatAdminMoneyVnd } from "../../utils/admin-number-format";
 import {
   Tooltip,
   TooltipProvider,
@@ -31,11 +32,8 @@ export function AdminBillingTrendCard({ trend }: AdminBillingTrendCardProps) {
     BigInt(0),
   );
   const locale = getAppLocaleSnapshot();
-  const currency = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  });
+  const formatCurrency = (amount: string | bigint | number) =>
+    formatAdminMoneyVnd(amount, locale);
   const date = new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
@@ -64,9 +62,9 @@ export function AdminBillingTrendCard({ trend }: AdminBillingTrendCardProps) {
               className="flex h-44 shrink-0 flex-col justify-between text-xs tabular-nums text-muted-foreground"
               aria-hidden="true"
             >
-              <span>{currency.format(maximum)}</span>
-              <span>{currency.format(maximum / BigInt(2))}</span>
-              <span>{currency.format(0)}</span>
+              <span>{formatCurrency(maximum)}</span>
+              <span>{formatCurrency(maximum / BigInt(2))}</span>
+              <span>{formatCurrency(0)}</span>
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex h-44 items-end gap-1 border-b border-border sm:gap-2">
@@ -78,7 +76,7 @@ export function AdminBillingTrendCard({ trend }: AdminBillingTrendCardProps) {
                     ) / 100;
                   const from = date.format(new Date(`${point.day}T00:00:00Z`));
                   const to = date.format(new Date(`${point.endDay}T00:00:00Z`));
-                  const label = `${point.day === point.endDay ? from : `${from} – ${to}`} · ${currency.format(BigInt(point.amountVnd))} · UTC`;
+                  const label = `${point.day === point.endDay ? from : `${from} – ${to}`} · ${formatCurrency(BigInt(point.amountVnd))} · UTC`;
                   return (
                     <Tooltip key={point.day}>
                       <TooltipTrigger

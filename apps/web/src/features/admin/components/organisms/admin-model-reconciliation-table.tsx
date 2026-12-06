@@ -16,10 +16,10 @@ import {
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import {
-  formatUsageCredits,
   formatUsageDateTime,
   formatUsageCount,
 } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { reconciliationView } from "../../utils/admin-model-reconciliation-view";
 import { AdminReconciliationImpact } from "../molecules/admin-reconciliation-impact";
 
@@ -141,7 +141,7 @@ export function AdminModelReconciliationTable({ cases, onInspect }: Props) {
                   </TableCell>
                   <TableCell className="px-4 text-right text-sm tabular-nums">
                     {item.operational?.debitedMicrocredits != null ? (
-                      formatUsageCredits(
+                      formatAdminMoneyCredits(
                         item.operational.debitedMicrocredits,
                         locale,
                       )

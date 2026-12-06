@@ -1,11 +1,15 @@
 import type { Locale } from "@lcsp/contracts/shared";
-import { formatUsageCredits } from "@/features/billing/utils/customer-usage";
+import {
+  formatAdminMoneyCredits,
+  formatAdminPercent,
+} from "./admin-number-format";
 
 /**
  * Business purpose: Show response time in units an operator can compare at a glance.
  * Business rules:
  * - Missing durations remain unavailable; milliseconds switch to seconds at one second without changing stored timing.
- * Execution flow: 1. Check evidence. 2. Select a readable unit. 3. Apply locale formatting.
+ * - Admin statistical metrics display whole integer values (`maximumFractionDigits: 0`) with zero decimal places.
+ * Execution flow: 1. Check evidence. 2. Select a readable unit. 3. Apply locale integer formatting.
  * Failure cases:
  * - Absent or non-finite timing displays a dash instead of a fabricated zero.
  * Side effects:
@@ -16,10 +20,12 @@ export function formatUsageLatency(
   locale: string,
 ) {
   if (duration == null || !Number.isFinite(duration)) return "—";
+  // Why: Admin statistical metrics exclude fractional digits even when durations scale from ms to seconds.
+  // How: Set maximumFractionDigits: 0 across both millisecond and second units.
   return new Intl.NumberFormat(locale, {
     style: "unit",
     unit: duration < 1000 ? "millisecond" : "second",
-    maximumFractionDigits: duration < 1000 ? 0 : 1,
+    maximumFractionDigits: 0,
   }).format(duration < 1000 ? duration : duration / 1000);
 }
 
@@ -38,28 +44,20 @@ export function formatUsageErrorRate(
   failed: number,
   locale: string,
 ) {
-  return calls
-    ? new Intl.NumberFormat(locale, {
-        style: "percent",
-        maximumFractionDigits: 1,
-      }).format(failed / calls)
-    : "—";
+  // Admin failure percentages round to whole percent integers via the shared percent helper.
+  return calls ? formatAdminPercent(failed / calls, locale) : "—";
 }
 
 /**
  * Business purpose: Make peak credit amounts readable without changing the exact settlement value.
  * Business rules:
- * - Round nonnegative display amounts to cents using integer arithmetic; persisted microcredits remain untouched.
- * Execution flow: 1. Round the display copy to one hundredth of a credit. 2. Apply locale grouping.
+ * - Round nonnegative display amounts to two decimal places using BigInt integer arithmetic; persisted microcredits remain untouched.
+ * Execution flow: 1. Round the display copy to one hundredth of a credit with fixed 2-decimal output.
  * Failure cases:
  * - Invalid integer strings reject formatting; negative usage amounts are not valid peak inputs.
  * Side effects:
  * - Pure presentation only; does not modify billing totals or receipts.
  */
 export function formatUsagePeakCredits(value: bigint, locale: Locale): string {
-  // One credit is a million microcredits; half a cent is 5,000 microcredits.
-  return formatUsageCredits(
-    (((value + BigInt(5000)) / BigInt(10000)) * BigInt(10000)).toString(),
-    locale,
-  );
+  return formatAdminMoneyCredits(value, locale);
 }

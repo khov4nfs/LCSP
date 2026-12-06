@@ -10,8 +10,10 @@ import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_RUNTIME_RUN_STATUSES } from "@lcsp/contracts/evidence";
 import { PREPARATION_STAGE_OBSERVATIONS } from "@lcsp/contracts/compliance-rule-set";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { WorkDisclosure } from "@/components/molecules/work-disclosure";
+import { formatAdminPercent } from "../../utils/admin-number-format";
 import {
   type PreparationActivity,
   preparationTokenUsage,
@@ -129,7 +131,7 @@ export function RuleSetPreparationActivity({
     progress.reviewed !== null &&
     !progress.inconsistent &&
     progress.total > 0
-      ? `${((progress.reviewed / progress.total) * 100).toFixed(1)}%`
+      ? formatAdminPercent(progress.reviewed / progress.total, getAppLocaleSnapshot())
       : null;
   const tokensPerUnit =
     progress &&

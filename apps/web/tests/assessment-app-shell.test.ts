@@ -818,3 +818,44 @@ test("wizard assessment route is removed from production routing", async () => {
     /ENOENT/,
   );
 });
+
+test("AssessmentAppShell renders NotificationBell on both desktop and mobile beside an icon-only Zap Quick actions button", async () => {
+  const [shellSource, headerMainSource] = await Promise.all([
+    readFile(shellPath, "utf8"),
+    readFile(
+      new URL(
+        "../src/features/workspace/components/molecules/shell-header-main.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ]);
+
+  const actionsStart = shellSource.indexOf("actions={");
+  assert.ok(actionsStart > 0, "ShellHeaderMain actions block exists");
+  const actionsBlock = shellSource.slice(
+    actionsStart,
+    shellSource.indexOf("<div className=\"flex h-full min-h-0 flex-1 overflow-hidden bg-muted/10\">"),
+  );
+  assert.match(actionsBlock, /<NotificationBell \/>/);
+  assert.doesNotMatch(
+    actionsBlock,
+    /className="[^"]*(?<![\w-])(lg:hidden|hidden)(?![\w-])/,
+  );
+  assert.match(shellSource, /data-slot="quick-actions-trigger"/);
+  assert.match(shellSource, /<ZapIcon\b/);
+  assert.match(shellSource, /size="icon-sm"/);
+  assert.match(
+    shellSource,
+    /aria-label=\{t\("pages\.appShell\.quickActions"\)\}/,
+  );
+  const quickActionButtonMatch = actionsBlock.match(
+    /data-slot="quick-actions-trigger"[^>]*>([\s\S]*?)<\/Button>/,
+  );
+  assert.ok(quickActionButtonMatch, "quick-actions-trigger Button renders");
+  assert.doesNotMatch(
+    quickActionButtonMatch[1],
+    /pages\.appShell\.quickActions/,
+  );
+  assert.match(headerMainSource, /min-w-0 flex-1 overflow-hidden/);
+});

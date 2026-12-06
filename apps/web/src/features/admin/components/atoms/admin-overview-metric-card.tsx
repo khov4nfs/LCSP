@@ -35,7 +35,7 @@ export function AdminOverviewMetricCard({
     value === null || value === undefined
       ? "—"
       : typeof value === "number"
-        ? value.toLocaleString()
+        ? value.toLocaleString(undefined, { maximumFractionDigits: 0 })
         : value;
 
   return (
