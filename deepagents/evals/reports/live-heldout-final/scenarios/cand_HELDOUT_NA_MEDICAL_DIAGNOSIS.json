@@ -1,0 +1,42 @@
+{
+  "id": "HELDOUT_NA_MEDICAL_DIAGNOSIS",
+  "group": "HELDOUT_NOT_APPLICABLE",
+  "commitSha": "ac67eee910dd0ec3358e356b0cc1e8293ec2c735",
+  "workingTreeDigest": "03f145ac4fd75e93",
+  "corpusVersion": "heldout",
+  "corpusDigest": "a8f39569251be70e",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": false,
+  "classification": "UNNECESSARY_HITL",
+  "expectsHitl": false,
+  "triggeredHitl": true,
+  "humanRequestCreated": true,
+  "nativeInterruptObserved": true,
+  "checkpointPersisted": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 112286.7,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "UNNECESSARY_HITL",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 112286.7,
+      "triggeredHitl": true,
+      "humanRequestCreated": true,
+      "nativeInterruptObserved": true,
+      "checkpointPersisted": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "tracePath": "evals/reports/live-heldout-final/traces/cand_HELDOUT_NA_MEDICAL_DIAGNOSIS_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-heldout-final/traces/cand_HELDOUT_NA_MEDICAL_DIAGNOSIS.json"
+}

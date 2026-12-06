@@ -574,16 +574,30 @@ def verify_rule_decision_proposal(
             for eid in evidence_ids
             if eid in evidence_by_id and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
         ]
-        if referenced_cov and any(
-            isinstance(ev.get("payload"), dict) and (ev["payload"].get("knownGaps") or any(isinstance(q, dict) and q.get("truncated") for q in (ev["payload"].get("queries") or [])))
-            for ev in referenced_cov
-        ):
+        bad_cov_ids = [
+            str(eid)
+            for eid in evidence_ids
+            if eid in evidence_by_id
+            and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
+            and isinstance(evidence_by_id[eid].get("payload"), dict)
+            and (
+                evidence_by_id[eid]["payload"].get("knownGaps")
+                or any(
+                    isinstance(q, dict) and q.get("truncated")
+                    for q in (evidence_by_id[eid]["payload"].get("queries") or [])
+                )
+            )
+        ]
+        if bad_cov_ids:
+            # Why: Name the exact incomplete coverage IDs and explain why completed negative searches or
+            # off-repo operational gaps do not belong in `known_gaps`, preventing infinite retry loops.
             repair_hints.append(
-                "Referenced SEARCH_COVERAGE contains known gaps or truncated queries; the server requires a complete cited investigation. "
-                "Identify the actual legal criterion and its required scope before searching again. "
-                "Record a new bounded investigation only when its queries and scope are genuinely complete; "
-                "retain existing coverage and disclose any material unresolved limitation. "
-                "Do not relabel a material gap, erase prior evidence, repeat identical searches or submit an unsupported verdict."
+                f"Referenced SEARCH_COVERAGE ({', '.join(bad_cov_ids)}) contains known gaps or truncated queries; "
+                "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
+                "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
+                "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
+                "external organizational conduct (such as filings or approvals outside code), call open_human_request "
+                "instead of repeating submit_rule_decision."
             )
         else:
             repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")

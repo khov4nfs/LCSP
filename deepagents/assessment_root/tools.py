@@ -1375,7 +1375,24 @@ def _record_multi_repository_coverage(
             "knownGaps": [str(gap)[:2000] for gap in gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        results.append({"repositoryKey": key, **client.post_evidence(body)})
+        posted = client.post_evidence(body)
+        # Why: Agents repeatedly wrote completed negative-search notes (e.g. "no README" or "0 hits") into
+        # `known_gaps`, causing downstream semantic verification to fail with COUNTEREVIDENCE_NOT_CHECKED.
+        # How: Expose `coverageComplete` and an immediate note when gaps/truncation are present while keeping
+        # the stored server record untouched so partial coverage remains explicit.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        results.append({
+            "repositoryKey": key,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries make this partial coverage only. For completed bounded "
+                    "searches with zero hits or absent optional files, pass known_gaps=[] and put findings in direct_source_fallbacks."
+                )
+            }),
+        })
     return {"ok": True, "coverages": results, "evidenceIds": [item["evidenceId"] for item in results if "evidenceId" in item]}
 
 
@@ -2833,7 +2850,22 @@ def build_root_tools(
         }
         # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
         posted = client.post_evidence(body)
-        return {"ok": True, **posted}
+        # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
+        # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        return {
+            "ok": True,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually "
+                    "completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] "
+                    "and summarize findings in direct_source_fallbacks instead."
+                )
+            }),
+        }
 
     def accept_case_fact(kind: str, statement: str, evidence_ids: list[str]) -> dict[str, Any]:
         """Business purpose: Preserve the Root's evidence-backed observation or use-case description in the assessment case.
