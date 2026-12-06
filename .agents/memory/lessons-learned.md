@@ -691,3 +691,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Locale objects were extended without updating packages/i18n/src/types.ts; app-only type checks did not establish a successful shared-package build.
 - **Resolution & Invariant**: Add new locale keys to the shared shape and both locale dictionaries. Require an exit-zero build:runtime-packages result before considering downstream application checks sufficient; do not continue past a failed build as if it passed.
 - **Verification**: The original i18n build reproduces TS2353 before the type correction; the same forced package build and workspace typecheck must pass afterward.
+
+
+## 2026-12-06 — Keep Phase D financial acceptance fixtures aligned with approved policies
+- **Context / Symptom**: Three full-CI debit acceptance tests still expected held timeout slots or unsupported-bucket pricing failures after those policies changed.
+- **Root Cause**: Focused admission/settlement tests were updated while the separate production-debit suite retained old fixture assumptions.
+- **Resolution & Invariant**: Use genuinely missing tariff snapshots for unresolved-pricing protections; verify omitted secondary rates are free with counts retained, expired unknown calls release capacity, and a fourth live call still rejects. Preserve recorded-usage immutability, atomic debit rollback and sponsorship isolation.
+- **Verification**: The original three tests fail locally on an isolated PostgreSQL database; all 35 Phase D tests pass with the updated fixtures, with scoped ESLint passing.
