@@ -9,7 +9,8 @@ LCSP production trên VPS, nên chạy từ `develop` sẽ cập nhật producti
 | Chế độ | Kết quả |
 | --- | --- |
 | `keep` | Mặc định cho mọi lần deploy. Giữ các kho dữ liệu đang cấu hình, chạy Prisma migrations và khởi động lại LCSP trên PM2. |
-| `disk-only` | Hiện dung lượng cho checkout, Docker và thư mục tạm. Có thể chạy khi checkout bẩn hoặc dung lượng dưới ngưỡng. |
+| `disk-only` | Báo cáo dung lượng filesystem, Docker, các thư mục lớn và tuổi của sandbox LCSP. Có thể chạy khi checkout bẩn hoặc dung lượng dưới ngưỡng. |
+| `prune-images` | Chạy thủ công để dọn Docker image dangling trên VPS và ghi dung lượng ổ trước và sau. |
 | `reset` | Chỉ chạy thủ công với xác nhận `RESET LCSP PRODUCTION`. Yêu cầu VPS có trình reset dành riêng cho LCSP. |
 
 ## Cấu hình GitHub và VPS
@@ -32,7 +33,33 @@ Workflow yêu cầu mặc định **3 GiB (3.072 MiB) trống** trên từng fil
 `disk-only` để xem dung lượng trước lần deploy đầu tiên. Khi deploy,
 checkout phải sạch và `origin` phải đọc được nhánh đã chọn. Workflow kiểm
 tra SHA đúng với đầu nhánh trước khi drain Agent Runtime. Theo dõi kết quả
-của API và Web trong log Actions.
+của API, Web và Agent Runtime trong log Actions.
+
+`disk-only` báo trạng thái thiếu dung lượng trong log và vẫn hoàn tất báo cáo.
+Đọc số liệu `docker system df` và dung lượng thư mục riêng biệt vì lớp Docker
+có thể dùng chung. Báo cáo đo containerd tại đường dẫn mặc định nếu có và chỉ
+hiển thị ID rút gọn, trạng thái Docker và tuổi của sandbox có nhãn LCSP.
+Nhóm từ 24 giờ trở lên dùng để ưu tiên điều tra. Cần đối chiếu assessment và
+checkpoint trước khi quyết định dọn sandbox.
+
+Chọn `prune-images` trong **Run workflow** để chạy `docker image prune --force`.
+Chế độ này dùng chung khóa với deploy. Docker giữ các image có tag, gồm
+`lcsp-agent-runtime:production-sandbox`, và các image đang được container tham chiếu.
+Log có tổng dung lượng Docker báo thu hồi và số liệu filesystem trước và sau.
+
+## Image sandbox
+
+Khi deploy bằng Actions, job build phát hành image `linux/amd64` vào GHCR
+theo SHA của commit. Job deploy dùng quyền đọc package để VPS pull theo
+digest và đối chiếu nhãn revision trước khi drain. Sau lần đầu nếu GHCR từ
+chối quyền, kiểm tra package `lcsp-pm2-sandbox` có cấp quyền Actions cho repo.
+
+PM2 dùng tag cục bộ `lcsp-agent-runtime:production-sandbox`. Khi chuyển release,
+tag này trỏ tới image theo digest đã kiểm tra để sandbox cũ tiếp tục được nhận
+diện theo tên hiện có. Sau khi API, Web và Agent Runtime đạt kiểm tra, deploy
+cập nhật tag `production-sandbox-last-good` và giữ bản tốt trước đó ở
+`production-sandbox-previous`. Hai tag này lưu image sandbox để phục hồi.
+Quay lui cả ứng dụng vẫn cần đối chiếu với schema sau migration.
 
 ## Bật chế độ reset
 
