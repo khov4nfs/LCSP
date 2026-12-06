@@ -1,3 +1,21 @@
+import { AiProviderAlertService } from "./application/services/ai-provider-alert.service.js";
+import { AiProviderHistoryService } from "./application/services/ai-provider-history.service.js";
+import {
+  aiProviderHistoryRequestSchema,
+  aiProviderEvidenceRequestSchema,
+  type AiProviderHistoryRequest,
+  type AiProviderEvidenceRequest,
+} from "@lcsp/contracts/shared";
+import { AiProviderMonitoringService } from "./application/services/ai-provider-monitoring.service.js";
+import {
+  aiProviderMonitoringWriteSchema,
+  type AiProviderMonitoringWrite,
+} from "@lcsp/contracts/shared";
+import { AiProviderManagementService } from "./application/services/ai-provider-management.service.js";
+import {
+  aiProviderDiscoverySchema,
+  type AiProviderDiscovery,
+} from "@lcsp/contracts/shared";
 import {
   Body,
   Controller,
@@ -30,7 +48,199 @@ import { AiConfigurationService } from "./ai-configuration.service.js";
 @UseGuards(RbacGuard)
 @RequireRoles(AUTH_USER_ROLES.admin)
 export class AiConfigurationController {
-  constructor(private readonly service: AiConfigurationService) {}
+  constructor(
+    private readonly service: AiConfigurationService,
+    private readonly providers: AiProviderManagementService,
+    private readonly alerts: AiProviderAlertService,
+    private readonly history: AiProviderHistoryService,
+    private readonly monitoring: AiProviderMonitoringService,
+  ) {}
+  /**
+   * Business purpose: Send an explicit Admin-requested current-quota warning email.
+   * Business rules:
+   * - Class-level Admin RBAC applies; the server owns recipient and current provider quota values.
+   * Execution flow:
+   * 1. Delegate the saved connection identity and return SMTP acknowledgement.
+   * Failure cases:
+   * - Ineligible connections and SMTP errors retain standard masked problems.
+   * Side effects:
+   * - One live provider quota read and one alert email; no model call or customer charge.
+   */
+  @Post("connections/:id/monitoring/test-email")
+  async testMonitoringEmail(
+    @Param("id") id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.alerts.testEmail(
+        id,
+        req.correlationId ?? "provider-test-email",
+      ),
+    );
+  }
+  /**
+   * Business purpose: Let Admin inspect provider request evidence for the selected case.
+   * Business rules:
+   * - Admin RBAC and strict shared request validation apply; credentials never enter responses.
+   * Execution flow:
+   * 1. Validate the case/page selector and delegate bounded evidence inspection.
+   * Failure cases:
+   * - Unknown cases, unsupported providers and invalid evidence use standard problems.
+   * Side effects:
+   * - Provider metadata read and, for selection, a minimal audit artifact; no settlement or slot release.
+   */
+  @Post("connections/:id/evidence")
+  async recordProviderEvidence(
+    @Param("id") id: string,
+    @Body(
+      new ZodValidationPipe(
+        aiProviderEvidenceRequestSchema,
+        SHARED_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: AiProviderEvidenceRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.history.evidence(
+        id,
+        body,
+        req.user?.id ?? null,
+        req.correlationId ?? "provider-evidence",
+      ),
+    );
+  }
+  /**
+   * Business purpose: Let Admin inspect provider request evidence for the selected case.
+   * Business rules:
+   * - Admin RBAC and strict shared request validation apply; credentials never enter responses.
+   * Execution flow:
+   * 1. Validate the case/page selector and delegate bounded evidence inspection.
+   * Failure cases:
+   * - Unknown cases, unsupported providers and invalid evidence use standard problems.
+   * Side effects:
+   * - Provider metadata read and, for selection, a minimal audit artifact; no settlement or slot release.
+   */
+  @Post("connections/:id/requests")
+  async providerRequests(
+    @Param("id") id: string,
+    @Body(
+      new ZodValidationPipe(
+        aiProviderHistoryRequestSchema,
+        SHARED_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: AiProviderHistoryRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.history.history(
+        id,
+        body,
+        req.correlationId ?? "provider-history",
+      ),
+    );
+  }
+  /**
+   * Business purpose: Manage the Admin's opt-in provider monitoring policy and safe status.
+   * Business rules:
+   * - Admin RBAC applies; shared strict validation prevents extra settings or secrets.
+   * Execution flow:
+   * 1. Delegate the saved connection's monitoring request and return its public view.
+   * Failure cases:
+   * - Missing connections, stale versions and invalid settings retain standard problem responses.
+   * Side effects:
+   * - Delegated monitoring metadata access only; no immediate email or model invocation.
+   */
+  @Put("connections/:id/monitoring")
+  async saveProviderMonitoring(
+    @Param("id") id: string,
+    @Req() req: AuthenticatedRequest,
+    @Body(
+      new ZodValidationPipe(
+        aiProviderMonitoringWriteSchema,
+        SHARED_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: AiProviderMonitoringWrite,
+  ) {
+    return resultEnvelope(
+      await this.monitoring.save(
+        id,
+        body,
+        req.correlationId ?? "provider-monitoring",
+      ),
+    );
+  }
+  /**
+   * Business purpose: Manage the Admin's opt-in provider monitoring policy and safe status.
+   * Business rules:
+   * - Admin RBAC applies; shared strict validation prevents extra settings or secrets.
+   * Execution flow:
+   * 1. Delegate the saved connection's monitoring request and return its public view.
+   * Failure cases:
+   * - Missing connections, stale versions and invalid settings retain standard problem responses.
+   * Side effects:
+   * - Delegated monitoring metadata access only; no immediate email or model invocation.
+   */
+  @Get("connections/:id/monitoring")
+  async providerMonitoring(
+    @Param("id") id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.monitoring.view(
+        id,
+        req.correlationId ?? "provider-monitoring",
+      ),
+    );
+  }
+  /**
+   * Business purpose: Let Admin discover provider models before the initial configuration save.
+   * Business rules:
+   * - Admin RBAC and a strict credential-scoped draft schema apply.
+   * Execution flow:
+   * 1. Validate the draft and delegate metadata discovery.
+   * Failure cases:
+   * - Unsupported vendors and rejected credentials use masked standard problems.
+   * Side effects:
+   * - One provider metadata read; no persistence or inference.
+   */
+  @Post("providers/models")
+  async providerModels(
+    @Body(
+      new ZodValidationPipe(
+        aiProviderDiscoverySchema,
+        SHARED_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: AiProviderDiscovery,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.providers.models(body, req.correlationId ?? "provider-models"),
+    );
+  }
+  /**
+   * Business purpose: Let Admin inspect actual saved provider quota.
+   * Business rules:
+   * - Admin RBAC applies and only a saved connection id is accepted.
+   * Execution flow:
+   * 1. Delegate account lookup and return normalized metadata.
+   * Failure cases:
+   * - Missing connections or upstream failures retain standard problems.
+   * Side effects:
+   * - One provider account read without inference or wallet changes.
+   */
+  @Post("connections/:id/account")
+  async providerAccount(
+    @Param("id") id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.providers.account(id, req.correlationId ?? "provider-account"),
+    );
+  }
   /**
    * Business purpose: Let Admin confirm actual generation from a saved model.
    * Business rules: Class-level Admin RBAC applies; only the saved model id is accepted.

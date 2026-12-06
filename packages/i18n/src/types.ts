@@ -5212,6 +5212,68 @@ export type PagesMessages = {
       };
     };
     aiConfiguration: {
+      sendTestEmail: string;
+      testEmailSent: string;
+      testEmailFailed: string;
+
+      providerRequestCopy: string;
+      providerRequestCopied: string;
+      providerRequestCopyFailed: string;
+
+      monitoringAlertStatus: string;
+      alertQueued: string;
+      alertSent: string;
+      alertRetry: string;
+      alertFailed: string;
+      alertCancelled: string;
+      providerEvidenceRationale: string;
+      providerRequestSucceeded: string;
+      providerRequestFailed: string;
+      providerRequestUnknown: string;
+      providerRequestDuration: string;
+
+      providerHistory: string;
+      providerHistoryScope: string;
+      providerHistoryConnection: string;
+      providerHistoryEmpty: string;
+      providerHistoryPrevious: string;
+      providerHistoryNext: string;
+      providerHistoryUse: string;
+      providerHistoryManual: string;
+      providerHistoryVerified: string;
+      providerHistoryAck: string;
+      providerHistoryApply: string;
+      providerHistoryInput: string;
+      providerHistoryOutput: string;
+      providerHistoryRead: string;
+      providerHistoryWrite: string;
+      providerHistoryPage: string;
+      providerHistoryTotal: string;
+      providerHistoryReference: string;
+      providerHistoryNoSupport: string;
+
+      monitoringTitle: string;
+      monitoringEnabled: string;
+      monitoringEmail: string;
+      monitoringThreshold: string;
+      monitoringRecipient: string;
+      monitoringSave: string;
+      monitoringLastCheck: string;
+      monitoringQueued: string;
+      monitoringSaveFirst: string;
+      monitoringSaved: string;
+      monitoringStale: string;
+
+      providerType: string;
+      providerCustom: string;
+      loadModels: string;
+      checkAccount: string;
+      providerFailed: string;
+      providerUsed: string;
+      providerRemaining: string;
+      providerUnknown: string;
+      providerSelectModel: string;
+
       // Shared collection controls keep both locales complete for compact Admin inventories.
       collection: {
         search: string;

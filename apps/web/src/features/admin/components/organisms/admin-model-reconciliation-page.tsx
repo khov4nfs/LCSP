@@ -19,6 +19,7 @@ import {
 import { resolveAppMessage } from "@/lib/i18n";
 import { AdminPagination } from "../molecules/admin-pagination";
 import { AdminPageHeader } from "../molecules/admin-page-header";
+import { AdminAiProviderHistory } from "./admin-ai-provider-history";
 import { AdminModelReconciliationDetailDialog } from "../molecules/admin-model-reconciliation-detail-dialog";
 import { AdminReconciliationSettlementForm } from "./admin-reconciliation-settlement-form";
 import { AdminModelReconciliationTable } from "./admin-model-reconciliation-table";
@@ -171,7 +172,23 @@ export function AdminModelReconciliationPage() {
         </>
       ) : null}
       <AdminModelReconciliationDetailDialog
-        settlementContent={detail.data ? <AdminReconciliationSettlementForm key={detail.data.caseId} detail={detail.data} onDone={()=>selectCase(null)} /> : null}
+        providerHistoryContent={
+          detail.data ? (
+            <AdminAiProviderHistory
+              key={detail.data.caseId}
+              caseId={detail.data.caseId}
+            />
+          ) : null
+        }
+        settlementContent={
+          detail.data ? (
+            <AdminReconciliationSettlementForm
+              key={detail.data.caseId}
+              detail={detail.data}
+              onDone={() => selectCase(null)}
+            />
+          ) : null
+        }
         caseId={selectedCaseId}
         detail={detail.data}
         isLoading={detail.isLoading}

@@ -158,3 +158,7 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - Keep VND payment amounts separate from order credit units. Verify null units remain unknown, large integers remain exact, and reconciliation labels do not imply that a pending order has already credited the wallet.
 - For long payment dialogs, verify initial focus does not scroll past the customer section; the title/close control must stay visible while the body scrolls on mobile.
 - Billing workbench verification: restore validated tab/filter/page state through reload and back/forward, include search in export/cache identity, and neutralize CSV formula operators behind Unicode/control whitespace. Check computed control heights rather than animated popup geometry.
+
+- Provider configuration verification: preserve providerType in public-view-to-form mapping; never copy hasApiKey into writes. Verify draft model discovery, saved-key quota checks, independent monitoring save and request-history prefill without replacing a message ID with a provider request ID.
+
+- AI form dirty-state verification: initial load, opening editors and switching tabs stay clean; only real edits mark dirty; successful save and reverting an edit clear it. Optional role controls and undefined secret slots must use a stable baseline without serializing key material or blank role mappings.

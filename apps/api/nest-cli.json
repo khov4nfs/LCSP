@@ -5,6 +5,7 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
+    "watchAssets": true,
     "assets": [
       "**/*.json",
       "platform/mail/templates/**/*.html",

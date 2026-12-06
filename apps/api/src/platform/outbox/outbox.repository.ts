@@ -1,3 +1,4 @@
+import { AI_PROVIDER_EVENTS } from "@lcsp/contracts/shared";
 import { isRetiredOutboxEventType } from "./retired-event-policy.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -159,6 +160,8 @@ export class OutboxRepository {
         )
           AND "eventType" <> ${RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback}
           AND "eventType" <> ${NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail}
+          -- Provider quota emails have their own short DB lease; they must never escape to RabbitMQ.
+          AND "eventType" <> ${AI_PROVIDER_EVENTS.quotaAlert}
         ORDER BY "createdAt" ASC
         LIMIT ${batchSize}
         FOR UPDATE SKIP LOCKED

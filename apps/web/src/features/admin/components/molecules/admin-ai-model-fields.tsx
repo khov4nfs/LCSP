@@ -1,4 +1,5 @@
 "use client";
+import { AdminAiProviderModels } from "./admin-ai-provider-models";
 import type { AiConfigurationWrite } from "@lcsp/contracts/shared";
 import { resolveAppMessage } from "@/lib/i18n";
 import { AdminAiField, AdminAiSelect, AdminAiToggle } from "./admin-ai-fields";
@@ -31,6 +32,7 @@ export function AdminAiModelFields({
         </AdminAiSelect>
         <div className="sm:col-span-2">
           <AdminAiField name={`models.${index}.model`} label="model" />
+          <AdminAiProviderModels index={index} />
         </div>
         <AdminAiField
           name={`models.${index}.contextWindowTokens`}

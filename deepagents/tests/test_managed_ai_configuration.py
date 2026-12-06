@@ -134,3 +134,19 @@ def test_managed_routes_construct_real_native_clients_with_trusted_identity(mana
     identity=request_identity(model,'ab'*32)
     assert identity['provider'] == protocol
     assert identity['model'] == 'configured-model'
+
+
+def test_management_provider_identity_does_not_change_native_inference_transport(managed):
+    """Provider adapter metadata must not replace the explicitly configured inference protocol."""
+    data = bundle()
+    # Future management integrations can be unsupported while the existing OpenAI/Anthropic-compatible route stays usable.
+    data["data"]["connections"][0]["providerType"] = "TEAMSOCLO"
+    managed.setattr(httpx, "get", lambda url, **kwargs: httpx.Response(200, json=data, request=httpx.Request("GET", url)))
+    calls = []
+    managed.setattr(model_policy, "init_chat_model", lambda name, **kwargs: calls.append((name, kwargs)) or SimpleNamespace())
+    config = model_policy.resolve_role("assessment-root")
+    model_policy.build_model(config)
+    assert config.provider == "anthropic"
+    assert config.protocol == "anthropic"
+    assert calls[0][1]["base_url"] == "https://api.example.com"
+    assert calls[0][1]["api_key"] == "managed-key-secret"

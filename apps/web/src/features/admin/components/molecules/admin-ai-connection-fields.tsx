@@ -1,5 +1,5 @@
 "use client";
-import { AI_PROTOCOLS } from "@lcsp/contracts/shared";
+import { AI_PROTOCOLS, AI_PROVIDER_TYPES } from "@lcsp/contracts/shared";
 import { resolveAppMessage } from "@/lib/i18n";
 import { AdminAiField, AdminAiSelect, AdminAiToggle } from "./admin-ai-fields";
 import { AdminAiIdentifierDialog } from "./admin-ai-identifier-dialog";
@@ -23,6 +23,16 @@ export function AdminAiConnectionFields({
           {Object.values(AI_PROTOCOLS).map((protocol) => (
             <option key={protocol}>{protocol}</option>
           ))}
+        </AdminAiSelect>
+        {/* Management capabilities are selected explicitly; the inference protocol remains independent. */}
+        <AdminAiSelect
+          name={`connections.${index}.providerType`}
+          label="pages.admin.aiConfiguration.providerType"
+        >
+          <option value={AI_PROVIDER_TYPES.custom}>
+            {resolveAppMessage("pages.admin.aiConfiguration.providerCustom")}
+          </option>
+          <option value={AI_PROVIDER_TYPES.teamSoclo}>TeamSocLo</option>
         </AdminAiSelect>
         <div className="sm:col-span-2">
           <AdminAiField name={`connections.${index}.baseUrl`} label="baseUrl" />

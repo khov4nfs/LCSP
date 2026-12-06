@@ -698,3 +698,39 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Focused admission/settlement tests were updated while the separate production-debit suite retained old fixture assumptions.
 - **Resolution & Invariant**: Use genuinely missing tariff snapshots for unresolved-pricing protections; verify omitted secondary rates are free with counts retained, expired unknown calls release capacity, and a fourth live call still rejects. Preserve recorded-usage immutability, atomic debit rollback and sponsorship isolation.
 - **Verification**: The original three tests fail locally on an isolated PostgreSQL database; all 35 Phase D tests pass with the updated fixtures, with scoped ESLint passing.
+
+
+## 2026-12-06 — Provider management identity is independent of inference protocol
+- **Context / Symptom**: Extensible provider management requires choosing a vendor API without changing existing Anthropic/OpenAI/Google inference connections.
+- **Root Cause**: A protocol identifies a wire format, not the vendor that owns account/quota APIs; reusing old credentials after a provider-type change could cross credential boundaries.
+- **Resolution & Invariant**: Keep providerType optional for legacy configurations, select management adapters explicitly, require key re-entry on provider changes, and bind each adapter to reviewed destinations. Unsupported adapters expose capabilities=false; absent quota stays null. Worker SDK routing remains protocol-based.
+- **Verification**: RED→GREEN encrypted-key switch test, adapter/registry/bounded transport tests and a Python managed-route regression confirm no credential leakage or inference-protocol change.
+
+## 2026-12-06 — Preserve management provider identity in public-view form mapping
+- Incident: Browser verification showed a saved TEAMSOCLO connection as CUSTOM because the explicit public-view-to-form projection omitted the new optional providerType field.
+- Root cause: Contract/view support was added without updating the narrow editable-field projection.
+- Invariant: Every nonsecret writable identity field must survive view-to-form mapping; secret-presence flags and plaintext keys must remain excluded.
+- Verification: admin-ai-provider-form.test.ts reproduces undefined vs TEAMSOCLO before the fix; browser checks the selected management provider and discovery capability after the fix.
+
+## 2026-12-06 — Provider monitoring leases and request evidence boundaries
+- Incident: New management monitoring must coordinate multiple API instances without mixing provider-key history with physical invocation authority.
+- Root cause: JavaScript Date truncates PostgreSQL sub-millisecond timestamps; response/message IDs and management request IDs also have different meanings.
+- Invariant: Normalize timestamp CAS lease tokens to milliseconds at creation. Accept account snapshots only under the captured config version and current lease; verify request attribution only with explicit request ID, saved connection and credential generation. Unknown provenance remains manual.
+- Verification: Real PostgreSQL lease/outbox tests cover concurrency, expiry, rotation, SMTP retry/DLQ and no financial writes. Exact/message/missing/rotated-ID tests and browser prefill flow preserve the separate settlement preview/confirm path.
+
+## 2026-12-06 — Verify the live API schema after shared-contract changes
+- Incident: The customer form accepted providerType but local NestJS still returned HTTP 400 for that field; mock browser tests had not exercised the old running API process.
+- Root cause: The long-running API process retained the earlier loaded contract/controller modules. Rebuilding emitted files did not itself reload the process.
+- Invariant: After shared contracts or API modules change, verify a live read-only/stale-version validation request against the actual running API, not only fixture browser tests. Coordinate an authorized API restart when live process/schema versions diverge.
+- Verification: Legacy stale-version saves returned 409; the same payload with providerType returned 400 directly from NestJS and through BFF, with unchanged DB configuration version. After the user-authorized API restart, both direct API and BFF accept providerType (stale probes now return 409). Browser save succeeds, persisted configuration advances from version 6 to 7 with TEAMSOCLO, and the real connection editor displays Provider monitoring. API health remains 200.
+
+## 2026-12-06 — Stable defaults for controlled AI configuration fields
+- Incident: AI configuration displayed unsaved changes on initial load and after reverting a real edit.
+- Root cause: Mounting optional role Controllers added keys absent from the default baseline; opening a password field likewise registered an undefined apiKey key absent from defaults. React Hook Form compares object key sets as well as values.
+- Invariant: Seed all controlled optional roles with explicit blank inheritance values and register the empty secret slot as undefined in the baseline. Normalize blank roles out of validated writes and never populate any stored key value.
+- Verification: Permanent Playwright reproducer failed on initial load before the fix, then on revert until the empty secret baseline was fixed. GREEN covers initial load, tab navigation, editor mount, real edits, successful save/remount and revert; unit tests preserve providerType and exclude key material from JSON.
+
+### 2026-12-06 — Email templates added during watch
+- Root cause: Nest compiled service changes but did not copy newly added HTML assets into dist; source-only tests missed ENOENT.
+- Invariant: enable asset watching and verify template availability in the running build before declaring email delivery ready.
+- Verification: scripts/mail-assets-watch.test.mjs and compiled renderer smoke check.
