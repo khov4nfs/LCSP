@@ -242,6 +242,8 @@ const optionalPositiveQueryInteger = z.preprocess(
 );
 
 export const billingAdminDashboardQuerySchema = z.object({
+  // Bounded Admin search is shared by paginated payments and the complete CSV projection.
+  search: z.string().trim().max(200).optional(),
   period: z.enum(BILLING_ADMIN_PERIODS).default(BILLING_ADMIN_PERIODS.d30),
   status: z
     .enum(BILLING_ADMIN_PAYMENT_FILTERS)
@@ -259,6 +261,7 @@ export const billingAdminExportQuerySchema =
     period: true,
     status: true,
     gateway: true,
+    search: true,
   });
 export type BillingAdminExportQuery = z.infer<
   typeof billingAdminExportQuerySchema
@@ -286,6 +289,8 @@ export const billingAdminPaymentRowSchema = z.object({
       paymentCode: nonEmptyText,
       status: z.enum(BILLING_ORDER_STATUSES),
       creditUnits: nonNegativeIntegerText.nullable(),
+      // Older report fixtures may omit this fact; never infer the order amount from the received transfer.
+      amountVnd: nonNegativeIntegerText.nullable().optional(),
     })
     .nullable(),
 });
@@ -297,6 +302,10 @@ export const billingAdminSummarySchema = z.object({
   settledTopUpVnd: nonNegativeIntegerText,
   pendingReconciliationCount: z.number().int().safe().nonnegative(),
   duplicatePaymentCount: z.number().int().safe().nonnegative(),
+  // Optional for older report fixtures; missing evidence must remain unknown in the UI.
+  pendingReconciliationAmountVnd: nonNegativeIntegerText.optional(),
+  successfulPaymentCount: z.number().int().safe().nonnegative().optional(),
+  processedPaymentCount: z.number().int().safe().nonnegative().optional(),
   settledTopUpTrend: z
     .array(
       z.object({
@@ -304,12 +313,17 @@ export const billingAdminSummarySchema = z.object({
         amountVnd: nonNegativeIntegerText,
       }),
     )
-    .length(7),
+    // Daily buckets cover the selected UTC period, from one MTD day up to ninety days.
+    .min(1)
+    .max(90),
 });
 export type BillingAdminSummary = z.infer<typeof billingAdminSummarySchema>;
 
 export const billingAdminDashboardSchema = z.object({
   period: z.enum(BILLING_ADMIN_PERIODS),
+  // Optional for older fixtures; the live API supplies the authoritative reporting window.
+  periodFrom: z.iso.datetime().optional(),
+  periodTo: z.iso.datetime().optional(),
   summary: billingAdminSummarySchema,
   items: z.array(billingAdminPaymentRowSchema),
   page: z.number().int().safe().positive(),
@@ -350,21 +364,25 @@ export type BillingAdminReconciliationListQuery = z.infer<
   typeof billingAdminReconciliationListQuerySchema
 >;
 
-export const billingAdminResolveSchema = z.object({
-  billingOrderId: nonEmptyText,
+// Exact code lookup supports Admin review without requiring opaque order IDs.
+export const billingAdminResolveSchema = z.strictObject({
+  billingOrderId: nonEmptyText.optional(),
+  paymentCode: z.string().trim().min(1).max(200).optional(),
   expectedVersion: z.number().int().safe().min(0),
-  rationale: nonEmptyText,
-});
+  rationale: z.string().trim().min(1).max(2000),
+}).refine((value) => Boolean(value.billingOrderId) !== Boolean(value.paymentCode));
 export type BillingAdminResolveRequest = z.infer<
   typeof billingAdminResolveSchema
 >;
 
-export const billingAdminRejectSchema = z.object({
+export const billingAdminRejectSchema = z.strictObject({
   expectedStatus: z
     .enum(PAYMENT_RECONCILIATION_STATUSES)
     .default(PAYMENT_RECONCILIATION_STATUSES.NEEDS_REVIEW),
   expectedVersion: z.number().int().safe().min(0),
-  rationale: nonEmptyText,
+  rationale: z.string().trim().min(1).max(2000),
+  // Presence means a full bank refund has already been made, not permission to initiate one.
+  refundReference: z.string().trim().min(1).max(200).optional(),
 });
 export type BillingAdminRejectRequest = z.infer<
   typeof billingAdminRejectSchema

@@ -1,0 +1,594 @@
+{
+  "period": "MTD",
+  "summary": {
+    "settledTopUpVnd": "2200000",
+    "pendingReconciliationCount": 3,
+    "duplicatePaymentCount": 0,
+    "settledTopUpTrend": [
+      {
+        "day": "2026-12-01",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-02",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-03",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-04",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-05",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-06",
+        "amountVnd": "2200000"
+      }
+    ],
+    "successfulPaymentCount": 22,
+    "processedPaymentCount": 25,
+    "pendingReconciliationAmountVnd": "300000"
+  },
+  "items": [
+    {
+      "id": "demo-wb-001",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-001",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-1",
+        "email": "demo-1@lcsp.local",
+        "displayName": "Demo Customer 1"
+      },
+      "order": {
+        "id": "demo-order-1",
+        "paymentCode": "DEMO-WB-001",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-002",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-002",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-2",
+        "email": "demo-2@lcsp.local",
+        "displayName": "Demo Customer 2"
+      },
+      "order": {
+        "id": "demo-order-2",
+        "paymentCode": "DEMO-WB-002",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-003",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-003",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-3",
+        "email": "demo-3@lcsp.local",
+        "displayName": "Demo Customer 3"
+      },
+      "order": {
+        "id": "demo-order-3",
+        "paymentCode": "DEMO-WB-003",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-004",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-004",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-4",
+        "email": "demo-4@lcsp.local",
+        "displayName": "Demo Customer 4"
+      },
+      "order": {
+        "id": "demo-order-4",
+        "paymentCode": "DEMO-WB-004",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-005",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-005",
+      "amountVnd": "100000",
+      "reconciliationStatus": "AMOUNT_MISMATCH",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-5",
+        "email": "demo-5@lcsp.local",
+        "displayName": "Demo Customer 5"
+      },
+      "order": {
+        "id": "demo-order-5",
+        "paymentCode": "DEMO-WB-005",
+        "status": "PENDING_RECONCILIATION",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-006",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-006",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-6",
+        "email": "demo-6@lcsp.local",
+        "displayName": "Demo Customer 6"
+      },
+      "order": {
+        "id": "demo-order-6",
+        "paymentCode": "DEMO-WB-006",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-007",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-007",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-7",
+        "email": "demo-7@lcsp.local",
+        "displayName": "Demo Customer 7"
+      },
+      "order": {
+        "id": "demo-order-7",
+        "paymentCode": "DEMO-WB-007",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-008",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-008",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-8",
+        "email": "demo-8@lcsp.local",
+        "displayName": "Demo Customer 8"
+      },
+      "order": {
+        "id": "demo-order-8",
+        "paymentCode": "DEMO-WB-008",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-009",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-009",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-9",
+        "email": "demo-9@lcsp.local",
+        "displayName": "Demo Customer 9"
+      },
+      "order": {
+        "id": "demo-order-9",
+        "paymentCode": "DEMO-WB-009",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-010",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-010",
+      "amountVnd": "100000",
+      "reconciliationStatus": "UNMATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-10",
+        "email": "demo-10@lcsp.local",
+        "displayName": "Demo Customer 10"
+      },
+      "order": {
+        "id": "demo-order-10",
+        "paymentCode": "DEMO-WB-010",
+        "status": "PENDING_RECONCILIATION",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-011",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-011",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-11",
+        "email": "demo-11@lcsp.local",
+        "displayName": "Demo Customer 11"
+      },
+      "order": {
+        "id": "demo-order-11",
+        "paymentCode": "DEMO-WB-011",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-012",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-012",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-12",
+        "email": "demo-12@lcsp.local",
+        "displayName": "Demo Customer 12"
+      },
+      "order": {
+        "id": "demo-order-12",
+        "paymentCode": "DEMO-WB-012",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-013",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-013",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-13",
+        "email": "demo-13@lcsp.local",
+        "displayName": "Demo Customer 13"
+      },
+      "order": {
+        "id": "demo-order-13",
+        "paymentCode": "DEMO-WB-013",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-014",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-014",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-14",
+        "email": "demo-14@lcsp.local",
+        "displayName": "Demo Customer 14"
+      },
+      "order": {
+        "id": "demo-order-14",
+        "paymentCode": "DEMO-WB-014",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-015",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-015",
+      "amountVnd": "100000",
+      "reconciliationStatus": "NEEDS_REVIEW",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-15",
+        "email": "demo-15@lcsp.local",
+        "displayName": "Demo Customer 15"
+      },
+      "order": {
+        "id": "demo-order-15",
+        "paymentCode": "DEMO-WB-015",
+        "status": "PENDING_RECONCILIATION",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-016",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-016",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-16",
+        "email": "demo-16@lcsp.local",
+        "displayName": "Demo Customer 16"
+      },
+      "order": {
+        "id": "demo-order-16",
+        "paymentCode": "DEMO-WB-016",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-017",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-017",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-17",
+        "email": "demo-17@lcsp.local",
+        "displayName": "Demo Customer 17"
+      },
+      "order": {
+        "id": "demo-order-17",
+        "paymentCode": "DEMO-WB-017",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-018",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-018",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-18",
+        "email": "demo-18@lcsp.local",
+        "displayName": "Demo Customer 18"
+      },
+      "order": {
+        "id": "demo-order-18",
+        "paymentCode": "DEMO-WB-018",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-019",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-019",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-19",
+        "email": "demo-19@lcsp.local",
+        "displayName": "Demo Customer 19"
+      },
+      "order": {
+        "id": "demo-order-19",
+        "paymentCode": "DEMO-WB-019",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-020",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-020",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-20",
+        "email": "demo-20@lcsp.local",
+        "displayName": "Demo Customer 20"
+      },
+      "order": {
+        "id": "demo-order-20",
+        "paymentCode": "DEMO-WB-020",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-021",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-021",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-21",
+        "email": "demo-21@lcsp.local",
+        "displayName": "Demo Customer 21"
+      },
+      "order": {
+        "id": "demo-order-21",
+        "paymentCode": "DEMO-WB-021",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-022",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-022",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-22",
+        "email": "demo-22@lcsp.local",
+        "displayName": "Demo Customer 22"
+      },
+      "order": {
+        "id": "demo-order-22",
+        "paymentCode": "DEMO-WB-022",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-023",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-023",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-23",
+        "email": "demo-23@lcsp.local",
+        "displayName": "Demo Customer 23"
+      },
+      "order": {
+        "id": "demo-order-23",
+        "paymentCode": "DEMO-WB-023",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-024",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-024",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-24",
+        "email": "demo-24@lcsp.local",
+        "displayName": "Demo Customer 24"
+      },
+      "order": {
+        "id": "demo-order-24",
+        "paymentCode": "DEMO-WB-024",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-wb-025",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-WB-025",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-25",
+        "email": "demo-25@lcsp.local",
+        "displayName": "Demo Customer 25"
+      },
+      "order": {
+        "id": "demo-order-25",
+        "paymentCode": "DEMO-WB-025",
+        "status": "CREDITED",
+        "creditUnits": "100000",
+        "amountVnd": "100000"
+      }
+    }
+  ],
+  "page": 1,
+  "pageSize": 20,
+  "totalCount": 25,
+  "periodFrom": "2026-12-01T00:00:00.000Z",
+  "periodTo": "2026-12-06T12:00:00.000Z"
+}

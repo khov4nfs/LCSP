@@ -1,0 +1,636 @@
+{
+  "users": [
+    {
+      "index": 0,
+      "name": "Demo · Nguyễn Văn An",
+      "email": "billing-ui-demo-01@lcsp.local"
+    },
+    {
+      "index": 1,
+      "name": "Demo · Trần Thị Bình",
+      "email": "billing-ui-demo-02@lcsp.local"
+    },
+    {
+      "index": 2,
+      "name": "Demo · Lê Minh Chi",
+      "email": "billing-ui-demo-03@lcsp.local"
+    },
+    {
+      "index": 3,
+      "name": "Demo · Phạm Quốc Dũng",
+      "email": "billing-ui-demo-04@lcsp.local"
+    },
+    {
+      "index": 4,
+      "name": "Demo · Vũ Thu Hà",
+      "email": "billing-ui-demo-05@lcsp.local"
+    },
+    {
+      "index": 5,
+      "name": "Demo · Đỗ Hoàng Nam",
+      "email": "billing-ui-demo-06@lcsp.local"
+    }
+  ],
+  "payments": [
+    {
+      "number": 1,
+      "userIndex": 0,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 2,
+      "userIndex": 1,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 3,
+      "userIndex": 2,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 4,
+      "userIndex": 3,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 5,
+      "userIndex": 4,
+      "daysAgo": 0,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 6,
+      "userIndex": 5,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 7,
+      "userIndex": 0,
+      "daysAgo": 0,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 8,
+      "userIndex": 1,
+      "daysAgo": 0,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 9,
+      "userIndex": 2,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 10,
+      "userIndex": 3,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 11,
+      "userIndex": 4,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 12,
+      "userIndex": 5,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 13,
+      "userIndex": 0,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 14,
+      "userIndex": 1,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 15,
+      "userIndex": 2,
+      "daysAgo": 0,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 16,
+      "userIndex": 3,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 17,
+      "userIndex": 4,
+      "daysAgo": 0,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 18,
+      "userIndex": 5,
+      "daysAgo": 0,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 19,
+      "userIndex": 0,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 20,
+      "userIndex": 1,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 21,
+      "userIndex": 2,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 22,
+      "userIndex": 3,
+      "daysAgo": 0,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 23,
+      "userIndex": 4,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 24,
+      "userIndex": 5,
+      "daysAgo": 0,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 25,
+      "userIndex": 0,
+      "daysAgo": 0,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 26,
+      "userIndex": 1,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 27,
+      "userIndex": 2,
+      "daysAgo": 0,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 28,
+      "userIndex": 3,
+      "daysAgo": 0,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 29,
+      "userIndex": 4,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 30,
+      "userIndex": 5,
+      "daysAgo": 0,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 31,
+      "userIndex": 0,
+      "daysAgo": 1,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 32,
+      "userIndex": 1,
+      "daysAgo": 2,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 33,
+      "userIndex": 2,
+      "daysAgo": 3,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 34,
+      "userIndex": 3,
+      "daysAgo": 4,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 35,
+      "userIndex": 4,
+      "daysAgo": 5,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 36,
+      "userIndex": 5,
+      "daysAgo": 1,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 37,
+      "userIndex": 0,
+      "daysAgo": 2,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 38,
+      "userIndex": 1,
+      "daysAgo": 3,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 39,
+      "userIndex": 2,
+      "daysAgo": 4,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 40,
+      "userIndex": 3,
+      "daysAgo": 5,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 41,
+      "userIndex": 4,
+      "daysAgo": 1,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 42,
+      "userIndex": 5,
+      "daysAgo": 2,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 43,
+      "userIndex": 0,
+      "daysAgo": 8,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 44,
+      "userIndex": 1,
+      "daysAgo": 12,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 45,
+      "userIndex": 2,
+      "daysAgo": 17,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 46,
+      "userIndex": 3,
+      "daysAgo": 22,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 47,
+      "userIndex": 4,
+      "daysAgo": 26,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 48,
+      "userIndex": 5,
+      "daysAgo": 31,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 49,
+      "userIndex": 0,
+      "daysAgo": 36,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 50,
+      "userIndex": 1,
+      "daysAgo": 40,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 51,
+      "userIndex": 2,
+      "daysAgo": 45,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 52,
+      "userIndex": 3,
+      "daysAgo": 50,
+      "status": "MATCHED",
+      "reason": null,
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 53,
+      "userIndex": 4,
+      "daysAgo": 55,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "UNDERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "190000"
+    },
+    {
+      "number": 54,
+      "userIndex": 5,
+      "daysAgo": 59,
+      "status": "AMOUNT_MISMATCH",
+      "reason": "OVERPAYMENT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "520000"
+    },
+    {
+      "number": 55,
+      "userIndex": 0,
+      "daysAgo": 64,
+      "status": "UNMATCHED",
+      "reason": "UNMATCHED_PAYMENT_CODE",
+      "orderStatus": null,
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    },
+    {
+      "number": 56,
+      "userIndex": 1,
+      "daysAgo": 69,
+      "status": "NEEDS_REVIEW",
+      "reason": "AMBIGUOUS_ORDER_MATCH",
+      "orderStatus": null,
+      "orderAmountVnd": "50000",
+      "receivedAmountVnd": "50000"
+    },
+    {
+      "number": 57,
+      "userIndex": 2,
+      "daysAgo": 73,
+      "status": "DUPLICATE",
+      "reason": "DUPLICATE_PROVIDER_TRANSACTION",
+      "orderStatus": "CREDITED",
+      "orderAmountVnd": "100000",
+      "receivedAmountVnd": "100000"
+    },
+    {
+      "number": 58,
+      "userIndex": 3,
+      "daysAgo": 78,
+      "status": "REJECTED",
+      "reason": "INBOUND_REQUIRED",
+      "orderStatus": null,
+      "orderAmountVnd": "200000",
+      "receivedAmountVnd": "200000"
+    },
+    {
+      "number": 59,
+      "userIndex": 4,
+      "daysAgo": 83,
+      "status": "NEEDS_REVIEW",
+      "reason": "EXPIRED_ORDER",
+      "orderStatus": "EXPIRED",
+      "orderAmountVnd": "500000",
+      "receivedAmountVnd": "500000"
+    },
+    {
+      "number": 60,
+      "userIndex": 5,
+      "daysAgo": 88,
+      "status": "NEEDS_REVIEW",
+      "reason": "OWNERSHIP_CONFLICT",
+      "orderStatus": "PENDING_RECONCILIATION",
+      "orderAmountVnd": "1000000",
+      "receivedAmountVnd": "1000000"
+    }
+  ]
+}

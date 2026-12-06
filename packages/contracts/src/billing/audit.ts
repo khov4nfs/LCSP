@@ -1,4 +1,6 @@
 export const BILLING_AUDIT_EVENT_TYPES = {
+  // Records evidence of a completed external bank refund; never initiates a transfer.
+  paymentRefundRecorded: "billing.payment.refund_recorded",
   orderCreated: "billing.order.created",
   orderExpired: "billing.order.expired",
   reconciliationDecided: "billing.reconciliation.decided",

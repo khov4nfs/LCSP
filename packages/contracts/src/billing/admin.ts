@@ -16,6 +16,8 @@ export type BillingAdminPeriod =
   (typeof BILLING_ADMIN_PERIODS)[keyof typeof BILLING_ADMIN_PERIODS];
 
 export const BILLING_ADMIN_PAYMENT_FILTERS = {
+  // Admin drilldown groups unresolved payment states without conflating them with one stored status.
+  needsAttention: "NEEDS_ATTENTION",
   all: "ALL",
   matched: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
   unmatched: PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
@@ -39,3 +41,10 @@ export type BillingAdminGateway =
 export type BillingAdminSummary = BillingAdminSummarySchema;
 export type BillingAdminPaymentRow = BillingAdminPaymentRowSchema;
 export type BillingAdminDashboard = BillingAdminDashboardSchema;
+
+// This list owns the pending-payment KPI and its matching drilldown/export filter.
+export const BILLING_ADMIN_ATTENTION_STATUSES = [
+  PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
+  PAYMENT_RECONCILIATION_STATUSES.AMOUNT_MISMATCH,
+  PAYMENT_RECONCILIATION_STATUSES.NEEDS_REVIEW,
+] as const;

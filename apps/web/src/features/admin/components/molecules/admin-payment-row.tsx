@@ -1,4 +1,5 @@
-import type { BillingAdminPaymentRow } from "@lcsp/contracts/billing";
+import { formatBillingReceivedAt } from "../../utils/admin-billing-presentation";
+import { EyeIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -9,18 +10,7 @@ import {
 
 import { AdminPaymentStatusBadge } from "./admin-payment-status-badge";
 
-type AdminPaymentRowProps = {
-  item: BillingAdminPaymentRow;
-  orderLabel: string;
-  customerLabel: string;
-  amountLabel: string;
-  creditsLabel: string;
-  gatewayLabel: string;
-  webhookLabel: string;
-  orderStatusLabel: string;
-  actionLabel: string;
-  onSelect: (item: BillingAdminPaymentRow) => void;
-};
+import type { AdminPaymentRowProps } from "../../types/admin-payment-row.types";
 
 /**
  * Business purpose: Render one admin billing payment row aligned to Figma master 1682:1261 (LCSP Data / Table row / payment).
@@ -40,6 +30,7 @@ export function AdminPaymentRow({
   item,
   orderLabel,
   customerLabel,
+  customerEmail,
   amountLabel,
   creditsLabel,
   gatewayLabel,
@@ -80,6 +71,10 @@ export function AdminPaymentRow({
           </TooltipTrigger>
           <TooltipContent>{customerLabel}</TooltipContent>
         </Tooltip>
+        {/* Keep the account name primary and its email available for disambiguation. */}
+        {customerEmail ? (
+          <span className="mt-1 block truncate text-xs">{customerEmail}</span>
+        ) : null}
       </td>
       <td className="whitespace-nowrap px-2 py-4 text-right tabular-nums text-muted-foreground">
         {amountLabel}
@@ -105,14 +100,19 @@ export function AdminPaymentRow({
           orderStatus={item.order?.status}
         />
       </td>
+      <td className="px-2 py-4 text-xs tabular-nums text-muted-foreground">
+        <time dateTime={item.receivedAt}>
+          {formatBillingReceivedAt(item.receivedAt)}
+        </time>
+      </td>
       <td className="px-2 py-4">
         <Button
-          className="h-auto px-0 text-muted-foreground hover:text-foreground"
-          variant="link"
-          size="sm"
+          variant="ghost"
+          size="icon"
+          aria-label={actionLabel}
           onClick={() => onSelect(item)}
         >
-          {actionLabel}
+          <EyeIcon className="size-4" aria-hidden="true" />
         </Button>
       </td>
     </tr>

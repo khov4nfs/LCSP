@@ -6,7 +6,7 @@ import {
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
 
-export const BILLING_ADMIN_PAGE_SIZE = 3;
+export const BILLING_ADMIN_PAGE_SIZE = 20;
 
 export const BILLING_ADMIN_PERIOD_OPTIONS = [
   {
@@ -39,6 +39,10 @@ export const BILLING_ADMIN_GATEWAY_OPTIONS = [
 ] as const satisfies ReadonlyArray<{ value: string; labelKey: MessageKey }>;
 
 export const BILLING_ADMIN_FILTER_OPTIONS = [
+  {
+    value: BILLING_ADMIN_PAYMENT_FILTERS.needsAttention,
+    labelKey: "pages.admin.billing.filters.needsAttention",
+  },
   {
     value: BILLING_ADMIN_PAYMENT_FILTERS.all,
     labelKey: "pages.admin.billing.filters.all",
@@ -86,3 +90,9 @@ export const BILLING_ADMIN_STATUS_LABEL_KEYS = {
   keyof typeof PAYMENT_RECONCILIATION_STATUSES,
   MessageKey
 >;
+
+// Local presentation values are independent of payment lifecycle statuses.
+export const BILLING_ADMIN_VIEWS = {
+  overview: "OVERVIEW",
+  transactions: "TRANSACTIONS",
+} as const;

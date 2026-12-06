@@ -1,5 +1,22 @@
 # Lessons Learned — Working Index
 
+### 2026-12-06 — Payment review layout and native radio hit targets
+- Incident: A long single-column review buried confirmation controls; visually hidden radio inputs caused pointer interception by their labels in browser interaction checks.
+- Root cause: Receipt and decision content shared one unbounded reading sequence, and a one-pixel clipped native control did not cover its visible action choice.
+- Invariant: Separate read-only facts from writes, preserve bounded scrolling/footer and explicit UTC/credit units. Give native action radios the full visible choice hit area and retain keyboard focus. Mobile supporting disclosures must not hide the received amount or customer identity.
+- Verification: RED/GREEN Chromium layout/flow checks at 1440/390/320px, ArrowLeft/ArrowRight selection, exact money/credit component tests and local read-only API validation.
+
+### 2026-12-06 — Payment refund evidence must close future credit authority
+- Incident: Existing payment resolution accepted rejected receipts; Admin could not preview a human-readable order match or see external refund evidence.
+- Root cause: Resolution rejected only MATCHED/DUPLICATE states and the UI was read-only; rejection did not distinguish bank refund evidence from a generic closure.
+- Invariant: Preview exact server-owned customer and entitlement, then revalidate owner/amount/state/version transactionally. Closed/refunded receipts cannot credit again; external refund recording does not move bank money or wallet credit. Distinct duplicate transfers may record a refund but never credit a paid order. Preserve the original classification reason.
+- Verification: RED/GREEN PostgreSQL tests for preview/refund, stale concurrent refund-vs-credit, mismatch/owner/outgoing/pending guards, browser draft invalidation and refund acknowledgement on desktop/mobile.
+
+### 2026-12-06 — Billing KPI interaction and long-period plots
+- Incident: A nested ghost-button KPI appeared disabled on hover, and 90 daily columns became too narrow to compare.
+- Root cause: The button hover foreground competed with a nested card background; daily API granularity was used directly as display granularity.
+- Invariant: Give actionable financial KPIs explicit readable hover/focus states. Aggregate only presentation buckets with exact bigint sums, preserve partial final groups and show inclusive UTC ranges. RED/GREEN browser coverage verifies 90 days become 13 groups and attention drilldown keeps its scope.
+
 This is the concise pre-task lookup. The [incident archive](./lessons-learned.archive.md) preserves original symptoms, causes, test conditions, and dates. Read the relevant archived entry before changing a critical boundary. Add new incidents using the three-field schema below; periodically merge recurring rules into this index without discarding the archive.
 
 ## New incident schema
@@ -626,3 +643,27 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Preset buttons had no applied state and submitted the shared form draft. The history used the same expanded layout at every pane width.
 - **Resolution & Invariant**: Match presets against the applied UTC range. Change only the dates and page when choosing a preset, preserving applied model, provider, and status while leaving other drafts for explicit submission. In both history layouts, display only receipt-backed VND charges and distinguish zero from an absent receipt.
 - **Verification**: The responsive Playwright reproducer fails without the pressed period state. Regression coverage also exercises advanced drafts, keyboard disclosure, exact charges, and layout at 320 through 1440 pixels.
+
+### 2026-12-06 — Billing credit units and absent entitlements
+- Incident: Payment table and details formatted order credits as VND; missing entitlement values also require explicit null handling.
+- Root cause: Reusing the payment currency formatter obscured the distinction between order credit units and posted wallet credits.
+- Invariant: Format credit units as exact integers without currency; null remains unknown, and order status alone indicates fulfillment. Display reconciliation state independently.
+- Verification: RED/GREEN UI tests cover currency leakage, null values and large integers; browser checks cover named/fallback accounts, UTC times, mismatch and unmatched payments at three widths.
+
+### 2026-12-06 — Read-only payment investigation on small screens
+- Incident: The expanded payment dialog clipped its header and default autofocus jumped to a technical summary, scrolling past the customer section on phones.
+- Root cause: An unbounded flex body competed with the header for height, and the first tabbable element was near the end of the content.
+- Invariant: Bound the body with min-height zero and inner overflow, preserve the header, and focus the dialog title so the initial view starts with customer evidence. Original order amount must be projected separately from received money.
+- Verification: RED/GREEN viewport assertions retain title and Customer heading on mobile; browser checks cover missing evidence, mismatches and duplicates without financial writes.
+
+### 2026-12-06 — Billing report windows and exact attention drilldown
+- Incident: A fixed seven-day chart disagreed with the selected reporting period; zero days appeared as payments and the largest bar exceeded plot bounds.
+- Root cause: Chart SQL and export/dashboard cutoff logic were independent; chart scaling imposed a nonzero minimum and a 135-percent maximum.
+- Invariant: Share UTC calendar-window logic across report sections and export. Preserve zero at baseline, bound plot percentages, and map an attention KPI to all three canonical unresolved statuses with the same gateway scope.
+- Verification: RED/GREEN period and chart tests, disposable PostgreSQL timezone/group/export tests, Chromium 90-day/tooltip/drilldown/export/empty-state checks and live local BFF validation.
+
+### 2026-12-06 — Billing workbench query scope and safe CSV
+- Incident: Report state was lost on reload, search could not reach off-page payments, and quoting CSV did not neutralize formula prefixes, including Unicode whitespace.
+- Root cause: Filters lived only in component state; report/export/search/cache scopes were not unified, and CSV quoting was mistaken for spreadsheet text escaping.
+- Invariant: Validate and persist the complete presentation state; query search on the server and include it in export/cache identity. Prefix formula-like external cells after accounting for Unicode/control whitespace. Match SelectTrigger size variants instead of overriding them with lower-specificity utilities.
+- Verification: RED/GREEN CSV/control-height regressions, 744 Web tests, 205 API tests, isolated PostgreSQL off-page/code/email/export tests and 11 Chromium flows including history, invalid bookmarks, EN/VI, mobile and negative API states. Measure control CSS rather than transformed popup bounds during animation.

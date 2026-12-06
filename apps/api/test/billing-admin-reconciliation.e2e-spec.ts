@@ -110,6 +110,195 @@ describe("Admin billing reconciliation (e2e)", () => {
     await prisma.$disconnect();
   });
 
+  it("previews an exact payment code without crediting and resolves the reviewed target", async () => {
+    const denied = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/${paymentId}/preview`)
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ paymentCode: "LCSP-ADMIN-ORDER", expectedVersion: 0 });
+    assert.equal(denied.status, 403);
+    const preview = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/${paymentId}/preview`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ paymentCode: "LCSP-ADMIN-ORDER", expectedVersion: 0 });
+    assert.equal(preview.status, 200);
+    const data = successBody<{ order: { id: string }; amountVnd: string }>(
+      preview,
+    );
+    assert.equal(data.order.id, orderId);
+    assert.equal(data.amountVnd, "100000");
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
+    const confirmed = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/resolve`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        paymentCode: "LCSP-ADMIN-ORDER",
+        expectedVersion: 0,
+        rationale: "Bank receipt and customer verified",
+      });
+    assert.equal(confirmed.status, 200);
+    assert.equal(await prisma.creditLedgerEntry.count(), 1);
+  });
+
+  it("records an external refund once without wallet writes and blocks later credit", async () => {
+    const refunded = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/reject`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        expectedStatus: PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
+        expectedVersion: 0,
+        rationale: "Verified full bank refund",
+        refundReference: "BANK-REFUND-001",
+      });
+    assert.equal(refunded.status, 200);
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
+    assert.equal(
+      (
+        await prisma.paymentTransaction.findUniqueOrThrow({
+          where: { id: paymentId },
+        })
+      ).reconciliationReason,
+      PAYMENT_RECONCILIATION_REASONS.UNMATCHED_PAYMENT_CODE,
+    );
+    const detail = await httpRequest(app)
+      .get(`/admin/billing/reconciliation/${paymentId}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    assert.equal(
+      successBody<{ decision: { refundReference: string } }>(detail).decision
+        .refundReference,
+      "BANK-REFUND-001",
+    );
+    const credit = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/resolve`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        billingOrderId: orderId,
+        expectedVersion: 1,
+        rationale: "Must not credit a refunded payment",
+      });
+    assert.equal(credit.status, 409);
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
+  });
+
+  it("rejects mismatched, wrong-owner, outgoing and unfinished evidence without crediting", async () => {
+    const endpoint = `/admin/billing/reconciliation/${paymentId}`;
+    const preview = () =>
+      httpRequest(app)
+        .post(`${endpoint}/preview`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ paymentCode: "LCSP-ADMIN-ORDER", expectedVersion: 0 });
+    await prisma.paymentTransaction.update({
+      where: { id: paymentId },
+      data: { amountMinorUnits: 50000n },
+    });
+    assert.equal((await preview()).status, 422);
+    await prisma.paymentTransaction.update({
+      where: { id: paymentId },
+      data: { amountMinorUnits: 100000n, userId: "user-3" },
+    });
+    assert.equal((await preview()).status, 409);
+    await prisma.paymentTransaction.update({
+      where: { id: paymentId },
+      data: {
+        userId: null,
+        reconciliationReason: PAYMENT_RECONCILIATION_REASONS.INBOUND_REQUIRED,
+      },
+    });
+    assert.equal((await preview()).status, 409);
+    const outgoing = await httpRequest(app)
+      .patch(`${endpoint}/resolve`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        billingOrderId: orderId,
+        expectedVersion: 0,
+        rationale: "Outgoing must not credit",
+      });
+    assert.equal(outgoing.status, 409);
+    await prisma.paymentTransaction.update({
+      where: { id: paymentId },
+      data: { processingComplete: false },
+    });
+    assert.equal((await preview()).status, 404);
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
+  });
+
+  it("allows expired exact orders after review but never credits a duplicate transfer", async () => {
+    await prisma.billingOrder.update({
+      where: { id: orderId },
+      data: { status: BILLING_ORDER_STATUSES.EXPIRED },
+    });
+    const preview = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/${paymentId}/preview`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ paymentCode: "LCSP-ADMIN-ORDER", expectedVersion: 0 });
+    assert.equal(preview.status, 200);
+    await prisma.paymentTransaction.update({
+      where: { id: paymentId },
+      data: { reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.DUPLICATE },
+    });
+    const settle = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/resolve`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        billingOrderId: orderId,
+        expectedVersion: 0,
+        rationale: "Duplicate transfer must not credit again",
+      });
+    assert.equal(settle.status, 409);
+    const refund = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/reject`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        expectedStatus: PAYMENT_RECONCILIATION_STATUSES.DUPLICATE,
+        expectedVersion: 0,
+        rationale: "Second distinct bank transfer returned",
+        refundReference: "BANK-RETURN-SECOND-TRANSFER",
+      });
+    assert.equal(refund.status, 200);
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
+    const replay = await httpRequest(app)
+      .patch(`/admin/billing/reconciliation/${paymentId}/reject`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        expectedStatus: PAYMENT_RECONCILIATION_STATUSES.REJECTED,
+        expectedVersion: 1,
+        rationale: "Cannot record again",
+        refundReference: "BANK-RETURN-SECOND-TRANSFER",
+      });
+    assert.equal(replay.status, 409);
+  });
+
+  it("serializes concurrent refund and credit decisions with only one winner", async () => {
+    const replies = await Promise.all([
+      httpRequest(app)
+        .patch(`/admin/billing/reconciliation/${paymentId}/resolve`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          billingOrderId: orderId,
+          expectedVersion: 0,
+          rationale: "Verified order credit",
+        }),
+      httpRequest(app)
+        .patch(`/admin/billing/reconciliation/${paymentId}/reject`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          expectedStatus: PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
+          expectedVersion: 0,
+          rationale: "Verified full refund",
+          refundReference: "CONCURRENT-REFUND",
+        }),
+    ]);
+    assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 409]);
+    const payment = await prisma.paymentTransaction.findUniqueOrThrow({
+      where: { id: paymentId },
+    });
+    assert.equal(
+      await prisma.creditLedgerEntry.count(),
+      payment.reconciliationStatus === PAYMENT_RECONCILIATION_STATUSES.MATCHED
+        ? 1
+        : 0,
+    );
+  });
+
   it("allows Admin queue/detail and owner-safe resolve, while denying customers", async () => {
     const list = await httpRequest(app)
       .get("/admin/billing/reconciliation")
@@ -561,8 +750,12 @@ describe("Admin billing reconciliation (e2e)", () => {
       settledTopUpVnd: "100000",
       pendingReconciliationCount: 1,
       duplicatePaymentCount: 2,
+      pendingReconciliationAmountVnd: "100000",
+      successfulPaymentCount: 0,
+      processedPaymentCount: 1,
     });
-    assert.equal(settledTopUpTrend.length, 7);
+    // MTD now contains every UTC date since month start, rather than a fixed seven-day chart.
+    assert.equal(settledTopUpTrend.length, new Date().getUTCDate());
     assert.equal(
       settledTopUpTrend.reduce((sum, day) => sum + BigInt(day.amountVnd), 0n),
       100000n,
@@ -692,5 +885,216 @@ describe("Admin billing reconciliation (e2e)", () => {
       .get("/admin/billing/export")
       .set("Authorization", `Bearer ${customerToken}`)
       .expect(403);
+  });
+  it("attention drilldown and export include all three unresolved statuses without mutating payments", async () => {
+    await prisma.paymentTransaction.deleteMany();
+    const statuses = [
+      PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
+      PAYMENT_RECONCILIATION_STATUSES.AMOUNT_MISMATCH,
+      PAYMENT_RECONCILIATION_STATUSES.NEEDS_REVIEW,
+      PAYMENT_RECONCILIATION_STATUSES.MATCHED,
+    ];
+    await prisma.paymentTransaction.createMany({
+      data: statuses.map((status, index) => ({
+        provider: BILLING_ADMIN_GATEWAYS.sepay,
+        providerTransactionId: `attention-test-${index}`,
+        amountMinorUnits: 100n,
+        reconciliationStatus: status,
+        receivedAt: new Date(),
+      })),
+    });
+    const query = `period=${BILLING_ADMIN_PERIODS.mtd}&status=${BILLING_ADMIN_PAYMENT_FILTERS.needsAttention}&gateway=${BILLING_ADMIN_GATEWAYS.all}`;
+    const before = await prisma.paymentTransaction.count();
+    const dashboard = successBody<{
+      totalCount: number;
+      summary: { pendingReconciliationCount: number };
+      items: Array<{ reconciliationStatus: string }>;
+    }>(
+      await httpRequest(app)
+        .get(`/admin/billing?${query}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200),
+    );
+    assert.equal(dashboard.totalCount, 3);
+    assert.equal(dashboard.summary.pendingReconciliationCount, 3);
+    assert.deepEqual(
+      new Set(dashboard.items.map((row) => row.reconciliationStatus)),
+      new Set(statuses.slice(0, 3)),
+    );
+    const exported = successBody<{ items: unknown[] }>(
+      await httpRequest(app)
+        .get(`/admin/billing/export?${query}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200),
+    );
+    assert.equal(exported.items.length, 3);
+    assert.equal(await prisma.paymentTransaction.count(), before);
+  });
+  it("searches beyond the first payment page and exports the same code or owner-email scope", async () => {
+    await prisma.paymentTransaction.deleteMany();
+    const order = await prisma.billingOrder.create({
+      data: {
+        userId: "user-1",
+        paymentCode: "LCSP-OUTSIDE-SEARCH",
+        idempotencyKey: "outside-search-order",
+        amountMinorUnits: 100n,
+        creditUnits: 100n,
+      },
+    });
+    const now = new Date();
+    await prisma.paymentTransaction.createMany({
+      data: Array.from({ length: 24 }, (_, index) => ({
+        provider: BILLING_ADMIN_GATEWAYS.sepay,
+        providerTransactionId: `nonmatch-${index}`,
+        amountMinorUnits: 100n,
+        reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
+        receivedAt: now,
+      })),
+    });
+    const target = await prisma.paymentTransaction.create({
+      data: {
+        provider: BILLING_ADMIN_GATEWAYS.sepay,
+        providerTransactionId: "search-target",
+        amountMinorUnits: 100n,
+        billingOrderId: order.id,
+        receivedAt: new Date(now.getTime() - 3600000),
+      },
+    });
+    const prefix = `period=${BILLING_ADMIN_PERIODS.d90}&status=${BILLING_ADMIN_PAYMENT_FILTERS.all}&gateway=${BILLING_ADMIN_GATEWAYS.all}`;
+    const ledgerBefore = await prisma.creditLedgerEntry.count();
+    const first = successBody<{
+      items: Array<{ id: string }>;
+      totalCount: number;
+    }>(
+      await httpRequest(app)
+        .get(`/admin/billing?${prefix}&pageSize=20`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200),
+    );
+    assert.equal(first.items.length, 20);
+    assert.equal(first.totalCount, 25);
+    assert.equal(
+      first.items.some((row) => row.id === target.id),
+      false,
+    );
+    for (const search of ["outside-search", "manager@acme.test"]) {
+      const query = `${prefix}&search=${encodeURIComponent(search)}`;
+      const report = successBody<{
+        items: Array<{ id: string }>;
+        totalCount: number;
+      }>(
+        await httpRequest(app)
+          .get(`/admin/billing?${query}`)
+          .set("Authorization", `Bearer ${adminToken}`)
+          .expect(200),
+      );
+      assert.equal(report.totalCount, 1);
+      assert.equal(report.items[0]?.id, target.id);
+      const exported = successBody<{ items: Array<{ id: string }> }>(
+        await httpRequest(app)
+          .get(`/admin/billing/export?${query}`)
+          .set("Authorization", `Bearer ${adminToken}`)
+          .expect(200),
+      );
+      assert.equal(exported.items.length, 1);
+      assert.equal(exported.items[0]?.id, target.id);
+    }
+    await httpRequest(app)
+      .get(`/admin/billing?${prefix}&search=${"x".repeat(201)}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .expect(400);
+    assert.equal(await prisma.creditLedgerEntry.count(), ledgerBefore);
+    assert.equal(await prisma.paymentTransaction.count(), 25);
+  });
+  it("measures success only for credited matched payments, excluding duplicates and unfinished processing", async () => {
+    await prisma.paymentTransaction.deleteMany();
+    const credited = await prisma.billingOrder.create({
+      data: {
+        userId: "user-1",
+        paymentCode: "COHORT-CREDITED",
+        idempotencyKey: "cohort-order",
+        amountMinorUnits: 100000n,
+        creditUnits: 100000n,
+        status: BILLING_ORDER_STATUSES.CREDITED,
+        creditedAt: new Date(),
+      },
+    });
+    const records = [
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
+        order: credited.id,
+        amount: 100000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
+        order: orderId,
+        amount: 100000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.DUPLICATE,
+        order: credited.id,
+        amount: 100000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
+        order: null,
+        amount: 100000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.AMOUNT_MISMATCH,
+        order: orderId,
+        amount: 200000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.REJECTED,
+        order: null,
+        amount: 100000n,
+        complete: true,
+      },
+      {
+        status: PAYMENT_RECONCILIATION_STATUSES.MATCHED,
+        order: credited.id,
+        amount: 100000n,
+        complete: false,
+      },
+    ];
+    await prisma.paymentTransaction.createMany({
+      data: records.map((row, index) => ({
+        provider: BILLING_ADMIN_GATEWAYS.sepay,
+        providerTransactionId: `health-${index}`,
+        reconciliationStatus: row.status,
+        billingOrderId: row.order,
+        amountMinorUnits: row.amount,
+        processingComplete: row.complete,
+        receivedAt: new Date(),
+      })),
+    });
+    const query = `period=${BILLING_ADMIN_PERIODS.mtd}&status=${BILLING_ADMIN_PAYMENT_FILTERS.unmatched}&gateway=${BILLING_ADMIN_GATEWAYS.all}`;
+    const summary = successBody<{ summary: Record<string, unknown> }>(
+      await httpRequest(app)
+        .get(`/admin/billing?${query}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200),
+    ).summary;
+    assert.equal(summary.successfulPaymentCount, 1);
+    assert.equal(summary.processedPaymentCount, 5);
+    assert.equal(summary.duplicatePaymentCount, 1);
+    assert.equal(summary.pendingReconciliationCount, 2);
+    assert.equal(summary.pendingReconciliationAmountVnd, "300000");
+    await prisma.paymentTransaction.deleteMany();
+    const empty = successBody<{ summary: Record<string, unknown> }>(
+      await httpRequest(app)
+        .get(`/admin/billing?${query}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .expect(200),
+    ).summary;
+    assert.equal(empty.successfulPaymentCount, 0);
+    assert.equal(empty.processedPaymentCount, 0);
+    assert.equal(empty.pendingReconciliationAmountVnd, "0");
   });
 });

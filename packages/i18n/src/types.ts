@@ -4625,10 +4625,16 @@ export type PagesMessages = {
       exportReport: string;
       exporting: string;
       exportError: string;
-      filters: { all: string };
+      filters: { all: string; needsAttention: string };
       gateways: { all: string; sepay: string; sepayName: string };
       periods: { mtd: string; d7: string; d30: string; d90: string };
       metrics: {
+        successRate: string;
+        pendingAmount: string;
+        successCohort: string;
+        successExplanation: string;
+        successEmpty: string;
+        successUnknown: string;
         settledTopUps: string;
         pendingReconciliation: string;
         duplicates: string;
@@ -4636,6 +4642,7 @@ export type PagesMessages = {
         eventSuffix: string;
       };
       trend: {
+        empty: string;
         title: string;
         description: string;
         dayAria: string;
@@ -4649,7 +4656,57 @@ export type PagesMessages = {
         webhook: string;
         status: string;
         received: string;
+        receivedUtc: string;
         action: string;
+      };
+      listFiltersHint: string;
+      viewAttention: string;
+      decision: {
+        creditShort: string; refundShort: string; rejectShort: string;
+        title: string; action: string; credit: string; refund: string; reject: string; paymentCode: string; rationale: string; refundReference: string; refundNote: string; refundAcknowledgement: string; required: string; loading: string; error: string; reload: string; refunded: string; closed: string; outgoing: string; preview: string; credits: string; refundSummary: string; rejectSummary: string; confirmCredit: string; confirmRefund: string; confirmReject: string; keepPending: string; stale: string; mismatch: string; notFound: string; ownerConflict: string; ineligible: string;
+      };
+      overviewTab: string;
+      transactionsTab: string;
+      filtersTitle: string;
+      filtersButton: string;
+      applyFilters: string;
+      resetFilters: string;
+      clearFilters: string;
+      searchLabel: string;
+      searchPlaceholder: string;
+      invalidFilters: string;
+      reload: string;
+      results: string;
+      activeSearch: string;
+      details: {
+        title: string;
+        description: string;
+        customer: string;
+        payment: string;
+        order: string;
+        reconciliation: string;
+        providerReference: string;
+        paymentCode: string;
+        receivedAmount: string;
+        orderAmount: string;
+        receivedAt: string;
+        reconciledAt: string;
+        reason: string;
+        noReason: string;
+        technical: string;
+        paymentId: string;
+        orderId: string;
+        reasons: {
+          INBOUND_REQUIRED: string;
+          UNMATCHED_PAYMENT_CODE: string;
+          AMBIGUOUS_ORDER_MATCH: string;
+          UNDERPAYMENT: string;
+          OVERPAYMENT: string;
+          EXPIRED_ORDER: string;
+          OWNERSHIP_CONFLICT: string;
+          RECOVERABLE_EXCEPTION: string;
+          DUPLICATE_PROVIDER_TRANSACTION: string;
+        };
       };
       actions: { view: string; review: string; close: string };
       orderStatus: {

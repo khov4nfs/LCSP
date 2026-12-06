@@ -1,10 +1,5 @@
 "use client";
-
-import {
-  BILLING_ADMIN_GATEWAYS,
-  type BillingAdminPaymentRow,
-} from "@lcsp/contracts/billing";
-
+import { useRef } from "react";
 import {
   Dialog,
   DialogBody,
@@ -13,54 +8,33 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
+import { resolveAppMessage } from "@/lib/i18n";
+import { PAYMENT_DETAIL_KEYS } from "../../config/payment-investigation.config";
 import { AdminPaymentStatusBadge } from "../molecules/admin-payment-status-badge";
-
-type PaymentInvestigationDialogProps = {
-  payment: BillingAdminPaymentRow | null;
-  closeLabel: string;
-  description: string;
-  labels: {
-    customer: string;
-    amount: string;
-    credits: string;
-    webhook: string;
-    status: string;
-    gateway: string;
-  };
-  unknownAccountLabel: string;
-  sepayNameLabel: string;
-  formatVnd: (amount: string | undefined) => string;
-  getWebhookStatusLabel: (item: BillingAdminPaymentRow) => string;
-  getOrderStatusLabel: (item: BillingAdminPaymentRow) => string;
-  onClose: () => void;
-};
+import { PaymentEvidenceSummary } from "../molecules/payment-evidence-summary";
+import { PaymentDecisionForm } from "./payment-decision-form";
+import type { PaymentInvestigationDialogProps } from "../../types/payment-investigation.types";
 
 /**
- * Business purpose: Present admin-only payment investigation details for a selected webhook/order record without exposing raw webhook secrets.
+ * Business purpose: Put payment evidence beside the explicit Admin decision in one bounded review surface.
  * Business rules:
- * - Displays only safe projected fields (paymentCode/providerTransactionId, customer email, VND amount, credits, webhook status, order status, gateway).
- * - Never renders rawBody, signature, webhookSecret, or sanitizedPayload.
+ * - Receipt facts stay read-only; the child form retains all version, owner and financial guards.
+ * - Desktop columns scroll inside the dialog; mobile stacks compact evidence with persistent confirmation controls.
  * Execution flow:
- * 1. Control Dialog open state from payment !== null.
- * 2. Render header with payment reference + AdminPaymentStatusBadge and body with 6 PaymentDetail fields.
+ * 1. Open on the selected payment and focus the heading.
+ * 2. Render evidence and the versioned form; close on dismissal or successful decision.
  * Failure cases:
- * - Null payment renders a closed dialog without side effects.
+ * - No selection keeps the dialog closed; API failures remain localized in the decision panel.
  * Side effects:
- * - Calls onClose when dismissed via close button, backdrop, or Escape key.
+ * - Display and close callbacks; explicit writes remain owned by the child form.
  */
 export function PaymentInvestigationDialog({
   payment,
   closeLabel,
-  description,
-  labels,
-  unknownAccountLabel,
-  sepayNameLabel,
-  formatVnd,
-  getWebhookStatusLabel,
-  getOrderStatusLabel,
   onClose,
+  ...evidence
 }: PaymentInvestigationDialogProps) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Dialog
       open={payment !== null}
@@ -69,75 +43,44 @@ export function PaymentInvestigationDialog({
       }}
     >
       <DialogContent
+        className="max-h-[calc(100dvh-2rem)] lg:h-[min(46rem,calc(100dvh-2rem))] lg:max-w-5xl"
+        initialFocus={titleRef}
         closeLabel={closeLabel}
         data-component="PaymentInvestigationDialog"
       >
         {payment ? (
           <>
-            <DialogHeader>
-              <div className="space-y-2">
+            <DialogHeader className="shrink-0 bg-card py-4">
+              <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <DialogTitle>
-                    {payment.order?.paymentCode ??
-                      payment.providerTransactionId}
+                  <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl">
+                    {resolveAppMessage(PAYMENT_DETAIL_KEYS.title)}
                   </DialogTitle>
                   <AdminPaymentStatusBadge
                     mode="webhook"
-                    label={getWebhookStatusLabel(payment)}
+                    label={evidence.getWebhookStatusLabel(payment)}
                     reconciliationStatus={payment.reconciliationStatus}
                   />
                 </div>
-                <DialogDescription>{description}</DialogDescription>
+                <DialogDescription>
+                  {resolveAppMessage(PAYMENT_DETAIL_KEYS.description)}
+                </DialogDescription>
               </div>
             </DialogHeader>
-            <DialogBody className="grid grid-cols-2 gap-4 text-sm">
-              <PaymentDetail
-                label={labels.customer}
-                value={payment.account?.email ?? unknownAccountLabel}
-              />
-              <PaymentDetail
-                label={labels.amount}
-                value={formatVnd(payment.amountVnd)}
-              />
-              <PaymentDetail
-                label={labels.credits}
-                value={
-                  payment.order?.creditUnits
-                    ? formatVnd(payment.order.creditUnits)
-                    : "\u2014"
-                }
-              />
-              <PaymentDetail
-                label={labels.webhook}
-                value={getWebhookStatusLabel(payment)}
-              />
-              <PaymentDetail
-                label={labels.status}
-                value={getOrderStatusLabel(payment)}
-              />
-              <PaymentDetail
-                label={labels.gateway}
-                value={
-                  payment.provider === BILLING_ADMIN_GATEWAYS.sepay
-                    ? sepayNameLabel
-                    : payment.provider
-                }
+            {/* Separate read authority from write controls; desktop panes scroll independently. */}
+            <DialogBody className="min-h-0 gap-0 overflow-y-auto p-0 text-sm lg:grid lg:flex-1 lg:grid-cols-2 lg:overflow-hidden">
+              <div className="bg-muted/15 lg:min-h-0 lg:overflow-y-auto lg:border-r">
+                <PaymentEvidenceSummary payment={payment} {...evidence} />
+              </div>
+              <PaymentDecisionForm
+                key={payment.id}
+                payment={payment}
+                onClose={onClose}
               />
             </DialogBody>
           </>
         ) : null}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function PaymentDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="wrap-break-word font-medium text-foreground tabular-nums">
-        {value}
-      </div>
-    </div>
   );
 }

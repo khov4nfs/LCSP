@@ -38,7 +38,8 @@ export type BillingOrderAudit = {
 
 export type BillingAdminResolveInput = {
   paymentId: string;
-  billingOrderId: string;
+  billingOrderId?: string;
+  paymentCode?: string;
   expectedVersion: number;
   rationale: string;
   actorId: string;
@@ -46,6 +47,7 @@ export type BillingAdminResolveInput = {
 };
 
 export type BillingAdminRejectInput = {
+  refundReference?: string;
   paymentId: string;
   expectedStatus: string;
   expectedVersion: number;
