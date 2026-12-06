@@ -21,7 +21,8 @@ describe("AgentRuntimeMonitoringReader", () => {
       .mockResolvedValueOnce(
         Response.json({ ok: true, data: { ...data, prompt: "private" } }),
       )
-      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(new Response("x".repeat(4097)));
     try {
       const reader = new AgentRuntimeMonitoringReader();
       expect(await reader.read()).toEqual(data);
@@ -33,6 +34,7 @@ describe("AgentRuntimeMonitoringReader", () => {
           headers: { "X-Worker-Api-Key": "test-worker-key" },
         }),
       );
+      expect(await reader.read()).toBeNull();
       expect(await reader.read()).toBeNull();
       expect(await reader.read()).toBeNull();
     } finally {

@@ -257,7 +257,7 @@ class WorkflowCallbacks(BaseCallbackHandler):
         1. Resolve the graph name and associate its callback with the parent observation.
 
         Failure cases:
-        - Unknown names remain intermediate callbacks instead of becoming agent nodes.
+        - Unrecognized callback names are ignored as agent identities; retain only intermediate ancestry without reporting a fabricated agent.
 
         Side effects:
         - Updates process-local callback lineage.
@@ -336,7 +336,7 @@ class WorkflowCallbacks(BaseCallbackHandler):
         1. Remove the callback mapping and append the supplied terminal tool event.
 
         Failure cases:
-        - Unknown callbacks are ignored without inventing tool activity.
+        - Unrecognized or already-released callback identifiers produce no tool event; the registry does not synthesize missing activity.
 
         Side effects:
         - Removes callback lineage and may append a bounded event.

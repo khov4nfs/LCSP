@@ -49,7 +49,8 @@ describe("WorkflowMonitoringReader", () => {
           },
         }),
       )
-      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(new Response("x".repeat(1024 * 1024 + 1)));
     try {
       const reader = new WorkflowMonitoringReader();
       expect(await reader.read()).toEqual(snapshot);
@@ -61,6 +62,7 @@ describe("WorkflowMonitoringReader", () => {
           headers: { "X-Worker-Api-Key": "test-worker-key" },
         }),
       );
+      expect(await reader.read()).toBeNull();
       expect(await reader.read()).toBeNull();
       expect(await reader.read()).toBeNull();
       expect(await reader.read()).toBeNull();

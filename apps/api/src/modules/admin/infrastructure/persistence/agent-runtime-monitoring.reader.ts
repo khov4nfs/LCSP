@@ -52,8 +52,14 @@ export class AgentRuntimeMonitoringReader {
       let size = 0;
       try {
         while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
+          // Undici's stream value can be typed as any; validate at the I/O boundary.
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          const value: unknown = chunk.value;
+          if (!(value instanceof Uint8Array)) {
+            await reader.cancel();
+            return null;
+          }
           size += value.byteLength;
           if (size > 4096) {
             await reader.cancel();
