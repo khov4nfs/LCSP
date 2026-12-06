@@ -4952,7 +4952,7 @@ export const enPages = {
   },
   admin: {
     // Monitoring availability is distinct from a zero measurement.
-    systemMonitoring: { title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
+    systemMonitoring: { runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
     actions: {
       saving: "Saving",
       checking: "Checking",

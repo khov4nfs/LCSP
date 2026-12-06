@@ -14,9 +14,11 @@ import { AdminUsersController } from "./presentation/http/admin-users.controller
 import { AdminSystemMonitoringController } from "./presentation/http/admin-system-monitoring.controller.ts";
 import { SystemMonitoringReader } from "./infrastructure/persistence/system-monitoring.reader.ts";
 
+import { AgentRuntimeMonitoringReader } from "./infrastructure/persistence/agent-runtime-monitoring.reader.ts";
+
 @Module({
   imports: [PrismaModule, AuditModule, RbacModule, CqrsModule, AuthModule],
   controllers: [AdminUsersController, AdminOverviewController, AdminSystemMonitoringController],
-  providers: [SystemMonitoringReader, ...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
+  providers: [SystemMonitoringReader, AgentRuntimeMonitoringReader, ...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
 })
 export class AdminModule {}

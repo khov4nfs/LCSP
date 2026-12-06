@@ -23,8 +23,19 @@ export const systemMonitoringSnapshotSchema = z.object({
   }).strict()).max(500),
   containersComplete: z.boolean(),
 }).strict();
+// Physical occupancy is not a count of spawned logical agents.
+export const systemMonitoringRuntimeSchema = z.strictObject({
+  draining: z.boolean(),
+  activeNativeRuns: z.number().int().nonnegative(),
+  reservedRootRuns: z.number().int().nonnegative(),
+  activeNativeRoots: z.number().int().nonnegative(),
+  quiescent: z.boolean(),
+});
+export type SystemMonitoringRuntime = z.infer<typeof systemMonitoringRuntimeSchema>;
+
 export const systemMonitoringResponseSchema = z.object({
   snapshot: systemMonitoringSnapshotSchema.nullable(),
   stale: z.boolean(),
+  runtime: systemMonitoringRuntimeSchema.nullable().optional(),
 }).strict();
 export type SystemMonitoringResponse = z.infer<typeof systemMonitoringResponseSchema>;

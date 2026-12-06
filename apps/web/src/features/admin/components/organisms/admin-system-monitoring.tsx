@@ -21,6 +21,23 @@ export function AdminSystemMonitoring() {
           {snapshot ? " · " + new Date(snapshot.sampledAt).toLocaleTimeString() : ""}
         </span>
       </div>
+      {/* Native occupancy comes from the existing runtime, not the container count. */}
+      <h3 className="font-medium">{label("runtime")}</h3>
+      {data?.runtime && !isError ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["activeNativeRuns", data.runtime.activeNativeRuns],
+            ["activeNativeRoots", data.runtime.activeNativeRoots],
+            ["reservedRootRuns", data.runtime.reservedRootRuns],
+            ["admission", data.runtime.draining ? label("draining") : label("notDraining")],
+          ].map(([key, value]) => (
+            <div className="rounded-md border p-3" key={key}>
+              <div className="text-sm text-muted-foreground">{label(String(key))}</div>
+              <div className="font-semibold tabular-nums">{value}</div>
+            </div>
+          ))}
+        </div>
+      ) : <p role="status" className="text-sm text-muted-foreground">{label("unavailable")}</p>}
       {host && snapshot ? <>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
