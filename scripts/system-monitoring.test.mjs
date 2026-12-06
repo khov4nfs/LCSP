@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 import {
   parseDockerStats,
   parseMemory,
@@ -70,4 +71,26 @@ test("rates use actual elapsed time and reject resets or interface changes", asy
     null,
   );
   assert.equal(counterRates({ eth0: [10, 20] }, { eth0: [30, 26] }, 0), null);
+});
+
+// PM2 launches scripts through its fork wrapper, so argv[1] is not the script path.
+test("collector starts directly and under the PM2 fork wrapper but not when imported", async () => {
+  const { isEntrypoint } = await import("./system-monitoring.mjs");
+  const script = "/srv/apps/LCSP/scripts/system-monitoring.mjs";
+  const url = pathToFileURL(script).href;
+  assert.equal(isEntrypoint(url, script, {}), true);
+  assert.equal(
+    isEntrypoint(url, "/usr/lib/pm2/ProcessContainerFork.js", {
+      pm_exec_path: script,
+    }),
+    true,
+  );
+  assert.equal(
+    isEntrypoint(url, "/usr/lib/pm2/ProcessContainerFork.js", {
+      pm_exec_path: "/srv/apps/other/app.js",
+    }),
+    false,
+  );
+  assert.equal(isEntrypoint(url, "/repo/test-runner.mjs", {}), false);
+  assert.equal(isEntrypoint(url, undefined, {}), false);
 });

@@ -618,10 +618,19 @@ async function main() {
   }
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+/**
+ * Business purpose: Start the shared sampler for the process that owns it, and never when imported by tests.
+ * Business rules: PM2 runs scripts through its fork wrapper, so its exec path identifies the real entry script.
+ * Execution flow: 1. Compare argv[1] with this module. 2. Fall back to the PM2 exec path.
+ * Failure cases: Missing argv or a different script returns false, so nothing starts.
+ * Side effects: Pure; reads only its arguments.
+ */
+export function isEntrypoint(metaUrl, argv1, env) {
+  const matches = (path) => !!path && pathToFileURL(path).href === metaUrl;
+  return matches(argv1) || matches(env.pm_exec_path);
+}
+
+if (isEntrypoint(import.meta.url, process.argv[1], process.env)) {
   main().catch(() => {
     console.error("LCSP monitoring startup failed");
     process.exitCode = 1;
