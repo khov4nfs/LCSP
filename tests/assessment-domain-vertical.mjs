@@ -1497,7 +1497,12 @@ try {
       findings: ["ER-DEF", "ER-RET", "ER-XREF"].map((assessmentRuleId) => ({
         assessmentRuleId,
         summary: "The finding follows the accepted rule decision.",
-        recommendations: [],
+        // Why: LCSP-439 V3 PDF check asserts a KN-01 recommendation entry; provide one concrete
+        // remediation item on the NON_COMPLIANT rule so boundedActionPlan renders KN-01.
+        recommendations:
+          assessmentRuleId === "ER-XREF"
+            ? ["Implement the required cross-reference notice disclosure."]
+            : [],
       })),
     };
     for (const summary of [
