@@ -11,6 +11,7 @@ from langchain.agents.middleware import (
 import json
 import re
 from collections.abc import Sequence
+from functools import partial
 
 from langchain.agents.middleware import ModelResponse
 from langchain.agents.structured_output import (
@@ -20,13 +21,14 @@ from langchain.agents.structured_output import (
     ToolStrategy,
 )
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages.utils import count_tokens_approximately
 from langchain_core.tools import BaseTool
 from pydantic import ValidationError
 from deepagents.middleware.subagents import GENERAL_PURPOSE_SUBAGENT
 from middleware.provider_fallback import ProviderFallbackMiddleware
 from middleware.provider_schema import ProviderSchemaCompatibilityMiddleware
 from middleware.tool_contracts import request_tool_contracts
-from middleware.token_fallback import TokenFallbackMiddleware
+from middleware.token_fallback import TokenFallbackMiddleware, model_protocol
 from middleware.usage_metering import (
     AgentRoleMiddleware,
     UsageMeteringMiddleware,
@@ -620,6 +622,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
 
     Business rules:
     - Preserve Deep Agents' summarization middleware behavior while replacing its direct summary model with the governed internal runnable.
+    - Use a conservative Anthropic context estimate for Assessment Root so the existing compactor can offload oversized recent tool results before dispatch.
     - Use the supplied inference policy, including an explicitly empty offline policy; otherwise use the platform default.
     - Supply the caller's system instructions to the summary model; historical claims alone do not define its fact-authority or uncertainty policy.
     - Summaries remain model-authored working context; no accepted fact or decision is revised by this helper.
@@ -640,9 +643,19 @@ def governed_summarization_middleware(model, *, backend, role: str,
     - Mutates the newly constructed middleware's summary-model configuration; future summarization invokes the governed model stack.
     """
     from deepagents.middleware.summarization import create_summarization_middleware
+    from middleware.working_context_policy import ROLE_ASSESSMENT_ROOT, normalize_working_context_role
 
     from runtime_instruction_bundle import runtime_instruction
-    middleware = create_summarization_middleware(model, backend, summary_prompt=runtime_instruction("framework.injected-policy", "summary_prompt"))
+    normalized_role = normalize_working_context_role(role)
+    # The Anthropic gateway rejected a 2.46 MB Root request that the default
+    # four-chars-per-token counter left below the offload threshold.
+    token_counter = count_tokens_approximately
+    if normalized_role == ROLE_ASSESSMENT_ROOT and model_protocol(model) == "anthropic":
+        token_counter = partial(count_tokens_approximately, chars_per_token=2.0)
+    middleware = create_summarization_middleware(
+        model, backend, summary_prompt=runtime_instruction("framework.injected-policy", "summary_prompt"),
+        token_counter=token_counter,
+    )
     helper = getattr(middleware, "_lc_helper", None)
     if helper is None or not hasattr(helper, "_summary_model"):
         raise RuntimeError(
@@ -657,18 +670,15 @@ def governed_summarization_middleware(model, *, backend, role: str,
         receipt_context=receipt_context, receipt_sink=receipt_sink,
     )
     from middleware.working_context_policy import (
-        ROLE_ASSESSMENT_ROOT,
         ROLE_REPOSITORY_RESEARCHER,
         _encode_ledger_json,
         _extract_preserved_block_body,
         apply_working_context_policy,
-        normalize_working_context_role,
         preserve_critical_context_in_summary,
         validate_offload_history_scope,
         validate_pre_summarization_scope,
     )
 
-    normalized_role = normalize_working_context_role(role)
     should_preserve_p19 = (
         enable_p19_preservation
         if enable_p19_preservation is not None

@@ -165,6 +165,36 @@ def test_governed_summarization_middleware_integration(role):
     assert middleware._lc_helper.keep == middleware.working_context_policy.keep
 
 
+# Match the size of the Fogewise rejection and keep a recovery path to the original file.
+def test_anthropic_root_compacts_oversized_tool_tail_before_dispatch():
+    from langchain.agents.middleware import ModelRequest
+    from langchain_anthropic import ChatAnthropic
+
+    model = ChatAnthropic(
+        model="claude-sonnet-4-6", api_key="fixture-only",
+        profile={"max_input_tokens": 1_000_000},
+    )
+    middleware = governed_summarization_middleware(
+        model, backend=StateBackend(), role=ROLE_ASSESSMENT_ROOT, governance=[],
+    )
+    tool_result = ToolMessage(content="x" * 2_458_063, tool_call_id="read-1", id="result-1")
+    request = ModelRequest(model=model, messages=[
+        AIMessage(content="", tool_calls=[{
+            "name": "read_file", "args": {"file_path": "/src/evidence.txt"}, "id": "read-1",
+        }]),
+        tool_result,
+    ])
+    dispatched = []
+
+    middleware.wrap_model_call(request, dispatched.append)
+
+    assert len(dispatched) == 1
+    assert len(dispatched[0].messages[-1].content) < 5_000
+    assert "/src/evidence.txt" in dispatched[0].messages[-1].content
+    assert dispatched[0].messages[-1].tool_call_id == tool_result.tool_call_id
+    assert len(tool_result.content) == 2_458_063
+
+
 def test_assert_working_context_authority_preservation():
     messages = [
         HumanMessage(content="Assess repository at commit a000000000000000000000000000000000000001"),

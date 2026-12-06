@@ -745,3 +745,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Incarnation registration initialized effective capacity at zero and the asynchronous first report arrived after the broker redelivery.
 - Invariant: Report measured capacity after registration and before serving submissions. Keep periodic reporting and fail-closed admission when measurements are unavailable.
 - Verification: The targeted startup regression failed before the change and passed afterward. Fogewise independently admitted the existing audit on automatic retry after its first report.
+
+### 2026-12-06 — Anthropic Assessment Root tool-result overflow
+- Incident: Fogewise audit reached model execution, then failed when the Anthropic gateway estimated 1,026,128 input tokens against its 1,000,000-token limit.
+- Root cause: The framework's approximate context count let oversized recent tool output reach the provider. Local metering's diagnostic estimate was also below the gateway's estimate.
+- Invariant: Count Anthropic Root context conservatively before applying the native offload budget. Keep recovery pointers and do not use the estimate as billable usage.
+- Verification: A 2,458,063-character tool result reached the dispatch fixture unmodified before the fix. After the fix, the native compactor dispatched a bounded excerpt with the original path and tool-call identity.
