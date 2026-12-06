@@ -60,3 +60,22 @@ test("PDF export action uses the Vietnamese label for Vietnamese users", () => {
     setAppLocale("en");
   }
 });
+
+test("View report link respects viewHref override for workspace report tabs", () => {
+  setAppLocale("vi");
+  try {
+    const html = renderToStaticMarkup(
+      React.createElement(AssessmentReportActions, {
+        assessmentId: "a 1",
+        artifactId: "art 1",
+        viewHref: "/assessments/a%201?tab=report",
+      }),
+    );
+    assert.match(
+      html,
+      /<a\b(?=[^>]*data-report-action="view")(?=[^>]*href="\/assessments\/a%201\?tab=report")[^>]*>[\s\S]*Xem báo cáo<\/a>/,
+    );
+  } finally {
+    setAppLocale("en");
+  }
+});

@@ -1350,7 +1350,23 @@ export type PagesMessages = {
         rubricExposure: string;
         rubricImpact: string;
         rubricDimensions: { LOW: string; MEDIUM: string; HIGH: string };
+        rubricUnassessedNote: string;
+        findingsTableTitle: string;
+        findingsTableIntro: string;
+        findingsColumnCode: string;
+        findingsColumnRisk: string;
+        findingsColumnImpact: string;
+        findingsColumnExposure: string;
+        findingsColumnLevel: string;
+        findingsEmpty: string;
+        viewProvisionContent: string;
+        provisionSource: string;
+        provisionExcerpt: string;
+        provisionContentUnavailable: string;
         predicatesTitle: string;
+        predicateColumnCriterion: string;
+        predicateColumnFinding: string;
+        predicateColumnRationale: string;
         predicates: {
           isAiSystem: string;
           mediumRiskCondition: string;
@@ -1392,6 +1408,10 @@ export type PagesMessages = {
         facts: string;
         evidence: string;
         obligation: string;
+        provision: string;
+        derivedRule: string;
+        ruleQualifiers: string;
+        ruleInvestigationGoals: string;
         obligations: string;
         rule: string;
         applicability: string;
@@ -4318,7 +4338,20 @@ export type PagesMessages = {
     setupDisclaimer: string;
   };
   admin: {
-    actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
+    actions: {
+      saving: string;
+      checking: string;
+      copied: string;
+      copyFailed: string;
+      unsaved: string;
+      refreshing: string;
+      refreshed: string;
+      savedCheckHint: string;
+      usageFilters: string;
+      tokenDetails: string;
+      referenceCostHint: string;
+      resetFilters: string;
+    };
     usage: {
       context: string;
       allValues: string;
@@ -5031,7 +5064,25 @@ export type PagesMessages = {
       rolesTab: string;
       identifierHint: string;
       closeIdentifier: string;
-      settingsUi: { connectionsHint: string; modelsHint: string; identifier: string; newConnection: string; newModel: string; inheritDefault: string; saveHint: string; loadError: string; loadErrorHint: string; roleLabels: { root: string; assessmentRoot: string; repositoryResearcher: string; ruleSetPreparation: string; responseTransform: string; claimAuthor: string; }; };
+      settingsUi: {
+        connectionsHint: string;
+        modelsHint: string;
+        identifier: string;
+        newConnection: string;
+        newModel: string;
+        inheritDefault: string;
+        saveHint: string;
+        loadError: string;
+        loadErrorHint: string;
+        roleLabels: {
+          root: string;
+          assessmentRoot: string;
+          repositoryResearcher: string;
+          ruleSetPreparation: string;
+          responseTransform: string;
+          claimAuthor: string;
+        };
+      };
       applyNow: string;
       check: string;
       draftCheckHint: string;
@@ -5122,8 +5173,23 @@ export type PagesMessages = {
     pricing: {
       changePrice: string;
       addPrice: string;
-      workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
-      navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
+      workbench: {
+        models: string;
+        gaps: string;
+        assignments: string;
+        snapshots: string;
+        creditsPerMillion: string;
+        unitExplanation: string;
+        noAssignedPrice: string;
+        filtersApplied: string;
+      };
+      navigation: {
+        createPrice: string;
+        coverage: string;
+        assignments: string;
+        snapshots: string;
+        models: string;
+      };
       title: string;
       expiringAlertTitle: string;
       expiringAlertDescription: string;

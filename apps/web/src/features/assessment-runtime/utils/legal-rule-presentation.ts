@@ -36,7 +36,7 @@ export function normalizeLegalExcerptForDisplay(rawText: string): string {
       .replace(/\r\n/g, "\n")
       // Strip PDF form-feed page breaks + Công báo running headers and surrounding blank lines cleanly
       .replace(
-        /(?:[ \t]*\n)*\f?[ \t]*CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?[ \t]*(?:\n[ \t]*)*/gu,
+        /(?:[ \t]*\n)*\f?[ \t]*(?:\d+[ \t]+)?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?[ \t]*(?:\n[ \t]*)*/gu,
         "\n",
       )
       .replace(/\f/g, "\n")

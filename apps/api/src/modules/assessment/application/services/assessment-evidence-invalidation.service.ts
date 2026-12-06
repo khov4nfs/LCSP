@@ -174,10 +174,11 @@ export class AssessmentEvidenceInvalidation {
       });
     }
     if (dependants.length > 0) {
-      // Why: Selectively invalidate only DecisionTrace rows bound to affected decisions (Task 14).
-      // How: Stamp invalidatedAt on matching AssessmentDecisionTrace records without touching unrelated rules.
+      // Why: Selectively invalidate only DecisionTrace rows bound to affected decisions (Task 14) while satisfying Prisma v7 TransactionClient type overlap checks.
+      // How: Cast `tx` through `unknown` to inspect the optional `assessmentDecisionTrace` delegate without altering runtime checks.
+      // Invariants: Unrelated decisions and minimal test mocks without `assessmentDecisionTrace` remain unaffected.
       const traceDelegate = (
-        tx as {
+        tx as unknown as {
           assessmentDecisionTrace?: {
             updateMany: (args: {
               where: Record<string, unknown>;

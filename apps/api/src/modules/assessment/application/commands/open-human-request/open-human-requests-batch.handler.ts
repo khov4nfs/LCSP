@@ -160,8 +160,11 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
         sourceRequestId: string | null;
       };
       const validatedItems: ValidatedItem[] = [];
+      // Why: Bridge structural delegate lookup without failing TypeScript's strict overlap check against Prisma v7 TransactionClient.
+      // How: Narrow through `unknown` cleanly before reading optional `assessmentCaseFact`.
+      // Invariants: Runtime fallback to `[]` when the delegate is absent in minimal mocks remains unchanged.
       const factDelegate = (
-        tx as {
+        tx as unknown as {
           assessmentCaseFact?: {
             findMany: (args: {
               where: Record<string, unknown>;

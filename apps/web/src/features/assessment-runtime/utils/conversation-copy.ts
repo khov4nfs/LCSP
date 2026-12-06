@@ -65,3 +65,30 @@ export function formatReportEnum(prefix: string, value: string): string {
   const resolved = copy(key);
   return resolved === `${PREFIX}report.${key}` ? value : resolved;
 }
+
+/**
+ * Business purpose: Display canonical short edition tokens (e.g. `v3`) for Legal Source and Compliance Rule Set labels across report surfaces, matching the Legal Library sidebar tab.
+ *
+ * Business rules:
+ * - Strip repository/source prefixes (`law-test.`, `legal-library.`) and trailing rule-set build suffixes (`.demo-1`, `.risk-smoke-1`) while preserving explicit semantic versions like `v1.0`.
+ * - Fall back cleanly to the trimmed input string when no `v<N>` pattern is recognized.
+ *
+ * Execution flow:
+ * 1. Trim whitespace around the raw stored version identifier.
+ * 2. Extract the canonical `v<major>(.<minor>)*` edition token bounded by separators or string edges.
+ * 3. Return the matched edition token or the original trimmed value.
+ *
+ * Failure cases:
+ * - Custom non-`v<N>` identifiers return unchanged instead of returning empty strings.
+ *
+ * Side effects:
+ * - None: pure formatting helper.
+ */
+// Why: Customer-facing Report views should show clean short version tokens (`v3`) matching the Legal Library tab rather than raw storage slugs like `law-test.v3` or `law-test.v3.demo-1`.
+// How: Match the canonical `v<N>` segment across dot/hyphen-separated version labels while preserving semantic suffixes like `v1.0`.
+// Invariant: Stored immutable pins remain untouched in report payloads and provenance exports.
+export function formatReportVersionLabel(version: string): string {
+  const trimmed = version.trim();
+  const match = trimmed.match(/(?:^|[._-])(v\d+(?:\.\d+)*)(?:$|[._-])/i);
+  return match?.[1] ?? trimmed;
+}

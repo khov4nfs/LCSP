@@ -9,18 +9,24 @@ export function AssessmentReportActions({
   assessmentId,
   artifactId,
   pdfSupported = true,
+  viewHref,
   className,
 }: {
   assessmentId: string;
   artifactId: string;
   pdfSupported?: boolean;
+  /** Optional override so list/gallery callers can route to `?tab=report` instead of the standalone report route. */
+  viewHref?: string;
   className?: string;
 }) {
   const id = encodeURIComponent(assessmentId);
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <Link
-        href={`/assessments/${id}/report?artifactId=${encodeURIComponent(artifactId)}`}
+        href={
+          viewHref ??
+          `/assessments/${id}/report?artifactId=${encodeURIComponent(artifactId)}`
+        }
         className={buttonVariants({ size: "sm" })}
         data-report-action="view"
       >

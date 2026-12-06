@@ -1,78 +1,196 @@
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import {
   COMPLIANCE_RISK_LEVELS,
-  LCSP_AUTOMATIC_RISK_RUBRIC,
-  RISK_DIMENSION_LEVELS,
+  RISK_ASSESSMENT_STATUSES,
   type AssessmentReportV3Presentation,
   type AssessmentReportV4Presentation,
+  type ComplianceRiskLevel,
 } from "@lcsp/contracts/assessment-report";
 import { copy, formatReportEnum } from "../../utils/conversation-copy";
+import {
+  buildReportProvisionDetails,
+  type CatalogRuleEntry,
+  type ReportProvisionDetailItem,
+} from "../../utils/report-rule-context";
 
 type V3OrV4Model =
-  | AssessmentReportV3Presentation
-  | AssessmentReportV4Presentation;
+  AssessmentReportV3Presentation | AssessmentReportV4Presentation;
 
-function riskCellClasses(level: string): string {
+type FindingRiskRow = {
+  nvCode: string;
+  assessmentRuleId: string;
+  title: string;
+  riskSummary: string;
+  provisionDetails: ReportProvisionDetailItem[];
+  impactLevel: string | null;
+  exposureLevel: string | null;
+  riskLevel: ComplianceRiskLevel | null;
+  status: string;
+};
+
+const SEVERITY_SORT_ORDER: Readonly<Record<string, number>> = {
+  [COMPLIANCE_RISK_LEVELS.CRITICAL]: 0,
+  [COMPLIANCE_RISK_LEVELS.HIGH]: 1,
+  [COMPLIANCE_RISK_LEVELS.MEDIUM]: 2,
+  [COMPLIANCE_RISK_LEVELS.LOW]: 3,
+};
+
+function riskBadgeClasses(level: string | null): string {
   if (level === COMPLIANCE_RISK_LEVELS.CRITICAL)
-    return "bg-rose-50 font-semibold text-rose-800";
+    return "border-rose-200 bg-rose-50 text-rose-800";
   if (level === COMPLIANCE_RISK_LEVELS.HIGH)
-    return "bg-orange-50 font-semibold text-orange-800";
+    return "border-orange-200 bg-orange-50 text-orange-800";
   if (level === COMPLIANCE_RISK_LEVELS.MEDIUM)
-    return "bg-amber-50 font-semibold text-amber-800";
-  return "bg-emerald-50 font-semibold text-emerald-800";
+    return "border-amber-200 bg-amber-50 text-amber-800";
+  if (level === COMPLIANCE_RISK_LEVELS.LOW)
+    return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  return "border-border bg-muted/40 text-muted-foreground";
 }
 
 /**
- * Business purpose: Render the dynamic template's Statutory AI Risk Predicates and LCSP 3x3 Compliance Risk Rubric alongside executive risk totals.
+ * Business purpose: Format localized compliance risk level or conservative assessment status for report badges and summary cells.
  *
  * Business rules:
- * - Preserve conservative unknown/not-assessed labeling and never imply LOW risk when assessments are incomplete.
- * - Display Statutory AI Predicates (`isAiSystem`, `mediumRiskCondition`, `mediumRiskExclusion`) and matched catalogue items when recorded.
- * - Render the canonical 3x3 Impact x Exposure rubric table directly from `@lcsp/contracts` constants.
+ * - Explicit levels resolve via `risk.levels`; missing levels keep `risk.status` (`NOT_ASSESSED` / `UNKNOWN`) without inferring LOW risk.
  *
  * Execution flow:
- * 1. Render statutory classification predicates table if `model.statutoryRiskClassification` is present.
- * 2. Render the LCSP 3x3 matrix mapping Exposure rows against Impact columns using localized contract labels.
+ * 1. Check whether `riskLevel` is populated.
+ * 2. Return the localized severity label or fall back to the localized status label.
  *
  * Failure cases:
- * - Omitted statutory snapshots safely skip only the predicates breakdown while preserving the executive rubric reference.
+ * - Unrecognized codes safely pass through `formatReportEnum`.
+ *
+ * Side effects:
+ * - None: pure read-only label lookup.
+ */
+export function formatRiskLevelOrStatus(
+  riskLevel: ComplianceRiskLevel | null | undefined,
+  status: string | null | undefined,
+): string {
+  if (riskLevel) return formatReportEnum("risk.levels", riskLevel);
+  return formatReportEnum(
+    "risk.status",
+    status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+  );
+}
+
+/**
+ * Business purpose: Build normalized finding risk rows joining obligation titles/rationales with assessed Impact, Exposure, and resulting severity.
+ *
+ * Business rules:
+ * - Assign deterministic `NV-01..NV-nn` cross-references matching `obligationDetails` order.
+ * - Prefer `reviewedBasis.impact.rationale` / `exposure.rationale` to describe what the risk is, falling back to finding rationale when unassessed.
+ *
+ * Execution flow:
+ * 1. Index `model.riskAssessment.findings` by `assessmentRuleId`.
+ * 2. Map each obligation detail into a display-ready `FindingRiskRow` preserving `NV-xx`.
+ * 3. Sort highest-severity rows first while keeping unassessed entries deterministic by `NV` order.
+ *
+ * Failure cases:
+ * - Missing `riskAssessment.findings` yields conservative `NOT_ASSESSED` rows without fabricating scores.
+ *
+ * Side effects:
+ * - None: pure in-memory projection.
+ */
+// Why: Users opening the Report tab need a clear statement of what each compliance risk is and how severe it is.
+// How: Join `model.obligationDetails` with `model.riskAssessment.findings` while keeping deterministic `NV-xx` report links.
+// Invariant: Unassessed obligations keep `NOT_ASSESSED`/`UNKNOWN` states and are never coerced into `LOW`.
+function buildFindingRiskRows(
+  model: V3OrV4Model,
+  catalogRuleById: ReadonlyMap<string, CatalogRuleEntry>,
+): FindingRiskRow[] {
+  const findingByRuleId = new Map(
+    model.riskAssessment.findings.map((finding) => [
+      finding.assessmentRuleId,
+      finding,
+    ]),
+  );
+
+  const rows = model.obligationDetails.map((detail, idx) => {
+    const nvCode = `NV-${String(idx + 1).padStart(2, "0")}`;
+    const finding = findingByRuleId.get(detail.assessmentRuleId);
+    const catalogRule = catalogRuleById.get(detail.assessmentRuleId);
+    const title =
+      detail.legalRequirements.map((req) => req.title).join("; ") ||
+      detail.concept;
+    const riskSummary =
+      finding?.reviewedBasis?.impact.rationale ||
+      finding?.reviewedBasis?.exposure.rationale ||
+      detail.rationale ||
+      detail.legalIntent;
+
+    return {
+      nvCode,
+      assessmentRuleId: detail.assessmentRuleId,
+      title,
+      riskSummary,
+      provisionDetails: buildReportProvisionDetails(detail, catalogRule),
+      impactLevel: finding?.reviewedBasis?.impact.level ?? null,
+      exposureLevel: finding?.reviewedBasis?.exposure.level ?? null,
+      riskLevel: finding?.riskLevel ?? null,
+      status: finding?.status ?? RISK_ASSESSMENT_STATUSES.NOT_ASSESSED,
+    };
+  });
+
+  return [...rows].sort((a, b) => {
+    const rankA = a.riskLevel ? (SEVERITY_SORT_ORDER[a.riskLevel] ?? 4) : 5;
+    const rankB = b.riskLevel ? (SEVERITY_SORT_ORDER[b.riskLevel] ?? 4) : 5;
+    return rankA - rankB;
+  });
+}
+
+/**
+ * Business purpose: Render Statutory AI Risk Predicates and the per-finding Compliance Risk Register directly in the Web Report tab without an opaque 3×3 formula grid.
+ *
+ * Business rules:
+ * - Statutory predicates display accurate classification criteria headers and include high-risk catalogue matches when recorded.
+ * - The risk register states clearly what each risk is (`title` + `riskSummary`), its Impact, Exposure, and resulting Risk severity badge.
+ * - Omit the 3×3 rubric grid (`#report-risk-rubric`) from the Web Report tab so users only read concrete, actionable risk items.
+ *
+ * Execution flow:
+ * 1. Render `#report-statutory-predicates` if `model.statutoryRiskClassification` is present.
+ * 2. Build normalized `FindingRiskRow` entries and render `#report-risk-findings`.
+ *
+ * Failure cases:
+ * - Historical or unassessed reports render conservative unassessed badges rather than failing or implying `LOW` risk.
  *
  * Side effects:
  * - None: pure presentational React component.
  */
-// Why: Align Web V3/V4 report tab with the PDF Dynamic Legal Report Template sections IV and V so web and PDF views convey identical methodology and statutory predicate determinations.
-// How: Derive rows directly from LCSP_AUTOMATIC_RISK_RUBRIC.matrix and validated statutoryRiskClassification predicates, using formatReportEnum for locale safety.
-// Invariant: No raw enum constants or unescaped HTML appear in visible report copy.
-export function ReportRiskSection({ model }: { model: V3OrV4Model }) {
+// Why: Product feedback flagged the 3x3 rubric grid in the Report tab as confusing for end users; readers need concrete risk descriptions and severity per finding instead.
+// How: Render corrected statutory predicate columns alongside `#report-risk-findings`, linking each `NV-xx` item to its detailed finding section.
+// Invariant: Conservative unassessed semantics and deterministic `NV-xx` cross-references remain identical to the backend report model.
+export function ReportRiskSection({
+  model,
+  catalogRules = [],
+}: {
+  model: V3OrV4Model;
+  catalogRules?: ReadonlyArray<CatalogRuleEntry>;
+}) {
   const statutory = model.statutoryRiskClassification;
-  const exposures = [
-    RISK_DIMENSION_LEVELS.HIGH,
-    RISK_DIMENSION_LEVELS.MEDIUM,
-    RISK_DIMENSION_LEVELS.LOW,
-  ] as const;
-  const impacts = [
-    RISK_DIMENSION_LEVELS.LOW,
-    RISK_DIMENSION_LEVELS.MEDIUM,
-    RISK_DIMENSION_LEVELS.HIGH,
-  ] as const;
+  const catalogRuleById = new Map(
+    catalogRules.map((rule) => [rule.assessmentRuleId, rule]),
+  );
+  const findingRows = buildFindingRiskRows(model, catalogRuleById);
 
   return (
     <div className="flex flex-col gap-4">
       {statutory ? (
         <div
           id="report-statutory-predicates"
-          className="overflow-x-auto rounded-md border"
+          className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs"
         >
-          <div className="border-b bg-muted/30 px-3 py-2 text-sm font-medium">
+          <div className="border-b border-border bg-card px-4 py-3 text-sm font-medium text-foreground">
             {copy("risk.predicatesTitle")}
           </div>
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/20">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">{copy("labels.obligations")}</th>
-                <th className="p-3">{copy("labels.compliance")}</th>
-                <th className="p-3">{copy("labels.rationale")}</th>
+                <th className="p-3">{copy("risk.predicateColumnCriterion")}</th>
+                <th className="p-3">{copy("risk.predicateColumnFinding")}</th>
+                <th className="p-3">{copy("risk.predicateColumnRationale")}</th>
               </tr>
             </thead>
             <tbody>
@@ -104,49 +222,152 @@ export function ReportRiskSection({ model }: { model: V3OrV4Model }) {
                   </td>
                 </tr>
               ))}
+              {(statutory.predicates.catalogueRows ?? []).map((row) => (
+                <tr key={row.rowId} className="border-t">
+                  <td className="p-3 font-medium">
+                    {copy("risk.predicates.catalogueMembership")} ({row.rowId})
+                  </td>
+                  <td className="p-3">
+                    {formatReportEnum(
+                      "risk.predicateFindings",
+                      row.predicate.finding,
+                    )}
+                  </td>
+                  <td className="p-3 text-muted-foreground">
+                    {row.predicate.rationale}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
       ) : null}
 
-      <div id="report-risk-rubric" className="overflow-x-auto rounded-md border">
-        <div className="border-b bg-muted/30 px-3 py-2">
-          <div className="text-sm font-medium">{copy("risk.rubricTitle")}</div>
-          <p className="text-xs text-muted-foreground">
-            {copy("risk.rubricIntro")}
-          </p>
+      <div
+        id="report-risk-findings"
+        className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs"
+      >
+        <div className="border-b border-border bg-card px-4 py-3 text-sm font-medium text-foreground">
+          {copy("risk.findingsTableTitle")}
         </div>
-        <table className="w-full text-center text-xs">
-          <thead className="bg-muted/20">
-            <tr>
-              <th className="p-2 text-left">
-                {copy("risk.rubricExposure")} \ {copy("risk.rubricImpact")}
-              </th>
-              {impacts.map((imp) => (
-                <th key={imp} className="p-2">
-                  {formatReportEnum("risk.rubricDimensions", imp)}
+        {findingRows.length > 0 ? (
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
+              <tr>
+                <th className="w-20 p-3">{copy("risk.findingsColumnCode")}</th>
+                <th className="p-3">{copy("risk.findingsColumnRisk")}</th>
+                <th className="w-28 p-3">
+                  {copy("risk.findingsColumnImpact")}
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {exposures.map((exp) => (
-              <tr key={exp} className="border-t">
-                <td className="bg-muted/10 p-2 text-left font-medium">
-                  {formatReportEnum("risk.rubricDimensions", exp)}
-                </td>
-                {impacts.map((imp) => {
-                  const cellLevel = LCSP_AUTOMATIC_RISK_RUBRIC.matrix[imp][exp];
-                  return (
-                    <td key={imp} className={`p-2 ${riskCellClasses(cellLevel)}`}>
-                      {formatReportEnum("risk.levels", cellLevel)}
-                    </td>
-                  );
-                })}
+                <th className="w-28 p-3">
+                  {copy("risk.findingsColumnExposure")}
+                </th>
+                <th className="w-36 p-3">{copy("risk.findingsColumnLevel")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {findingRows.map((row) => (
+                <tr key={row.assessmentRuleId} className="border-t align-top">
+                  <td className="p-3">
+                    <a
+                      href={`#finding-${row.nvCode}`}
+                      className="inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold hover:underline"
+                    >
+                      {row.nvCode}
+                    </a>
+                  </td>
+                  <td className="p-3">
+                    <div className="font-medium">{row.title}</div>
+                    {row.riskSummary ? (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {row.riskSummary}
+                      </p>
+                    ) : null}
+                    {/* Render a compact "Legal source" dropdown toggle so users see what expands without stretching across the whole cell. */}
+                    <details className="group/provision mt-2">
+                      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring">
+                        <span>{copy("risk.viewProvisionContent")}</span>
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-muted-foreground transition-transform group-open/provision:rotate-180"
+                        />
+                      </summary>
+                      <div className="mt-2 space-y-2.5 rounded-lg border border-border bg-background/60 p-3 text-xs leading-relaxed">
+                        {row.provisionDetails.length > 0 ? (
+                          row.provisionDetails.map((item, itemIdx) => (
+                            <div
+                              key={`${row.assessmentRuleId}-prov-${itemIdx}`}
+                              className="space-y-1.5 border-t border-border pt-2 first:border-t-0 first:pt-0"
+                            >
+                              {item.documentLabel ? (
+                                <p className="font-medium text-muted-foreground">
+                                  {item.documentLabel}
+                                </p>
+                              ) : null}
+                              {item.articleHeader ? (
+                                <p className="font-semibold text-foreground">
+                                  {item.articleHeader}
+                                </p>
+                              ) : null}
+                              {item.clauses.map((clause, clauseIdx) => (
+                                <p
+                                  key={`${row.assessmentRuleId}-prov-${itemIdx}-clause-${clauseIdx}`}
+                                  className="whitespace-pre-wrap text-foreground/90"
+                                >
+                                  {clause.label ? (
+                                    <>
+                                      <span className="font-medium text-foreground">
+                                        {clause.label} -{" "}
+                                      </span>
+                                      <span>{clause.content}</span>
+                                    </>
+                                  ) : (
+                                    <span>{clause.content}</span>
+                                  )}
+                                </p>
+                              ))}
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-muted-foreground">
+                            {copy("risk.provisionContentUnavailable")}
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  </td>
+                  <td className="p-3 text-xs">
+                    {row.impactLevel
+                      ? formatReportEnum(
+                          "risk.rubricDimensions",
+                          row.impactLevel,
+                        )
+                      : "—"}
+                  </td>
+                  <td className="p-3 text-xs">
+                    {row.exposureLevel
+                      ? formatReportEnum(
+                          "risk.rubricDimensions",
+                          row.exposureLevel,
+                        )
+                      : "—"}
+                  </td>
+                  <td className="p-3">
+                    <span
+                      className={`inline-flex rounded border px-2 py-0.5 text-xs font-semibold ${riskBadgeClasses(row.riskLevel)}`}
+                    >
+                      {formatRiskLevelOrStatus(row.riskLevel, row.status)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="p-3 text-sm text-muted-foreground">
+            {copy("risk.findingsEmpty")}
+          </p>
+        )}
       </div>
     </div>
   );

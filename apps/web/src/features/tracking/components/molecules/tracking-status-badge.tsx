@@ -11,6 +11,10 @@ import type {
 } from "../../types/tracking-ui.types";
 import { trackingMessage } from "../../utils/tracking-display";
 
+// Shared wrapping override so multi-word Vietnamese badges wrap cleanly inside constrained cards.
+const WRAPPING_TRACKING_BADGE_CLASS =
+  "h-auto max-w-full shrink whitespace-normal py-0.5 text-left leading-tight";
+
 export function TrackingOutcomeBadge({ outcome }: TrackingOutcomeBadgeProps) {
   const variant =
     outcome === TRACKING_RULE_OUTCOMES.NON_COMPLIANT
@@ -19,12 +23,18 @@ export function TrackingOutcomeBadge({ outcome }: TrackingOutcomeBadgeProps) {
         ? "secondary"
         : "outline";
   return (
-    <Badge variant={variant}>{trackingMessage(`outcome.${outcome}`)}</Badge>
+    <Badge variant={variant} className={WRAPPING_TRACKING_BADGE_CLASS}>
+      {trackingMessage(`outcome.${outcome}`)}
+    </Badge>
   );
 }
 
 export function TrackingNotEvaluatedBadge() {
-  return <Badge variant="outline">{trackingMessage("notEvaluated")}</Badge>;
+  return (
+    <Badge variant="outline" className={WRAPPING_TRACKING_BADGE_CLASS}>
+      {trackingMessage("notEvaluated")}
+    </Badge>
+  );
 }
 
 export function TrackingFreshnessBadge({
@@ -33,7 +43,7 @@ export function TrackingFreshnessBadge({
   const variant =
     status === TRACKING_FRESHNESS_STATUSES.STALE ? "destructive" : "outline";
   return (
-    <Badge variant={variant}>
+    <Badge variant={variant} className={WRAPPING_TRACKING_BADGE_CLASS}>
       {trackingMessage(`freshnessState.${status}`)}
     </Badge>
   );
@@ -48,6 +58,8 @@ export function TrackingTrustBadge({ status }: TrackingTrustBadgeProps) {
         ? "destructive"
         : "outline";
   return (
-    <Badge variant={variant}>{trackingMessage(`trustState.${status}`)}</Badge>
+    <Badge variant={variant} className={WRAPPING_TRACKING_BADGE_CLASS}>
+      {trackingMessage(`trustState.${status}`)}
+    </Badge>
   );
 }

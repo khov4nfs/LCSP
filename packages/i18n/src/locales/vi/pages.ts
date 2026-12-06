@@ -1444,7 +1444,7 @@ export const viPages = {
         notAssessedExplanation:
           "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.",
         automaticExplanation:
-          "Rủi ro do agent ước tính từ bằng chứng đã chấp nhận theo rubric kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
+          "Rủi ro được ước tính tự động từ bằng chứng đã chấp nhận theo khung tiêu chí kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
         highestKnown: "Rủi ro cao nhất đã xác định",
         findingLevel: "Rủi ro của phát hiện",
         impact: "Tác động",
@@ -1456,13 +1456,34 @@ export const viPages = {
           CRITICAL: "Nghiêm trọng",
         },
         legalBasis: "Căn cứ rủi ro",
-        rubricTitle: "Ma trận đánh giá rủi ro tuân thủ LCSP (3×3)",
+        rubricTitle: "Ma trận rủi ro tuân thủ (Phơi nhiễm × Tác động)",
         rubricIntro:
-          "Mức độ rủi ro kỹ thuật được xác định từ Tác động và Mức độ phơi nhiễm có bằng chứng đối chiếu.",
+          "Đối chiếu các rủi ro đã đánh giá theo hàng Phơi nhiễm và cột Tác động dựa trên bằng chứng kiểm chứng.",
         rubricExposure: "Phơi nhiễm",
         rubricImpact: "Tác động",
         rubricDimensions: { LOW: "Thấp", MEDIUM: "Trung bình", HIGH: "Cao" },
+        rubricUnassessedNote:
+          "Các nhận định chưa đủ căn cứ Tác động và Phơi nhiễm được hiển thị ở bảng danh sách rủi ro phía trên với trạng thái Chưa đánh giá / Chưa đủ chứng cứ.",
+        findingsTableTitle: "Danh sách rủi ro theo từng nhận định",
+        findingsTableIntro:
+          "Trình bày rõ từng rủi ro là gì, mức độ Tác động, Phơi nhiễm và mức độ rủi ro tương ứng trong phiên đánh giá.",
+        findingsColumnCode: "Mã",
+        findingsColumnRisk: "Vấn đề tuân thủ",
+        findingsColumnImpact: "Tác động",
+        findingsColumnExposure: "Phơi nhiễm",
+        findingsColumnLevel: "Mức độ rủi ro",
+        findingsEmpty:
+          "Chưa ghi nhận phát hiện rủi ro nào trong phiên đánh giá này.",
+        // Display concise "Nguồn pháp lý" label on the provision dropdown toggle inside compliance findings.
+        viewProvisionContent: "Nguồn pháp lý",
+        provisionSource: "Căn cứ pháp lý",
+        provisionExcerpt: "Nội dung cụ thể của điều khoản",
+        provisionContentUnavailable:
+          "Chưa có nội dung cụ thể của điều khoản trong báo cáo này.",
         predicatesTitle: "Vị từ phân loại rủi ro AI theo luật định",
+        predicateColumnCriterion: "Tiêu chí phân loại",
+        predicateColumnFinding: "Kết quả đối chiếu",
+        predicateColumnRationale: "Căn cứ & giải trình",
         predicates: {
           isAiSystem: "Xác định hệ thống Trí tuệ nhân tạo",
           mediumRiskCondition: "Điều kiện xác lập rủi ro trung bình",
@@ -1485,10 +1506,10 @@ export const viPages = {
       },
       labels: {
         assessmentId: "Mã đánh giá",
-        artifactId: "Mã artifact",
-        schemaVersion: "Phiên bản schema",
-        repository: "Snapshot kho mã",
-        commit: "Commit kho mã",
+        artifactId: "Mã báo cáo",
+        schemaVersion: "Phiên bản cấu trúc",
+        repository: "Bản chụp kho mã",
+        commit: "Phiên bản mã nguồn",
         legalSource: "Phiên bản nguồn pháp lý",
         ruleSet: "Phiên bản bộ quy tắc",
         total: "Tổng số nghĩa vụ được đánh giá",
@@ -1506,7 +1527,12 @@ export const viPages = {
         conditions: "Điều kiện cần làm rõ",
         facts: "Dữ kiện được xác minh",
         evidence: "Nguồn kiểm chứng",
-        obligation: "Nghĩa vụ / điều khoản",
+        obligation: "Nghĩa vụ pháp lý",
+        provision: "Điều khoản",
+        derivedRule: "Bộ quy tắc",
+        // Shorten the qualifier group title inside the Rule Set column to "Giới hạn" as requested.
+        ruleQualifiers: "Giới hạn",
+        ruleInvestigationGoals: "Mục tiêu điều tra",
         obligations: "Nghĩa vụ",
         rule: "Quy tắc",
         applicability: "Áp dụng",
@@ -1522,9 +1548,9 @@ export const viPages = {
         issue: "Vấn đề ghi nhận",
         prefix: "Tiền tố thư mục con",
         limitations: "Giới hạn",
-        unavailable: "Không có trong artifact này",
+        unavailable: "Không có trong báo cáo này",
         empty: "Không có hành động được hỗ trợ nào được ghi nhận.",
-        published: "Artifact cuối đã được xác minh toàn vẹn",
+        published: "Báo cáo cuối đã được xác minh toàn vẹn",
         applicable: "Áp dụng",
         compliantResult: "Tuân thủ",
         nonCompliantResult: "Không tuân thủ",
@@ -1572,7 +1598,7 @@ export const viPages = {
       disclaimer:
         "Tuyên bố miễn trừ trách nhiệm: Báo cáo này chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức.",
       v1Compatibility:
-        "Báo cáo V1 lịch sử — chỉ hiển thị các trường có trong artifact gốc.",
+        "Báo cáo V1 lịch sử — chỉ hiển thị các trường có trong bản lưu gốc.",
     },
     provenance: {
       title: "Nguồn gốc đánh giá (Provenance)",
@@ -6227,7 +6253,7 @@ export const viPages = {
       pendingResults: "Chưa có kết quả",
       noRepositoryEvidence: "Không có bằng chứng từ mã nguồn",
       otherResults: "Kết quả khác",
-      qualifiers: "Giới hạn / Định lượng",
+      qualifiers: "Điều kiện giới hạn",
       investigationGoals: "Mục tiêu điều tra",
       title: "Chọn quy tắc để đánh giá",
       subtitle:

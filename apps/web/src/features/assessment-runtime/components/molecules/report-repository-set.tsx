@@ -29,7 +29,7 @@ export function ReportRepositorySet({
   const labels = (key: string) => copy(`labels.${key}`);
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg border p-4"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
       aria-label={labels("repositories")}
       data-slot="report-repository-set"
     >
@@ -45,7 +45,7 @@ export function ReportRepositorySet({
           return (
             <li
               key={repository.repositoryKey}
-              className="min-w-0 rounded-md border p-3 text-sm"
+              className="min-w-0 rounded-lg border border-border bg-card p-3 text-sm"
             >
               <p className="break-words font-medium">
                 {repository.repositoryFullName}

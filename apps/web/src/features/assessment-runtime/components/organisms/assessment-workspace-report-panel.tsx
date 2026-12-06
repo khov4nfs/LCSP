@@ -24,13 +24,7 @@ import {
 } from "@/components/ui/empty";
 import { resolveAppMessage } from "@/lib/i18n";
 
-import {
-  CUSTOMER_ASSESSMENT_STATES,
-  type CustomerAssessmentState,
-} from "../../config/customer-assessment-states";
-import { BAR_STATUS_TONES } from "../../config/runtime-bar-status";
-import { copy } from "../../utils/conversation-copy";
-import { BarStatus } from "../molecules/assessment-bar-status";
+import { type CustomerAssessmentState } from "../../config/customer-assessment-states";
 import { AssessmentReportView } from "./assessment-report-view";
 
 /**
@@ -58,12 +52,12 @@ export function AssessmentWorkspaceReportPanel({
   assessmentId,
   artifacts,
   hasResults,
-  state,
 }: {
   assessmentId: string;
   artifacts: NonNullable<AssessmentDetail["case"]>["artifacts"];
   hasResults: boolean;
-  state: CustomerAssessmentState;
+  /** Retained on props for workspace callers; no top completion banner is rendered on the Report tab. */
+  state?: CustomerAssessmentState;
 }) {
   const activeFinalReport = artifacts.find(
     (artifact) =>
@@ -74,13 +68,6 @@ export function AssessmentWorkspaceReportPanel({
   if (activeFinalReport) {
     return (
       <div data-slot="workspace-report-panel" className="space-y-4">
-        {state === CUSTOMER_ASSESSMENT_STATES.COMPLETE ? (
-          <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-xs">
-            <BarStatus tone={BAR_STATUS_TONES.success}>
-              {copy("bar.complete")}
-            </BarStatus>
-          </div>
-        ) : null}
         <AssessmentReportView
           assessmentId={assessmentId}
           artifactId={activeFinalReport.artifactId}
