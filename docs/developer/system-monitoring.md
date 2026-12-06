@@ -91,3 +91,55 @@ Official references:
 Monitoring itself adds no LangSmith subscription or LLM invocation. Existing
 VPS and model-provider charges still apply. Real browser, runtime and Caddy
 validation remain required.
+
+
+## Live execution workflow
+
+Production retains the existing LCSP-owned runtime. A bounded in-process
+observer records native transport runs and actual named agent graph callbacks.
+Each invocation receives its own observation ID; callback ancestry resolves
+parent agent instances, including repeated or nested native task delegations.
+Only known graph roles become agent cards: planned task calls or unused
+configured agents are not counted. Native run cards are transport groups,
+not additional agents. Callback completion is not legal assessment approval;
+native interrupts are displayed as waiting/interrupted and missing terminal
+child callbacks as unknown.
+
+`GET /internal/execution-workflow` requires the existing worker key and is
+never exposed by Caddy. The Admin-only NestJS SSE endpoint
+`/admin/workflow-monitoring/stream` shares one 1-second sampling loop across
+connected clients. The authenticated Web BFF forwards the stream with
+disconnect propagation. Full snapshots recover from missed frames; each
+stream ends after 60 seconds to recheck authorization on reconnect. The UI
+shows disconnected state after a silent stream, and separates transport
+occupancy from graph agent counts.
+
+If the existing Caddy site sends all API paths directly to NestJS, add the
+following exact matcher alongside the monitoring BFF matcher, before the
+general API handler. Do not expose the runtime's private port.
+
+```caddyfile
+handle /api/admin/workflow-monitoring/stream {
+    reverse_proxy 127.0.0.1:3002 {
+        flush_interval -1
+    }
+}
+```
+
+The live view holds at most 512 nodes, eight lifecycle/tool events per node,
+and 8192 concurrent callback ancestry entries per native run. Completed
+trees can be evicted together; overflow of live data is explicitly indicated.
+The registry is process-local and resets on runtime restart. It is not
+durable history or a global multi-runtime aggregator. Node detail events
+are safe structured lifecycle records, not raw logs, reasoning, prompts,
+repository files, credentials or tool contents.
+
+Verification: run `pytest -q tests/test_workflow_monitor.py` from deepagents
+with its existing dev dependencies; run API reader and contract tests, verify
+the SSE guard rejects Customer/anonymous requests, then trigger two native
+assessment runs with real delegated researcher invocations. Check instance
+counts and parent edges against the native callbacks; verify terminal/error/
+interrupt handling, reconnect, Caddy streaming, and absence of raw input.
+This initial view covers named Assessment Root, preparation and declared
+research/claim/general-purpose child graphs. Other uninstrumented business
+phases must not be represented as fictitious agents.

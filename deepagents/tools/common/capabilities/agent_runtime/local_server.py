@@ -40,6 +40,9 @@ from starlette.routing import Route
 from tools.common.capabilities.platform.graph_runtime import checkpoint_database_url
 from orchestration.agent_stream import AgentStreamInterrupted, active_agent_stream_cancel
 from orchestration.graph_execution import agent_graph_config
+from orchestration.workflow_monitor import (
+    BOUNDARY_NAMES, WorkflowCallbacks, active_workflow_callback, monitor, workflow_callbacks,
+)
 from orchestration.runtime_control import (
     active_runtime_run_id,
     active_runtime_incarnation_id,
@@ -723,6 +726,9 @@ class LocalAgentRuntime:
         incarnation_token = active_runtime_incarnation_id.set(getattr(self._capacity, "identity", {}).get("incarnationId"))
         physical_scope = PhysicalRunScope()
         physical_token = active_physical_run_scope.set(physical_scope)
+        # Observe the physical native run; its nested agent instances come from graph callbacks.
+        observation = monitor.start(BOUNDARY_NAMES.get(context.get("system_boundary_name"), "NATIVE_RUN"))
+        workflow_token = active_workflow_callback.set(WorkflowCallbacks(monitor, observation))
         terminal_status = "error"
         try:
             _result, interrupted = self._run_graph(
@@ -740,6 +746,8 @@ class LocalAgentRuntime:
             # A cancelled blocking call may still deliver real usage. Keep the
             # transport nonterminal, host lock and physical reservation until it ends.
             physical_scope.drain()
+            monitor.finish(observation, {"success": "COMPLETED", "interrupted": "INTERRUPTED"}.get(terminal_status, "FAILED"))
+            active_workflow_callback.reset(workflow_token)
             active_physical_run_scope.reset(physical_token)
             active_runtime_run_id.reset(run_token)
             active_runtime_incarnation_id.reset(incarnation_token)
@@ -1056,6 +1064,19 @@ async def execution_capacity(request: Request) -> JSONResponse:
             "quiescent": active == 0 and not runtime._capacity_active}})
 
 
+async def execution_workflow(request: Request) -> JSONResponse:
+    """Business purpose: Expose a bounded read-only native execution tree to the trusted API.
+    Business rules: Worker authentication is mandatory; never expose customer inputs or raw state.
+    Execution flow: Authenticate, then copy the monitor's metadata-only snapshot.
+    Failure cases: Missing or invalid credentials return 403.
+    Side effects: None beyond reading process-local telemetry.
+    """
+    key = os.environ.get("WORKER_API_KEY", "")
+    if not key or not hmac.compare_digest(request.headers.get("x-worker-api-key", ""), key):
+        return JSONResponse({"ok": False}, status_code=403)
+    return JSONResponse({"ok": True, "data": monitor.snapshot()})
+
+
 async def project_locale(request: Request) -> JSONResponse:
     key = os.environ.get("WORKER_API_KEY", "")
     if not key or not hmac.compare_digest(request.headers.get("x-worker-api-key", ""), key):
@@ -1106,6 +1127,7 @@ app = Starlette(
         Route("/internal/assessment-erasure", erase_assessment, methods=["POST"]),
         Route("/internal/project-locale", project_locale, methods=["POST"]),
         Route("/internal/execution-capacity", execution_capacity, methods=["GET", "POST"]),
+        Route("/internal/execution-workflow", execution_workflow, methods=["GET"]),
         Route("/threads", create_thread, methods=["POST"]),
         Route("/threads/{thread_id}", get_thread, methods=["GET"]),
         Route("/threads/{thread_id}/runs", create_run, methods=["POST"]),
@@ -1132,6 +1154,8 @@ def _runtime_config(
     context: Mapping[str, Any],
 ) -> dict[str, Any]:
     runtime_config = agent_graph_config(config if isinstance(config, Mapping) else None)
+    # Callbacks are runtime-owned, never taken from serialized remote configuration.
+    runtime_config["callbacks"] = workflow_callbacks()
     configurable = dict(runtime_config.get("configurable") or {})
     configurable["thread_id"] = thread_id
     for key, value in context.items():

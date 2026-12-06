@@ -16,9 +16,13 @@ import { SystemMonitoringReader } from "./infrastructure/persistence/system-moni
 
 import { AgentRuntimeMonitoringReader } from "./infrastructure/persistence/agent-runtime-monitoring.reader.ts";
 
+import { WorkflowMonitoringReader } from "./infrastructure/persistence/workflow-monitoring.reader.ts";
+import { WorkflowMonitoringService } from "./application/services/workflow-monitoring.service.ts";
+import { AdminWorkflowMonitoringController } from "./presentation/http/admin-workflow-monitoring.controller.ts";
+
 @Module({
   imports: [PrismaModule, AuditModule, RbacModule, CqrsModule, AuthModule],
-  controllers: [AdminUsersController, AdminOverviewController, AdminSystemMonitoringController],
-  providers: [SystemMonitoringReader, AgentRuntimeMonitoringReader, ...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
+  controllers: [AdminUsersController, AdminOverviewController, AdminSystemMonitoringController, AdminWorkflowMonitoringController],
+  providers: [SystemMonitoringReader, AgentRuntimeMonitoringReader, WorkflowMonitoringReader, WorkflowMonitoringService, ...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
 })
 export class AdminModule {}

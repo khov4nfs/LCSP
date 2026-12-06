@@ -30,6 +30,7 @@ import { resolveAppMessage } from "@/lib/i18n";
  */
 // Resource monitoring has its own refresh cycle and cannot block business metrics.
 import { AdminSystemMonitoring } from "./admin-system-monitoring";
+import { AdminWorkflowMonitoring } from "./admin-workflow-monitoring";
 
 export function AdminOverviewPage() {
   const [selectedPeriod, setSelectedPeriod] = useState<AdminOverviewPeriod>(
@@ -159,6 +160,7 @@ export function AdminOverviewPage() {
         </Alert>
       ) : null}
 
+      <AdminWorkflowMonitoring />
       <AdminSystemMonitoring />
 
       {/* Row 1: Four Summary Metric Cards */}
