@@ -72,16 +72,22 @@ test("dry run preserves the existing presentation manifest", async () => {
   const { mkdtempSync, writeFileSync, readFileSync, rmSync } =
     await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
+  const { join, resolve } = await import("node:path");
   const { execFileSync } = await import("node:child_process");
   const dir = mkdtempSync(join(tmpdir(), "lcsp-seed-preview-"));
   const path = join(dir, "manifest.json");
   writeFileSync(path, '{"existing":"cohort"}');
   try {
-    execFileSync(process.execPath, ["scripts/seed-presentation-activity.mjs"], {
-      env: { ...process.env, LCSP_PRESENTATION_REPORT_DIR: dir },
-      stdio: "pipe",
-    });
+    execFileSync(
+      process.execPath,
+      [resolve("scripts/seed-presentation-activity.mjs")],
+      {
+        // A clean CI checkout has no .env; previews must remain independent of database configuration.
+        cwd: dir,
+        env: { ...process.env, LCSP_PRESENTATION_REPORT_DIR: dir },
+        stdio: "pipe",
+      },
+    );
     assert.equal(readFileSync(path, "utf8"), '{"existing":"cohort"}');
   } finally {
     rmSync(dir, { recursive: true, force: true });

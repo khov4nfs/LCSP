@@ -319,7 +319,6 @@ export function telemetryForSettlement(receipt) {
  * - Writes synthetic account and activity rows plus a local provenance manifest; never sends bank callbacks, email, jobs or provider requests.
  */
 async function main() {
-  process.loadEnvFile(".env");
   const data = buildActivity();
   const summary = Object.fromEntries(
     Object.entries(data)
@@ -346,6 +345,8 @@ async function main() {
     console.log(JSON.stringify({ dryRun: true, ...summary }));
     return;
   }
+  // Preview is pure and works on clean CI checkouts; only an explicit write needs database secrets.
+  process.loadEnvFile(".env");
   const target = new URL(process.env.DATABASE_URL);
   const authorizedProd =
     target.hostname === "163.61.183.129" && target.pathname === "/lcsp_prod";

@@ -814,3 +814,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: customer usage converted microcredits into VND display and Billing formatted availableCredits/reservedCredits as currency, conflating service balance with bank payments.
 - Invariant: wallet balances and model debits display credits; only top-up orders, quotes and bank transfers display VND. Preserve exact microcredit fractions without currency conversion.
 - Verification: RED/GREEN unit-label regression, exact credit formatter tests, EN/VI wallet component tests, typecheck/lint and actual customer Billing/Usage browser views.
+
+### 2026-12-07 — Seed previews must not depend on operator environment files
+- Root cause: the preview subprocess loaded `.env` before checking `--apply`; local verification passed only because the workstation had that file, while clean CI failed with ENOENT.
+- Invariant: pure previews return before loading database configuration; the regression must run from an isolated directory without `.env` and preserve any existing manifest.
+- Verification: the isolated preview failed before moving environment loading and passed afterward; the locale regression also now asserts the approved seven-day overview default in both languages.

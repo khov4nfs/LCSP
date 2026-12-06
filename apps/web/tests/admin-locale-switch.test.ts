@@ -143,13 +143,14 @@ test("AdminShell and page body update simultaneously when setAppLocale is trigge
     await new Promise((r) => setTimeout(r, 10));
   });
 
+  // The dashboard defaults to seven days in both languages; switching locale must preserve that period.
   // Verify Vietnamese labels in both sidebar and page content
   assert.match(container.innerHTML, /Tài khoản người dùng/);
   assert.match(
     container.innerHTML,
     /Số liệu thống kê cấp hệ thống về người dùng/,
   );
-  assert.match(container.innerHTML, /30 ngày qua/);
+  assert.match(container.innerHTML, /7 ngày qua/);
 
   // Switch to English live
   await act(async () => {
@@ -160,7 +161,7 @@ test("AdminShell and page body update simultaneously when setAppLocale is trigge
   // Verify English labels in both sidebar and page content
   assert.match(container.innerHTML, /User accounts/);
   assert.match(container.innerHTML, /System-level statistics across users/);
-  assert.match(container.innerHTML, /Last 30 days/);
+  assert.match(container.innerHTML, /Last 7 days/);
   assert.equal(document.documentElement.lang, "en");
 
   // Switch back to Vietnamese live
@@ -174,7 +175,7 @@ test("AdminShell and page body update simultaneously when setAppLocale is trigge
     container.innerHTML,
     /Số liệu thống kê cấp hệ thống về người dùng/,
   );
-  assert.match(container.innerHTML, /30 ngày qua/);
+  assert.match(container.innerHTML, /7 ngày qua/);
   assert.equal(document.documentElement.lang, "vi");
 
   await act(async () => {
