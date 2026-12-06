@@ -1,5 +1,5 @@
 import * as crypto from "node:crypto";
-import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { AUTH_USER_ROLES, USER_ACCESS_STATUSES } from "@lcsp/contracts/auth";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { toPrismaAuthUserRole } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
@@ -19,6 +19,7 @@ import {
   dateFromEpochMsRequired,
   mapOAuthIdentityRecord,
   mapOAuthStateRecord,
+  mapUserRecord,
 } from "./prisma-auth.mappers.ts";
 import { lockAccountLifecycle } from "./account-lifecycle.lock.ts";
 
@@ -139,6 +140,81 @@ export class PrismaOAuthIdentityRepository implements OAuthIdentityRepository {
       }
       throw error;
     }
+  }
+
+  /**
+   * Business purpose: Attach a verified Gmail identity to the existing LCSP account that owns that address.
+   *
+   * Business rules:
+   * - The caller has verified the Google claim. Only the exact registered email of an active, verified account qualifies. Existing roles are retained.
+   * - A different Google subject already attached to the account prevents automatic linking.
+   * - A Google subject has a single owner across authentication flows.
+   *
+   * Execution flow:
+   * 1. Lock and reload the registered email owner.
+   * 2. Verify account eligibility and check previous Google links.
+   * 3. Persist the subject and return the account only if that account owns it.
+   *
+   * Failure cases:
+   * - A missing or ineligible account, a different Google link, or ownership by another user returns null.
+   *
+   * Side effects:
+   * - May add one OAuth identity. The existing user, credentials, and MFA configuration are retained.
+   */
+  async linkVerifiedGmailAccount(
+    email: string,
+    providerAccountId: string,
+  ): Promise<User | null> {
+    return this.prisma.$transaction(async (tx) => {
+      // Serialize automatic links for this registered email and protect eligibility through persistence.
+      const [owner] = await tx.$queryRaw<{ id: string }[]>(
+        Prisma.sql`SELECT "id" FROM "User" WHERE "email" = ${email} FOR NO KEY UPDATE`,
+      );
+      if (!owner) return null;
+
+      const record = await tx.user.findUniqueOrThrow({
+        where: { id: owner.id },
+      });
+      const user = mapUserRecord(record);
+      // Gmail proves mailbox ownership for either role. The existing account keeps its role and MFA policy.
+      if (
+        !user.emailVerified ||
+        user.accessStatus !== USER_ACCESS_STATUSES.active
+      ) {
+        return null;
+      }
+
+      const provider = "google";
+      const type = AUTH_RECORD_TYPES.oauthIdentity;
+      const lookupKey = authRecordLookupKey(type, provider, providerAccountId);
+      const otherIdentity = await tx.authRecord.findFirst({
+        where: {
+          userId: user.id,
+          type,
+          lookupKey: { not: lookupKey },
+          metadata: { path: ["provider"], equals: provider },
+        },
+        select: { id: true },
+      });
+      if (otherIdentity) return null;
+
+      // Insert with ON CONFLICT DO NOTHING so a concurrent link keeps its owner without aborting the transaction.
+      await tx.authRecord.createMany({
+        data: {
+          id: crypto.randomUUID(),
+          userId: user.id,
+          type,
+          lookupKey,
+          metadata: { provider, providerAccountId, providerEmail: email },
+        },
+        skipDuplicates: true,
+      });
+      const identity = await tx.authRecord.findUnique({
+        where: { lookupKey },
+        select: { userId: true },
+      });
+      return identity?.userId === user.id ? user : null;
+    });
   }
 
   async findByProviderAccount(

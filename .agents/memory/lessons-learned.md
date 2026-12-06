@@ -24,6 +24,11 @@
 
 This is the concise pre-task lookup. The [incident archive](./lessons-learned.archive.md) preserves original symptoms, causes, test conditions, and dates. Read the relevant archived entry before changing a critical boundary. Add new incidents using the three-field schema below; periodically merge recurring rules into this index without discarding the archive.
 
+### [2026-12-07] [AUTH/GOOGLE-GMAIL] Reuse a verified Gmail customer on first Google sign-in
+- **Context / Symptom**: Google sign-in returned ACCOUNT_NOT_FOUND for a password account with the same verified Gmail address.
+- **Root Cause**: An unknown Google subject always entered new-customer provisioning, where the registered email was already taken. Restricting linking to customers also rejected active, verified admin accounts.
+- **Resolution & Invariant**: Auto-link only verified Gmail to an active verified account by exact registered email, retaining its role. Keep Google subject ownership unique, preserve existing links, and apply the existing MFA policy to the original account.
+
 ## New incident schema
 
 ```markdown

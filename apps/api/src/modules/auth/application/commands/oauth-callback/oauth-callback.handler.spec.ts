@@ -192,6 +192,9 @@ function buildRepositories(input: {
     oauthIdentities: {
       // Default to a conflict so existing-account cases cannot create a customer accidentally.
       createCustomerWithIdentity: () => Promise.resolve(false),
+      // Tests opt in explicitly when a Gmail address has an eligible owner.
+      linkVerifiedGmailAccount: (): Promise<User | null> =>
+        Promise.resolve(null),
       findByProviderAccount: () => Promise.resolve(input.identity),
       findByUserId: (userId: string) =>
         Promise.resolve(
@@ -298,6 +301,80 @@ describe("OAuthCallbackHandler", () => {
     expect([identityProvider, subject]).toEqual(["google", "acct-1"]);
     expect(save).toHaveBeenCalledTimes(1);
   });
+
+  // A verified Gmail identity should reuse the password account and its MFA policy.
+  it("signs in to the existing customer for a verified matching Gmail address", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: " Existing.Customer@Gmail.com ",
+      emailVerified: true,
+    };
+    const user = makeUser({
+      email: "existing.customer@gmail.com",
+      mfaRequired: true,
+    });
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+      user,
+    });
+    const link = jest
+      .spyOn(repositories.oauthIdentities, "linkVerifiedGmailAccount")
+      .mockResolvedValue(user);
+    const createCustomer = jest.spyOn(
+      repositories.oauthIdentities,
+      "createCustomerWithIdentity",
+    );
+    const save = jest.spyOn(repositories.sessions, "save");
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true, mfa_required: true });
+    expect(link).toHaveBeenCalledWith("existing.customer@gmail.com", "acct-1");
+    expect(createCustomer).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0][0].userId).toBe(user.id);
+  });
+
+  // Neither third-party email nor unverified Gmail proves current mailbox ownership.
+  it.each([
+    ["customer@example.com", true],
+    ["customer@gmail.com", false],
+  ])(
+    "does not auto-link %s with verification %s",
+    async (email, emailVerified) => {
+      const provider = new StubOidcProvider("google");
+      provider.claims = { ...provider.claims, email, emailVerified };
+      const { handler, repositories } = buildLoginHarness({
+        provider,
+        oauthState: makeState({ provider: "google" }),
+        identity: null,
+      });
+      const link = jest.spyOn(
+        repositories.oauthIdentities,
+        "linkVerifiedGmailAccount",
+      );
+
+      await expect(
+        handler.execute(
+          new OAuthCallbackCommand({
+            code: "good-code",
+            state: "state-value",
+            provider: "google",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: AUTH_ERROR_CODES.accountNotFound });
+      expect(link).not.toHaveBeenCalled();
+    },
+  );
 
   // If another callback committed the same identity, issue the session for its owner.
   it("resolves a provisioning conflict by Google subject", async () => {

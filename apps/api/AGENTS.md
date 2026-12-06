@@ -118,6 +118,8 @@ const doc = await prisma.document.findFirst({
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- Google sign-in: verify a matching verified Gmail reuses its original active customer or admin account, retaining the role and MFA policy. Verify third-party or unverified email, ineligible accounts, and conflicting Google subjects cannot auto-link.
+
 - [ ] For pricing lifecycle/time changes, keep current intervals ACTIVE until their actual exclusive end even with a successor; verify post-lock clock_timestamp guards, remaining-span edits preserving the successor and cancellation of that successor on PostgreSQL.
 
 - [ ] For future-price cancellation, validate version and a fresh database clock after scope locking, restore only adjacent same-scope predecessor coverage atomically, preserve later schedules, and verify replay plus transaction rollback on PostgreSQL.
