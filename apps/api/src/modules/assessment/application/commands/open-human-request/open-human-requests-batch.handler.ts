@@ -689,11 +689,16 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
         );
       }
 
-      // Why: Persist Notification records and email outbox delivery intent atomically inside the HumanRequest creation transaction.
-      // How: Pass genuinely new request IDs and a stable per-batch key to NotificationLifecycleService inside `tx`.
-      // Invariant: Idempotent replays skip this block; transaction rollbacks automatically roll back notification and outbox rows.
+      // Why: Sequential open_human_request tool calls during the same active agent execution must consolidate
+      // email notification delivery rather than firing one SMTP email per tool invocation.
+      // How: Key the batch by `execution:${run.executionId}` whenever an executionId exists so all questions
+      // opened in the same turn share one Notification.batchKey and one outbox idempotencyKey; fall back to
+      // the per-request idempotencyKey only when executionId is unavailable.
+      // Invariant: Separate future executions (new executionId after resume) still get distinct batchKeys.
       if (newlyOpenedRequestIds.length > 0 && this.notificationLifecycle) {
-        const batchKey = `${run.executionId ?? input.assessmentId}:${requests[0]?.idempotencyKey ?? newlyOpenedRequestIds[0]}`;
+        const batchKey = run.executionId
+          ? `execution:${run.executionId}`
+          : `assessment:${input.assessmentId}:${requests[0]?.idempotencyKey ?? newlyOpenedRequestIds[0]}`;
         await this.notificationLifecycle.recordHumanRequestBatchInTx(tx, {
           assessmentId: input.assessmentId,
           batchKey,

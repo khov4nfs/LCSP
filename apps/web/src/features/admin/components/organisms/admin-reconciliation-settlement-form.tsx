@@ -17,7 +17,7 @@ import type {
   ReconciliationSettlementReviewState,
 } from "../../types/admin-reconciliation-settlement.types";
 import { Button } from "@/components/ui/button";
-import { formatUsageCredits } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import {
   useAdminReconciliationSettlementPreview,
@@ -178,7 +178,7 @@ export function AdminReconciliationSettlementForm({
             <dd className="mt-1 text-xl font-semibold tabular-nums">
               {confirmed.calculatedMicrocredits === null
                 ? "—"
-                : formatUsageCredits(
+                : formatAdminMoneyCredits(
                     confirmed.calculatedMicrocredits,
                     getAppLocaleSnapshot(),
                   )}
@@ -187,7 +187,7 @@ export function AdminReconciliationSettlementForm({
           <div>
             <dt className="text-muted-foreground">{m("debited")}</dt>
             <dd className="mt-1 text-xl font-semibold tabular-nums">
-              {formatUsageCredits(
+              {formatAdminMoneyCredits(
                 confirmed.debitedMicrocredits,
                 getAppLocaleSnapshot(),
               )}

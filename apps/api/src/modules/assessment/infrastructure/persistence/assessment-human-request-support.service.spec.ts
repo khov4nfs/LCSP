@@ -329,6 +329,95 @@ describe("AssessmentHumanRequestSupport read projection", () => {
       documentRowId: null,
       sourceUrl: null,
       hasOriginal: false,
+      parentContexts: [],
+    });
+
+    // Multi-segment locator art-20::cl-6::pt-a enriches parentContexts with Điều and Khoản from ancestor chunks
+    const articleContent =
+      "Điều 20. Chuyển dữ liệu cá nhân xuyên biên giới\nCác tổ chức phải thực hiện đánh giá tác động.";
+    const clauseContent =
+      "6. Bên chuyển dữ liệu cá nhân ra nước ngoài phải lập hồ sơ theo quy định sau:";
+    const pointContent =
+      "a) Có hợp đồng hoặc thỏa thuận ràng buộc trách nhiệm bảo vệ dữ liệu cá nhân.";
+    const pointSha = sha256Ref(pointContent);
+    const pointTx = {
+      assessmentRule: {
+        findMany: () =>
+          Promise.resolve([
+            {
+              assessmentRuleId: "RULE-POINT",
+              legalRequirementLinks: [
+                {
+                  legalRequirement: {
+                    legalRequirementId: "LR-91-20-6-A",
+                    title: "Hợp đồng chuyển dữ liệu xuyên biên giới",
+                    provenance: [
+                      {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-6::pt-a",
+                        contentSha256: pointSha,
+                        chunk: {
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-6::pt-a",
+                          contentSha256: pointSha,
+                          content: pointContent,
+                          hierarchy: null,
+                          sourceDocument: {
+                            id: docRowId,
+                            legalSourceVersionId: versionId,
+                            documentId: "91-2025-QH15",
+                            title:
+                              "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                            sourceUrl:
+                              "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+                            sourceEffectStatus: "EFFECTIVE",
+                            effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                            originalFileName: "91-2025-QH15.pdf",
+                            blobSha256: "b".repeat(64),
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ]),
+      },
+      legalDocumentChunk: {
+        findMany: () =>
+          Promise.resolve([
+            {
+              legalSourceVersionId: versionId,
+              documentId: "91-2025-QH15",
+              locator: "art-20",
+              content: articleContent,
+            },
+            {
+              legalSourceVersionId: versionId,
+              documentId: "91-2025-QH15",
+              locator: "art-20::cl-6",
+              content: clauseContent,
+            },
+          ]),
+      },
+    } as never;
+
+    const pointMap = await service.loadLegalCitationsByRuleId(
+      pointTx,
+      "rsv-tenant-1",
+      ["RULE-POINT"],
+    );
+    expect(pointMap.get("RULE-POINT")?.[0]).toMatchObject({
+      locator: "art-20::cl-6::pt-a",
+      provenanceVerified: true,
+      rawContent: pointContent,
+      parentContexts: [
+        { locator: "art-20", content: articleContent },
+        { locator: "art-20::cl-6", content: clauseContent },
+      ],
     });
   });
 });

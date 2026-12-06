@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { getAppLocaleSnapshot } from "@/lib/locale";
-import { formatUsageCredits, formatUsageDateTime, formatUsageCount } from "@/features/billing/utils/customer-usage";
+import { formatUsageDateTime, formatUsageCount } from "@/features/billing/utils/customer-usage";
 import { formatUsageLatency } from "../../utils/admin-usage-display";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { usageAgentLabel, usageFeatureLabel } from "../../utils/admin-usage-labels";
 import type { UsageInvocation, UsageInvocationsProps } from "../../types/admin-usage.types";
 import { USAGE_INVOCATION_COLUMNS, USAGE_HISTORY_COLUMN_WIDTHS } from "../../config/admin-usage.config";
@@ -37,7 +38,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
         <p className="text-sm">{usageAgentLabel(item.agentRole)}<span className="block text-xs text-muted-foreground">{usageFeatureLabel(item.operationType)}</span></p>
         <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
           <div><dt className="text-xs text-muted-foreground">{m("totalTokens")}</dt><dd className="mt-1 font-semibold tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">{m("creditsUsed")}</dt><dd className="mt-1 break-all font-semibold tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatUsageCredits(item.debitedMicrocredits, locale)}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">{m("creditsUsed")}</dt><dd className="mt-1 break-all font-semibold tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatAdminMoneyCredits(item.debitedMicrocredits, locale)}</dd></div>
         </dl>
         <p className="text-xs text-muted-foreground">{formatUsageDateTime(item.occurredAt, locale)}</p>
       </article>)}
@@ -59,7 +60,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
           <td className="overflow-hidden px-3 py-3"><p className="max-w-full truncate">{usageAgentLabel(item.agentRole)}</p><p className="mt-0.5 max-w-full truncate text-xs text-muted-foreground">{usageFeatureLabel(item.operationType)}</p></td>
           <td className="overflow-hidden px-3 py-3"><span className="inline-flex flex-wrap items-center gap-2"><AdminUsageStatus status={item.attemptStatus} /><AdminUsageOperationalWarnings item={item} compact /></span></td>
           <td className="overflow-hidden max-w-full truncate px-3 py-3 text-right font-medium tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</td>
-          <td className="overflow-hidden truncate px-3 py-3 text-right font-medium tabular-nums">{item.debitedMicrocredits == null ? <span className="text-xs font-normal text-muted-foreground">{m("notSettled")}</span> : formatUsageCredits(item.debitedMicrocredits, locale)}</td>
+          <td className="overflow-hidden truncate px-3 py-3 text-right font-medium tabular-nums">{item.debitedMicrocredits == null ? <span className="text-xs font-normal text-muted-foreground">{m("notSettled")}</span> : formatAdminMoneyCredits(item.debitedMicrocredits, locale)}</td>
           <td className="overflow-hidden whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatUsageLatency(item.durationMs, locale)}</td>
         </tr>)}</tbody>
       </table>

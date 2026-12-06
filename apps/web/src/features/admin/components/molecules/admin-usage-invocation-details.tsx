@@ -5,8 +5,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody } from "@/
 import { CopyTextButton } from "@/components/atoms/copy-text-button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
-import { formatUsageCount, formatUsageCredits, formatUsageDateTime } from "@/features/billing/utils/customer-usage";
+import { formatUsageCount, formatUsageDateTime } from "@/features/billing/utils/customer-usage";
 import { formatUsageLatency } from "../../utils/admin-usage-display";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { usageAgentLabel, usageFeatureLabel } from "../../utils/admin-usage-labels";
 import { USAGE_DETAIL_TOKEN_FIELDS, USAGE_INVOCATION_DETAILS } from "../../config/admin-usage.config";
 import type { UsageInvocationDetailsProps } from "../../types/admin-usage.types";
@@ -38,7 +39,7 @@ export function AdminUsageInvocationDetails({ item, onClose }: UsageInvocationDe
           <div className="mt-4"><AdminUsageOperationalWarnings item={item} /></div>
           <dl className="mt-5 grid grid-cols-3 gap-3 rounded-lg bg-muted/40 p-4">
             <div><dt className="text-xs text-muted-foreground">{m("totalTokens")}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">{m("creditsUsed")}</dt><dd className="mt-1 break-all text-lg font-semibold tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatUsageCredits(item.debitedMicrocredits, locale)}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{m("creditsUsed")}</dt><dd className="mt-1 break-all text-lg font-semibold tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatAdminMoneyCredits(item.debitedMicrocredits, locale)}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{m("durationMs")}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatUsageLatency(item.durationMs, locale)}</dd></div>
           </dl>
         </section>

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ConversationQuestionTurn } from "../src/features/assessment-runtime/components/molecules/conversation-question-turn";
+import { HumanRequestLegalBasis } from "../src/features/assessment-runtime/components/molecules/human-request-legal-basis";
 import { RawLegalRuleViewer } from "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer";
 import { FindingDetailPanel } from "../src/features/assessment-runtime/components/organisms/finding-detail-panel";
 import { ruleAuditKeys } from "../src/lib/api/rule-audit-queries";
@@ -821,4 +822,79 @@ test("P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs,
     missingModel.citations[0]?.documentTitle ?? "",
     /INTERNAL-DOC-ID-888/,
   );
+});
+
+test("HumanRequestLegalBasis renders Điều and Khoản parentContexts alongside Điểm excerpt", () => {
+  setAppLocale("vi");
+  try {
+    const request = assessmentHumanRequestViewSchema.parse({
+      requestId: "11111111-1111-4111-8111-111111111111",
+      requestRevision: 1,
+      openedCaseRevision: 1,
+      status: "OPEN",
+      checkpointId: null,
+      resolvedFactId: null,
+      assessmentRuleId: "RULE-TRANSFER-01",
+      criterionIds: ["C-1"],
+      question: "Do you have a cross-border data transfer agreement?",
+      unresolvedFact: "Transfer dossier status",
+      decisionImpact: ["Cross-border compliance"],
+      resolutionAttempts: ["Checked repository docs"],
+      controlType: "FREE_TEXT",
+      choices: [],
+      answers: [],
+      legalCitations: [
+        {
+          documentId: "91-2025-QH15",
+          documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+          documentNumber: "91/2025/QH15",
+          documentRowId: "22222222-2222-4222-8222-222222222222",
+          legalSourceVersionId: "33333333-3333-4333-8333-333333333333",
+          locator: "art-20::cl-6::pt-a",
+          effectiveStatus: "EFFECTIVE",
+          effectiveDate: "2026-01-01",
+          sourceUrl: null,
+          hasOriginal: true,
+          rawContent:
+            "a) Có hợp đồng hoặc thỏa thuận ràng buộc trách nhiệm bảo vệ dữ liệu cá nhân.",
+          contentSha256: "a".repeat(64),
+          sourceSha256: "b".repeat(64),
+          provenanceVerified: true,
+          citationRole: "PRIMARY_FACT_BASIS",
+          legalRequirementTitle: "Hồ sơ chuyển dữ liệu xuyên biên giới",
+          legalRequirementTitles: ["Hồ sơ chuyển dữ liệu xuyên biên giới"],
+          parentContexts: [
+            {
+              locator: "art-20",
+              content: "Điều 20. Chuyển dữ liệu cá nhân xuyên biên giới",
+            },
+            {
+              locator: "art-20::cl-6",
+              content:
+                "6. Bên chuyển dữ liệu cá nhân ra nước ngoài phải đáp ứng các điều kiện sau:",
+            },
+          ],
+          bindings: [],
+        },
+      ],
+    });
+    const html = renderWithQuery(
+      React.createElement(HumanRequestLegalBasis, {
+        assessmentId: "99999999-9999-4999-8999-999999999999",
+        request,
+      }),
+    );
+
+    assert.match(html, /Điều 20/);
+    assert.match(html, /Chuyển dữ liệu cá nhân xuyên biên giới/);
+    assert.match(html, /Khoản 6/);
+    assert.match(
+      html,
+      /Bên chuyển dữ liệu cá nhân ra nước ngoài phải đáp ứng các điều kiện sau/,
+    );
+    assert.match(html, /Điểm a/);
+    assert.match(html, /Có hợp đồng hoặc thỏa thuận ràng buộc/);
+  } finally {
+    setAppLocale("en");
+  }
 });

@@ -17,7 +17,10 @@ import type { RbacRequestContext } from "../../../../platform/rbac/interfaces/rb
 import { factNeedViewOf } from "./assessment-fact-need.js";
 import { humanRequestDependenciesOf } from "./assessment-human-request-dependencies.js";
 
-import { verifyAndProjectPinnedChunk } from "./pinned-legal-citation.helper.js";
+import {
+  ancestorLocatorsOf,
+  verifyAndProjectPinnedChunk,
+} from "./pinned-legal-citation.helper.js";
 
 /** Owner-scoped persistence projection shared by human request reads and answers. */
 @Injectable()
@@ -92,8 +95,9 @@ export class AssessmentHumanRequestSupport {
    *   internal rule prompts or internal assessment criteria.
    * Execution flow:
    * 1. Return an empty map immediately if `ruleSetVersionId` or `ruleIds` is empty.
-   * 2. Query `AssessmentRule` -> `LegalRequirement` -> `LegalRequirementProvenance` -> `LegalDocumentChunk` / `LegalSourceDocument`.
-   * 3. Deduplicate citations per rule by `(documentId, locator)`.
+   * 2. Query `AssessmentRule` -> `LegalRequirement` -> `LegalRequirementProvenance` -> `LegalDocumentChunk` (with `hierarchy`) / `LegalSourceDocument`.
+   * 3. Batch-load exact ancestor `LegalDocumentChunk` rows (`Điều`, `Khoản`) for multi-segment locators scoped to each citation's `(legalSourceVersionId, documentId)`.
+   * 4. Verify provenance fail-closed and deduplicate citations per rule by `(documentId, locator)`.
    * Failure cases:
    * - Missing provenance rows produce an empty array for that rule without fabricating citations.
    * Side effects:
@@ -134,6 +138,7 @@ export class AssessmentHumanRequestSupport {
                         locator: true,
                         content: true,
                         contentSha256: true,
+                        hierarchy: true,
                         sourceDocument: {
                           select: {
                             id: true,
@@ -159,6 +164,86 @@ export class AssessmentHumanRequestSupport {
       },
     });
 
+    // Why: Citations pointing at nested clauses or points (e.g. art-20::cl-6::pt-a) need parent Điều and Khoản text
+    // so customers see full statutory context rather than an isolated point fragment.
+    // How: Batch-collect ancestor locators per (legalSourceVersionId, documentId) and load exact matching LegalDocumentChunk rows in one query.
+    // Invariant: Queries remain scoped strictly to each provenance row's pinned (legalSourceVersionId, documentId) pair, never cross-version.
+    const ancestorKeysByDoc = new Map<
+      string,
+      {
+        legalSourceVersionId: string;
+        documentId: string;
+        locators: Set<string>;
+      }
+    >();
+    for (const rule of rules) {
+      for (const link of rule.legalRequirementLinks) {
+        for (const prov of link.legalRequirement.provenance) {
+          const ancestors = ancestorLocatorsOf(prov.locator);
+          if (ancestors.length === 0) continue;
+          const docKey = `${prov.legalSourceVersionId}::${prov.documentId}`;
+          let entry = ancestorKeysByDoc.get(docKey);
+          if (!entry) {
+            entry = {
+              legalSourceVersionId: prov.legalSourceVersionId,
+              documentId: prov.documentId,
+              locators: new Set<string>(),
+            };
+            ancestorKeysByDoc.set(docKey, entry);
+          }
+          for (const ancestor of ancestors) {
+            entry.locators.add(ancestor);
+          }
+        }
+      }
+    }
+
+    const ancestorContentByDoc = new Map<string, Map<string, string>>();
+    const legalChunkModel = (
+      tx as unknown as {
+        legalDocumentChunk?: {
+          findMany: (args: unknown) => Promise<
+            Array<{
+              legalSourceVersionId: string;
+              documentId: string;
+              locator: string;
+              content: string;
+            }>
+          >;
+        };
+      }
+    ).legalDocumentChunk;
+
+    if (
+      ancestorKeysByDoc.size > 0 &&
+      typeof legalChunkModel?.findMany === "function"
+    ) {
+      const ancestorRows = await legalChunkModel.findMany({
+        where: {
+          OR: [...ancestorKeysByDoc.values()].map((entry) => ({
+            legalSourceVersionId: entry.legalSourceVersionId,
+            documentId: entry.documentId,
+            locator: { in: [...entry.locators] },
+          })),
+        },
+        select: {
+          legalSourceVersionId: true,
+          documentId: true,
+          locator: true,
+          content: true,
+        },
+      });
+      for (const row of ancestorRows) {
+        const docKey = `${row.legalSourceVersionId}::${row.documentId}`;
+        let byLocator = ancestorContentByDoc.get(docKey);
+        if (!byLocator) {
+          byLocator = new Map<string, string>();
+          ancestorContentByDoc.set(docKey, byLocator);
+        }
+        byLocator.set(row.locator, row.content);
+      }
+    }
+
     for (const rule of rules) {
       const byKey = new Map<string, HumanRequestLegalCitation>();
       for (const link of rule.legalRequirementLinks) {
@@ -182,7 +267,11 @@ export class AssessmentHumanRequestSupport {
             });
             continue;
           }
-          const verified = verifyAndProjectPinnedChunk(prov);
+          const docKey = `${prov.legalSourceVersionId}::${prov.documentId}`;
+          const verified = verifyAndProjectPinnedChunk(
+            prov,
+            ancestorContentByDoc.get(docKey),
+          );
           byKey.set(dedupKey, {
             ...verified,
             citationRole: CITATION_ROLES.PRIMARY_FACT_BASIS,
@@ -220,32 +309,34 @@ export class AssessmentHumanRequestSupport {
    * Side effects:
    * - Read-only projection; no assessment records are mutated.
    */
-  async view(
+  view(
     row: AssessmentHumanRequest & {
       dependencies?: AssessmentHumanRequestDependency[];
       factNeed?: AssessmentFactNeed | null;
     },
     legalCitations: HumanRequestLegalCitation[] = [],
   ) {
-    return assessmentHumanRequestViewSchema.parse({
-      requestId: row.requestId,
-      requestRevision: row.requestRevision,
-      openedCaseRevision: row.caseRevision,
-      status: row.status,
-      assessmentRuleId: row.assessmentRuleId,
-      criterionIds: row.criterionIds,
-      dependencies: humanRequestDependenciesOf(row),
-      question: row.question,
-      unresolvedFact: row.unresolvedFact,
-      decisionImpact: row.decisionImpact,
-      resolutionAttempts: row.resolutionAttempts,
-      controlType: row.controlType,
-      choices: row.choices,
-      checkpointId: row.checkpointId,
-      resolvedFactId: row.resolvedFactId,
-      answers: row.answers,
-      ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
-      legalCitations,
-    });
+    return Promise.resolve(
+      assessmentHumanRequestViewSchema.parse({
+        requestId: row.requestId,
+        requestRevision: row.requestRevision,
+        openedCaseRevision: row.caseRevision,
+        status: row.status,
+        assessmentRuleId: row.assessmentRuleId,
+        criterionIds: row.criterionIds,
+        dependencies: humanRequestDependenciesOf(row),
+        question: row.question,
+        unresolvedFact: row.unresolvedFact,
+        decisionImpact: row.decisionImpact,
+        resolutionAttempts: row.resolutionAttempts,
+        controlType: row.controlType,
+        choices: row.choices,
+        checkpointId: row.checkpointId,
+        resolvedFactId: row.resolvedFactId,
+        answers: row.answers,
+        ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
+        legalCitations,
+      }),
+    );
   }
 }

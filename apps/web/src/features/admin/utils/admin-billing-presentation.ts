@@ -1,5 +1,6 @@
 import { resolveAppMessage } from "@/lib/i18n";
 import { getAppLocaleSnapshot } from "@/lib/locale";
+import { formatAdminPercent } from "./admin-number-format";
 
 /**
  * Business purpose: Display order credit units without implying a currency amount or completed wallet credit.
@@ -80,8 +81,6 @@ export function billingPaymentSuccessRate(
     successful > processed
   )
     return "—";
-  return new Intl.NumberFormat(getAppLocaleSnapshot(), {
-    style: "percent",
-    maximumFractionDigits: 1,
-  }).format(successful / processed);
+  // Admin payment success percentages display whole integer percent values with zero fractional digits.
+  return formatAdminPercent(successful / processed, getAppLocaleSnapshot());
 }

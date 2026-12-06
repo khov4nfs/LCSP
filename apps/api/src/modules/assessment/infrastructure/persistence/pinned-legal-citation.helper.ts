@@ -27,6 +27,11 @@ export interface PinnedProvenanceChunkInput {
   };
 }
 
+export interface VerifiedParentContext {
+  locator: string;
+  content: string;
+}
+
 export interface VerifiedPinnedCitationProjection {
   documentId: string;
   documentTitle: string;
@@ -39,6 +44,7 @@ export interface VerifiedPinnedCitationProjection {
   effectiveDate: string | null;
   hasOriginal: boolean;
   rawContent: string | null;
+  parentContexts: VerifiedParentContext[];
   articleHeading?: string | null;
   contentSha256: string;
   sourceSha256: string | null;
@@ -85,6 +91,100 @@ export function formatStatutoryDocumentNumber(
 }
 
 /**
+ * Business purpose: Compute ordered ancestor locators (e.g. `art-20`, `art-20::cl-6`) for a multi-segment canonical locator.
+ * Business rules:
+ * - Preserves statutory document hierarchy order from outermost ancestor down to the immediate parent of the cited segment.
+ * - Single-segment locators have no ancestors and return an empty array.
+ * Execution flow:
+ * 1. Split `locator` by `::` and trim blank segments cleanly.
+ * 2. Build cumulative prefixes for all segments except the trailing leaf segment.
+ * Failure cases:
+ * - Empty or single-segment locators return `[]`.
+ * Side effects:
+ * - Pure deterministic helper; no I/O or state mutation.
+ */
+export function ancestorLocatorsOf(locator: string): string[] {
+  const parts = locator
+    .split("::")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length <= 1) {
+    return [];
+  }
+  return parts.slice(0, -1).map((_, idx) => parts.slice(0, idx + 1).join("::"));
+}
+
+/**
+ * Business purpose: Resolve verified parent statutory provisions (`Điều`, `Khoản`) for a multi-segment citation without fabricating unverified text.
+ * Business rules:
+ * - Fail closed: returns `[]` whenever `provenanceVerified` is false.
+ * - Prefers exact scoped ancestor chunk wording when present and falls back only to verified metadata embedded in the cited leaf's `hierarchy`.
+ * Execution flow:
+ * 1. Return `[]` if `provenanceVerified` is false or `locator` has no ancestors.
+ * 2. Extract optional article and clause headings/lead-ins from verified leaf `hierarchy`.
+ * 3. For each ancestor locator in document order, pick exact chunk content or verified leaf metadata and omit empty ancestors.
+ * Failure cases:
+ * - Missing ancestor chunk and absent hierarchy metadata simply omits that parent level instead of inventing wording.
+ * Side effects:
+ * - Pure projection helper; no database queries or state mutation.
+ */
+export function resolveVerifiedParentContexts(input: {
+  locator: string;
+  provenanceVerified: boolean;
+  leafHierarchy?: unknown;
+  ancestorContentByLocator?: ReadonlyMap<string, string>;
+}): VerifiedParentContext[] {
+  // Invariant: Unverified or mismatched provenance never exposes statutory text at any level.
+  if (!input.provenanceVerified) {
+    return [];
+  }
+  const ancestors = ancestorLocatorsOf(input.locator);
+  if (ancestors.length === 0) {
+    return [];
+  }
+
+  const h =
+    input.leafHierarchy && typeof input.leafHierarchy === "object"
+      ? (input.leafHierarchy as Record<string, unknown>)
+      : {};
+  const readTrimmed = (key: string): string =>
+    typeof h[key] === "string" ? h[key].trim() : "";
+
+  const articleHeading = readTrimmed("articleHeading");
+  const articleTitle = readTrimmed("articleTitle");
+  const articleLeadIn = readTrimmed("articleLeadIn");
+  const primaryArticle = articleHeading || articleTitle;
+  const articleFallback =
+    articleLeadIn && primaryArticle && !primaryArticle.includes(articleLeadIn)
+      ? `${primaryArticle}\n${articleLeadIn}`
+      : primaryArticle || articleLeadIn;
+
+  const clauseHeading = readTrimmed("clauseHeading");
+  const clauseLeadIn = readTrimmed("clauseLeadIn");
+  const clauseFallback =
+    clauseLeadIn && clauseHeading && !clauseHeading.includes(clauseLeadIn)
+      ? `${clauseHeading}\n${clauseLeadIn}`
+      : clauseHeading || clauseLeadIn;
+
+  const resolved: VerifiedParentContext[] = [];
+  for (const parentLocator of ancestors) {
+    const leafPart = parentLocator.split("::").at(-1) ?? parentLocator;
+    const chunkText =
+      input.ancestorContentByLocator?.get(parentLocator)?.trim() ?? "";
+    const hierarchyText = leafPart.startsWith("art-")
+      ? articleFallback
+      : leafPart.startsWith("cl-")
+        ? clauseFallback
+        : "";
+    const content = chunkText || hierarchyText;
+    if (content.length > 0) {
+      resolved.push({ locator: parentLocator, content });
+    }
+  }
+  return resolved;
+}
+
+/**
  * Business purpose:
  * Verify pinned legal chunk integrity against provenance and project a canonical citation payload for HITL and Findings.
  *
@@ -108,6 +208,7 @@ export function formatStatutoryDocumentNumber(
  */
 export function verifyAndProjectPinnedChunk(
   prov: PinnedProvenanceChunkInput,
+  ancestorContentByLocator?: ReadonlyMap<string, string>,
 ): VerifiedPinnedCitationProjection {
   const chunk = prov.chunk;
   const srcDoc = chunk.sourceDocument;
@@ -175,6 +276,12 @@ export function verifyAndProjectPinnedChunk(
     hasOriginal:
       sourceDocMatches && Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
     rawContent: provenanceVerified ? chunk.content : null,
+    parentContexts: resolveVerifiedParentContexts({
+      locator: prov.locator,
+      provenanceVerified,
+      leafHierarchy: chunk.hierarchy,
+      ancestorContentByLocator,
+    }),
     contentSha256: prov.contentSha256,
     sourceSha256: sourceDocMatches ? (srcDoc.sourceSha256 ?? null) : null,
     provenanceVerified,

@@ -106,9 +106,17 @@ function WorkspaceBreadcrumbSeparatorDropdown({
 }
 
 /**
- * Main row of the shared shell header: a shrinking, truncating shadcn Breadcrumb followed by a
- * fixed right-hand actions region. The breadcrumb is a `min-w-0 flex-1` child so it gives
- * way (ellipsis) before the actions are squeezed, and the actions keep a gap from it.
+ * Business purpose: Render the shared shell header's shrinking breadcrumb trail alongside non-shrinking right-hand actions (notifications, quick actions, locale switch).
+ * Business rules:
+ * - Breadcrumbs always yield horizontal space (truncate with ellipsis) before right-hand actions can overflow or clip.
+ * - Top-level sibling routes render inside a dropdown on the first separator without hiding right-hand action controls.
+ * Execution flow:
+ * 1. Split the supplied breadcrumb into root and section labels and append deeper workspace trail segments.
+ * 2. Render the breadcrumb inside an overflow-contained flex-1 container followed by the shrink-0 actions slot.
+ * Failure cases:
+ * - Long multi-segment breadcrumbs truncate inside their flex slot without displacing notification or quick-action triggers.
+ * Side effects:
+ * - Invokes optional breadcrumb navigation callbacks; no persistence.
  */
 export function ShellHeaderMain({
   breadcrumb,
@@ -152,9 +160,15 @@ export function ShellHeaderMain({
 
   return (
     <>
-      <div data-slot="shell-header-breadcrumb" className="ml-2 min-w-0 flex-1">
-        <Breadcrumb>
-          <BreadcrumbList className="flex-nowrap">
+      {/* Why: Contain horizontal breadcrumb overflow inside flex-1 so long desktop multi-segment trails never push or obscure NotificationBell or Quick actions.
+          How: Enforce min-w-0 and overflow-hidden on the breadcrumb container and min-w-0 on Breadcrumb and BreadcrumbList.
+          Invariant: Right-hand shell-header-actions remain unclipped and visible at both desktop and mobile viewports. */}
+      <div
+        data-slot="shell-header-breadcrumb"
+        className="ml-2 min-w-0 flex-1 overflow-hidden"
+      >
+        <Breadcrumb className="min-w-0">
+          <BreadcrumbList className="min-w-0 flex-nowrap">
             {segments.length > 0 ? (
               segments.map((segment, index) => {
                 const isFirst = index === 0;

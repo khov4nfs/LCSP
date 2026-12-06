@@ -3,10 +3,19 @@ import { test } from "node:test";
 
 import { resolveMessage } from "@lcsp/i18n";
 import React, { act, useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ZapIcon } from "lucide-react";
 
-import { click, render, settle } from "./support/dom.ts";
+import { click, installFetch, render, settle } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
-import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
+import { Button } from "../src/components/ui/button.tsx";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../src/components/ui/tooltip.tsx";
+import { NotificationBell } from "../src/features/notifications/components/organisms/notification-bell.tsx";
 import { AppSidebar } from "../src/features/workspace/components/organisms/app-sidebar.tsx";
 import { useWorkspaceUiStore } from "../src/features/workspace/stores/workspace-ui-store.ts";
 import { ShellHeaderMain } from "../src/features/workspace/components/molecules/shell-header-main.tsx";
@@ -230,4 +239,81 @@ test("platform section collapse button toggles platform navigation links while k
   assert.equal(trigger.getAttribute("aria-expanded"), "true");
   assert.ok(container.querySelector('a[href="/assessments"]'));
   useWorkspaceUiStore.getState().setPlatformSectionCollapsed(false);
+});
+
+test("ShellHeaderMain bounds multi-segment breadcrumbs and keeps NotificationBell beside the Zap quick-actions icon trigger", async () => {
+  setAppLocale("en");
+  const fetchStub = installFetch({
+    "GET /api/notifications/unread-count": { unreadCount: 1, openCount: 1 },
+    "GET /api/notifications": {
+      items: [],
+      total: 0,
+      hasMore: false,
+      unreadCount: 1,
+      openCount: 1,
+    },
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+  try {
+    const container = render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <ShellHeaderMain
+            breadcrumb="Workspace / Assessments"
+            actions={
+              <>
+                <NotificationBell />
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        data-slot="quick-actions-trigger"
+                        aria-label={t("pages.appShell.quickActions")}
+                      >
+                        <ZapIcon className="size-4" aria-hidden="true" />
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>{t("pages.appShell.quickActions")}</TooltipContent>
+                </Tooltip>
+              </>
+            }
+          />
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+    await settle();
+
+    const breadcrumbContainer = container.querySelector(
+      '[data-slot="shell-header-breadcrumb"]',
+    );
+    assert.ok(breadcrumbContainer?.classList.contains("overflow-hidden"));
+    assert.ok(
+      breadcrumbContainer
+        ?.querySelector('[data-slot="breadcrumb"]')
+        ?.classList.contains("min-w-0"),
+    );
+
+    const actions = container.querySelector('[data-slot="shell-header-actions"]');
+    assert.ok(actions, "header actions slot is rendered");
+    const bell = actions.querySelector('[data-slot="notification-bell-trigger"]');
+    assert.ok(bell, "NotificationBell renders in shared desktop/mobile header actions");
+    assert.equal(bell.closest(".lg\\:hidden"), null);
+
+    const quickActions = actions.querySelector<HTMLButtonElement>(
+      '[data-slot="quick-actions-trigger"]',
+    );
+    assert.ok(quickActions, "Zap icon Quick actions button is rendered");
+    assert.equal((quickActions.textContent ?? "").trim(), "");
+    assert.equal(quickActions.getAttribute("aria-label"), t("pages.appShell.quickActions"));
+    assert.ok(quickActions.querySelector("svg.lucide-zap"));
+  } finally {
+    fetchStub.restore();
+    client.clear();
+  }
 });

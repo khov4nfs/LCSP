@@ -589,6 +589,120 @@ test.describe("LCSP-433 HITL Multi-Channel Notifications", () => {
       .toBe(true);
   });
 
+  test("LCSP-440 Desktop and mobile headers render NotificationBell next to Zap icon Quick actions trigger", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("pageerror", (error) => {
+      pageErrors.push(error.message);
+    });
+
+    await setupCustomerWorkspaceRoutes(page, { initialUnread: 1 });
+    await page.route("**/api/workspace/runtime-events*", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: makeRuntimeEventPayload({
+          emittedAt: "2026-12-04T10:00:00.000Z",
+          lifecycleState: ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN,
+          executionState: AGENT_EXECUTION_STATES.RUNNING,
+          includeHumanRequestOpenEvent: false,
+        }),
+      }),
+    );
+
+    const viewports = [
+      { label: "desktop-1440", width: 1440, height: 900 },
+      { label: "desktop-1024", width: 1024, height: 768 },
+      { label: "mobile-390", width: 390, height: 844 },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto("/workspace");
+
+      const bell = page.locator('[data-slot="notification-bell-trigger"]');
+      const quickActions = page.locator('[data-slot="quick-actions-trigger"]');
+
+      await expect(bell, `${vp.label}: Notification bell must be visible`).toBeVisible();
+      await expect(
+        page.locator('[data-slot="notification-unread-badge"]'),
+        `${vp.label}: Notification unread badge proves client hydration completed`,
+      ).toHaveText("1");
+      await expect(
+        quickActions,
+        `${vp.label}: Quick actions Zap icon button must be visible`,
+      ).toBeVisible();
+
+      // Verify Zap icon-only button has zero visible text and retains accessible label
+      await expect(quickActions.locator("svg.lucide-zap")).toBeVisible();
+      const visibleText = await quickActions.innerText();
+      expect(visibleText.trim(), `${vp.label}: Quick actions should be icon-only`).toBe("");
+      const ariaLabel = await quickActions.getAttribute("aria-label");
+      expect(ariaLabel?.trim().length ?? 0).toBeGreaterThan(0);
+
+      // Verify both header buttons fit within the viewport and Bell sits immediately left of Quick actions
+      const bellBox = await bell.boundingBox();
+      const quickBox = await quickActions.boundingBox();
+      expect(bellBox).not.toBeNull();
+      expect(quickBox).not.toBeNull();
+      if (bellBox && quickBox) {
+        expect(bellBox.x).toBeGreaterThanOrEqual(0);
+        expect(bellBox.x + bellBox.width).toBeLessThanOrEqual(vp.width);
+        expect(quickBox.x).toBeGreaterThan(bellBox.x);
+        expect(quickBox.x + quickBox.width).toBeLessThanOrEqual(vp.width);
+      }
+
+      // Click NotificationBell -> popover opens cleanly
+      await bell.click();
+      const popover = page.locator('[data-slot="notification-center-popover"]');
+      await expect(popover).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
+
+      // Click Quick actions Zap icon -> dialog opens cleanly
+      await quickActions.click();
+      const dialog = page.locator('[data-component="QuickActionsDialog"]');
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+    }
+
+    // Verify desktop with collapsed left sidebar keeps Bell + Quick actions inside viewport and interactive
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const collapseButton = page.getByRole("button", {
+      name: /Collapse platform navigation/i,
+    });
+    await expect(collapseButton).toBeVisible();
+    await collapseButton.click();
+
+    const bellDesktopCollapsed = page.locator('[data-slot="notification-bell-trigger"]');
+    const quickDesktopCollapsed = page.locator('[data-slot="quick-actions-trigger"]');
+    await expect(bellDesktopCollapsed).toBeVisible();
+    await expect(quickDesktopCollapsed).toBeVisible();
+    const quickCollapsedBox = await quickDesktopCollapsed.boundingBox();
+    expect(quickCollapsedBox).not.toBeNull();
+    if (quickCollapsedBox) {
+      expect(quickCollapsedBox.x + quickCollapsedBox.width).toBeLessThanOrEqual(1280);
+    }
+
+    expect(pageErrors).toEqual([]);
+    const unexpectedConsoleErrors = consoleErrors.filter(
+      (line) =>
+        !line.includes("ERR_FAILED") &&
+        !line.includes("EventSource") &&
+        !line.includes("404 (Not Found)"),
+    );
+    expect(unexpectedConsoleErrors).toEqual([]);
+  });
+
   test("Next BFF /api/notifications rejects unauthenticated callers with 401 envelope", async ({
     page,
   }) => {

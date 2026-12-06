@@ -145,6 +145,22 @@ export class PrismaNotificationsRepository implements NotificationsRepository {
       return { createdCount: newRequestIds.length, emailQueued: false };
     }
 
+    // Why: Prevent multiple simultaneous HITL emails when concurrent or sequential batches queue requests for the same assessment before delivery runs.
+    // How: Check if an undelivered PENDING or retryable FAILED humanInputEmail outbox row already exists for this assessmentId inside `tx`.
+    // Invariant: Notification rows were already persisted above; when the already-queued email delivers, it queries live OPEN notifications for the assessment.
+    const alreadyQueued =
+      typeof this.outbox.hasPendingEventForAggregate === "function"
+        ? await this.outbox.hasPendingEventForAggregate(
+            tx,
+            OUTBOX_AGGREGATE_TYPES.notification,
+            assessment.id,
+            NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+          )
+        : false;
+    if (alreadyQueued) {
+      return { createdCount: newRequestIds.length, emailQueued: false };
+    }
+
     const outboxPayload = humanInputEmailOutboxPayloadSchema.parse({
       assessmentId: assessment.id,
       recipientUserId: assessment.ownerId,

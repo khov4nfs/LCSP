@@ -3,7 +3,8 @@ import {ArrowLeftIcon,CheckIcon} from "lucide-react";
 import {MODEL_USAGE_DEBIT_MODES} from "@lcsp/contracts/billing";
 import type {ReconciliationSettlementReviewProps} from "../../types/admin-reconciliation-settlement.types";
 import {Button} from "@/components/ui/button";
-import {formatUsageCredits,formatUsageCount} from "@/features/billing/utils/customer-usage";
+import {formatUsageCount} from "@/features/billing/utils/customer-usage";
+import {formatAdminMoneyCredits} from "../../utils/admin-number-format";
 import {getAppLocaleSnapshot} from "@/lib/locale";
 import {settlementMessage as m} from "../../utils/admin-reconciliation-settlement";
 /**
@@ -17,7 +18,7 @@ import {settlementMessage as m} from "../../utils/admin-reconciliation-settlemen
  * - Invokes explicit parent callbacks only; never computes or changes billing amounts.
  */
 export function AdminReconciliationSettlementReview({preview,usage,pending,onBack,onConfirm}:ReconciliationSettlementReviewProps) {
-  const locale=getAppLocaleSnapshot();const credits=(value:string)=>formatUsageCredits(value,locale);
+  const locale=getAppLocaleSnapshot();const credits=(value:string)=>formatAdminMoneyCredits(value,locale);
   return <section className="space-y-4" aria-label={m("reviewTitle")}>
     <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-border p-4"><p className="text-sm text-muted-foreground">{m("calculated")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{credits(preview.calculatedMicrocredits)}</p></div><div className="rounded-lg border border-primary/20 bg-primary/5 p-4"><p className="text-sm text-muted-foreground">{m("debit")}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{credits(preview.debitedMicrocredits)}</p></div></div>
     <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

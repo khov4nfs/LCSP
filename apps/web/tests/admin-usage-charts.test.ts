@@ -85,7 +85,7 @@ test("operational timing and error rates distinguish missing evidence from measu
   const {formatUsageLatency, formatUsageErrorRate} = await import("../src/features/admin/utils/admin-usage-display.ts");
   assert.equal(formatUsageLatency(null,"en"), "—");
   assert.equal(formatUsageLatency(0,"en"), "0 ms");
-  assert.equal(formatUsageLatency(1250,"en"), "1.3 sec");
+  assert.equal(formatUsageLatency(1250,"en"), "1 sec");
   assert.equal(formatUsageErrorRate(0,0,"en"), "—");
   assert.equal(formatUsageErrorRate(100,5,"en"), "5%");
 });
@@ -99,7 +99,7 @@ test("agent ranking keeps every supported role visible with zero calls in an emp
   assert.match(html, /data-testid="usage-donut-chart"/);
   assert.match(html, /Repository research/);
   assert.match(html, /Legal claim extraction/);
-  assert.match(html, /0 Credits debited/);
+  assert.match(html, /0\.00 Credits debited/);
 });
 
 test("declared group completion preserves observed money, unknown settlement and custom identities", async () => {
@@ -127,7 +127,7 @@ test("donut comparisons keep unavailable charges distinct from zero-use categori
   ];
   const html=renderToString(React.createElement(AdminUsageDonutChart,{rows,metric:USAGE_CHART_METRICS.credits,title:"Agent consumption",onSelect:()=>{}}));
   assert.match(html,/Assessment orchestration: — Credits debited/);
-  assert.match(html,/Legal claim extraction: 0 Credits debited/);
+  assert.match(html,/Legal claim extraction: 0\.00 Credits debited/);
   assert.equal((html.match(/<circle/g)??[]).length,1);
   assert.doesNotMatch(html,/NaN|Infinity/);
 });

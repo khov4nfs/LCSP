@@ -2,10 +2,11 @@
 import { USAGE_ALERT_KINDS } from "@lcsp/contracts/billing";
 import { usageWarnings } from "../../utils/admin-usage-alerts";
 import { usageMessage as m } from "./admin-usage-chart";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
 import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+  formatAdminMoneyCredits,
+  formatAdminPercent,
+} from "../../utils/admin-number-format";
 import { getAppLocaleSnapshot } from "@/lib/locale";
 import type { UsageWarningProps } from "../../types/admin-usage.types";
 
@@ -37,12 +38,10 @@ export function AdminUsageWarnings({ settings, today }: UsageWarningProps) {
             {key === USAGE_ALERT_KINDS.tokens
               ? formatUsageCount(today.tokens.totalTokens.known, locale)
               : key === USAGE_ALERT_KINDS.credits
-                ? formatUsageCredits(today.debitedMicrocredits ?? "0", locale)
-                : new Intl.NumberFormat(locale, {
-                    style: "percent",
-                    maximumFractionDigits: 1,
-                  }).format(
+                ? formatAdminMoneyCredits(today.debitedMicrocredits ?? "0", locale)
+                : formatAdminPercent(
                     today.calls ? today.failedAttempts / today.calls : 0,
+                    locale,
                   )}
           </li>
         ))}

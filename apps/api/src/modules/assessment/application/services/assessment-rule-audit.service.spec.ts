@@ -1183,3 +1183,114 @@ it("rejects selected-rule audit submit with 402 PAYMENT_REQUIRED when customer w
   expect(f.created).not.toHaveBeenCalled();
   expect(f.enqueued).not.toHaveBeenCalled();
 });
+
+it("accepts verified pinned provenance citations with parentContexts when validating ruleAuditCatalogSchema in catalog()", async () => {
+  const docRowId = randomUUID();
+  const legalSourceVersionId = randomUUID();
+  const content = "a) Có hợp đồng chuyển dữ liệu xuyên biên giới.";
+  const contentSha256 = `sha256:${sha256Hex(content)}`;
+  const tx = {
+    $queryRaw: () => Promise.resolve([]),
+    assessment: {
+      findUnique: () =>
+        Promise.resolve({
+          id: ASSESSMENT,
+          ownerId: OWNER,
+          lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+          domainCase: {
+            assessmentId: ASSESSMENT,
+            auditMode: ASSESSMENT_AUDIT_MODES.LEGACY_FULL,
+            auditRequestRevision: 0,
+            caseRevision: 0,
+            ruleSetVersionId: RULE_SET,
+            repositorySnapshotId: SNAPSHOT,
+            repositoryCommit: COMMIT,
+          },
+          repositoryPin: null,
+          ruleSetPin: null,
+        }),
+    },
+    complianceRuleSetVersion: {
+      findUnique: () =>
+        Promise.resolve({
+          id: RULE_SET,
+          ruleSetDigest: "digest",
+        }),
+    },
+    assessmentRule: {
+      count: () => Promise.resolve(1),
+      findMany: () =>
+        Promise.resolve([
+          {
+            assessmentRuleId: "Rule-Provenance",
+            assessmentRuleVersion: "v1",
+            concept: "Cross-border contract",
+            legalIntent: "Intent",
+            contract: null,
+            legalRequirementLinks: [
+              {
+                legalRequirement: {
+                  legalRequirementId: "LR-1",
+                  title: "Contract requirement",
+                  qualifiers: [],
+                  provenance: [
+                    {
+                      legalSourceVersionId,
+                      documentId: "91-2025-QH15",
+                      locator: "art-20::cl-6::pt-a",
+                      contentSha256,
+                      chunk: {
+                        legalSourceVersionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-6::pt-a",
+                        content,
+                        contentSha256,
+                        hierarchy: {
+                          articleTitle: "Điều 20. Chuyển dữ liệu",
+                          clauseLeadIn: "6. Điều kiện chuyển dữ liệu:",
+                        },
+                        sourceDocument: {
+                          id: docRowId,
+                          legalSourceVersionId,
+                          documentId: "91-2025-QH15",
+                          title: "Luật Bảo vệ dữ liệu cá nhân",
+                          sourceUrl: null,
+                          sourceSha256: null,
+                          sourceEffectStatus: "EFFECTIVE",
+                          effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                          originalFileName: "91.pdf",
+                          blobSha256: "b".repeat(64),
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ]),
+    },
+    assessmentRuleAuditItem: { findMany: () => Promise.resolve([]) },
+    assessmentDecisionCoverage: { findMany: () => Promise.resolve([]) },
+    assessmentHumanRequest: { findMany: () => Promise.resolve([]) },
+    assessmentRuleAuditRequest: { findFirst: () => Promise.resolve(null) },
+    ruleCatalogGroupMembership: { findMany: () => Promise.resolve([]) },
+  };
+  const service = new AssessmentRuleAuditService(
+    { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } as never,
+    { enqueue: jest.fn() } as never,
+    { loadPins: jest.fn() } as never,
+    { record: jest.fn() } as never,
+  );
+
+  const view = await service.catalog(ASSESSMENT, OWNER, randomUUID(), 0, 10);
+  expect(view.rules[0]?.legalRequirements[0]?.sources[0]).toMatchObject({
+    locator: "art-20::cl-6::pt-a",
+    provenanceVerified: true,
+    rawContent: content,
+    parentContexts: [
+      { locator: "art-20", content: "Điều 20. Chuyển dữ liệu" },
+      { locator: "art-20::cl-6", content: "6. Điều kiện chuyển dữ liệu:" },
+    ],
+  });
+});
