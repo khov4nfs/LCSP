@@ -278,6 +278,8 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
             '    tag) echo TAG:\\ "$3 $4" ;;',
             "    inspect) if [[ ${!#} == *-last-good ]]; then echo previous-id; else echo candidate-id; fi ;;",
             '    prune) [[ "$*" == "image prune --force" ]] || return 99; echo PRUNE_DANGLING; return "$PRUNE_STATUS" ;;',
+            '    ls) if [[ $3 == -q ]]; then echo active-id; else printf "%s\\n" "ghcr.io/fixture/lcsp-pm2-sandbox active-id" "ghcr.io/fixture/lcsp-pm2-sandbox stale-id" "postgres other-id"; fi ;;',
+            '    rm) echo REMOVE:\\ "$3" ;;',
             "    *) return 99 ;;",
             "  esac",
             "}",
@@ -341,6 +343,8 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
           "TAG: lcsp-agent-runtime:production-sandbox-last-good lcsp-agent-runtime:production-sandbox-previous",
           "TAG: lcsp-agent-runtime:production-sandbox lcsp-agent-runtime:production-sandbox-last-good",
           "PM2: save",
+          "REMOVE: lcsp-agent-runtime:production-sandbox-previous",
+          "REMOVE: stale-id",
           "PRUNE_DANGLING",
           "LCSP redeploy completed",
         ];
@@ -350,6 +354,8 @@ test("redeploy: CI prunes dangling images after readiness and recovery tags are 
           assert.ok(position >= 0, `Expected ${stage} after offset ${offset}`);
           offset = position + stage.length;
         }
+        // Only the active image and unrelated repositories survive the retention sweep.
+        assert.doesNotMatch(result.stdout, /REMOVE: (active-id|other-id)/);
         if (pruneStatus === "0") {
           assert.doesNotMatch(result.stderr, /image prune failed/);
         } else {
