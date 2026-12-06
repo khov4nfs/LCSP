@@ -5,10 +5,8 @@ import { USAGE_ANALYTICS_DIMENSIONS } from "@lcsp/contracts/billing";
 import { usageGroupLabel } from "../../utils/admin-usage-labels";
 import { useState } from "react";
 import { getAppLocaleSnapshot } from "@/lib/locale";
-import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { Button } from "@/components/ui/button";
 import { AdminUsageDonutChart } from "../molecules/admin-usage-donut-chart";
 import { AdminUsageBarChart } from "../molecules/admin-usage-chart";
@@ -139,7 +137,7 @@ export function AdminUsageRanking({
                       </span>
                       {row.summary.debitedMicrocredits === undefined
                         ? "—"
-                        : formatUsageCredits(
+                        : formatAdminMoneyCredits(
                             row.summary.debitedMicrocredits,
                             locale,
                           )}

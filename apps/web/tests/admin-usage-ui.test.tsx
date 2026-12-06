@@ -177,7 +177,7 @@ describe("Admin AI Usage UI components (Frame 56)", () => {
     const el = renderNode(
       createElement(AdminUsageInvocations, { items: report.items }),
     );
-    assert.match(el.textContent ?? "", /123[,.]456789/);
+    assert.match(el.textContent ?? "", /123[,.]46/);
     assert.doesNotMatch(el.querySelector("thead")?.textContent ?? "", /Input|Cache|Output/);
     assert.match(el.querySelector("tbody")?.textContent ?? "", /Demo assessment/);
     assert.match(el.querySelector("tbody")?.textContent ?? "", /Nguyen Anh/);

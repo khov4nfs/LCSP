@@ -16,10 +16,12 @@ import {
   useCheckAdminAiAccount,
 } from "@/lib/api/admin-ai-queries";
 import { resolveAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot } from "@/lib/locale";
 import type { MessageKey } from "@lcsp/i18n";
 import { adminAiMonitoringSchema } from "../../schemas/admin-ai-monitoring.schema";
 import { AI_ALERT_DELIVERY_LABELS } from "../../config/admin-ai-configuration.config";
 import { AI_SETTINGS_CONTROL_CLASS } from "../../config/admin-ai-configuration.config";
+import { formatAdminPercentValue } from "../../utils/admin-number-format";
 
 /**
  * Business purpose: Give Admin visible quota diagnostics and an independent opt-in monitoring policy.
@@ -119,7 +121,7 @@ export function AdminAiProviderMonitoring({ id }: { id: string }) {
             <dt className="text-muted-foreground">{t("providerUsed")}</dt>
             <dd className="mt-1 font-semibold tabular-nums">
               {account.quota?.usedPercent != null
-                ? `${account.quota.usedPercent}%`
+                ? `${formatAdminPercentValue(account.quota.usedPercent, getAppLocaleSnapshot())}%`
                 : t("providerUnknown")}
             </dd>
           </div>

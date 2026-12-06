@@ -16,6 +16,11 @@ import { AdminOperationalPrioritiesCard } from "../molecules/admin-operational-p
 import { AdminRecentActivityCard } from "../molecules/admin-recent-activity-card";
 import { useAdminOverviewQuery } from "@/lib/api/admin-overview-queries";
 import { resolveAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot } from "@/lib/locale";
+import {
+  formatAdminIntegerStat,
+  formatAdminPercentValue,
+} from "../../utils/admin-number-format";
 
 /**
  * Business purpose: Present current Admin operational metrics for the selected reporting window.
@@ -82,35 +87,54 @@ export function AdminOverviewPage() {
         ? 90
         : 30);
 
+  const locale = getAppLocaleSnapshot();
   const totalUsersSubtitle = data
     ? totalUsersSubtitleTemplate
-        .replace("{change}", String(data.summary.totalUsers.periodChange))
+        .replace(
+          "{change}",
+          formatAdminIntegerStat(data.summary.totalUsers.periodChange, locale),
+        )
         .replace("{days}", String(periodDays))
     : "—";
 
   const activeUsersSubtitle = data
     ? activeUsersSubtitleTemplate.replace(
         "{percentage}",
-        String(data.summary.activeUsers.percentageOfTotal),
+        formatAdminPercentValue(
+          data.summary.activeUsers.percentageOfTotal,
+          locale,
+        ),
       )
     : "—";
 
   const assessmentsSubtitle = data
     ? assessmentsSubtitleTemplate.replace(
         "{completed}",
-        String(data.summary.assessments.periodCompletedCount),
+        formatAdminIntegerStat(
+          data.summary.assessments.periodCompletedCount,
+          locale,
+        ),
       )
     : "—";
 
   const currentLegalSourceSubtitle = data
     ? data.summary.currentLegalSource.version
       ? legalSourceSubtitleTemplate
-          .replace("{sources}", String(data.summary.currentLegalSource.sourceCount))
+          .replace(
+            "{sources}",
+            formatAdminIntegerStat(
+              data.summary.currentLegalSource.sourceCount,
+              locale,
+            ),
+          )
           .replace(
             "{rules}",
             data.summary.currentLegalSource.ruleCount === null
               ? "—"
-              : String(data.summary.currentLegalSource.ruleCount),
+              : formatAdminIntegerStat(
+                  data.summary.currentLegalSource.ruleCount,
+                  locale,
+                ),
           )
       : noLegalSourceLabel
     : "—";

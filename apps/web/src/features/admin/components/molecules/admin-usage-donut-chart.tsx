@@ -5,10 +5,13 @@ import { AdminPagination } from "./admin-pagination";
 import { formatUsageErrorRate } from "../../utils/admin-usage-display";
 import { DASHBOARD_SURFACES } from "@/components/types/dashboard-primitives.types";
 import { getAppLocaleSnapshot } from "@/lib/locale";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
 import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+  formatAdminCompactMoneyCredits,
+  formatAdminCompactStat,
+  formatAdminMoneyCredits,
+  formatAdminPercent,
+} from "../../utils/admin-number-format";
 import {
   USAGE_CHART_METRICS,
   USAGE_DONUT_COLORS,
@@ -73,7 +76,7 @@ export function AdminUsageDonutChart({
   );
   const exactTotal =
     metric === USAGE_CHART_METRICS.credits
-      ? formatUsageCredits(total.toString(), locale)
+      ? formatAdminMoneyCredits(total, locale)
       : formatUsageCount(total.toString(), locale);
   const unknownActive = rows.some(
     (row) =>
@@ -83,12 +86,10 @@ export function AdminUsageDonutChart({
         : row.summary.tokens.totalTokens.unknownInvocations >=
           row.summary.calls),
   );
-  const compact = new Intl.NumberFormat(locale, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(
-    Number(total) / (metric === USAGE_CHART_METRICS.credits ? 1000000 : 1),
-  );
+  const compact =
+    metric === USAGE_CHART_METRICS.credits
+      ? formatAdminCompactMoneyCredits(total, locale)
+      : formatAdminCompactStat(total, locale);
   return (
     <section
       data-testid="usage-donut-chart"
@@ -131,17 +132,15 @@ export function AdminUsageDonutChart({
             const value = !known
               ? "—"
               : metric === USAGE_CHART_METRICS.credits
-                ? formatUsageCredits(magnitude.toString(), locale)
+                ? formatAdminMoneyCredits(magnitude, locale)
                 : formatUsageCount(magnitude.toString(), locale);
             const share = !known
               ? "—"
-              : new Intl.NumberFormat(locale, {
-                  style: "percent",
-                  maximumFractionDigits: 1,
-                }).format(
+              : formatAdminPercent(
                   total
                     ? Number((magnitude * BigInt(10000)) / total) / 10000
                     : 0,
+                  locale,
                 );
             return (
               <button
@@ -165,7 +164,7 @@ export function AdminUsageDonutChart({
                   <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>{formatUsageCount(row.summary.calls, locale)} {usageMessage("calls")}</span>
                     <span>{usageMessage("errorRate")}: {formatUsageErrorRate(row.summary.calls, row.summary.failedAttempts, locale)}</span>
-                    <span>{usageMessage("creditsUsed")}: {row.summary.debitedMicrocredits === undefined ? "—" : formatUsageCredits(row.summary.debitedMicrocredits, locale)}</span>
+                    <span>{usageMessage("creditsUsed")}: {row.summary.debitedMicrocredits === undefined ? "—" : formatAdminMoneyCredits(row.summary.debitedMicrocredits, locale)}</span>
                   </span>
                 </span>
                 <span className="text-right tabular-nums">

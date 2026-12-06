@@ -25,6 +25,7 @@ import {
 } from "../../config/billing-admin.config";
 import { useAdminBillingNavigation } from "../../hooks/use-admin-billing-navigation";
 import { billingPaymentSuccessRate } from "../../utils/admin-billing-presentation";
+import { formatAdminMoneyVnd } from "../../utils/admin-number-format";
 import { escapeBillingCsvValue } from "../../utils/admin-billing-navigation";
 import { AdminBillingFilterSelect } from "../molecules/admin-billing-filter-select";
 import { AdminBillingMetricCard } from "../molecules/admin-billing-metric-card";
@@ -70,13 +71,8 @@ export function AdminBillingPage() {
   const dashboard = isError ? undefined : data;
   const message = (key: string) => resolveAppMessage(key as MessageKey);
   const formatVnd = (amount: string | undefined) =>
-    amount === undefined
-      ? "—"
-      : new Intl.NumberFormat(getAppLocaleSnapshot(), {
-          style: "currency",
-          currency: "VND",
-          maximumFractionDigits: 0,
-        }).format(BigInt(amount));
+    // Why: Admin monetary amounts display 2 fractional digits consistently across Billing views.
+    formatAdminMoneyVnd(amount, getAppLocaleSnapshot());
   const filtered =
     status !== BILLING_ADMIN_PAYMENT_FILTERS.all ||
     gateway !== BILLING_ADMIN_GATEWAYS.all ||

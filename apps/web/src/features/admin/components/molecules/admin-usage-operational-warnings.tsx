@@ -3,7 +3,8 @@ import { TriangleAlertIcon } from "lucide-react";
 import { MODEL_USAGE_OPERATIONAL_WARNINGS } from "@lcsp/contracts/billing";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { getAppLocaleSnapshot } from "@/lib/locale";
-import { formatUsageCount, formatUsageCredits } from "@/features/billing/utils/customer-usage";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { USAGE_OPERATIONAL_WARNING_LABELS } from "../../config/admin-usage.config";
 import type { UsageOperationalWarningsProps } from "../../types/admin-usage.types";
 import { usageMessage as m } from "./admin-usage-chart";
@@ -30,8 +31,8 @@ export function AdminUsageOperationalWarnings({ item, compact = false }: UsageOp
     <h3 className="flex items-center gap-2 font-semibold text-admin-warning-foreground"><TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />{m("operationalWarnings")}</h3>
     {warnings.map(code => <div key={code} className="space-y-1"><p className="font-medium">{m(USAGE_OPERATIONAL_WARNING_LABELS[code])}</p>
       {code === MODEL_USAGE_OPERATIONAL_WARNINGS.costAboveEstimate ? <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-        {item.expectedCostMicrocredits != null ? <div><dt className="inline">{m("costEstimate")}: </dt><dd className="inline tabular-nums">{formatUsageCredits(item.expectedCostMicrocredits, locale)}</dd></div> : null}
-        {item.calculatedMicrocredits != null ? <div><dt className="inline">{m("actualCost")}: </dt><dd className="inline tabular-nums">{formatUsageCredits(item.calculatedMicrocredits, locale)}</dd></div> : null}
+        {item.expectedCostMicrocredits != null ? <div><dt className="inline">{m("costEstimate")}: </dt><dd className="inline tabular-nums">{formatAdminMoneyCredits(item.expectedCostMicrocredits, locale)}</dd></div> : null}
+        {item.calculatedMicrocredits != null ? <div><dt className="inline">{m("actualCost")}: </dt><dd className="inline tabular-nums">{formatAdminMoneyCredits(item.calculatedMicrocredits, locale)}</dd></div> : null}
       </dl> : <dl className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
         {item.outputTokenLimit != null ? <div><dt className="inline">{m("outputTokenLimit")}: </dt><dd className="inline tabular-nums">{formatUsageCount(String(item.outputTokenLimit), locale)}</dd></div> : null}
         {item.tokens.outputTokens != null ? <div><dt className="inline">{m("outputTokens")}: </dt><dd className="inline tabular-nums">{formatUsageCount(item.tokens.outputTokens, locale)}</dd></div> : null}

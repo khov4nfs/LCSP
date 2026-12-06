@@ -2,10 +2,8 @@
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getAppLocaleSnapshot } from "@/lib/locale";
-import {
-  formatUsageCount,
-  formatUsageCredits,
-} from "@/features/billing/utils/customer-usage";
+import { formatUsageCount } from "@/features/billing/utils/customer-usage";
+import { formatAdminMoneyCredits } from "../../utils/admin-number-format";
 import { USAGE_CHART_METRICS } from "../../config/admin-usage.config";
 import { usageMetric } from "../../utils/admin-usage-charts";
 import type { UsageComparisonChartProps } from "../../types/admin-usage.types";
@@ -62,7 +60,10 @@ export function AdminUsageTopUsers({
               metric === USAGE_CHART_METRICS.credits
                 ? row.summary.debitedMicrocredits === undefined
                   ? "—"
-                  : formatUsageCredits(row.summary.debitedMicrocredits, locale)
+                  : formatAdminMoneyCredits(
+                      row.summary.debitedMicrocredits,
+                      locale,
+                    )
                 : formatUsageCount(
                     row.summary.tokens.totalTokens.known,
                     locale,
