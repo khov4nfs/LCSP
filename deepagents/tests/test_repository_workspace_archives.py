@@ -337,3 +337,71 @@ def test_shared_rootless_docker_fixture_materializes_repository_relative_source(
         and entry["reason"] == "RESERVED_RUNTIME_PATH"
         for entry in coverage["skippedEntries"]
     )
+
+
+@pytest.mark.parametrize("archive_builder", [_tar_archive, _zip_archive])
+def test_case_sensitive_workspace_preserves_distinct_case_paths(tmp_path, archive_builder):
+    archive_bytes = archive_builder({
+        "styles/PostJob.css": b".upper {}",
+        "styles/postjob.css": b".lower {}",
+        "File": b"file-content",
+        "file/nested.txt": b"nested-content",
+    })
+    workspace = RepositoryWorkspace(root_path=tmp_path, case_sensitive=True)
+    result = workspace.materialize("case-ok", archive_bytes)
+
+    assert result.extracted_files == 4
+    assert (result.workspace_path / "styles" / "PostJob.css").read_bytes() == b".upper {}"
+    assert (result.workspace_path / "styles" / "postjob.css").read_bytes() == b".lower {}"
+    assert (result.workspace_path / "File").read_bytes() == b"file-content"
+    assert (result.workspace_path / "file" / "nested.txt").read_bytes() == b"nested-content"
+
+
+def test_case_sensitive_workspace_still_rejects_exact_duplicates(tmp_path):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, mode="w") as archive:
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            archive.writestr("same.py", b"one")
+            archive.writestr("same.py", b"two")
+    workspace = RepositoryWorkspace(root_path=tmp_path, case_sensitive=True)
+    with pytest.raises(ArchiveMaterializationError, match="duplicate"):
+        workspace.materialize("exact-dup", output.getvalue())
+    assert not workspace.workspace_path("exact-dup").exists()
+
+
+@pytest.mark.parametrize("archive_builder", [_tar_archive, _zip_archive])
+def test_sandbox_sanitize_archive_allows_case_distinct_paths_on_linux_filesystem(archive_builder):
+    wrapped = archive_builder({
+        "repo-wrapper/Frontend/styles/PostJob.css": b".upper {}",
+        "repo-wrapper/Frontend/styles/postjob.css": b".lower {}",
+        "repo-wrapper/frontend/other.txt": b"lower-dir",
+    })
+
+    files, coverage = _sanitized_files(
+        wrapped,
+        archive_root="repo-wrapper",
+        source_path_prefix="Frontend",
+    )
+
+    assert files == {
+        "Frontend/styles/PostJob.css": b".upper {}",
+        "Frontend/styles/postjob.css": b".lower {}",
+    }
+    assert coverage["includedFiles"] == 2
+    assert coverage["sourceScopeExcludedEntryCount"] == 1
+
+
+def test_sandbox_sanitize_archive_fails_closed_when_host_filesystem_is_case_insensitive(monkeypatch):
+    monkeypatch.setattr(repository_sandbox, "_supports_case_sensitive_workspace", lambda _path: False)
+    wrapped = _tar_archive({
+        "repo-wrapper/PostJob.css": b".upper {}",
+        "repo-wrapper/postjob.css": b".lower {}",
+    })
+
+    with pytest.raises(ArchiveMaterializationError, match="case-colliding"):
+        repository_sandbox._sanitize_archive(
+            wrapped,
+            snapshot_id="snapshot",
+            archive_root="repo-wrapper",
+        )
+

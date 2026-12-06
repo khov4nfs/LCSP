@@ -76,8 +76,25 @@ class RepositoryWorkspace:
         max_member_count: int = DEFAULT_MAX_MEMBER_COUNT,
         max_path_depth: int = DEFAULT_MAX_PATH_DEPTH,
         max_expansion_ratio: int = DEFAULT_MAX_EXPANSION_RATIO,
+        case_sensitive: bool = False,
     ) -> None:
-        """Configure the temporary workspace root and archive safety budgets."""
+        """Business purpose:
+        Configure the temporary workspace root, resource budgets, and path-casing policy for repository archive extraction.
+
+        Business rules:
+        - Resource limits enforce bounded member counts, depth, file size, total size, and compression ratio.
+        - Case-folding remains the default for cross-platform safety unless a caller explicitly opts into case-sensitive extraction.
+
+        Execution flow:
+        1. Normalize the root workspace directory path, defaulting to the OS temporary workspace folder.
+        2. Store resource budgets and the exact-vs-casefolded path collision setting.
+
+        Failure cases:
+        - Pure configuration initialization; invalid paths or exceeded budgets fail later during materialization.
+
+        Side effects:
+        - In-memory configuration only; performs no filesystem writes.
+        """
         self._root_path = Path(root_path) if root_path is not None else Path(
             tempfile.gettempdir()
         ) / "lcsp-repositories"
@@ -86,6 +103,9 @@ class RepositoryWorkspace:
         self._max_member_count = max_member_count
         self._max_path_depth = max_path_depth
         self._max_expansion_ratio = max_expansion_ratio
+        # Why: Keep case-insensitive protection as the default for direct callers, while allowing
+        # Linux Docker sandbox hydration to opt into exact POSIX case sensitivity.
+        self._case_sensitive = case_sensitive
 
     @property
     def root_path(self) -> Path:
@@ -127,6 +147,7 @@ class RepositoryWorkspace:
         *,
         archive_root: str | None = None,
         tree_manifest: RepositoryTreePathManifest | None = None,
+        case_sensitive: bool | None = None,
     ) -> MaterializationResult:
         """Business purpose:
         Provide a bounded source view of an immutable customer snapshot and disclose every omitted entry.
@@ -137,6 +158,7 @@ class RepositoryWorkspace:
         - Links, devices and oversized files are excluded; exclusion never proves a control absent.
         - Oversized regular files retain their source hash without being written into the workspace.
         - A workspace created by this operation is fresh and cannot contain a prior symlink pivot.
+        - Exact duplicate entries always fail; distinct-case paths are allowed only when case_sensitive resolves true.
 
         Execution flow:
         1. Detect and validate the archive container and all member paths before writing source files.
@@ -154,6 +176,9 @@ class RepositoryWorkspace:
         created_workspace = False
         archive_file: BinaryIO | None = None
         close_archive_file = False
+        effective_case_sensitive = (
+            self._case_sensitive if case_sensitive is None else case_sensitive
+        )
         try:
             workspace_path.mkdir(parents=True, exist_ok=False)
             created_workspace = True
@@ -168,7 +193,12 @@ class RepositoryWorkspace:
                         "pinned tree path verification requires a ZIP archive"
                     )
                 result = self._materialize_tar(
-                    archive_file, workspace_path, job_id, snapshot_id, archive_size_bytes,
+                    archive_file,
+                    workspace_path,
+                    job_id,
+                    snapshot_id,
+                    archive_size_bytes,
+                    case_sensitive=effective_case_sensitive,
                 )
             else:
                 result = self._materialize_zip(
@@ -179,6 +209,7 @@ class RepositoryWorkspace:
                     archive_size_bytes,
                     archive_root,
                     tree_manifest,
+                    case_sensitive=effective_case_sensitive,
                 )
             return result
         except Exception:
@@ -196,6 +227,8 @@ class RepositoryWorkspace:
         job_id: str,
         snapshot_id: str | None,
         archive_size_bytes: int,
+        *,
+        case_sensitive: bool = False,
     ) -> MaterializationResult:
         """Business purpose:
         Preserve existing TAR.GZ snapshot extraction through the common workspace policy.
@@ -203,6 +236,7 @@ class RepositoryWorkspace:
         Business rules:
         - Only validated regular files are written; links and special entries remain omitted with coverage records.
         - Declared sizes and archive expansion must fit the shared configured budgets.
+        - Exact path uniqueness applies under case_sensitive=True; otherwise case-colliding paths are rejected.
 
         Execution flow:
         1. Parse TAR.GZ members and validate their paths and aggregate resource use.
@@ -222,7 +256,11 @@ class RepositoryWorkspace:
                     (member.name, member.isdir(), member.isfile(), member.size)
                     for member in members
                 ]
-                self._validate_members(workspace_path, descriptions)
+                self._validate_members(
+                    workspace_path,
+                    descriptions,
+                    case_sensitive=case_sensitive,
+                )
                 total_size_bytes = self._validate_resource_budgets(
                     (member.size for member in members if member.isfile()),
                     len(members), archive_size_bytes,
@@ -274,6 +312,8 @@ class RepositoryWorkspace:
         archive_size_bytes: int,
         declared_archive_root: str | None,
         tree_manifest: RepositoryTreePathManifest | None,
+        *,
+        case_sensitive: bool = False,
     ) -> MaterializationResult:
         """Business purpose:
         Materialize provider ZIP snapshots under the same bounded source policy as TAR.GZ.
@@ -282,6 +322,7 @@ class RepositoryWorkspace:
         - Encrypted, unsupported or contradictory ZIP entries are rejected before file delivery.
         - Links and special files are omitted; regular file bytes must match declared sizes and CRC values.
         - When supplied, the pinned-tree path commitment determines rootless or one exact wrapper by full path-set equality.
+        - Exact path uniqueness applies under case_sensitive=True; otherwise case-colliding paths are rejected.
 
         Execution flow:
         1. Validate central and local headers, member paths and resource budgets.
@@ -319,7 +360,11 @@ class RepositoryWorkspace:
                     descriptions.append((member.filename, is_directory, is_regular_file, member.file_size))
                     self._validate_zip_local_metadata(archive, member)
 
-                self._validate_members(workspace_path, descriptions)
+                self._validate_members(
+                    workspace_path,
+                    descriptions,
+                    case_sensitive=case_sensitive,
+                )
                 verified_archive_root = (
                     self._resolve_zip_archive_root(
                         descriptions,
@@ -447,17 +492,21 @@ class RepositoryWorkspace:
         self,
         workspace_path: Path,
         members: list[tuple[str, bool, bool, int]],
+        *,
+        case_sensitive: bool | None = None,
     ) -> None:
         """Business purpose:
         Reject archive member layouts that could escape or ambiguously overwrite repository paths.
 
         Business rules:
-        - Every path must be portable, contained and unique under case-insensitive filesystem comparison.
-        - A file or special entry cannot also serve as a directory parent.
+        - Every path must be portable and contained within the target workspace.
+        - Under cross-platform mode (case_sensitive=False), paths must be unique under case-insensitive comparison.
+        - Under Linux sandbox mode (case_sensitive=True), exact POSIX path uniqueness applies so distinct-case files coexist.
+        - A file or special entry cannot also serve as a directory parent under the active casing comparison mode.
 
         Execution flow:
         1. Validate every name, depth and declared size before any source file is written.
-        2. Compare canonical paths and parent relationships for duplicate or conflicting entries.
+        2. Compare canonical paths and parent relationships using exact or case-folded keys for duplicate or conflicting entries.
 
         Failure cases:
         - Empty, unsafe, over-deep, duplicate or conflicting members reject the full archive.
@@ -465,6 +514,13 @@ class RepositoryWorkspace:
         Side effects:
         - Read-only preflight; creates no workspace entries.
         """
+        # Why: Cross-platform callers must reject case-colliding paths to prevent silent overwrites on
+        # case-insensitive hosts, whereas Linux sandboxes host case-sensitive repositories legitimately.
+        # How: Switch collision keys and parent lookups between normalized_name (exact) and .casefold().
+        # Invariant: Exact duplicate paths and same-key file-vs-directory conflicts always reject before writes.
+        use_exact_case = (
+            self._case_sensitive if case_sensitive is None else case_sensitive
+        )
         paths: dict[str, tuple[str, bool]] = {}
         if len(members) > self._max_member_count:
             raise ArchiveMaterializationError("archive exceeds the maximum member count")
@@ -474,16 +530,22 @@ class RepositoryWorkspace:
             normalized_name = self._normalize_member_name(name, is_directory)
             self._validate_member_depth(normalized_name)
             self._safe_member_path(workspace_path, normalized_name, is_directory)
-            key = normalized_name.casefold()
+            key = normalized_name if use_exact_case else normalized_name.casefold()
             previous = paths.get(key)
             if previous is not None:
-                raise ArchiveMaterializationError("archive contains duplicate or case-colliding paths")
+                raise ArchiveMaterializationError(
+                    "archive contains duplicate paths"
+                    if use_exact_case
+                    else "archive contains duplicate or case-colliding paths"
+                )
             paths[key] = (normalized_name, is_directory)
 
         for name, _is_directory in paths.values():
             segments = name.split("/")
             for index in range(1, len(segments)):
-                parent = "/".join(segments[:index]).casefold()
+                parent = "/".join(segments[:index])
+                if not use_exact_case:
+                    parent = parent.casefold()
                 parent_entry = paths.get(parent)
                 if parent_entry is not None and not parent_entry[1]:
                     raise ArchiveMaterializationError("archive contains conflicting file and directory paths")

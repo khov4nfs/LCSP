@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import shlex
+import sys
 import tarfile
 import tempfile
 import time
@@ -1429,6 +1430,48 @@ def _read_json(backend: object, path: str) -> dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _supports_case_sensitive_workspace(directory: Path) -> bool:
+    """Business purpose:
+    Determine whether the temporary Linux staging workspace safely supports case-distinct repository filenames.
+
+    Business rules:
+    - Case-sensitive materialization is enabled only on Linux hosts whose staging directory is genuinely case-sensitive.
+    - Non-Linux hosts and case-insensitive mounts must fail closed with case-folded collision protection.
+
+    Execution flow:
+    1. Reject non-Linux hosts immediately.
+    2. Create an isolated probe subdirectory and verify two case-differing probe files stay distinct on disk.
+    3. Clean up the probe directory and fail closed on any OS error.
+
+    Failure cases:
+    - Any filesystem error or case-aliasing mount returns False instead of risking silent overwrites.
+
+    Side effects:
+    - Creates and removes one ephemeral probe directory beneath `directory`.
+    """
+    # Why: Linux Docker sandboxes store repositories on case-sensitive POSIX filesystems, but staging
+    # still happens inside host temp dirs first, so both the Linux OS and underlying mount must preserve case.
+    # How: Require sys.platform == linux* and verify with a live two-file case probe inside an isolated subdir.
+    # Invariant: Returns False on any non-Linux host or case-insensitive filesystem so silent overwrites stay impossible.
+    if not sys.platform.startswith("linux"):
+        return False
+    try:
+        with tempfile.TemporaryDirectory(prefix="lcsp-case-probe-", dir=directory) as probe_root:
+            probe_dir = Path(probe_root)
+            lower_file = probe_dir / "probe_case.tmp"
+            upper_file = probe_dir / "PROBE_CASE.tmp"
+            lower_file.write_bytes(b"l")
+            if upper_file.exists():
+                return False
+            upper_file.write_bytes(b"u")
+            return (
+                lower_file.read_bytes() == b"l"
+                and upper_file.read_bytes() == b"u"
+            )
+    except OSError:
+        return False
+
+
 def _sanitize_archive(
     archive: bytes, *, snapshot_id: str, source_path_prefix: str | None = None,
     archive_root: str | None = None,
@@ -1444,11 +1487,13 @@ def _sanitize_archive(
     - Intentional scope exclusions do not limit in-scope coverage; guarded omissions inside it do.
     - Scope-exclusion samples are bounded; their exact count remains available without exposing sibling content.
     - A scoped view must retain at least one real source file and cannot silently fall back to the full archive.
+    - Case-distinct paths are preserved when staging on a verified case-sensitive Linux sandbox host.
 
     Execution flow:
-    1. Validate the exact source prefix and materialize the archive through the existing bounded extractor and path verifier.
-    2. Classify guarded omissions and retained files against the selected scope.
-    3. Return only allowed source with separate safety and scope-exclusion provenance.
+    1. Validate the exact source prefix and probe staging filesystem case sensitivity.
+    2. Materialize the archive through the shared bounded extractor and path verifier.
+    3. Classify guarded omissions and retained files against the selected scope.
+    4. Return only allowed source with separate safety and scope-exclusion provenance.
 
     Failure cases:
     - Unsafe archives, missing scope or a scope with no retained source fail before changing the sandbox.
@@ -1465,6 +1510,7 @@ def _sanitize_archive(
             snapshot_id=snapshot_id,
             archive_root=archive_root,
             tree_manifest=tree_manifest,
+            case_sensitive=_supports_case_sensitive_workspace(Path(root)),
         )
         effective_archive_root = (
             result.verified_archive_root
