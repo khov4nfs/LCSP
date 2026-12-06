@@ -144,6 +144,7 @@ def test_real_native_execution_hook_binds_policy_and_waits_for_physical_drain():
     runtime._lock = threading.RLock()
     runtime._capacity = SimpleNamespace(identity={"incarnationId": "native-incarnation"})
     runtime._cancel_events = {(runtime.thread_id, "native-run"): threading.Event()}
+    runtime._capacity_active = set()
     runtime._executing_root_runs = set()
     statuses, observed, errors = [], [], []
     graph_returned, release_child = threading.Event(), threading.Event()
