@@ -83,7 +83,7 @@ def server_mode():
     from assessment_root.boundary import AssessmentRootBoundary
     from assessment_root.runner import run_assessment_root
     from tools.common.capabilities.agent_runtime import local_server
-    from vertical.scripted_root import DynamicScriptedModel, full_script, _call
+    from vertical.scripted_root import DynamicScriptedModel, full_script, _call, risk_phase_step
 
     class Model(DynamicScriptedModel):
         assessment_id: str
@@ -105,6 +105,7 @@ def server_mode():
         client.claim=claim
         captured={}
         steps=full_script(captured)+[lambda m:_call("request_finalization",{},"finalize"),
+            lambda m:risk_phase_step(m, ["ER-XREF"]),
             lambda m:_call("submit_final_report",{"summary":"SYNTHETIC active-fault regression report.","findings":[{"assessment_rule_id":rule,"summary":"Accepted fixture decision.","recommendations":[]} for rule in ["ER-DEF","ER-RET","ER-XREF"]]},"report")]
         kwargs.update(model=Model(responses=[],steps=steps,assessment_id=assessment_id),governance=(),
             backend_factory=lambda claim,context:(FilesystemBackend(root_dir=data["repoDir"],virtual_mode=True),None))

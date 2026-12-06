@@ -100,6 +100,19 @@ def main() -> int:
     api = WorkerApiClient(base, key)
 
     packet = seed.get("packet") or build_packet(hashes)
+    if seed.get("noticeAssessmentFixture"):
+        # The Root vertical must assess real fixture duties, not opaque proposition IDs.
+        propositions = {
+            "LR-DEF": "Record the video recording timestamp.",
+            "LR-RET": "Set notice retention days to seven.",
+            "LR-EXC": "Preserve the notice receipt timestamp.",
+            "LR-XREF": "Encrypt the notice payload before storage.",
+        }
+        for row in packet["legalRequirements"]:
+            if row["legalRequirementId"] in propositions:
+                row["proposition"] = propositions[row["legalRequirementId"]]
+            if row["legalRequirementId"] == "LR-DEF":
+                row["applicabilityConditions"] = ["Applies to video recording services."]
     calls = []
     context = None
 

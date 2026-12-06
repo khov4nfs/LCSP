@@ -158,8 +158,23 @@ const LOCATORS = [
   "art-6::cl-1",
 ];
 const DOC = "SYNTHETIC-NOTICE-INSTRUMENT";
+const noticeDuties = {
+  retention: "Set notice retention days to seven.",
+  timestamp: "Preserve the notice receipt timestamp.",
+  encryption: "Encrypt the notice payload before storage.",
+  video: "Record the video recording timestamp.",
+};
+const noticeLegalText = {
+  "art-1::cl-1": `Applies to video recording services. ${noticeDuties.video}`,
+  "art-2": noticeDuties.retention,
+  "art-2::cl-1": noticeDuties.encryption,
+  "art-3::cl-1": noticeDuties.timestamp,
+  "art-4::cl-1::pt-a": noticeDuties.encryption,
+  "art-5::cl-1::pt-a": noticeDuties.retention,
+  "art-5::cl-1::pt-b": noticeDuties.retention,
+};
 const contentFor = (locator, variant) =>
-  `content ${locator}${variant === "b" && locator === "art-5::cl-1" ? " v2" : ""}`;
+  `content ${locator}${noticeLegalText[locator] ? ` ${noticeLegalText[locator]}` : ""}${variant === "b" && locator === "art-5::cl-1" ? " v2" : ""}`;
 const twentyRulePacket = () => {
   const reference = (locator) => ({
     documentId: DOC,
@@ -186,7 +201,12 @@ const twentyRulePacket = () => {
       legalRequirement: {
         legalRequirementId,
         title: `Synthetic requirement ${ordinal}`,
-        proposition: `Requirement ${ordinal} governs the synthetic service.`,
+        proposition:
+          ordinal === 3
+            ? noticeDuties.retention
+            : ordinal === 9
+              ? noticeDuties.encryption
+              : `Requirement ${ordinal} governs the synthetic service.`,
         applicabilityConditions: [
           "Applies to the service that stores notices.",
         ],
@@ -384,7 +404,7 @@ try {
         hashes: Object.fromEntries(
           LOCATORS.map((l) => [l, contentHash(contentFor(l, "a"))]),
         ),
-        ...(packet ? { packet } : {}),
+        ...(packet ? { packet } : { noticeAssessmentFixture: true }),
       }),
     );
     // The activation event (delivered to the real consumer) starts the one automatic run.
@@ -429,7 +449,13 @@ try {
   mkdirSync(path.join(repoDir, "src"));
   writeFileSync(
     path.join(repoDir, "src/retention.py"),
-    "a = 1\nb = 2\nkeep_days = 7\nc = 4\n",
+    [
+      "# Synthetic notice storage service; not a video recording service.",
+      "def store_notice(notice_payload, receipt_timestamp):",
+      "    keep_days = 7",
+      '    return {"plaintext": notice_payload, "receipt_timestamp": receipt_timestamp, "retention_days": keep_days}',
+      "",
+    ].join("\n"),
   );
 
   const newAssessment = async (name, actor = owner) => {
