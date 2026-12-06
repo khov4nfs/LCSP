@@ -1,5 +1,6 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
+- For enriched pinned citations, verify the strict HTTP view accepts emitted fields from a verified chunk and still reads historical citations without those fields.
 - Pricing verification: omitted secondary token prices are intentionally free, including legacy UNSUPPORTED buckets; settlement must retain nonzero usage and charge configured buckets without opening a case solely for omitted rates. Missing model tariffs, malformed usage and conflicting replay still retain their existing guards.
 
 - Payment-decision verification: test rejected/refunded receipts cannot credit again, distinct duplicate transfers can only record external refunds, outgoing/pending callbacks cannot credit, and concurrent refund-versus-credit commits at most one versioned decision with consistent ledger state.

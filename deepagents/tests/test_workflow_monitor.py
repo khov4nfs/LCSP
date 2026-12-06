@@ -1,6 +1,31 @@
 from uuid import uuid4
+import asyncio
 
 from orchestration.workflow_monitor import WorkflowCallbacks, WorkflowMonitor
+
+
+def test_observation_events_distinguish_parallel_callback_round_trips():
+    registry = WorkflowMonitor()
+    root = registry.start("ASSESSMENT_RUN")
+    callbacks = WorkflowCallbacks(registry, root)
+    agent, first, second = [uuid4() for _ in range(3)]
+    callbacks.on_chain_start(None, {}, run_id=agent, name="lcsp-assessment-root")
+    callbacks.on_chat_model_start(None, ["private"], run_id=first, parent_run_id=agent)
+    callbacks.on_tool_start(None, "private", run_id=second, parent_run_id=agent)
+    callbacks.on_llm_error(ValueError("private"), run_id=first)
+    callbacks.on_tool_end("private", run_id=second)
+    callbacks.on_tool_end("duplicate", run_id=second)
+    callbacks.on_tool_start(None, "duplicate", run_id=second, parent_run_id=agent)
+    timeline = registry.snapshot()["timeline"]
+    round_trips = [event for event in timeline["events"] if event["channel"] != "AGENT"]
+    assert [(event["channel"], event["phase"]) for event in round_trips] == [
+        ("MODEL", "REQUEST"), ("TOOL", "REQUEST"), ("MODEL", "ERROR"), ("TOOL", "RESPONSE")
+    ]
+    assert round_trips[0]["invocationId"] == round_trips[2]["invocationId"]
+    assert round_trips[1]["invocationId"] == round_trips[3]["invocationId"]
+    assert round_trips[0]["invocationId"] != round_trips[1]["invocationId"]
+    assert len({event["id"] for event in timeline["events"]}) == timeline["sequence"]
+    assert "private" not in str(timeline)
 
 
 def test_parallel_instances_and_nested_lineage_are_real_callbacks():
@@ -67,3 +92,43 @@ def test_real_langgraph_invocation_emits_named_agent_instance():
     assert len(nodes) == 2
     assert nodes[1]["parentId"] == root
     assert nodes[1]["status"] == "COMPLETED"
+
+
+def test_parallel_real_graphs_keep_nested_callback_ancestry_through_thread_handoff():
+    from langgraph.graph import StateGraph, START, END
+    from typing_extensions import TypedDict
+
+    class State(TypedDict):
+        value: int
+
+    # A real worker thread and nested async graph exercise the native callback propagation.
+    nested = StateGraph(State)
+    nested.add_node("increment", lambda state: {"value": state["value"] + 1})
+    nested.add_edge(START, "increment")
+    nested.add_edge("increment", END)
+    worker = nested.compile(name="repository-researcher")
+
+    async def delegate(state):
+        return await asyncio.to_thread(worker.invoke, state)
+
+    parent = StateGraph(State)
+    parent.add_node("delegate", delegate)
+    parent.add_edge(START, "delegate")
+    parent.add_edge("delegate", END)
+    graph = parent.compile(name="lcsp-assessment-root")
+    registry = WorkflowMonitor()
+
+    async def run_pair():
+        roots = [registry.start("ASSESSMENT_RUN") for _ in range(2)]
+        result = await asyncio.gather(*[
+            graph.ainvoke({"value": index}, config={"callbacks": [WorkflowCallbacks(registry, root)]})
+            for index, root in enumerate(roots)
+        ])
+        assert result == [{"value": 1}, {"value": 2}]
+        rows = registry.snapshot()["nodes"]
+        for root in roots:
+            own = [row for row in rows if row["rootId"] == root]
+            assert [row["role"] for row in own] == ["ASSESSMENT_RUN", "ASSESSMENT_AGENT", "RESEARCH_AGENT"]
+            assert own[2]["parentId"] == own[1]["id"]
+
+    asyncio.run(run_pair())

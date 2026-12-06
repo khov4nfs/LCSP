@@ -4357,7 +4357,75 @@ export type PagesMessages = {
   admin: {
     // Shared Admin infrastructure labels.
     // Execution graph labels follow the runtime's canonical role and status codes.
+    // Names shared by the five monitoring tabs and the host charts.
+    observability: {
+      workflow: string;
+      performance: string;
+      containerProcesses: string;
+      // The process table displays host scope separately from containers.
+      hostProcesses: string;
+      pid: string;
+      agentActivity: string;
+      liveLogs: string;
+      zoomIn: string;
+      zoomOut: string;
+      fit: string;
+      fullscreen: string;
+      collapse: string;
+      expand: string;
+      eventGap: string;
+      window: string;
+      minutes: string;
+      host: string;
+      network: string;
+      diskIo: string;
+      pressure: string;
+      cores: string;
+      load: string;
+      available: string;
+      cache: string;
+      rx: string;
+      tx: string;
+      read: string;
+      write: string;
+      images: string;
+      volumes: string;
+      buildCache: string;
+      activeSubagents: string;
+      starts: string;
+      modelCalls: string;
+      toolCalls: string;
+      latency: string;
+      errorRate: string;
+      observedWindow: string;
+      request: string;
+      response: string;
+      error: string;
+      model: string;
+      tool: string;
+      agent: string;
+      queueDepth: string;
+      concurrent: string;
+      totals: string;
+      storage: string;
+      scopeHost: string;
+      noSeries: string;
+      restart: string;
+      oom: string;
+      yes: string;
+      no: string;
+      sortCpu: string;
+      sortMemory: string;
+    };
     workflowMonitoring: {
+      // Safe labels for the observed execution boundaries.
+      MODEL_STARTED: string;
+      MODEL_COMPLETED: string;
+      MODEL_FAILED: string;
+      ADMITTED: string;
+      RESUMED: string;
+      CANCELLED: string;
+      TIMED_OUT: string;
       title: string;
       description: string;
       live: string;

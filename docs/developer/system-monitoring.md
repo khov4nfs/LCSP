@@ -1,5 +1,77 @@
 # Admin system monitoring — initial PM2 integration
 
+## Realtime observability follow-up
+
+The Admin Monitoring workspace has separate Live Workflow, Performance,
+Containers & Processes, Agent Activity and Live Logs tabs. Live Logs contains
+bounded lifecycle metadata. It carries no process output, prompts, tool input,
+tool output, provider error text or customer source. The SVG canvas uses the
+runtime's event cursor and retained invocation identities. A fresh connection
+uses its first snapshot as a baseline. Duplicate frames, reconnects and
+incarnation changes cannot replay old packets. The browser reports retention
+gaps and preserves the last validated view on disconnect. Reduced motion
+disables packet motion and the active-node pulse.
+
+The Linux host collector samples CPU, logical cores, RAM, load, pressure,
+network and disk counters every two seconds. Docker resource and PID-only
+host process samples run every five seconds. Docker storage is sampled every
+45 seconds. Recent history is dense, older observations are retained by
+30-second bucket, and each publication remains bounded. Physical-interface
+and whole-device counters avoid bridge, veth, partition and stacked-device
+double counting. Rates use monotonic elapsed time; a reboot, reset or device
+change leaves an unavailable point. Container resource figures retain Docker
+scope; no fallback substitutes them for missing host readings.
+
+### Fogewise snapshot transport
+
+The Fogewise manifest routes the API to the optional collector via the Docker
+host gateway. It gives API and Web no Docker socket. On a Fogewise host,
+provision **one host collector** using the existing host service supervisor.
+Set the following in the collector's private environment:
+
+- `LCSP_MONITORING_SNAPSHOT` to a private file such as
+  `/var/lib/lcsp-monitoring/snapshot.json`.
+- `LCSP_MONITORING_TRANSPORT_BIND` to the address reached by Docker's
+  `host-gateway`. Restrict TCP 18240 to the private deployment network.
+- `LCSP_MONITORING_TRANSPORT_TOKEN` to an independently generated secret of at
+  least 32 characters, also provided to the API through its existing secret
+  environment. Use a key dedicated to monitoring.
+
+Run `node scripts/system-monitoring.mjs` on Linux with an operator identity
+permitted to read procfs and run the fixed Docker statistics commands. There
+is no Caddy route for the collector. Fogewise already sends public requests
+through Web. The deployment must prove the gateway address resolves from the
+API container and the firewall denies access from outside its allowed bridge.
+On PM2, keep the existing private file and its owner-only permissions. The
+API prefers the configured local file when both paths are configured.
+
+### Production acceptance
+
+Start with the actual deploy and process inventory. A PM2 process marked
+online proves a supervisor started it; verify a fresh regular snapshot,
+file and parent permissions under the API identity, and sanitized collector
+errors. For Fogewise, verify the private transport from the API namespace.
+Then verify the Admin HTTPS/BFF endpoint, Customer and anonymous denial,
+and unbuffered reconnect through Caddy. Trigger two assessments and compare
+retained subagent edges with runtime callback observations. A zero child count
+by itself cannot distinguish missing callbacks from an assessment that did
+not delegate.
+
+Compare host series on the same machine with `free -b`, `top`, `vmstat 1`,
+`df -B1 /`, `docker stats --no-stream`, `docker system df`, and
+`/proc/{stat,meminfo,net/dev,diskstats,pressure/memory}`. Capture idle and
+representative-load CPU/RSS for collector and API, along with snapshot/SSE
+payload bytes and request cadence, before and after rollout. These production
+measurements and the authenticated screenshots are rollout evidence.
+
+The application timeline presently observes native admission that reaches
+execution, graph calls, model/tool callbacks, native interrupt/resume and
+native cancellation or timeout observed by the execution worker. Broker
+retry transitions that occur exclusively in the bridge are outside this
+process-local timeline.
+
+### Initial integration baseline
+
 The host-side PM2 process `lcsp-system-monitoring` samples Linux CPU, memory, swap, root filesystem and running Docker container resource usage every five seconds. It atomically replaces one private JSON snapshot under `.cache/system-monitoring`; it does not collect raw logs, environment variables, repository content or Docker inspect payloads. Unknown container names are suppressed. Docker access inherits the existing VPS operator context and is not granted to the API or Web by this feature.
 
 The Admin-only `GET /admin/system-monitoring` validates the bounded snapshot and flags samples older than 20 seconds. The existing Admin Overview polls via its authenticated BFF. PM2 release starts the collector through the ecosystem config. For Docker-only Fogewise deployments host metrics stay unavailable until a private host collector and snapshot transport are configured; native runtime occupancy can still be available. No public monitoring port is opened.

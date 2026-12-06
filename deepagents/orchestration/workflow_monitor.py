@@ -5,7 +5,7 @@ It records only trusted agent roles, callback identities, timings and lifecycle.
 """
 from __future__ import annotations
 
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from threading import RLock
@@ -17,6 +17,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 MAX_NODES = 512
 MAX_CALLBACKS = 8192
 MAX_EVENTS = 8
+TIMELINE_LIMIT = 512
 AGENT_NAMES = {
     "lcsp-assessment-root": "ASSESSMENT_AGENT",
     "lcsp-rule-set-preparation": "RULE_PREPARATION_AGENT",
@@ -57,6 +58,32 @@ class WorkflowMonitor:
         self.active_roots: set[str] = set()
         self.truncated = False
         self.instance_id = str(uuid4())
+        # The cursor survives node eviction so subscribers can detect missing events.
+        self.timeline: deque[dict[str, Any]] = deque(maxlen=TIMELINE_LIMIT)
+        self.sequence = 0
+
+    def _record(self, node, kind, at, invocation_id=None):
+        """Business purpose: Correlate observed boundary transitions without retaining content.
+        Business rules:
+        - The registry lock serializes every cursor update.
+        Execution flow:
+        1. Classify the event, advance the sequence and retain its metadata.
+        Failure cases:
+        - Retention gaps remain visible through the sequence.
+        Side effects:
+        - Writes only the bounded process-local timeline.
+        """
+        prefix = kind.partition("_")[0]
+        channel = prefix if prefix in {"MODEL", "TOOL"} else "AGENT"
+        phase = {"STARTED": "REQUEST", "COMPLETED": "RESPONSE", "FAILED": "ERROR"}.get(
+            kind.removeprefix(channel + "_"), kind
+        )
+        self.sequence += 1
+        self.timeline.append({
+            "id": str(uuid4()), "sequence": self.sequence, "at": at,
+            "channel": channel, "phase": phase, "nodeId": node["id"],
+            "parentId": node["parentId"], "invocationId": invocation_id or node["id"],
+        })
 
     def _make_room(self) -> bool:
         """Business purpose: Keep the process-local observation registry bounded.
@@ -118,9 +145,10 @@ class WorkflowMonitor:
             }
             if parent is None:
                 self.active_roots.add(root)
+            self._record(self.nodes[node_id], "STARTED", now)
             return node_id
 
-    def event(self, node_id: str | None, kind: str) -> None:
+    def event(self, node_id: str | None, kind: str, invocation_id: str | None = None) -> None:
         """Business purpose: Append a lifecycle event to an observed invocation.
 
         Business rules:
@@ -141,7 +169,9 @@ class WorkflowMonitor:
                 return
             if kind == "TOOL_STARTED":
                 node["toolCalls"] += 1
-            node["events"] = [*node["events"], {"kind": kind, "at": _now()}][-MAX_EVENTS:]
+            now = _now()
+            node["events"] = [*node["events"], {"kind": kind, "at": now}][-MAX_EVENTS:]
+            self._record(node, kind, now, invocation_id)
 
     def finish(self, node_id: str | None, status: str) -> None:
         """Business purpose: Close observed work when its native callback terminates.
@@ -166,6 +196,7 @@ class WorkflowMonitor:
             node["status"] = status
             node["endedAt"] = now
             node["events"] = [*node["events"], {"kind": status, "at": now}][-MAX_EVENTS:]
+            self._record(node, status, now)
             if node["parentId"] is None:
                 self.active_roots.discard(node_id)
                 for child in self.nodes.values():
@@ -193,6 +224,7 @@ class WorkflowMonitor:
             # Events are replaced, never mutated, so copying rows is sufficient.
             return {"instanceId": self.instance_id, "sampledAt": _now(),
                     "truncated": self.truncated,
+                    "timeline": {"sequence": self.sequence, "events": list(self.timeline)},
                     "nodes": [dict(node, events=list(node["events"])) for node in self.nodes.values()]}
 
 
@@ -213,6 +245,8 @@ class WorkflowCallbacks(BaseCallbackHandler):
         self.root = root
         self.parents: dict[str, str | None] = {}
         self.agent_nodes: dict[str, str] = {}
+        self.operations: dict[str, str] = {}
+        self.finished_operations: OrderedDict[str, None] = OrderedDict()
         self.lock = RLock()
 
     def _remember(self, run_id: Any, parent_run_id: Any, role: str | None = None) -> str | None:
@@ -238,7 +272,12 @@ class WorkflowCallbacks(BaseCallbackHandler):
                 with self.registry.lock:
                     self.registry.truncated = True
                 return None
-            parent = self.parents.get(str(parent_run_id), self.root)
+            if parent_run_id is not None and str(parent_run_id) not in self.parents:
+                # A missing callback parent is a telemetry limit; never invent a direct edge.
+                with self.registry.lock:
+                    self.registry.truncated = True
+                return None
+            parent = self.root if parent_run_id is None else self.parents[str(parent_run_id)]
             if role and parent is not None:
                 child = self.registry.start(role, parent)
                 if child:
@@ -324,7 +363,89 @@ class WorkflowCallbacks(BaseCallbackHandler):
         Side effects:
         - Updates callback lineage and increments the observed tool count.
         """
-        self.registry.event(self._remember(run_id, parent_run_id), "TOOL_STARTED")
+        self._operation_started(run_id, parent_run_id, "TOOL")
+
+    def _operation_started(self, run_id, parent_run_id, channel):
+        """Business purpose: Correlate model and tool traffic independently of agent nodes.
+        Business rules:
+        - One active callback ID can own only one request marker.
+        Execution flow:
+        1. Resolve ancestry and retain the operation metadata.
+        Failure cases:
+        - Missing observations or duplicate requests generate no packet.
+        Side effects:
+        - Updates bounded callback and timeline metadata.
+        """
+        with self.lock:
+            key = str(run_id)
+            if key in self.operations or key in self.finished_operations:
+                return
+            parent = self._remember(run_id, parent_run_id)
+            if parent is not None:
+                self.operations[key] = channel
+                self.registry.event(parent, channel + "_STARTED", key)
+
+    def on_chat_model_start(self, serialized, messages, *, run_id, parent_run_id=None, **kwargs):
+        """Business purpose: Observe a provider model request.
+        Business rules:
+        - Callback correlation may be retained; prompts and messages never are.
+        Execution flow:
+        1. Associate the provider callback with its observed caller.
+        Failure cases:
+        - Unobserved callers leave no invented model invocation.
+        Side effects:
+        - Emits metadata only, without starting model work.
+        """
+        self._operation_started(run_id, parent_run_id, "MODEL")
+
+    # LangChain supplies serialized data and prompt/messages positionally in both hooks.
+    on_llm_start = on_chat_model_start
+
+    def on_llm_end(self, response, *, run_id, **kwargs):
+        """Business purpose: Observe a provider response without retaining its content.
+        Business rules:
+        - Only an observed model request can be closed.
+        Execution flow:
+        1. Match the callback ID and emit completion.
+        Failure cases:
+        - A repeated or missing response is ignored.
+        Side effects:
+        - Closes the observation, with no model or billing mutation.
+        """
+        self._operation_finished(run_id, "MODEL", "COMPLETED")
+
+    def on_llm_error(self, error, *, run_id, **kwargs):
+        """Business purpose: Observe a provider failure without retaining error details.
+        Business rules:
+        - Only an observed model request can be closed.
+        Execution flow:
+        1. Match the callback ID and emit failure.
+        Failure cases:
+        - A repeated or missing failure is ignored.
+        Side effects:
+        - Closes only the observation.
+        """
+        self._operation_finished(run_id, "MODEL", "FAILED")
+
+    def _operation_finished(self, run_id, channel, result):
+        """Business purpose: Match the terminal marker to the original invocation.
+        Business rules:
+        - Consuming a correlation prevents duplicate responses.
+        Execution flow:
+        1. Check channel, remove the active correlation and append its terminal marker.
+        Failure cases:
+        - An unknown callback or a channel mismatch leaves all active observations unchanged.
+        Side effects:
+        - Releases callback metadata and writes the observation.
+        """
+        with self.lock:
+            key = str(run_id)
+            if self.operations.get(key) == channel:
+                self.operations.pop(key)
+                self.finished_operations[key] = None
+                if len(self.finished_operations) > MAX_CALLBACKS:
+                    self.finished_operations.popitem(last=False)
+                self.registry.event(self.parents.pop(key, None), channel + "_" + result, key)
 
     def _tool_finished(self, run_id, kind):
         """Business purpose: Close the lineage of a completed native tool callback.
@@ -341,8 +462,7 @@ class WorkflowCallbacks(BaseCallbackHandler):
         Side effects:
         - Removes callback lineage and may append a bounded event.
         """
-        with self.lock:
-            self.registry.event(self.parents.pop(str(run_id), None), kind)
+        self._operation_finished(run_id, "TOOL", kind.removeprefix("TOOL_"))
 
     def on_tool_end(self, output, *, run_id, **kwargs):
         """Business purpose: Observe a successful native tool return.

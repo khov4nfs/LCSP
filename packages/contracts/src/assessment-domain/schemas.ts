@@ -433,6 +433,8 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   effectiveDate: z.string().nullable().default(null),
   hasOriginal: z.boolean().default(false),
   rawContent: z.string().nullable().default(null),
+  // The verified pinned chunk may supply a heading; historical citations can omit it.
+  articleHeading: z.string().min(1).nullable().optional(),
   parentContexts: z.array(humanRequestLegalCitationParentSchema).default([]),
   contentSha256: z.string().min(1).nullable().default(null),
   sourceSha256: z.string().min(1).nullable().default(null),

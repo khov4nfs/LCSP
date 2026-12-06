@@ -6,6 +6,10 @@ services:
       - rabbitmq
     environment:
       LCSP_AGENT_SERVER_URL: http://agent-runtime-server:8000
+      # Read the optional host collector through the private gateway, without Docker or host mounts.
+      LCSP_MONITORING_TRANSPORT_URL: http://lcsp-monitoring-host:18240/snapshot
+    extraHosts:
+      - lcsp-monitoring-host:host-gateway
 
   web:
     path: apps/web
