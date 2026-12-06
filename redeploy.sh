@@ -6,6 +6,12 @@ readonly ECOSYSTEM_FILE=ecosystem.config.cjs
 readonly MIGRATION_ENV_FILE="${APP}/.env.migration"
 readonly API_HEALTH_URL=http://127.0.0.1:8080/health
 readonly WEB_HEALTH_URL=http://127.0.0.1:3002/
+readonly AGENT_HEALTH_URL=http://127.0.0.1:2024/health
+# Keep the runtime alias stable because changing its string invalidates reusable sandbox containers.
+readonly SANDBOX_IMAGE=lcsp-agent-runtime:production-sandbox
+readonly SANDBOX_LAST_GOOD=lcsp-agent-runtime:production-sandbox-last-good
+readonly SANDBOX_PREVIOUS=lcsp-agent-runtime:production-sandbox-previous
+readonly SANDBOX_LOCAL_BUILD=lcsp-agent-runtime:production-sandbox-local-build
 readonly LEGACY_PM2_APPS=(
   lcsp-scanner-worker
   lcsp-engineering-assessment-worker
@@ -83,6 +89,41 @@ restart_pm2() {
   # A failed replacement leaves admission drained; never kill unrelated PM2 apps.
   pm2 startOrRestart "$ECOSYSTEM_FILE" --update-env
   assert_expected_pm2_apps
+}
+
+# Business purpose: Route new sandboxes to the staged image without invalidating existing workspaces.
+# Business rules: Switch only after drain and build preparation. Keep the prior good image available for recovery.
+# Execution flow: 1. Seed the last-good tag from the existing release when first adopting image retention.
+# 2. Move the stable runtime tag to the image selected for this release.
+# Failure cases: An image tagging failure aborts before PM2 restart.
+# Side effects: Update local Docker tags and release the temporary local build alias. Existing containers keep their layers.
+activate_sandbox_image() {
+  local image="$1"
+  if ! docker image inspect "$SANDBOX_LAST_GOOD" >/dev/null 2>&1 &&
+    docker image inspect "$SANDBOX_IMAGE" >/dev/null 2>&1; then
+    docker image tag "$SANDBOX_IMAGE" "$SANDBOX_LAST_GOOD"
+  fi
+  docker image tag "$image" "$SANDBOX_IMAGE"
+  # A direct deployment stages with a temporary tag. The stable alias now retains the image.
+  if [[ "$image" == "$SANDBOX_LOCAL_BUILD" ]]; then
+    docker image rm "$SANDBOX_LOCAL_BUILD"
+  fi
+}
+
+# Business purpose: Track the sandbox images of the two most recent healthy releases.
+# Business rules: Only a release passing all services' checks can advance last-good. A retry of the same image keeps the previous release.
+# Execution flow: 1. Compare content IDs for the healthy image and the saved last-good image.
+# 2. Preserve a distinct last-good image as previous, then mark the healthy image as last-good.
+# Failure cases: Docker inspection or tag failures fail the release receipt.
+# Side effects: Persist rollback anchors as local Docker tags.
+record_healthy_sandbox_image() {
+  local active_id last_good_id
+  active_id="$(docker image inspect --format '{{.Id}}' "$SANDBOX_IMAGE")"
+  if last_good_id="$(docker image inspect --format '{{.Id}}' "$SANDBOX_LAST_GOOD" 2>/dev/null)" &&
+    [[ "$last_good_id" != "$active_id" ]]; then
+    docker image tag "$SANDBOX_LAST_GOOD" "$SANDBOX_PREVIOUS"
+  fi
+  docker image tag "$SANDBOX_IMAGE" "$SANDBOX_LAST_GOOD"
 }
 
 if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
@@ -197,11 +238,12 @@ else
   .venv/bin/python -m pip install ./deepagents
 fi
 
-echo "==> Build LCSP repository sandbox image"
-docker build \
-  -f deepagents/Dockerfile \
-  -t lcsp-agent-runtime:production-sandbox \
-  .
+# CI supplies the digest pulled by bootstrap before drain. Keep a local candidate for direct deploys.
+readonly SANDBOX_CANDIDATE="${LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE:-$SANDBOX_LOCAL_BUILD}"
+if [[ "$SANDBOX_CANDIDATE" == "$SANDBOX_LOCAL_BUILD" ]]; then
+  echo "==> Build LCSP repository sandbox image for direct deployment"
+  docker build -f deepagents/Dockerfile -t "$SANDBOX_LOCAL_BUILD" .
+fi
 
 echo "==> Build API"
 dotenv -e .env.pm2 -- pnpm --filter @lcsp/api build
@@ -235,8 +277,8 @@ if [[ "${LCSP_DEPLOY_DATA_MODE:-keep}" != reset ]]; then
 fi
 
 echo "==> Restart PM2"
+activate_sandbox_image "$SANDBOX_CANDIDATE"
 restart_pm2
-pm2 save
 
 echo "==> Status"
 pm2 status
@@ -244,7 +286,23 @@ pm2 status
 echo "==> API"
 wait_for_health "API" "$API_HEALTH_URL"
 
+# Runtime health covers the listener. The authenticated read verifies admission is open after replacement.
+echo "==> Agent Runtime"
+wait_for_health "Agent Runtime" "$AGENT_HEALTH_URL"
+LCSP_AGENT_SERVER_URL="${AGENT_HEALTH_URL%/health}" node scripts/drain-agent-runtime.mjs --check-admission
+
 echo "==> Web"
 wait_for_health "Web" "$WEB_HEALTH_URL"
 
+# Advance recovery metadata and PM2's saved startup state only after all checks pass.
+record_healthy_sandbox_image
+pm2 save
+
+# CI still holds the deploy lock. Docker can reclaim dangling images after the recovery tags are secured.
+if [[ -n "${LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE:-}" ]]; then
+  echo '==> Prune dangling Docker images after deploy'
+  if ! docker image prune --force; then
+    echo '::warning::Post-deploy image prune failed. The release passed its checks.' >&2
+  fi
+fi
 echo "==> LCSP redeploy completed"

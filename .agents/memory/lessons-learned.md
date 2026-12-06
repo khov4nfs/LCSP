@@ -626,3 +626,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Preset buttons had no applied state and submitted the shared form draft. The history used the same expanded layout at every pane width.
 - **Resolution & Invariant**: Match presets against the applied UTC range. Change only the dates and page when choosing a preset, preserving applied model, provider, and status while leaving other drafts for explicit submission. In both history layouts, display only receipt-backed VND charges and distinguish zero from an absent receipt.
 - **Verification**: The responsive Playwright reproducer fails without the pressed period state. Regression coverage also exercises advanced drafts, keyboard disclosure, exact charges, and layout at 320 through 1440 pixels.
+
+### [2026-12-06] [DEPLOY/SANDBOX] Preserve sandbox identity across image releases
+- **Context / Symptom**: Deploying a sandbox image by assigning its digest directly to the runtime would change the identity of otherwise reusable repository containers.
+- **Root Cause**: Sandbox reuse checks compare the configured image reference with the stored container label, so a reference change can recreate the container and its workspace on resume.
+- **Resolution & Invariant**: Pull and verify the digest before drain and switch the stable runtime alias at cutover. Advance last-good and previous tags only after service and admission checks pass.
+- **Verification**: Bootstrap fixtures cover pull failure, revision mismatch, and low disk after pull. Deploy fixtures cover stable alias activation and preserving last-good when the runtime admission check fails.

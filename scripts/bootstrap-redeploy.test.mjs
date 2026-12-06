@@ -25,7 +25,10 @@ test("bootstrap-redeploy: CI requires 3 GiB free on every deployment filesystem 
           "  printf 'docker 9000000 1 %s 1%% /docker\\n' \"$AVAILABLE_KIB\"",
           "  printf '%s\\n' 'tmp 9000000 1 9000000 1% /tmp'",
           "}",
-          "export -f docker df",
+          // Preflight can attempt cleanup under pressure. Keep the fixture away from the real store.
+          "pnpm() { :; }",
+          "rm() { :; }",
+          "export -f docker df pnpm rm",
           // The fixture runs from workspaceRoot, so Bash can use a fixed script path.
           "bash ./scripts/bootstrap-redeploy.sh --ci keep",
         ].join("\n"),
@@ -56,6 +59,312 @@ test("bootstrap-redeploy: CI requires 3 GiB free on every deployment filesystem 
   assert.equal(overridden.status, 1, overridden.stderr);
   assert.match(overridden.stdout, /Minimum free disk per filesystem: 4096 MiB/);
   assert.match(overridden.stderr, /Insufficient free disk for deploy/);
+});
+
+// Exercise the streamed bootstrap entry point, including low disk and partial probe failures.
+const runDiskReport = (fixture) =>
+  spawnSync(
+    "bash",
+    [
+      "-c",
+      [
+        "docker() {",
+        "  case \"$*\" in",
+        "    'info --format {{.DockerRootDir}}') echo . ;;",
+        "    'system df') if [[ $FIXTURE == unavailable ]]; then echo private-daemon-error >&2; return 1; fi; echo 'Build Cache 535MB' ;;",
+        "    'ps -a --filter label=lcsp.repository-sandbox=true --format '* )",
+        "      [[ $FIXTURE != unavailable ]] || return 1",
+        "      [[ $FIXTURE != empty ]] || return 0",
+        "      printf '%s\\t%s\\t%s\\n' abcdef123456 '2026-12-05 19:00:00 +0700 +07' running abcdef123457 '2026-12-06 11:00:00 +0000 UTC' exited abcdef123458 private-unparseable-value running ;;",
+        "    *) echo UNEXPECTED_DOCKER_COMMAND; return 99 ;;",
+        "  esac",
+        "}",
+        "df() { printf '%s\\n' 'Filesystem 1024-blocks Used Available Capacity Mounted on' 'app 9000000 8000000 1000000 89% /app'; }",
+        "du() { printf '120\\t%s\\n' \"${!#}\"; }",
+        "date() { if [[ $* == '-u +%s' ]]; then command date -u -d '2026-12-06 12:00:00 UTC' +%s; else command date \"$@\"; fi; }",
+        "pnpm() { echo UNEXPECTED_PNPM_COMMAND; return 99; }",
+        "rm() { echo UNEXPECTED_REMOVAL; return 99; }",
+        "git() { echo UNEXPECTED_GIT_COMMAND; return 99; }",
+        "export -f docker df du date pnpm rm git",
+        // Actions streams the reviewed script to Bash instead of relying on a remote checkout update.
+        "bash -s -- --disk-only < ./scripts/bootstrap-redeploy.sh",
+      ].join("\n"),
+    ],
+    {
+      cwd: workspaceRoot,
+      env: { ...process.env, APP: ".", TZ: "UTC", FIXTURE: fixture },
+      encoding: "utf8",
+    },
+  );
+
+test("bootstrap-redeploy: disk-only reports storage and sandbox age below the deploy threshold", () => {
+  const result = runDiskReport("mixed");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Insufficient free disk for deploy/);
+  assert.match(result.stdout, /Build Cache 535MB/);
+  assert.match(result.stdout, /LCSP checkout: 120 MiB/);
+  assert.match(result.stdout, /Docker storage: 120 MiB/);
+  assert.match(result.stdout, /abcdef123456\s+running\s+24h/);
+  assert.match(result.stdout, /abcdef123457\s+exited\s+1h/);
+  assert.match(result.stdout, /1 aged 24h or more, 1 younger, 1 unknown/);
+  assert.match(result.stdout, /Cleanup eligibility: requires assessment and checkpoint verification/);
+  assert.doesNotMatch(result.stdout + result.stderr, /UNEXPECTED_|private-unparseable-value/);
+});
+
+test("bootstrap-redeploy: disk-only distinguishes an empty sandbox inventory from an unavailable probe", () => {
+  const empty = runDiskReport("empty");
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.match(empty.stdout, /0 aged 24h or more, 0 younger, 0 unknown/);
+
+  const unavailable = runDiskReport("unavailable");
+  assert.equal(unavailable.status, 0, unavailable.stderr);
+  assert.match(unavailable.stderr, /Docker storage summary unavailable/);
+  assert.match(unavailable.stderr, /Sandbox inventory unavailable/);
+  assert.doesNotMatch(
+    unavailable.stdout + unavailable.stderr,
+    /0 aged|UNEXPECTED_|private-daemon-error/,
+  );
+});
+
+// Simulate the exact Docker command without exposing the local daemon to a destructive test.
+test("bootstrap-redeploy: manual image maintenance only prunes dangling images and reports both measurements", () => {
+  for (const pruneStatus of [0, 17]) {
+    const result = spawnSync(
+      "bash",
+      [
+        "-c",
+        [
+          "docker() {",
+          "  case \"$*\" in",
+          "    'info --format {{.DockerRootDir}}') echo . ;;",
+          "    'image prune --force') echo PRUNE_DANGLING; return \"$PRUNE_STATUS\" ;;",
+          "    *) echo UNEXPECTED_DOCKER_COMMAND >&2; return 99 ;;",
+          "  esac",
+          "}",
+          "df() { echo DISK_MEASUREMENT; }",
+          "git() { echo UNEXPECTED_GIT_COMMAND >&2; return 99; }",
+          "export -f docker df git",
+          "bash -s -- --prune-images < ./scripts/bootstrap-redeploy.sh",
+        ].join("\n"),
+      ],
+      {
+        cwd: workspaceRoot,
+        env: {
+          ...process.env,
+          APP: ".",
+          PRUNE_STATUS: String(pruneStatus),
+          LCSP_DEPLOY_EXPECTED_SHA: "not-a-deploy",
+          LCSP_DEPLOY_MIN_FREE_MIB: "not-a-deploy-threshold",
+        },
+        encoding: "utf8",
+      },
+    );
+    assert.equal(result.status, pruneStatus, result.stderr);
+    assert.match(
+      result.stdout,
+      /Disk before image prune\r?\nDISK_MEASUREMENT\r?\nPRUNE_DANGLING\r?\nDisk after image prune\r?\nDISK_MEASUREMENT/,
+    );
+    assert.doesNotMatch(result.stdout + result.stderr, /UNEXPECTED_|Minimum free disk/);
+  }
+});
+
+// CI must authenticate and verify the image before it can hand off to the script that drains the VPS.
+test("bootstrap-redeploy: CI hands off only the verified sandbox digest and strips its pull credentials", () => {
+  const app = fs.mkdtempSync(path.join(os.tmpdir(), "bootstrap-image-test-"));
+  const sha = "a".repeat(40);
+  const image = `ghcr.io/fixture/lcsp-pm2-sandbox@sha256:${"b".repeat(64)}`;
+  try {
+    for (const fixture of [
+      "verified",
+      "mismatch",
+      "pull-fails",
+      "low-after-pull",
+      "missing",
+    ]) {
+      const result = spawnSync(
+        "bash",
+        [
+          "-c",
+          [
+            "docker() {",
+            "  if [[ $1 == info ]]; then echo .; return; fi",
+            "  if [[ $1 == --config && $3 == login ]]; then",
+            "    IFS= read -r token; [[ $token == fixture-token ]]; return;",
+            "  fi",
+            '  if [[ $1 == --config && $3 == pull && $4 == "$LCSP_DEPLOY_SANDBOX_IMAGE" ]]; then',
+            "    echo VERIFIED_PULL_COMMAND",
+            '    if [[ $FIXTURE == low-after-pull ]]; then : > "$APP/.fixture-low-disk"; fi',
+            "    [[ $FIXTURE != pull-fails ]]; return;",
+            "  fi",
+            '  if [[ $1 == image && $2 == inspect && ${!#} == "$LCSP_DEPLOY_SANDBOX_IMAGE" ]]; then',
+            '    if [[ $FIXTURE == mismatch ]]; then echo wrong-revision; else echo "$LCSP_DEPLOY_EXPECTED_SHA"; fi; return;',
+            "  fi",
+            "  echo UNEXPECTED_DOCKER_COMMAND >&2; return 99",
+            "}",
+            "df() {",
+            "  echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'",
+            "  if [[ $FIXTURE == low-after-pull && -f $APP/.fixture-low-disk ]]; then echo 'app 9000000 8 1 99% /app'; else echo 'app 9000000 1 9000000 1% /app'; fi",
+            "}",
+            "git() {",
+            "  case $1 in",
+            "    status|fetch|cat-file) return 0 ;;",
+            '    rev-parse) echo "$LCSP_DEPLOY_EXPECTED_SHA" ;;',
+            "    show) printf '%s\\n' '[[ -z \"${LCSP_DEPLOY_GHCR_TOKEN:-}\" ]] || exit 99' 'echo \"HANDOFF=$LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE\"' ;;",
+            "    *) return 99 ;;",
+            "  esac",
+            "}",
+            "export -f docker df git",
+            "bash -s -- --ci keep < ./scripts/bootstrap-redeploy.sh",
+          ].join("\n"),
+        ],
+        {
+          cwd: workspaceRoot,
+          env: {
+            ...process.env,
+            APP: app,
+            FIXTURE: fixture,
+            LCSP_DEPLOY_BRANCH: "develop",
+            LCSP_DEPLOY_EXPECTED_SHA: sha,
+            LCSP_DEPLOY_SANDBOX_IMAGE: fixture === "missing" ? "" : image,
+            LCSP_DEPLOY_GHCR_USER: "fixture-user",
+            LCSP_DEPLOY_GHCR_TOKEN: "fixture-token",
+          },
+          encoding: "utf8",
+        },
+      );
+      if (fixture === "verified") {
+        assert.equal(result.status, 0, result.stderr);
+        assert.ok(result.stdout.includes(`HANDOFF=${image}`), result.stdout);
+      } else {
+        assert.notEqual(result.status, 0, fixture);
+        assert.doesNotMatch(result.stdout, /HANDOFF=/);
+      }
+      assert.doesNotMatch(
+        result.stdout + result.stderr,
+        /fixture-token|UNEXPECTED_DOCKER/,
+      );
+      if (fixture === "missing")
+        assert.doesNotMatch(result.stdout, /VERIFIED_PULL_COMMAND/);
+      if (fixture === "low-after-pull")
+        assert.match(
+          result.stderr,
+          /Insufficient free disk after sandbox image pull/,
+        );
+    }
+  } finally {
+    fs.rmSync(app, { recursive: true, force: true });
+  }
+});
+
+// Trace the deploy entry point with a staged image and isolate cleanup from release failure.
+test("redeploy: CI prunes dangling images after readiness and recovery tags are saved", () => {
+  const app = fs.mkdtempSync(path.join(os.tmpdir(), "redeploy-image-test-"));
+  const sha = "a".repeat(40);
+  const image = `ghcr.io/fixture/lcsp-pm2-sandbox@sha256:${"b".repeat(64)}`;
+  try {
+    for (const [ready, pruneStatus] of [
+      ["yes", "0"],
+      ["yes", "17"],
+      ["no", "0"],
+    ]) {
+      const result = spawnSync(
+        "bash",
+        [
+          "-c",
+          [
+            "docker() {",
+            "  if [[ $1 == build ]]; then echo UNEXPECTED_LOCAL_BUILD; return 99; fi",
+            "  case $2 in",
+            '    tag) echo TAG:\\ "$3 $4" ;;',
+            "    inspect) if [[ ${!#} == *-last-good ]]; then echo previous-id; else echo candidate-id; fi ;;",
+            '    prune) [[ "$*" == "image prune --force" ]] || return 99; echo PRUNE_DANGLING; return "$PRUNE_STATUS" ;;',
+            "    *) return 99 ;;",
+            "  esac",
+            "}",
+            "pm2() {",
+            "  if [[ $1 == describe ]]; then [[ $2 =~ ^lcsp-(api|web|agent-runtime)$ ]]; return; fi",
+            '  echo PM2:\\ "$1"',
+            "}",
+            "node() {",
+            "  if [[ $* == *--check-admission ]]; then",
+            "    echo ADMISSION_PROBE; [[ $RUNTIME_READY == yes ]]; return",
+            "  fi",
+            "  if [[ $1 == scripts/drain-agent-runtime.mjs ]]; then echo DRAIN; fi",
+            "}",
+            "git() {",
+            "  case $1 in",
+            "    status|cat-file|switch) return 0 ;;",
+            '    rev-parse) echo "$LCSP_DEPLOY_EXPECTED_SHA" ;;',
+            "    show) echo '// migration preflight fixture' ;;",
+            "    *) return 99 ;;",
+            "  esac",
+            "}",
+            'curl() { echo HTTP:\\ "${!#}" >&2; }',
+            "dotenv() { :; }; npm() { :; }; pnpm() { :; }; uv() { :; }",
+            "export -f docker pm2 node git curl dotenv npm pnpm uv",
+            "bash ./redeploy.sh",
+          ].join("\n"),
+        ],
+        {
+          cwd: workspaceRoot,
+          env: {
+            ...process.env,
+            APP: app,
+            NVM_DIR: app,
+            LCSP_DEPLOY_DATA_MODE: "keep",
+            LCSP_DEPLOY_BRANCH: "develop",
+            LCSP_DEPLOY_EXPECTED_SHA: sha,
+            LCSP_REDEPLOY_BOOTSTRAPPED: sha,
+            LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE: image,
+            RUNTIME_READY: ready,
+            PRUNE_STATUS: pruneStatus,
+          },
+          encoding: "utf8",
+        },
+      );
+      assert.equal(result.status, ready === "yes" ? 0 : 1, result.stderr);
+      assert.ok(
+        result.stdout.includes(
+          `${image} lcsp-agent-runtime:production-sandbox`,
+        ),
+      );
+      assert.doesNotMatch(result.stdout, /UNEXPECTED_LOCAL_BUILD/);
+      assert.match(result.stderr, /2024\/health/);
+      assert.match(
+        result.stdout,
+        /DRAIN[\s\S]*PM2: startOrRestart[\s\S]*Agent Runtime is healthy[\s\S]*ADMISSION_PROBE/,
+      );
+      if (ready === "yes") {
+        const stages = [
+          "ADMISSION_PROBE",
+          "Web is healthy",
+          "TAG: lcsp-agent-runtime:production-sandbox-last-good lcsp-agent-runtime:production-sandbox-previous",
+          "TAG: lcsp-agent-runtime:production-sandbox lcsp-agent-runtime:production-sandbox-last-good",
+          "PM2: save",
+          "PRUNE_DANGLING",
+          "LCSP redeploy completed",
+        ];
+        let offset = 0;
+        for (const stage of stages) {
+          const position = result.stdout.indexOf(stage, offset);
+          assert.ok(position >= 0, `Expected ${stage} after offset ${offset}`);
+          offset = position + stage.length;
+        }
+        if (pruneStatus === "0") {
+          assert.doesNotMatch(result.stderr, /image prune failed/);
+        } else {
+          assert.match(result.stderr, /image prune failed/);
+        }
+      } else {
+        assert.doesNotMatch(
+          result.stdout,
+          /production-sandbox-previous|PM2: save|PRUNE_DANGLING/,
+        );
+      }
+    }
+  } finally {
+    fs.rmSync(app, { recursive: true, force: true });
+  }
 });
 
 test("bootstrap-redeploy: fails when LCSP_DEPLOY_EXPECTED_SHA is invalid or unset", () => {
