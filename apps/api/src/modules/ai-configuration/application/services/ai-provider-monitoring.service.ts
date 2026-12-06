@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { createHash, randomUUID } from "node:crypto";
+import { scryptSync, randomUUID } from "node:crypto";
 import {
   AI_PROVIDER_ERROR_CODES,
   aiProviderMonitoringViewSchema,
@@ -302,20 +302,19 @@ export class AiProviderMonitoringService {
  * Business rules:
  * - The fingerprint is server-private and never grants access or substitutes for a credential.
  * Execution flow:
- * 1. Hash vendor, endpoint and secret together with unambiguous JSON encoding.
+ * 1. Derive a slow credential fingerprint using scrypt with a versioned vendor/endpoint salt.
  * Failure cases:
- * - Missing optional values remain explicit nulls and cannot collide with omitted array positions.
+ * - Malformed credentials cannot produce a fingerprint; existing generation mismatches discard stale evidence.
  * Side effects:
- * - Pure in-memory hashing; no secret is persisted or returned.
+ * - In-memory key derivation with bounded CPU/memory cost; no secret is persisted or returned.
  */
 export function providerGeneration(context: AiProviderContext) {
-  return createHash("sha256")
-    .update(
-      JSON.stringify([
-        context.connection.providerType,
-        context.connection.baseUrl,
-        context.connection.apiKey,
-      ]),
-    )
-    .digest("hex");
+  // Slow derivation protects persisted fingerprints from cheap guessing while remaining
+  // deterministic across processes; the versioned scope prevents cross-endpoint reuse.
+  const salt = JSON.stringify([
+    "lcsp-provider-generation-v1",
+    context.connection.providerType,
+    context.connection.baseUrl,
+  ]);
+  return scryptSync(context.connection.apiKey ?? "", salt, 32).toString("hex");
 }

@@ -734,3 +734,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Nest compiled service changes but did not copy newly added HTML assets into dist; source-only tests missed ENOENT.
 - Invariant: enable asset watching and verify template availability in the running build before declaring email delivery ready.
 - Verification: scripts/mail-assets-watch.test.mjs and compiled renderer smoke check.
+
+### 2026-12-06 — Provider CI credential fingerprints and form secrets
+- Root cause: fast SHA-256 fingerprinting triggered CodeQL; a legacy test confused an undefined RHF field with a leaked credential.
+- Invariant: credential fingerprints use slow deterministic derivation; secret isolation is checked on serialized requests as well as form values.
+- Verification: provider-generation.spec.ts and admin-ai-configuration.test.ts reproduce failures before correction.
