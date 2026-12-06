@@ -1067,10 +1067,18 @@ async def execution_capacity(request: Request) -> JSONResponse:
 
 async def execution_workflow(request: Request) -> JSONResponse:
     """Business purpose: Expose a bounded read-only native execution tree to the trusted API.
-    Business rules: Worker authentication is mandatory; never expose customer inputs or raw state.
-    Execution flow: Authenticate, then copy the monitor's metadata-only snapshot.
-    Failure cases: Missing or invalid credentials return 403.
-    Side effects: None beyond reading process-local telemetry.
+
+    Business rules:
+    - Worker authentication is mandatory; never expose customer inputs or raw state.
+
+    Execution flow:
+    1. Authenticate the worker request and copy the metadata-only observation snapshot.
+
+    Failure cases:
+    - Missing or invalid credentials return HTTP 403.
+
+    Side effects:
+    - Reads process-local telemetry without mutating runtime state.
     """
     key = os.environ.get("WORKER_API_KEY", "")
     if not key or not hmac.compare_digest(request.headers.get("x-worker-api-key", ""), key):
@@ -1154,6 +1162,20 @@ def _runtime_config(
     metadata: object,
     context: Mapping[str, Any],
 ) -> dict[str, Any]:
+    """Business purpose: Construct native graph invocation configuration while preserving runtime context.
+
+    Business rules:
+    - Keep existing callbacks and checkpoint settings; attach only the context-local observer for this invocation.
+
+    Execution flow:
+    1. Copy graph configuration, merge observers, set the thread identity and add scalar runtime metadata.
+
+    Failure cases:
+    - Invalid supplied configuration follows native validation and execution error handling.
+
+    Side effects:
+    - Returns invocation configuration without changing cached graphs or admitting new work.
+    """
     runtime_config = agent_graph_config(config if isinstance(config, Mapping) else None)
     # Preserve existing runtime callback configuration; append the observer only for a live run.
     observers = workflow_callbacks()

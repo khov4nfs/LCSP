@@ -7,10 +7,18 @@ import { upstreamUrl } from "./upstream-request";
 
 /**
  * Business purpose: Deliver the Admin-only invocation tree via existing SSE transport.
- * Business rules: No arbitrary upstream path, no worker credentials in the browser.
- * Execution flow: Require session, then forward the fixed SSE path and disconnect signal.
- * Failure cases: Missing session or upstream rejection remains a failed request.
- * Side effects: Opens one read-only stream; no runtime mutation.
+ *
+ * Business rules:
+ * - Use only the fixed upstream path; worker credentials never enter the browser.
+ *
+ * Execution flow:
+ * 1. Require session, then forward the SSE request and disconnect signal.
+ *
+ * Failure cases:
+ * - Missing session or upstream rejection remains a failed request.
+ *
+ * Side effects:
+ * - Opens one read-only stream; no runtime mutation.
  */
 export function proxyWorkflowMonitoringStream(request: NextRequest) {
   const session = requireSessionToken(request);

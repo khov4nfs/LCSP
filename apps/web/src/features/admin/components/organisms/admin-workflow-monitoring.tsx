@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { LCSPLogo } from "@/components/atoms/lcsp-logo";
 import { WORKFLOW_ROLES, WORKFLOW_STATUSES, type WorkflowNode } from "@lcsp/contracts/shared";
 import { useWorkflowMonitoringStream } from "../../hooks/workflow-monitoring-stream";
 import { WorkflowExecutionNode, workflowLabel as label } from "../molecules/workflow-execution-node";
@@ -62,7 +63,7 @@ export function AdminWorkflowMonitoring() {
         <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
           <div className="max-h-[65vh] min-h-64 overflow-auto rounded-md border bg-muted/20 p-5">
             <div className="mx-auto flex w-max min-w-full flex-col items-center">
-              <div className="rounded-lg border bg-background px-12 py-3 font-semibold shadow-sm">LCSP</div>
+              <div className="rounded-lg border bg-background px-12 py-3 font-semibold shadow-sm"><LCSPLogo variant="lockup" size="sm" decorative={false} /></div>
               {roots.length ? <>
                 <div className="h-4 w-px bg-border" aria-hidden="true" />
                 <div className="flex items-start justify-center gap-6">

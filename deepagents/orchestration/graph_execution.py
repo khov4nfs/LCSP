@@ -47,6 +47,20 @@ _native_create_sub_agent = subagents.create_sub_agent
 
 @wraps(_native_create_sub_agent)
 def _create_sub_agent(*args: Any, **kwargs: Any) -> Any:
+    """Business purpose: Compile a native delegated graph with its trusted invocation identity.
+
+    Business rules:
+    - Preserve native middleware, delegation behavior and the infrastructure recursion ceiling.
+
+    Execution flow:
+    1. Read the declared spec name, compile through the original factory and bind invocation configuration.
+
+    Failure cases:
+    - Factory errors propagate unchanged; an absent spec name leaves the graph unnamed.
+
+    Side effects:
+    - Returns a configured native graph without starting a new invocation.
+    """
     # Stamp the trusted native spec name on the actual runnable invocation. The
     # observer is attached only to invocation config, not the reusable compiled graph.
     spec = args[0] if args else kwargs.get("spec")

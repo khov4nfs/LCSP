@@ -19,6 +19,7 @@ const CI_BRANCH_PATTERN = /^ci\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LEGACY_EXISTING_BRANCHES = new Set([
   "fix/legal-source-provision-chunking", // PR #525
   "feat/governed-harness-optimization", // PR #672, LCSP-429
+  "feat/admin-system-agent-observability", // PR #742, LCSP-332; remove after closure
 ]);
 
 function currentBranch() {
