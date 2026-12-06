@@ -19,7 +19,7 @@ import { AI_SETTINGS_CONTROL_CLASS } from "../../config/admin-ai-configuration.c
  * Execution flow:
  * 1. Observe the draft. 2. Load its supported model ids. 3. Explicitly apply the selected id.
  * Failure cases:
- * - Unsupported providers hide discovery; failures retain manual entry and existing limits.
+ * - Missing connections and unsupported providers explain disabled discovery; failures or empty compatible results retain manual entry and existing limits.
  * Side effects:
  * - One provider metadata read and an explicit local form update; no configuration save.
  */
@@ -35,6 +35,8 @@ export function AdminAiProviderModels({ index }: { index: number }) {
   const generation = useRef(0);
   const [models, setModels] = useState<AiProviderModelList["models"]>([]);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const supported = connection?.providerType === AI_PROVIDER_TYPES.teamSoclo;
   useEffect(() => {
     const subscription = watch((_values, { name }) => {
       if (
@@ -45,6 +47,7 @@ export function AdminAiProviderModels({ index }: { index: number }) {
         generation.current++;
         setModels([]);
         setFailed(false);
+        setLoaded(false);
       }
     });
     return () => subscription.unsubscribe();
@@ -61,9 +64,11 @@ export function AdminAiProviderModels({ index }: { index: number }) {
    * - One metadata request; secret-bearing mutation variables are cleared afterwards.
    */
   async function load() {
-    if (!connection?.providerType) return;
+    // Discovery support is explicit metadata; a connection name or endpoint must not guess adapter capability.
+    if (connection?.providerType !== AI_PROVIDER_TYPES.teamSoclo) return;
     const current = generation.current;
     setFailed(false);
+    setLoaded(false);
     try {
       const result = await mutation.mutateAsync({
         id: connection.id,
@@ -71,19 +76,21 @@ export function AdminAiProviderModels({ index }: { index: number }) {
         baseUrl: connection.baseUrl,
         apiKey: connection.apiKey || undefined,
       });
-      if (current === generation.current)
+      if (current === generation.current) {
+        setLoaded(true);
         setModels(
           result.models.filter((m) =>
             m.protocols.includes(connection.protocol),
           ),
         );
+      }
     } catch {
       if (current === generation.current) setFailed(true);
     } finally {
       mutation.reset();
     }
   }
-  if (connection?.providerType !== AI_PROVIDER_TYPES.teamSoclo) return null;
+  // Keep the action visible in Add model; explain unavailable discovery instead of hiding the next step.
   return (
     <div className="space-y-2">
       <ActionButton
@@ -91,11 +98,22 @@ export function AdminAiProviderModels({ index }: { index: number }) {
         variant="outline"
         icon={DownloadIcon}
         busy={mutation.isPending}
-        disabled={mutation.isPending}
+        disabled={!supported || mutation.isPending}
         onClick={() => void load()}
       >
         {resolveAppMessage("pages.admin.aiConfiguration.loadModels")}
       </ActionButton>
+      {!connection || !supported || (loaded && !models.length) ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          {resolveAppMessage(
+            !connection
+              ? "pages.admin.aiConfiguration.discoveryChooseConnection"
+              : !supported
+                ? "pages.admin.aiConfiguration.discoveryManualEntry"
+                : "pages.admin.aiConfiguration.discoveryEmpty",
+          )}
+        </p>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-sm text-destructive">
           {resolveAppMessage("pages.admin.aiConfiguration.providerFailed")}

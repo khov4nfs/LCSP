@@ -6013,6 +6013,9 @@ export const viPages = {
 
       providerType: "Nhà cung cấp quản trị",
       providerCustom: "Tùy chỉnh / chưa hỗ trợ",
+      discoveryChooseConnection: "Chọn kết nối nhà cung cấp để tải danh sách model.",
+      discoveryManualEntry: "Kết nối này chưa hỗ trợ tải danh sách model. Hãy nhập Exact model ID thủ công.",
+      discoveryEmpty: "Không có model phù hợp với giao thức của kết nối. Bạn có thể nhập Exact model ID thủ công.",
       loadModels: "Tải danh sách model",
       checkAccount: "Kiểm tra tài khoản",
       providerFailed: "Kiểm tra thất bại. Hãy kiểm tra kết nối và API key.",

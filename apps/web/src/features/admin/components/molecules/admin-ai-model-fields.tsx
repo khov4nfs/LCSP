@@ -30,9 +30,10 @@ export function AdminAiModelFields({
             </option>
           ))}
         </AdminAiSelect>
-        <div className="sm:col-span-2">
-          <AdminAiField name={`models.${index}.model`} label="model" />
+        {/* Choose a provider model first; its exact id remains visible and manually editable below. */}
+        <div className="space-y-3 sm:col-span-2">
           <AdminAiProviderModels index={index} />
+          <AdminAiField name={`models.${index}.model`} label="model" />
         </div>
         <AdminAiField
           name={`models.${index}.contextWindowTokens`}

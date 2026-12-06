@@ -1,5 +1,6 @@
 import {readFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
+import {AI_PROVIDER_TYPES} from "@lcsp/contracts/shared";
 import {authenticateBillingE2e,BILLING_E2E_TOKENS} from "../fixtures/billing-auth.js";
 
 for(const width of [1440,390]){
@@ -123,4 +124,35 @@ test('AI configuration preserves each tab on reload and rejects invalid tab valu
  }
  await page.goto('/admin/ai-configuration?tab=INVALID');
  await expect(page.getByTestId('ai-tab-connections')).toHaveAttribute('aria-selected','true');
+});
+
+// New models must expose discovery before a connection is chosen, rather than silently hiding the workflow.
+test("Add model exposes discovery and fills the exact id from the selected connection", async ({page},testInfo) => {
+ await authenticateBillingE2e(page,BILLING_E2E_TOKENS.admin);
+ const fixture=JSON.parse(await readFile(new URL("../../../apps/web/src/public/assets/mocks/ai-provider-management.json",import.meta.url),"utf8"));
+ fixture.configuration.connections.push({...fixture.configuration.connections[0],id:"custom",name:"Custom connection",providerType:AI_PROVIDER_TYPES.custom});
+ await page.route("**/api/admin/ai-configuration**",async route=>{
+  if(new URL(route.request().url()).pathname.endsWith("/providers/models"))return route.fulfill({json:{ok:true,data:fixture.models}});
+  return route.fulfill({json:{ok:true,data:fixture.configuration}});
+ });
+ await page.goto("/admin/ai-configuration?tab=MODELS");
+ await page.getByRole("button",{name:"Add model",exact:true}).click();
+ const dialog=page.getByRole("dialog");
+ const load=dialog.getByRole("button",{name:"Load models",exact:true});
+ await expect(load).toBeVisible();
+ await expect(load).toBeDisabled();
+ await dialog.getByRole("combobox",{name:"Provider connection",exact:true}).selectOption(fixture.configuration.connections[0].id);
+ await expect(load).toBeEnabled();
+ await load.click();
+ await dialog.getByRole("combobox",{name:"Choose a discovered model",exact:true}).selectOption("claude-sonnet-5.5");
+ await expect(dialog.getByLabel("Exact model ID",{exact:true})).toHaveValue("claude-sonnet-5.5");
+ await page.screenshot({path:testInfo.outputPath("add-model-discovery.png")});
+ await dialog.getByRole("combobox",{name:"Provider connection",exact:true}).selectOption("");
+ await expect(load).toBeDisabled();
+ await expect(dialog.getByRole("combobox",{name:"Choose a discovered model",exact:true})).toHaveCount(0);
+ await dialog.getByRole("combobox",{name:"Provider connection",exact:true}).selectOption("custom");
+ await expect(load).toBeDisabled();
+ await expect(dialog.getByText("Model discovery is unavailable for this connection. Enter the exact model ID manually.",{exact:true})).toBeVisible();
+ await dialog.getByLabel("Exact model ID",{exact:true}).fill("custom-model-id");
+ await expect(dialog.getByLabel("Exact model ID",{exact:true})).toHaveValue("custom-model-id");
 });
