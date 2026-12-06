@@ -3736,6 +3736,11 @@ export const viPages = {
         copied: "Đã sao chép",
         copyReference: "Sao chép mã tham chiếu",
         copyPaymentCode: "Sao chép mã",
+        // Keep the manual transfer available when the payment QR cannot load.
+        paymentQrHint: "Quét bằng ứng dụng ngân hàng",
+        paymentQrAlt: "Mã QR chuyển khoản",
+        paymentQrUnavailable:
+          "Không tải được mã QR. Bạn có thể nhập thông tin chuyển khoản thủ công.",
         transferExactAmountNotice:
           "Chuyển đúng số tiền với mã tham chiếu này; trạng thái được xác minh bởi SePay.",
         awaitingConfirmationNotice: "Đang chờ xác nhận · đơn hàng minh họa",

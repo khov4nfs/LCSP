@@ -18,6 +18,14 @@ test.describe("Prepaid billing customer lifecycle", () => {
       },
     );
     expect(reset.ok()).toBe(true);
+    // Serve a deterministic image for the fixture's QR URL without calling a payment provider.
+    const qrUrl = "https://payments.example.test/qr/LCSP-E2E-1";
+    await page.route(qrUrl, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176"><rect width="176" height="176" fill="black"/></svg>',
+      }),
+    );
     await page.goto("/workspace/settings?section=billing");
 
     const balance = page
@@ -50,6 +58,9 @@ test.describe("Prepaid billing customer lifecycle", () => {
     const billing = page.locator('[data-component="BillingSettingsPanel"]');
     const payment = billing.locator('[data-component="PaymentOrderCard"]');
     await expect(payment).toContainText("10,000 VND");
+    const qr = payment.getByRole("img", { name: "Bank transfer QR code" });
+    await expect(qr).toHaveAttribute("src", qrUrl);
+    await expect(qr).toHaveJSProperty("naturalWidth", 176);
     await expect(
       payment.getByRole("button", { name: "Copy reference" }),
     ).toBeVisible();
@@ -71,6 +82,19 @@ test.describe("Prepaid billing customer lifecycle", () => {
     await page.screenshot({
       path: test.info().outputPath("billing-desktop.png"),
     });
+
+    // Keep the image and manual-transfer details inside the payment card on narrow screens.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(qr).toBeVisible();
+    expect(
+      await payment.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: test.info().outputPath("billing-qr-mobile.png"),
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     const replayBody = await page.evaluate(async (idempotencyKey) => {
       const response = await fetch("/api/billing/orders", {
@@ -100,6 +124,7 @@ test.describe("Prepaid billing customer lifecycle", () => {
     ).toBeVisible({
       timeout: 15_000,
     });
+    await expect(qr).toHaveCount(0);
 
     const repeatedSettlement = await page.request.post(
       "http://127.0.0.1:3102/__test__/settle",
