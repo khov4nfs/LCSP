@@ -48,6 +48,8 @@ export type BillableInvocationAdmissionRequest = z.infer<
  * Canonical Zod schema for server admission responses.
  */
 export const billableInvocationAdmissionResponseSchema = z.object({
+  // The server allocates a monotonic ordinal when a replacement execution resumes uncertain work.
+  attemptOrdinal: z.number().int().positive().optional(),
   admissionId: z.string().trim().min(1).max(200),
   invocationId: z.string().trim().min(1).max(200),
   admissionRequestId: z.string().trim().min(1).max(200),

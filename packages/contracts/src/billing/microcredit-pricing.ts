@@ -87,6 +87,7 @@ export const TOKEN_BUCKET_POLICIES = {
   separateRate: "SEPARATE_RATE",
   useOutputRate: "USE_OUTPUT_RATE",
   includedInOutput: "INCLUDED_IN_OUTPUT",
+  // Persisted legacy name: this selection now means the bucket is intentionally not charged.
   unsupported: "UNSUPPORTED",
 } as const;
 
@@ -314,12 +315,12 @@ function assertValidTokenBucketPolicy(
 }
 
 /**
- * Business purpose: Compute the weighted cache-write numerator (in token-microcredits) without double-counting or silent zeroing.
+ * Business purpose: Compute exact cache-write charges while treating unset prices as intentionally free.
  *
  * Business rules:
  * - Reject inconsistent aggregate cacheWriteTokens when split 5m/1h buckets are also supplied.
  * - Reject INCLUDED_IN_OUTPUT policy on input-side cache-write buckets.
- * - Fail closed when UNSUPPORTED policy sees non-zero cache-write tokens or when a required rate is missing.
+ * - Missing bucket rates and the legacy UNSUPPORTED policy charge zero while retaining usage evidence.
  *
  * Execution flow:
  * 1. Check aggregate vs split cache-write bucket consistency when both are provided.
@@ -327,7 +328,7 @@ function assertValidTokenBucketPolicy(
  * 3. Multiply non-overlapping cache-write buckets by their corresponding per-million rate and return the numerator.
  *
  * Failure cases:
- * - Throws Error on inconsistent buckets, invalid policy, unsupported non-zero usage, or missing required rate.
+ * - Throws Error on inconsistent buckets or invalid policies; omission of a rate is a valid free price.
  *
  * Side effects:
  * - Pure calculation helper; no external mutation.
@@ -366,9 +367,7 @@ function resolveCacheWriteNumerator(
   }
 
   if (policy === TOKEN_BUCKET_POLICIES.unsupported) {
-    if (effectiveTokens > 0n) {
-      throw new Error("Cache-write tokens are unsupported by this tariff");
-    }
+    // Legacy unpriced buckets are free by operator intent, not missing financial evidence.
     return 0n;
   }
 
@@ -376,15 +375,7 @@ function resolveCacheWriteNumerator(
     return effectiveTokens * rates.output;
   }
 
-  // SEPARATE_RATE (explicit or implicit when rate fields are supplied): fail closed on missing rates.
-  if (
-    policy === TOKEN_BUCKET_POLICIES.separateRate &&
-    rates.cacheWrite === undefined &&
-    rates.cacheWrite5m === undefined &&
-    rates.cacheWrite1h === undefined
-  ) {
-    throw new Error("Missing cache-write rate for SEPARATE_RATE policy");
-  }
+  // Separate TTL buckets remain disjoint; omitting one price does not discard or reprice the other.
 
   if (hasSplitBuckets) {
     const write5m = usage.cacheWrite5mTokens ?? 0n;
@@ -392,28 +383,18 @@ function resolveCacheWriteNumerator(
     let numerator = 0n;
 
     if (write5m > 0n) {
-      if (rates.cacheWrite5m === undefined) {
-        throw new Error("Missing cacheWrite5m rate for non-zero 5m usage");
-      }
-      numerator += write5m * rates.cacheWrite5m;
+      numerator += write5m * (rates.cacheWrite5m ?? 0n);
     }
 
     if (write1h > 0n) {
-      if (rates.cacheWrite1h === undefined) {
-        throw new Error("Missing cacheWrite1h rate for non-zero 1h usage");
-      }
-      numerator += write1h * rates.cacheWrite1h;
+      numerator += write1h * (rates.cacheWrite1h ?? 0n);
     }
 
     return numerator;
   }
 
   const aggregate = usage.cacheWriteTokens ?? 0n;
-  if (aggregate > 0n && rates.cacheWrite === undefined) {
-    throw new Error("Missing cacheWrite rate for non-zero cache-write usage");
-  }
-
-  return rates.cacheWrite !== undefined ? aggregate * rates.cacheWrite : 0n;
+  return aggregate * (rates.cacheWrite ?? 0n);
 }
 
 /**
@@ -422,7 +403,8 @@ function resolveCacheWriteNumerator(
  * Business rules:
  * - Perform pure bigint sum-then-divide by 1,000,000n without per-bucket floating-point rounding or minimum charge floors.
  * - Reject negative token counts or negative rates.
- * - Fail closed on missing required rates, unsupported non-zero token buckets, or reasoningTokens exceeding outputTokens when INCLUDED_IN_OUTPUT.
+ * - Missing secondary rates and the legacy UNSUPPORTED policy intentionally charge zero; required input/output rates remain validated.
+ * - Reject reasoningTokens exceeding outputTokens when INCLUDED_IN_OUTPUT.
  *
  * Execution flow:
  * 1. Validate usage buckets and tariff rates are non-negative bigints.
@@ -431,7 +413,7 @@ function resolveCacheWriteNumerator(
  * 4. Sum input, output, reasoning, cached-input, and cache-write numerators and divide once by MICROCREDITS_PER_CREDIT.
  *
  * Failure cases:
- * - Throws Error when inputs are missing/negative, policies are invalid, required rates are omitted, or buckets are inconsistent.
+ * - Throws Error when inputs are missing/negative, policies are invalid, required base rates are omitted, or buckets are inconsistent.
  *
  * Side effects:
  * - Pure deterministic calculation; does not mutate inputs or access wallets.
@@ -509,10 +491,8 @@ export function calculateMicrocreditCharge(
   let reasoningNumerator = 0n;
   const reasoningTokens = usage.reasoningTokens ?? 0n;
   if (reasoningPolicy === TOKEN_BUCKET_POLICIES.separateRate) {
-    if (rates.reasoning === undefined) {
-      throw new Error("Missing reasoning rate for SEPARATE_RATE policy");
-    }
-    reasoningNumerator = reasoningTokens * rates.reasoning;
+    // A blank secondary price is an explicit business choice to charge nothing for those tokens.
+    reasoningNumerator = reasoningTokens * (rates.reasoning ?? 0n);
   } else if (reasoningPolicy === TOKEN_BUCKET_POLICIES.useOutputRate) {
     reasoningNumerator = reasoningTokens * outputRate;
   } else if (reasoningPolicy === TOKEN_BUCKET_POLICIES.includedInOutput) {
@@ -525,12 +505,10 @@ export function calculateMicrocreditCharge(
       );
     }
   } else if (reasoningPolicy === TOKEN_BUCKET_POLICIES.unsupported) {
-    if (reasoningTokens > 0n) {
-      throw new Error("Reasoning tokens are unsupported by this tariff");
-    }
+    reasoningNumerator = 0n;
   }
 
-  // Cached input numerator: never silently zero non-zero cachedInputTokens without an explicit rate/policy.
+  // Keep cache evidence while honoring intentional free pricing for an omitted secondary rate.
   const cachedInputPolicy =
     rates.cachedInputPolicy !== undefined
       ? assertValidTokenBucketPolicy(
@@ -546,23 +524,13 @@ export function calculateMicrocreditCharge(
       "INCLUDED_IN_OUTPUT policy is invalid for cachedInputTokens",
     );
   } else if (cachedInputPolicy === TOKEN_BUCKET_POLICIES.unsupported) {
-    if (cachedInputTokens > 0n) {
-      throw new Error("Cached input tokens are unsupported by this tariff");
-    }
+    cachedInputNumerator = 0n;
   } else if (cachedInputPolicy === TOKEN_BUCKET_POLICIES.useOutputRate) {
     cachedInputNumerator = cachedInputTokens * outputRate;
   } else if (cachedInputPolicy === TOKEN_BUCKET_POLICIES.separateRate) {
-    if (rates.cachedInput === undefined) {
-      throw new Error("Missing cachedInput rate for SEPARATE_RATE policy");
-    }
-    cachedInputNumerator = cachedInputTokens * rates.cachedInput;
+    cachedInputNumerator = cachedInputTokens * (rates.cachedInput ?? 0n);
   } else if (cachedInputTokens > 0n) {
-    if (rates.cachedInput === undefined) {
-      throw new Error(
-        "Missing cachedInput rate for non-zero cachedInputTokens",
-      );
-    }
-    cachedInputNumerator = cachedInputTokens * rates.cachedInput;
+    cachedInputNumerator = cachedInputTokens * (rates.cachedInput ?? 0n);
   }
 
   const cacheWriteNumerator = resolveCacheWriteNumerator(usage, rates);

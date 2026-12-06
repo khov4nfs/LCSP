@@ -1,5 +1,27 @@
 # Lessons Learned — Working Index
 
+### [2026-12-06] [BILLING/INTENTIONAL-FREE-BUCKETS] Blank secondary prices mean no charge
+- **Context / Symptom**: The owner explicitly defines an unset cache/reasoning price as intentionally free, rather than incomplete pricing requiring reconciliation.
+- **Root Cause**: Shared calculators, validation and settlement treated missing secondary rates or legacy UNSUPPORTED buckets as errors; the TTL form also required every override price.
+- **Resolution & Invariant**: Price omitted secondary rates at zero, retain exact token evidence and bill configured buckets; legacy UNSUPPORTED means not charged. Preserve required base rates/model coverage, invalid-usage checks, immutable receipt replay and explicit derived-output policies. Verify canonical/service/form tests, PostgreSQL settlement with no new case and browser confirmation of blank TTL pricing.
+
+### 2026-12-06 — Payment review layout and native radio hit targets
+- Incident: A long single-column review buried confirmation controls; visually hidden radio inputs caused pointer interception by their labels in browser interaction checks.
+- Root cause: Receipt and decision content shared one unbounded reading sequence, and a one-pixel clipped native control did not cover its visible action choice.
+- Invariant: Separate read-only facts from writes, preserve bounded scrolling/footer and explicit UTC/credit units. Give native action radios the full visible choice hit area and retain keyboard focus. Mobile supporting disclosures must not hide the received amount or customer identity.
+- Verification: RED/GREEN Chromium layout/flow checks at 1440/390/320px, ArrowLeft/ArrowRight selection, exact money/credit component tests and local read-only API validation.
+
+### 2026-12-06 — Payment refund evidence must close future credit authority
+- Incident: Existing payment resolution accepted rejected receipts; Admin could not preview a human-readable order match or see external refund evidence.
+- Root cause: Resolution rejected only MATCHED/DUPLICATE states and the UI was read-only; rejection did not distinguish bank refund evidence from a generic closure.
+- Invariant: Preview exact server-owned customer and entitlement, then revalidate owner/amount/state/version transactionally. Closed/refunded receipts cannot credit again; external refund recording does not move bank money or wallet credit. Distinct duplicate transfers may record a refund but never credit a paid order. Preserve the original classification reason.
+- Verification: RED/GREEN PostgreSQL tests for preview/refund, stale concurrent refund-vs-credit, mismatch/owner/outgoing/pending guards, browser draft invalidation and refund acknowledgement on desktop/mobile.
+
+### 2026-12-06 — Billing KPI interaction and long-period plots
+- Incident: A nested ghost-button KPI appeared disabled on hover, and 90 daily columns became too narrow to compare.
+- Root cause: The button hover foreground competed with a nested card background; daily API granularity was used directly as display granularity.
+- Invariant: Give actionable financial KPIs explicit readable hover/focus states. Aggregate only presentation buckets with exact bigint sums, preserve partial final groups and show inclusive UTC ranges. RED/GREEN browser coverage verifies 90 days become 13 groups and attention drilldown keeps its scope.
+
 This is the concise pre-task lookup. The [incident archive](./lessons-learned.archive.md) preserves original symptoms, causes, test conditions, and dates. Read the relevant archived entry before changing a critical boundary. Add new incidents using the three-field schema below; periodically merge recurring rules into this index without discarding the archive.
 
 ## New incident schema
@@ -627,8 +649,52 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Match presets against the applied UTC range. Change only the dates and page when choosing a preset, preserving applied model, provider, and status while leaving other drafts for explicit submission. In both history layouts, display only receipt-backed VND charges and distinguish zero from an absent receipt.
 - **Verification**: The responsive Playwright reproducer fails without the pressed period state. Regression coverage also exercises advanced drafts, keyboard disclosure, exact charges, and layout at 320 through 1440 pixels.
 
+### 2026-12-06 — Billing credit units and absent entitlements
+- Incident: Payment table and details formatted order credits as VND; missing entitlement values also require explicit null handling.
+- Root cause: Reusing the payment currency formatter obscured the distinction between order credit units and posted wallet credits.
+- Invariant: Format credit units as exact integers without currency; null remains unknown, and order status alone indicates fulfillment. Display reconciliation state independently.
+- Verification: RED/GREEN UI tests cover currency leakage, null values and large integers; browser checks cover named/fallback accounts, UTC times, mismatch and unmatched payments at three widths.
+
+### 2026-12-06 — Read-only payment investigation on small screens
+- Incident: The expanded payment dialog clipped its header and default autofocus jumped to a technical summary, scrolling past the customer section on phones.
+- Root cause: An unbounded flex body competed with the header for height, and the first tabbable element was near the end of the content.
+- Invariant: Bound the body with min-height zero and inner overflow, preserve the header, and focus the dialog title so the initial view starts with customer evidence. Original order amount must be projected separately from received money.
+- Verification: RED/GREEN viewport assertions retain title and Customer heading on mobile; browser checks cover missing evidence, mismatches and duplicates without financial writes.
+
+### 2026-12-06 — Billing report windows and exact attention drilldown
+- Incident: A fixed seven-day chart disagreed with the selected reporting period; zero days appeared as payments and the largest bar exceeded plot bounds.
+- Root cause: Chart SQL and export/dashboard cutoff logic were independent; chart scaling imposed a nonzero minimum and a 135-percent maximum.
+- Invariant: Share UTC calendar-window logic across report sections and export. Preserve zero at baseline, bound plot percentages, and map an attention KPI to all three canonical unresolved statuses with the same gateway scope.
+- Verification: RED/GREEN period and chart tests, disposable PostgreSQL timezone/group/export tests, Chromium 90-day/tooltip/drilldown/export/empty-state checks and live local BFF validation.
+
+### 2026-12-06 — Billing workbench query scope and safe CSV
+- Incident: Report state was lost on reload, search could not reach off-page payments, and quoting CSV did not neutralize formula prefixes, including Unicode whitespace.
+- Root cause: Filters lived only in component state; report/export/search/cache scopes were not unified, and CSV quoting was mistaken for spreadsheet text escaping.
+- Invariant: Validate and persist the complete presentation state; query search on the server and include it in export/cache identity. Prefix formula-like external cells after accounting for Unicode/control whitespace. Match SelectTrigger size variants instead of overriding them with lower-specificity utilities.
+- Verification: RED/GREEN CSV/control-height regressions, 744 Web tests, 205 API tests, isolated PostgreSQL off-page/code/email/export tests and 11 Chromium flows including history, invalid bookmarks, EN/VI, mobile and negative API states. Measure control CSS rather than transformed popup bounds during animation.
+
+
+## 2026-12-06 — Separate interrupted invocation capacity from financial evidence
+- **Context / Symptom**: Assessment Resume was blocked by uncertain prior calls even when wallet concurrency was available.
+- **Root Cause**: Financial uncertainty doubled as physical occupancy and graph-task request IDs were reused across replacement execution leases.
+- **Resolution & Invariant**: Release timeout/failure slots while preserving old evidence; only validated replacement assessment leases can obtain a new physical ordinal. Keep live/completed and genuine integrity guards. Hash lease-bound request identity and use server ordinals for recovery/callbacks. Slot release is never proof of zero cost or replayable output.
+- **Verification**: Permanent RED→GREEN worker identity/timeout callback tests, admission policy tests, PostgreSQL replacement admission and late-usage replay, and browser reconciliation status verification.
 ### [2026-12-06] [DEPLOY/SANDBOX] Preserve sandbox identity across image releases
 - **Context / Symptom**: Deploying a sandbox image by assigning its digest directly to the runtime would change the identity of otherwise reusable repository containers.
 - **Root Cause**: Sandbox reuse checks compare the configured image reference with the stored container label, so a reference change can recreate the container and its workspace on resume.
 - **Resolution & Invariant**: Pull and verify the digest before drain and switch the stable runtime alias at cutover. Advance last-good and previous tags only after service and admission checks pass.
 - **Verification**: Bootstrap fixtures cover pull failure, revision mismatch, and low disk after pull. Deploy fixtures cover stable alias activation and preserving last-good when the runtime admission check fails.
+
+
+## 2026-12-06 — Validate shared locale types through the package build
+- **Context / Symptom**: PR #729 failed across API, web and worker jobs before tests because interruptedHint was absent from the shared locale shape.
+- **Root Cause**: Locale objects were extended without updating packages/i18n/src/types.ts; app-only type checks did not establish a successful shared-package build.
+- **Resolution & Invariant**: Add new locale keys to the shared shape and both locale dictionaries. Require an exit-zero build:runtime-packages result before considering downstream application checks sufficient; do not continue past a failed build as if it passed.
+- **Verification**: The original i18n build reproduces TS2353 before the type correction; the same forced package build and workspace typecheck must pass afterward.
+
+
+## 2026-12-06 — Keep Phase D financial acceptance fixtures aligned with approved policies
+- **Context / Symptom**: Three full-CI debit acceptance tests still expected held timeout slots or unsupported-bucket pricing failures after those policies changed.
+- **Root Cause**: Focused admission/settlement tests were updated while the separate production-debit suite retained old fixture assumptions.
+- **Resolution & Invariant**: Use genuinely missing tariff snapshots for unresolved-pricing protections; verify omitted secondary rates are free with counts retained, expired unknown calls release capacity, and a fourth live call still rejects. Preserve recorded-usage immutability, atomic debit rollback and sponsorship isolation.
+- **Verification**: The original three tests fail locally on an isolated PostgreSQL database; all 35 Phase D tests pass with the updated fixtures, with scoped ESLint passing.

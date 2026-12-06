@@ -524,8 +524,8 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     );
     assert.equal(
       body.slotReleased,
-      false,
-      "Slot must not be released on worker claim",
+      true,
+      "Physical release must preserve unresolved financial evidence",
     );
 
     // Verify slot remains strictly held in DB
@@ -658,7 +658,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     assert.equal(decideRes.status, 200);
     assert.equal(
       successBody<ReconciliationCaseDecisionResponse>(decideRes).slotReleased,
-      false,
+      true,
     );
     const savedCase = await reconciliationFixtures(
       prisma,

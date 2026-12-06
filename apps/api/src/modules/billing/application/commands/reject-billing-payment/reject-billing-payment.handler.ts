@@ -20,6 +20,19 @@ export class RejectBillingPaymentHandler implements ICommandHandler<RejectBillin
     private readonly transactions: BillingTransactionPort,
   ) {}
 
+  /**
+   * Business purpose: Close an unresolved payment or record evidence of a completed full bank refund.
+   * Business rules:
+   * - Matched/already rejected payments cannot change; distinct duplicate transfers may only record an external refund.
+   * - Refund references attest an external transfer already completed, never trigger a transfer or wallet debit.
+   * Execution flow:
+   * 1. Read the current payment and validate its unresolved version and state.
+   * 2. Close it as rejected and persist the rationale and optional refund reference atomically.
+   * Failure cases:
+   * - Concurrent or repeated decisions fail without financial writes; missing rationale is rejected.
+   * Side effects:
+   * - Payment status/version and decision record only; no wallet, token or bank mutations.
+   */
   async execute(command: RejectBillingPaymentCommand) {
     const input = command.input;
     if (!input.rationale.trim()) throw new Error("RATIONALE_REQUIRED");
@@ -39,24 +52,43 @@ export class RejectBillingPaymentHandler implements ICommandHandler<RejectBillin
           payment.reconciliationStatus ===
             PAYMENT_RECONCILIATION_STATUSES.MATCHED ||
           payment.reconciliationStatus ===
-            PAYMENT_RECONCILIATION_STATUSES.DUPLICATE
+            PAYMENT_RECONCILIATION_STATUSES.REJECTED ||
+          (payment.reconciliationStatus ===
+            PAYMENT_RECONCILIATION_STATUSES.DUPLICATE &&
+            !input.refundReference)
         )
           throw new Error("RECONCILIATION_VERSION_CONFLICT");
+        if (
+          input.refundReference &&
+          payment.reconciliationReason ===
+            PAYMENT_RECONCILIATION_REASONS.INBOUND_REQUIRED
+        )
+          throw new Error("BILLING_ORDER_NOT_ELIGIBLE");
         const rejected = await repos.payment.setStatus(
           payment.id,
           PAYMENT_RECONCILIATION_STATUSES.REJECTED,
           payment.userId ?? undefined,
           payment.billingOrderId ?? undefined,
-          PAYMENT_RECONCILIATION_REASONS.RECOVERABLE_EXCEPTION,
+          // Closing the case retains its original mismatch/unmatched reason for investigation.
+          undefined,
           input.expectedVersion,
         );
         await repos.audit.append({
-          eventType: BILLING_AUDIT_EVENT_TYPES.reconciliationDecided,
+          // Keep external refund evidence distinct from model reconciliation replay records.
+          eventType: input.refundReference
+            ? BILLING_AUDIT_EVENT_TYPES.paymentRefundRecorded
+            : BILLING_AUDIT_EVENT_TYPES.reconciliationDecided,
           actorId: input.actorId,
           correlationId: input.correlationId,
           resourceId: payment.id,
           payload: {
-            action: BILLING_RECONCILIATION_ACTIONS.REJECT,
+            action: input.refundReference
+              ? BILLING_RECONCILIATION_ACTIONS.RECORD_REFUND
+              : BILLING_RECONCILIATION_ACTIONS.REJECT,
+            refundReference: input.refundReference ?? null,
+            refundedAmountVnd: input.refundReference
+              ? payment.amountMinorUnits.toString()
+              : null,
             rationale: input.rationale,
             beforePaymentStatus: payment.reconciliationStatus,
             afterPaymentStatus: rejected.reconciliationStatus,

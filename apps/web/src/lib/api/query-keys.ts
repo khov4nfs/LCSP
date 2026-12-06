@@ -115,8 +115,11 @@ export const apiQueryKeys = {
      * Side effects:
      * - Pure function returning an immutable query key tuple without network or storage side effects.
      */
-    list: (params?: { limit?: number; offset?: number; unreadOnly?: boolean }) =>
-      ["notifications", "list", params ?? {}] as const,
+    list: (params?: {
+      limit?: number;
+      offset?: number;
+      unreadOnly?: boolean;
+    }) => ["notifications", "list", params ?? {}] as const,
     /**
      * Business purpose: Query key for authoritative unread/open notification counts.
      *
@@ -187,13 +190,35 @@ export const apiQueryKeys = {
      * - None: pure cache-key construction.
      */
     capacity: () => ["admin", "assessment-root-capacity"] as const,
+    /**
+     * Business purpose: Isolate cached Admin payment pages by every server filter.
+     * Business rules:
+     * - Search belongs to cache identity so switching accounts cannot reuse another filtered page.
+     * Execution flow:
+     * 1. Return the Admin billing namespace and complete query parameters.
+     * Failure cases:
+     * - Query validation remains in the loader; missing search uses the unfiltered scope.
+     * Side effects:
+     * - Pure cache-key construction.
+     */
     billing: (
       period: string,
       status: string,
       gateway: string,
       page: number,
       pageSize: number,
-    ) => ["admin", "billing", period, status, gateway, page, pageSize] as const,
+      search = "",
+    ) =>
+      [
+        "admin",
+        "billing",
+        period,
+        status,
+        gateway,
+        page,
+        pageSize,
+        search,
+      ] as const,
     /**
      * Business purpose: Isolate cached Admin model pricing overview responses by active query filters.
      *

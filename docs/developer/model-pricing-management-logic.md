@@ -62,7 +62,7 @@ Ví dụ nhập `9`: cả ba mức đều là 9 credit/1M token. Không để gi
 
 ### Bật “Dùng giá riêng theo thời hạn cache ghi”
 
-Nhập giá chung và đủ hai giá 5 phút/1 giờ. Provider trả dạng nào thì dùng đúng giá của dạng đó.
+Nhập giá cho những bucket muốn thu phí. Giá chung, 5 phút hoặc 1 giờ có thể để trống; bucket tương ứng được tính 0 phí. Provider trả dạng nào thì dùng đúng giá của dạng đó, không tự lấy giá chung bù cho TTL đã để trống khi bật override.
 
 Ví dụ: chung `9`, 5 phút `7`, 1 giờ `8`:
 
@@ -78,12 +78,13 @@ Muốn đổi tất cả về một mức: tắt chế độ giá riêng và s�
 Với một giá mới:
 
 - Input và Output phải được nhập, có thể là `0`.
-- Cache read hoặc cache write để trống có nghĩa là bucket không được hỗ trợ theo biểu giá đó, không có nghĩa là miễn phí.
+- Cache read, cache write và từng TTL để trống là chủ ý không thu phí phần đó. Usage vẫn được giữ đầy đủ trong receipt.
 - Reasoning để trống mặc định là đã tính trong Output; không cộng phí reasoning lần nữa.
+- Nếu policy là tính riêng nhưng giá reasoning để trống, phần phí reasoning riêng là 0. Giá Input/Output và các policy kế thừa từ Output vẫn áp dụng như đã cấu hình.
 
-Khi sửa giá cũ, chính sách của những bucket không thay đổi được giữ lại. API cũng hỗ trợ các chính sách riêng: tính theo đơn giá riêng, dùng giá Output, đã nằm trong Output hoặc không hỗ trợ; không phải mọi policy đều là một lựa chọn trực tiếp trên form hiện tại.
+Khi sửa giá cũ, chính sách của những bucket không thay đổi được giữ lại. API hỗ trợ tính riêng, dùng giá Output, đã nằm trong Output hoặc không tính phí. Giá trị lưu trữ legacy `UNSUPPORTED` được giữ để tương thích nhưng hiện có nghĩa “Không tính phí”, không làm chặn usage khác 0.
 
-Nếu provider báo usage khác với các bucket mà snapshot cho phép, customer settlement không tự đoán giá hoặc bỏ phí. Nó chuyển sang xử lý/đối soát phần pricing chưa đủ căn cứ.
+Không tạo hồ sơ đối soát chỉ vì giá một bucket phụ bị bỏ trống: phần đó bằng 0, các phần đã đặt giá vẫn tính bình thường. Thiếu toàn bộ snapshot/bảng giá model, thiếu usage bắt buộc, usage không hợp lệ hoặc callback xung đột vẫn dùng luồng kiểm tra/đối soát hiện có. Không sửa receipt hay ledger đã quyết toán trước đó, không tự đóng các hồ sơ lịch sử đang chờ.
 
 ## 7. Chọn ngày hiệu lực
 

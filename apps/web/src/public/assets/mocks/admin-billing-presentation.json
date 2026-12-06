@@ -1,0 +1,106 @@
+{
+  "period": "MTD",
+  "summary": {
+    "settledTopUpVnd": "100000",
+    "pendingReconciliationCount": 2,
+    "duplicatePaymentCount": 0,
+    "settledTopUpTrend": [
+      {
+        "day": "2026-11-30",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-01",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-02",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-03",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-04",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-05",
+        "amountVnd": "0"
+      },
+      {
+        "day": "2026-12-06",
+        "amountVnd": "100000"
+      }
+    ],
+    "successfulPaymentCount": 1,
+    "processedPaymentCount": 3,
+    "pendingReconciliationAmountVnd": "200000"
+  },
+  "items": [
+    {
+      "id": "demo-payment-0",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-0",
+      "amountVnd": "100000",
+      "reconciliationStatus": "MATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-0",
+        "email": "demo-0@lcsp.local",
+        "displayName": "Demo · Nguyễn Văn An"
+      },
+      "order": {
+        "id": "demo-order-0",
+        "paymentCode": "DEMO-LCSP-0",
+        "status": "CREDITED",
+        "creditUnits": "250000",
+        "amountVnd": "100000"
+      }
+    },
+    {
+      "id": "demo-payment-1",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-1",
+      "amountVnd": "100000",
+      "reconciliationStatus": "AMOUNT_MISMATCH",
+      "reconciliationReason": "UNDERPAYMENT",
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-1",
+        "email": "demo-1@lcsp.local",
+        "displayName": "Demo · Trần Thị Bình"
+      },
+      "order": {
+        "id": "demo-order-1",
+        "paymentCode": "DEMO-LCSP-1",
+        "status": "PENDING_RECONCILIATION",
+        "creditUnits": "250000",
+        "amountVnd": "200000"
+      }
+    },
+    {
+      "id": "demo-payment-2",
+      "provider": "SEPAY",
+      "providerTransactionId": "DEMO-TX-2",
+      "amountVnd": "100000",
+      "reconciliationStatus": "UNMATCHED",
+      "reconciliationReason": null,
+      "receivedAt": "2026-12-06T03:00:00.000Z",
+      "reconciledAt": null,
+      "account": {
+        "userId": "demo-user-2",
+        "email": "demo-2@lcsp.local",
+        "displayName": null
+      },
+      "order": null
+    }
+  ],
+  "page": 1,
+  "pageSize": 3,
+  "totalCount": 3
+}

@@ -327,7 +327,9 @@ function settlementFixture(priced: boolean) {
   };
   const tx = {
     $executeRaw: resolved(1),
-    $queryRaw: resolved([{ id: admission.id, state: admission.state }]),
+    $queryRaw: resolved<
+      Array<{ id: string; state: string; reconciliationState?: string }>
+    >([{ id: admission.id, state: admission.state }]),
     customerModelTariffSnapshot: {
       findUnique: resolved({
         inputMicrocreditsPerMillion: rates.input,
@@ -435,7 +437,9 @@ describe("Admin settlement authority", () => {
         ...payload,
         ...(mode === "unsupported-bucket" ? { cachedInputTokens: 10 } : {}),
       });
-      const expectedCost = mode === "priced" ? 900n : null;
+      // An unpriced auxiliary bucket no longer discards the remaining valid cost calculation.
+      const expectedCost =
+        mode === "priced" || mode === "unsupported-bucket" ? 900n : null;
       const result = await handler.execute(command);
       expect(result).toMatchObject({
         settled: true,
@@ -610,4 +614,50 @@ it("locks the same wallet-free operation before reading an admin reconciliation 
   expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
     tx.$queryRaw.mock.invocationCallOrder[0],
   );
+});
+
+// An interrupted transport must retain financial evidence without consuming physical concurrency.
+it.each([
+  PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
+  PROVIDER_COMPLETION_STATES.FAILED,
+])(
+  "releases interrupted %s slots without receipt or debit",
+  async (providerCompletionState) => {
+    const { handler, payload, tx } = settlementFixture(true);
+    const result = await handler.execute(
+      new SettleBillableInvocationUsageCommand({
+        ...payload,
+        providerCompletionState,
+      }),
+    );
+    expect(result.slotReleased).toBe(true);
+    expect(result.settled).toBe(false);
+    expect(tx.modelUsageReceipt.create).not.toHaveBeenCalled();
+    expect(tx.creditLedgerEntry.create).not.toHaveBeenCalled();
+    expect(tx.billableInvocationAdmission.update).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ maximumExposureMicrocredits: 0n }),
+      }),
+    );
+  },
+);
+
+// A transport interruption must not erase an independently established integrity hold.
+it("keeps prior billing-integrity review held when another timeout arrives", async () => {
+  const { handler, payload, tx, admission } = settlementFixture(true);
+  tx.$queryRaw.mockResolvedValue([
+    {
+      id: admission.id,
+      state: ADMISSION_STATES.IN_FLIGHT,
+      reconciliationState: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+    },
+  ]);
+  const result = await handler.execute(
+    new SettleBillableInvocationUsageCommand({
+      ...payload,
+      providerCompletionState: PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
+    }),
+  );
+  expect(result.slotReleased).toBe(false);
+  expect(result.state).toBe(ADMISSION_STATES.BILLING_INTEGRITY_REVIEW);
 });

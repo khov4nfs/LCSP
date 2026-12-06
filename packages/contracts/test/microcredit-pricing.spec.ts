@@ -20,6 +20,33 @@ import {
 } from "../src/billing/index.ts";
 
 describe("microcredit pricing and usage settlement contracts", () => {
+  it("treats omitted secondary token prices as intentionally free while charging configured buckets", () => {
+    for (const policy of [
+      TOKEN_BUCKET_POLICIES.separateRate,
+      TOKEN_BUCKET_POLICIES.unsupported,
+    ]) {
+      expect(
+        calculateMicrocreditCharge({
+          usage: {
+            inputTokens: 100n,
+            outputTokens: 50n,
+            cachedInputTokens: 10n,
+            cacheWriteTokens: 50n,
+            cacheWrite5mTokens: 20n,
+            cacheWrite1hTokens: 30n,
+            reasoningTokens: 15n,
+          },
+          ratesMicrocreditsPerMillion: {
+            input: 1_000_000n,
+            output: 2_000_000n,
+            reasoningPolicy: policy,
+            cachedInputPolicy: policy,
+            cacheWritePolicy: policy,
+          },
+        }),
+      ).toBe(200n);
+    }
+  });
   describe("microcredit scale and decimal codec (ASM-BUDGET-02)", () => {
     it("exposes exact 1_000_000n microcredits per credit scale", () => {
       expect(MICROCREDITS_PER_CREDIT).toBe(1_000_000n);
@@ -129,6 +156,7 @@ describe("microcredit pricing and usage settlement contracts", () => {
         scheduled: "SCHEDULED",
         active: "ACTIVE",
         superseded: "SUPERSEDED",
+        cancelled: "CANCELLED",
       });
       expect(TOKEN_BUCKET_POLICIES).toEqual({
         separateRate: "SEPARATE_RATE",
@@ -255,7 +283,7 @@ describe("microcredit pricing and usage settlement contracts", () => {
         }),
       ).toBe(10_050_000n);
 
-      // Fail closed: SEPARATE_RATE without reasoning rate (even at 0 tokens)
+      // An omitted reasoning price deliberately charges no additional fee.
       expect(() =>
         calculateMicrocreditCharge({
           usage: { inputTokens: 100n, outputTokens: 100n, reasoningTokens: 0n },
@@ -265,9 +293,9 @@ describe("microcredit pricing and usage settlement contracts", () => {
             reasoningPolicy: TOKEN_BUCKET_POLICIES.separateRate,
           },
         }),
-      ).toThrow(/Missing reasoning rate/);
+      ).not.toThrow();
 
-      // Fail closed: UNSUPPORTED reasoning with >0 tokens
+      // The persisted legacy unpriced policy is free even when provider usage is nonzero.
       expect(() =>
         calculateMicrocreditCharge({
           usage: { inputTokens: 100n, outputTokens: 100n, reasoningTokens: 1n },
@@ -277,7 +305,7 @@ describe("microcredit pricing and usage settlement contracts", () => {
             reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
           },
         }),
-      ).toThrow(/unsupported/);
+      ).not.toThrow();
 
       // Fail closed: INCLUDED_IN_OUTPUT when reasoningTokens > outputTokens
       expect(() =>
@@ -327,7 +355,7 @@ describe("microcredit pricing and usage settlement contracts", () => {
         }),
       ).toThrow(/non-negative bigint/);
 
-      // Fail closed: missing cachedInput rate when cachedInputTokens > 0
+      // Missing cache-read price is intentional free usage, not a missing receipt.
       expect(() =>
         calculateMicrocreditCharge({
           usage: { inputTokens: 0n, outputTokens: 0n, cachedInputTokens: 10n },
@@ -337,7 +365,7 @@ describe("microcredit pricing and usage settlement contracts", () => {
             reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
           },
         }),
-      ).toThrow(/Missing cachedInput rate/);
+      ).not.toThrow();
     });
 
     it("resolves pricing scope strictly in EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT order and rejects non-allowlisted models", () => {
@@ -462,6 +490,8 @@ describe("microcredit pricing and usage settlement contracts", () => {
         "OUTCOME_UNKNOWN",
         "CONFIRMED_NO_USAGE",
         "SETTLED",
+        "PRICING_PENDING",
+        "USAGE_PENDING",
         "BILLING_INTEGRITY_REVIEW",
         "COMPENSATED",
       ]);

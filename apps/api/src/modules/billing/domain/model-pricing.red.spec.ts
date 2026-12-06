@@ -58,7 +58,7 @@ describe("ASM-PRICING-01..04: Direct-Credit Model Pricing RED Contracts", () => 
     });
     expect(charge).toBe(10_500_000n);
 
-    // Missing rate for SEPARATE_RATE reasoning must fail closed, never zero
+    // Omitting a secondary rate intentionally makes that bucket free.
     expect(() =>
       calculateMicrocreditCharge!({
         usage: {
@@ -72,7 +72,7 @@ describe("ASM-PRICING-01..04: Direct-Credit Model Pricing RED Contracts", () => 
           reasoningPolicy: "SEPARATE_RATE",
         },
       }),
-    ).toThrow();
+    ).not.toThrow();
   });
 
   it("ASM-PRICING-02 & ASM-PRICING-04: pricing resolution selects EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT and rejects non-allowlisted models", () => {

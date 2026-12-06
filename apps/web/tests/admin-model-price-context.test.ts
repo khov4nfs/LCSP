@@ -241,7 +241,7 @@ test("turning off TTL overrides applies the edited common price to every write b
   assert.equal(request.cacheWrite1hMicrocreditsPerMillion, "9000000");
 });
 
-test("disabled TTL overrides ignore hidden draft errors; enabled overrides require all prices", async () => {
+test("disabled TTL overrides ignore hidden drafts; enabled overrides reject negative prices but accept intentional blanks", async () => {
   const { adminModelPriceFormSchema } =
     await import("../src/features/admin/schemas/admin-model-price-form.schema.ts");
   const form = {
@@ -262,6 +262,45 @@ test("disabled TTL overrides ignore hidden draft errors; enabled overrides requi
     }).success,
     false,
   );
+  assert.equal(
+    adminModelPriceFormSchema.safeParse({
+      ...form,
+      cacheWriteTtlOverrides: true,
+      cacheWrite: "",
+      cacheWrite5m: "4",
+      cacheWrite1h: "",
+    }).success,
+    true,
+  );
+});
+
+test("a blank TTL price stays free while its configured sibling remains billable", async () => {
+  const { toAdminModelPriceRequest } =
+    await import("../src/features/admin/schemas/admin-model-price-form.schema.ts");
+  const config = JSON.parse(
+    readFileSync(
+      new URL(
+        "../src/public/assets/mocks/admin-ai-configuration-pricing.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const request = toAdminModelPriceRequest(
+    {
+      ...modelPriceFormDefaults(config.models[0].id),
+      input: "1",
+      output: "1",
+      cacheWrite: "",
+      cacheWriteTtlOverrides: true,
+      cacheWrite5m: "4",
+      cacheWrite1h: "",
+      auditReason: "Intentionally free 1h cache writes",
+    },
+    config,
+  );
+  assert.equal(request.cacheWrite5mMicrocreditsPerMillion, "4000000");
+  assert.equal(request.cacheWrite1hMicrocreditsPerMillion, null);
 });
 
 // The active span remains editable even when its end is already linked to a future scheduled price.

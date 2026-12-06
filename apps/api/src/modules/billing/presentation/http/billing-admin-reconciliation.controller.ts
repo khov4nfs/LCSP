@@ -20,6 +20,7 @@ import {
   billingAdminReconciliationListQuerySchema,
   billingAdminRejectSchema,
   billingAdminResolveSchema,
+  billingPaymentPreviewRequestSchema,
   billingResourceIdSchema,
   reconciliationCaseDecisionRequestSchema,
   reconciliationSettlementUsageSchema,
@@ -43,6 +44,7 @@ import { ResolveBillingPaymentCommand } from "../../application/commands/resolve
 import { AdminReconciliationSettlementCommand } from "../../application/commands/admin-reconciliation-settlement/admin-reconciliation-settlement.command.js";
 import { DecideBillingReconciliationCaseCommand } from "../../application/commands/decide-billing-reconciliation-case/decide-billing-reconciliation-case.command.js";
 import { GetBillingReconciliationQuery } from "../../application/queries/get-billing-reconciliation/get-billing-reconciliation.query.js";
+import { PreviewBillingPaymentQuery } from "../../application/queries/preview-billing-payment/preview-billing-payment.query.js";
 import { ListBillingReconciliationQuery } from "../../application/queries/list-billing-reconciliation/list-billing-reconciliation.query.js";
 import { ListBillingReconciliationCasesQuery } from "../../application/queries/list-billing-reconciliation-cases/list-billing-reconciliation-cases.query.js";
 import { GetBillingReconciliationCaseDetailQuery } from "../../application/queries/get-billing-reconciliation-case-detail/get-billing-reconciliation-case-detail.query.js";
@@ -327,6 +329,56 @@ export class BillingAdminReconciliationController {
     }
   }
 
+  /**
+   * Business purpose: Preview a verified payment-to-order match for an authorized Admin.
+   * Business rules:
+   * - Admin role and strict body validation are required; no client-supplied owner or credit amounts are accepted.
+   * Execution flow:
+   * 1. Validate payment ID, code and version, then delegate the read-only query.
+   * Failure cases:
+   * - Domain failures return masked canonical billing problems with correlation IDs.
+   * Side effects:
+   * - Read-only lookup; no wallet changes.
+   */
+  @Post(":paymentId/preview")
+  @HttpCode(HttpStatus.OK)
+  async previewPayment(
+    @Param(
+      "paymentId",
+      new ZodValidationPipe(
+        billingResourceIdSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    paymentId: string,
+    @Body(
+      new ZodValidationPipe(
+        billingPaymentPreviewRequestSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: { paymentCode: string; expectedVersion: number },
+    @Req() request: AuthenticatedRequest,
+  ) {
+    // Reuse the same Admin boundary as payment resolution without exposing persistence in transport.
+    try {
+      return resultEnvelope(
+        await this.queryBus.execute(
+          new PreviewBillingPaymentQuery(
+            paymentId,
+            body.paymentCode,
+            body.expectedVersion,
+          ),
+        ),
+      );
+    } catch (error) {
+      return toBillingAdminProblem(
+        error,
+        request.correlationId ?? "billing-admin",
+      );
+    }
+  }
+
   @Patch(":paymentId/resolve")
   async resolve(
     @Param(
@@ -352,6 +404,7 @@ export class BillingAdminReconciliationController {
           new ResolveBillingPaymentCommand({
             paymentId,
             billingOrderId: body.billingOrderId,
+            paymentCode: body.paymentCode,
             expectedVersion: body.expectedVersion,
             rationale: body.rationale,
             actorId: request.rbacContext.userId,
@@ -392,6 +445,7 @@ export class BillingAdminReconciliationController {
           new RejectBillingPaymentCommand({
             paymentId,
             expectedStatus: body.expectedStatus,
+            refundReference: body.refundReference,
             expectedVersion: body.expectedVersion,
             rationale: body.rationale,
             actorId: request.rbacContext.userId,

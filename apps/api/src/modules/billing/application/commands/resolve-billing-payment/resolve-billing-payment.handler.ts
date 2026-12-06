@@ -6,6 +6,7 @@ import {
   BILLING_ORDER_STATUSES,
   BILLING_RECONCILIATION_ACTIONS,
   PAYMENT_RECONCILIATION_STATUSES,
+  PAYMENT_RECONCILIATION_REASONS,
 } from "@lcsp/contracts/billing";
 import { BillingAccountingKernel } from "../../shared/billing-accounting.kernel.js";
 import {
@@ -22,6 +23,19 @@ export class ResolveBillingPaymentHandler implements ICommandHandler<ResolveBill
     private readonly accounting: BillingAccountingKernel,
   ) {}
 
+  /**
+   * Business purpose: Credit a verified incoming payment to the explicitly reviewed order owner.
+   * Business rules:
+   * - Only unresolved payments may settle; rejected/refunded, duplicate and matched payments are terminal.
+   * - Exact amount, owner linkage, eligible order state and optimistic payment version must all match.
+   * Execution flow:
+   * 1. Read the payment and resolve the server-owned order by ID or exact payment code.
+   * 2. Lock the owner, transition the order, credit its existing entitlement and record the payment decision atomically.
+   * Failure cases:
+   * - Stale decisions, mismatched amounts/owners or invalid states roll back every financial write.
+   * Side effects:
+   * - One order credit, wallet/ledger update and decision record in one transaction; no bank transfer.
+   */
   async execute(command: ResolveBillingPaymentCommand) {
     const input = command.input;
     if (!input.rationale.trim()) throw new Error("RATIONALE_REQUIRED");
@@ -35,16 +49,30 @@ export class ResolveBillingPaymentHandler implements ICommandHandler<ResolveBill
       async (repos) => {
         const payment = await repos.payment.findById(input.paymentId);
         if (!payment) throw new Error("PAYMENT_NOT_FOUND");
+        // An outgoing bank movement is never evidence for crediting a customer wallet.
+        if (
+          payment.reconciliationReason ===
+          PAYMENT_RECONCILIATION_REASONS.INBOUND_REQUIRED
+        )
+          throw new Error("BILLING_ORDER_NOT_ELIGIBLE");
         if (
           payment.reconciliationVersion !== input.expectedVersion ||
           payment.reconciliationStatus ===
             PAYMENT_RECONCILIATION_STATUSES.MATCHED ||
           payment.reconciliationStatus ===
+            PAYMENT_RECONCILIATION_STATUSES.REJECTED ||
+          payment.reconciliationStatus ===
             PAYMENT_RECONCILIATION_STATUSES.DUPLICATE
         )
           throw new Error("RECONCILIATION_VERSION_CONFLICT");
-        const order = await repos.order.findById(input.billingOrderId);
+        // The browser supplies a selector, never the owner or credit entitlement.
+        const order = input.paymentCode
+          ? await repos.order.findByPaymentCode(input.paymentCode)
+          : input.billingOrderId
+            ? await repos.order.findById(input.billingOrderId)
+            : null;
         if (!order) throw new Error("BILLING_ORDER_NOT_FOUND");
+        await repos.lockUserAccount(order.userId);
         if (
           (payment.billingOrderId && payment.billingOrderId !== order.id) ||
           (payment.userId && payment.userId !== order.userId)

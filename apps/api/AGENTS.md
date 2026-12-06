@@ -1,5 +1,9 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
+- Pricing verification: omitted secondary token prices are intentionally free, including legacy UNSUPPORTED buckets; settlement must retain nonzero usage and charge configured buckets without opening a case solely for omitted rates. Missing model tariffs, malformed usage and conflicting replay still retain their existing guards.
+
+- Payment-decision verification: test rejected/refunded receipts cannot credit again, distinct duplicate transfers can only record external refunds, outgoing/pending callbacks cannot credit, and concurrent refund-versus-credit commits at most one versioned decision with consistent ledger state.
+
 ## 1. Role & Scope
 
 `apps/api` contains the core NestJS backend services. It enforces Clean Architecture (Hexagonal boundaries), thin controllers, domain-driven use-cases, and strict BOLA authorization.
@@ -193,6 +197,10 @@ const doc = await prisma.document.findFirst({
 
 - [ ] For PRICING_PENDING, verify OFF/ON callback replay is immutable, no receipt/debit is fabricated, next-operation concurrency works, same-operation redispatch and false no-usage decisions are rejected, and response recovery survives restart without inference.
 
-- [ ] Fully returned responses with missing usage enter USAGE_PENDING without a receipt or debit, release one physical slot, reject changed callbacks and same-operation redispatch; at most three active wallet invocations pass the wallet-row lock. Timeout/crash and genuine integrity cases remain held.
+- [ ] Fully returned responses with missing usage enter USAGE_PENDING without a receipt or debit, release one physical slot, reject changed callbacks and same-operation redispatch; at most three active wallet invocations pass the wallet-row lock. Timeout/crash release physical capacity while retaining financial evidence; genuine integrity cases remain held.
 
 - [ ] Output-limit completion and actual cost above the immutable estimate are operational warnings: valid priced usage settles exactly once with no new reconciliation case. Reporting compares against initialExposureMicrocredits, never the mutable exposure cleared at settlement.
+
+- Billing report verification: dashboard, trend and export must use the same UTC calendar window; the attention KPI and drilldown/export must include the same canonical unresolved-payment group.
+
+- Resume verification: replacement assessment leases may retry uncertain operations with server-assigned monotonic ordinals; same-lease retries, live/completed attempts and prior integrity holds stay blocked. Verify late usage settles the original invocation exactly once without replacing the new attempt.

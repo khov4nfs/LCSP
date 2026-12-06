@@ -1,10 +1,6 @@
 import { QueryHandler } from "@nestjs/cqrs";
 import type { IQueryHandler } from "@nestjs/cqrs";
-import {
-  BILLING_ADMIN_GATEWAYS,
-  BILLING_ADMIN_PAYMENT_FILTERS,
-  BILLING_ADMIN_PERIODS,
-} from "@lcsp/contracts/billing";
+import { BILLING_ADMIN_GATEWAYS } from "@lcsp/contracts/billing";
 import type {
   BillingAdminExportQuery,
   BillingAdminExportReport,
@@ -16,6 +12,11 @@ import {
   toBillingAdminPaymentRow,
 } from "../get-admin-billing-dashboard/billing-admin-payment.mapper.js";
 import { GetBillingAdminExportQuery } from "./get-admin-billing-export.query.js";
+import {
+  billingAdminPeriodStart,
+  billingAdminSearchWhere,
+  billingAdminPaymentStatusWhere,
+} from "../../shared/billing-admin-window.js";
 
 const BILLING_ADMIN_EXPORT_BATCH_SIZE = 500;
 
@@ -38,14 +39,14 @@ export class GetBillingAdminExportHandler implements IQueryHandler<GetBillingAdm
   ): Promise<BillingAdminExportReport> {
     const input: BillingAdminExportQuery = query.input;
     const now = query.now ?? new Date();
-    const from = periodStart(now, input.period);
+    // Export uses the same UTC dates and pending-status group as the dashboard.
+    const from = billingAdminPeriodStart(now, input.period);
     const where: Prisma.PaymentTransactionWhereInput = {
       // Pending callbacks belong to worker processing, not completed payment reports.
       processingComplete: true,
+      ...billingAdminSearchWhere(input.search),
       receivedAt: { gte: from, lte: now },
-      ...(input.status !== BILLING_ADMIN_PAYMENT_FILTERS.all
-        ? { reconciliationStatus: input.status }
-        : {}),
+      reconciliationStatus: billingAdminPaymentStatusWhere(input.status),
       ...(input.gateway !== BILLING_ADMIN_GATEWAYS.all
         ? { provider: input.gateway }
         : {}),
@@ -93,20 +94,4 @@ export class GetBillingAdminExportHandler implements IQueryHandler<GetBillingAdm
       { isolationLevel: "RepeatableRead", timeout: 60_000 },
     );
   }
-}
-
-function periodStart(
-  now: Date,
-  period: BillingAdminExportQuery["period"],
-): Date {
-  if (period === BILLING_ADMIN_PERIODS.mtd) {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  }
-  const days =
-    period === BILLING_ADMIN_PERIODS.d7
-      ? 7
-      : period === BILLING_ADMIN_PERIODS.d90
-        ? 90
-        : 30;
-  return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 }

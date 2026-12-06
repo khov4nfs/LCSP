@@ -144,6 +144,7 @@
   "POST /admin/billing/model-pricing/assignments/:id/supersede",
   "POST /admin/billing/model-pricing/preview",
   "POST /admin/billing/model-pricing/snapshots",
+  "POST /admin/billing/reconciliation/:paymentId/preview",
   "POST /admin/billing/reconciliation/cases/:caseId/decide",
   "POST /admin/billing/reconciliation/cases/:caseId/settlement/confirm",
   "POST /admin/billing/reconciliation/cases/:caseId/settlement/preview",

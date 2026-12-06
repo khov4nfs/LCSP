@@ -3,10 +3,12 @@ import { afterEach, describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   BILLING_ADMIN_GATEWAYS,
   BILLING_ORDER_STATUSES,
   PAYMENT_RECONCILIATION_STATUSES,
+  PAYMENT_RECONCILIATION_REASONS,
   type BillingAdminPaymentRow,
 } from "@lcsp/contracts/billing";
 
@@ -92,7 +94,9 @@ function renderNode(node: ReturnType<typeof createElement>) {
   document.body.appendChild(activeContainer);
   activeRoot = createRoot(activeContainer);
   act(() => {
-    activeRoot!.render(node);
+    // Payment details now load live decision evidence; presentation tests disable network queries.
+    const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
+    activeRoot!.render(createElement(QueryClientProvider, { client }, node));
   });
   return activeContainer;
 }
@@ -146,10 +150,14 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
         ],
       }),
     );
-    assert.ok(el.querySelector('[role="img"]'));
+    // The zero day must stay on the baseline, and no column may exceed the plot height.
+    const bars = [...el.querySelectorAll<HTMLElement>("[data-billing-bar]")];
+    assert.equal(bars.length, 2);
+    assert.equal(bars[0]!.style.height, "0%");
+    assert.equal(bars[1]!.style.height, "100%");
     assert.match(
       el.textContent ?? "",
-      /(?:Settled top-up trend|Xu hướng nạp tiền đã quyết toán)/,
+      /(?:Top-ups over time|Tiền nạp theo thời gian)/,
     );
   });
 
@@ -195,7 +203,7 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
     assert.ok(dupEl.querySelector(".bg-status-danger-bg"));
   });
 
-  it("renders AdminPaymentTable with 8 column headers and View/Review actions", () => {
+  it("renders AdminPaymentTable with 9 column headers and View/Review actions", () => {
     let selectedId = "";
     const rows = [
       makePaymentRow(
@@ -209,6 +217,7 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
         BILLING_ORDER_STATUSES.PENDING_RECONCILIATION,
       ),
     ];
+    rows[0]!.account!.displayName = "Nguyễn Văn An";
     const el = renderNode(
       createElement(AdminPaymentTable, {
         items: rows,
@@ -237,11 +246,22 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
       }),
     );
 
-    assert.equal(el.querySelectorAll("thead th").length, 8);
+    assert.equal(el.querySelectorAll("thead th").length, 9);
     assert.equal(el.querySelectorAll("tbody tr").length, 2);
-    const buttons = [...el.querySelectorAll("tbody button")] as HTMLButtonElement[];
-    assert.equal(buttons[0]?.textContent, "View");
-    assert.equal(buttons[1]?.textContent, "Review");
+    // Credits are units, not currency; customer names and timestamps support identifying the payment.
+    const firstCells = el
+      .querySelectorAll("tbody tr")[0]!
+      .querySelectorAll("td");
+    assert.doesNotMatch(firstCells[3]!.textContent ?? "", /₫/);
+    assert.match(firstCells[1]!.textContent ?? "", /Nguyễn Văn An/);
+    assert.match(firstCells[1]!.textContent ?? "", /user-101@example.com/);
+    assert.ok(el.querySelector('time[datetime="2026-11-24T08:00:00.000Z"]'));
+
+    const buttons = [
+      ...el.querySelectorAll("tbody button"),
+    ] as HTMLButtonElement[];
+    assert.equal(buttons[0]?.getAttribute("aria-label"), "View");
+    assert.equal(buttons[1]?.getAttribute("aria-label"), "View");
 
     act(() => {
       buttons[1]?.click();
@@ -255,6 +275,8 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
       PAYMENT_RECONCILIATION_STATUSES.AMOUNT_MISMATCH,
       BILLING_ORDER_STATUSES.PENDING_RECONCILIATION,
     );
+    payment.reconciliationReason = PAYMENT_RECONCILIATION_REASONS.UNDERPAYMENT;
+    Object.assign(payment.order!, { amountVnd: "200000" });
     const el = renderNode(
       createElement(PaymentInvestigationDialog, {
         payment,
@@ -279,6 +301,14 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
     const bodyText = document.body.textContent ?? "";
     assert.match(bodyText, /LCSP-201/);
     assert.match(bodyText, /user-201@example\.com/);
+    // Both responsive order views must preserve credit units without a currency mark.
+    const creditLabels = [...document.querySelectorAll("p")].filter(label => label.textContent === "Credits");
+    assert.ok(creditLabels.length > 0);
+    for (const label of creditLabels) assert.doesNotMatch(label.nextElementSibling?.textContent ?? "", /₫/);
+    assert.match(bodyText, /TX-201/);
+    assert.match(bodyText, /(?:Underpayment|Thanh toán thiếu)/);
+    assert.match(bodyText, /UTC/);
+    assert.match(bodyText, /₫200000/);
     assert.doesNotMatch(
       bodyText,
       /rawBody|signature|webhookSecret|sanitizedPayload/i,
@@ -365,10 +395,54 @@ describe("Admin Billing UI components (Frames 47-49, 86)", () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
     const shellSource = readFileSync(
-      resolve("apps/web/src/features/admin/components/templates/admin-shell.tsx"),
+      resolve(
+        "apps/web/src/features/admin/components/templates/admin-shell.tsx",
+      ),
       "utf8",
     );
     assert.equal(shellSource.includes('isBillingRoute && "dark"'), false);
     assert.equal(shellSource.includes("billing-dark"), false);
   });
+});
+
+// Null credit entitlements are absent evidence, not a zero-credit order.
+it("keeps missing order credits unknown and preserves exact large integer units", async () => {
+  const { formatBillingCredits } =
+    await import("../src/features/admin/utils/admin-billing-presentation.ts");
+  assert.equal(formatBillingCredits(null), "—");
+  assert.equal(formatBillingCredits(undefined), "—");
+  assert.doesNotMatch(formatBillingCredits("9007199254740993"), /₫/);
+  assert.equal(
+    formatBillingCredits("9007199254740993").replace(/[^0-9]/g, ""),
+    "9007199254740993",
+  );
+});
+
+it("distinguishes successful percentage, measured zero and absent payment cohorts", async () => {
+  const { billingPaymentSuccessRate } =
+    await import("../src/features/admin/utils/admin-billing-presentation.ts");
+  assert.match(billingPaymentSuccessRate(4, 10), /40\s?%/);
+  assert.match(billingPaymentSuccessRate(0, 10), /0\s?%/);
+  assert.equal(billingPaymentSuccessRate(0, 0), "—");
+  assert.equal(billingPaymentSuccessRate(undefined, undefined), "—");
+  assert.equal(billingPaymentSuccessRate(11, 10), "—");
+});
+
+it("groups long trends without losing exact money or partial final weeks", async () => {
+  const { groupBillingTrend } =
+    await import("../src/features/admin/utils/admin-billing-trend.ts");
+  const days = Array.from({ length: 90 }, (_, index) => ({
+    day: new Date(Date.UTC(2026, 8, 8 + index)).toISOString().slice(0, 10),
+    amountVnd: index === 89 ? "9007199254740993" : "1",
+  }));
+  const weeks = groupBillingTrend(days);
+  assert.equal(weeks.length, 13);
+  assert.equal(weeks[0]!.amountVnd, "7");
+  assert.equal(weeks.at(-1)!.endDay, days[89]!.day);
+  assert.equal(
+    weeks.reduce((sum, week) => sum + BigInt(week.amountVnd), BigInt(0)),
+    BigInt("9007199254741082"),
+  );
+  assert.equal(groupBillingTrend(days.slice(0, 30)).length, 30);
+  assert.deepEqual(groupBillingTrend([]), []);
 });

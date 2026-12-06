@@ -7,7 +7,7 @@ POST /internal/billing/usage/settle without redispatching the provider.
 Business rules:
 - The recovery adapter supplies authenticated ciphertext bound to admission, invocation, and run IDs.
 - Settled usage or explicit completed PRICING_PENDING/USAGE_PENDING acknowledgement removes capability recovery; the server retains financial evidence.
-- OUTCOME_UNKNOWN responses (settled: false, slotReleased: false) retain the envelope.
+- OUTCOME_UNKNOWN responses retain the envelope even when physical capacity is released; slot release is not financial settlement.
 - Structured quota refusal evidence replays the exact nonbillable callback; absent usage/refusal evidence reports OUTCOME_UNKNOWN.
 
 Execution flow:
@@ -409,7 +409,7 @@ def recover_in_flight_capabilities(
                 response = api_client.settle_invocation_usage(settle_payload)
                 results.append(response)
 
-                # OUTCOME_UNKNOWN returns settled: false, slotReleased: false -> RETAINS envelope
+                # OUTCOME_UNKNOWN stays financially unresolved even with slotReleased=true; retain the envelope.
                 if response.get("settled") is True and response.get("slotReleased") is True:
                     store.remove_admission_recovery(adm_id)
 

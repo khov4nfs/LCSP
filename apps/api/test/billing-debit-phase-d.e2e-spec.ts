@@ -9,7 +9,7 @@ import { UsageAnalyticsReader } from "../src/modules/billing/application/shared/
  * Rationale ("Why"): Implements Phase D RED acceptance tests defining the mandatory invariants
  * for live microcredit settlement debiting, atomic 5-record transactions under row locks,
  * signed outstanding balance handling, authority pinning (preventing retroactive debit of shadow admissions),
- * and financial-risk-contained recovery sweeps where concurrency slots remain held.
+ * and recovery sweeps that release physical concurrency while retaining financial evidence.
  *
  * Invariants & Constraints:
  * 1. Single Atomic Transaction: Under row lock FOR UPDATE on BillingWallet and BillableInvocationAdmission,
@@ -27,9 +27,9 @@ import { UsageAnalyticsReader } from "../src/modules/billing/application/shared/
  * 5. Financial Risk Containment in Recovery (ADR-028 Line 92 & 155): When a worker crashes or an execution lease
  *    expires after CAS to IN_FLIGHT, the recovery sweeper transitions the invocation to DISPATCH_UNKNOWN,
  *    creates an OPEN BillingReconciliationCase, and strictly RETAINS the maximum financial exposure in the database,
- *    keeping the concurrency slot held until verified settlement or independent proof arrives.
+ *    releasing physical capacity while evidence remains pending.
  * 6. Physical Retry & Zero Redispatch (ADR-028 Line 70, 92, 220):
- *    - Unresolved attempts (IN_FLIGHT, DISPATCH_UNKNOWN, OUTCOME_UNKNOWN) strictly block attempt 2 (409 Conflict).
+ *    - Within the same execution, unresolved attempts block attempt 2; a validated replacement lease can resume uncertain work.
  *    - Settled operations strictly block further attempts (409 Conflict) even after slot release.
  *    - Operations that concluded in terminal non-usage (CONFIRMED_NO_USAGE, EXPIRED) permit attempt 2 with
  *      incremented attemptOrdinal, fresh admissionRequestId, and fresh physical invocationId.
@@ -59,7 +59,6 @@ import {
   ADMISSION_STATES,
   BILLING_AUDIT_EVENT_TYPES,
   BILLING_ERROR_CODES,
-  BILLING_INTEGRITY_REASONS,
   BILLING_ROLLOUT_MODES,
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
@@ -596,9 +595,14 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     );
   });
 
-  it("Admin cannot remove recorded priced buckets to reduce a pending charge", async () => {
+  it("Admin cannot remove recorded buckets when the original tariff is missing", async () => {
     const admission = await requestAdmissionHelper("admin-known-priced-usage");
     await consumeAdmissionHelper(admission);
+    // Missing the whole original tariff is still unresolved pricing; an omitted secondary rate is intentionally free.
+    await prisma.billableInvocationAdmission.update({
+      where: { id: admission.admissionId },
+      data: { tariffSnapshotId: null },
+    });
     await httpRequest(app)
       .post("/internal/billing/usage/settle")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -625,6 +629,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const usage = {
       inputTokens: 1000,
       outputTokens: 500,
+      cachedInputTokens: 10,
       providerResponseId: "original-provider-response",
       auditRationale: "Admin reviewed the original recorded provider evidence",
     };
@@ -633,6 +638,10 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       .set("Authorization", `Bearer ${token}`)
       .send({ ...usage, cachedInputTokens: 0 });
     assert.equal(changed.status, 409);
+    assert.equal(
+      problemBody(changed).code,
+      BILLING_ERROR_CODES.idempotencyConflict,
+    );
     const original = await httpRequest(app)
       .post(path)
       .set("Authorization", `Bearer ${token}`)
@@ -1525,7 +1534,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
   // -------------------------------------------------------------------------
   // RED Test D5b: Recovery Sweeper on Expired inFlightLeaseExpiresAt (ADR-028 Line 92, 155)
   // -------------------------------------------------------------------------
-  it("RED Test D5b: sweeper transitions expired lease IN_FLIGHT invocation to DISPATCH_UNKNOWN when inFlightLeaseExpiresAt passes, opens reconciliation case, retains exposure, and keeps slot blocked", async () => {
+  it("RED Test D5b: sweeper transitions expired lease IN_FLIGHT invocation to DISPATCH_UNKNOWN when inFlightLeaseExpiresAt passes, opens reconciliation case, retains exposure, and releases physical capacity", async () => {
     const admission = await requestAdmissionHelper(
       "req-d5b-expired-lease-recovery",
     );
@@ -1581,10 +1590,10 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       "Exposure ceiling must match originally admitted exposure without leakage or reduction",
     );
 
-    // The expired unknown call still holds one slot. Fill the other two to prove the fourth call is blocked.
+    // The expired call retains financial evidence but no physical slot; two live calls leave one free slot.
     await requestAdmissionHelper("req-d5b-other-2");
     await requestAdmissionHelper("req-d5b-other-3");
-    // 4. Concurrency slot must REMAIN BLOCKED: next request fails with 409 Conflict
+    // 4. The third live call succeeds despite the old uncertain financial record.
     const blockedRes = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -1605,8 +1614,31 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
 
     assert.equal(
       blockedRes.status,
-      409,
-      `Slot must remain held under DISPATCH_UNKNOWN after lease expiry sweep, got ${blockedRes.status}`,
+      201,
+      `The swept call must release physical capacity, got ${blockedRes.status}`,
+    );
+    // Releasing the expired call does not weaken the three-live-call limit.
+    const fourth = await httpRequest(app)
+      .post("/internal/billing/admission/request")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionRequestId: "req-d5b-fourth-live",
+        logicalOperationId: "op-d5b-fourth-live",
+        attemptOrdinal: 1,
+        runId: defaultRunId,
+        assessmentId,
+        executionLeaseToken: defaultLeaseToken,
+        agentRole: "assessment-root",
+        operationType: "SYNTHESIS",
+        requestedProvider: "anthropic",
+        requestedModel: "nghi/claude-sonnet-4.6",
+        inputTokensUpperBound: 1000,
+        outputTokensUpperBound: 1000,
+      });
+    assert.equal(fourth.status, 409);
+    assert.equal(
+      problemBody(fourth).code,
+      BILLING_ERROR_CODES.walletConcurrencyLimitExceeded,
     );
   });
 
@@ -3234,10 +3266,10 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     assert.equal(platReceipt.calculatedMicrocredits, 45_000n);
   });
 
-  it("RED Test D8b: unsupported priced buckets on platform sponsorship retain exposure and open integrity review", async () => {
+  it("RED Test D8b: omitted secondary rates on platform sponsorship settle configured buckets without customer debit", async () => {
     // Why: A real provider can report cache or reasoning usage absent from the platform policy rate set.
-    // How: Settle a platform admission with cached tokens and inspect the durable fail-closed outcome.
-    // Invariant: Unknown pricing must not settle, release exposure, debit a wallet, or leave a bare 500 without a case.
+    // How: Settle a platform admission with nonzero unpriced cached tokens and inspect the immutable receipt.
+    // Invariant: Optional free buckets retain their usage while base token rates settle; sponsored calls never debit a customer wallet.
     rolloutAuthority.setTestRolloutOverride({
       rolloutMode: BILLING_ROLLOUT_MODES.SHADOW_SETTLEMENT,
       debitMode: MODEL_USAGE_DEBIT_MODES.SHADOW,
@@ -3304,29 +3336,32 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     assert.equal(settlementRes.status, 200);
     const result =
       successBody<BillableInvocationSettlementResponse>(settlementRes);
-    assert.equal(result.settled, false);
+    assert.equal(result.settled, true);
+    assert.equal(result.calculatedMicrocredits, "39000");
+    assert.equal(result.debitedMicrocredits, "0");
     assert.equal(result.slotReleased, true);
     const storedAdmission =
       await prisma.billableInvocationAdmission.findUniqueOrThrow({
         where: { id: admission.admissionId },
       });
-    assert.equal(storedAdmission.state, ADMISSION_STATES.PRICING_PENDING);
-    assert.ok(storedAdmission.maximumExposureMicrocredits > 0n);
+    assert.equal(storedAdmission.state, ADMISSION_STATES.SETTLED);
+    assert.equal(storedAdmission.maximumExposureMicrocredits, 0n);
+    const receipt = await prisma.modelUsageReceipt.findUniqueOrThrow({
+      where: { invocationId: admission.invocationId },
+    });
+    assert.equal(receipt.cachedInputTokens, 2000n);
+    assert.equal(receipt.calculatedMicrocredits, 39000n);
     assert.equal(
-      await prisma.modelUsageReceipt.findUnique({
+      await reconciliationFixtures(prisma).cases.findUnique({
         where: { invocationId: admission.invocationId },
       }),
       null,
     );
-    const reconCase = await reconciliationFixtures(
-      prisma,
-    ).cases.findUniqueOrThrow({
-      where: { invocationId: admission.invocationId },
-    });
-    assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW);
     assert.equal(
-      (reconCase.conflictingPayload as { reason?: string } | null)?.reason,
-      BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
+      await prisma.creditLedgerEntry.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
     );
   });
 

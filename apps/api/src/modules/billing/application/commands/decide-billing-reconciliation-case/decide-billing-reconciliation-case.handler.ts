@@ -1,3 +1,4 @@
+import { PHYSICAL_SLOT_STATES } from "../../shared/interrupted-invocation-policy.js";
 import {
   findReconciliation,
   findReconciliationDecision,
@@ -122,8 +123,8 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * - Enforces state transition matrix within transaction lock boundary; terminal states reject further decisions with 409.
    * - Idempotent by idempotencyKey backed by unique AuditEvent decision replay: identical payload fingerprint returns historical snapshot; conflicting payload returns 409.
    * - On CONFIRM_NO_USAGE, resets admission maximumExposureMicrocredits to 0 and marks slot released.
-   * - On MAINTAIN_EXPOSURE, retains exposure and transitions case to EVIDENCE_PENDING.
-   * - On FLAG_INTEGRITY_REVIEW, retains exposure and transitions case to INTEGRITY_REVIEW.
+   * - On MAINTAIN_EXPOSURE, retains exposure and transitions case to EVIDENCE_PENDING without reoccupying a released physical slot.
+   * - On FLAG_INTEGRITY_REVIEW, retains exposure and keeps a deliberate integrity hold on the unresolved admission.
    * - On ESCALATE, retains exposure and transitions case to ESCALATED.
    *
    * Execution flow:
@@ -392,7 +393,10 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
 
           case RECONCILIATION_DECISION_ACTIONS.maintainExposure:
             newState = RECONCILIATION_CASE_STATES.EVIDENCE_PENDING;
-            slotReleased = false;
+            // Keeping financial evidence is independent of occupying physical capacity.
+            slotReleased = !PHYSICAL_SLOT_STATES.some(
+              (state) => state === lockedAdmission.state,
+            );
             break;
 
           case RECONCILIATION_DECISION_ACTIONS.flagIntegrityReview:
@@ -402,7 +406,9 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
 
           case RECONCILIATION_DECISION_ACTIONS.escalate:
             newState = RECONCILIATION_CASE_STATES.ESCALATED;
-            slotReleased = false;
+            slotReleased = !PHYSICAL_SLOT_STATES.some(
+              (state) => state === lockedAdmission.state,
+            );
             break;
 
           default:

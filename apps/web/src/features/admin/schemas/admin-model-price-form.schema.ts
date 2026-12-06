@@ -30,14 +30,11 @@ export const adminModelPriceFormSchema = z
     auditReason: z.string().trim().min(1).max(500),
     idempotencyKey: z.string().min(1),
   })
-  // Explicit overrides require a complete schedule; blank disabled fields inherit the common write rate.
-  .refine((form) => !form.cacheWriteTtlOverrides || form.cacheWrite !== "", {
-    path: ["cacheWrite"],
-  })
+  // Enabled TTL prices may be blank by intent; disabled overrides still inherit the common write price.
   .refine(
     (form) =>
       !form.cacheWriteTtlOverrides ||
-      credits.safeParse(form.cacheWrite5m).success,
+      credits.or(z.literal("")).safeParse(form.cacheWrite5m ?? "").success,
     {
       path: ["cacheWrite5m"],
     },
@@ -45,7 +42,7 @@ export const adminModelPriceFormSchema = z
   .refine(
     (form) =>
       !form.cacheWriteTtlOverrides ||
-      credits.safeParse(form.cacheWrite1h).success,
+      credits.or(z.literal("")).safeParse(form.cacheWrite1h ?? "").success,
     {
       path: ["cacheWrite1h"],
     },
@@ -63,7 +60,8 @@ export type AdminModelPriceFormData = z.infer<typeof adminModelPriceFormSchema>;
  * Business purpose: Convert human-readable credit rates into the canonical immutable-price request.
  * Business rules:
  * - The selected enabled model determines provider identity; only exact integer microcredit conversion is used.
- * - Unchanged policies are preserved; generic cache-write prices cover aggregate/5m/1h unless explicit TTL overrides are enabled.
+ * - Unchanged policies are preserved; generic cache-write prices cover aggregate/5m/1h unless explicit overrides are enabled.
+ * - Blank optional/TTL prices deliberately mean free and remain null in the published request.
  * Execution flow: 1. Resolve model/connection. 2. Convert decimal rates. 3. Materialize flat or explicit cache-write TTL prices. 4. Convert local time to ISO and validate shared request.
  * Failure cases:
  * - Missing model, invalid amount or interval rejects before any financial mutation.
@@ -94,18 +92,16 @@ export function toAdminModelPriceRequest(
     ? parseDecimalToMicrocredits(form.cacheWrite).toString()
     : null;
   // Materialize the effective TTL prices once; review and persistence use the same canonical values.
-  const write5m =
-    write === null
-      ? null
-      : form.cacheWriteTtlOverrides
-        ? parseDecimalToMicrocredits(form.cacheWrite5m ?? "").toString()
-        : write;
-  const write1h =
-    write === null
-      ? null
-      : form.cacheWriteTtlOverrides
-        ? parseDecimalToMicrocredits(form.cacheWrite1h ?? "").toString()
-        : write;
+  const write5m = form.cacheWriteTtlOverrides
+    ? form.cacheWrite5m
+      ? parseDecimalToMicrocredits(form.cacheWrite5m).toString()
+      : null
+    : write;
+  const write1h = form.cacheWriteTtlOverrides
+    ? form.cacheWrite1h
+      ? parseDecimalToMicrocredits(form.cacheWrite1h).toString()
+      : null
+    : write;
   const sameWrite =
     currentRates &&
     write === currentRates.cacheWriteMicrocreditsPerMillion &&
@@ -139,7 +135,7 @@ export function toAdminModelPriceRequest(
       : null,
     cacheWritePolicy: sameWrite
       ? currentRates.cacheWritePolicy
-      : form.cacheWrite
+      : write !== null || write5m !== null || write1h !== null
         ? TOKEN_BUCKET_POLICIES.separateRate
         : TOKEN_BUCKET_POLICIES.unsupported,
     cacheWriteMicrocreditsPerMillion: form.cacheWrite

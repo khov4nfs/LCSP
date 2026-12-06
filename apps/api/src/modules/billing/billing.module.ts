@@ -30,6 +30,7 @@ import { ReconcileAcceptedSePayWebhookHandler } from "./application/commands/rec
 import { EstimateBillingHandler } from "./application/queries/estimate-billing/estimate-billing.handler.js";
 import { GetBillingOrderHandler } from "./application/queries/get-billing-order/get-billing-order.handler.js";
 import { GetBillingReconciliationHandler } from "./application/queries/get-billing-reconciliation/get-billing-reconciliation.handler.js";
+import { PreviewBillingPaymentHandler } from "./application/queries/preview-billing-payment/preview-billing-payment.handler.js";
 import { GetBillingWalletHandler } from "./application/queries/get-billing-wallet/get-billing-wallet.handler.js";
 import { ListBillingHistoryHandler } from "./application/queries/list-billing-history/list-billing-history.handler.js";
 import { ListBillingReconciliationHandler } from "./application/queries/list-billing-reconciliation/list-billing-reconciliation.handler.js";
@@ -169,6 +170,7 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     GetBillingAdminDashboardHandler,
     GetBillingAdminExportHandler,
     GetBillingReconciliationHandler,
+    PreviewBillingPaymentHandler,
     GetBillingWalletHandler,
     ListBillingHistoryHandler,
     ListBillingReconciliationHandler,

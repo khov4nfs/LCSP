@@ -1,4 +1,5 @@
 import type { MessageKey } from "@lcsp/i18n";
+import { TOKEN_BUCKET_POLICIES } from "@lcsp/contracts/billing";
 import { formatUsageCredits } from "@/features/billing/utils/customer-usage";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
@@ -7,7 +8,18 @@ import {
 } from "../../config/admin-pricing.config";
 import type { PricingRateScheduleProps } from "../../types/admin-pricing.types";
 
-// Both views use the same immutable bucket values; only the presentation unit changes, with no floating-point conversion.
+/**
+ * Business purpose: Explain each immutable token-bucket price, including intentional free buckets.
+ * Business rules:
+ * - A missing secondary rate means no charge; technical inspection still shows its original null value.
+ * - Published values remain exact integer strings and policy labels remain visible.
+ * Execution flow:
+ * 1. Render each bucket with its configured policy and exact credit price or translated free label.
+ * Failure cases:
+ * - Missing base tariffs are handled by the parent coverage view, never fabricated here.
+ * Side effects:
+ * - Read-only presentation; no snapshot or wallet changes.
+ */
 export function PricingRateSchedule({
   rates,
   locale,
@@ -54,7 +66,18 @@ export function PricingRateSchedule({
               </dt>
               <dd className="min-w-0 break-words text-right text-sm font-semibold tabular-nums">
                 {amount === null
-                  ? resolveAppMessage("pages.admin.pricing.labels.none")
+                  ? technical
+                    ? resolveAppMessage("pages.admin.pricing.labels.none")
+                    : "policy" in field &&
+                        rates[field.policy] ===
+                          TOKEN_BUCKET_POLICIES.useOutputRate
+                      ? formatUsageCredits(
+                          rates.outputMicrocreditsPerMillion,
+                          locale,
+                        )
+                      : resolveAppMessage(
+                          "pages.admin.pricing.bucketPolicies.UNSUPPORTED",
+                        )
                   : technical
                     ? BigInt(amount).toLocaleString(locale)
                     : formatUsageCredits(amount, locale)}

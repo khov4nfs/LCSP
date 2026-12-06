@@ -37,6 +37,7 @@ export type PaymentReconciliationReason =
   (typeof PAYMENT_RECONCILIATION_REASONS)[keyof typeof PAYMENT_RECONCILIATION_REASONS];
 
 export const BILLING_RECONCILIATION_ACTIONS = {
+  RECORD_REFUND: "RECORD_REFUND",
   SETTLE: "SETTLE",
   REJECT: "REJECT",
 } as const;

@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Next.js Web App Agent Instructions (`apps/web`)
 
+- Payment-decision verification: require a current exact-code recipient preview before crediting; invalidate it when the code changes; require full external-refund acknowledgement/reference; verify closed receipts are read-only on desktop/mobile. A refund record never claims to initiate a bank transfer.
+
 ## 1. Role & Scope
 `apps/web` contains the Next.js App Router frontend. It enforces Atomic Design boundaries, isolated feature modules, Zod-validated forms, and strict Server/Client boundary separation.
 
@@ -150,3 +152,9 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - **Base UI `Select` & Deep Breadcrumbs**: Always pass `items` to Base UI `<Select>` so closed triggers display localized labels rather than raw values (`ALL`); register deeper in-page navigation levels in shell breadcrumbs (`useAdminBreadcrumbTrail` / `useWorkspaceBreadcrumbTrail`) and remove redundant inline back links.
 
 - [ ] For reconciliation UI, distinguish PRICING_PENDING from held unknown execution, explain same-wallet AI waiting without implying an account ban, keep missing monetary receipts unknown, hide no-usage actions for completed usage/IN_FLIGHT, and verify stacked dialog identity plus narrow-screen content access.
+
+## Billing presentation verification
+
+- Keep VND payment amounts separate from order credit units. Verify null units remain unknown, large integers remain exact, and reconciliation labels do not imply that a pending order has already credited the wallet.
+- For long payment dialogs, verify initial focus does not scroll past the customer section; the title/close control must stay visible while the body scrolls on mobile.
+- Billing workbench verification: restore validated tab/filter/page state through reload and back/forward, include search in export/cache identity, and neutralize CSV formula operators behind Unicode/control whitespace. Check computed control heights rather than animated popup geometry.

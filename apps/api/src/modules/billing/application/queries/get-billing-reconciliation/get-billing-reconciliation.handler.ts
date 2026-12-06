@@ -2,6 +2,7 @@ import { QueryHandler } from "@nestjs/cqrs";
 import type { IQueryHandler } from "@nestjs/cqrs";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { GetBillingReconciliationQuery } from "./get-billing-reconciliation.query.js";
+import { BILLING_AUDIT_EVENT_TYPES } from "@lcsp/contracts/billing";
 
 @QueryHandler(GetBillingReconciliationQuery)
 export class GetBillingReconciliationHandler implements IQueryHandler<GetBillingReconciliationQuery> {
@@ -12,7 +13,7 @@ export class GetBillingReconciliationHandler implements IQueryHandler<GetBilling
    * Business rules:
    * - Pending callback ingress is excluded until worker reconciliation completes; existing Admin authorization remains required.
    * Execution flow:
-   * 1. Build the completed-payment predicate. 2. Read matching records. 3. Return the existing reporting contract.
+   * 1. Read the completed payment. 2. Load its last Admin decision. 3. Return safe receipt and decision evidence.
    * Failure cases:
    * - Missing detail records and persistence failures retain the existing failure behavior.
    * Side effects:
@@ -25,7 +26,38 @@ export class GetBillingReconciliationHandler implements IQueryHandler<GetBilling
       include: { billingOrder: true, user: true },
     });
     if (!row) throw new Error("PAYMENT_NOT_FOUND");
+    // Existing audit storage carries refund evidence without adding a financial table or initiating refunds.
+    const latest = await this.prisma.auditEvent.findFirst({
+      where: {
+        resourceId: row.id,
+        eventType: {
+          in: [
+            BILLING_AUDIT_EVENT_TYPES.reconciliationSettled,
+            BILLING_AUDIT_EVENT_TYPES.reconciliationDecided,
+            BILLING_AUDIT_EVENT_TYPES.paymentRefundRecorded,
+          ],
+        },
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    });
+    const payload =
+      latest?.payload &&
+      typeof latest.payload === "object" &&
+      !Array.isArray(latest.payload)
+        ? latest.payload
+        : null;
     return {
+      decision: latest
+        ? {
+            rationale:
+              typeof payload?.rationale === "string" ? payload.rationale : "",
+            refundReference:
+              typeof payload?.refundReference === "string"
+                ? payload.refundReference
+                : null,
+            recordedAt: latest.createdAt.toISOString(),
+          }
+        : null,
       id: row.id,
       provider: row.provider,
       providerTransactionId: row.providerTransactionId,

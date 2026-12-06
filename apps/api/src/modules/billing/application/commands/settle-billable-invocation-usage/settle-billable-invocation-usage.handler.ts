@@ -22,7 +22,6 @@ import {
   PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   RECONCILIATION_SETTLEMENT_TOKEN_FIELDS,
-  TOKEN_BUCKET_POLICIES,
   modelUsageOperationalWarnings,
   type AdmissionState,
   type ReconciliationSettlementPreview,
@@ -271,7 +270,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    *      If payload conflicts with original settlement, reject with 409 Conflict.
    *   3. If COMPLETED but token usage evidence is missing/invalid:
    *      Must NOT transition to SETTLED or debit. USAGE_PENDING releases physical concurrency while EVIDENCE_PENDING retains the unresolved financial evidence; stronger integrity holds remain held.
-   *   4. For completed customer or sponsored work, missing usage persists USAGE_PENDING; missing pricing or unsupported buckets persist PRICING_PENDING, retain exposure, and release physical concurrency for review.
+   *   4. Missing usage persists USAGE_PENDING; missing tariff snapshots persist PRICING_PENDING. Unpriced secondary buckets intentionally charge zero while retaining verified usage.
    *      For metered admin work, preserve verified usage and leave the calculated cost unknown when pricing is unavailable.
    *   5. For customer or sponsored work, if COMPLETED and calculated usage exceeds admitted maximumExposureMicrocredits (ADR-028 Line 138):
    *      Settles actual priced usage and records an informational cost warning; no reconciliation case or concurrency hold is created for the estimate alone.
@@ -281,7 +280,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    *      Settles strictly under pinned issuance debit authority (OFF stays OFF, SHADOW stays SHADOW, ON debits only when active authority is ON).
    *      ON settlement pins the post-debit payment-required decision on its immutable receipt for final-call checkpointing and replay.
    *      Transitions admission to SETTLED, releases slot, updates reconciliation case to SETTLED_WITH_USAGE, and records AuditEvent.
-   *   7. A fresh structured HTTP 402 quota refusal closes without charge; all other failure, timeout, or worker pre-socket error claims transition to DISPATCH_UNKNOWN or OUTCOME_UNKNOWN,
+   *   7. A fresh structured HTTP 402 quota refusal closes without charge; all other failure, timeout, or worker pre-socket error claims release physical capacity and transition to DISPATCH_UNKNOWN or OUTCOME_UNKNOWN,
    *      retaining maximum exposure, keeping slot held, and opening a BillingReconciliationCase.
    *
    * Execution flow:
@@ -823,7 +822,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           await tx.billableInvocationAdmission.update({
             where: { id: admission.id },
             data: {
-              state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+              state: ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
               version: { increment: 1 },
             },
           });
@@ -849,7 +848,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
           return {
             settled: false,
-            state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+            state: ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
             rolloutMode: admission.rolloutMode,
             debitMode,
             calculatedMicrocredits: "0",
@@ -980,25 +979,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           );
         }
 
-        // Why: Customer and platform tariffs can both forbid a provider-reported priced bucket.
-        // How: Compare nonzero reported buckets with the pinned tariff policy before settlement.
-        // Invariant: Unsupported pricing retains usage for review and releases physical concurrency; it never becomes a silent zero-price charge.
-        const reportedCacheWrite =
-          (payload.cacheWriteTokens ?? 0) > 0 ||
-          (payload.cacheWrite5mTokens ?? 0) > 0 ||
-          (payload.cacheWrite1hTokens ?? 0) > 0;
-        const unsupportedPricedBuckets =
-          (rates?.cachedInputPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
-            (payload.cachedInputTokens ?? 0) > 0) ||
-          (rates?.cacheWritePolicy === TOKEN_BUCKET_POLICIES.unsupported &&
-            reportedCacheWrite) ||
-          (rates?.reasoningPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
-            (payload.reasoningTokens ?? 0) > 0);
-        if (unsupportedPricedBuckets && !adminMetered) {
-          return recordPricingPending(
-            BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
-          );
-        }
+        // Unpriced secondary buckets are intentionally free; valid usage still produces a receipt.
+        // A missing model tariff remains a separate coverage problem and is handled above.
 
         const usage: MicrocreditUsageBuckets = {
           inputTokens: BigInt(payload.inputTokens!),
@@ -1032,7 +1014,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         };
 
         let calculatedMicrocredits: bigint | null = null;
-        if (rates && !unsupportedPricedBuckets) {
+        if (rates) {
           try {
             calculatedMicrocredits =
               this.modelPricingCalculator.calculateCharge({
@@ -1410,14 +1392,20 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         return quotaRejectionResult(closed);
       }
 
-      // Branch B: FAILED / Worker abort claim
+      // A pre-existing financial-integrity hold is stronger than a later transport failure.
+      const interruptedState =
+        lockedAdmission.reconciliationState ===
+        RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW
+          ? ADMISSION_STATES.BILLING_INTEGRITY_REVIEW
+          : null;
+      // Branch B: Interrupted transport releases physical capacity; old financial exposure and evidence remain unresolved.
       if (
         payload.providerCompletionState === PROVIDER_COMPLETION_STATES.FAILED
       ) {
         await tx.billableInvocationAdmission.update({
           where: { id: admission.id },
           data: {
-            state: ADMISSION_STATES.DISPATCH_UNKNOWN,
+            state: interruptedState ?? ADMISSION_STATES.DISPATCH_UNKNOWN,
             version: { increment: 1 },
           },
         });
@@ -1443,24 +1431,24 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
         return {
           settled: false,
-          state: ADMISSION_STATES.DISPATCH_UNKNOWN,
+          state: interruptedState ?? ADMISSION_STATES.DISPATCH_UNKNOWN,
           rolloutMode: admission.rolloutMode,
           debitMode,
           calculatedMicrocredits: "0",
           debitedMicrocredits: "0",
           shadowMicrocredits: null,
           chargedMicrocredits: "0",
-          slotReleased: false,
+          slotReleased: interruptedState === null,
           paymentRequired: false,
           settledAt: null,
         };
       }
 
-      // Branch C: OUTCOME_UNKNOWN (Timeout / Stream Disconnect)
+      // Branch C: Timeout/disconnect releases capacity without inferring zero usage or a financial settlement.
       await tx.billableInvocationAdmission.update({
         where: { id: admission.id },
         data: {
-          state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+          state: interruptedState ?? ADMISSION_STATES.OUTCOME_UNKNOWN,
           version: { increment: 1 },
         },
       });
@@ -1486,14 +1474,14 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
       return {
         settled: false,
-        state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+        state: interruptedState ?? ADMISSION_STATES.OUTCOME_UNKNOWN,
         rolloutMode: admission.rolloutMode,
         debitMode,
         calculatedMicrocredits: "0",
         debitedMicrocredits: "0",
         shadowMicrocredits: null,
         chargedMicrocredits: "0",
-        slotReleased: false,
+        slotReleased: interruptedState === null,
         paymentRequired: false,
         settledAt: null,
       };

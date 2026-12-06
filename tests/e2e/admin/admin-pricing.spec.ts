@@ -1296,6 +1296,21 @@ test("cache-write TTL overrides are editable and flat mode updates every confirm
       .getByRole("cell")
       .last(),
   ).toHaveText("8");
+  // A deliberately blank TTL remains a valid free bucket in the explicit confirmation step.
+  await dialog
+    .getByRole("button", { name: "Back to editing", exact: true })
+    .click();
+  await dialog.getByLabel("Cache write · 1 hour", { exact: true }).fill("");
+  await dialog
+    .getByRole("button", { name: "Apply price", exact: true })
+    .click();
+  await expect(
+    review
+      .getByRole("row")
+      .filter({ hasText: "Cache write · 1 hour" })
+      .getByRole("cell")
+      .last(),
+  ).toHaveText("Not charged");
   await dialog
     .getByRole("button", { name: "Back to editing", exact: true })
     .click();

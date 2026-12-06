@@ -11,7 +11,18 @@ import { TOKEN_BUCKET_POLICY_LABEL_KEYS } from "../../config/admin-pricing.confi
 import { AI_PRICE_COMPARISON_FIELDS } from "../../config/admin-ai-configuration.config";
 import type { AdminPriceComparisonProps } from "../../types/admin-pricing.types";
 
-// Review renders the validated draft captured when Save was clicked, so confirmation cannot silently follow later form/config changes.
+/**
+ * Business purpose: Review a captured price draft before publishing, distinguishing free buckets from absent historical coverage.
+ * Business rules:
+ * - New blank TTL rates are intentionally not charged; historical absence of a price remains unknown.
+ * - Review uses the captured validated draft rather than later edits or live configuration.
+ * Execution flow:
+ * 1. Show existing and proposed per-bucket prices and policy labels side by side.
+ * Failure cases:
+ * - Missing previous coverage retains an unknown label and never implies an old free tariff.
+ * Side effects:
+ * - Read-only rendering; no publication or wallet mutation.
+ */
 export function AdminPriceComparison({
   currentRates,
   draft,
@@ -61,25 +72,40 @@ export function AdminPriceComparison({
                   ? formatMicrocreditsToDecimal(
                       BigInt(currentRates[field.rate]!),
                     )
-                  : currentRates && "policy" in field
+                  : currentRates &&
+                      "policy" in field &&
+                      (currentRates[field.policy] ===
+                        TOKEN_BUCKET_POLICIES.useOutputRate ||
+                        currentRates[field.policy] ===
+                          TOKEN_BUCKET_POLICIES.includedInOutput)
                     ? resolveAppMessage(
                         TOKEN_BUCKET_POLICY_LABEL_KEYS[
                           currentRates[field.policy]
                         ],
                       )
-                    : t("notSet")}
+                    : currentRates
+                      ? resolveAppMessage(
+                          "pages.admin.pricing.bucketPolicies.UNSUPPORTED",
+                        )
+                      : t("notSet")}
               </td>
               <td className="break-words py-2 text-right font-medium tabular-nums">
                 {newRates[field.rate] != null
                   ? formatMicrocreditsToDecimal(BigInt(newRates[field.rate]!))
-                  : "policy" in field
+                  : "policy" in field &&
+                      (newRates[field.policy] ===
+                        TOKEN_BUCKET_POLICIES.useOutputRate ||
+                        newRates[field.policy] ===
+                          TOKEN_BUCKET_POLICIES.includedInOutput)
                     ? resolveAppMessage(
                         TOKEN_BUCKET_POLICY_LABEL_KEYS[
                           newRates[field.policy] ??
                             TOKEN_BUCKET_POLICIES.unsupported
                         ],
                       )
-                    : t("notSet")}
+                    : resolveAppMessage(
+                        "pages.admin.pricing.bucketPolicies.UNSUPPORTED",
+                      )}
               </td>
             </tr>
           ))}

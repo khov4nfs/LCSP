@@ -1,0 +1,70 @@
+import { ADMISSION_STATES } from "@lcsp/contracts/billing";
+import {
+  resumedAttemptOrdinal,
+  PHYSICAL_SLOT_STATES,
+} from "./interrupted-invocation-policy.js";
+
+describe("interrupted invocation recovery", () => {
+  const previous = {
+    state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+    attemptOrdinal: 4,
+    runId: "old-run",
+    executionLeaseToken: "old-lease",
+  };
+  const resume = {
+    runId: "new-run",
+    executionLeaseToken: "new-lease",
+    assessmentId: "assessment",
+  };
+  it("does not occupy a physical slot for uncertain completed transport", () => {
+    expect(PHYSICAL_SLOT_STATES).not.toContain(
+      ADMISSION_STATES.OUTCOME_UNKNOWN,
+    );
+    expect(PHYSICAL_SLOT_STATES).not.toContain(
+      ADMISSION_STATES.DISPATCH_UNKNOWN,
+    );
+    expect(PHYSICAL_SLOT_STATES).toContain(ADMISSION_STATES.IN_FLIGHT);
+    expect(PHYSICAL_SLOT_STATES).toContain(
+      ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
+    );
+  });
+  it("allocates the next ordinal only for an assessment with a replacement execution lease", () => {
+    expect(resumedAttemptOrdinal([previous], resume)).toBe(5);
+    expect(
+      resumedAttemptOrdinal([previous], {
+        ...resume,
+        executionLeaseToken: "old-lease",
+      }),
+    ).toBeNull();
+    expect(
+      resumedAttemptOrdinal([previous], { ...resume, assessmentId: undefined }),
+    ).toBeNull();
+  });
+  it("does not supersede a live call, completed result or integrity hold", () => {
+    for (const state of [
+      ADMISSION_STATES.IN_FLIGHT,
+      ADMISSION_STATES.ADMITTED,
+      ADMISSION_STATES.SETTLED,
+      ADMISSION_STATES.PRICING_PENDING,
+      ADMISSION_STATES.USAGE_PENDING,
+      ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
+    ]) {
+      expect(
+        resumedAttemptOrdinal([{ ...previous, state }], resume),
+      ).toBeNull();
+    }
+  });
+  it("retains exact prior identities and rejects two attempts with the same replacement lease", () => {
+    const attempts = [
+      previous,
+      {
+        ...previous,
+        attemptOrdinal: 5,
+        runId: resume.runId,
+        executionLeaseToken: resume.executionLeaseToken,
+      },
+    ];
+    expect(resumedAttemptOrdinal(attempts, resume)).toBeNull();
+    expect(previous.attemptOrdinal).toBe(4);
+  });
+});
