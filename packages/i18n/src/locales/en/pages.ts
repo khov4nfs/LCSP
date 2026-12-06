@@ -6032,6 +6032,9 @@ export const enPages = {
 
       providerType: "Management provider",
       providerCustom: "Custom / unsupported",
+      discoveryChooseConnection: "Choose a provider connection to load its models.",
+      discoveryManualEntry: "Model discovery is unavailable for this connection. Enter the exact model ID manually.",
+      discoveryEmpty: "No models match this connection’s protocol. You can enter the exact model ID manually.",
       loadModels: "Load models",
       checkAccount: "Check account",
       providerFailed: "Provider check failed. Check the connection and credentials.",

@@ -5316,6 +5316,9 @@ export type PagesMessages = {
 
       providerType: string;
       providerCustom: string;
+      discoveryChooseConnection: string;
+      discoveryManualEntry: string;
+      discoveryEmpty: string;
       loadModels: string;
       checkAccount: string;
       providerFailed: string;
