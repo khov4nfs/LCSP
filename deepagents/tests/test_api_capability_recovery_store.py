@@ -197,7 +197,7 @@ def test_api_startup_recovery_settles_saved_usage_without_local_db_or_provider_d
     })
     store.record_model_response("adm-1", "inv-1", "run-1", "step-1", {"result": "paid-answer"},
                                 datetime.now(timezone.utc) + timedelta(hours=1))
-    store.record_usage_evidence("inv-1", {"inputTokens": 2, "outputTokens": 3, "totalTokens": 5})
+    store.record_usage_evidence("inv-1", {"inputTokens": 2, "outputTokens": 3, "totalTokens": 5, "finishReason": "length"})
     results = recover_in_flight_capabilities(tmp_path / "must-not-exist.db", keyring, client, store)
     assert results == [{"settled": True, "slotReleased": True, "debitMode": "SHADOW"}]
     assert store.list_all_admission_ids() == []
@@ -205,6 +205,8 @@ def test_api_startup_recovery_settles_saved_usage_without_local_db_or_provider_d
     assert not (tmp_path / "must-not-exist.db").exists()
     assert [name for name, _ in client.calls if name == "SETTLE"] == ["SETTLE"]
 
+
+    assert next(payload for name, payload in client.calls if name == "SETTLE")["finishReason"] == "length"
 
 def test_startup_sweep_uses_api_even_with_legacy_sqlite_switch(tmp_path, monkeypatch):
     # Why: A stale backend variable must not divert crash recovery to a container-local file.
@@ -300,3 +302,30 @@ def test_middleware_ignores_legacy_sqlite_switch_for_recovery_store(monkeypatch,
     store = UsageMeteringMiddleware()._get_recovery_store()
     assert isinstance(store, ApiCapabilityRecoveryStore)
     assert not db_path.exists()
+
+
+def test_api_recovery_replays_completed_missing_usage_without_sqlite_or_invented_tokens(tmp_path):
+    # Completion is independent from financial evidence: a replacement worker restores the saved answer only.
+    from middleware.capability_recovery import recover_in_flight_capabilities
+
+    class PendingUsageApi(MemoryRecoveryApi):
+        def settle_invocation_usage(self, payload):
+            self.calls.append(("SETTLE", payload))
+            assert payload["providerCompletionState"] == "COMPLETED"
+            assert payload["finishReason"] == "max_tokens"
+            assert "inputTokens" not in payload and "outputTokens" not in payload
+            return {"settled": False, "state": "USAGE_PENDING", "slotReleased": True}
+
+    client = PendingUsageApi()
+    keyring = WorkerEnvelopeKeyring("v1", b"a" * 32)
+    store = ApiCapabilityRecoveryStore(client, keyring)
+    store.record_in_flight_admission({"admissionId": "adm-1", "invocationId": "inv-1", "runId": "run-1", "capabilityToken": "secret-token-12345678901234567890123456789012"})
+    store.record_model_response("adm-1", "inv-1", "run-1", "step-1", {"result": "existing-answer"}, datetime.now(timezone.utc) + timedelta(hours=1))
+    store.record_usage_evidence("inv-1", {"providerCompletionState": "COMPLETED", "finishReason": "max_tokens"})
+    restarted = ApiCapabilityRecoveryStore(client, keyring)
+    results = recover_in_flight_capabilities(tmp_path / "never-created.db", keyring, client, restarted)
+    assert results == [{"settled": False, "state": "USAGE_PENDING", "slotReleased": True}]
+    assert restarted.list_all_admission_ids() == []
+    assert restarted.get_terminal_model_response_record("run-1", "step-1")["response"] == {"result": "existing-answer"}
+    assert list(tmp_path.iterdir()) == []
+    assert [name for name, _ in client.calls if name == "SETTLE"] == ["SETTLE"]

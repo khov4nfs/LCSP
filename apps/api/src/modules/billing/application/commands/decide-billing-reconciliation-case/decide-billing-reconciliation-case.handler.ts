@@ -117,7 +117,7 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * Business rules:
    * - Caller must possess admin role and explicit billing:reconciliation:decision action permission.
    * - Manual Admin decisions require a rationale; provider artifact/signature fields are not evidence authority.
-   * - Cannot confirm no-usage if admission is still IN_FLIGHT.
+   * - Cannot confirm no-usage for an IN_FLIGHT call or completed PRICING_PENDING usage.
    * - Follows ADR-028 Line 136 lock acquisition sequence: Decision key -> BillingWallet/Platform -> BillableInvocationAdmission.
    * - Enforces state transition matrix within transaction lock boundary; terminal states reject further decisions with 409.
    * - Idempotent by idempotencyKey backed by unique AuditEvent decision replay: identical payload fingerprint returns historical snapshot; conflicting payload returns 409.
@@ -132,7 +132,7 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * 3. Early check on existing decision receipt; replay snapshot if match, 409 if conflict.
    * 4. Look up case and linked admission; reject with 404 if missing.
    * 5. Check if admission is already settled; reject with 409 if settled.
-   * 6. Check if admission is IN_FLIGHT; reject with 409 if confirming no usage.
+   * 6. Reject no-usage confirmation with 409 for IN_FLIGHT or known PRICING_PENDING usage.
    * 7. Open transaction and acquire locks in ADR-028 order: Decision key -> Wallet/Platform -> Admission.
    * 8. Check immutable decision replay within lock boundary; return historical response if replay, 409 if conflict.
    * 9. Enforce state transition matrix against locked case state; reject terminal (409) or disallowed transitions (409).
@@ -145,7 +145,7 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * - 403 AUTH_FORBIDDEN_ACTION if caller lacks admin role or action permission.
    * - 404 BILLING_NOT_FOUND if case, wallet, or admission not found.
    * - 409 BILLING_ADMISSION_ALREADY_SETTLED if admission is already settled.
-   * - 409 BILLING_ADMISSION_INVALID_STATE if admission is in flight during no-usage confirmation.
+   * - 409 BILLING_ADMISSION_INVALID_STATE if no-usage confirmation targets in-flight work or known completed unpriced usage.
    * - 409 BILLING_RECONCILIATION_ALREADY_RESOLVED if case is in a terminal resolved state.
    * - 409 BILLING_RECONCILIATION_CASE_INVALID_STATE if transition is disallowed by state matrix.
    * - 409 BILLING_IDEMPOTENCY_CONFLICT if same idempotency key is replayed with divergent payload or across cases.
@@ -309,7 +309,9 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
 
         if (
           payload.decision === RECONCILIATION_DECISION_ACTIONS.confirmNoUsage &&
-          lockedAdmission.state === ADMISSION_STATES.IN_FLIGHT
+          (lockedAdmission.state === ADMISSION_STATES.IN_FLIGHT ||
+            lockedAdmission.state === ADMISSION_STATES.PRICING_PENDING ||
+            lockedAdmission.state === ADMISSION_STATES.USAGE_PENDING)
         ) {
           throw problemException(
             BILLING_ERROR_CODES.admissionInvalidState,

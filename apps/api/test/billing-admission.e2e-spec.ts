@@ -24,7 +24,11 @@ const execFileAsync = promisify(execFile);
 import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
+import {
+  LegalSourceLifecycleStatus,
+  PrismaClient,
+  WorkerRecoveryArtifactKind,
+} from "@prisma/client";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
@@ -38,6 +42,7 @@ import {
   USAGE_INFERRED_FEATURES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
+  RECONCILIATION_DECISION_ACTIONS,
   TOKEN_BUCKET_POLICIES,
   RUN_SAFETY_ERROR_CODES,
   type BillableInvocationAdmissionRequest,
@@ -253,6 +258,224 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
     });
     publishedAssignmentId = assignment.id;
   });
+
+  it.each([MODEL_USAGE_DEBIT_MODES.OFF, MODEL_USAGE_DEBIT_MODES.ON])(
+    "releases the wallet slot after completed usage awaits pricing without debit or redispatch (%s)",
+    async (mode) => {
+      app.get(BillingRolloutAuthorityService).setTestRolloutOverride({
+        rolloutMode:
+          mode === MODEL_USAGE_DEBIT_MODES.ON
+            ? BILLING_ROLLOUT_MODES.DEBIT_ENABLED
+            : BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
+        debitMode: mode,
+      });
+      await prisma.billingWallet.update({
+        where: { id: customerWalletId },
+        data: { accountingUnitVersion: 2 },
+      });
+      // A completed response with an unsupported bucket is known usage, not an active provider call.
+      const request: BillableInvocationAdmissionRequest = {
+        admissionRequestId: "req-pricing-pending",
+        logicalOperationId: "op-pricing-pending",
+        attemptOrdinal: 1,
+        runId: defaultRunId,
+        assessmentId,
+        executionLeaseToken: defaultLeaseToken,
+        agentRole: "assessment-root",
+        operationType: "SYNTHESIS",
+        requestedProvider: "anthropic",
+        requestedModel: "nghi/claude-sonnet-4.6",
+        inputTokensUpperBound: 1000,
+        outputTokensUpperBound: 100,
+      };
+      const post = (path: string, payload: object) =>
+        httpRequest(app)
+          .post(path)
+          .set("x-worker-api-key", WORKER_TEST_API_KEY)
+          .send(payload);
+      const issued = await post("/internal/billing/admission/request", request);
+      assert.equal(issued.status, 201);
+      const admission =
+        successBody<BillableInvocationAdmissionResponse>(issued);
+      const capability = {
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+      };
+      assert.equal(
+        (await post("/internal/billing/admission/consume", capability)).status,
+        200,
+      );
+      const walletBefore = await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      });
+      const evidence = {
+        ...capability,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        inputTokens: 10,
+        outputTokens: 2,
+        cachedInputTokens: 5,
+        totalTokens: 17,
+        providerResponseId: "response-awaiting-price",
+        toolCallIds: ["tool-pending-price"],
+      };
+      // Competing callbacks serialize to one durable completed result.
+      const [response, concurrentReplay] = await Promise.all([
+        post("/internal/billing/usage/settle", evidence),
+        post("/internal/billing/usage/settle", evidence),
+      ]);
+      assert.equal(concurrentReplay.status, 200);
+      assert.deepEqual(successBody(concurrentReplay), successBody(response));
+      assert.equal(response.status, 200);
+      const result =
+        successBody<BillableInvocationSettlementResponse>(response);
+      assert.equal(result.slotReleased, true);
+      assert.equal(result.settled, false);
+      assert.equal(result.calculatedMicrocredits, null);
+      assert.equal(result.debitedMicrocredits, "0");
+      const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow(
+        { where: { id: admission.admissionId } },
+      );
+      assert.ok(stored.settlementFingerprint);
+      assert.ok(stored.reconciliationCaseId);
+      assert.equal(stored.state, ADMISSION_STATES.PRICING_PENDING);
+      assert.equal(
+        JSON.stringify(stored.reconciliationData).includes(
+          admission.capabilityToken,
+        ),
+        false,
+      );
+      // An Admin cannot erase known usage by declaring that this completed invocation used no tokens.
+      const signIn = await httpRequest(app).post("/auth/sign-in").send({
+        email: "nomembership@acme.test",
+        password: "NoMembership123!",
+      });
+      assert.equal(signIn.status, 200);
+      const adminToken = successBody<{ session_token: string }>(
+        signIn,
+      ).session_token;
+      const noUsage = await httpRequest(app)
+        .post(
+          `/admin/billing/reconciliation/cases/${stored.reconciliationCaseId}/decide`,
+        )
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
+          idempotencyKey: "cannot-erase-completed-usage",
+          auditRationale:
+            "Known usage must remain available for later pricing review",
+        });
+      assert.equal(noUsage.status, 409);
+
+      const metadata = stored.reconciliationData as {
+        conflictingPayload: {
+          cachedInputTokens: number;
+          providerResponseId: string;
+        };
+      };
+      assert.equal(metadata.conflictingPayload.cachedInputTokens, 5);
+      assert.equal(
+        metadata.conflictingPayload.providerResponseId,
+        evidence.providerResponseId,
+      );
+      assert.deepEqual(stored.emittedToolCallIds, evidence.toolCallIds);
+      assert.equal(
+        await prisma.modelUsageReceipt.count({
+          where: { admissionId: stored.id },
+        }),
+        0,
+      );
+      const walletAfter = await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      });
+      assert.equal(
+        walletAfter.balanceMicrocredits,
+        walletBefore.balanceMicrocredits,
+      );
+      assert.equal(
+        await prisma.creditLedgerEntry.count({
+          where: { admissionId: stored.id },
+        }),
+        0,
+      );
+      // Exact retry is stable; changed evidence cannot replace the durable usage or debit the wallet later.
+      assert.deepEqual(
+        successBody(await post("/internal/billing/usage/settle", evidence)),
+        result,
+      );
+      assert.equal(
+        (
+          await post("/internal/billing/usage/settle", {
+            ...evidence,
+            outputTokens: 3,
+          })
+        ).status,
+        409,
+      );
+      assert.equal(
+        (await post("/internal/billing/admission/consume", capability)).status,
+        409,
+      );
+      assert.equal(
+        (
+          await post("/internal/billing/admission/request", {
+            ...request,
+            admissionRequestId: "repeat-pending",
+            attemptOrdinal: 2,
+          })
+        ).status,
+        409,
+      );
+      // Recovery can replay the completed answer while finance remains pending.
+      await prisma.workerRecoveryArtifact.create({
+        data: {
+          admissionId: stored.id,
+          invocationId: stored.invocationId,
+          runId: stored.runId,
+          stepId: "step-pending",
+          kind: WorkerRecoveryArtifactKind.MODEL_RESPONSE,
+          ciphertext: "opaque-test-ciphertext",
+          expiresAt: new Date(Date.now() + 60000),
+        },
+      });
+      assert.equal(
+        (
+          await post("/internal/billing/recovery/operate", {
+            operation: WORKER_RECOVERY_OPERATIONS.markTerminal,
+            kind: WORKER_RECOVERY_KINDS.modelResponse,
+            admissionId: stored.id,
+          })
+        ).status,
+        200,
+      );
+      const next = await post("/internal/billing/admission/request", {
+        ...request,
+        admissionRequestId: "next-after-pricing-pending",
+        logicalOperationId: "next-operation",
+      });
+      assert.equal(next.status, 201);
+      // Completed review consumes no slot; three new physical operations may proceed.
+      for (let slot = 2; slot <= 3; slot += 1) {
+        assert.equal(
+          (
+            await post("/internal/billing/admission/request", {
+              ...request,
+              admissionRequestId: `pending-fill-${slot}`,
+              logicalOperationId: `pending-fill-op-${slot}`,
+            })
+          ).status,
+          201,
+        );
+      }
+      const racing = await post("/internal/billing/admission/request", {
+        ...request,
+        admissionRequestId: "racing-after-pending",
+        logicalOperationId: "racing-operation",
+      });
+      assert.equal(racing.status, 409);
+    },
+  );
 
   it("M2 serializes the final run-budget slot and preserves unknown exposure across workers", async () => {
     // Why: Separate workers can request the last bounded model call at the same instant.
@@ -1987,7 +2210,7 @@ print("RESTART_OK")
     assert.equal(problem.code, BILLING_ERROR_CODES.paymentRequired);
   });
 
-  it("enforces per-wallet 1-slot concurrency limit: second active request is rejected with 429/409", async () => {
+  it("enforces per-wallet 3-slot concurrency limit: fourth active request is rejected", async () => {
     // First admission
     const req1: BillableInvocationAdmissionRequest = {
       admissionRequestId: "req-slot-1",
@@ -2026,6 +2249,20 @@ print("RESTART_OK")
       outputTokensUpperBound: 4096,
     };
 
+    // Different operations occupy all three slots, without sharing a logical retry identity.
+    for (let slot = 2; slot <= 3; slot += 1) {
+      const accepted = await httpRequest(app)
+        .post("/internal/billing/admission/request")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({
+          ...req2,
+          admissionRequestId: `req-slot-${slot}`,
+          logicalOperationId: `op-slot-${slot}`,
+        });
+      assert.equal(accepted.status, 201);
+    }
+    req2.admissionRequestId = "req-slot-4";
+    req2.logicalOperationId = "op-slot-4";
     const res2 = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
@@ -2075,6 +2312,29 @@ print("RESTART_OK")
       },
     });
 
+    const unknown = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { invocationId: "inv-outcome-unknown-1" },
+    });
+    for (let slot = 2; slot <= 3; slot += 1) {
+      const { id: _id, ...copy } = unknown;
+      void _id;
+      await prisma.billableInvocationAdmission.create({
+        data: {
+          ...copy,
+          // These fixtures have no JSON policy/verdict/case payload; omit database JSON nulls on creation.
+          sponsorshipPolicy: undefined,
+          outputEvaluation: undefined,
+          reconciliationData: undefined,
+          invocationId: `inv-unknown-${slot}`,
+          admissionRequestId: `req-unknown-${slot}`,
+          logicalOperationId: `op-unknown-${slot}`,
+          state:
+            slot === 2
+              ? ADMISSION_STATES.DISPATCH_UNKNOWN
+              : ADMISSION_STATES.IN_FLIGHT,
+        },
+      });
+    }
     // Attempt new admission request for same wallet
     const newReq: BillableInvocationAdmissionRequest = {
       admissionRequestId: "req-blocked-by-unknown",
@@ -2138,31 +2398,35 @@ print("RESTART_OK")
       outputTokensUpperBound: 4096,
     };
 
-    // Send two concurrent requests simultaneously with Promise.all()
-    const [resA, resB] = await Promise.all([
-      httpRequest(app)
-        .post("/internal/billing/admission/request")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send(reqA),
-      httpRequest(app)
-        .post("/internal/billing/admission/request")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send(reqB),
-    ]);
-
-    const statuses = [resA.status, resB.status];
-    assert.ok(
-      statuses.includes(201),
-      "Exactly one request must be admitted with 201",
+    // Four simultaneous distinct operations contend on the wallet lock; exactly three may enter.
+    const responses = await Promise.all(
+      [
+        reqA,
+        reqB,
+        {
+          ...reqA,
+          admissionRequestId: "req-race-C",
+          logicalOperationId: "op-race-C",
+        },
+        {
+          ...reqA,
+          admissionRequestId: "req-race-D",
+          logicalOperationId: "op-race-D",
+        },
+      ].map((payload) =>
+        httpRequest(app)
+          .post("/internal/billing/admission/request")
+          .set("x-worker-api-key", WORKER_TEST_API_KEY)
+          .send(payload),
+      ),
     );
-    assert.ok(
-      statuses.includes(429) || statuses.includes(409),
-      "The losing concurrent request must be rejected with 429/409",
+    assert.equal(
+      responses.filter((response) => response.status === 201).length,
+      3,
     );
-    assert.notEqual(
-      resA.status,
-      resB.status,
-      "Both concurrent requests must not receive 201 simultaneously",
+    assert.equal(
+      responses.filter((response) => response.status === 409).length,
+      1,
     );
   });
 
@@ -3123,7 +3387,8 @@ print(json.dumps({"success": True, "calls": len(model.calls)}))
     assert.ok(
       admission.state === ADMISSION_STATES.IN_FLIGHT ||
         admission.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
-        admission.state === ADMISSION_STATES.SETTLED,
+        admission.state === ADMISSION_STATES.SETTLED ||
+        admission.state === ADMISSION_STATES.USAGE_PENDING,
       "Admission must be transitioned to IN_FLIGHT, OUTCOME_UNKNOWN, or SETTLED by worker execution",
     );
     assert.equal(admission.tariffSnapshotId, publishedSnapshotId);
@@ -3590,7 +3855,8 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
     assert.ok(
       admission.state === ADMISSION_STATES.IN_FLIGHT ||
         admission.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
-        admission.state === ADMISSION_STATES.SETTLED,
+        admission.state === ADMISSION_STATES.SETTLED ||
+        admission.state === ADMISSION_STATES.USAGE_PENDING,
       `Admission state was ${admission.state}`,
     );
     assert.equal(admission.tariffSnapshotId, publishedSnapshotId);
@@ -3781,7 +4047,8 @@ with TemporaryDirectory(prefix="lcsp-billing-preparation-") as recovery, \\
     assert.ok(
       admission.state === ADMISSION_STATES.IN_FLIGHT ||
         admission.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
-        admission.state === ADMISSION_STATES.SETTLED,
+        admission.state === ADMISSION_STATES.SETTLED ||
+        admission.state === ADMISSION_STATES.USAGE_PENDING,
       `Admission state was ${admission.state}`,
     );
     assert.equal(admission.tariffSnapshotId, publishedSnapshotId);

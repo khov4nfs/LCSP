@@ -10,6 +10,7 @@ import { formatUsageLatency } from "../../utils/admin-usage-display";
 import { usageAgentLabel, usageFeatureLabel } from "../../utils/admin-usage-labels";
 import { USAGE_DETAIL_TOKEN_FIELDS, USAGE_INVOCATION_DETAILS } from "../../config/admin-usage.config";
 import type { UsageInvocationDetailsProps } from "../../types/admin-usage.types";
+import { AdminUsageOperationalWarnings } from "./admin-usage-operational-warnings";
 import { AdminUsageStatus } from "./admin-usage-status";
 import { usageMessage as m } from "./admin-usage-chart";
 
@@ -34,6 +35,7 @@ export function AdminUsageInvocationDetails({ item, onClose }: UsageInvocationDe
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-lg font-semibold">{item.model}</h3><p className="mt-1 text-sm text-muted-foreground">{item.provider}</p></div><AdminUsageStatus status={item.attemptStatus} /></div>
           {/* Recorded failures are surfaced first; neither successful transport nor an absent error invents a failure reason. */}
           {item.attemptStatus === MODEL_ATTEMPT_STATUSES.FAILED && item.failureClass ? <div role="note" className="mt-4 flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"><AlertCircleIcon className="size-4 shrink-0" aria-hidden="true" /><span>{m("failureClass")}: <strong className="break-all">{item.failureClass}</strong></span></div> : null}
+          <div className="mt-4"><AdminUsageOperationalWarnings item={item} /></div>
           <dl className="mt-5 grid grid-cols-3 gap-3 rounded-lg bg-muted/40 p-4">
             <div><dt className="text-xs text-muted-foreground">{m("totalTokens")}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{item.tokens.totalTokens == null ? "—" : formatUsageCount(item.tokens.totalTokens, locale)}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{m("creditsUsed")}</dt><dd className="mt-1 break-all text-lg font-semibold tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatUsageCredits(item.debitedMicrocredits, locale)}</dd></div>

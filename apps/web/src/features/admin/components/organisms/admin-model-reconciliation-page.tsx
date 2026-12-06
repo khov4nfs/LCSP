@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { RefreshCw } from "lucide-react";
+import {
+  RECONCILIATION_QUEUE_VIEWS,
+  type ReconciliationQueueView,
+} from "@lcsp/contracts/billing";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingText } from "@/components/atoms/loading-text";
 import {
@@ -15,6 +20,7 @@ import { resolveAppMessage } from "@/lib/i18n";
 import { AdminPagination } from "../molecules/admin-pagination";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { AdminModelReconciliationDetailDialog } from "../molecules/admin-model-reconciliation-detail-dialog";
+import { AdminReconciliationSettlementForm } from "./admin-reconciliation-settlement-form";
 import { AdminModelReconciliationTable } from "./admin-model-reconciliation-table";
 
 /**
@@ -33,8 +39,11 @@ import { AdminModelReconciliationTable } from "./admin-model-reconciliation-tabl
  */
 export function AdminModelReconciliationPage() {
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<ReconciliationQueueView>(
+    RECONCILIATION_QUEUE_VIEWS.attention,
+  );
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
-  const queue = useAdminModelReconciliationCasesQuery(page);
+  const queue = useAdminModelReconciliationCasesQuery(page, view);
   const detail = useAdminModelReconciliationCaseQuery(selectedCaseId);
   const decision = useAdminModelReconciliationDecisionMutation(selectedCaseId);
   const compensation =
@@ -74,15 +83,51 @@ export function AdminModelReconciliationPage() {
           <Button
             type="button"
             variant="outline"
+            disabled={queue.isFetching}
             onClick={() => void queue.refetch()}
           >
+            <RefreshCw
+              className={`size-4 ${queue.isFetching ? "motion-safe:animate-spin" : ""}`}
+              aria-hidden="true"
+            />
             {resolveAppMessage("pages.admin.modelReconciliation.refresh")}
           </Button>
         }
       />
-      <Badge variant="secondary">
-        {resolveAppMessage("pages.admin.modelReconciliation.readOnly")}
-      </Badge>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Tabs
+          value={view}
+          onValueChange={(value) => {
+            if (
+              value === RECONCILIATION_QUEUE_VIEWS.attention ||
+              value === RECONCILIATION_QUEUE_VIEWS.resolved
+            ) {
+              setView(value);
+              setPage(1);
+            }
+          }}
+        >
+          <TabsList>
+            <TabsTrigger value={RECONCILIATION_QUEUE_VIEWS.attention}>
+              {resolveAppMessage(
+                "pages.admin.modelReconciliation.workspace.attention",
+              )}
+            </TabsTrigger>
+            <TabsTrigger value={RECONCILIATION_QUEUE_VIEWS.resolved}>
+              {resolveAppMessage(
+                "pages.admin.modelReconciliation.workspace.resolved",
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {queue.data ? (
+          <span className="pb-3 text-xs text-muted-foreground">
+            {resolveAppMessage(
+              "pages.admin.modelReconciliation.workspace.count",
+            ).replace("{count}", String(queue.data.total))}
+          </span>
+        ) : null}
+      </div>
       {queue.isLoading ? (
         <p role="status" data-testid="model-reconciliation-loading">
           <LoadingText
@@ -115,15 +160,18 @@ export function AdminModelReconciliationPage() {
             cases={queue.data.items}
             onInspect={selectCase}
           />
-          <AdminPagination
-            page={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            disabled={queue.isFetching}
-          />
+          {totalPages > 1 ? (
+            <AdminPagination
+              page={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              disabled={queue.isFetching}
+            />
+          ) : null}
         </>
       ) : null}
       <AdminModelReconciliationDetailDialog
+        settlementContent={detail.data ? <AdminReconciliationSettlementForm key={detail.data.caseId} detail={detail.data} onDone={()=>selectCase(null)} /> : null}
         caseId={selectedCaseId}
         detail={detail.data}
         isLoading={detail.isLoading}

@@ -315,3 +315,22 @@ for (const action of ["click", "Enter", " "]) {
     assert.ok(dialog.textContent?.includes(report.items[0].invocationId));
   });
 }
+
+it("shows cost and output configuration warnings separately from completed attempt status", async () => {
+  const {readFileSync} = await import("node:fs");
+  const {adminUsageAnalyticsSchema,MODEL_USAGE_OPERATIONAL_WARNINGS} = await import("@lcsp/contracts/billing");
+  const report=adminUsageAnalyticsSchema.parse(JSON.parse(readFileSync(new URL("../src/public/assets/mocks/admin-usage-failure-preview.json",import.meta.url),"utf8")));
+  const item={...report.items[0],attemptStatus:"COMPLETED" as const, failureClass:null,operationalWarnings:[MODEL_USAGE_OPERATIONAL_WARNINGS.costAboveEstimate,MODEL_USAGE_OPERATIONAL_WARNINGS.outputLimitReached],expectedCostMicrocredits:"1000000",calculatedMicrocredits:"2000000",debitedMicrocredits:"2000000",outputTokenLimit:100};
+  const el=renderNode(createElement(AdminUsageInvocations,{items:[item]}));
+  assert.ok(el.querySelector('[data-operational-warning]'));
+  const row=el.querySelector<HTMLTableRowElement>("tbody tr")!;
+  await act(async()=>row.click());
+  const dialog=document.querySelector('[role="dialog"]');
+  assert.ok(dialog);
+  assert.match(dialog.textContent!,/Configuration warnings/);
+  assert.match(dialog.textContent!,/Actual cost exceeded the estimate/);
+  assert.match(dialog.textContent!,/Output limit reached/);
+  assert.match(dialog.textContent!,/Estimated cost \(credits\)/);
+  assert.match(dialog.textContent!,/Actual cost \(credits\)/);
+  assert.doesNotMatch(dialog.textContent!,/Confirm no usage|INTEGRITY_REVIEW/);
+});

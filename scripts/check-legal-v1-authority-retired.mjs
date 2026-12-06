@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { packageExportTargets } from "./lib/package-export-targets.mjs";
+
 const root = resolve(import.meta.dirname, "..");
 const SCAN_ROOTS = [
   "apps/api/src",
@@ -212,11 +214,16 @@ const exports = JSON.parse(
   readFileSync(resolve(root, "packages/contracts/package.json"), "utf8"),
 ).exports;
 for (const [name, target] of Object.entries(exports)) {
-  if (
-    typeof target !== "string" ||
-    !existsSync(resolve(root, "packages/contracts", target))
-  )
-    violations.push(`contracts export ${name}: unresolved target ${target}`);
+  // Validate every conditional branch without weakening the node-only secret boundary.
+  for (const candidate of packageExportTargets(target)) {
+    if (
+      typeof candidate !== "string" ||
+      !existsSync(resolve(root, "packages/contracts", candidate))
+    )
+      violations.push(
+        `contracts export ${name}: unresolved target ${JSON.stringify(candidate)}`,
+      );
+  }
   if (/^\.\/(scan|document|legacy-migration)(\/|$)/.test(name))
     violations.push(`contracts export ${name}: retired public surface`);
 }

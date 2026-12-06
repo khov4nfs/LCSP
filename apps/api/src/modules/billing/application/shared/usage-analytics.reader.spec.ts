@@ -5,6 +5,7 @@ import {
   USAGE_METADATA_SOURCES,
   USAGE_INFERRED_FEATURES,
   MODEL_USAGE_RECORD_KINDS,
+  MODEL_USAGE_OPERATIONAL_WARNINGS,
 } from "@lcsp/contracts/billing";
 
 describe("Customer usage settled charges", () => {
@@ -223,4 +224,56 @@ it("projects evidence provenance without inventing a settlement charge", async (
     operationTypeSource: USAGE_METADATA_SOURCES.inferred,
     debitedMicrocredits: null,
   });
+});
+
+it("projects operational warnings from immutable admission and exact financial receipt without changing a completed attempt", async () => {
+  const findMany = jest
+    .fn<() => Promise<unknown[]>>()
+    .mockResolvedValueOnce([
+      {
+        telemetryEventId: "event",
+        observedInvocationId: "call",
+        provider: "custom",
+        model: "model",
+        attemptStatus: "COMPLETED",
+        referenceCostSnapshot: null,
+        occurredAt: new Date("2026-12-06T00:00:00Z"),
+      },
+    ])
+    .mockResolvedValueOnce([
+      {
+        invocationId: "call",
+        debitedMicrocredits: 200n,
+        calculatedMicrocredits: 200n,
+        outputTokens: 100n,
+        finishReason: "max_tokens",
+        providerCompletionState: "COMPLETED",
+        admission: {
+          initialExposureMicrocredits: 100n,
+          appliedMaxOutputTokens: 100,
+        },
+      },
+    ]);
+  const tx = {
+    $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    modelUsageReceipt: { findMany },
+    user: {
+      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    },
+  };
+  const prisma = {
+    $transaction: (action: (value: typeof tx) => unknown) =>
+      Promise.resolve(action(tx)),
+  };
+  const report = await new UsageAnalyticsReader(
+    prisma as unknown as PrismaService,
+  ).read({ page: 1, pageSize: 20 });
+  expect(report.items[0].operationalWarnings).toEqual([
+    MODEL_USAGE_OPERATIONAL_WARNINGS.costAboveEstimate,
+    MODEL_USAGE_OPERATIONAL_WARNINGS.outputLimitReached,
+  ]);
+  expect(report.items[0].attemptStatus).toBe("COMPLETED");
+  expect(report.items[0].expectedCostMicrocredits).toBe("100");
+  expect(report.items[0].calculatedMicrocredits).toBe("200");
+  expect(report.items[0].debitedMicrocredits).toBe("200");
 });

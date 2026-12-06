@@ -22,6 +22,10 @@ import {
   billingAdminResolveSchema,
   billingResourceIdSchema,
   reconciliationCaseDecisionRequestSchema,
+  reconciliationSettlementUsageSchema,
+  reconciliationSettlementConfirmSchema,
+  type ReconciliationSettlementUsage,
+  type ReconciliationSettlementConfirm,
   type BillingAdminReconciliationCaseListQuery,
   type BillingAdminReconciliationListQuery,
   type BillingAdminRejectRequest,
@@ -36,6 +40,7 @@ import { RequireActions } from "../../../../platform/rbac/decorators/require-act
 import { resultEnvelope } from "../../../../platform/http/filters/error.factory.js";
 import { RejectBillingPaymentCommand } from "../../application/commands/reject-billing-payment/reject-billing-payment.command.js";
 import { ResolveBillingPaymentCommand } from "../../application/commands/resolve-billing-payment/resolve-billing-payment.command.js";
+import { AdminReconciliationSettlementCommand } from "../../application/commands/admin-reconciliation-settlement/admin-reconciliation-settlement.command.js";
 import { DecideBillingReconciliationCaseCommand } from "../../application/commands/decide-billing-reconciliation-case/decide-billing-reconciliation-case.command.js";
 import { GetBillingReconciliationQuery } from "../../application/queries/get-billing-reconciliation/get-billing-reconciliation.query.js";
 import { ListBillingReconciliationQuery } from "../../application/queries/list-billing-reconciliation/list-billing-reconciliation.query.js";
@@ -189,6 +194,104 @@ export class BillingAdminReconciliationController {
           new DecideBillingReconciliationCaseCommand(
             caseId,
             body,
+            request.rbacContext,
+            request.correlationId ?? "billing-admin",
+          ),
+        ),
+      );
+    } catch (error) {
+      return toBillingAdminProblem(
+        error,
+        request.correlationId ?? "billing-admin",
+      );
+    }
+  }
+
+  /**
+   * Business purpose: Preview recovered usage without financial writes.
+   * Business rules: Admin role and reconciliation decision permission are required; request fields cannot override pinned financial authority.
+   * Execution flow: 1. Validate case and evidence. 2. Dispatch the case-bound use case. 3. Return the shared result envelope.
+   * Failure cases: Invalid input, denied permission or stale evidence returns a masked billing problem.
+   * Side effects: Read-only preview; no provider request.
+   */
+  @Post("cases/:caseId/settlement/preview")
+  @HttpCode(HttpStatus.OK)
+  @RequireActions(BILLING_ACTIONS.reconciliationDecision)
+  async previewUsageSettlement(
+    @Param(
+      "caseId",
+      new ZodValidationPipe(
+        billingResourceIdSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    caseId: string,
+    @Body(
+      new ZodValidationPipe(
+        reconciliationSettlementUsageSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: ReconciliationSettlementUsage,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    // The server-owned RBAC context is never accepted from browser or worker JSON.
+    try {
+      return resultEnvelope(
+        await this.commandBus.execute(
+          new AdminReconciliationSettlementCommand(
+            caseId,
+            body,
+            true,
+            request.rbacContext,
+            request.correlationId ?? "billing-admin",
+          ),
+        ),
+      );
+    } catch (error) {
+      return toBillingAdminProblem(
+        error,
+        request.correlationId ?? "billing-admin",
+      );
+    }
+  }
+
+  /**
+   * Business purpose: Confirm the explicitly reviewed recovered-usage settlement.
+   * Business rules: Admin role and reconciliation decision permission are required; request fields cannot override pinned financial authority.
+   * Execution flow: 1. Validate case and evidence. 2. Dispatch the case-bound use case. 3. Return the shared result envelope.
+   * Failure cases: Invalid input, denied permission or stale evidence returns a masked billing problem.
+   * Side effects: May atomically settle one invocation and debit its original wallet once; no provider request.
+   */
+  @Post("cases/:caseId/settlement/confirm")
+  @HttpCode(HttpStatus.OK)
+  @RequireActions(BILLING_ACTIONS.reconciliationDecision)
+  async confirmUsageSettlement(
+    @Param(
+      "caseId",
+      new ZodValidationPipe(
+        billingResourceIdSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    caseId: string,
+    @Body(
+      new ZodValidationPipe(
+        reconciliationSettlementConfirmSchema,
+        BILLING_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: ReconciliationSettlementConfirm,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    // The server-owned RBAC context is never accepted from browser or worker JSON.
+    try {
+      return resultEnvelope(
+        await this.commandBus.execute(
+          new AdminReconciliationSettlementCommand(
+            caseId,
+            body,
+            false,
             request.rbacContext,
             request.correlationId ?? "billing-admin",
           ),

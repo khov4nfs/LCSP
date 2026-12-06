@@ -48,3 +48,8 @@ export interface UsageWarningProps {
 }
 
 export type UsageAssessmentChipProps = { name: string; onClear: () => void };
+
+export type UsageOperationalWarningsProps = {
+  item: UsageInvocation;
+  compact?: boolean;
+};

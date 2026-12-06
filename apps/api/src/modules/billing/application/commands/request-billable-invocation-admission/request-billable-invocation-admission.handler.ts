@@ -112,7 +112,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    */
   // Rationale ("Why"): Enforces pre-call admission control so unmetered, unauthorized, or insolvent provider dispatch is impossible.
   // Mechanism ("How"): Combines Postgres row lock on BillingWallet, execution lease verification against AssessmentRuntime, and dedicated HMAC capability token generation.
-  // Invariants & Constraints: BILLING_ADMISSION_MASTER_KEY is server-private; pins server-authoritative rolloutMode and debitMode; exactly 1 slot per wallet.
+  // Invariants & Constraints: BILLING_ADMISSION_MASTER_KEY is server-private; pins server-authoritative rolloutMode and debitMode; at most 3 physical slots per wallet under its row lock.
   async execute(
     command: RequestBillableInvocationAdmissionCommand,
   ): Promise<RequestAdmissionExecutionResult> {
@@ -475,9 +475,18 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             }
 
             const settledAttempt = existingForOperation.find(
-              (a) => a.state === ADMISSION_STATES.SETTLED,
+              // Completed work awaiting a price is also non-dispatchable; only a different logical operation may proceed.
+              (a) =>
+                a.state === ADMISSION_STATES.SETTLED ||
+                a.state === ADMISSION_STATES.PRICING_PENDING ||
+                a.state === ADMISSION_STATES.USAGE_PENDING,
             );
-            if (settledAttempt && !devAllowsResampleAfterSettle()) {
+            if (
+              settledAttempt &&
+              (settledAttempt.state === ADMISSION_STATES.PRICING_PENDING ||
+                settledAttempt.state === ADMISSION_STATES.USAGE_PENDING ||
+                !devAllowsResampleAfterSettle())
+            ) {
               throw problemException(
                 BILLING_ERROR_CODES.admissionAlreadySettled,
                 correlationId,
@@ -557,9 +566,18 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             }
 
             const settledAttempt = existingForOperation.find(
-              (a) => a.state === ADMISSION_STATES.SETTLED,
+              // Completed work awaiting a price is also non-dispatchable; only a different logical operation may proceed.
+              (a) =>
+                a.state === ADMISSION_STATES.SETTLED ||
+                a.state === ADMISSION_STATES.PRICING_PENDING ||
+                a.state === ADMISSION_STATES.USAGE_PENDING,
             );
-            if (settledAttempt && !devAllowsResampleAfterSettle()) {
+            if (
+              settledAttempt &&
+              (settledAttempt.state === ADMISSION_STATES.PRICING_PENDING ||
+                settledAttempt.state === ADMISSION_STATES.USAGE_PENDING ||
+                !devAllowsResampleAfterSettle())
+            ) {
               throw problemException(
                 BILLING_ERROR_CODES.admissionAlreadySettled,
                 correlationId,

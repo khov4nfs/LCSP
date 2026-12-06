@@ -145,6 +145,8 @@
   "POST /admin/billing/model-pricing/preview",
   "POST /admin/billing/model-pricing/snapshots",
   "POST /admin/billing/reconciliation/cases/:caseId/decide",
+  "POST /admin/billing/reconciliation/cases/:caseId/settlement/confirm",
+  "POST /admin/billing/reconciliation/cases/:caseId/settlement/preview",
   "POST /admin/compliance-rule-sets/:ruleSetVersionId/reactivate",
   "POST /admin/compliance-rule-sets/preparations/:preparationRunId/cancel",
   "POST /admin/compliance-rule-sets/preparations/:preparationRunId/resume",

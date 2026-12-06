@@ -31,6 +31,7 @@ from langchain_core.messages import BaseMessage, message_to_dict, messages_from_
 
 from middleware.token_fallback import model_protocol, model_provider
 from middleware.paid_admission import prepare_admitted_request
+from middleware.capability_recovery import response_replay_ready
 from middleware.failure_policy import PaidAdmissionError
 from model_policy import (
     ResolvedModelConfig,
@@ -489,6 +490,32 @@ def input_token_limit(model: Any) -> int:
     if isinstance(declared, bool) or not isinstance(declared, int) or declared <= 0:
         raise ValueError("Model route must declare a positive integer context_window_tokens")
     return declared
+
+
+def response_finish_reason(response: object) -> str | None:
+    """Business purpose: Preserve the provider's bounded stop reason for nonblocking Admin output-limit warnings.
+
+    Business rules:
+    - Read only the actual returned message metadata; never guess a timeout or infer a failure from a token cap.
+    Execution flow:
+    1. Unwrap returned model messages. 2. Select a nonempty stop/finish reason bounded by the billing contract.
+    Failure cases:
+    - Absent or malformed metadata returns None and creates no fabricated stop reason.
+    Side effects:
+    - Pure read of the returned response; no model calls or financial writes.
+    """
+    # Bind the live callback and crash replay to the same reason; do not persist model content in billing evidence.
+    messages = getattr(response, "result", None)
+    if messages is None and hasattr(response, "model_response"):
+        messages = getattr(response.model_response, "result", None)
+    for message in messages if messages is not None else [response]:
+        metadata = getattr(message, "response_metadata", None)
+        if not isinstance(metadata, dict):
+            continue
+        reason = metadata.get("stop_reason") or metadata.get("finish_reason")
+        if isinstance(reason, str) and 0 < len(reason.strip()) <= 100:
+            return reason.strip()
+    return None
 
 
 def response_shape(response: Any) -> list[dict[str, Any]]:
@@ -1744,18 +1771,18 @@ class UsageMeteringMiddleware(AgentMiddleware):
         - Must normalize token usage into non-overlapping accounting buckets prior to settlement.
         - Pin only bounded canonical tool-call IDs from the actual physical response; unknown outcomes carry none.
         - Must record token usage evidence in recovery store prior to invoking /internal/billing/usage/settle.
-        - Only server-confirmed terminal settlement may promote the encrypted answer to replayable state.
-        - Calls client.settle_invocation_usage() with providerCompletionState COMPLETED and exact token counts.
-        - Only removes capability envelope from recovery store upon verified terminal acknowledgement (settled: true, slotReleased: true).
+        - Server-confirmed settlement or completed PRICING_PENDING/USAGE_PENDING may promote the encrypted answer to replayable state; financial evidence remains server-owned.
+        - Calls settlement with COMPLETED and verified token counts, or no counts when physical completion lacks valid usage.
+        - Removes capability recovery only after server-confirmed settlement or completed PRICING_PENDING/USAGE_PENDING with slotReleased true.
         Execution flow:
         1. Resolve capability recovery store, worker API client, and model execution context.
         2. Normalize token usage and validate current-response tool-call IDs.
         3. Record token and tool-call causation evidence durably in worker recovery store.
         4. Send billable invocation settlement request to server.
-        5. On terminal release, preserve the server-owned payment decision and promote the encrypted answer before deleting the capability envelope.
+        5. On approved completed acknowledgement, preserve the server-owned payment decision and promote the encrypted answer before deleting capability recovery.
         Failure cases:
-        - Non-terminal server responses (settled: false) retain envelope for subsequent crash/reconciliation recovery.
-        - Unverified or invalid usage metadata reports OUTCOME_UNKNOWN and retains envelope, except that an
+        - Unknown outcomes retain envelopes; explicit USAGE_PENDING or PRICING_PENDING with a released slot checkpoints the answer while finance remains pending.
+        - Unverified or invalid usage metadata reports completed missing usage without inventing tokens, except that an
           explicitly enabled local development run settles a logged estimate (LCSP_DEV_ESTIMATE_MISSING_USAGE=1).
         - Network/server or local cleanup errors are logged without suppressing completed inference response or a confirmed payment pause.
         Side effects:
@@ -1763,7 +1790,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         """
         # Rationale ("Why"): Releasing server slot and closing exposure window requires capabilityToken and usage settlement.
         # Mechanism ("How"): Send billableInvocationSettlementRequest to /internal/billing/usage/settle and verify terminal ack.
-        # Invariants & Constraints: Token never leaks; envelope preserved if server returns settled: false.
+        # Invariants & Constraints: Token never leaks; unknown outcomes preserve recovery and pricing-pending completion retains server-owned usage.
         store = self._get_recovery_store()
         if store is None or not isinstance(admission, dict):
             return
@@ -1790,7 +1817,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
             # Rationale ("Why"): Normalize token buckets into non-overlapping counts to prevent double-charging cache.
             # Mechanism ("How"): Delegate strictly to extract_provider_usage with model context, then validate via extract_verified_token_evidence.
             # Invariants & Constraints: If normalization rejects contradictory/invalid usage (e.g. input < cached), NEVER fallback to raw usage
-            # to send COMPLETED. Leave verified_evidence as None to route strictly to OUTCOME_UNKNOWN.
+            # as billable usage. A complete answer with invalid usage is retained for review without guessed token counts.
             extracted_usage = extract_provider_usage(response, model_ctx)
             verified_evidence = None
             if extracted_usage is not None:
@@ -1807,6 +1834,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
                         output_tokens=verified_evidence.get("outputTokens"),
                     )
             tool_call_ids: list[str] = []
+            invalid_tool_identity = False
             if verified_evidence is not None:
                 try:
                     tool_call_ids = extract_settlement_tool_call_ids(response)
@@ -1816,7 +1844,10 @@ class UsageMeteringMiddleware(AgentMiddleware):
                     # Invariant: Never settle COMPLETED with partial, duplicate, or guessed tool IDs.
                     logger.warning("INVALID_SETTLEMENT_TOOL_CALL_IDS", invocation_id=invocation_id, error=str(invalid_tool_calls))
                     verified_evidence = None
+                    invalid_tool_identity = True
 
+            finish_reason = response_finish_reason(response)
+            completion_metadata = {"finishReason": finish_reason} if finish_reason else {}
             tracker = getattr(request, "_lcsp_attempt_tracker", {}) or {}
             attempt_ordinal = tracker.get("ordinal", 1) or 1
 
@@ -1825,6 +1856,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 store.record_usage_evidence(invocation_id, {
                     "invocationId": invocation_id,
                     **verified_evidence,
+                    **completion_metadata,
                     "toolCallIds": tool_call_ids,
                 })
 
@@ -1836,12 +1868,13 @@ class UsageMeteringMiddleware(AgentMiddleware):
                     "attemptOrdinal": attempt_ordinal,
                     "providerCompletionState": "COMPLETED",
                     **verified_evidence,
+                    **completion_metadata,
                     "toolCallIds": tool_call_ids,
                 }
                 settle_resp = client.settle_invocation_usage(settle_payload)
 
                 # 3. Terminal acknowledgement carries the payment decision before local cleanup.
-                if isinstance(settle_resp, dict) and settle_resp.get("settled") is True and settle_resp.get("slotReleased") is True:
+                if response_replay_ready(settle_resp):
                     # Why: SQLite deletion may fail after the server has committed a debit; Root must still pause.
                     # How: Stamp the server's terminal ON decision before attempting fallible envelope cleanup.
                     # Invariant: An undeleted envelope permits idempotent settlement recovery, never provider redispatch.
@@ -1864,19 +1897,23 @@ class UsageMeteringMiddleware(AgentMiddleware):
                     store.mark_model_response_terminal(admission["admissionId"])
                     store.remove_admission_recovery(admission["admissionId"])
             else:
-                # Root Cause 3 Fix: If provider omitted either token bucket or reported invalid usage,
-                # do NOT default to 0 and do NOT send COMPLETED!
-                # Report OUTCOME_UNKNOWN and retain envelope and concurrency slot for integrity review.
+                # The provider returned a complete response, but token evidence is unavailable.
+                # Persist completion before RPC so restart replays this callback rather than redispatching or inventing usage.
+                if not invalid_tool_identity:
+                    store.record_usage_evidence(invocation_id, {"providerCompletionState": "COMPLETED", **completion_metadata})
                 settle_payload = {
                     "admissionId": admission["admissionId"],
                     "invocationId": invocation_id,
                     "capabilityToken": admission.get("capabilityToken", ""),
                     "attemptOrdinal": attempt_ordinal,
-                    "providerCompletionState": "OUTCOME_UNKNOWN",
+                    "providerCompletionState": "OUTCOME_UNKNOWN" if invalid_tool_identity else "COMPLETED",
+                    **completion_metadata,
                 }
                 settle_resp = client.settle_invocation_usage(settle_payload)
-                if isinstance(settle_resp, dict) and settle_resp.get("settled") is True and settle_resp.get("slotReleased") is True:
+                if response_replay_ready(settle_resp):
+                    store.mark_model_response_terminal(admission["admissionId"])
                     store.remove_admission_recovery(admission["admissionId"])
+
         except Exception as error:
             logger.warning("FAILED_TO_SETTLE_COMPLETED_INVOCATION", invocation_id=invocation_id, error=str(error))
 
@@ -2113,7 +2150,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         1. Resolve WorkerApiClient from active run state or environment configuration.
         2. Derive attempt ordinal and construct admission request payload.
         3. POST to /internal/billing/admission/request.
-        4. If state == IN_FLIGHT, raise InFlightAdmissionRecoveryError; if SETTLED, require matching local paid response IDs.
+        4. If state == IN_FLIGHT, raise InFlightAdmissionRecoveryError; if SETTLED or PRICING_PENDING, require matching saved response IDs.
         5. For fresh ADMITTED calls, durably store the capability and authorize the local hard ceiling.
         6. POST to /internal/billing/admission/consume and return the prepared request with admitted metadata.
 
@@ -2270,7 +2307,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
 
         if admission.get("state") == "IN_FLIGHT":
             raise InFlightAdmissionRecoveryError(admission)
-        if admission.get("state") == "SETTLED":
+        if admission.get("state") in {"SETTLED", "PRICING_PENDING", "USAGE_PENDING"}:
             # Why: A graph node may replay after the server settled a paid response but before checkpointing.
             # How: Return the server's terminal identity only when an encrypted terminal response exists locally.
             # Invariant: The wrapper compares both physical IDs before returning; this path never consumes or dispatches.
@@ -2387,7 +2424,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         # Server assigns authoritative invocationId during admission issuance.
         # Invariants: Fail closed immediately if server does not issue invocationId; never fallback to client UUID.
         admission = self._execute_server_admission(request, model)
-        if isinstance(admission, dict) and admission.get("state") == "SETTLED":
+        if isinstance(admission, dict) and admission.get("state") in {"SETTLED", "PRICING_PENDING", "USAGE_PENDING"}:
             return self._restore_terminal_model_response(request, admission)
         invocation_id = admission.get("invocationId") if isinstance(admission, dict) else None
         if not invocation_id or not isinstance(invocation_id, str):
@@ -2462,7 +2499,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         # Mechanism: Await admission issuance on worker thread, extract server invocationId, and pass it to _admit and telemetry.
         # Invariants: Preserves server authority; fail closed if invocationId missing, never fallback to ad-hoc client UUID.
         admission = await physical_to_thread(self._execute_server_admission, request, model)
-        if isinstance(admission, dict) and admission.get("state") == "SETTLED":
+        if isinstance(admission, dict) and admission.get("state") in {"SETTLED", "PRICING_PENDING", "USAGE_PENDING"}:
             return await physical_to_thread(self._restore_terminal_model_response, request, admission)
         invocation_id = admission.get("invocationId") if isinstance(admission, dict) else None
         if not invocation_id or not isinstance(invocation_id, str):
