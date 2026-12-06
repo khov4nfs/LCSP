@@ -1183,6 +1183,8 @@ export const enPages = {
         compliant: "Meets this requirement",
         nonCompliant: "This requirement needs attention",
         undetermined: "More information is needed to assess this requirement",
+        // A rule outside the scope still has a conclusive applicability verdict.
+        notApplicable: "This rule does not apply",
       },
       copyPath: "Copy file path",
       searchScopes: "Search scope:",
@@ -6512,16 +6514,21 @@ export const enPages = {
       evidenceCountOne: "1 item",
       missingEvidence: "Missing evidence",
       applicableRulesTitle: "Rules with results",
+      // The Findings navigator lists legal provisions.
+      provisionsWithResultsTitle: "Provisions with results",
+      filterProvisionsHint: "Filter by provision, rule or outcome.",
       shownOfTotal: "Showing {shown} of {total} findings",
       searchFindingsPlaceholder: "Search findings…",
       filterFindingsHint: "Filter by rule or outcome.",
-      detailApplicableSummary: "Applicable · {count} linked evidence items",
-      detailApplicableSummaryOne: "Applicable · 1 linked evidence item",
-      detailApplicableSummaryNone: "Applicable · no linked evidence",
+      // Use the recorded applicability label with each evidence count.
+      detailEvidenceSummary: "{applicability} · {count} linked evidence items",
+      detailEvidenceSummaryOne: "{applicability} · 1 linked evidence item",
+      detailEvidenceSummaryNone: "{applicability} · no linked evidence",
       detailStepOriginal: "Original legal requirement",
       // The primary quote stays visible while secondary passages can be expanded.
       additionalLegalSources: "Additional legal sources",
       detailStepWhy: "Why this rule applies",
+      detailStepWhyNotApplicable: "Why this rule does not apply",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
       detailExcerptUnavailable:

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
+import {
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+} from "@lcsp/contracts/assessment";
 import type { MessageKey } from "@lcsp/i18n";
 
 import {
@@ -56,6 +59,7 @@ function pinnedFindingCitation(citation: LegalRuleCitationItem | undefined) {
 /**
  * Business purpose: Present one selected finding as the Figma `78 Selected-Rule Audit · Result Detail` panel (`1691:4597`): outcome, conclusion, and the three-step trace (original legal requirement, why the rule applies, linked repository evidence) with the `View evidence` and `Open legal source` actions.
  * Business rules:
+ * - A recorded non-applicable rule has a conclusive applicability result and no compliance grade.
  * - The verdict, rationale, legal text and evidence come only from the recorded decision, the pinned legal library and the assessment evidence; nothing is rewritten or invented.
  * - A result without linked evidence says so instead of showing an empty gap as complete.
  * - The primary action retains its verified citation and reads its exact parent provisions from the same pinned document. Additional passages have independent verification.
@@ -87,28 +91,39 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const pinnedCitation = pinnedFindingCitation(primaryCitation);
   const additionalCitations = model.citations.slice(1);
 
-  const outcome = model.compliance.outcome;
+  // An excluded rule has no compliance grade, so applicability takes precedence over the fallback.
+  const applicability = turn.record.decision.applicability;
+  const isNotApplicable =
+    applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+  const outcome = isNotApplicable ? applicability : model.compliance.outcome;
   const isCompliant = outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
   const isNonCompliant =
     outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT;
-  const tone = isCompliant
-    ? STATUS_BADGE_TONES.success
-    : isNonCompliant
-      ? STATUS_BADGE_TONES.danger
-      : STATUS_BADGE_TONES.warning;
+  const tone = isNotApplicable
+    ? STATUS_BADGE_TONES.neutral
+    : isCompliant
+      ? STATUS_BADGE_TONES.success
+      : isNonCompliant
+        ? STATUS_BADGE_TONES.danger
+        : STATUS_BADGE_TONES.warning;
   const evidenceCount = model.evidenceList.length;
   const sourceLabel = [model.identity.documentTitle, model.identity.locator]
     .filter(Boolean)
     .join(" · ");
-  const verdictKey = isCompliant
-    ? "decision.verdict.compliant"
-    : isNonCompliant
-      ? "decision.verdict.nonCompliant"
-      : "decision.verdict.undetermined";
+  const verdictKey = isNotApplicable
+    ? "decision.verdict.notApplicable"
+    : isCompliant
+      ? "decision.verdict.compliant"
+      : isNonCompliant
+        ? "decision.verdict.nonCompliant"
+        : "decision.verdict.undetermined";
 
   const steps = [
     { key: "original", label: t("detailStepOriginal") },
-    { key: "why", label: t("detailStepWhy") },
+    {
+      key: "why",
+      label: t(isNotApplicable ? "detailStepWhyNotApplicable" : "detailStepWhy"),
+    },
     { key: "evidence", label: t("detailStepEvidence") },
   ];
 
@@ -132,23 +147,25 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border pb-3">
           <span data-slot="compliance-outcome-badge" data-tone={tone}>
             <StatusBadge tone={tone}>
-              {copy(
-                `decision.outcomes.${isCompliant ? "COMPLIANT" : isNonCompliant ? "NON_COMPLIANT" : "UNDETERMINED"}`,
-              )}
+              {copy(`decision.outcomes.${outcome}`)}
             </StatusBadge>
           </span>
           <span
             data-slot="applicability-summary"
             className="text-xs text-muted-foreground"
           >
-            {evidenceCount === 0
-              ? t("detailApplicableSummaryNone")
-              : evidenceCount === 1
-                ? t("detailApplicableSummaryOne")
-                : t("detailApplicableSummary").replace(
-                    "{count}",
-                    String(evidenceCount),
-                  )}
+            {t(
+              evidenceCount === 0
+                ? "detailEvidenceSummaryNone"
+                : evidenceCount === 1
+                  ? "detailEvidenceSummaryOne"
+                  : "detailEvidenceSummary",
+            )
+              .replace("{count}", String(evidenceCount))
+              .replace(
+                "{applicability}",
+                copy(`decision.outcomes.${applicability}`),
+              )}
           </span>
         </div>
       </header>
@@ -157,21 +174,25 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         data-slot="finding-conclusion"
         className={cn(
           "rounded-lg border px-3 py-2.5",
-          isCompliant
-            ? "border-status-success-border bg-status-success-bg"
-            : isNonCompliant
-              ? "border-status-danger-border bg-status-danger-bg"
-              : "border-status-warning-border bg-status-warning-bg",
+          isNotApplicable
+            ? "border-border bg-muted"
+            : isCompliant
+              ? "border-status-success-border bg-status-success-bg"
+              : isNonCompliant
+                ? "border-status-danger-border bg-status-danger-bg"
+                : "border-status-warning-border bg-status-warning-bg",
         )}
       >
         <p
           className={cn(
             "text-sm font-medium",
-            isCompliant
-              ? "text-status-success"
-              : isNonCompliant
-                ? "text-status-danger"
-                : "text-status-warning",
+            isNotApplicable
+              ? "text-foreground"
+              : isCompliant
+                ? "text-status-success"
+                : isNonCompliant
+                  ? "text-status-danger"
+                  : "text-status-warning",
           )}
         >
           {copy(verdictKey)}

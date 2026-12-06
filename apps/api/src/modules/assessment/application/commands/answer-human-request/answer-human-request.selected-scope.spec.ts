@@ -16,6 +16,7 @@ import {
   HUMAN_RESOLUTION_CONTROL_TYPES,
 } from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import type { OutboxRepository } from "../../../../../platform/outbox/outbox.repository.js";
 import { AnswerHumanRequestCommand } from "./answer-human-request.command.js";
 import { AnswerHumanRequestHandler } from "./answer-human-request.handler.js";
 
@@ -166,7 +167,17 @@ function fixture(selectedRules = ["RULE-SELECTED"]) {
         .mockResolvedValue({ count: 1 }),
     },
   };
-  const outbox = { enqueue: jest.fn(() => Promise.resolve({})) };
+  // The fixture captures the real enqueue input and the same transaction double used by the handler.
+  const outbox = {
+    enqueue: jest
+      .fn<
+        (
+          command: Parameters<OutboxRepository["enqueue"]>[0],
+          transaction: typeof tx,
+        ) => ReturnType<OutboxRepository["enqueue"]>
+      >()
+      .mockResolvedValue("human-review-command"),
+  };
   const coordinator = {
     transitionVerifiedInTx: jest.fn(() => Promise.resolve({})),
   };
@@ -265,7 +276,7 @@ describe("shared human answers inside a selected audit", () => {
       });
       expect(result.resumed).toBe(true);
       expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
-      // Inspect the actual command and transaction without indexing the mock's zero-argument signature.
+      // Assert that the review command is written in the answer transaction.
       expect(f.outbox.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
           idempotencyKey: expect.stringMatching(/^human-review:/),

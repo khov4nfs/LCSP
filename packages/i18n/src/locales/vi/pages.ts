@@ -1192,6 +1192,8 @@ export const viPages = {
         compliant: "Đáp ứng quy định này",
         nonCompliant: "Quy định này cần được khắc phục",
         undetermined: "Cần thêm thông tin để đánh giá quy định này",
+        // A rule outside the scope still has a conclusive applicability verdict.
+        notApplicable: "Quy tắc này không áp dụng",
       },
       copyPath: "Sao chép đường dẫn tệp",
       searchScopes: "Phạm vi tìm kiếm:",
@@ -6537,16 +6539,21 @@ export const viPages = {
       evidenceCountOne: "1 mục",
       missingEvidence: "Thiếu bằng chứng",
       applicableRulesTitle: "Quy tắc đã có kết quả",
+      // The Findings navigator lists legal provisions.
+      provisionsWithResultsTitle: "Điều khoản đã có kết quả",
+      filterProvisionsHint: "Lọc theo điều khoản, quy tắc hoặc kết quả.",
       shownOfTotal: "Hiển thị {shown} trên {total} kết luận",
       searchFindingsPlaceholder: "Tìm kết luận…",
       filterFindingsHint: "Lọc theo quy tắc hoặc kết quả.",
-      detailApplicableSummary: "Áp dụng · {count} bằng chứng liên kết",
-      detailApplicableSummaryOne: "Áp dụng · 1 bằng chứng liên kết",
-      detailApplicableSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
+      // Use the recorded applicability label with each evidence count.
+      detailEvidenceSummary: "{applicability} · {count} bằng chứng liên kết",
+      detailEvidenceSummaryOne: "{applicability} · 1 bằng chứng liên kết",
+      detailEvidenceSummaryNone: "{applicability} · chưa có bằng chứng liên kết",
       detailStepOriginal: "Yêu cầu pháp lý gốc",
       // The primary quote stays visible while secondary passages can be expanded.
       additionalLegalSources: "Nguồn pháp lý bổ sung",
       detailStepWhy: "Vì sao quy tắc này áp dụng",
+      detailStepWhyNotApplicable: "Vì sao quy tắc này không áp dụng",
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
       detailExcerptUnavailable: "Chưa có nguyên văn pháp lý cho yêu cầu này.",

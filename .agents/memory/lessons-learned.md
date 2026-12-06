@@ -843,3 +843,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Root serialization only implemented the sync middleware hook, and the SQLite fixture shared one connection without serializing concurrent writes.
 - **Resolution & Invariant**: Cover both sync and async tool execution, serialize Root-owned tools in each mode, and protect each test SQLite transaction. Root outbox recovery fixtures must age superseded commands and use real confirmation timestamps for backoff.
 - **Verification**: Reproduced the CI failures locally. The async and sync compaction cases, cross-process resume and disposable PostgreSQL outbox suite passed after the fixes.
+
+### [2026-12-07] [WEB/ASSESSMENT-FINDINGS] Group findings by legal provision
+- **Context / Symptom**: The findings navigator repeated a provision for every rule result, and the detail called a settled non-applicable decision undetermined.
+- **Root Cause**: Row identity came from the rule ID, while the detail inferred its verdict from the compliance outcome alone.
+- **Resolution & Invariant**: Group by the pinned primary document, version, and exact locator, preserve per-rule verdicts in the detail, and give recorded applicability precedence when a rule is excluded. The regression suite exercises same-point grouping, distinct points, and non-applicable detail copy.
