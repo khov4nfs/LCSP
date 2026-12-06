@@ -416,7 +416,7 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
     expect(obligations.items[0].assessments[0].freshnessStatus).toBe(
       TRACKING_FRESHNESS_STATUSES.UNKNOWN,
     );
-    // The portfolio CTE must resolve the selected Assessment alias while retaining the owner boundary.
+    // The evaluation CTE must resolve the selected Assessment alias while retaining the owner boundary.
     const scoped = await loader.loadCustomerObligations({
       sessionUserId: userId,
       subjectRole: AUTH_USER_ROLES.customer,

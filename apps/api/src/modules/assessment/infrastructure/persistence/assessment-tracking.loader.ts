@@ -2715,7 +2715,7 @@ SELECT
    * Business purpose: Return exact owner-wide obligation totals without reading the full assessment ledger into application memory.
    * Business rules:
    * - The canonical SQL validator determines outcomes; every query keeps the authenticated owner scope and only previews twenty assessments per group.
-   * - Portfolio coverage filters the Assessment alias in its own CTE; decision aliases are used only where the evaluated relation is joined.
+   * - Assessment coverage filters the Assessment alias in its own CTE; decision aliases are used only where the evaluated relation is joined.
    * Execution flow: 1. Aggregate canonical decision outcomes and evaluation coverage in PostgreSQL. 2. Apply outcome and attention filters before stable group pagination. 3. Batch-load canonical tracking details for preview assessment IDs on the requested page. 4. Return exact totals and evaluation counts.
    * Failure cases:
    * - SQL or detail read failures propagate through shared error handling; missing preview rows are omitted rather than assigned fabricated statuses.
@@ -2788,7 +2788,7 @@ SELECT
         ) coverage ON true
         WHERE a."ownerId" = ${input.sessionUserId}
           AND (${input.freshness ?? null}::text IS NULL OR freshness."freshnessStatus" = ${input.freshness ?? null}::text)
-          /* Portfolio coverage reads Assessment a, not the decision-level alias e in the next CTE. */
+          /* Assessment coverage reads Assessment a, not the decision-level alias e in the next CTE. */
           AND (${input.assessmentId ?? null}::text IS NULL OR a."id" = ${input.assessmentId ?? null}::text)
       ),
       normalized AS (
