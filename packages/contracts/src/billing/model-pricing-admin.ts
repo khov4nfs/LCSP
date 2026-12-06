@@ -146,12 +146,12 @@ type DraftValidationInput = {
  *
  * Business rules:
  * - `INCLUDED_IN_OUTPUT` is forbidden on input-side cache buckets (`cachedInputPolicy`, `cacheWritePolicy`).
- * - `SEPARATE_RATE` requires at least one corresponding non-null microcredit rate on the same payload.
+ * - Omitted secondary bucket prices intentionally mean free, including under `SEPARATE_RATE`.
  * - When `scope` is supplied, `(scope, provider, resolvedModel)` must pass `normalizeModelPricingScopeKey`.
  *
  * Execution flow:
  * 1. Check `cachedInputPolicy` and `cacheWritePolicy` against `INCLUDED_IN_OUTPUT`.
- * 2. Verify required rate fields exist whenever any bucket policy is `SEPARATE_RATE`.
+ * 2. Accept omitted optional prices while retaining numeric schema validation for provided rates.
  * 3. If `scope` is defined, normalize `(scope, provider, resolvedModel)` and record any scope validation issue.
  *
  * Failure cases:
@@ -164,8 +164,7 @@ function validateDraftRatesAndScope(
   input: DraftValidationInput,
   ctx: z.RefinementCtx,
 ): void {
-  // Why: Prevents creating drafts or previewing rates that silently zero-rate secondary token buckets
-  // or violate PostgreSQL `CustomerModelTariff*_scope_identity_check` constraints.
+  // Blank secondary prices intentionally charge zero; invalid policy placement or scope identity still fails.
   // How: Inspects bucket policies and optional scope identity fields and emits field-scoped Zod issues.
   // Invariants: Mirrors `calculateMicrocreditCharge` and `normalizeModelPricingScopeKey` fail-closed rules.
   if (input.cachedInputPolicy === TOKEN_BUCKET_POLICIES.includedInOutput) {
@@ -180,42 +179,6 @@ function validateDraftRatesAndScope(
       code: "custom",
       path: ["cacheWritePolicy"],
       message: "INCLUDED_IN_OUTPUT is invalid for cacheWritePolicy",
-    });
-  }
-
-  if (
-    input.reasoningPolicy === TOKEN_BUCKET_POLICIES.separateRate &&
-    !input.reasoningMicrocreditsPerMillion
-  ) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["reasoningMicrocreditsPerMillion"],
-      message:
-        "reasoningMicrocreditsPerMillion is required when reasoningPolicy is SEPARATE_RATE",
-    });
-  }
-  if (
-    input.cachedInputPolicy === TOKEN_BUCKET_POLICIES.separateRate &&
-    !input.cachedInputMicrocreditsPerMillion
-  ) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["cachedInputMicrocreditsPerMillion"],
-      message:
-        "cachedInputMicrocreditsPerMillion is required when cachedInputPolicy is SEPARATE_RATE",
-    });
-  }
-  if (
-    input.cacheWritePolicy === TOKEN_BUCKET_POLICIES.separateRate &&
-    !input.cacheWriteMicrocreditsPerMillion &&
-    !input.cacheWrite5mMicrocreditsPerMillion &&
-    !input.cacheWrite1hMicrocreditsPerMillion
-  ) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["cacheWriteMicrocreditsPerMillion"],
-      message:
-        "At least one cache-write rate is required when cacheWritePolicy is SEPARATE_RATE",
     });
   }
 

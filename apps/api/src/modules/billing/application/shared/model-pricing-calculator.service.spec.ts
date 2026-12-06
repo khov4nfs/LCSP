@@ -157,7 +157,31 @@ describe("ModelPricingCalculatorService", () => {
     ).toThrow(ModelPricingNoCoverageError);
   });
 
-  it("fails closed on incomplete rates or unsupported non-zero buckets and never defaults missing rates to 0n", () => {
+  it("accepts omitted secondary prices as intentionally free", () => {
+    const calculator = createServiceWithAllowlist();
+    const rates = {
+      input: 1_000_000n,
+      output: 2_000_000n,
+      reasoningPolicy: TOKEN_BUCKET_POLICIES.separateRate,
+      cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
+      cacheWritePolicy: TOKEN_BUCKET_POLICIES.separateRate,
+    };
+    expect(() => calculator.assertCompleteTariffRates(rates)).not.toThrow();
+    expect(
+      calculator.calculateCharge({
+        usage: {
+          inputTokens: 100n,
+          outputTokens: 50n,
+          reasoningTokens: 20n,
+          cachedInputTokens: 10n,
+          cacheWriteTokens: 5n,
+        },
+        ratesMicrocreditsPerMillion: rates,
+      }).chargeMicrocredits,
+    ).toBe(200n);
+  });
+
+  it("accepts free secondary buckets but rejects invalid cache policy placement", () => {
     const calculator = createServiceWithAllowlist();
 
     expect(() =>
@@ -166,7 +190,7 @@ describe("ModelPricingCalculatorService", () => {
         output: 2_000_000n,
         reasoningPolicy: TOKEN_BUCKET_POLICIES.separateRate,
       }),
-    ).toThrow(ModelPricingIncompleteRatesError);
+    ).not.toThrow();
 
     expect(() =>
       calculator.assertCompleteTariffRates({
@@ -186,7 +210,7 @@ describe("ModelPricingCalculatorService", () => {
           reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
         },
       }),
-    ).toThrow(ModelPricingIncompleteRatesError);
+    ).not.toThrow();
   });
 
   it("maintains exact BigInt microcredit parity with BillingUsageKernel across sum-then-divide and zero-token inputs", () => {

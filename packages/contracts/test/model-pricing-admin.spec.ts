@@ -61,6 +61,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
         draftUpdated: "MODEL_PRICING_DRAFT_UPDATED",
         published: "MODEL_PRICING_PUBLISHED",
         assignmentSuperseded: "MODEL_PRICING_ASSIGNMENT_SUPERSEDED",
+        assignmentCancelled: "MODEL_PRICING_ASSIGNMENT_CANCELLED",
       });
       expect(AUDIT_RESOURCE_TYPES.customerModelTariff).toBe(
         "CUSTOMER_MODEL_TARIFF",
@@ -182,7 +183,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
   });
 
   describe("strict Zod DTO and read-view validation", () => {
-    it("validates createModelTariffDraftSchema and rejects unknown keys, negative rates, invalid cache policies, and missing SEPARATE_RATE rates", () => {
+    it("validates free omitted secondary prices while rejecting unknown keys, negative rates and invalid cache policies", () => {
       const valid = createModelTariffDraftSchema.safeParse({
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
@@ -243,7 +244,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
         }).success,
       ).toBe(false);
 
-      // Missing SEPARATE_RATE rates rejected
+      // Missing secondary rates are intentionally free for each separate bucket.
       expect(
         createModelTariffDraftSchema.safeParse({
           scope: MODEL_PRICING_SCOPES.globalDefault,
@@ -251,7 +252,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
           outputMicrocreditsPerMillion: "2000",
           reasoningPolicy: TOKEN_BUCKET_POLICIES.separateRate,
         }).success,
-      ).toBe(false);
+      ).toBe(true);
       expect(
         createModelTariffDraftSchema.safeParse({
           scope: MODEL_PRICING_SCOPES.globalDefault,
@@ -260,7 +261,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
           reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
           cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
         }).success,
-      ).toBe(false);
+      ).toBe(true);
       expect(
         createModelTariffDraftSchema.safeParse({
           scope: MODEL_PRICING_SCOPES.globalDefault,
@@ -269,7 +270,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
           reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
           cacheWritePolicy: TOKEN_BUCKET_POLICIES.separateRate,
         }).success,
-      ).toBe(false);
+      ).toBe(true);
 
       // Mismatched provider/model for GLOBAL_DEFAULT rejected
       expect(

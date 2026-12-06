@@ -8,6 +8,7 @@ of the usage payload.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import math
 import os
@@ -2064,11 +2065,11 @@ class UsageMeteringMiddleware(AgentMiddleware):
             state.record_attempt(model, invocation_id, status, agent_role=active_agent_role(), error=error)
 
     def _settle_provider_failure(self, admission: dict[str, Any], invocation_id: str, error: BaseException) -> None:
-        """Business purpose: Close a structured quota refusal without charging or leaving the shared wallet slot stuck.
+        """Business purpose: Report a finished transport failure so physical capacity is released while uncertain financial evidence remains recoverable.
 
         Business rules:
 
-        - Only the provider adapter's exact quota rejection qualifies; original inference errors still propagate.
+        - Only an exact quota rejection proves no usage; timeout, cancellation and other failures report unknown outcome, preserve recovery and propagate the original error.
         Execution flow: 1. Classify refusal. 2. Commit bounded evidence. 3. Send settlement. 4. Remove recovery only on terminal release.
         Failure cases:
         - Callback/storage errors retain recovery material; other failures never claim no usage.
@@ -2078,15 +2079,18 @@ class UsageMeteringMiddleware(AgentMiddleware):
         from middleware.provider_rejection import quota_rejection_evidence
 
         evidence = quota_rejection_evidence(error)
+        # Unknown transport failure frees capacity without claiming zero usage; the durable envelope survives for later evidence.
+        quota_refusal = evidence is not None
         if evidence is None:
-            return
+            evidence = {"providerCompletionState": "OUTCOME_UNKNOWN"}
         # Persist before callback so lost responses can replay the same fingerprint without redispatching the provider.
         try:
             store = self._get_recovery_store()
             client = admission.get("_api_client")
             if store is None or client is None:
                 return
-            store.record_usage_evidence(invocation_id, {"providerRejection": evidence})
+            if quota_refusal:
+                store.record_usage_evidence(invocation_id, {"providerRejection": evidence})
             result = client.settle_invocation_usage({
                 "admissionId": admission["admissionId"], "invocationId": invocation_id,
                 "capabilityToken": admission["capabilityToken"],
@@ -2145,6 +2149,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         - SETTLED replay may return only a matching encrypted terminal response; every other non-ADMITTED state remains non-dispatchable.
         - Local hard ceilings must authorize the attempt before atomic CAS consume and provider invocation.
         - Prices exposure using the configured route input ceiling, never a request-local token estimate.
+        - A replacement execution lease changes the idempotency namespace; server-issued ordinals bind all usage and recovery callbacks.
 
         Execution flow:
         1. Resolve WorkerApiClient from active run state or environment configuration.
@@ -2220,7 +2225,10 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 object.__setattr__(request, "_lcsp_attempt_ordinal", attempt_ordinal)
             except Exception:
                 pass
-            admission_request_id = f"adm-req-{logical_op_id}-{attempt_ordinal}"
+            # A replacement execution gets a fresh identity, while lost-response retries within that lease stay idempotent.
+            # Hashing bounds the identifier and avoids exposing the execution capability in logs or storage keys.
+            execution_identity = hashlib.sha256(f"{logical_op_id}:{lease_token or run_id}".encode()).hexdigest()
+            admission_request_id = f"adm-req-{execution_identity}-{attempt_ordinal}"
             try:
                 object.__setattr__(request, "_lcsp_admission_request_id", admission_request_id)
             except Exception:
@@ -2294,7 +2302,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 # A resumed run replays the graph task with ordinals restarting at 1 while the server already holds
                 # earlier attempts of that operation; development moves to the next free ordinal and re-samples.
                 attempt_ordinal += 1
-                admission_request_id = f"adm-req-{logical_op_id}-{attempt_ordinal}"
+                admission_request_id = f"adm-req-{hashlib.sha256(f'{logical_op_id}:{lease_token or run_id}'.encode()).hexdigest()}-{attempt_ordinal}"
                 admit_payload["attemptOrdinal"] = attempt_ordinal
                 admit_payload["admissionRequestId"] = admission_request_id
                 if state is not None:
@@ -2346,6 +2354,10 @@ class UsageMeteringMiddleware(AgentMiddleware):
         if store is None:
             raise PaidAdmissionError("CAPABILITY_RECOVERY_STORE_UNAVAILABLE", run_id)
 
+        # Resume may start with a local ordinal of one; callbacks and encrypted recovery must use the server's physical ordinal.
+        attempt_ordinal = admission.get("attemptOrdinal", attempt_ordinal)
+        if not isinstance(attempt_ordinal, int) or isinstance(attempt_ordinal, bool) or attempt_ordinal < 1:
+            raise PaidAdmissionError("INVALID_SERVER_ATTEMPT_ORDINAL", run_id)
         envelope_data = {
             "admissionId": admission["admissionId"],
             "invocationId": invocation_id,
@@ -2396,7 +2408,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
 
         Business rules:
         - Validate configured identity/context and honor execution control before dispatch.
-        - Each physical attempt gets a fresh settlement ID; late responses still use that ID for recording and reconciliation.
+        - Resume under a replacement execution lease gets a fresh physical admission; each physical attempt gets a fresh settlement ID; late responses still use that ID for recording and reconciliation.
         - Encrypt the original model response before terminal settlement so checkpoint replay can restore it.
         Execution flow:
         1. Prepare/admit the request and start safe heartbeat telemetry.

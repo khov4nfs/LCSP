@@ -24,5 +24,6 @@ test("queue prioritizes customer names, model and slot impact instead of opaque 
   assert.match(html, /claude-sonnet-4-6/);
   assert.doesNotMatch(html, />recon-demo-3</);
   assert.match(html, /data-slot-impact="released"/);
-  assert.match(html, /data-slot-impact="held"/);
+  // The timeout fixtures remain financially open, but no longer claim a physical slot hold.
+  assert.doesNotMatch(html, /data-slot-impact="held"/);
 });

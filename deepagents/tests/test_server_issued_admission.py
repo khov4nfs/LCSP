@@ -1047,7 +1047,12 @@ def test_other_provider_failures_never_claim_quota_no_usage(monkeypatch, status,
     failure = anthropic.APIStatusError("quota_exceeded", response=httpx.Response(status, json=body, request=httpx.Request("POST", "https://provider.example/v1/messages")), body=body)
     with pytest.raises(anthropic.APIStatusError):
         middleware.wrap_model_call(_valid_model_request(), lambda _req: (_ for _ in ()).throw(failure))
-    client.settle_invocation_usage.assert_not_called()
+    # Unknown outcomes release physical capacity without claiming quota refusal or erasing recovery evidence.
+    client.settle_invocation_usage.assert_called_once()
+    payload = client.settle_invocation_usage.call_args.args[0]
+    assert payload["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    assert "finishReason" not in payload
+    assert middleware._get_recovery_store().get_in_flight_admission(payload["admissionId"]) is not None
 
 
 def test_quota_rejection_lost_callback_recovers_without_provider_redispatch(monkeypatch):
@@ -1074,3 +1079,34 @@ def test_quota_rejection_lost_callback_recovers_without_provider_redispatch(monk
     assert client.settle_invocation_usage.call_args.args[0] == payload
     assert provider.call_count == 1
     assert store.get_in_flight_admission("adm-1") is None
+
+
+def test_resume_new_lease_has_distinct_request_identity_and_server_ordinal(monkeypatch):
+    """A resumed physical attempt must not replay the old capability or overwrite its ordinal."""
+    client = MockWorkerApiClient()
+    original = client.request_invocation_admission
+    def admitted(payload):
+        result = original(payload)
+        result["attemptOrdinal"] = 7
+        return result
+    client.request_invocation_admission = admitted
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **k: client)
+    middleware = UsageMeteringMiddleware()
+    first = _valid_model_request()
+    second = _valid_model_request()
+    second.execution_lease_token = "replacement-execution-lease"
+    a = middleware._execute_server_admission(first, first.model)
+    b = middleware._execute_server_admission(second, second.model)
+    assert client.admission_requests[0]["admissionRequestId"] != client.admission_requests[1]["admissionRequestId"]
+    assert a["attemptOrdinal"] == b["attemptOrdinal"] == 7
+
+
+def test_timeout_reports_unknown_to_server_without_discarding_recovery(monkeypatch):
+    client = MockWorkerApiClient()
+    client.settle_invocation_usage = MagicMock(return_value={"state": "OUTCOME_UNKNOWN", "settled": False, "slotReleased": True})
+    middleware = UsageMeteringMiddleware()
+    admission = {"admissionId": "timed-out-admission", "invocationId": "timed-out-invocation", "capabilityToken": "a" * 48, "attemptOrdinal": 5, "_api_client": client}
+    middleware._settle_provider_failure(admission, admission["invocationId"], TimeoutError("provider timeout"))
+    client.settle_invocation_usage.assert_called_once()
+    assert client.settle_invocation_usage.call_args.args[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
+    assert client.settle_invocation_usage.call_args.args[0]["attemptOrdinal"] == 5

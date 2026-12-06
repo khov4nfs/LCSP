@@ -306,6 +306,11 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
         (await post("/internal/billing/admission/consume", capability)).status,
         200,
       );
+      // Model a historical admission whose original pinned tariff was unavailable, not an intentionally free optional bucket.
+      await prisma.billableInvocationAdmission.update({
+        where: { id: admission.admissionId },
+        data: { tariffSnapshotId: null },
+      });
       const walletBefore = await prisma.billingWallet.findUniqueOrThrow({
         where: { id: customerWalletId },
       });
@@ -2279,7 +2284,7 @@ print("RESTART_OK")
     );
   });
 
-  it("enforces slot blocking on unresolved states: OUTCOME_UNKNOWN and DISPATCH_UNKNOWN block new requests", async () => {
+  it("releases uncertain transport slots and permits a single replacement-lease Resume", async () => {
     // Seed an existing admission in OUTCOME_UNKNOWN under customer's wallet
     await prisma.billableInvocationAdmission.create({
       data: {
@@ -2293,6 +2298,7 @@ print("RESTART_OK")
         walletId: customerWalletId,
         assessmentId,
         runId: "run-prior-unknown",
+        executionLeaseToken: "old-execution-lease",
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedModel: "nghi/claude-sonnet-4.6",
@@ -2304,7 +2310,8 @@ print("RESTART_OK")
         appliedMaxOutputTokens: 4096,
         maximumExposureMicrocredits: 5_000_000n,
         initialExposureMicrocredits: 5_000_000n,
-        capabilityDigest: "c".repeat(64),
+        capabilityDigest: deriveAdmissionCapabilityDigest("r".repeat(48)),
+        tariffSnapshotId: publishedSnapshotId,
         state: ADMISSION_STATES.OUTCOME_UNKNOWN, // Unresolved state!
         admittedAt: new Date(Date.now() - 60_000),
         expiresAt: new Date(Date.now() + 240_000),
@@ -2356,14 +2363,88 @@ print("RESTART_OK")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send(newReq);
 
-    assert.ok(
-      res.status === 429 || res.status === 409,
-      `Expected slot rejection when OUTCOME_UNKNOWN holds the slot, got ${res.status}`,
+    assert.equal(res.status, 201);
+    // Explicit Resume keeps the stable graph operation while the new execution lease replaces the old attempt.
+    const contenders = await Promise.all(
+      ["req-resume-unknown", "req-resume-competing"].map((admissionRequestId) =>
+        httpRequest(app)
+          .post("/internal/billing/admission/request")
+          .set("x-worker-api-key", WORKER_TEST_API_KEY)
+          .send({
+            ...newReq,
+            admissionRequestId,
+            logicalOperationId: "op-unknown-1",
+          }),
+      ),
     );
-    const problem = problemBody(res);
+    assert.deepEqual(contenders.map((r) => r.status).sort(), [201, 409]);
+    const resumed = contenders.find((r) => r.status === 201)!;
+    const issued = successBody<BillableInvocationAdmissionResponse>(resumed);
+    const replay = await httpRequest(app)
+      .post("/internal/billing/admission/request")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        ...newReq,
+        admissionRequestId: issued.admissionRequestId,
+        logicalOperationId: "op-unknown-1",
+      });
     assert.equal(
-      problem.code,
-      BILLING_ERROR_CODES.walletConcurrencyLimitExceeded,
+      successBody<BillableInvocationAdmissionResponse>(replay).attemptOrdinal,
+      2,
+    );
+    assert.equal(issued.attemptOrdinal, 2);
+    const old = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { invocationId: "inv-outcome-unknown-1" },
+    });
+    assert.equal(old.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
+    assert.equal(old.maximumExposureMicrocredits, 5_000_000n);
+    // A second request with the same replacement lease cannot supersede the already admitted winner.
+    const duplicate = await httpRequest(app)
+      .post("/internal/billing/admission/request")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        ...newReq,
+        admissionRequestId: "req-resume-duplicate",
+        logicalOperationId: "op-unknown-1",
+        attemptOrdinal: 3,
+      });
+    assert.equal(duplicate.status, 409);
+    // Late usage can settle the old physical call, but cannot replace the newly admitted attempt or debit twice.
+    const lateEvidence = {
+      admissionId: old.id,
+      invocationId: old.invocationId,
+      capabilityToken: "r".repeat(48),
+      attemptOrdinal: 1,
+      providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+      inputTokens: 10,
+      outputTokens: 2,
+      totalTokens: 12,
+    };
+    const late = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(lateEvidence);
+    assert.equal(late.status, 200);
+    assert.equal(
+      successBody<BillableInvocationSettlementResponse>(late).settled,
+      true,
+    );
+    const lateReplay = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(lateEvidence);
+    assert.deepEqual(successBody(lateReplay), successBody(late));
+    assert.equal(
+      await prisma.modelUsageReceipt.count({ where: { admissionId: old.id } }),
+      1,
+    );
+    assert.equal(
+      (
+        await prisma.billableInvocationAdmission.findUniqueOrThrow({
+          where: { id: issued.admissionId },
+        })
+      ).state,
+      ADMISSION_STATES.ADMITTED,
     );
   });
 

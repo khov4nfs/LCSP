@@ -4,8 +4,7 @@ import { upsertReconciliation } from "../../../infrastructure/persistence/admiss
  * and opening reconciliation cases (ADR-028 Line 92, Line 155).
  * How: Scans expired IN_FLIGHT leases, transitions state in isolated transactions, retains exposure ceiling,
  * and opens OPEN reconciliation cases to maintain financial safety boundaries.
- * Invariants: Maximum financial exposure is never zeroed or reduced on lease expiration; concurrency slots
- * remain held until verified settlement or audited administrative closure.
+ * Invariants: Maximum financial exposure is never zeroed or reduced on lease expiration; expired physical slots are released while unresolved financial evidence remains available for settlement.
  */
 
 import { Injectable, Logger } from "@nestjs/common";
@@ -40,14 +39,14 @@ export class SweepExpiredInvocationLeasesHandler implements ICommandHandler<
 
   /**
    * Business purpose: Sweeps expired IN_FLIGHT invocation leases into DISPATCH_UNKNOWN and opens
-   * reconciliation cases so financial exposure is strictly preserved and slots remain held.
+   * reconciliation cases so financial exposure is strictly preserved and expired physical capacity is released.
    *
    * Business rules:
    * - Only admissions currently in IN_FLIGHT state with `inFlightLeaseExpiresAt <= now` are eligible for sweep; admission TTL does not end an in-flight call.
    * - Transition to DISPATCH_UNKNOWN must strictly retain `maximumExposureMicrocredits` without zeroing or reduction.
    * - A `BillingReconciliationCase` must be opened in `OPEN` state linked to the admission and invocation.
    * - Provider correlation must be copied from the locked admission, not inferred from its invocation ID.
-   * - Preserving maximum exposure guarantees that the concurrency slot remains blocked from unverified retries.
+   * - Preserving maximum exposure retains financial evidence; a new validated execution lease is required to retry the logical operation.
    *
    * Execution flow:
    * 1. Determine batch size from command payload (bounded by contract schema 1-500, default 50).
@@ -128,7 +127,7 @@ export class SweepExpiredInvocationLeasesHandler implements ICommandHandler<
             return;
           }
 
-          // 1. Transition state to DISPATCH_UNKNOWN while retaining maximumExposureMicrocredits
+          // 1. End physical occupancy through DISPATCH_UNKNOWN while retaining the old financial evidence.
           await tx.billableInvocationAdmission.update({
             where: { id: candidate.id },
             data: {

@@ -11,8 +11,8 @@ test("held execution explains same-wallet waiting without suggesting an account 
  const view=reconciliationView(rows.find(row=>row.admission.state === ADMISSION_STATES.DISPATCH_UNKNOWN)!);
  assert.equal(view.statusKey,"pages.admin.modelReconciliation.workspace.waitingOutcome");
  const hint=resolveAppMessage(view.hintKey);
- assert.match(hint,/same wallet/);
- assert.match(hint,/does not suspend the account/);
+ assert.match(hint,/slot is released/);
+ assert.match(hint,/additional charge/);
 });
 test("completed unpriced usage explains saved answer and no debit without promising wallet solvency",()=>{
  const view=reconciliationView(rows.find(row=>row.admission.state === ADMISSION_STATES.PRICING_PENDING)!);
@@ -29,4 +29,10 @@ test("completed missing usage releases only physical concurrency and stays finan
  assert.equal(view.impact,"RELEASED");
  assert.equal(view.statusKey,"pages.admin.modelReconciliation.workspace.usagePending");
  assert.match(resolveAppMessage(view.hintKey),/no credits were debited/);
+});
+
+test("uncertain transport releases physical capacity but stays awaiting outcome verification",()=>{
+ const view=reconciliationView(rows.find(row=>row.admission.state===ADMISSION_STATES.DISPATCH_UNKNOWN)!);
+ assert.equal(view.impact,"RELEASED");
+ assert.equal(view.statusKey,"pages.admin.modelReconciliation.workspace.waitingOutcome");
 });

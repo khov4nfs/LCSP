@@ -1,7 +1,12 @@
+import {
+  PHYSICAL_SLOT_STATES,
+  resumedAttemptOrdinal,
+} from "../../shared/interrupted-invocation-policy.js";
 import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   ADMISSION_FUNDING_PRINCIPALS,
   ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
   BILLING_ERROR_CODES,
   DEFAULT_ADMISSION_TTL_SECONDS,
   MODEL_USAGE_DEBIT_MODES,
@@ -66,7 +71,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    * - Active administrators attributed by the persisted work owner may run metered invocations without a wallet, a wallet slot, or a published tariff.
    * - Customer-funded and platform-sponsored admissions pin published prices and calculate bounded reference exposure; funding principal independently controls customer debit.
    * - Token bounds (inputTokensUpperBound > 0, outputTokensUpperBound > 0) are strictly mandatory; no synthetic numeric defaults are permitted.
-   * - Enforces exactly 1 active invocation slot per wallet during pilot (includes ADMITTED, IN_FLIGHT, OUTCOME_UNKNOWN, DISPATCH_UNKNOWN, BILLING_INTEGRITY_REVIEW).
+   * - Enforces 3 physical slots per wallet (ADMITTED, IN_FLIGHT, BILLING_INTEGRITY_REVIEW); uncertain transport outcomes retain financial review without occupying a slot.
    * - Row-level locking on BillingWallet ensures concurrent requests serialize deterministically.
    * - Customer wallet solvency uses signed microcredits after cutover (version 2) and legacy credits before cutover (version 1); a fractional positive version-2 balance remains spendable.
    * - Idempotent replays matching context return the existing admission (HTTP 200) with reconstructed capability token.
@@ -76,7 +81,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    *   MODEL_USAGE_DEBIT=SHADOW pins SHADOW_SETTLEMENT and SHADOW;
    *   default/OFF pins ADMISSION_REQUIRED and OFF.
    * - Enforces physical invocation retry and zero-redispatch rules under transaction lock (ADR-028 Line 70, 92, 220):
-   *   blocks redispatch while prior attempt is unresolved (IN_FLIGHT, DISPATCH_UNKNOWN, OUTCOME_UNKNOWN, BILLING_INTEGRITY_REVIEW);
+   *   blocks redispatch of live/completed work; uncertain attempts may be retried only under a validated replacement assessment execution lease;
    *   blocks further attempts for SETTLED operations (unless an explicitly enabled non-production development run re-samples a discarded paid sample, LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=1; the same flag also releases earlier failed/unverified attempts of that operation as CONFIRMED_NO_USAGE so the retry is not blocked);
    *   permits incremented attemptOrdinal after terminal non-usage (CONFIRMED_NO_USAGE, EXPIRED);
    *   serializes concurrent retries under logical operation advisory lock and wallet lock, enforcing unique constraint on (logicalOperationId, attemptOrdinal).
@@ -117,6 +122,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
     command: RequestBillableInvocationAdmissionCommand,
   ): Promise<RequestAdmissionExecutionResult> {
     const { payload, correlationId = "admission-request" } = command;
+    let issuedAttemptOrdinal = payload.attemptOrdinal;
     const fingerprint = computeAdmissionRequestFingerprint(payload);
 
     // Why: Server capability tokens must be signed with a dedicated server-only master secret,
@@ -227,6 +233,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           admissionId: replay.id,
           invocationId: replay.invocationId,
           admissionRequestId: replay.admissionRequestId,
+          attemptOrdinal: replay.attemptOrdinal,
           fundingPrincipal: replay.fundingPrincipal,
           state: replay.state,
           rolloutMode: replay.rolloutMode,
@@ -449,7 +456,16 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             const maxOrdinal = Math.max(
               ...existingForOperation.map((a) => a.attemptOrdinal),
             );
-            if (payload.attemptOrdinal <= maxOrdinal) {
+            // The operation lock serializes replacement admissions; the validated new lease is the Resume fence.
+            const resumedOrdinal = resumedAttemptOrdinal(
+              existingForOperation,
+              payload,
+            );
+            if (resumedOrdinal !== null) issuedAttemptOrdinal = resumedOrdinal;
+            if (
+              resumedOrdinal === null &&
+              payload.attemptOrdinal <= maxOrdinal
+            ) {
               throw problemException(
                 BILLING_ERROR_CODES.idempotencyConflict,
                 correlationId,
@@ -461,8 +477,9 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
               (a) =>
                 a.state === ADMISSION_STATES.ADMITTED ||
                 a.state === ADMISSION_STATES.IN_FLIGHT ||
-                a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
-                a.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
+                (resumedOrdinal === null &&
+                  (a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
+                    a.state === ADMISSION_STATES.OUTCOME_UNKNOWN)) ||
                 a.state === ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
             );
 
@@ -495,19 +512,24 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             }
           }
 
-          // Slot limit check: count all active/unresolved states
+          // Count physical occupancy only; financial uncertainty remains in the reconciliation record.
           const activeCount = await tx.billableInvocationAdmission.count({
             where: {
               walletId: lockedWallet.id,
-              state: {
-                in: [
-                  ADMISSION_STATES.ADMITTED,
-                  ADMISSION_STATES.IN_FLIGHT,
-                  ADMISSION_STATES.OUTCOME_UNKNOWN,
-                  ADMISSION_STATES.DISPATCH_UNKNOWN,
-                  ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
-                ],
-              },
+              OR: [
+                { state: { in: PHYSICAL_SLOT_STATES } },
+                // Preserve legacy integrity holds even when their admission still uses an uncertain transport state.
+                {
+                  state: {
+                    in: [
+                      ADMISSION_STATES.OUTCOME_UNKNOWN,
+                      ADMISSION_STATES.DISPATCH_UNKNOWN,
+                    ],
+                  },
+                  reconciliationState:
+                    RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+                },
+              ],
             },
           });
 
@@ -540,7 +562,16 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             const maxOrdinal = Math.max(
               ...existingForOperation.map((a) => a.attemptOrdinal),
             );
-            if (payload.attemptOrdinal <= maxOrdinal) {
+            // The operation lock serializes replacement admissions; the validated new lease is the Resume fence.
+            const resumedOrdinal = resumedAttemptOrdinal(
+              existingForOperation,
+              payload,
+            );
+            if (resumedOrdinal !== null) issuedAttemptOrdinal = resumedOrdinal;
+            if (
+              resumedOrdinal === null &&
+              payload.attemptOrdinal <= maxOrdinal
+            ) {
               throw problemException(
                 BILLING_ERROR_CODES.idempotencyConflict,
                 correlationId,
@@ -552,8 +583,9 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
               (a) =>
                 a.state === ADMISSION_STATES.ADMITTED ||
                 a.state === ADMISSION_STATES.IN_FLIGHT ||
-                a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
-                a.state === ADMISSION_STATES.OUTCOME_UNKNOWN ||
+                (resumedOrdinal === null &&
+                  (a.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
+                    a.state === ADMISSION_STATES.OUTCOME_UNKNOWN)) ||
                 a.state === ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
             );
 
@@ -672,7 +704,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             admissionRequestId: payload.admissionRequestId,
             requestFingerprint: fingerprint,
             logicalOperationId: payload.logicalOperationId,
-            attemptOrdinal: payload.attemptOrdinal,
+            attemptOrdinal: issuedAttemptOrdinal,
             fundingPrincipal,
             userId,
             walletId,
@@ -709,6 +741,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             admissionId: admission.id,
             invocationId: admission.invocationId,
             admissionRequestId: admission.admissionRequestId,
+            attemptOrdinal: admission.attemptOrdinal,
             fundingPrincipal: admission.fundingPrincipal,
             state: admission.state,
             rolloutMode: admission.rolloutMode,

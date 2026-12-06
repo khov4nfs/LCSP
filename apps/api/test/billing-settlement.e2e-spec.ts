@@ -36,7 +36,6 @@ import {
   ADMISSION_STATES,
   BILLING_AUDIT_EVENT_TYPES,
   BILLING_ERROR_CODES,
-  BILLING_INTEGRITY_REASONS,
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
@@ -753,7 +752,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(roundingReceipt.outputTokens, 0n);
   });
 
-  it("RED Test 2G: customer unsupported priced bucket creates integrity review without settling or releasing exposure", async () => {
+  it("settles reported cache with a deliberately unset price without creating a reconciliation case", async () => {
     // Why: A valid customer tariff can mark cache reads unsupported, yet a provider can still report them.
     // How: Admit under that published tariff and settle a completed response containing cached input.
     // Invariant: Missing pricing authority must retain evidence, slot, and exposure without a receipt or debit.
@@ -811,34 +810,29 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       });
     assert.equal(response.status, 200);
     const result = successBody<BillableInvocationSettlementResponse>(response);
-    assert.equal(result.settled, false);
+    assert.equal(result.settled, true);
+    assert.equal(result.calculatedMicrocredits, "600");
     assert.equal(result.slotReleased, true);
     const retained = await prisma.billableInvocationAdmission.findUniqueOrThrow(
       {
         where: { id: admission.admissionId },
       },
     );
-    assert.equal(retained.state, ADMISSION_STATES.PRICING_PENDING);
-    assert.ok(retained.maximumExposureMicrocredits > 0n);
+    assert.equal(retained.state, ADMISSION_STATES.SETTLED);
+    const receipt = await prisma.modelUsageReceipt.findUniqueOrThrow({
+      where: { invocationId: admission.invocationId },
+    });
+    assert.equal(receipt.cachedInputTokens, 1n);
+    assert.equal(receipt.calculatedMicrocredits, 600n);
     assert.equal(
-      await prisma.modelUsageReceipt.findUnique({
+      await reconciliationFixtures(prisma).cases.findUnique({
         where: { invocationId: admission.invocationId },
       }),
       null,
     );
-    const reconCase = await reconciliationFixtures(
-      prisma,
-    ).cases.findUniqueOrThrow({
-      where: { invocationId: admission.invocationId },
-    });
-    assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW);
-    assert.equal(
-      (reconCase.conflictingPayload as { reason?: string } | null)?.reason,
-      BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
-    );
   });
 
-  it("retains split cache-write usage with missing TTL price and releases only physical concurrency", async () => {
+  it("settles unpriced TTL usage for free and retains the exact split-token evidence", async () => {
     // Legacy price snapshots can have the aggregate write price without the TTL bucket reported by the provider.
     const admission = await requestAdmissionHelper("req-incomplete-ttl-price");
     await consumeAdmissionHelper(admission);
@@ -886,30 +880,17 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(res.status, 200);
     const result = successBody<BillableInvocationSettlementResponse>(res);
     assert.equal(result.slotReleased, true);
-    assert.equal(result.state, ADMISSION_STATES.PRICING_PENDING);
-    assert.equal(result.calculatedMicrocredits, null);
+    assert.equal(result.state, ADMISSION_STATES.SETTLED);
+    assert.equal(result.calculatedMicrocredits, "60");
     const record = await prisma.billableInvocationAdmission.findUniqueOrThrow({
       where: { id: admission.admissionId },
     });
-    const metadata = record.reconciliationData as {
-      conflictingPayload: {
-        reason: string;
-        cacheWrite1hTokens: number;
-        cacheWrite5mTokens: number;
-      };
-    };
-    assert.equal(
-      metadata.conflictingPayload.reason,
-      BILLING_ERROR_CODES.modelPricingIncompleteRates,
-    );
-    assert.equal(metadata.conflictingPayload.cacheWrite1hTokens, 5);
-    assert.equal(metadata.conflictingPayload.cacheWrite5mTokens, 0);
-    assert.equal(
-      await prisma.modelUsageReceipt.count({
-        where: { admissionId: admission.admissionId },
-      }),
-      0,
-    );
+    assert.equal(record.state, ADMISSION_STATES.SETTLED);
+    const receipt = await prisma.modelUsageReceipt.findUniqueOrThrow({
+      where: { admissionId: admission.admissionId },
+    });
+    assert.equal(receipt.cacheWrite1hTokens, 5n);
+    assert.equal(receipt.cacheWrite5mTokens, 0n);
     assert.equal(
       await prisma.creditLedgerEntry.count({
         where: { admissionId: admission.admissionId },
@@ -1272,55 +1253,59 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
       workerClaimedPreSocketError: true,
     },
-  ])("keeps ambiguous provider failures blocked: %j", async (failure) => {
-    const admission = await requestAdmissionHelper("ambiguous-quota");
-    await consumeAdmissionHelper(admission);
-    const response = await httpRequest(app)
-      .post("/internal/billing/usage/settle")
-      .set("x-worker-api-key", WORKER_TEST_API_KEY)
-      .send({
-        admissionId: admission.admissionId,
-        invocationId: admission.invocationId,
-        capabilityToken: admission.capabilityToken,
-        attemptOrdinal: 1,
-        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
-        ...failure,
-      });
-    assert.equal(response.status, 200);
-    assert.equal(
-      successBody<BillableInvocationSettlementResponse>(response).slotReleased,
-      false,
-    );
-    const persisted =
-      await prisma.billableInvocationAdmission.findUniqueOrThrow({
-        where: { id: admission.admissionId },
-      });
-    assert.equal(persisted.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
-    assert.equal(
-      persisted.maximumExposureMicrocredits.toString(),
-      admission.maximumExposureMicrocredits,
-    );
-    // A later quota-shaped callback cannot rewrite an already ambiguous dispatch into no usage.
-    const late = await httpRequest(app)
-      .post("/internal/billing/usage/settle")
-      .set("x-worker-api-key", WORKER_TEST_API_KEY)
-      .send({
-        admissionId: admission.admissionId,
-        invocationId: admission.invocationId,
-        capabilityToken: admission.capabilityToken,
-        attemptOrdinal: 1,
-        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
-        responseStatus: "402",
-        finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
-      });
-    assert.equal(late.status, 200);
-    assert.equal(
-      successBody<BillableInvocationSettlementResponse>(late).slotReleased,
-      false,
-    );
-  });
+  ])(
+    "retains ambiguous provider evidence without occupying capacity: %j",
+    async (failure) => {
+      const admission = await requestAdmissionHelper("ambiguous-quota");
+      await consumeAdmissionHelper(admission);
+      const response = await httpRequest(app)
+        .post("/internal/billing/usage/settle")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({
+          admissionId: admission.admissionId,
+          invocationId: admission.invocationId,
+          capabilityToken: admission.capabilityToken,
+          attemptOrdinal: 1,
+          providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+          ...failure,
+        });
+      assert.equal(response.status, 200);
+      assert.equal(
+        successBody<BillableInvocationSettlementResponse>(response)
+          .slotReleased,
+        true,
+      );
+      const persisted =
+        await prisma.billableInvocationAdmission.findUniqueOrThrow({
+          where: { id: admission.admissionId },
+        });
+      assert.equal(persisted.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
+      assert.equal(
+        persisted.maximumExposureMicrocredits.toString(),
+        admission.maximumExposureMicrocredits,
+      );
+      // A later quota-shaped callback cannot rewrite an already ambiguous dispatch into no usage.
+      const late = await httpRequest(app)
+        .post("/internal/billing/usage/settle")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({
+          admissionId: admission.admissionId,
+          invocationId: admission.invocationId,
+          capabilityToken: admission.capabilityToken,
+          attemptOrdinal: 1,
+          providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+          responseStatus: "402",
+          finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+        });
+      assert.equal(late.status, 200);
+      assert.equal(
+        successBody<BillableInvocationSettlementResponse>(late).slotReleased,
+        true,
+      );
+    },
+  );
 
-  it("RED Test 3A: transitions unverified abort to DISPATCH_UNKNOWN, retains exposure, and keeps slot blocked", async () => {
+  it("RED Test 3A: transitions unverified abort to DISPATCH_UNKNOWN, retains exposure, and releases its physical slot", async () => {
     const admission = await requestAdmissionHelper(
       "req-settle-unverified-abort",
     );
@@ -1346,7 +1331,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     const body = successBody<BillableInvocationSettlementResponse>(res);
     assert.equal(body.settled, false);
     assert.equal(body.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
-    assert.equal(body.slotReleased, false);
+    assert.equal(body.slotReleased, true);
 
     // Concurrency slot must remain BLOCKED: next request fails with 429/409
     const blockedPayload: BillableInvocationAdmissionRequest = {
@@ -1370,17 +1355,14 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send(blockedPayload);
 
-    assert.ok(blockedRes.status === 429 || blockedRes.status === 409);
-    assert.equal(
-      problemBody(blockedRes).code,
-      BILLING_ERROR_CODES.walletConcurrencyLimitExceeded,
-    );
+    // Two unrelated live calls plus this new call fill the three physical slots; the interrupted call remains financially pending.
+    assert.equal(blockedRes.status, 201);
   });
 
   // -------------------------------------------------------------------------
   // RED Test 3B: Worker-Signed HMAC is INSUFFICIENT for IN_FLIGHT -> DISPATCH_UNKNOWN
   // -------------------------------------------------------------------------
-  it("RED Test 3B: refuses to close IN_FLIGHT on worker-signed HMAC claim, forces DISPATCH_UNKNOWN, and blocks slot", async () => {
+  it("RED Test 3B: refuses to close IN_FLIGHT on worker-signed HMAC claim, forces DISPATCH_UNKNOWN, and releases physical capacity", async () => {
     const admission = await requestAdmissionHelper(
       "req-settle-worker-hmac-insufficient",
     );
@@ -1419,7 +1401,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     const body = successBody<BillableInvocationSettlementResponse>(res);
     assert.notEqual(body.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
     assert.equal(body.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
-    assert.equal(body.slotReleased, false);
+    assert.equal(body.slotReleased, true);
 
     // Verify slot remains strictly held
     const dbAdm = await prisma.billableInvocationAdmission.findUnique({
@@ -1448,11 +1430,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         outputTokensUpperBound: 1000,
       });
 
-    assert.ok(blockedRes.status === 429 || blockedRes.status === 409);
-    assert.equal(
-      problemBody(blockedRes).code,
-      BILLING_ERROR_CODES.walletConcurrencyLimitExceeded,
-    );
+    // Two unrelated live calls plus this new call fill the three physical slots; the interrupted call remains financially pending.
+    assert.equal(blockedRes.status, 201);
   });
 
   // -------------------------------------------------------------------------
@@ -1638,7 +1617,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   // -------------------------------------------------------------------------
   // RED Test 4: Provider Timeout / Stream Disconnect -> OUTCOME_UNKNOWN
   // -------------------------------------------------------------------------
-  it("RED Test 4: marks mid-stream timeout as OUTCOME_UNKNOWN, keeps slot blocked, and retains exposure", async () => {
+  it("RED Test 4: marks mid-stream timeout as OUTCOME_UNKNOWN, releases its physical slot, and retains exposure", async () => {
     const admission = await requestAdmissionHelper("req-settle-stream-timeout");
     await consumeAdmissionHelper(admission);
 
@@ -1660,7 +1639,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     const body = successBody<BillableInvocationSettlementResponse>(res);
     assert.equal(body.settled, false);
     assert.equal(body.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
-    assert.equal(body.slotReleased, false);
+    assert.equal(body.slotReleased, true);
 
     // Concurrency slot must remain BLOCKED
     await occupyOtherWalletSlots();
@@ -1682,10 +1661,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         outputTokensUpperBound: 1000,
       });
 
-    assert.ok(blockedRes.status === 429 || blockedRes.status === 409);
-    assert.equal(
-      problemBody(blockedRes).code,
-      BILLING_ERROR_CODES.walletConcurrencyLimitExceeded,
-    );
+    // Two unrelated live calls plus this new call fill the three physical slots; the interrupted call remains financially pending.
+    assert.equal(blockedRes.status, 201);
   });
 });

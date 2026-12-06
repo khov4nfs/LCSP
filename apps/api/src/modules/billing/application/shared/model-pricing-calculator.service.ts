@@ -73,12 +73,12 @@ export class ModelPricingCalculatorService {
    * - `input` and `output` rates must be non-negative `bigint` microcredit values.
    * - Optional secondary rates (`reasoning`, `cachedInput`, `cacheWrite`, `cacheWrite5m`, `cacheWrite1h`) when defined must be non-negative `bigint`s.
    * - `cachedInputPolicy` and `cacheWritePolicy` must never be `INCLUDED_IN_OUTPUT`.
-   * - `SEPARATE_RATE` policies must specify their required non-null rate(s); missing rates never default to `0n`.
+   * - Missing secondary rates intentionally mean free; base input/output prices and policy identities remain required.
    *
    * Execution flow:
    * 1. Verify `input` and `output` are non-negative `bigint`s and every defined optional rate is a non-negative `bigint`.
    * 2. Verify `reasoningPolicy`, `cachedInputPolicy`, and `cacheWritePolicy` are valid `TOKEN_BUCKET_POLICIES` without `INCLUDED_IN_OUTPUT` on cache buckets.
-   * 3. Enforce required rate presence whenever any bucket policy is `SEPARATE_RATE`.
+   * 3. Validate cache policy compatibility without requiring prices for intentionally free secondary buckets.
    *
    * Failure cases:
    * - Throws `ModelPricingIncompleteRatesError` (`MODEL_PRICING_INCOMPLETE_RATES`) if any rate or policy invariant is violated.
@@ -87,8 +87,7 @@ export class ModelPricingCalculatorService {
    * - None: pure validation check; performs no database writes or mutations.
    */
   assertCompleteTariffRates(rates: MicrocreditTariffRates): void {
-    // Why: Prevents drafts, snapshots, or previews with missing secondary-bucket rates from silently pricing tokens as `0n`.
-    // How: Checks bigint non-negativity across all rate fields, validates policy enum membership, and requires rates for `SEPARATE_RATE`.
+    // Optional omitted prices deliberately charge zero; malformed or negative prices still fail validation.
     // Invariants: Matches `calculateMicrocreditCharge` rate expectations strictly using `bigint` arithmetic only.
     if (!rates || typeof rates !== "object") {
       throw new ModelPricingIncompleteRatesError(
@@ -130,27 +129,11 @@ export class ModelPricingCalculatorService {
         `Invalid reasoningPolicy: ${String(rates.reasoningPolicy)}`,
       );
     }
-    if (
-      rates.reasoningPolicy === TOKEN_BUCKET_POLICIES.separateRate &&
-      rates.reasoning === undefined
-    ) {
-      throw new ModelPricingIncompleteRatesError(
-        "Missing reasoning rate for SEPARATE_RATE policy",
-      );
-    }
-
     this.assertOptionalCachePolicy(
       "cachedInputPolicy",
       rates.cachedInputPolicy,
-      rates.cachedInput !== undefined,
     );
-    this.assertOptionalCachePolicy(
-      "cacheWritePolicy",
-      rates.cacheWritePolicy,
-      rates.cacheWrite !== undefined ||
-        rates.cacheWrite5m !== undefined ||
-        rates.cacheWrite1h !== undefined,
-    );
+    this.assertOptionalCachePolicy("cacheWritePolicy", rates.cacheWritePolicy);
   }
 
   /**
@@ -250,7 +233,7 @@ export class ModelPricingCalculatorService {
    *
    * Business rules:
    * - Uses solely `calculateMicrocreditCharge` and `formatMicrocreditsToDecimal` from `@lcsp/contracts/billing` (zero floats, zero markup synthesis).
-   * - Fails closed when required rates are missing or a non-zero bucket is `UNSUPPORTED`.
+   * - Missing secondary prices and the legacy UNSUPPORTED selection charge zero; invalid base rates still fail.
    *
    * Execution flow:
    * 1. Validate tariff rate completeness via `assertCompleteTariffRates`.
@@ -269,7 +252,7 @@ export class ModelPricingCalculatorService {
   ): MicrocreditChargeResult {
     // Why: Guarantees Admin preview and usage settlement compute identical microcredits down to the last microcredit.
     // How: Validates tariff rates, delegates strictly to `calculateMicrocreditCharge`, and maps contract errors to typed Billing errors.
-    // Invariants: Never substitutes `0n` for missing rates and never uses floating-point arithmetic.
+    // Invariants: Only omitted secondary rates become zero; token consistency and exact arithmetic remain enforced.
     this.assertCompleteTariffRates(input.ratesMicrocreditsPerMillion);
 
     let chargeMicrocredits: bigint;
@@ -452,15 +435,15 @@ export class ModelPricingCalculatorService {
    *
    * Business rules:
    * - Rejects unknown policy strings and forbids `INCLUDED_IN_OUTPUT` on input/cache-write buckets.
-   * - Requires at least one rate to be supplied when `SEPARATE_RATE` is selected.
+   * - Missing optional prices are intentionally free rather than an invalid tariff.
    *
    * Execution flow:
    * 1. Skip validation if the optional policy is `undefined`.
    * 2. Verify membership in `TOKEN_BUCKET_POLICIES` and reject `INCLUDED_IN_OUTPUT`.
-   * 3. Require `hasRate` to be true when the policy is `SEPARATE_RATE`.
+   * 3. Accept omitted secondary rates without changing base-rate validation.
    *
    * Failure cases:
-   * - Throws `ModelPricingIncompleteRatesError` on invalid policy, forbidden `INCLUDED_IN_OUTPUT`, or missing separate rate.
+   * - Throws `ModelPricingIncompleteRatesError` on invalid policy or forbidden `INCLUDED_IN_OUTPUT`.
    *
    * Side effects:
    * - None: pure validation helper.
@@ -468,10 +451,8 @@ export class ModelPricingCalculatorService {
   private assertOptionalCachePolicy(
     fieldName: string,
     policy: string | undefined,
-    hasRate: boolean,
   ): void {
-    // Why: Input-side cache buckets cannot be included in output rates and must never silently zero-rate under `SEPARATE_RATE`.
-    // How: Checks policy membership, rejects `INCLUDED_IN_OUTPUT`, and requires a non-null rate when `SEPARATE_RATE`.
+    // Cache policies must remain structurally valid even when their prices intentionally charge zero.
     // Invariants: Keeps rate validation 1:1 aligned with `calculateMicrocreditCharge`.
     if (policy === undefined) {
       return;
@@ -484,11 +465,6 @@ export class ModelPricingCalculatorService {
     if (policy === TOKEN_BUCKET_POLICIES.includedInOutput) {
       throw new ModelPricingIncompleteRatesError(
         `INCLUDED_IN_OUTPUT policy is invalid for ${fieldName}`,
-      );
-    }
-    if (policy === TOKEN_BUCKET_POLICIES.separateRate && !hasRate) {
-      throw new ModelPricingIncompleteRatesError(
-        `Missing rate for ${fieldName} SEPARATE_RATE policy`,
       );
     }
   }

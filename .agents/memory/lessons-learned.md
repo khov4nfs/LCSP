@@ -1,5 +1,10 @@
 # Lessons Learned — Working Index
 
+### [2026-12-06] [BILLING/INTENTIONAL-FREE-BUCKETS] Blank secondary prices mean no charge
+- **Context / Symptom**: The owner explicitly defines an unset cache/reasoning price as intentionally free, rather than incomplete pricing requiring reconciliation.
+- **Root Cause**: Shared calculators, validation and settlement treated missing secondary rates or legacy UNSUPPORTED buckets as errors; the TTL form also required every override price.
+- **Resolution & Invariant**: Price omitted secondary rates at zero, retain exact token evidence and bill configured buckets; legacy UNSUPPORTED means not charged. Preserve required base rates/model coverage, invalid-usage checks, immutable receipt replay and explicit derived-output policies. Verify canonical/service/form tests, PostgreSQL settlement with no new case and browser confirmation of blank TTL pricing.
+
 ### 2026-12-06 — Payment review layout and native radio hit targets
 - Incident: A long single-column review buried confirmation controls; visually hidden radio inputs caused pointer interception by their labels in browser interaction checks.
 - Root cause: Receipt and decision content shared one unbounded reading sequence, and a one-pixel clipped native control did not cover its visible action choice.
@@ -667,3 +672,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Filters lived only in component state; report/export/search/cache scopes were not unified, and CSV quoting was mistaken for spreadsheet text escaping.
 - Invariant: Validate and persist the complete presentation state; query search on the server and include it in export/cache identity. Prefix formula-like external cells after accounting for Unicode/control whitespace. Match SelectTrigger size variants instead of overriding them with lower-specificity utilities.
 - Verification: RED/GREEN CSV/control-height regressions, 744 Web tests, 205 API tests, isolated PostgreSQL off-page/code/email/export tests and 11 Chromium flows including history, invalid bookmarks, EN/VI, mobile and negative API states. Measure control CSS rather than transformed popup bounds during animation.
+
+
+## 2026-12-06 — Separate interrupted invocation capacity from financial evidence
+- **Context / Symptom**: Assessment Resume was blocked by uncertain prior calls even when wallet concurrency was available.
+- **Root Cause**: Financial uncertainty doubled as physical occupancy and graph-task request IDs were reused across replacement execution leases.
+- **Resolution & Invariant**: Release timeout/failure slots while preserving old evidence; only validated replacement assessment leases can obtain a new physical ordinal. Keep live/completed and genuine integrity guards. Hash lease-bound request identity and use server ordinals for recovery/callbacks. Slot release is never proof of zero cost or replayable output.
+- **Verification**: Permanent RED→GREEN worker identity/timeout callback tests, admission policy tests, PostgreSQL replacement admission and late-usage replay, and browser reconciliation status verification.
