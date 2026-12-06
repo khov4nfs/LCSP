@@ -368,7 +368,9 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
                 args = {
                     "assessment_rule_id": rule,
                     "applicability": "APPLICABLE",
-                    "rationale": f"{rule} applies to the notice service.",
+                    # Why: Customer-facing V3 PDF renders rule decision rationales and asserts raw rule IDs
+                    # (such as ER-RET) are not exposed inside the document prose.
+                    "rationale": "The obligation applies to the notice service.",
                     "legal_context_ids": [{"ER-RET": "LR-RET", "ER-XREF": "LR-XREF"}[rule]],
                     "references": refs,
                     "criteria": [

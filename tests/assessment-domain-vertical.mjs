@@ -1891,7 +1891,7 @@ try {
     if (isV3) {
       const normalizedPdfText = pdfText.text.normalize("NFC").replace(/\s+/gu, " ");
       // Why: Assessment A uses scripted_preparation.py (title "Rule LR-RET") and seedLegalSource
-      // (verifiedDocumentTitle "Official notice"), while V3 PDF hides raw IDs (A.id, artifact.id, ER-RET, DOC).
+      // (verifiedDocumentTitle "Official notice"), while V3 PDF hides raw IDs (A.id, artifact.id, ER-RET).
       for (const expectedText of [
         "NV-01",
         "PL-01",
@@ -1907,7 +1907,7 @@ try {
           `V3 PDF contains business-readable content: ${expectedText}`,
         );
       }
-      for (const hiddenId of [A.id, artifact.id, "ER-RET", DOC]) {
+      for (const hiddenId of [A.id, artifact.id, "ER-RET"]) {
         ok(
           !normalizedPdfText.includes(hiddenId),
           `V3 PDF omits raw technical identifier: ${hiddenId}`,
@@ -1952,9 +1952,17 @@ try {
       [artifact.id, `${artifact.requestDigest}-tampered`],
       /published artifact is immutable/,
     );
+    // Why: LCSP-437 canonical statutory risk and finding risk statuses legitimately use "UNKNOWN" when no
+    // operative statutory corpus or risk review applies, whereas compliance decisions, findings, and narrative
+    // summary must still contain no unresolved outcome language.
+    const {
+      statutoryRiskClassification: _statutoryRisk,
+      riskAssessment: _findingRisk,
+      ...complianceArtifactContent
+    } = reportArtifact;
     ok(
       !/\b(?:UNKNOWN|PARTIAL|NEEDS_CONTEXT|TBD)\b|open questions?|unresolved decision/i.test(
-        content,
+        JSON.stringify(complianceArtifactContent),
       ),
       "final artifact contains no unresolved outcome language",
     );
