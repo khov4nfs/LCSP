@@ -2,6 +2,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "./legal-library-version.config";
 import {
   ActivityIcon,
+  MonitorIcon,
   BookOpenIcon,
   LayoutDashboardIcon,
   ScaleIcon,
@@ -15,6 +16,12 @@ export const ADMIN_NAV_ITEMS = [
     href: "/admin",
     labelKey: "pages.admin.sidebar.navOverview",
     icon: LayoutDashboardIcon,
+  },
+  // Give live telemetry its own destination in the sidebar and breadcrumb.
+  {
+    href: "/admin/monitoring",
+    labelKey: "pages.admin.systemMonitoring.title",
+    icon: MonitorIcon,
   },
   {
     href: "/admin/users",

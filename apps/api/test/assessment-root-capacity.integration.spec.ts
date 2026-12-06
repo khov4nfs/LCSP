@@ -191,6 +191,59 @@ integration(
       });
     }
 
+    it("recovers the latest confirmed Root command until the runtime records delivery", async () => {
+      const demand = await enqueue();
+      const repository = new OutboxRepository(first as PrismaService);
+      const commandId = `fixture-command:${demand.assessmentId}`;
+      const overdue = new Date(Date.now() - 120_000);
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue, attempts: 1 },
+      });
+      // A stale, unreceived command for the same assessment must never be replayed.
+      const supersededId = `${commandId}:superseded`;
+      await first.outboxMessage.create({
+        data: {
+          id: supersededId,
+          aggregateType: OutboxAggregateType.ASSESSMENT,
+          aggregateId: demand.assessmentId,
+          eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+          status: OutboxStatus.PUBLISHED,
+          payload: { assessmentId: demand.assessmentId, idempotencyKey: supersededId },
+          createdAt: overdue,
+          publishedAt: overdue,
+        },
+      });
+      await first.assessmentRootAdmissionRequest.create({
+        data: { commandId: supersededId, assessmentId: demand.assessmentId, requestedAt: overdue },
+      });
+
+      const publish = async () =>
+        repository.withPendingBatch(10, async (messages, tx) => {
+          for (const message of messages) {
+            await repository.markPublished(tx, message.id, new Date(), true);
+          }
+          return messages.map((message) => message.id);
+        });
+
+      expect(await publish()).toEqual([commandId]);
+      expect(await publish()).toBeNull();
+
+      // Another lost publication is still recoverable after the retry delay.
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue },
+      });
+      expect(await publish()).toEqual([commandId]);
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue },
+      });
+      expect(await a.reserve(demand)).toMatchObject({ admitted: true });
+      expect(await publish()).toBeNull();
+      await a.release(demand);
+    });
+
     it("keeps live Root slots during DLQ replay and reopens only quiescent intent", async () => {
       const one = await enqueue();
       const repository = new OutboxRepository(first as PrismaService);

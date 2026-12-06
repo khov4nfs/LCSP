@@ -4994,7 +4994,7 @@ export const enPages = {
       TOOL_COMPLETED: "Tool returned",
       TOOL_FAILED: "Tool failed",
     },
-    systemMonitoring: { runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
+    systemMonitoring: { sectionTitle: "Runtime and infrastructure", runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
     actions: {
       saving: "Saving",
       checking: "Checking",

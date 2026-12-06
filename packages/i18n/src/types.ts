@@ -4396,7 +4396,7 @@ export type PagesMessages = {
       TOOL_COMPLETED: string;
       TOOL_FAILED: string;
     };
-    systemMonitoring: { runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
+    systemMonitoring: { sectionTitle: string; runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
     actions: {
       saving: string;
       checking: string;

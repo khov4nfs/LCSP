@@ -824,3 +824,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: the preview subprocess loaded `.env` before checking `--apply`; local verification passed only because the workstation had that file, while clean CI failed with ENOENT.
 - Invariant: pure previews return before loading database configuration; the regression must run from an isolated directory without `.env` and preserve any existing manifest.
 - Verification: the isolated preview failed before moving environment loading and passed afterward; the locale regression also now asserts the approved seven-day overview default in both languages.
+
+## 2026-12-07 — Verify Root receipt after customer resolution
+- **Context / Symptom**: An accepted answer resolved the final human request while the audit still displayed the customer-wait state.
+- **Root Cause**: The Root resume command was broker-confirmed, but the assessment had no delivery receipt, slot or new execution lease. The point of loss before admission was unconfirmed.
+- **Resolution & Invariant**: Check the durable fact, lifecycle, command, admission and execution lease in order. A targeted replay must preserve the existing command identity and use canonical admission after confirming that the checkpoint is interrupted, no human blockers remain and no slot or lease is held.
+- **Verification**: One confirmed replay on Fogewise produced a delivery receipt, admitted run, RUNNING transition and subsequent assessment activity without editing domain rows.
+- **Local regression fix**: The outbox had exhausted its one automatic replay without a delivery receipt. Recover only the latest unreceived command while its Assessment is active, with a one-minute gap between repeat publications. The PostgreSQL regression starts from a previously recovered command and verifies throttling, supersession and stopping at admission.

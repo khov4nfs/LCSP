@@ -3080,9 +3080,58 @@ def test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconcili
     rejected = [m for m in result["messages"] if isinstance(m, ToolMessage)
                 and m.tool_call_id in {"mixed-task", "mixed-finalize"}]
     assert len(rejected) == 2
-    assert all(json.loads(m.content)["reason"] == "ONE_DELEGATED_TASK_PER_TURN" for m in rejected)
+    assert all(json.loads(m.content)["reason"] == "INVALID_RESEARCH_BATCH" for m in rejected)
     assert sum(kind == "finalization" for kind, _ in client.calls) == 1
     assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize(("task_count", "rejected"), [(4, False), (5, True)])
+def test_root_allows_at_most_four_research_tasks_in_one_turn(tmp_path, task_count, rejected):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    response = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": str(index), "subagent_type": RESEARCHER_NAME}, "id": f"task-{index}"}
+        for index in range(task_count)
+    ])
+    feedback = middleware.after_model({"messages": [response]}, None)
+    assert (feedback is not None) == rejected
+
+
+def test_four_native_researchers_overlap_and_keep_distinct_lineage(tmp_path):
+    from threading import Barrier
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from middleware.usage_metering import _active_agent_role
+
+    ready = Barrier(4, timeout=5)
+
+    class ParallelResearchModel(RootScriptedModel):
+        def _generate(self, messages, **kwargs):
+            if _active_agent_role.get() == RESEARCHER_NAME:
+                # A serial delegate or lost role context cannot satisfy this barrier.
+                ready.wait()
+                return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Unverified lead"))])
+            return super()._generate(messages, **kwargs)
+
+    batch = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": f"Inspect path {index}", "subagent_type": RESEARCHER_NAME}, "id": f"task-{index}"}
+        for index in range(4)
+    ])
+    client = FakeClient()
+    result = run_assessment_root(
+        client, ASSESSMENT,
+        backend_factory=lambda *_: (FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True), None),
+        model=ParallelResearchModel(responses=[batch, *complete_root_messages()]),
+        governance=(),
+    )
+    assert result["state"] == "SUCCEEDED"
+    activity = [body for kind, body in client.calls if kind == "activity"]
+    started = [event for event in activity if event["labelKey"] == "assessment.activity.taskStarted"]
+    finished = [event for event in activity if event["labelKey"] == "assessment.activity.taskFinished"]
+    assert len(started) == len(finished) == 4
+    assert len({event["executionId"] for event in started}) == 4
+    assert {event["executionId"] for event in started} == {event["executionId"] for event in finished}
+    assert all(event["parentExecutionId"] == EXECUTION for event in activity)
 
 
 def test_benchmark_no_delegation_removes_native_task_without_removing_root_tools(tmp_path):
@@ -3216,7 +3265,7 @@ def test_mixed_native_delegation_turn_rejects_sibling_decision_fact_or_finalize(
     result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config={"configurable": {"thread_id": THREAD}})
     rejected = [m for m in result["messages"] if isinstance(m, ToolMessage) and m.tool_call_id in {"mix-task", "mix-sibling"}]
     assert len(rejected) == 2
-    assert all(json.loads(m.content)["reason"] == "ONE_DELEGATED_TASK_PER_TURN" for m in rejected)
+    assert all(json.loads(m.content)["reason"] == "INVALID_RESEARCH_BATCH" for m in rejected)
     assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
     assert sum(kind == "finalization" for kind, _ in client.calls) == 1
 

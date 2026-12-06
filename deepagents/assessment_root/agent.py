@@ -10,6 +10,7 @@ from __future__ import annotations
 from runtime_instruction_bundle import runtime_instruction
 
 from pathlib import Path
+from threading import RLock
 import json
 import os
 from types import SimpleNamespace
@@ -35,6 +36,7 @@ from tools.common.capabilities.platform.logging import get_logger
 ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding="utf-8")
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
+MAX_PARALLEL_RESEARCHERS = 4
 # Graph tools search; governed Root tools mint accepted source references.
 _GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
 logger = get_logger(__name__)
@@ -59,7 +61,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run one repository-researcher task alone. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
+    "task": "Run up to four independent repository-researcher tasks together, with no other tools in that turn. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields per task. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -141,11 +143,30 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     def __init__(self, run: RootRun) -> None:
         self.run = run
+        self._root_tools_lock = RLock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
         self._stagnant_turns: int = 0
         self._total_continuations: int = 0
         self._last_tool_sig: tuple[Any, ...] | None = None
         self._repeated_tool_turns: int = 0
+
+    def wrap_tool_call(self, request, handler):
+        """Business purpose: Parallelize read-only delegation while serializing Root authority.
+
+        Business rules:
+        - Only the researcher task bypasses the Root tool lock; other tools may read or change shared state.
+        Execution flow:
+        1. Dispatch delegated research directly, or hold the run-local lock during a Root tool call.
+        Failure cases:
+        - Release the lock on failure or interruption and preserve the tool outcome.
+        Side effects:
+        - Runs the selected tool under its existing authority and checkpoint context.
+        """
+        if request.tool_call["name"] == "task":
+            return handler(request)
+        # Root tools share repository evidence, checkpoint and decision state.
+        with self._root_tools_lock:
+            return handler(request)
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -173,13 +194,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
-        - Reject the whole tool turn before execution when it would ask multiple questions or combine a delegated task with other calls; saved tool/checkpoint replay stays unchanged.
+        - Reject the whole tool turn when it would ask multiple questions, exceed four delegated tasks or mix delegated research with other calls.
         Execution flow:
         1. Inspect the model response.
-        2. Return tool feedback when a new turn exceeds the question limit or combines delegation with other tools.
+        2. Return tool feedback for a turn that violates the question or delegation limits.
         3. Reload canonical status and request another tool-using turn if unfinished.
         Failure cases:
-        - Multiple questions return HUMAN_REQUEST_INVALID; mixed delegation returns an isolated-task retry without executing any tool from that turn.
+        - Multiple questions return HUMAN_REQUEST_INVALID; invalid delegation batches return tool feedback without executing any call in the turn.
         - Open human blockers without native interrupt reject completion.
         Side effects:
         - Reads API context and adds a native continuation message; no legal decision is persisted.
@@ -189,11 +210,14 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return None
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
-        if any(call["name"] == "task" for call in response.tool_calls) and len(response.tool_calls) != 1:
+        task_count = sum(call["name"] == "task" for call in response.tool_calls)
+        if task_count and (
+            task_count != len(response.tool_calls) or task_count > MAX_PARALLEL_RESEARCHERS
+        ):
             feedback = json.dumps({
                 "ok": False,
-                "reason": "ONE_DELEGATED_TASK_PER_TURN",
-                "message": "Run one bounded research task alone; inspect and reconcile its result before other calls.",
+                "reason": "INVALID_RESEARCH_BATCH",
+                "message": "Run up to four independent research tasks without other tools in the same turn, then reconcile their results.",
             })
             return {
                 "messages": [
@@ -386,7 +410,7 @@ def create_assessment_root_agent(
     - Production metering also governs independent semantic review; scripted rehearsals may explicitly enable the reviewer without changing production policy.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
-    - Native tool/research batches run one at a time until shared search and usage attribution is proven safe for parallel children; independent Roots have independent graphs.
+    - Up to four isolated read-only delegates can investigate independent questions concurrently; the Root serializes its own tools and reconciles all leads before making decisions.
 
     Execution flow:
     1. Resolve the configured model and default governance when callers do not supply them.
@@ -556,7 +580,7 @@ def create_assessment_root_agent(
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,
-        ).with_config(agent_graph_config({"max_concurrency": 1}))
+        ).with_config(agent_graph_config({"max_concurrency": MAX_PARALLEL_RESEARCHERS}))
     # Record the actual registered graph tools on the run so callers/evals can verify the active arm.
     get_graph = getattr(compiled, "get_graph", None)
     if callable(get_graph):

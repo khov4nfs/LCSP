@@ -723,7 +723,12 @@ def run_assessment_root(
                 elif control_wait and (not expected or recovered):
                     if not checkpoint_authorized:
                         raise NativeCheckpointAuthorizationError("native Stop checkpoint lacks server authorization")
-                    if len(control_wait) != 1 or control_wait[0].value["targetExecutionId"] != run.execution_id:
+                    # A single Stop can be observed by several parallel researchers.
+                    if any(
+                        item.value.get("targetExecutionId") != run.execution_id
+                        or item.value.get("controlRequestId") != control_wait[0].value["controlRequestId"]
+                        for item in control_wait
+                    ):
                         raise NativeCheckpointAuthorizationError("native Stop checkpoint does not match server execution")
                     checkpoint_id = actual
                     control_request_id = control_wait[0].value["controlRequestId"]
@@ -731,7 +736,8 @@ def run_assessment_root(
                 elif budget_wait and (not expected or recovered):
                     if not checkpoint_authorized:
                         raise NativeCheckpointAuthorizationError("native budget pause checkpoint lacks server authorization")
-                    if len(budget_wait) != 1 or budget_wait[0].value.get("targetExecutionId") != run.execution_id:
+                    # Parallel branches can observe the same budget pause at one checkpoint.
+                    if any(item.value.get("targetExecutionId") != run.execution_id for item in budget_wait):
                         raise NativeCheckpointAuthorizationError("native budget pause checkpoint does not match server execution")
                     checkpoint_id = actual
                     pause_reason = budget_wait[0].value["reason"]
@@ -740,11 +746,12 @@ def run_assessment_root(
                     # Why: Adding a fresh user packet at this pending after_model interrupt restarts the paid model node.
                     # How: Resume the exact server-bound native interrupt so execution advances past the settled response.
                     # Invariant: A top-up never authorizes a duplicate provider dispatch for the completed invocation.
-                    if len(payment_wait) != 1 or payment_wait[0].value.get("targetExecutionId") != run.execution_id:
+                    if any(item.value.get("targetExecutionId") != run.execution_id for item in payment_wait):
                         raise NativeCheckpointAuthorizationError("native payment checkpoint does not match server execution")
                     if not checkpoint_authorized:
                         raise NativeCheckpointAuthorizationError("native payment checkpoint lacks server authorization")
-                    packet = Command(resume={payment_wait[0].id: {"paymentContinued": True}})
+                    # Resume every paid branch with the same verified execution binding.
+                    packet = Command(resume={item.id: {"paymentContinued": True} for item in payment_wait})
                 elif pending and context["openHumanRequestIds"]:
                     if not checkpoint_authorized:
                         raise NativeCheckpointAuthorizationError("human interrupt checkpoint lacks server authorization")
@@ -802,7 +809,12 @@ def run_assessment_root(
                         }
                     ]
                     if controls:
-                        if len(controls) != 1 or controls[0].value["targetExecutionId"] != run.execution_id:
+                        # Record one Stop request even if multiple branches saw its signal.
+                        if any(
+                            item.value.get("targetExecutionId") != run.execution_id
+                            or item.value.get("controlRequestId") != controls[0].value["controlRequestId"]
+                            for item in controls
+                        ):
                             raise NativeCheckpointAuthorizationError("native Stop checkpoint does not match server execution")
                         control_request_id = controls[0].value["controlRequestId"]
                         final_state = EXECUTION_PAUSED
