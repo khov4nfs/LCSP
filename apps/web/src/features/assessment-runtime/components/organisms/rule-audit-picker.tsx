@@ -73,7 +73,8 @@ import {
   toggleMatchingSelection,
   toggleRuleSelection,
 } from "../../utils/rule-selection";
-import { ChevronLeftIcon } from "lucide-react";
+import { ChevronLeftIcon, RotateCcwIcon } from "lucide-react";
+import { failedRuleIdsOf } from "../../utils/audit-run-state";
 import { AuditProgressPanel } from "../molecules/audit-progress-panel";
 import { RuleFilterBar } from "../molecules/rule-filter-bar";
 import {
@@ -266,6 +267,9 @@ export function RuleAuditPicker({
   const discoveryRuns = discovery.data?.available ? discovery.data.runs : [];
   const completedRuns = discoveryRuns.filter((run) => run.discovery.available);
   const eligibleIds = selectableRuleIds(rules);
+  // Why: Collect only failed/interrupted rules for single-rule or batch restore without touching completed decisions.
+  const failedCatalogRuleIds = failedRuleIdsOf(rules);
+  const failedRunRuleIds = failedRuleIdsOf(latest?.rules ?? []);
 
   /**
    * Business purpose: Protect the customer's selection from late Discovery defaults.
@@ -658,6 +662,17 @@ export function RuleAuditPicker({
               selectedCount={selectedIds.length}
               totalCount={data.total}
               nonCompliantSelectedCount={selectedNonCompliant}
+              failedCount={failedCatalogRuleIds.length}
+              retryingFailed={submit.isPending || retry.isPending}
+              onRetryFailed={
+                canStart && failedCatalogRuleIds.length > 0
+                  ? () =>
+                      void start(
+                        RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+                        failedCatalogRuleIds,
+                      )
+                  : undefined
+              }
               onClearSelection={() => editSelection([])}
               onReviewDiscovery={
                 discoveryRuns.length ? () => setDiscoveryOpen(true) : undefined
@@ -696,13 +711,46 @@ export function RuleAuditPicker({
                   }),
                 };
               })}
-              retrying={retry.isPending}
+              // Disable per-rule and header retry controls while either submission or retry is in flight.
+              retrying={retry.isPending || submit.isPending}
               paused={paused}
               onReviewResult={(ruleId) => onViewFindings?.(ruleId)}
+              // Why: Wire per-rule Retry directly to SELECTED_RULES with `[ruleId]` so restoring a single failed rule never re-runs completed siblings.
+              // How: Guard by `canStart` so an active run cannot double-submit while failed/completed/cancelled runs dispatch immediately.
+              onRetryRule={
+                canStart
+                  ? (ruleId) => {
+                      void start(RULE_AUDIT_SCOPE_MODES.SELECTED_RULES, [
+                        ruleId,
+                      ]);
+                    }
+                  : undefined
+              }
               extraActions={
                 <>
                   {runtimeControls}
-                  {latest?.status === RULE_AUDIT_STATUSES.FAILED ? (
+                  {/* Why: When specific rules failed, submit a new SELECTED_RULES request containing ONLY failedRuleIds instead of replaying the whole previous request (including succeeded rules). */}
+                  {canStart && failedRunRuleIds.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={submit.isPending || retry.isPending}
+                      onClick={() =>
+                        void start(
+                          RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
+                          failedRunRuleIds,
+                        )
+                      }
+                    >
+                      <RotateCcwIcon
+                        className="mr-1.5 size-3.5"
+                        aria-hidden="true"
+                      />
+                      {copy("ruleAudit.retryFailedRules")}
+                    </Button>
+                  ) : null}
+                  {latest?.status === RULE_AUDIT_STATUSES.FAILED &&
+                  failedRunRuleIds.length === 0 ? (
                     <Button
                       type="button"
                       variant="outline"

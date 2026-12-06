@@ -310,9 +310,15 @@ export class AssessmentRuleAuditService {
               },
             },
           }),
+          // Why: Include each item's request status and revision so an unresolved rule from an earlier failed request keeps FAILED progress even after a separate rule runs later.
+          // How: Query the owning request's status/revision alongside each item and pick the highest revision per rule below.
+          // Invariant: Existing owner-scoped request boundaries and mocks omitting `request` continue to work safely.
           tx.assessmentRuleAuditItem.findMany({
             where: { request: { assessmentId } },
-            select: { assessmentRuleId: true },
+            select: {
+              assessmentRuleId: true,
+              request: { select: { status: true, requestRevision: true } },
+            },
           }),
           tx.assessmentDecisionCoverage.findMany({
             where: { assessmentId },
@@ -390,6 +396,27 @@ export class AssessmentRuleAuditService {
       const latestIds = new Set(
         latestRequest?.rules.map((item) => item.assessmentRuleId) ?? [],
       );
+      // Why: A rule that failed in an earlier request would appear QUEUED if later requests excluded it and lacked a per-rule request status lookup.
+      // How: Track the status from the highest requestRevision each rule actually participated in, falling back to latestRequest for matching IDs.
+      // Invariant: Only unresolved rules consult requestStatus in progressOf(); accepted RESULT_READY decisions are unaffected.
+      const latestRuleRequestByRule = new Map<
+        string,
+        { status: string; requestRevision: number }
+      >();
+      for (const item of allItems as Array<{
+        assessmentRuleId: string;
+        request?: { status?: string; requestRevision?: number } | null;
+      }>) {
+        if (!item.request?.status) continue;
+        const revision = item.request.requestRevision ?? 0;
+        const previous = latestRuleRequestByRule.get(item.assessmentRuleId);
+        if (!previous || revision >= previous.requestRevision) {
+          latestRuleRequestByRule.set(item.assessmentRuleId, {
+            status: item.request.status,
+            requestRevision: revision,
+          });
+        }
+      }
       const covered = new Map(
         coverage.map((row) => [row.assessmentRuleId, row]),
       );
@@ -498,7 +525,7 @@ export class AssessmentRuleAuditService {
               hasOpenRequest: waiting.has(rule.assessmentRuleId),
               requestStatus: latestIds.has(rule.assessmentRuleId)
                 ? latestRequest?.status
-                : undefined,
+                : latestRuleRequestByRule.get(rule.assessmentRuleId)?.status,
             }),
             decisionId:
               row?.currentDecision?.state ===

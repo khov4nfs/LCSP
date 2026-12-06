@@ -7,8 +7,18 @@ import {
 } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_RUNTIME_CONTROL_STATES as CTRL } from "@lcsp/contracts/evidence";
 import { LOCALES } from "@lcsp/contracts/shared";
+import { ASSESSMENT_AUDIT_MODES } from "@lcsp/contracts/assessment-domain";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AssessmentRuntimeControls } from "../src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx";
+import { AssessmentChatView } from "../src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx";
+import {
+  ASSESSMENT_ID as CHAT_ASSESSMENT_ID,
+  EXECUTION_ID as CHAT_EXECUTION_ID,
+  RULE_SET_ID,
+  COMMIT,
+  SNAPSHOT_ID,
+  detail as buildAssessmentDetail,
+} from "./support/assessment-conversation-fixtures.ts";
 import {
   projectAssessmentRuntimeControl,
   RUNTIME_CONTROL_BUTTON_ACTIONS,
@@ -294,4 +304,168 @@ test("Boolean mode treats false as valid explicit answer, keeps I don't know dis
     { doesNotKnow: true },
   ]);
   assert.ok(view.querySelector('[role="alert"]'));
+});
+
+test("AssessmentChatView preserves single Pause and Resume buttons in workspace header across all tabs in CUSTOMER_SELECTED mode", async () => {
+  const runningDetail = buildAssessmentDetail({
+    lifecycle: LIFE.ACTIVE,
+    execution: EXEC.RUNNING,
+  });
+  runningDetail.case = {
+    ...runningDetail.case!,
+    auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+    auditRequestRevision: 1,
+  };
+  const runningRuleCatalog = {
+    assessmentId: CHAT_ASSESSMENT_ID,
+    ruleSetVersionId: RULE_SET_ID,
+    ruleSetDigest: "d".repeat(64),
+    repositorySnapshotId: SNAPSHOT_ID,
+    repositoryCommit: COMMIT,
+    auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+    latestRequestId: null,
+    latestRequestStatus: null,
+    total: 0,
+    offset: 0,
+    nextOffset: null,
+    groups: [],
+    rules: [],
+  };
+  const stubRunning = installFetch({
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}`]: runningDetail,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/human-requests`]: {
+      assessmentId: CHAT_ASSESSMENT_ID,
+      caseRevision: 1,
+      requests: [],
+    },
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/events?afterSequence=0&limit=500`]:
+      {
+        assessmentId: CHAT_ASSESSMENT_ID,
+        events: [],
+        lastSequence: 0,
+      },
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/repository-setup`]: null,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/rules`]: runningRuleCatalog,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/runtime/control`]: {
+      state: CTRL.running,
+      targetRunId: CHAT_EXECUTION_ID,
+      requestId: null,
+    },
+    [`POST /api/assessments/${CHAT_ASSESSMENT_ID}/runtime/stop`]: {
+      state: CTRL.stopRequested,
+      targetRunId: CHAT_EXECUTION_ID,
+      requestId: null,
+    },
+  });
+  try {
+    const view = render(
+      withQueryClient(<AssessmentChatView assessmentId={CHAT_ASSESSMENT_ID} />),
+    );
+    await settle();
+    const stopInHeader = view.querySelector<HTMLButtonElement>(
+      'header [data-runtime-action="stop"]',
+    );
+    assert.ok(
+      stopInHeader,
+      "Expected Pause button in workspace header on Overview tab while RUNNING",
+    );
+    assert.equal(
+      view.querySelectorAll('[data-runtime-action="stop"]').length,
+      1,
+      "Pause button must render once without duplication",
+    );
+
+    // Switching away from Overview must keep the Pause button visible in the header.
+    const findingsTab = byText(view, "button", "Findings");
+    assert.ok(findingsTab);
+    click(findingsTab);
+    await settle();
+    const stopOnFindings = view.querySelector<HTMLButtonElement>(
+      'header [data-runtime-action="stop"]',
+    );
+    assert.ok(
+      stopOnFindings,
+      "Expected Pause button in workspace header on Findings tab",
+    );
+
+    click(stopOnFindings);
+    await settle();
+    assert.ok(
+      stubRunning.calls.some(
+        (call) =>
+          call.method === "POST" &&
+          call.url.endsWith(`/api/assessments/${CHAT_ASSESSMENT_ID}/runtime/stop`),
+      ),
+    );
+  } finally {
+    stubRunning.restore();
+  }
+
+  const pausedDetail = buildAssessmentDetail({
+    lifecycle: LIFE.PAUSED,
+    execution: EXEC.PAUSED,
+  });
+  pausedDetail.case = {
+    ...pausedDetail.case!,
+    auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+    auditRequestRevision: 1,
+  };
+  const stubPaused = installFetch({
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}`]: pausedDetail,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/human-requests`]: {
+      assessmentId: CHAT_ASSESSMENT_ID,
+      caseRevision: 1,
+      requests: [],
+    },
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/events?afterSequence=0&limit=500`]:
+      {
+        assessmentId: CHAT_ASSESSMENT_ID,
+        events: [],
+        lastSequence: 0,
+      },
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/repository-setup`]: null,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/rules`]: runningRuleCatalog,
+    [`GET /api/assessments/${CHAT_ASSESSMENT_ID}/runtime/control`]: {
+      state: CTRL.stopped,
+      targetRunId: CHAT_EXECUTION_ID,
+      requestId: null,
+    },
+    [`POST /api/assessments/${CHAT_ASSESSMENT_ID}/runtime/continue`]: {
+      state: CTRL.resumeRequested,
+      targetRunId: CHAT_EXECUTION_ID,
+      requestId: null,
+    },
+  });
+  try {
+    const view = render(
+      withQueryClient(<AssessmentChatView assessmentId={CHAT_ASSESSMENT_ID} />),
+    );
+    await settle();
+    const resumeInHeader = view.querySelector<HTMLButtonElement>(
+      'header [data-runtime-action="continue"]',
+    );
+    assert.ok(
+      resumeInHeader,
+      "Expected Resume button in workspace header on Overview tab while PAUSED",
+    );
+    assert.equal(
+      view.querySelectorAll('[data-runtime-action="continue"]').length,
+      1,
+      "Resume button must render once without duplication",
+    );
+
+    click(resumeInHeader);
+    await settle();
+    assert.ok(
+      stubPaused.calls.some(
+        (call) =>
+          call.method === "POST" &&
+          call.url.endsWith(
+            `/api/assessments/${CHAT_ASSESSMENT_ID}/runtime/continue`,
+          ),
+      ),
+    );
+  } finally {
+    stubPaused.restore();
+  }
 });
