@@ -58,6 +58,8 @@ export const billingWalletViewSchema = z.object({
   reservedCredits: nonNegativeIntegerText,
   totalCredits: nonNegativeIntegerText,
   version: z.number().int().safe().nonnegative(),
+  // Optional boolean conveys spendable balance even when v2 microcredits are below 1 whole credit.
+  hasSpendableBalance: z.boolean().optional(),
 });
 export type BillingWalletView = z.infer<typeof billingWalletViewSchema>;
 

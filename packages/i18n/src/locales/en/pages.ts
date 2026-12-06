@@ -872,6 +872,12 @@ export const enPages = {
       title: "Choose rules to audit",
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",
+      insufficientBalanceTitle: "Insufficient balance to continue",
+      insufficientBalanceAuditDescription:
+        "Your account does not have enough token balance to run an audit on the selected rules. Top up your balance to continue.",
+      insufficientBalanceDiscoveryDescription:
+        "Your account does not have enough token balance to run repository discovery. Top up your balance to continue.",
+      topUpCta: "Top up balance",
       discovery: {
         title: "Repository analysis",
         description:
@@ -5390,16 +5396,46 @@ export const enPages = {
         "Status and gateway filter the transaction list and export. Summary totals follow the reporting period.",
       viewAttention: "View payments needing attention",
       decision: {
-        creditShort: "Credit wallet", refundShort: "Record refund", rejectShort: "Close case",
-        title: "Resolve payment", action: "Decision", credit: "Credit the matched order", refund: "Record completed bank refund", reject: "Close without crediting",
-        paymentCode: "Order payment code", rationale: "Evidence and reason", refundReference: "Bank refund reference",
-        refundNote: "Transfer the money back through your bank first. This action only records a full refund; it does not send money.",
-        refundAcknowledgement: "I verified that the full received amount has already been returned.",
-        required: "Complete the required evidence.", loading: "Loading current payment…", error: "The decision could not be completed. Check the evidence and reload the payment before retrying.", reload: "Reload payment",
-        refunded: "Bank refund recorded", closed: "Payment closed", outgoing: "This is an outgoing transfer. It cannot be credited or recorded as an incoming payment refund.",
-        preview: "Review recipient and credits", credits: "credits", refundSummary: "Full bank refund to record", rejectSummary: "Close without crediting or refunding",
-        confirmCredit: "Confirm credit", confirmRefund: "Confirm refund record", confirmReject: "Confirm closure", keepPending: "Leave unchanged",
-        stale: "Another decision has changed this payment. Reload it and review again.", mismatch: "Received money does not match the order amount. No credits were added.", notFound: "Payment or order code not found.", ownerConflict: "This payment is already linked to another order or customer.", ineligible: "The payment or order is not eligible for this action.",
+        creditShort: "Credit wallet",
+        refundShort: "Record refund",
+        rejectShort: "Close case",
+        title: "Resolve payment",
+        action: "Decision",
+        credit: "Credit the matched order",
+        refund: "Record completed bank refund",
+        reject: "Close without crediting",
+        paymentCode: "Order payment code",
+        rationale: "Evidence and reason",
+        refundReference: "Bank refund reference",
+        refundNote:
+          "Transfer the money back through your bank first. This action only records a full refund; it does not send money.",
+        refundAcknowledgement:
+          "I verified that the full received amount has already been returned.",
+        required: "Complete the required evidence.",
+        loading: "Loading current payment…",
+        error:
+          "The decision could not be completed. Check the evidence and reload the payment before retrying.",
+        reload: "Reload payment",
+        refunded: "Bank refund recorded",
+        closed: "Payment closed",
+        outgoing:
+          "This is an outgoing transfer. It cannot be credited or recorded as an incoming payment refund.",
+        preview: "Review recipient and credits",
+        credits: "credits",
+        refundSummary: "Full bank refund to record",
+        rejectSummary: "Close without crediting or refunding",
+        confirmCredit: "Confirm credit",
+        confirmRefund: "Confirm refund record",
+        confirmReject: "Confirm closure",
+        keepPending: "Leave unchanged",
+        stale:
+          "Another decision has changed this payment. Reload it and review again.",
+        mismatch:
+          "Received money does not match the order amount. No credits were added.",
+        notFound: "Payment or order code not found.",
+        ownerConflict:
+          "This payment is already linked to another order or customer.",
+        ineligible: "The payment or order is not eligible for this action.",
       },
       overviewTab: "Overview",
       transactionsTab: "Transactions",
@@ -5713,7 +5749,8 @@ export const enPages = {
       settlement: {
         compensate: "Compensate a debit",
         title: "Add recovered usage",
-        description: "Use provider records. Pricing and debit mode come from the original call.",
+        description:
+          "Use provider records. Pricing and debit mode come from the original call.",
         inputTokens: "Uncached input tokens",
         outputTokens: "Output tokens",
         totalTokens: "Total tokens (if known)",
@@ -5741,16 +5778,21 @@ export const enPages = {
         shadowMode: "SHADOW · No wallet debit",
         offMode: "OFF · No wallet debit",
         success: "Settlement completed",
-        successDescription: "Usage is saved and the case is resolved. The model was not called again.",
+        successDescription:
+          "Usage is saved and the case is resolved. The model was not called again.",
         done: "Done",
-        validationError: "Check the marked fields. Token counts must be nonnegative integers and totals must be consistent.",
-        priceError: "The original pinned price is missing or incomplete for these tokens. Settlement is unavailable.",
-        staleError: "The case, wallet or settlement settings changed. Review the cost again before confirming.",
+        validationError:
+          "Check the marked fields. Token counts must be nonnegative integers and totals must be consistent.",
+        priceError:
+          "The original pinned price is missing or incomplete for these tokens. Settlement is unavailable.",
+        staleError:
+          "The case, wallet or settlement settings changed. Review the cost again before confirming.",
         error: "Unable to complete this action. Reload the case and try again.",
         otherActions: "Other case actions",
       },
       workspace: {
-        interruptedHint: "The slot is released. Resume starts a new AI call and may incur an additional charge. The previous call remains pending reconciliation.",
+        interruptedHint:
+          "The slot is released. Resume starts a new AI call and may incur an additional charge. The previous call remains pending reconciliation.",
         waitingOutcome: "Awaiting outcome verification",
         inProgress: "Model call in progress",
         resolvedStatus: "Invocation resolved",
@@ -5758,9 +5800,11 @@ export const enPages = {
         missingPrice: "Original price unavailable",
         incompletePrice: "A token bucket has no unit price",
         unsupportedPrice: "Usage includes an unpriced token bucket",
-        runningHint: "A model call is using one of the three AI slots for this wallet. New calls wait only when all three slots are occupied; this does not suspend the account.",
+        runningHint:
+          "A model call is using one of the three AI slots for this wallet. New calls wait only when all three slots are occupied; this does not suspend the account.",
 
-        cacheWrite: "Cache write · total", reasoning: "Reasoning",
+        cacheWrite: "Cache write · total",
+        reasoning: "Reasoning",
         input: "Input",
         output: "Output",
         cached: "Cache read",
@@ -5780,7 +5824,8 @@ export const enPages = {
         released: "AI slot released",
         unknownImpact: "Needs verification",
         usagePending: "Waiting for token usage",
-        usagePendingHint: "The response completed and its AI slot is released. Token usage is unavailable; no credits were debited. The case remains open for review.",
+        usagePendingHint:
+          "The response completed and its AI slot is released. Token usage is unavailable; no credits were debited. The case remains open for review.",
         pricing: "Waiting for pricing",
         timeout: "Provider outcome unknown",
         missingUsage: "Missing token usage",
@@ -5799,7 +5844,8 @@ export const enPages = {
           "Usage is saved. This case does not hold the AI slot. No credits have been debited; pricing is pending.",
         heldHint:
           "The previous call has an unresolved outcome and holds one of the three AI slots for the same wallet. New calls wait when all three slots are occupied; this does not suspend the account.",
-        resolvedHint: "This case no longer holds the AI slot. Other wallet or runtime checks still apply.",
+        resolvedHint:
+          "This case no longer holds the AI slot. Other wallet or runtime checks still apply.",
         summary: "Cases requiring an operational decision",
         count: "{count} cases",
         select: "Choose an action",
@@ -5809,8 +5855,7 @@ export const enPages = {
         actionsTab: "Actions",
       },
       title: "Model reconciliation",
-      description:
-        "Review unresolved model charges and customer impact.",
+      description: "Review unresolved model charges and customer impact.",
       readOnly: "Investigation and audited decisions",
       // Business labels change only presentation; the canonical decision codes sent to billing remain unchanged.
       decision: {
@@ -5822,8 +5867,7 @@ export const enPages = {
         auditRationale: "Reason (at least 10 characters)",
         artifactId: "Verified provider artifact ID",
         submit: "Save decision",
-        success:
-          "Decision saved.",
+        success: "Decision saved.",
         error: "The decision was not recorded. Review the case and retry.",
       },
       compensation: {
@@ -5969,11 +6013,13 @@ export const enPages = {
       streaming: "Streaming",
       remove: "Remove",
       choose: "Select…",
-      modelUnavailableForPricing: "This model has no enabled connection. Check AI Configuration before setting its price.",
+      modelUnavailableForPricing:
+        "This model has no enabled connection. Check AI Configuration before setting its price.",
       backToEditing: "Back to editing",
       confirmPriceUpdate: "Confirm update",
       confirmPriceSchedule: "Confirm schedule",
-      confirmPriceDescription: "Review these changes before updating the price.",
+      confirmPriceDescription:
+        "Review these changes before updating the price.",
       comparePrices: "Review price changes",
       currentPrice: "Current",
       newPrice: "New",
@@ -5985,12 +6031,18 @@ export const enPages = {
       appliedPrice: "Price applied",
       scheduledPrice: "Price scheduled for {time}",
       immediateTime: "Applies immediately using database time.",
-      overlapError: "This effective period overlaps an existing price. Adjust the time or choose the period to replace.",
-      stalePriceError: "The price period is no longer replaceable. Reload pricing and reopen the form; your input is still available here.",
-      intervalPriceError: "The effective time is invalid, in the past, or outside the price period being replaced. Choose a future time or apply immediately.",
-      connectionPriceError: "Unable to confirm the save. Retry without changing the form to reuse the same request identity.",
-      incompletePriceError: "The token rates are incomplete. Check the optional token policies and rates.",
-      identityPriceError: "This request identity conflicts with an earlier save. Reopen the form to start a new request.",
+      overlapError:
+        "This effective period overlaps an existing price. Adjust the time or choose the period to replace.",
+      stalePriceError:
+        "The price period is no longer replaceable. Reload pricing and reopen the form; your input is still available here.",
+      intervalPriceError:
+        "The effective time is invalid, in the past, or outside the price period being replaced. Choose a future time or apply immediately.",
+      connectionPriceError:
+        "Unable to confirm the save. Retry without changing the form to reuse the same request identity.",
+      incompletePriceError:
+        "The token rates are incomplete. Check the optional token policies and rates.",
+      identityPriceError:
+        "This request identity conflicts with an earlier save. Reopen the form to start a new request.",
       tokenPrices: "Token prices",
       modelSection: "Model",
       scheduleSection: "Effective time",
@@ -5999,11 +6051,15 @@ export const enPages = {
       timeError: "Choose a future date and time, or apply immediately.",
       localTimezone: "Time zone: {zone}",
       currentPolicies: "Current token policies",
-      preservedPolicies: "Unchanged token policies are preserved. Review shows the actual cache-write rates that will be saved.",
-      optionalRatesHint: "Leave a cache or reasoning price blank to charge no additional fee for that token bucket.",
-      priceEndsAt: "Effective until {time} (UTC). Existing schedule boundaries are preserved.",
+      preservedPolicies:
+        "Unchanged token policies are preserved. Review shows the actual cache-write rates that will be saved.",
+      optionalRatesHint:
+        "Leave a cache or reasoning price blank to charge no additional fee for that token bucket.",
+      priceEndsAt:
+        "Effective until {time} (UTC). Existing schedule boundaries are preserved.",
       cacheWriteTtlOverrides: "Use separate cache-write TTL prices",
-      cacheWriteTtlHint: "Off: the common price applies to all cache writes. On: set each TTL price separately; blank means not charged.",
+      cacheWriteTtlHint:
+        "Off: the common price applies to all cache writes. On: set each TTL price separately; blank means not charged.",
       cacheWrite5m: "Cache write · 5 minutes",
       cacheWrite1h: "Cache write · 1 hour",
       priceTitle: "Create or replace model price",
@@ -6182,11 +6238,13 @@ export const enPages = {
       labels: {
         cancelSchedule: "Cancel scheduled price",
         cancelTitle: "Cancel scheduled price?",
-        cancelDescription: "This price will not take effect. Any price period shortened for this schedule will be extended to cover it. Later schedules stay unchanged. The cancelled price remains in history.",
+        cancelDescription:
+          "This price will not take effect. Any price period shortened for this schedule will be extended to cover it. Later schedules stay unchanged. The cancelled price remains in history.",
         keepSchedule: "Keep schedule",
         confirmCancel: "Cancel schedule",
         cancelling: "Cancelling…",
-        cancelFailed: "Unable to confirm cancellation. Reload pricing and try again; this period may have changed or started.",
+        cancelFailed:
+          "Unable to confirm cancellation. Reload pricing and try again; this period may have changed or started.",
         cancelledNotice: "The scheduled price has been cancelled.",
 
         notAssigned: "No effective period",

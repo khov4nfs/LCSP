@@ -11,6 +11,7 @@ import { AssessmentDiscoveryRunStatus } from "@prisma/client";
 import { AssessmentDiscoveryRunService } from "./assessment-discovery-run.service.js";
 import type { AssessmentRepositoryDiscoveryService } from "./assessment-repository-discovery.service.js";
 import type { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
+import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 
@@ -242,6 +243,20 @@ function fixture() {
       findUnique: jest.fn(() => Promise.resolve({ currentAuditRequestId })),
     },
     assessmentDiscoveryRun: runQueries,
+    user: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({ role: "CUSTOMER", accessStatus: "ACTIVE" }),
+      ),
+    },
+    billingWallet: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          availableCredits: 100n,
+          balanceMicrocredits: 100_000_000n,
+          accountingUnitVersion: 1,
+        }),
+      ),
+    },
   };
   const prisma = {
     ...tx,
@@ -249,7 +264,10 @@ function fixture() {
       (
         callback: (client: unknown) => Promise<unknown>,
         _options?: { timeout?: number; maxWait?: number },
-      ) => callback(tx),
+      ) => {
+        void _options;
+        return callback(tx);
+      },
     ),
   };
   const outbox = {
@@ -270,8 +288,9 @@ function fixture() {
         discovery: null,
       }),
     ),
-    getOwnerDetailPage: jest.fn((_input: unknown) =>
-      Promise.resolve({
+    getOwnerDetailPage: jest.fn((_input: unknown) => {
+      void _input;
+      return Promise.resolve({
         recordId: randomUUID(),
         contentDigest: `sha256:${"a".repeat(64)}`,
         collection: "AI_USE_CASES",
@@ -280,8 +299,8 @@ function fixture() {
         limit: 100,
         nextOffset: null,
         items: [],
-      }),
-    ),
+      });
+    }),
     saveAuthorizedInTx: jest.fn((tx: unknown, input: unknown) => {
       void tx;
       void input;
@@ -770,5 +789,21 @@ describe("AssessmentDiscoveryRunService repository sets", () => {
         limit: 100,
       }),
     );
+  });
+
+  it("rejects explicit discovery start with 402 PAYMENT_REQUIRED when customer wallet has zero balance", async () => {
+    const { service, tx, rows, outbox } = fixture();
+    tx.billingWallet.findUnique.mockResolvedValue({
+      availableCredits: 0n,
+      balanceMicrocredits: 0n,
+      accountingUnitVersion: 1,
+    });
+
+    await expect(service.start(request())).rejects.toMatchObject({
+      status: 402,
+      response: { problem: { code: BILLING_ERROR_CODES.paymentRequired } },
+    });
+    expect(rows.size).toBe(0);
+    expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 });

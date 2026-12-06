@@ -436,6 +436,11 @@ try {
       `INSERT INTO "User"(id,email,"passwordHash","emailVerified","failedLoginCount",role,"updatedAt") VALUES ($1,$2,$3,true,0,'CUSTOMER',now())`,
       [id, email, hashSecret(password)],
     );
+    // Fund customer test fixtures so Discovery / Rule Audit billing balance gates pass in vertical runs.
+    await q(
+      `INSERT INTO "BillingWallet"(id,"userId","availableCredits","balanceMicrocredits","accountingUnitVersion",version,"updatedAt") VALUES ($1,$2,100000,100000000000,2,1,now())`,
+      [randomUUID(), id],
+    );
     const signIn = await http("POST", "/auth/sign-in", {
       body: { email, password, organization_id: "org-1" },
       worker: false,

@@ -824,6 +824,10 @@ export type PagesMessages = {
       // The readiness notice also explains when it is displaying original content.
       title: string;
       description: string;
+      insufficientBalanceTitle: string;
+      insufficientBalanceAuditDescription: string;
+      insufficientBalanceDiscoveryDescription: string;
+      topUpCta: string;
       discovery: {
         title: string;
         description: string;

@@ -52,6 +52,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import { assertOwnerHasSpendableBillingBalanceInTx } from "../../../../platform/billing/spendable-balance.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { validateRuleDecision } from "../../domain/decision-validator.js";
@@ -671,6 +672,13 @@ export class AssessmentRuleAuditService {
           correlationId,
           { status: HttpStatus.CONFLICT },
         );
+      // Why: Fail fast with 402 PAYMENT_REQUIRED when a customer has zero tokens/credits before enqueueing Root work.
+      // How: Verify spendable owner balance after replay/lifecycle/lease checks and before persisting the audit request.
+      // Invariant: Empty customer wallets never enqueue a QUEUED audit run that immediately stalls downstream.
+      await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+        ownerId,
+        correlationId,
+      });
       const nextRevision = domainCase.auditRequestRevision + 1;
       const id = randomUUID();
       const currentCoverage = await tx.assessmentDecisionCoverage.findMany({
@@ -834,6 +842,11 @@ export class AssessmentRuleAuditService {
           correlationId,
           { status: HttpStatus.CONFLICT },
         );
+      // Enforce the same spendable balance guard when retrying a failed selected-rule audit.
+      await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+        ownerId,
+        correlationId,
+      });
       await tx.assessmentRuleAuditRequest.update({
         where: { requestId },
         data: {
