@@ -739,3 +739,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: fast SHA-256 fingerprinting triggered CodeQL; a legacy test confused an undefined RHF field with a leaked credential.
 - Invariant: credential fingerprints use slow deterministic derivation; secret isolation is checked on serialized requests as well as form values.
 - Verification: provider-generation.spec.ts and admin-ai-configuration.test.ts reproduce failures before correction.
+
+### 2026-12-06 — Root capacity at runtime startup
+- Incident: Fogewise returned HTTP 429 to an existing audit immediately after runtime restart.
+- Root cause: Incarnation registration initialized effective capacity at zero and the asynchronous first report arrived after the broker redelivery.
+- Invariant: Report measured capacity after registration and before serving submissions. Keep periodic reporting and fail-closed admission when measurements are unavailable.
+- Verification: The targeted startup regression failed before the change and passed afterward. Fogewise independently admitted the existing audit on automatic retry after its first report.

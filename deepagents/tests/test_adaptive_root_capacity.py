@@ -89,6 +89,26 @@ class CapacityProtocol:
         return {"admitted": self.admitted, "evaluationSeconds": 15}
 
 
+# A broker redelivery can reach the server as soon as startup returns.
+def test_start_reports_capacity_before_serving_redelivered_runs(monkeypatch, tmp_path):
+    capacity = CapacityProtocol()
+    runtime = local_server.LocalAgentRuntime(capacity_client=capacity)
+    monkeypatch.setenv("LCSP_AGENT_SERVER_LOCK_PATH", str(tmp_path / "runtime.lock"))
+    monkeypatch.setitem(sys.modules, "agent", SimpleNamespace(create_root_agent=lambda **_: object()))
+    monkeypatch.setattr(runtime, "_open_checkpointer", lambda: None)
+    monkeypatch.setattr(runtime, "_restore_runs", lambda: capacity.call("register"))
+    monkeypatch.setattr(local_server, "resource_measurements", lambda: {})
+    monkeypatch.setattr(local_server.threading, "Thread", lambda **_: SimpleNamespace(start=lambda: None))
+
+    try:
+        runtime.start()
+        assert [action for action, _ in capacity.calls] == ["register", "report"]
+    finally:
+        runtime._executor.shutdown()
+        if runtime._process_lock is not None:
+            runtime._process_lock.close()
+
+
 @pytest.mark.parametrize("machine_id", [b"", b"\n", b"uninitialized", b"0" * 32, b"g" * 32])
 def test_unidentified_hosts_fail_before_registering_authority(monkeypatch, machine_id):
     monkeypatch.setenv("NESTJS_API_BASE_URL", "http://capacity.fixture")

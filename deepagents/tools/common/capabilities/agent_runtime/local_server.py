@@ -100,7 +100,8 @@ class LocalAgentRuntime:
         - Native checkpoints/stores and API incarnation fencing remain authoritative across restarts.
         Execution flow:
         1. Lock the server process, open durable persistence and construct the existing native graph.
-        2. Restore bounded requests, register their incarnation and start measured capacity reporting.
+        2. Restore bounded requests and register their incarnation.
+        3. Report measured capacity before serving new requests, then start periodic reporting.
         Failure cases:
         - An overlapping server, missing production persistence or failed registration prevents startup.
         Side effects:
@@ -125,6 +126,8 @@ class LocalAgentRuntime:
         self.graph = create_root_agent(checkpointer=checkpointer, store=self._store)
         self._restore_runs()
         if self._capacity is not None:
+            # Registration starts at zero capacity. Report before serving broker redeliveries.
+            self._report_capacity()
             self._capacity_thread = threading.Thread(target=self._capacity_loop, name="lcsp-root-capacity", daemon=True)
             self._capacity_thread.start()
 
@@ -359,15 +362,15 @@ class LocalAgentRuntime:
         Business rules:
         - One bounded reporter belongs to this server incarnation; it owns no Assessment decisions.
         Execution flow:
-        1. Report immediately, then wait interruptibly between reports until drain.
+        1. Wait interruptibly after the startup report, then refresh observations until drain.
         Failure cases:
         - Individual report failures expire admission safely and the next interval retries measurement only.
         Side effects:
         - Periodic resource/API observations; no Root retry or provider call.
         """
-        while not self._capacity_stop.is_set():
+        # Startup already sent the first sample, so keep the evaluator's reporting cadence.
+        while not self._capacity_stop.wait(self._capacity_interval):
             self._report_capacity()
-            self._capacity_stop.wait(self._capacity_interval)
 
     def get_run(self, thread_id: str, run_id: str) -> dict[str, Any] | None:
         with self._lock:
