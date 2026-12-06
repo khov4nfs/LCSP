@@ -214,11 +214,12 @@ def _propositions_equivalent(a: dict[str, str], b: dict[str, str]) -> bool:
     """Business purpose: Determine whether two FACTUAL propositions express the same canonical claim.
 
     Business rules:
-    - Requires matching, specified subject and predicate, plus matching purpose or object.
+    - Requires matching, specified subject and predicate and a shared object or purpose.
+    - Any conflicting specified object or purpose rejects equivalence, even when another dimension agrees.
 
     Execution flow:
     1. Verify subject and predicate are specified and equal.
-    2. Compare purpose (or object when purpose is unspecified).
+    2. Reject conflicting specified object/purpose before checking shared identity.
 
     Failure cases:
     - Unspecified or mismatched dimensions return False.
@@ -230,11 +231,13 @@ def _propositions_equivalent(a: dict[str, str], b: dict[str, str]) -> bool:
         return False
     if a["predicate"] == "UNSPECIFIED" or b["predicate"] == "UNSPECIFIED" or a["predicate"] != b["predicate"]:
         return False
-    if a["purpose"] != "UNSPECIFIED" and b["purpose"] != "UNSPECIFIED":
-        return a["purpose"] == b["purpose"]
-    if a["object"] != "UNSPECIFIED" and b["object"] != "UNSPECIFIED":
-        return a["object"] == b["object"]
-    return False
+    # Why: A shared purpose does not establish a shared object, and vice versa.
+    # Unknown dimensions are not conflicts, but at least one known identity
+    # dimension must agree before a canonical candidate can be reused.
+    for key in ("object", "purpose"):
+        if a[key] != "UNSPECIFIED" and b[key] != "UNSPECIFIED" and a[key] != b[key]:
+            return False
+    return any(a[key] != "UNSPECIFIED" and a[key] == b[key] for key in ("object", "purpose"))
 
 
 def extract_semantic_profile(text: str) -> dict[str, str]:
@@ -389,11 +392,28 @@ def find_matching_accepted_fact(
 
     best: FactResolutionMatch | None = None
 
+    # A resolved FactNeed is an address of an answer, not the answer itself.
+    # Its linked accepted fact is evaluated by the identical lookup below;
+    # the original question/predicate can never synthesize a factual proposition.
+    resolved_ids = {
+        str(need["resolvedFactId"]) for need in (fact_needs or [])
+        if need.get("status") == "RESOLVED" and need.get("resolvedFactId")
+    }
     for fact in accepted_facts:
         if fact.get("state") and fact.get("state") != "ACCEPTED":
             continue
-        if expected_case_revision is not None and fact.get("caseRevision") is not None:
-            if int(fact["caseRevision"]) > expected_case_revision:
+        fact_id = fact.get("factId") or fact.get("id")
+        if not isinstance(fact_id, str) or not fact_id:
+            continue
+        if expected_case_revision is not None:
+            revision = fact.get("caseRevision")
+            if (
+                fact.get("state") != "ACCEPTED"
+                or not isinstance(revision, int)
+                or isinstance(revision, bool)
+                or not 0 <= revision <= expected_case_revision
+                or not fact.get("authority")
+            ):
                 continue
         if fact.get("authority") == "EVIDENCE_CITED" and not fact.get("evidenceIds"):
             continue
@@ -407,7 +427,7 @@ def find_matching_accepted_fact(
             or fact_prop["temporalScope"] != query_prop["temporalScope"]
             or (
                 query_prop["operationalScope"] != "UNSPECIFIED"
-                and fact_prop["operationalScope"] not in ("UNSPECIFIED", query_prop["operationalScope"])
+                and fact_prop["operationalScope"] != query_prop["operationalScope"]
             )
         ):
             continue
@@ -416,6 +436,14 @@ def find_matching_accepted_fact(
             continue
         shared = len(query_tokens & fact_tokens)
         score = shared / min(len(query_tokens), len(fact_tokens))
+        # Lexical retrieval must not override a known conflicting dimension.
+        if any(
+            query_prop[key] != "UNSPECIFIED"
+            and fact_prop[key] != "UNSPECIFIED"
+            and query_prop[key] != fact_prop[key]
+            for key in ("subject", "predicate", "object", "purpose")
+        ):
+            continue
         prop_equiv = _propositions_equivalent(query_prop, fact_prop)
         # Lexical overlap retrieves candidates ONLY; require verified proposition equivalence
         # (canonical group match, or strict dimension alignment with high token overlap).
@@ -428,22 +456,22 @@ def find_matching_accepted_fact(
                 query_prop["object"] == "UNSPECIFIED"
                 and fact_prop["object"] != "UNSPECIFIED"
                 and shared >= 3
-                and score >= 1.0
+                and query_tokens <= fact_tokens
             )
         )
         strict_dims_match = (
             fact_prop["subject"] == query_prop["subject"]
             and object_compatible
             and fact_prop["purpose"] == query_prop["purpose"]
-            and (fact_prop["predicate"] == query_prop["predicate"] or (shared >= 4 and score >= 0.85))
+            and fact_prop["predicate"] == query_prop["predicate"]
         )
         is_equivalent = prop_equiv or (strict_dims_match and shared >= 3 and score >= max(min_overlap, 0.75))
         if is_equivalent:
             effective_score = max(score, 0.85) if prop_equiv else score
             if best is None or effective_score > best.overlap_score:
                 best = FactResolutionMatch(
-                    source_kind="ACCEPTED_FACT",
-                    record_id=str(fact.get("factId") or fact.get("id") or ""),
+                    source_kind="RESOLVED_FACT_NEED" if fact_id in resolved_ids else "ACCEPTED_FACT",
+                    record_id=fact_id,
                     statement=statement,
                     overlap_score=round(effective_score, 4),
                     polarity=fact_prop["polarity"],
@@ -455,42 +483,8 @@ def find_matching_accepted_fact(
                     fact_id=str(fact.get("factId") or fact.get("id") or "") or None,
                 )
 
-    for need in fact_needs or []:
-        if need.get("status") != "RESOLVED":
-            continue
-        statement = str(need.get("statement") or need.get("question") or need.get("predicate") or "").strip()
-        if not statement:
-            continue
-        need_prop = extract_proposition_identity(statement)
-        if (
-            need_prop["polarity"] != query_prop["polarity"]
-            or need_prop["modality"] != "FACTUAL"
-            or need_prop["temporalScope"] != query_prop["temporalScope"]
-        ):
-            continue
-        need_tokens = _normalized_tokens(statement)
-        if len(need_tokens) < 2:
-            continue
-        shared = len(query_tokens & need_tokens)
-        score = shared / min(len(query_tokens), len(need_tokens))
-        prop_equiv = _propositions_equivalent(query_prop, need_prop)
-        if (shared >= 2 and score >= min_overlap) or prop_equiv:
-            effective_score = max(score, 0.85) if prop_equiv else score
-            if best is None or effective_score > best.overlap_score:
-                best = FactResolutionMatch(
-                    source_kind="RESOLVED_FACT_NEED",
-                    record_id=str(need.get("factNeedId") or need.get("id") or ""),
-                    statement=statement,
-                    overlap_score=round(effective_score, 4),
-                    polarity=need_prop["polarity"],
-                    authority="RESOLVED_FACT_NEED",
-                    case_revision=int(need["caseRevision"]) if need.get("caseRevision") is not None else None,
-                    evidence_ids=tuple(str(e) for e in (need.get("evidenceIds") or []) if e),
-                    operational_scope=need_prop["operationalScope"],
-                    temporal_scope=need_prop["temporalScope"],
-                    # Preserve distinct FactNeed identity vs CONFIRMED_FACT ID so tools never emit a FactNeed ID as CONFIRMED_FACT.
-                    fact_id=str(need.get("resolvedFactId") or need.get("factId") or "") or None,
-                )
+    # A resolved need with no currently accepted linked fact is not reusable.
+    # The server-owned typed FactNeed flow can reload or resolve that dependency.
 
     return best
 
@@ -583,11 +577,13 @@ def is_repository_observable_question(
     combined = f"{question} {unresolved_fact}".strip()
     combined_lower = combined.lower()
     attempts_text = " ".join(resolution_attempts).lower()
-    if any(m in f"{combined_lower} {attempts_text}" for m in _CODE_WIRING_MARKERS):
-        return True
+    # External/legal facts remain external even if investigation notes mention
+    # a code path. Never let wording in attempted searches override materiality.
     category = classify_fact_category(combined)
     if category in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]):
         return False
+    if any(m in combined_lower for m in _CODE_WIRING_MARKERS):
+        return True
     inspected_source_file = any(
         m in attempts_text for m in ("/src/", ".py", ".ts", ".js", "helper", "review_gate")
     )
@@ -671,44 +667,30 @@ def evaluate_hitl_necessity(
             reason="Missing fact concerns repository-observable code, config, or behavior rather than an external operational fact.",
         )
 
-    # Structural observability check: if REPOSITORY_SOURCE evidence is already accepted
-    # and the question asks about software visibility/behavior ("see how", "calculated",
-    # "output", "score") while any operational context mentioned is already established
-    # by an ACCEPTED fact, keep investigating in code instead of escalating to HITL.
+    # A matching purpose or an unrelated repository excerpt cannot establish
+    # an external operational fact. Evaluate accepted answers through the
+    # canonical lookup and keep external questions eligible for native HITL.
     combined = f"{question} {unresolved_fact}".strip()
     category = classify_fact_category(combined)
-    has_repo_evidence = any(
-        isinstance(ev, dict) and ev.get("type") == "REPOSITORY_SOURCE" and ev.get("state") in (None, "ACCEPTED")
-        for ev in accepted_evidence
-    )
-    query_prop = extract_proposition_identity(combined)
-    op_already_established = query_prop["purpose"] != "UNSPECIFIED" and any(
-        (not f.get("state") or f.get("state") == "ACCEPTED")
-        and extract_proposition_identity(str(f.get("statement") or f.get("summary") or ""))["purpose"] == query_prop["purpose"]
-        for f in accepted_facts
-    )
-    if (
-        has_repo_evidence
-        and (category not in (FACT_CATEGORIES["OPERATIONAL"], FACT_CATEGORIES["LEGAL"]) or op_already_established)
-        and any(m in combined.lower() for m in ("calculated", "see how", "output", "behavior", "behaviour", "score", "scoring", "function"))
-    ):
-        return HITLNecessityResult(
-            allow_hitl=False,
-            disposition="INVESTIGATE_FURTHER",
-            code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-            reason="Cited REPOSITORY_SOURCE already exists (and operational scope is already established); resolve code-level behavior from repository source.",
-        )
 
     # Bind SEARCH_COVERAGE to BOTH pinned_commit AND the actual unresolved proposition
     # so unrelated search coverage (e.g. auth search) cannot suppress HITL for another domain (e.g. biometric).
-    prop_tokens = _normalized_tokens(combined)
+    # Ignore schema keys, generic software vocabulary and agent-authored
+    # fallback reasons. Only actual search terms and inspected source paths
+    # can retrieve a relevant coverage candidate; one shared word is insufficient.
+    generic_terms = {
+        "system", "application", "software", "repository", "source", "code",
+        "function", "implementation", "data", "file", "search", "query",
+        "scope", "path", "whether", "process", "processing", "used",
+    }
+    prop_tokens = _normalized_tokens(combined) - generic_terms
 
     def _coverage_matches_proposition(ev: dict[str, Any]) -> bool:
         """Business purpose: Verify that a SEARCH_COVERAGE artifact is complete and bound to the unresolved proposition.
 
         Business rules:
         - Requires accepted SEARCH_COVERAGE at the pinned repositoryCommit with no knownGaps or truncated queries.
-        - Requires lexical overlap between coverage queries/fallbacks/entryPoints and the unresolved proposition.
+        - Requires at least two non-generic shared terms from actual queries or inspected paths; lexical relevance does not establish an external fact.
 
         Execution flow:
         1. Validate evidence type, acceptance state, pinned commit, and completeness flags.
@@ -722,26 +704,27 @@ def evaluate_hitl_necessity(
         """
         if not isinstance(ev, dict) or ev.get("type") != "SEARCH_COVERAGE":
             return False
-        if ev.get("state") not in (None, "ACCEPTED"):
-            return False
-        if pinned_commit and ev.get("repositoryCommit") and ev.get("repositoryCommit") != pinned_commit:
+        if ev.get("state") != "ACCEPTED" or not pinned_commit or ev.get("repositoryCommit") != pinned_commit:
             return False
         payload = ev.get("payload")
-        if not isinstance(payload, dict) or payload.get("knownGaps"):
+        if not isinstance(payload, dict) or payload.get("knownGaps") != []:
             return False
-        queries = payload.get("queries") or []
-        if any(isinstance(q, dict) and q.get("truncated") for q in queries):
+        queries = payload.get("queries")
+        if not isinstance(queries, list) or any(
+            not isinstance(q, dict) or q.get("truncated") is not False for q in queries
+        ):
             return False
-        cov_text = json.dumps(
-            {
-                "queries": queries,
-                "fallbacks": payload.get("directSourceFallbacks") or [],
-                "entrypoints": payload.get("inspectedEntryPoints") or [],
-            },
-            ensure_ascii=False,
+        terms = [
+            str(q.get("query") or q.get("pattern") or "") for q in queries
+        ]
+        terms.extend(str(p) for p in (payload.get("inspectedEntryPoints") or []) if isinstance(p, str))
+        terms.extend(
+            str(f.get("path") or "") for f in (payload.get("directSourceFallbacks") or [])
+            if isinstance(f, dict)
         )
-        cov_tokens = _normalized_tokens(cov_text)
-        return bool(prop_tokens and cov_tokens and (prop_tokens & cov_tokens))
+        cov_tokens = _normalized_tokens(re.sub(r"[_/.-]+", " ", " ".join(terms))) - generic_terms
+        shared = prop_tokens & cov_tokens
+        return len(shared) >= 2 and len(shared) / max(1, len(prop_tokens)) >= 0.5
 
     has_complete_coverage = (
         isinstance(repository_view, dict)
@@ -754,6 +737,7 @@ def evaluate_hitl_necessity(
     )
     if (
         has_complete_coverage
+        and category == FACT_CATEGORIES["TECHNICAL"]
         and not any(m in combined.lower() for m in _EXTERNAL_ONLY_MARKERS)
     ):
         return HITLNecessityResult(
@@ -761,9 +745,9 @@ def evaluate_hitl_necessity(
             disposition="CONTINUE_ASSESSMENT",
             code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
             reason=(
-                "Complete SEARCH_COVERAGE on a non-limited repositoryView already establishes "
-                "whether this software capability exists in the codebase; evaluate NOT_APPLICABLE "
-                "or COMPLIANT/NON_COMPLIANT and call submit_rule_decision instead of opening HITL."
+                "Relevant bounded SEARCH_COVERAGE on the pinned repository supports technical investigation; "
+                "evaluate its actual scope against the legal condition before deciding. Do not infer external "
+                "operations or a refuted condition merely from absence."
             ),
         )
 

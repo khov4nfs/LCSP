@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
@@ -29,7 +29,7 @@ from assessment_root.fact_resolution import (
     find_matching_accepted_fact,
     is_repository_observable_question,
 )
-from assessment_root.semantic_verifier import run_independent_semantic_verifier, verify_rule_decision_proposal
+from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
@@ -1933,12 +1933,15 @@ def _rule_detail_response(
     if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_DETAIL_MAX_BYTES:
         raise RuntimeError("rule detail reply exceeded its measured byte bound")
     return reply
-def build_root_tools(run: RootRun) -> list[StructuredTool]:
+def build_root_tools(
+    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+) -> list[StructuredTool]:
     """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
 
     Business rules:
     - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
+    - The production graph injects its governed semantic reviewer; this tool must not construct an independent provider route.
     Execution flow:
     1. Bind context, discovery, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
@@ -2888,6 +2891,15 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
         # to the server gate. Never hardcode counterevidence_checked=True.
         ctx_for_verify = client.context()
+        # Production review fails closed on missing authoritative context rather
+        # than silently bypassing the verifier. Scripted tool fixtures retain
+        # the existing explicit no-review seam.
+        if semantic_judge is not None and (
+            not isinstance(ctx_for_verify.get("evidence"), list)
+            or not isinstance(ctx_for_verify.get("facts"), list)
+        ):
+            return {"ok": False, "code": "SEMANTIC_VERIFICATION_CONTEXT_UNAVAILABLE",
+                    "hint": "Reload the authoritative assessment evidence and facts before submitting."}
         if "evidence" in ctx_for_verify:
             evidence_list = ctx_for_verify.get("evidence") or []
             facts_list = ctx_for_verify.get("facts") or []
@@ -2936,21 +2948,27 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 for f in facts_list
                 if isinstance(f, dict) and (f.get("factId") or f.get("id"))
             }
-            if args.assessment_rule_id not in run.rule_criterion_details:
-                _read_assessment_rule(args.assessment_rule_id)
-            import os
-            judge_fn = None
-            if os.environ.get("LCSP_SEMANTIC_VERIFIER_LLM") == "1":
-                from model_policy import resolve_agent_model
-                _verifier_model = resolve_agent_model("root")
-                judge_fn = lambda payload: run_independent_semantic_verifier(_verifier_model, payload)
+            authority = None
+            if semantic_judge is not None or args.assessment_rule_id not in run.rule_criterion_details:
+                authority = _read_assessment_rule(args.assessment_rule_id)
+                if authority.get("ok") is not True:
+                    return authority
+            # The pinned rule read includes legal requirements, connectors,
+            # applicability elements and exceptions, not the investigator's summary.
+            rule_context = (
+                {key: authority.get(key) for key in (
+                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements"
+                )}
+                if authority is not None else None
+            )
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
                 fact_by_id=fact_map,
                 authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
+                authoritative_rule_context=rule_context,
                 pinned_commit=run.pins.get("repositoryCommit"),
-                semantic_judge=judge_fn,
+                semantic_judge=semantic_judge,
             )
             if not verification.verified:
                 return {
@@ -3656,6 +3674,10 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 accepted_evidence=pre_context.get("evidence", []),
                 criterion_ids=item.criterion_ids,
                 condition_ref=item.condition_ref,
+                # Batch questions must use the same pins and revision as single requests.
+                repository_view=_repository_view(run),
+                pinned_commit=run.pins.get("repositoryCommit"),
+                expected_case_revision=pre_context.get("caseRevision"),
                 skip_duplicate_check=bool(item.source_request_id or item.fact_need),
             )
             if not necessity.allow_hitl:

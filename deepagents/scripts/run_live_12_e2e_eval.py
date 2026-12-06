@@ -546,7 +546,8 @@ def _classify_outcome(
 def _execute_attempt_worker(spec: dict[str, Any]) -> None:
     """Child-process worker: streams LangGraph steps to trace_tmp_path so hard termination preserves partial traces."""
     load_dotenv(ROOT / ".env", override=True)
-    os.environ["LCSP_SEMANTIC_VERIFIER_LLM"] = "1"
+    # The explicit synthetic live-eval seam enables the same reviewer graph;
+    # no process-wide flag can disable or enable production admission.
     llm = resolve_agent_model("root")
     scenario = spec["scenario"]
     baseline_mode = bool(spec["baselineMode"])
@@ -598,6 +599,7 @@ def _execute_attempt_worker(spec: dict[str, Any]) -> None:
             run=run,
             model=llm,
             governance=(),
+            semantic_verification=True,
             checkpointer=InMemorySaver(),
             graph_tools=[],
         )

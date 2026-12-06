@@ -340,6 +340,7 @@ def create_assessment_root_agent(
     graph_tools: list[Any] | None = None,
     middleware: Sequence[Any] = (),
     delegation_enabled: bool = True,
+    semantic_verification: bool = False,
 ):
     """Business purpose: Build the native investigator for one execution on the Assessment's server-owned thread.
 
@@ -347,6 +348,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
+    - Production metering also governs independent semantic review; scripted rehearsals may explicitly enable the reviewer without changing production policy.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Native tool/research batches run one at a time until shared search and usage attribution is proven safe for parallel children; independent Roots have independent graphs.
@@ -374,7 +376,8 @@ def create_assessment_root_agent(
         from middleware.usage_metering import AgentRoleMiddleware
 
         governance = [AgentRoleMiddleware(ASSESSMENT_ROOT_ROLE), *MODEL_GOVERNANCE_MIDDLEWARE]
-    from middleware.model_governance import governed_summarization_middleware
+    from middleware.model_governance import _GovernedTransformModelRunnable, governed_summarization_middleware
+    from middleware.usage_metering import UsageMeteringMiddleware
     from orchestration.context import LCSPRunContext, resolve_response_language
 
     # The approved response-language instruction guides Root generation directly.
@@ -382,7 +385,54 @@ def create_assessment_root_agent(
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    root_tools = build_root_tools(run)
+    # Why: The reviewer is another model invocation owned by this Root lease.
+    # Reuse the governed tool-free runnable and the configured Root model; never
+    # resolve an unmetered provider from an evaluation environment variable.
+    # A native task persists the completed review before any payment interrupt
+    # or domain write, so Continue can consume the same review on tool replay.
+    semantic_judge = None
+    metered_review = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
+    if metered_review or semantic_verification:
+        from assessment_root.semantic_verifier import run_independent_semantic_verifier
+        from langgraph.func import task
+        from langgraph.types import interrupt
+
+        verifier_model = _GovernedTransformModelRunnable(
+            model, role=ASSESSMENT_ROOT_ROLE, operation_type="ASSESSMENT", governance=governance
+        )
+
+        @task
+        def _semantic_review_task(payload: dict[str, Any]) -> dict[str, Any]:
+            """Business purpose: Review a proposed decision through the existing model governance.
+            Business rules:
+            - Review only the supplied pinned evidence packet; no decision writes or ungoverned provider calls.
+            Execution flow:
+            1. Invoke the independent reviewer using the Root's configured governance.
+            Failure cases:
+            - Admission, cancellation and provider errors propagate to the native graph.
+            Side effects:
+            - Performs a governed model invocation and checkpoints its structured review.
+            """
+            return run_independent_semantic_verifier(verifier_model, payload)
+
+        def _judge(payload: dict[str, Any]) -> dict[str, Any]:
+            """Business purpose: Consume a durable semantic review before any decision write.
+            Business rules:
+            - A trusted post-settlement payment marker pauses the outer tool before persistence.
+            Execution flow:
+            1. Obtain the native task result. 2. Honor the payment interrupt. 3. Return the review.
+            Failure cases:
+            - Native interrupt and provider failures propagate; no fallback verdict is fabricated.
+            Side effects:
+            - May invoke the metered review task or pause the current Root checkpoint.
+            """
+            result = _semantic_review_task(payload).result()
+            if metered_review and result.get("paymentRequiredAfterSettlement") is True:
+                interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
+            return result
+
+        semantic_judge = _judge
+    root_tools = build_root_tools(run, semantic_judge=semantic_judge)
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
     manifest_prompts = {
