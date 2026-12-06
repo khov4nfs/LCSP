@@ -2903,6 +2903,27 @@ def build_root_tools(
         if "evidence" in ctx_for_verify:
             evidence_list = ctx_for_verify.get("evidence") or []
             facts_list = ctx_for_verify.get("facts") or []
+            fact_map = {
+                str(f.get("factId") or f.get("id")): f
+                for f in facts_list
+                if isinstance(f, dict) and (f.get("factId") or f.get("id"))
+            }
+            # Hydrate only the actual decision closure in production. Unrelated
+            # evidence remains metadata and cannot consume reviewer context or
+            # authorize this decision. Retain the legacy scripted test seam.
+            references_for_review = [
+                *decision["references"],
+                *(ref for criterion in decision["criteria"] for ref in criterion["references"]),
+                *(ref for basis in decision.get("applicabilityBasis", []) for ref in basis["references"]),
+            ]
+            review_ids = {
+                str(ref["evidenceId"]) for ref in references_for_review if ref.get("evidenceId")
+            }
+            review_ids.update(
+                str(eid)
+                for ref in references_for_review if ref.get("factId") in fact_map
+                for eid in (fact_map[ref["factId"]].get("evidenceIds") or [])
+            )
             ev_map: dict[str, dict[str, Any]] = {}
             for e in evidence_list:
                 if not isinstance(e, dict) or not (e.get("evidenceId") or e.get("id")):
@@ -2911,6 +2932,7 @@ def build_root_tools(
                 payload = e.get("payload")
                 if (
                     e.get("type") == "REPOSITORY_SOURCE"
+                    and (semantic_judge is None or eid in review_ids)
                     and isinstance(payload, dict)
                     and not payload.get("excerpt")
                     and payload.get("path")
@@ -2920,7 +2942,7 @@ def build_root_tools(
                 ):
                     # Hydrate the pinned source excerpt locally for criterion-level entailment
                     # verification without mutating the API post_evidence DTO.
-                    repo_key = payload.get("repositoryKey")
+                    repo_key = e.get("repositoryKey") or payload.get("repositoryKey")
                     rel_path = str(payload["path"]).lstrip("/")
                     dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
                     try:
@@ -2933,7 +2955,10 @@ def build_root_tools(
                             snippet = "\n".join(lines[s_ln - 1 : e_ln])
                             expected_sha = payload.get("excerptSha256")
                             actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
-                            hash_mismatch = bool(expected_sha and actual_sha != expected_sha)
+                            hash_mismatch = (
+                                actual_sha != expected_sha if semantic_judge is not None
+                                else bool(expected_sha and actual_sha != expected_sha)
+                            )
                             ev_map[eid] = {
                                 **e,
                                 "excerptHashMismatch": hash_mismatch,
@@ -2943,11 +2968,6 @@ def build_root_tools(
                     except Exception:
                         pass
                 ev_map[eid] = e
-            fact_map = {
-                str(f.get("factId") or f.get("id")): f
-                for f in facts_list
-                if isinstance(f, dict) and (f.get("factId") or f.get("id"))
-            }
             authority = None
             if semantic_judge is not None or args.assessment_rule_id not in run.rule_criterion_details:
                 authority = _read_assessment_rule(args.assessment_rule_id)
@@ -2968,6 +2988,7 @@ def build_root_tools(
                 authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
                 authoritative_rule_context=rule_context,
                 pinned_commit=run.pins.get("repositoryCommit"),
+                pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
                 semantic_judge=semantic_judge,
             )
             if not verification.verified:
@@ -3038,6 +3059,37 @@ def build_root_tools(
                 "hint": "condition_ref must be one of get_assessment_rule.applicabilityElements for this rule.",
             }
         return [*decision_impact, f"Bears on this condition stated in the legal text: {text}"]
+
+    def _necessity_anchors(
+        assessment_rule_id: str,
+        criterion_ids: list[str] | None,
+        condition_ref: ConditionRefArgs | dict[str, Any] | None,
+    ) -> tuple[str, ...]:
+        """Business purpose: Supply the pinned legal anchors to the HITL coverage relevance check.
+        Business rules:
+        - Only source-stated criteria and applicability elements can narrow the coverage check.
+        Execution flow:
+        1. Load the governed rule when its cache is absent. 2. Project only the named anchors.
+        Failure cases:
+        - Unavailable/unknown anchors yield no authority for coverage-based suppression.
+        Side effects:
+        - Reads the pinned Rule Set and execution-local legal cache only.
+        """
+        if assessment_rule_id not in run.rule_criterion_details or assessment_rule_id not in run.rule_elements:
+            if _read_assessment_rule(assessment_rule_id).get("ok") is not True:
+                return ()
+        texts: list[str] = []
+        for criterion_id in criterion_ids or []:
+            criterion = run.rule_criterion_details.get(assessment_rule_id, {}).get(criterion_id, {})
+            text = criterion.get("statement") or criterion.get("description") or criterion.get("requirement")
+            if isinstance(text, str) and text.strip():
+                texts.append(text)
+        if condition_ref:
+            ref = ConditionRefArgs.model_validate(condition_ref)
+            text = run.rule_elements.get(assessment_rule_id, {}).get((ref.legal_requirement_id, ref.kind, ref.index))
+            if text:
+                texts.append(text)
+        return tuple(texts)
 
     def persist_human_request(
         assessment_rule_id: str,
@@ -3566,6 +3618,7 @@ def build_root_tools(
             repository_view=_repository_view(run),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:
@@ -3678,6 +3731,7 @@ def build_root_tools(
                 repository_view=_repository_view(run),
                 pinned_commit=run.pins.get("repositoryCommit"),
                 expected_case_revision=pre_context.get("caseRevision"),
+                authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
                 skip_duplicate_check=bool(item.source_request_id or item.fact_need),
             )
             if not necessity.allow_hitl:
@@ -3804,6 +3858,7 @@ def build_root_tools(
             repository_view=_repository_view(run),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
             skip_duplicate_check=bool(source_request_id or fact_need),
         )
         if not necessity.allow_hitl:

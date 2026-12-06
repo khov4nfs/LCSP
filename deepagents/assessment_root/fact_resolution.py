@@ -7,7 +7,6 @@ without ever falsely deduplicating opposite-polarity facts or blocking operation
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -464,6 +463,9 @@ def find_matching_accepted_fact(
             and object_compatible
             and fact_prop["purpose"] == query_prop["purpose"]
             and fact_prop["predicate"] == query_prop["predicate"]
+            and query_prop["subject"] != "UNSPECIFIED"
+            and query_prop["predicate"] != "UNSPECIFIED"
+            and any(query_prop[key] != "UNSPECIFIED" for key in ("object", "purpose"))
         )
         is_equivalent = prop_equiv or (strict_dims_match and shared >= 3 and score >= max(min_overlap, 0.75))
         if is_equivalent:
@@ -584,10 +586,9 @@ def is_repository_observable_question(
         return False
     if any(m in combined_lower for m in _CODE_WIRING_MARKERS):
         return True
-    inspected_source_file = any(
-        m in attempts_text for m in ("/src/", ".py", ".ts", ".js", "helper", "review_gate")
-    )
-    if category != FACT_CATEGORIES["TECHNICAL"] and not inspected_source_file:
+    # Searching a source file does not convert an organizational question
+    # (including unfamiliar external facts) into a technical question.
+    if category != FACT_CATEGORIES["TECHNICAL"]:
         return False
     has_zero_hit_search = any(m in attempts_text for m in _ZERO_HIT_MARKERS)
     return not has_zero_hit_search
@@ -624,6 +625,7 @@ def evaluate_hitl_necessity(
     repository_view: dict[str, Any] | None = None,
     pinned_commit: str | None = None,
     expected_case_revision: int | None = None,
+    authoritative_anchors: tuple[str, ...] = (),
     skip_duplicate_check: bool = False,
 ) -> HITLNecessityResult:
     """Business purpose: Determine whether a proposed human request is truly necessary
@@ -684,13 +686,18 @@ def evaluate_hitl_necessity(
         "scope", "path", "whether", "process", "processing", "used",
     }
     prop_tokens = _normalized_tokens(combined) - generic_terms
+    anchor_tokens = [
+        _normalized_tokens(text) - generic_terms
+        for text in authoritative_anchors if text.strip()
+    ]
 
     def _coverage_matches_proposition(ev: dict[str, Any]) -> bool:
         """Business purpose: Verify that a SEARCH_COVERAGE artifact is complete and bound to the unresolved proposition.
 
         Business rules:
         - Requires accepted SEARCH_COVERAGE at the pinned repositoryCommit with no knownGaps or truncated queries.
-        - Requires at least two non-generic shared terms from actual queries or inspected paths; lexical relevance does not establish an external fact.
+        - Requires relevant actual searches to overlap both the unresolved proposition and an authoritative criterion/condition.
+        - Lexical relevance never establishes an external fact or proves a legal conclusion.
 
         Execution flow:
         1. Validate evidence type, acceptance state, pinned commit, and completeness flags.
@@ -724,7 +731,13 @@ def evaluate_hitl_necessity(
         )
         cov_tokens = _normalized_tokens(re.sub(r"[_/.-]+", " ", " ".join(terms))) - generic_terms
         shared = prop_tokens & cov_tokens
-        return len(shared) >= 2 and len(shared) / max(1, len(prop_tokens)) >= 0.5
+        # A coverage artifact without a known legal anchor is only search
+        # history. Match the same meaningful terms against that anchor as well.
+        return (
+            len(shared) >= 2
+            and len(shared) / max(1, len(prop_tokens)) >= 0.5
+            and any(len(shared & anchor) >= 2 for anchor in anchor_tokens)
+        )
 
     has_complete_coverage = (
         isinstance(repository_view, dict)

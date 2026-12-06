@@ -197,6 +197,7 @@ def verify_rule_decision_proposal(
     authoritative_criteria_by_id: dict[str, dict[str, Any]] | None = None,
     authoritative_rule_context: dict[str, Any] | None = None,
     pinned_commit: str | None = None,
+    pinned_repositories: dict[str, str] | None = None,
     counterevidence_checked: bool | None = None,
     semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> SemanticVerificationResult:
@@ -239,7 +240,16 @@ def verify_rule_decision_proposal(
     evidence_ids = list(dict.fromkeys(r["evidenceId"] for r in all_refs if r.get("type") == "ASSESSMENT_EVIDENCE" and r.get("evidenceId")))
     fact_ids = list(dict.fromkeys(r["factId"] for r in all_refs if r.get("type") == "CONFIRMED_FACT" and r.get("factId")))
 
-    missing_ev = [eid for eid in evidence_ids if eid not in evidence_by_id]
+    # Validate the evidence closure of referenced confirmed facts as well as
+    # direct citations, without letting fact-support coverage replace the
+    # decision's explicit counterevidence reference.
+    fact_support_ids = {
+        str(eid)
+        for fid in fact_ids if fid in fact_by_id
+        for eid in (fact_by_id[fid].get("evidenceIds") or [])
+    }
+    review_evidence_ids = list(dict.fromkeys([*evidence_ids, *sorted(fact_support_ids)]))
+    missing_ev = [eid for eid in review_evidence_ids if eid not in evidence_by_id]
     missing_facts = [fid for fid in fact_ids if fid not in fact_by_id]
     if missing_ev:
         issues.append(f"UNKNOWN_EVIDENCE_REFS:{','.join(missing_ev)}")
@@ -269,20 +279,43 @@ def verify_rule_decision_proposal(
                 issues.append(f"STALE_OR_INVALID_FACT:{fid}")
                 repair_hints.append("Reload current accepted facts with verified authority and evidence links.")
 
-    # Derive freshness & acceptance state from actual records.
+    def _source_pin_matches(ev: dict[str, Any]) -> bool:
+        """Business purpose: Verify source evidence against its own immutable repository pin.
+        Business rules:
+        - Multi-repository evidence must name the exact authorized repository key and commit.
+        - Non-source evidence has separate authority; it does not require a repository commit.
+        Execution flow:
+        1. Select the repository pin for source/coverage records. 2. Compare the actual commit.
+        Failure cases:
+        - Missing or foreign repository pins reject source evidence.
+        Side effects:
+        - Pure inspection of server-owned records.
+        """
+        if ev.get("type") not in ("REPOSITORY_SOURCE", "SEARCH_COVERAGE"):
+            return True
+        if pinned_repositories:
+            key = ev.get("repositoryKey") or (ev.get("payload") or {}).get("repositoryKey")
+            expected = pinned_repositories.get(key)
+            return bool(expected and ev.get("repositoryCommit") == expected)
+        return not pinned_commit or ev.get("repositoryCommit") == pinned_commit
+
+    # Check only the actual evidence closure. When the production judge is
+    # enabled, absent acceptance metadata or source hydration is not authority.
     stale_or_invalid_ev = [
-        eid for eid in evidence_ids
+        eid for eid in review_evidence_ids
         if eid in evidence_by_id and (
-            (evidence_by_id[eid].get("state") not in (None, "ACCEPTED"))
+            evidence_by_id[eid].get("state") not in (None, "ACCEPTED")
+            or (semantic_judge is not None and evidence_by_id[eid].get("state") != "ACCEPTED")
+            or not _source_pin_matches(evidence_by_id[eid])
             or (
-                pinned_commit
-                and evidence_by_id[eid].get("repositoryCommit")
-                and evidence_by_id[eid].get("repositoryCommit") != pinned_commit
+                semantic_judge is not None
+                and evidence_by_id[eid].get("type") == "REPOSITORY_SOURCE"
+                and not (evidence_by_id[eid].get("payload") or {}).get("excerpt")
             )
         )
     ]
     hash_mismatched_ev = [
-        eid for eid in evidence_ids
+        eid for eid in review_evidence_ids
         if eid in evidence_by_id and evidence_by_id[eid].get("excerptHashMismatch")
     ]
     if hash_mismatched_ev:
@@ -480,7 +513,7 @@ def verify_rule_decision_proposal(
         if ev.get("type") != "SEARCH_COVERAGE" or ev.get("state") not in (None, "ACCEPTED"):
             return False
         # Missing pin/coverage metadata is not an affirmative completeness receipt.
-        if pinned_commit and ev.get("repositoryCommit") != pinned_commit:
+        if not _source_pin_matches(ev):
             return False
         payload = ev.get("payload")
         if not isinstance(payload, dict) or not isinstance(payload.get("knownGaps"), list):
@@ -544,13 +577,6 @@ def verify_rule_decision_proposal(
     # applicability-only decisions. Unrelated accepted evidence cannot authorize
     # this packet; the investigator must explicitly cite material counterevidence.
     if not issues and semantic_judge is not None and applicability in {"APPLICABLE", "NOT_APPLICABLE"}:
-        fact_support_ids = {
-            str(eid)
-            for fid in fact_ids
-            for eid in (fact_by_id[fid].get("evidenceIds") or [])
-            if fid in fact_by_id
-        }
-        review_evidence_ids = list(dict.fromkeys([*evidence_ids, *sorted(fact_support_ids)]))
         judge_payload = {
             "scope": "DEVELOPMENT_ONLY",
             "pins": {
