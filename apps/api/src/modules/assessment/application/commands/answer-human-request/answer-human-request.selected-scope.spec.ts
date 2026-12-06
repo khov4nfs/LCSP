@@ -265,9 +265,11 @@ describe("shared human answers inside a selected audit", () => {
       });
       expect(result.resumed).toBe(true);
       expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
-      expect(f.outbox.enqueue.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
-        idempotencyKey: expect.stringMatching(/^human-review:/),
-      }));
+      expect(f.outbox.enqueue.mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({
+          idempotencyKey: expect.stringMatching(/^human-review:/),
+        }),
+      );
     },
   );
   it("accepts a shared answer through its selected dependency and resumes without unrelated historical blockers", async () => {

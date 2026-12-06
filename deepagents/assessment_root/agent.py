@@ -10,6 +10,7 @@ from __future__ import annotations
 from runtime_instruction_bundle import runtime_instruction
 
 from pathlib import Path
+from asyncio import Lock
 from threading import RLock
 import json
 import os
@@ -144,6 +145,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
     def __init__(self, run: RootRun) -> None:
         self.run = run
         self._root_tools_lock = RLock()
+        self._async_root_tools_lock = Lock()
         self._last_progress_sig: tuple[int, int, int, int, str] | None = None
         self._stagnant_turns: int = 0
         self._total_continuations: int = 0
@@ -167,6 +169,24 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
             return handler(request)
+
+    async def awrap_tool_call(self, request, handler):
+        """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
+
+        Business rules:
+        - Research tasks can overlap; other tools have exclusive access to shared Root state.
+        Execution flow:
+        1. Await research directly or hold the async run-local lock for a Root tool.
+        Failure cases:
+        - Release exclusive access on cancellation, interruption or failure.
+        Side effects:
+        - Runs the authorized tool with its existing async context and checkpoint.
+        """
+        if request.tool_call["name"] == "task":
+            return await handler(request)
+        # Use an awaitable lock so pending tools do not block the event loop.
+        async with self._async_root_tools_lock:
+            return await handler(request)
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:

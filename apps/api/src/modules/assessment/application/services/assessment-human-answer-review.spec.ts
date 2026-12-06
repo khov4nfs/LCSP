@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
-import { HUMAN_FACT_GUARD_FAILURES, HUMAN_FACT_PROPOSAL_STATUSES } from "@lcsp/contracts/assessment-domain";
+import {
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
+} from "@lcsp/contracts/assessment-domain";
 import {
   buildHumanAnswerReviewAuthorization,
   humanReviewAllowsCheckpointRebind,
@@ -61,16 +64,40 @@ describe("checkpoint-bound human answer review authority", () => {
     const audit = {
       ...row.answers[0],
       doesNotKnow: false,
-      answer: "Mã nguồn được công bố theo giấy phép MIT. Chúng tôi chưa xác nhận có doanh nghiệp đưa hệ thống vào sử dụng thực tế.",
+      answer:
+        "Mã nguồn được công bố theo giấy phép MIT. Chúng tôi chưa xác nhận có doanh nghiệp đưa hệ thống vào sử dụng thực tế.",
       proposalId: "33333333-3333-4333-8333-333333333333",
       proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
-      guardFailure: HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW,
+      guardFailure:
+        HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW,
     };
-    expect(buildHumanAnswerReviewAuthorization([{ ...row, answers: [audit] }], binding))
-      .toMatchObject({ requests: [{ requestId: row.requestId, requestRevision: row.requestRevision }] });
-    expect(buildHumanAnswerReviewAuthorization([{ ...row, answers: [{
-      ...audit, guardFailure: HUMAN_FACT_GUARD_FAILURES.CONTRADICTS_PRIOR_HUMAN_FACT,
-    }] }], binding)).toBeNull();
+    expect(
+      buildHumanAnswerReviewAuthorization(
+        [{ ...row, answers: [audit] }],
+        binding,
+      ),
+    ).toMatchObject({
+      requests: [
+        { requestId: row.requestId, requestRevision: row.requestRevision },
+      ],
+    });
+    expect(
+      buildHumanAnswerReviewAuthorization(
+        [
+          {
+            ...row,
+            answers: [
+              {
+                ...audit,
+                guardFailure:
+                  HUMAN_FACT_GUARD_FAILURES.CONTRADICTS_PRIOR_HUMAN_FACT,
+              },
+            ],
+          },
+        ],
+        binding,
+      ),
+    ).toBeNull();
   });
 
   it.each(["assessmentId", "threadId", "checkpointId"] as const)(

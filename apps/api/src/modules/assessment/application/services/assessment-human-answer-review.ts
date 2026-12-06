@@ -89,9 +89,12 @@ export function buildHumanAnswerReviewAuthorization(
     // Keep the submitted text available for review without widening the guard for contradictions.
     const response = latest.data;
     const unknown = response.doesNotKnow && response.answer === null;
-    const qualified = !response.doesNotKnow && response.answer !== null &&
+    const qualified =
+      !response.doesNotKnow &&
+      response.answer !== null &&
       response.proposalStatus === HUMAN_FACT_PROPOSAL_STATUSES.pendingReview &&
-      response.guardFailure === HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW;
+      response.guardFailure ===
+        HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW;
     if (!unknown && !qualified) return null;
   }
   return {
