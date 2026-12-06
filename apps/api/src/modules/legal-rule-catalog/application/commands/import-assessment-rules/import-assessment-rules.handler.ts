@@ -42,6 +42,11 @@ import {
 import { resolvePortableImport } from "../../services/portable-import-resolution.js";
 import { ImportAssessmentRulesCommand } from "./import-assessment-rules.command.js";
 
+// Why: Preparation already accepts a DRAFT Legal Source Version, so a prepared result imported from a file must reach the same catalogs.
+// How: Entry lookup and source hydration share one option object instead of each repeating the draft allowance.
+// Invariant: Only the import path to prepared revisions widens; activation of a Rule Set keeps its own source-status checks.
+const IMPORT_SOURCE_OPTIONS = { allowDraftSource: true } as const;
+
 // Why: Import writes a full preparation revision and must remain atomic across all selected rules.
 // How: This handler validates before writing and locks artifacts in stable order inside one transaction.
 // Invariant: Dry runs are read-only, and imported results never publish an active Rule Set.
@@ -63,6 +68,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    * - Only Admin callers reach this path; any catalog, revision or Legal Source Version pin the document names must match this catalog, while omitted pins defer to the catalog in the URL. A rule is named by its catalog row id or its stable legalRuleId.
    * - A document authored for another catalog may still prepare this catalog's rules: an entry carrying its original citations is matched to the rule cited at the same locators with identical normalized text and rewritten onto it; entries without such a match are skipped and reported as unmatched, never imported.
    * - An Admin may explicitly self-attest the whole document: each item lacking an approval gets a SELF_ATTESTED approval derived from its authored requirements and cited source, audited with the stated reason. An existing, revoked or independently reviewed history is never overridden, and an excluded rule without an approved authority is recorded only in the import receipt (no reviewed requirement is invented).
+   * - A catalog whose Legal Source Version is still DRAFT accepts the import, exactly as Preparation does; ACTIVE and SUPERSEDED sources are accepted as before, and only the explicit activation step requires a published source.
    * - Every item must target an eligible catalog Legal Rule and pass the same selected-output validation as agent output: identities carry the rule prefix, and every citation exactly matches the pinned source (document, locator, content hash).
    * - An imported result is only a prepared revision; it becomes ACTIVE solely through the explicit activation step, and declared exclusions receive a source-pinned audit receipt.
    * - Exact semantic approval is required for every import item, including dry runs. Unresolved or contradictory exclusions reject.
@@ -108,6 +114,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           tx,
           catalogId,
           cid,
+          IMPORT_SOURCE_OPTIONS,
         );
         if (
           request.legalSourceVersionId !== undefined &&
@@ -181,7 +188,12 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           return input;
         });
         const hydratedExclusions = excludedInputs.length
-          ? await this.catalogs.hydrate(tx, excludedInputs, cid)
+          ? await this.catalogs.hydrate(
+              tx,
+              excludedInputs,
+              cid,
+              IMPORT_SOURCE_OPTIONS,
+            )
           : [];
         // Every excluded rule needs positive semantic approval (e.g. NON_DEVELOPMENT)
         // in SelectedRuleScopeAuthorization before dry-run or persistence, unless the
@@ -229,6 +241,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               tx,
               selected.map((entry) => entry.input),
               cid,
+              IMPORT_SOURCE_OPTIONS,
             )
           : [];
         // Validate every item before the first write so a bad item cannot leave a partial import.
