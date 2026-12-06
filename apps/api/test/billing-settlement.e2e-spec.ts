@@ -1237,6 +1237,58 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     await requestAdmissionHelper("after-quota-rejected");
   });
 
+  it("closes a fully silent first-output timeout without debit and allows the retry admission", async () => {
+    const admission = await requestAdmissionHelper("silent-timeout");
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        finishReason: PROVIDER_REJECTION_REASONS.firstOutputTimeout,
+      });
+    assert.equal(response.status, 200);
+    const result = successBody<BillableInvocationSettlementResponse>(response);
+    assert.equal(result.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+    assert.equal(result.slotReleased, true);
+    assert.equal(result.debitedMicrocredits, "0");
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    // The zero-redispatch rule no longer blocks the next attempt of the same operation.
+    await requestAdmissionHelper("after-silent-timeout");
+  });
+
+  it("keeps a first-output timeout that carries usage evidence unresolved", async () => {
+    const admission = await requestAdmissionHelper("timeout-with-usage");
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        finishReason: PROVIDER_REJECTION_REASONS.firstOutputTimeout,
+        inputTokens: 1,
+      });
+    assert.equal(response.status, 200);
+    const persisted =
+      await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.admissionId },
+      });
+    assert.notEqual(persisted.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+  });
+
   it.each([
     { responseStatus: "402", finishReason: "OTHER_ERROR" },
     {

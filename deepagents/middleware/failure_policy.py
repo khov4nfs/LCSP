@@ -72,6 +72,12 @@ class ProviderFirstOutputTimeout(TimeoutError):
 
     code = "provider_first_output_timeout"
 
+    def __init__(self, message: str = "", *, events_received: int = 0) -> None:
+        super().__init__(message)
+        # Zero means the provider sent nothing at all (not even stream metadata), which is the only
+        # silence billing may treat as "no usage"; any received event may already carry billed input.
+        self.events_received = events_received
+
 
 class TerminalSchemaError(ValueError):
     """Structured output repair would repeat a failed task."""

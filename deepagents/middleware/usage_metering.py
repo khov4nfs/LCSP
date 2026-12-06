@@ -2069,16 +2069,16 @@ class UsageMeteringMiddleware(AgentMiddleware):
 
         Business rules:
 
-        - Only an exact quota rejection proves no usage; timeout, cancellation and other failures report unknown outcome, preserve recovery and propagate the original error.
+        - Only an exact quota rejection or a fully silent first-output timeout proves no usage; timeout, cancellation and other failures report unknown outcome, preserve recovery and propagate the original error.
         Execution flow: 1. Classify refusal. 2. Commit bounded evidence. 3. Send settlement. 4. Remove recovery only on terminal release.
         Failure cases:
         - Callback/storage errors retain recovery material; other failures never claim no usage.
         Side effects:
         - May persist encrypted refusal evidence and close a server admission; never retries inference or changes a wallet locally.
         """
-        from middleware.provider_rejection import quota_rejection_evidence
+        from middleware.provider_rejection import provider_no_usage_evidence
 
-        evidence = quota_rejection_evidence(error)
+        evidence = provider_no_usage_evidence(error)
         # Unknown transport failure frees capacity without claiming zero usage; the durable envelope survives for later evidence.
         quota_refusal = evidence is not None
         if evidence is None:

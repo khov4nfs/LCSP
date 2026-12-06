@@ -101,12 +101,14 @@ function pricingPendingResult(
 }
 
 /**
- * Business purpose: Recognize the narrow provider quota refusal that cannot consume model usage.
+ * Business purpose: Recognize the narrow provider refusals that cannot have consumed model usage.
  * Business rules:
- * - Require FAILED, HTTP 402 and the adapter-normalized quota code; any usage or pre-socket claim remains ambiguous.
- * Execution flow: 1. Match the structured refusal. 2. Reject token/tool evidence and generic worker claims.
+ * - Quota refusal: FAILED, HTTP 402 and the adapter-normalized quota code.
+ * - Silent stream: FAILED, no HTTP status and the adapter-normalized first-output-timeout code (zero events received).
+ * - Any usage, tool, worker pre-socket claim or other status remains ambiguous.
+ * Execution flow: 1. Match one structured refusal shape. 2. Reject token/tool evidence and generic worker claims.
  * Failure cases:
- * - Other HTTP statuses, error codes, partial responses and timeouts return false.
+ * - Other HTTP statuses, error codes, partial responses and generic timeouts return false.
  * Side effects:
  * - Pure classification; authentication and admission state are checked by the caller.
  */
@@ -114,10 +116,15 @@ function isQuotaRejection(
   payload: BillableInvocationSettlementRequest,
 ): boolean {
   // This approved exception trusts the authenticated provider adapter, never an arbitrary failure message.
+  const isQuota =
+    payload.responseStatus === "402" &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.quotaExceeded;
+  const isSilentTimeout =
+    payload.responseStatus === undefined &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.firstOutputTimeout;
   return (
     payload.providerCompletionState === PROVIDER_COMPLETION_STATES.FAILED &&
-    payload.responseStatus === "402" &&
-    payload.finishReason === PROVIDER_REJECTION_REASONS.quotaExceeded &&
+    (isQuota || isSilentTimeout) &&
     !payload.workerClaimedPreSocketError &&
     payload.workerClaimFailureCategory === undefined &&
     payload.workerClaimTimestamp === undefined &&
@@ -1383,8 +1390,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               admissionId: admission.id,
               invocationId: admission.invocationId,
               state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
-              reason: PROVIDER_REJECTION_REASONS.quotaExceeded,
-              responseStatus: "402",
+              reason: payload.finishReason,
+              responseStatus: payload.responseStatus ?? null,
               debitedMicrocredits: "0",
             },
           },
