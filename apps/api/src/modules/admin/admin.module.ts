@@ -22,7 +22,19 @@ import { AdminWorkflowMonitoringController } from "./presentation/http/admin-wor
 
 @Module({
   imports: [PrismaModule, AuditModule, RbacModule, CqrsModule, AuthModule],
-  controllers: [AdminUsersController, AdminOverviewController, AdminSystemMonitoringController, AdminWorkflowMonitoringController],
-  providers: [SystemMonitoringReader, AgentRuntimeMonitoringReader, WorkflowMonitoringReader, WorkflowMonitoringService, ...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
+  controllers: [
+    AdminUsersController,
+    AdminOverviewController,
+    AdminSystemMonitoringController,
+    AdminWorkflowMonitoringController,
+  ],
+  providers: [
+    SystemMonitoringReader,
+    AgentRuntimeMonitoringReader,
+    WorkflowMonitoringReader,
+    WorkflowMonitoringService,
+    ...ADMIN_COMMAND_HANDLERS,
+    ...ADMIN_QUERY_HANDLERS,
+  ],
 })
 export class AdminModule {}

@@ -7,7 +7,7 @@ import { WorkflowMonitoringReader } from "../../infrastructure/persistence/workf
 export class WorkflowMonitoringService {
   readonly stream = defer(() => timer(0, 1000)).pipe(
     exhaustMap(() => from(this.reader.read())),
-    map(snapshot => ({ snapshot })),
+    map((snapshot) => ({ snapshot })),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 

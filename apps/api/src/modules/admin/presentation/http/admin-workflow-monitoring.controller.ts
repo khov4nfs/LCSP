@@ -1,4 +1,10 @@
-import { Controller, Header, Sse, UseGuards, type MessageEvent } from "@nestjs/common";
+import {
+  Controller,
+  Header,
+  Sse,
+  UseGuards,
+  type MessageEvent,
+} from "@nestjs/common";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { map, takeUntil, timer, type Observable } from "rxjs";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
@@ -17,7 +23,7 @@ export class AdminWorkflowMonitoringController {
   getStream(): Observable<MessageEvent> {
     return this.monitoring.stream.pipe(
       takeUntil(timer(60_000)),
-      map(data => ({ data })),
+      map((data) => ({ data })),
     );
   }
 }

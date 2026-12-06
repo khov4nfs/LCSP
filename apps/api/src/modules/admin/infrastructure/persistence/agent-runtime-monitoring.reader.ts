@@ -36,12 +36,15 @@ export class AgentRuntimeMonitoringReader {
     if (!baseUrl || !key) return null;
     try {
       // Never forward credentials on redirect or expose a user-selected URL.
-      const response = await fetch(new URL("/internal/execution-capacity", baseUrl), {
-        method: "GET",
-        headers: { "X-Worker-Api-Key": key },
-        redirect: "error",
-        signal: AbortSignal.timeout(2000),
-      });
+      const response = await fetch(
+        new URL("/internal/execution-capacity", baseUrl),
+        {
+          method: "GET",
+          headers: { "X-Worker-Api-Key": key },
+          redirect: "error",
+          signal: AbortSignal.timeout(2000),
+        },
+      );
       if (!response.ok) return null;
       const reader = response.body?.getReader();
       if (!reader) return null;
@@ -61,7 +64,9 @@ export class AgentRuntimeMonitoringReader {
       } finally {
         reader.releaseLock();
       }
-      const parsed = responseSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      const parsed = responseSchema.safeParse(
+        JSON.parse(Buffer.concat(chunks).toString("utf8")),
+      );
       return parsed.success ? parsed.data.data : null;
     } catch {
       return null;

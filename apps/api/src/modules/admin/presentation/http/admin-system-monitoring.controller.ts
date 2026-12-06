@@ -21,7 +21,10 @@ export class AdminSystemMonitoringController {
   @RequireRoles(AUTH_USER_ROLES.admin)
   async getSnapshot() {
     // Independent sources fail independently: runtime data remains visible if host metrics fail.
-    const [host, runtime] = await Promise.all([this.reader.read(), this.runtimeReader.read()]);
+    const [host, runtime] = await Promise.all([
+      this.reader.read(),
+      this.runtimeReader.read(),
+    ]);
     return resultEnvelope({ ...host, runtime });
   }
 }
