@@ -1,8 +1,33 @@
 "use client";
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { PANEL_STATES, PanelState } from "@/components/molecules/panel-state";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
+import {
+  hasSpendableWalletBalance,
+  isPaymentRequiredProblem,
+} from "@/features/billing/utils/wallet-balance";
+import { SETTINGS_SECTION_IDS } from "@/features/settings/types/settings.types";
+import { openSettingsModal } from "@/features/settings/utils/open-settings-modal";
+import { apiValidated } from "@/lib/api/api-request";
+import { useAssessmentDiscoveryLatestQuery } from "@/lib/api/assessment-discovery-queries";
+import { useBillingWalletQuery } from "@/lib/api/billing-queries";
+import {
+  useRetryRuleAudit,
+  useRuleAuditCatalogQuery,
+  useRuleAuditRequestQuery,
+  useSubmitRuleAudit,
+} from "@/lib/api/rule-audit-queries";
+import { resolveAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
   ASSESSMENT_AUDIT_MODES,
   RULE_AUDIT_PROGRESS_STATES,
@@ -11,58 +36,30 @@ import {
   ruleAuditAllowsNewRequest,
   ruleAuditExportMetadataSchema,
 } from "@lcsp/contracts/assessment-domain";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { LoadingText } from "@/components/atoms/loading-text";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { PanelState, PANEL_STATES } from "@/components/molecules/panel-state";
 import type { MessageKey } from "@lcsp/i18n";
-import { resolveAppMessage } from "@/lib/i18n";
-import {
-  appLocale,
-  getAppLocaleSnapshot,
-  subscribeToAppLocale,
-} from "@/lib/locale";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  useRetryRuleAudit,
-  useRuleAuditCatalogQuery,
-  useRuleAuditRequestQuery,
-  useSubmitRuleAudit,
-} from "@/lib/api/rule-audit-queries";
-import { apiValidated } from "@/lib/api/api-request";
-import { useAssessmentDiscoveryLatestQuery } from "@/lib/api/assessment-discovery-queries";
-import { discoveryBatchIsActive } from "../../utils/discovery-runs";
-import {
-  ruleAuditSelectionSchema,
-  type RuleAuditSelection,
-} from "../../schemas/rule-audit-selection.schema";
-import { copy } from "../../utils/conversation-copy";
+import { ChevronLeftIcon } from "lucide-react";
+import type { FormEvent, ReactNode } from "react";
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
   PREVIOUS_RESULT_KINDS,
   PREVIOUS_RESULT_LABEL_KEYS,
   RULE_FILTER_ALL,
 } from "../../config/rule-selection.config";
 import {
-  previousResultOf,
-  summarizePreviousResults,
-} from "../../utils/previous-result";
+  ruleAuditSelectionSchema,
+  type RuleAuditSelection,
+} from "../../schemas/rule-audit-selection.schema";
 import type {
   SelectableRuleGroup,
   SelectableRuleItem,
 } from "../../types/selectable-rule-list.types";
+import { copy } from "../../utils/conversation-copy";
+import { discoveryBatchIsActive } from "../../utils/discovery-runs";
+import {
+  previousResultOf,
+  summarizePreviousResults,
+} from "../../utils/previous-result";
 import {
   clearGroupMembers,
   filterRules,
@@ -73,8 +70,12 @@ import {
   toggleMatchingSelection,
   toggleRuleSelection,
 } from "../../utils/rule-selection";
-import { ChevronLeftIcon } from "lucide-react";
 import { AuditProgressPanel } from "../molecules/audit-progress-panel";
+import { DiscoveryRuleDefaults } from "../molecules/discovery-rule-defaults";
+import {
+  INSUFFICIENT_BALANCE_MODES,
+  InsufficientBalanceNotice,
+} from "../molecules/insufficient-balance-notice";
 import { RuleFilterBar } from "../molecules/rule-filter-bar";
 import {
   RuleGroupSelector,
@@ -82,9 +83,8 @@ import {
 } from "../molecules/rule-group-selector";
 import { RuleSelectionHeader } from "../molecules/rule-selection-header";
 import { RuleSelectionToolbar } from "../molecules/rule-selection-toolbar";
-import { SelectableRuleList } from "./selectable-rule-list";
-import { DiscoveryRuleDefaults } from "../molecules/discovery-rule-defaults";
 import { AssessmentDiscoveryOverview } from "./assessment-discovery-overview";
+import { SelectableRuleList } from "./selectable-rule-list";
 
 /** Which Figma surface the picker renders: rule selection (76) or run progress (77). */
 export const RULE_AUDIT_PICKER_MODES = {
@@ -113,6 +113,7 @@ export function RuleAuditPicker({
   onViewFindings,
   onRunStarted,
   onViewProgress,
+  onOpenTopUpModal,
 }: {
   assessmentId: string;
   /** Figma 76 (`SELECT`) or Figma 77 (`PROGRESS`); the page decides which view is open. */
@@ -125,7 +126,16 @@ export function RuleAuditPicker({
   /** Called once the server accepted a new request so the page can switch to the progress view. */
   onRunStarted?: () => void;
   onViewProgress?: () => void;
+  onOpenTopUpModal?: () => void;
 }) {
+  // Start wallet polling/invalidation observation lazily once blocked so unclicked catalog mounts emit zero billing requests.
+  const [blockedWalletSnapshot, setBlockedWalletSnapshot] = useState<{
+    snapshot: ReturnType<typeof useBillingWalletQuery>["data"];
+  } | null>(null);
+  const walletQuery = useBillingWalletQuery({
+    enabled: blockedWalletSnapshot !== null,
+    staleTime: 5_000,
+  });
   const catalog = useRuleAuditCatalogQuery(assessmentId);
   const discovery = useAssessmentDiscoveryLatestQuery(assessmentId);
   const current = useRuleAuditRequestQuery(
@@ -266,6 +276,58 @@ export function RuleAuditPicker({
   const discoveryRuns = discovery.data?.available ? discovery.data.runs : [];
   const completedRuns = discoveryRuns.filter((run) => run.discovery.available);
   const eligibleIds = selectableRuleIds(rules);
+  const refreshedToFunded =
+    blockedWalletSnapshot !== null &&
+    walletQuery.isSuccess &&
+    walletQuery.data !== blockedWalletSnapshot.snapshot &&
+    hasSpendableWalletBalance(walletQuery.data);
+  const insufficientBalanceVisible =
+    !refreshedToFunded &&
+    (blockedWalletSnapshot !== null ||
+      isPaymentRequiredProblem(submit.error) ||
+      isPaymentRequiredProblem(retry.error));
+
+  function handleOpenTopUp() {
+    if (onOpenTopUpModal) {
+      onOpenTopUpModal();
+      return;
+    }
+    openSettingsModal(SETTINGS_SECTION_IDS.billing);
+  }
+
+  /**
+   * Business purpose: Verify spendable customer balance before dispatching selected-rule or retry audit requests.
+   *
+   * Business rules:
+   * - Never block if the wallet query itself failed (e.g. non-customer role or test stub); rely on authoritative 402 fallback.
+   * - Block submission and trigger replacement top-up UI whenever a loaded customer wallet has zero spendable balance.
+   *
+   * Execution flow:
+   * 1. Refetch live billing wallet state on demand.
+   * 2. Return `{ allowed: false, checkedWallet }` and save `blockedWalletSnapshot` when zero balance; otherwise allow submission.
+   *
+   * Failure cases:
+   * - Empty wallet blocks submission without sending an invalid POST request.
+   *
+   * Side effects:
+   * - Triggers one wallet query refetch and updates `blockedWalletSnapshot`.
+   */
+  async function verifySpendableBalanceBeforeSubmit(): Promise<{
+    allowed: boolean;
+    checkedWallet: ReturnType<typeof useBillingWalletQuery>["data"];
+  }> {
+    // Why: Check billing tokens/credits immediately on audit click so empty wallets see replacement content + top-up CTA.
+    // How: Refetch live wallet on demand and return the exact snapshot reference for stale-closure-safe 402 comparison.
+    // Invariant: Backend POST still enforces 402 PAYMENT_REQUIRED authoritatively if stale client cache passes.
+    const result = await walletQuery.refetch();
+    const wallet = result.data ?? walletQuery.data;
+    if (wallet && !hasSpendableWalletBalance(wallet)) {
+      setBlockedWalletSnapshot({ snapshot: wallet });
+      return { allowed: false, checkedWallet: wallet };
+    }
+    setBlockedWalletSnapshot(null);
+    return { allowed: true, checkedWallet: wallet };
+  }
 
   /**
    * Business purpose: Protect the customer's selection from late Discovery defaults.
@@ -298,6 +360,8 @@ export function RuleAuditPicker({
   ) {
     // Native form submission must honor the same admission gate as the visible button.
     if (!canStart || submit.isPending) return;
+    const balanceCheck = await verifySpendableBalanceBeforeSubmit();
+    if (!balanceCheck.allowed) return;
     const chosen = data!.rules
       .filter((rule) => ids.includes(rule.assessmentRuleId))
       .map(({ assessmentRuleId, assessmentRuleVersion }) => ({
@@ -325,10 +389,14 @@ export function RuleAuditPicker({
         ...body,
         idempotencyKey: replay.current!.key,
       });
+      setBlockedWalletSnapshot(null);
       replay.current = null;
       form.reset({ selectedRuleIds: [] });
       onRunStarted?.();
-    } catch {
+    } catch (error) {
+      if (isPaymentRequiredProblem(error)) {
+        setBlockedWalletSnapshot({ snapshot: balanceCheck.checkedWallet });
+      }
       // The mutation exposes the problem while keeping the same key for a safe retry.
     }
   }
@@ -364,9 +432,9 @@ export function RuleAuditPicker({
    * Business rules: The server chooses accepted decisions; a retry reuses the same export key.
    * Execution flow:
    * 1. Request an immutable selected-rule snapshot.
-   * 2. Navigate to the owner-scoped download for the returned export identity.
+   * 2. Trigger a browser download for the owner-scoped export without invoking Next.js client page navigation.
    * Failure cases: A rejected or empty export displays an error without claiming a full report.
-   * Side effects: Creates one partial export and starts a browser download.
+   * Side effects: Creates one partial export and triggers a file download via a temporary anchor element.
    */
   async function downloadPartial() {
     if (!latest || latest.ready === 0) return;
@@ -383,9 +451,15 @@ export function RuleAuditPicker({
         },
       );
       exportKey.current = null;
-      window.location.assign(
-        `/api/assessments/${encodeURIComponent(assessmentId)}/rule-audits/${encodeURIComponent(latest.requestId)}/exports/${encodeURIComponent(result.exportId)}/download`,
-      );
+      // Trigger the attachment download via a temporary anchor rather than window.location.assign or router.push
+      // because /download streams a file response rather than rendering an internal Next.js App Router page.
+      const downloadPath = `/api/assessments/${encodeURIComponent(assessmentId)}/rule-audits/${encodeURIComponent(latest.requestId)}/exports/${encodeURIComponent(result.exportId)}/download`;
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadPath;
+      downloadLink.download = "";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
     } catch {
       setExportFailed(true);
     } finally {
@@ -403,15 +477,21 @@ export function RuleAuditPicker({
    * Side effects: Sends an owner-scoped retry command for the current request.
    */
   async function retryCurrent() {
-    if (!latest) return;
+    if (!latest || retry.isPending) return;
+    const balanceCheck = await verifySpendableBalanceBeforeSubmit();
+    if (!balanceCheck.allowed) return;
     retryKey.current ??= crypto.randomUUID();
     try {
       await retry.mutateAsync({
         requestId: latest.requestId,
         idempotencyKey: retryKey.current,
       });
+      setBlockedWalletSnapshot(null);
       retryKey.current = null;
-    } catch {
+    } catch (error) {
+      if (isPaymentRequiredProblem(error)) {
+        setBlockedWalletSnapshot({ snapshot: balanceCheck.checkedWallet });
+      }
       // Keep the retry identity until the API acknowledges it.
     }
   }
@@ -633,9 +713,15 @@ export function RuleAuditPicker({
               </AlertDescription>
             </Alert>
           ) : null}
-          {tracking && (retry.isError || exportFailed) ? (
+          {tracking &&
+          (insufficientBalanceVisible || retry.isError || exportFailed) ? (
             <div className="space-y-2" role="status">
-              {retry.isError ? (
+              {insufficientBalanceVisible ? (
+                <InsufficientBalanceNotice
+                  mode={INSUFFICIENT_BALANCE_MODES.RULE_AUDIT}
+                  onTopUp={handleOpenTopUp}
+                />
+              ) : retry.isError ? (
                 <Alert variant="destructive" className="py-2">
                   <AlertDescription>
                     {copy("ruleAudit.retryFailed")}
@@ -740,7 +826,12 @@ export function RuleAuditPicker({
               onSubmit={handleSelectionSubmit}
               className="space-y-4"
             >
-              {tracking ? null : (
+              {tracking ? null : insufficientBalanceVisible ? (
+                <InsufficientBalanceNotice
+                  mode={INSUFFICIENT_BALANCE_MODES.RULE_AUDIT}
+                  onTopUp={handleOpenTopUp}
+                />
+              ) : (
                 <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                   <div className="space-y-3 p-4">
                     <h3 className="text-lg font-semibold text-foreground">
@@ -858,7 +949,7 @@ export function RuleAuditPicker({
                   ) : null}
                 </div>
               )}
-              {submit.isError ? (
+              {submit.isError && !insufficientBalanceVisible ? (
                 <Alert variant="destructive">
                   <AlertDescription>
                     {copy("ruleAudit.submitFailed")}

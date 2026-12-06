@@ -36,8 +36,8 @@ import {
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
-import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import { HttpStatus, Injectable, Optional } from "@nestjs/common";
+import { assertOwnerHasSpendableBillingBalanceInTx } from "../billing/spendable-balance.js";
 import {
   AssessmentRuntimeControlState as DbState,
   Prisma,
@@ -431,36 +431,16 @@ export class AssessmentRuntimeControlService {
           preloadedAssessment ?? (await loadAssessmentWithPins());
         if (
           (assessment.blockerReference as Record<string, unknown> | null)
-            ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED &&
-          !(
-            assessment.owner.role === AUTH_USER_ROLES.admin &&
-            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
-          )
+            ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED
         ) {
-          // Why: A top-up alone does not restart Assessment work, and whole-credit projections omit positive fractional microcredits.
-          // How: Read the owner-bound wallet and apply its authoritative accounting unit before changing the turn or enqueueing work.
-          // Invariant: Version 1 uses legacy credits, version 2 uses signed microcredits, and later admission still row-locks and rechecks.
-          const wallet = await tx.billingWallet.findUnique({
-            where: { userId: assessment.ownerId },
-            select: {
-              availableCredits: true,
-              balanceMicrocredits: true,
-              accountingUnitVersion: true,
-            },
+          // Why: A top-up alone does not restart Assessment work; verify positive wallet balance before enqueueing resume.
+          // How: Delegate role + accounting-unit balance verification to the shared spendable-balance guard inside the tx.
+          // Invariant: Emits 402 PAYMENT_REQUIRED for empty customer wallets while allowing active admin metering.
+          await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+            ownerId: assessment.ownerId,
+            correlationId: input.correlationId,
+            owner: assessment.owner,
           });
-          const hasSpendableBalance =
-            wallet?.accountingUnitVersion === 2
-              ? wallet.balanceMicrocredits > 0n
-              : wallet?.accountingUnitVersion === 1
-                ? wallet.availableCredits > 0n
-                : false;
-          if (!hasSpendableBalance) {
-            throw problemException(
-              BILLING_ERROR_CODES.paymentRequired,
-              input.correlationId,
-              { status: HttpStatus.PAYMENT_REQUIRED },
-            );
-          }
         }
         const pins = assessment.domainCase;
         const snapshot = pins?.repositorySnapshotId

@@ -879,6 +879,12 @@ export const viPages = {
       title: "Chọn quy tắc cần đánh giá",
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",
+      insufficientBalanceTitle: "Số dư không đủ để tiếp tục",
+      insufficientBalanceAuditDescription:
+        "Tài khoản của bạn hiện hết số dư token để thực hiện đánh giá các quy tắc đã chọn. Vui lòng nạp thêm số dư để tiếp tục.",
+      insufficientBalanceDiscoveryDescription:
+        "Tài khoản của bạn hiện hết số dư token để thực hiện phân tích mã nguồn. Vui lòng nạp thêm số dư để tiếp tục.",
+      topUpCta: "Nạp tiền",
       discovery: {
         title: "Phân tích mã nguồn",
         description:
@@ -5413,16 +5419,45 @@ export const viPages = {
         "Trạng thái và cổng thanh toán lọc danh sách và file xuất. Tổng quan tính theo kỳ báo cáo.",
       viewAttention: "Xem thanh toán cần kiểm tra",
       decision: {
-        creditShort: "Cộng ví", refundShort: "Đã hoàn tiền", rejectShort: "Đóng hồ sơ",
-        title: "Xử lý thanh toán", action: "Cách xử lý", credit: "Cộng credit cho đơn khớp", refund: "Ghi nhận đã hoàn tiền ngân hàng", reject: "Đóng hồ sơ, không cộng ví",
-        paymentCode: "Mã thanh toán của đơn", rationale: "Bằng chứng và lý do", refundReference: "Mã giao dịch hoàn tiền ngân hàng",
-        refundNote: "Thực hiện chuyển trả qua ngân hàng trước. Thao tác này chỉ ghi nhận đã hoàn đủ tiền, không thực hiện chuyển tiền.",
-        refundAcknowledgement: "Tôi đã xác minh toàn bộ số tiền nhận được đã được chuyển trả.",
-        required: "Vui lòng bổ sung bằng chứng bắt buộc.", loading: "Đang tải trạng thái thanh toán…", error: "Chưa thể hoàn tất quyết định. Kiểm tra bằng chứng và tải lại thanh toán trước khi thử lại.", reload: "Tải lại thanh toán",
-        refunded: "Đã ghi nhận hoàn tiền ngân hàng", closed: "Hồ sơ đã đóng", outgoing: "Đây là giao dịch tiền ra, không được cộng ví hoặc ghi nhận hoàn tiền cho khoản nạp.",
-        preview: "Kiểm tra người nhận và credit", credits: "credit", refundSummary: "Ghi nhận đã hoàn đủ tiền", rejectSummary: "Đóng hồ sơ, không cộng ví hoặc hoàn tiền",
-        confirmCredit: "Xác nhận cộng credit", confirmRefund: "Xác nhận đã hoàn tiền", confirmReject: "Xác nhận đóng hồ sơ", keepPending: "Giữ nguyên",
-        stale: "Thanh toán đã có quyết định khác. Hãy tải lại và kiểm tra trước khi tiếp tục.", mismatch: "Tiền thực nhận không khớp số tiền của đơn. Chưa cộng credit.", notFound: "Không tìm thấy thanh toán hoặc mã đơn.", ownerConflict: "Thanh toán đã liên kết với đơn hoặc khách hàng khác.", ineligible: "Thanh toán hoặc đơn không đủ điều kiện cho thao tác này.",
+        creditShort: "Cộng ví",
+        refundShort: "Đã hoàn tiền",
+        rejectShort: "Đóng hồ sơ",
+        title: "Xử lý thanh toán",
+        action: "Cách xử lý",
+        credit: "Cộng credit cho đơn khớp",
+        refund: "Ghi nhận đã hoàn tiền ngân hàng",
+        reject: "Đóng hồ sơ, không cộng ví",
+        paymentCode: "Mã thanh toán của đơn",
+        rationale: "Bằng chứng và lý do",
+        refundReference: "Mã giao dịch hoàn tiền ngân hàng",
+        refundNote:
+          "Thực hiện chuyển trả qua ngân hàng trước. Thao tác này chỉ ghi nhận đã hoàn đủ tiền, không thực hiện chuyển tiền.",
+        refundAcknowledgement:
+          "Tôi đã xác minh toàn bộ số tiền nhận được đã được chuyển trả.",
+        required: "Vui lòng bổ sung bằng chứng bắt buộc.",
+        loading: "Đang tải trạng thái thanh toán…",
+        error:
+          "Chưa thể hoàn tất quyết định. Kiểm tra bằng chứng và tải lại thanh toán trước khi thử lại.",
+        reload: "Tải lại thanh toán",
+        refunded: "Đã ghi nhận hoàn tiền ngân hàng",
+        closed: "Hồ sơ đã đóng",
+        outgoing:
+          "Đây là giao dịch tiền ra, không được cộng ví hoặc ghi nhận hoàn tiền cho khoản nạp.",
+        preview: "Kiểm tra người nhận và credit",
+        credits: "credit",
+        refundSummary: "Ghi nhận đã hoàn đủ tiền",
+        rejectSummary: "Đóng hồ sơ, không cộng ví hoặc hoàn tiền",
+        confirmCredit: "Xác nhận cộng credit",
+        confirmRefund: "Xác nhận đã hoàn tiền",
+        confirmReject: "Xác nhận đóng hồ sơ",
+        keepPending: "Giữ nguyên",
+        stale:
+          "Thanh toán đã có quyết định khác. Hãy tải lại và kiểm tra trước khi tiếp tục.",
+        mismatch:
+          "Tiền thực nhận không khớp số tiền của đơn. Chưa cộng credit.",
+        notFound: "Không tìm thấy thanh toán hoặc mã đơn.",
+        ownerConflict: "Thanh toán đã liên kết với đơn hoặc khách hàng khác.",
+        ineligible: "Thanh toán hoặc đơn không đủ điều kiện cho thao tác này.",
       },
       overviewTab: "Tổng quan",
       transactionsTab: "Giao dịch",
@@ -5739,7 +5774,8 @@ export const viPages = {
       settlement: {
         compensate: "Bồi hoàn khoản đã trừ",
         title: "Bổ sung usage",
-        description: "Nhập số liệu từ provider. Giá và chế độ trừ ví lấy từ lượt gọi gốc.",
+        description:
+          "Nhập số liệu từ provider. Giá và chế độ trừ ví lấy từ lượt gọi gốc.",
         inputTokens: "Input chưa cache",
         outputTokens: "Output token",
         totalTokens: "Tổng token (nếu có)",
@@ -5769,14 +5805,19 @@ export const viPages = {
         success: "Đã quyết toán",
         successDescription: "Đã lưu usage và đóng hồ sơ. Không gọi lại model.",
         done: "Hoàn tất",
-        validationError: "Kiểm tra các trường được đánh dấu. Token phải là số nguyên không âm và các tổng phải khớp.",
-        priceError: "Bảng giá đã ghim bị thiếu hoặc chưa đủ giá cho các token này. Chưa thể quyết toán.",
-        staleError: "Hồ sơ, số dư ví hoặc cấu hình quyết toán đã thay đổi. Hãy xem phí lại trước khi xác nhận.",
-        error: "Không thể hoàn tất thao tác. Vui lòng tải lại hồ sơ và thử lại.",
+        validationError:
+          "Kiểm tra các trường được đánh dấu. Token phải là số nguyên không âm và các tổng phải khớp.",
+        priceError:
+          "Bảng giá đã ghim bị thiếu hoặc chưa đủ giá cho các token này. Chưa thể quyết toán.",
+        staleError:
+          "Hồ sơ, số dư ví hoặc cấu hình quyết toán đã thay đổi. Hãy xem phí lại trước khi xác nhận.",
+        error:
+          "Không thể hoàn tất thao tác. Vui lòng tải lại hồ sơ và thử lại.",
         otherActions: "Các thao tác khác",
       },
       workspace: {
-        interruptedHint: "Slot đã được giải phóng. Tiếp tục sẽ tạo lượt gọi AI mới và có thể phát sinh thêm phí. Lượt cũ vẫn chờ đối soát.",
+        interruptedHint:
+          "Slot đã được giải phóng. Tiếp tục sẽ tạo lượt gọi AI mới và có thể phát sinh thêm phí. Lượt cũ vẫn chờ đối soát.",
         waitingOutcome: "Chờ xác minh kết quả",
         inProgress: "Lượt gọi đang thực hiện",
         resolvedStatus: "Lượt gọi đã xử lý",
@@ -5784,9 +5825,11 @@ export const viPages = {
         missingPrice: "Không tìm thấy giá gốc của lượt gọi",
         incompletePrice: "Thiếu đơn giá cho một loại token",
         unsupportedPrice: "Usage có loại token chưa được định giá",
-        runningHint: "Một lượt gọi AI đang dùng ví này. Các lần gọi AI tiếp theo dùng cùng ví cần chờ lượt này kết thúc; việc chờ này không khóa tài khoản.",
+        runningHint:
+          "Một lượt gọi AI đang dùng ví này. Các lần gọi AI tiếp theo dùng cùng ví cần chờ lượt này kết thúc; việc chờ này không khóa tài khoản.",
 
-        cacheWrite: "Cache ghi · tổng", reasoning: "Suy luận",
+        cacheWrite: "Cache ghi · tổng",
+        reasoning: "Suy luận",
         input: "Đầu vào",
         output: "Đầu ra",
         cached: "Cache đọc",
@@ -5806,7 +5849,8 @@ export const viPages = {
         released: "Không giữ slot AI",
         unknownImpact: "Cần xác minh",
         usagePending: "Chờ bổ sung usage",
-        usagePendingHint: "Response đã hoàn tất và slot AI đã được giải phóng. Chưa có usage hợp lệ nên chưa trừ credit; hồ sơ vẫn chờ đối soát.",
+        usagePendingHint:
+          "Response đã hoàn tất và slot AI đã được giải phóng. Chưa có usage hợp lệ nên chưa trừ credit; hồ sơ vẫn chờ đối soát.",
         pricing: "Chờ tính phí",
         timeout: "Chưa rõ kết quả provider",
         missingUsage: "Thiếu số liệu token",
@@ -5825,7 +5869,8 @@ export const viPages = {
           "Usage đã được lưu. Hồ sơ này không giữ slot gọi AI. Chưa trừ credit; phí đang chờ quyết toán.",
         heldHint:
           "Lượt gọi trước chưa xác định được kết quả và đang giữ 1 trong 3 slot AI của ví. Lượt gọi mới chỉ phải chờ khi cả 3 slot đều bận; việc chờ này không khóa tài khoản.",
-        resolvedHint: "Hồ sơ này không còn giữ slot gọi AI. Các điều kiện về số dư ví và phiên chạy vẫn áp dụng.",
+        resolvedHint:
+          "Hồ sơ này không còn giữ slot gọi AI. Các điều kiện về số dư ví và phiên chạy vẫn áp dụng.",
         summary: "Các hồ sơ cần quyết định xử lý",
         count: "{count} hồ sơ",
         select: "Chọn hành động",
@@ -5994,7 +6039,8 @@ export const viPages = {
       streaming: "Streaming",
       remove: "Xóa",
       choose: "Chọn…",
-      modelUnavailableForPricing: "Model chưa có kết nối đang bật. Kiểm tra AI Configuration trước khi đặt giá.",
+      modelUnavailableForPricing:
+        "Model chưa có kết nối đang bật. Kiểm tra AI Configuration trước khi đặt giá.",
       backToEditing: "Quay lại chỉnh sửa",
       confirmPriceUpdate: "Xác nhận cập nhật",
       confirmPriceSchedule: "Xác nhận lên lịch",
@@ -6010,12 +6056,18 @@ export const viPages = {
       appliedPrice: "Đã áp dụng giá",
       scheduledPrice: "Đã lên lịch giá vào {time}",
       immediateTime: "Áp dụng ngay theo thời gian cơ sở dữ liệu.",
-      overlapError: "Khoảng hiệu lực chồng lấn với giá hiện có. Đổi thời gian hoặc chọn khoảng giá cần thay thế.",
-      stalePriceError: "Khoảng giá không còn có thể thay thế. Tải lại trang giá và mở lại form; dữ liệu bạn nhập vẫn còn tại đây.",
-      intervalPriceError: "Thời gian không hợp lệ, nằm trong quá khứ hoặc ngoài khoảng giá cần thay thế. Hãy chọn thời điểm tương lai hoặc áp dụng ngay.",
-      connectionPriceError: "Chưa xác nhận được kết quả lưu. Thử lại với nội dung không đổi để dùng cùng mã yêu cầu.",
-      incompletePriceError: "Giá token chưa đầy đủ. Kiểm tra chính sách và giá token tùy chọn.",
-      identityPriceError: "Mã yêu cầu xung đột với lần lưu trước. Mở lại form để bắt đầu yêu cầu mới.",
+      overlapError:
+        "Khoảng hiệu lực chồng lấn với giá hiện có. Đổi thời gian hoặc chọn khoảng giá cần thay thế.",
+      stalePriceError:
+        "Khoảng giá không còn có thể thay thế. Tải lại trang giá và mở lại form; dữ liệu bạn nhập vẫn còn tại đây.",
+      intervalPriceError:
+        "Thời gian không hợp lệ, nằm trong quá khứ hoặc ngoài khoảng giá cần thay thế. Hãy chọn thời điểm tương lai hoặc áp dụng ngay.",
+      connectionPriceError:
+        "Chưa xác nhận được kết quả lưu. Thử lại với nội dung không đổi để dùng cùng mã yêu cầu.",
+      incompletePriceError:
+        "Giá token chưa đầy đủ. Kiểm tra chính sách và giá token tùy chọn.",
+      identityPriceError:
+        "Mã yêu cầu xung đột với lần lưu trước. Mở lại form để bắt đầu yêu cầu mới.",
       tokenPrices: "Giá token",
       modelSection: "Model",
       scheduleSection: "Thời điểm áp dụng",
@@ -6024,11 +6076,15 @@ export const viPages = {
       timeError: "Chọn ngày giờ trong tương lai hoặc áp dụng ngay.",
       localTimezone: "Múi giờ: {zone}",
       currentPolicies: "Chính sách token hiện tại",
-      preservedPolicies: "Chính sách token không đổi được giữ nguyên. Màn xác nhận hiển thị đúng các mức giá cache ghi sẽ được lưu.",
-      optionalRatesHint: "Để trống giá cache hoặc reasoning để không thu thêm phí cho nhóm token đó.",
-      priceEndsAt: "Áp dụng đến {time} (UTC). Các mốc áp dụng đã có được giữ nguyên.",
+      preservedPolicies:
+        "Chính sách token không đổi được giữ nguyên. Màn xác nhận hiển thị đúng các mức giá cache ghi sẽ được lưu.",
+      optionalRatesHint:
+        "Để trống giá cache hoặc reasoning để không thu thêm phí cho nhóm token đó.",
+      priceEndsAt:
+        "Áp dụng đến {time} (UTC). Các mốc áp dụng đã có được giữ nguyên.",
       cacheWriteTtlOverrides: "Dùng giá riêng theo thời hạn cache ghi",
-      cacheWriteTtlHint: "Tắt: giá chung áp dụng cho mọi cache ghi. Bật: đặt giá từng TTL; để trống là không tính phí.",
+      cacheWriteTtlHint:
+        "Tắt: giá chung áp dụng cho mọi cache ghi. Bật: đặt giá từng TTL; để trống là không tính phí.",
       cacheWrite5m: "Cache ghi · 5 phút",
       cacheWrite1h: "Cache ghi · 1 giờ",
       priceTitle: "Tạo hoặc thay giá model",
@@ -6208,11 +6264,13 @@ export const viPages = {
       labels: {
         cancelSchedule: "Hủy lịch áp dụng",
         cancelTitle: "Hủy lịch áp dụng giá?",
-        cancelDescription: "Giá này sẽ không được áp dụng. Khoảng giá cũ đã được rút ngắn cho lịch này sẽ được nối lại. Các lịch sau đó được giữ nguyên. Giá đã hủy vẫn được giữ trong lịch sử.",
+        cancelDescription:
+          "Giá này sẽ không được áp dụng. Khoảng giá cũ đã được rút ngắn cho lịch này sẽ được nối lại. Các lịch sau đó được giữ nguyên. Giá đã hủy vẫn được giữ trong lịch sử.",
         keepSchedule: "Giữ lịch áp dụng",
         confirmCancel: "Hủy lịch áp dụng",
         cancelling: "Đang hủy…",
-        cancelFailed: "Chưa xác nhận được việc hủy. Hãy tải lại bảng giá và thử lại; lịch này có thể đã thay đổi hoặc bắt đầu.",
+        cancelFailed:
+          "Chưa xác nhận được việc hủy. Hãy tải lại bảng giá và thử lại; lịch này có thể đã thay đổi hoặc bắt đầu.",
         cancelledNotice: "Đã hủy lịch áp dụng giá.",
 
         notAssigned: "Chưa có lịch áp dụng",

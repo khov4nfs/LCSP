@@ -20,6 +20,7 @@ import {
   ruleAuditExportSchema,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
+import { BILLING_ERROR_CODES } from "@lcsp/contracts/billing";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import type { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
@@ -127,6 +128,19 @@ function submitFixture() {
     },
     outboxMessage: {
       upsert: jest.fn<() => Promise<unknown>>().mockResolvedValue({}),
+    },
+    user: {
+      findUnique: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+        role: "CUSTOMER",
+        accessStatus: "ACTIVE",
+      }),
+    },
+    billingWallet: {
+      findUnique: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+        availableCredits: 100n,
+        balanceMicrocredits: 100_000_000n,
+        accountingUnitVersion: 1,
+      }),
     },
   };
   const prisma = {
@@ -1010,4 +1024,22 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
     laterScope.notRequested,
     laterScope.totalPinned,
   ]).toEqual([1, 19, 20]);
+});
+
+it("rejects selected-rule audit submit with 402 PAYMENT_REQUIRED when customer wallet has zero spendable balance", async () => {
+  const f = submitFixture();
+  f.tx.billingWallet.findUnique.mockResolvedValue({
+    availableCredits: 0n,
+    balanceMicrocredits: 0n,
+    accountingUnitVersion: 1,
+  });
+
+  await expect(
+    f.service.submit(ASSESSMENT, OWNER, randomUUID(), submission(["Rule-3"])),
+  ).rejects.toMatchObject({
+    status: 402,
+    response: { problem: { code: BILLING_ERROR_CODES.paymentRequired } },
+  });
+  expect(f.created).not.toHaveBeenCalled();
+  expect(f.enqueued).not.toHaveBeenCalled();
 });

@@ -340,7 +340,8 @@ export class LegalSourceDocumentService {
         input,
         "LEGAL_SOURCE_DOCUMENT_RETRIED",
       );
-    });
+      // Waiting on the draft version lock and clearing derived chunks can exceed Prisma's 5 s default.
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -403,7 +404,8 @@ export class LegalSourceDocumentService {
         "LEGAL_SOURCE_DOCUMENT_RECHUNKED",
         true,
       );
-    });
+      // Waiting on the draft version lock and dropping derived chunks can exceed Prisma's 5 s default.
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**
@@ -1020,67 +1022,79 @@ export class LegalSourceDocumentService {
     structureProfile: string;
     sha256: string;
   }> {
-    return this.prisma.$transaction(async (tx) => {
-      const initialDocument = await tx.legalSourceDocument.findUnique({
-        where: { id: input.documentRowId },
-        include: { blob: true },
-      });
-      if (!initialDocument?.blob || !initialDocument.mediaType) {
-        throw problemException(Errors.documentNotFound, input.correlationId, {
-          status: HttpStatus.NOT_FOUND,
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Why: Only version identity, media type, and blob existence are needed to acquire the version lock;
+        // fetching blob.bytes before the lock wastes transaction time and transfers multi-MB binaries twice.
+        // How: Select only lightweight metadata pre-lock and load blob.bytes once after the lock succeeds.
+        // Invariant: Eligibility and returned original bytes still come solely from the post-lock reload.
+        const initialDocument = await tx.legalSourceDocument.findUnique({
+          where: { id: input.documentRowId },
+          select: {
+            legalSourceVersionId: true,
+            mediaType: true,
+            blob: { select: { sha256: true } },
+          },
         });
-      }
-      const version = await this.lockVersion(
-        tx,
-        initialDocument.legalSourceVersionId,
-        input.correlationId,
-      );
-      // Why: A retry can replace the ingestion attempt while this worker waits for the version lock.
-      // How: Reload the document after locking and use only that row for eligibility and returned bytes.
-      // Invariant: A stale attempt cannot start processing or read the newer attempt's source payload.
-      const document = await tx.legalSourceDocument.findUnique({
-        where: { id: input.documentRowId },
-        include: { blob: true },
-      });
-      if (!document?.blob || !document.mediaType) {
-        throw problemException(Errors.documentNotFound, input.correlationId, {
-          status: HttpStatus.NOT_FOUND,
-        });
-      }
-      if (
-        version.status !== Lifecycle.draft ||
-        document.legalSourceVersionId !== version.id ||
-        document.ingestionAttempt !== input.attempt
-      ) {
-        throw problemException(
-          Errors.documentNotRetryable,
+        if (!initialDocument?.blob || !initialDocument.mediaType) {
+          throw problemException(Errors.documentNotFound, input.correlationId, {
+            status: HttpStatus.NOT_FOUND,
+          });
+        }
+        const version = await this.lockVersion(
+          tx,
+          initialDocument.legalSourceVersionId,
           input.correlationId,
-          {
-            status: HttpStatus.CONFLICT,
-          },
         );
-      }
-      if (
-        document.ingestionState ===
-        toPrismaLegalSourceDocumentIngestionState(States.PENDING)
-      ) {
-        await tx.legalSourceDocument.update({
-          where: { id: document.id },
-          data: {
-            ingestionState: toPrismaLegalSourceDocumentIngestionState(
-              States.PROCESSING,
-            ),
-          },
+        // Why: A retry can replace the ingestion attempt while this worker waits for the version lock.
+        // How: Reload the document after locking and use only that row for eligibility and returned bytes.
+        // Invariant: A stale attempt cannot start processing or read the newer attempt's source payload.
+        const document = await tx.legalSourceDocument.findUnique({
+          where: { id: input.documentRowId },
+          include: { blob: true },
         });
-      }
-      return {
-        bytes: Buffer.from(document.blob.bytes),
-        mediaType: document.mediaType,
-        structureProfile:
-          document.structureProfile ?? LEGAL_SOURCE_STRUCTURE_PROFILES.AUTO,
-        sha256: document.blob.sha256,
-      };
-    });
+        if (!document?.blob || !document.mediaType) {
+          throw problemException(Errors.documentNotFound, input.correlationId, {
+            status: HttpStatus.NOT_FOUND,
+          });
+        }
+        if (
+          version.status !== Lifecycle.draft ||
+          document.legalSourceVersionId !== version.id ||
+          document.ingestionAttempt !== input.attempt
+        ) {
+          throw problemException(
+            Errors.documentNotRetryable,
+            input.correlationId,
+            {
+              status: HttpStatus.CONFLICT,
+            },
+          );
+        }
+        if (
+          document.ingestionState ===
+          toPrismaLegalSourceDocumentIngestionState(States.PENDING)
+        ) {
+          await tx.legalSourceDocument.update({
+            where: { id: document.id },
+            data: {
+              ingestionState: toPrismaLegalSourceDocumentIngestionState(
+                States.PROCESSING,
+              ),
+            },
+          });
+        }
+        return {
+          bytes: Buffer.from(document.blob.bytes),
+          mediaType: document.mediaType,
+          structureProfile:
+            document.structureProfile ?? LEGAL_SOURCE_STRUCTURE_PROFILES.AUTO,
+          sha256: document.blob.sha256,
+        };
+      },
+      // Waiting on the draft version lock and transferring stored original bytes can exceed Prisma's 5 s default.
+      LONG_DRAFT_TRANSACTION,
+    );
   }
 
   /**
@@ -1598,7 +1612,8 @@ export class LegalSourceDocumentService {
         },
       );
       return this.view(tx, created.id, true);
-    });
+      // Locking the draft version and persisting large document blobs can exceed Prisma's 5 s default.
+    }, LONG_DRAFT_TRANSACTION);
   }
 
   /**

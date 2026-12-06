@@ -30,6 +30,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { AssessmentDiscoveryRunStatus, Prisma } from "@prisma/client";
 
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { assertOwnerHasSpendableBillingBalanceInTx } from "../../../../platform/billing/spendable-balance.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
@@ -96,6 +97,7 @@ export class AssessmentDiscoveryRunService {
         input,
         this.outbox,
         this.support,
+        { requireSpendableBalance: true },
       ),
     );
     return this.batchOf(input, runIds);
@@ -125,6 +127,7 @@ export class AssessmentDiscoveryRunService {
     },
     outbox: OutboxRepository,
     support: AssessmentCaseSupport,
+    options?: { requireSpendableBalance?: boolean },
   ): Promise<string[]> {
     await support.lockCase(tx, input.assessmentId);
     const assessment = await AssessmentDiscoveryRunService.requireOwnerInTx(
@@ -217,6 +220,15 @@ export class AssessmentDiscoveryRunService {
         input.correlationId,
         { status: HttpStatus.CONFLICT },
       );
+    }
+    if (options?.requireSpendableBalance) {
+      // Why: User-triggered discovery checks customer wallet balance before enqueueing a new scan run.
+      // How: Reject with 402 PAYMENT_REQUIRED after idempotency replay and conflict checks so replays still succeed.
+      // Invariant: Background setup activation keeps `requireSpendableBalance` false to avoid blocking repo activation.
+      await assertOwnerHasSpendableBillingBalanceInTx(tx, {
+        ownerId: input.ownerId,
+        correlationId: input.correlationId,
+      });
     }
 
     const batchId = randomUUID();

@@ -4,7 +4,8 @@ import { LOCALES, type Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
 import { ChevronDownIcon, PanelLeftIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/features/notifications/components/organisms/notification-bell";
@@ -13,6 +14,8 @@ import {
   SETTINGS_SECTION_IDS,
   type SettingsSectionId,
 } from "@/features/settings/types/settings.types";
+import { LCSP_OPEN_SETTINGS_EVENT } from "@/features/settings/utils/open-settings-modal";
+import { apiQueryKeys } from "@/lib/api/query-keys";
 import { useSignOutMutation } from "@/lib/api/auth-queries";
 import {
   useAssessmentsQuery,
@@ -96,7 +99,29 @@ export function AssessmentAppShell({
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [activeSettingsSection, setActiveSettingsSection] =
     useState<SettingsSectionId>(SETTINGS_SECTION_IDS.general);
+  const queryClient = useQueryClient();
   const signOutMutation = useSignOutMutation();
+
+  useEffect(() => {
+    // Why: Allow deeply nested workspace panels (such as Discovery/RuleAudit top-up CTAs) to open the shared Settings modal directly.
+    // How: Subscribe to the custom DOM event and open Settings at the requested section without leaving the route.
+    // Invariant: Existing form selections remain intact underneath the modal dialog.
+    function handleOpenSettingsEvent(event: Event) {
+      const detail = (event as CustomEvent<{ section?: SettingsSectionId }>)
+        .detail;
+      setActiveSettingsSection(detail?.section ?? SETTINGS_SECTION_IDS.billing);
+      setSettingsModalOpen(true);
+      setMobileNavigationOpen(false);
+    }
+
+    window.addEventListener(LCSP_OPEN_SETTINGS_EVENT, handleOpenSettingsEvent);
+    return () => {
+      window.removeEventListener(
+        LCSP_OPEN_SETTINGS_EVENT,
+        handleOpenSettingsEvent,
+      );
+    };
+  }, []);
   const assessmentsQuery = useAssessmentsQuery();
   const workspaceQuery = useWorkspaceQuery();
   const assessments =
@@ -334,7 +359,15 @@ export function AssessmentAppShell({
 
       <SettingsModal
         activeSection={activeSettingsSection}
-        onOpenChange={setSettingsModalOpen}
+        onOpenChange={(open) => {
+          setSettingsModalOpen(open);
+          if (!open) {
+            // Refresh wallet balance after closing Settings so gated Discovery/Audit actions unlock immediately after top-up.
+            void queryClient.invalidateQueries({
+              queryKey: apiQueryKeys.billing.wallet(),
+            });
+          }
+        }}
         onSectionChange={setActiveSettingsSection}
         open={settingsModalOpen}
       />

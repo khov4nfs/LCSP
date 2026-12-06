@@ -150,4 +150,91 @@ describe("RED: Legal Source lifecycle lock boundaries", () => {
     ).rejects.toMatchObject({ response: { problem: { status: 409 } } });
     expect(update).not.toHaveBeenCalled();
   });
+
+  it("bounds blob transfer to post-lock reads and uses long transaction timeout in beginIngestion", async () => {
+    // Why: Fetching multi-MB blob.bytes twice and using Prisma's 5 s default timeout expires beginIngestion (P2028) under DB contention or large PDFs.
+    // How: Spy on $transaction options and findUnique query args for pre-lock vs post-lock reads during beginIngestion.
+    // Invariant: Pre-lock lookup skips blob.bytes, $transaction uses extended timeout (>= 60 s), and post-lock reload returns original bytes once.
+    const findUniqueArgs: Array<{
+      select?: Record<string, unknown>;
+      include?: Record<string, unknown>;
+    }> = [];
+    let persistedState = "PENDING";
+    const tx = {
+      legalSourceDocument: {
+        findUnique: jest
+          .fn<
+            (args: {
+              select?: Record<string, unknown>;
+              include?: Record<string, unknown>;
+            }) => Promise<object>
+          >()
+          .mockImplementation((args) => {
+            findUniqueArgs.push(args);
+            return Promise.resolve({
+              id: "document-1",
+              legalSourceVersionId: "version-1",
+              mediaType: "application/pdf",
+              ingestionAttempt: 3,
+              ingestionState: persistedState,
+              structureProfile: "AUTO",
+              blob: {
+                sha256: "sha256:pdf",
+                bytes: Buffer.from("%PDF-1.7"),
+              },
+            });
+          }),
+        update: jest.fn<() => Promise<object>>().mockImplementation(() => {
+          persistedState = "PROCESSING";
+          return Promise.resolve({});
+        }),
+      },
+      $queryRaw: jest
+        .fn<
+          () => Promise<Array<{ id: string; status: string; version: string }>>
+        >()
+        .mockResolvedValue([
+          { id: "version-1", status: "DRAFT", version: "v1" },
+        ]),
+    };
+    const transactionSpy = jest.fn<
+      (
+        work: (client: typeof tx) => Promise<unknown>,
+        options?: { maxWait?: number; timeout?: number },
+      ) => Promise<unknown>
+    >((work) => work(tx));
+    const service = new LegalSourceDocumentService(
+      {
+        $transaction: transactionSpy,
+      } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const started = await service.beginIngestion({
+      documentRowId: "document-1",
+      attempt: 3,
+      correlationId: "tx-timeout-repro",
+    });
+
+    expect(started.bytes).toEqual(Buffer.from("%PDF-1.7"));
+    expect(persistedState).toBe("PROCESSING");
+    // Must pass explicit interactive transaction timeout > 5000 ms default.
+    expect(transactionSpy).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        maxWait: 10000,
+        timeout: 120000,
+      }),
+    );
+    // Pre-lock lookup must not transfer full blob.bytes before lockVersion is acquired.
+    expect(findUniqueArgs).toHaveLength(2);
+    expect(findUniqueArgs[0]?.include).toBeUndefined();
+    expect(findUniqueArgs[0]?.select).toEqual({
+      legalSourceVersionId: true,
+      mediaType: true,
+      blob: { select: { sha256: true } },
+    });
+  });
 });
