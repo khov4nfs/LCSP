@@ -92,7 +92,17 @@ def main() -> int:
         """Submit one decision whose criteria and applicability basis follow the pinned rule set the Root read."""
 
         def step(messages):
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence[name]} for name in evidence_names]
+            # Why: verify_rule_decision_proposal requires bound SEARCH_COVERAGE references matching the
+            # decision's cited repository pins so counterevidence_checked stays true for COMPLIANT rules.
+            coverage_refs = [
+                {"type": "ASSESSMENT_EVIDENCE", "id": item["evidenceId"]}
+                for item in (captured.get("coverage", {}).get("coverages") or [])
+                if item.get("repositoryKey") in evidence_names and item.get("evidenceId")
+            ]
+            refs = [
+                *[{"type": "ASSESSMENT_EVIDENCE", "id": evidence[name]} for name in evidence_names],
+                *coverage_refs,
+            ]
             compliant = rule["compliance"] == "COMPLIANT"
             pinned = next(
                 row for row in captured["rule_set"]["assessmentRules"] if row["assessmentRuleId"] == rule["assessmentRuleId"]

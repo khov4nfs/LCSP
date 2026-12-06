@@ -39,7 +39,7 @@ class MeteredRootScriptedModel(RootScriptedModel):
 
     provider: str = "anthropic"
     protocol: str = "anthropic"
-    model_name: str = "nghi/claude-sonnet-4.6"
+    model_name: str = "claude-sonnet-4-6"
     profile: dict[str, int] = Field(default_factory=lambda: {"max_input_tokens": 1000000, "max_output_tokens": 65536})
 
 

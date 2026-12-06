@@ -128,8 +128,8 @@ describe("G-06 Assessment Root boundary billing trace (test PostgreSQL)", () => 
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         version: 1,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -147,7 +147,7 @@ describe("G-06 Assessment Root boundary billing trace (test PostgreSQL)", () => 
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         effectiveFrom: new Date(Date.now() - 3_600_000),
         effectiveTo: null,
         createdBy: "system-test",
@@ -180,7 +180,7 @@ order = []
 class GovernedRootFixtureModel(RootScriptedModel):
     provider: str = "anthropic"
     protocol: str = "anthropic"
-    model_name: str = "nghi/claude-sonnet-4.6"
+    model_name: str = "claude-sonnet-4-6"
     profile: dict = {"max_output_tokens": 4096, "context_window_tokens": 1000000}
     def _get_ls_params(self, **kwargs):
         return {"ls_provider": "anthropic", "ls_model_type": "chat"}

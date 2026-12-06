@@ -60,23 +60,27 @@ def main() -> int:
         value = last(messages)
         if name == "evidence":
             evidence["source"] = value["evidenceId"]
+        if name == "coverage":
+            # Why: Bind accepted SEARCH_COVERAGE evidenceId so local semantic verification passes on scripted decisions.
+            evidence["coverage"] = value["evidenceId"]
         if name == "fact":
             fact["use_case"] = value["factId"]
         return value
 
     def decide(rule: dict[str, Any]):
         def step(messages):
+            cov_ref = {"type": "ASSESSMENT_EVIDENCE", "id": evidence["coverage"]}
             if rule["applicability"] == "NOT_APPLICABLE":
                 args = {
                     "assessment_rule_id": rule["assessmentRuleId"],
                     "applicability": "NOT_APPLICABLE",
                     "rationale": rule["rationale"],
                     "legal_context_ids": rule["legalRequirementIds"],
-                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}],
+                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}, cov_ref],
                     "criteria": [],
                 }
             else:
-                refs = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence["source"]}]
+                refs = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence["source"]}, cov_ref]
                 outcome = rule["compliance"]
                 args = {
                     "assessment_rule_id": rule["assessmentRuleId"],
@@ -103,7 +107,7 @@ def main() -> int:
         lambda m: (capture("evidence", m), call("task", {"description": "Confirm the synthetic control context.", "subagent_type": RESEARCHER_NAME}, "research"))[1],
         lambda m: AIMessage(content="The synthetic repository contains the declared control context."),
         lambda m: call("record_search_coverage", {"known_gaps": []}, "coverage"),
-        lambda m: call("accept_case_fact", {"kind": "USE_CASE", "statement": config["factStatement"], "evidence_ids": [evidence["source"]]}, "fact"),
+        lambda m: (capture("coverage", m), call("accept_case_fact", {"kind": "USE_CASE", "statement": config["factStatement"], "evidence_ids": [evidence["source"]]}, "fact"))[1],
     ]
     for index, rule in enumerate(rules):
         if index == 0:

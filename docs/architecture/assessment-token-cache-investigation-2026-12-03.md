@@ -4,14 +4,14 @@ Ngày: 2026-12-03. Workspace: `LCSP-worktree`. Mục tiêu: kiểm chứng cache
 
 ## 1. Phép thử cache thực tế — DONE
 
-Gửi tuần tự hai request trực tiếp tới Anthropic-compatible proxy đang cấu hình trong `.env` của worktree, model `nghi/claude-sonnet-4.6`. System prefix tổng hợp dài 28.432 ký tự được giữ nguyên, có `cache_control: {type: ephemeral}` (TTL mặc định). User message chỉ thay số lượt thử. Mỗi request đặt `max_tokens=16`, không bật retry. Nội dung là các dòng tham chiếu synthetic, không có dữ liệu dự án.
+Gửi tuần tự hai request trực tiếp tới Anthropic-compatible proxy đang cấu hình trong `.env` của worktree, model `claude-sonnet-4-6`. System prefix tổng hợp dài 28.432 ký tự được giữ nguyên, có `cache_control: {type: ephemeral}` (TTL mặc định). User message chỉ thay số lượt thử. Mỗi request đặt `max_tokens=16`, không bật retry. Nội dung là các dòng tham chiếu synthetic, không có dữ liệu dự án.
 
 SHA-256 prefix: `7969732e3ecebbafbc0588cccab3873760d97fb8f59bd51e762b4aaad2f1f8a9`.
 
 | Request | HTTP | Input do proxy báo | Output | Cache write | Cache read | Thời gian |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 200 | 22.578 | 5 | 0 | 0 | 3,29 giây |
-| 2 | 200 | 22.578 | 5 | 0 | 0 | 5,32 giây |
+| ------- | ---: | -----------------: | -----: | ----------: | ---------: | --------: |
+| 1       |  200 |             22.578 |      5 |           0 |          0 | 3,29 giây |
+| 2       |  200 |             22.578 |      5 |           0 |          0 | 5,32 giây |
 
 Cả hai usage response có `cache_creation_input_tokens=0`, `cache_read_input_tokens=0`, `ephemeral_5m_input_tokens=0`, `ephemeral_1h_input_tokens=0`; stop reason `end_turn`. Proxy nhận request nhưng **không có cache hit/write được báo trong phép thử này**, kể cả khi chỉ định cache rõ ràng. Chưa đủ bằng chứng kết luận proxy luôn không hỗ trợ cache: có thể proxy bỏ cấu hình, không trả counters, thay backend hoặc có chính sách cache riêng. Cần xác nhận từ đơn vị proxy.
 

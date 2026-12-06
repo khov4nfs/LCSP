@@ -6,20 +6,20 @@ Ngày tổng hợp: 2026-12-03. Báo cáo này ghi lại lượt chạy **trư�
 
 - Mục tiêu: chạy một assessment mẫu để xem admission, usage receipt và cách tính credit hoạt động xuyên suốt. Nội dung trả lời assessment là dữ liệu giả lập để thử billing, không phải kết luận tuân thủ pháp lý.
 - Assessment ID: `fe410704-9a7d-480a-aac8-0b70e7879a7c`.
-- Route model trong worker: `anthropic-primary`, model `nghi/claude-sonnet-4.6`, qua proxy Anthropic-compatible đã cấu hình riêng. Không đưa khóa hoặc địa chỉ proxy có credentials vào tài liệu này.
+- Route model trong worker: `anthropic-primary`, model `claude-sonnet-4-6`, qua proxy Anthropic-compatible đã cấu hình riêng. Không đưa khóa hoặc địa chỉ proxy có credentials vào tài liệu này.
 - `MODEL_USAGE_DEBIT=SHADOW`: tính chi phí danh nghĩa, **không trừ ví**. Sau lượt chạy, `LCSP_DEV_ESTIMATE_MISSING_USAGE` đã được đặt về `0`; không dùng ước lượng usage thiếu bằng chứng cho lần đo tiếp theo.
 - Giá được dùng cho lượt local là tariff có hiệu lực được admission ghim trong `lcsp_local`. Giá input tương ứng `104.940.000.000` microcredits/1 triệu token, output `524.700.000.000` microcredits/1 triệu token; cache read `10.494.000.000` microcredits/1 triệu token. Các số này bắt nguồn từ [bảng giá nháp G-01](assessment-prompt8-g01-g04-evidence-2026-11-28.md), không chứng minh chi phí thực trả cho proxy và không chứng minh tariff đã publish trên `lcsp_prod`.
 
 ## 2. Kết quả quan sát được
 
-| Chỉ số | Kết quả | Giới hạn của bằng chứng |
-| --- | ---: | --- |
-| Usage receipts đã settle ở SHADOW | 27 | Không có debit ví từ các receipt này. |
-| Tổng input tokens | Khoảng 2,286 triệu | Số làm tròn từ biên lai lượt chạy. |
-| Tổng output tokens | Khoảng 12.874 | Số làm tròn từ biên lai lượt chạy. |
-| Tổng charge danh nghĩa | `246.696.415.020` microcredits = `246.696,415020` credits | Là giá LCSP theo tariff local, không phải hóa đơn provider hay số VND đã thu. |
-| Cache hits | Không ghi nhận trong 27 receipts | Không suy ra proxy không hỗ trợ cache trong mọi trường hợp. |
-| Input mỗi call | Tăng từ khoảng 30.000 lên 131.000 tokens | Cho thấy lịch sử/context lặp lại tăng dần; chưa có phép thử đối chứng sau sửa. |
+| Chỉ số                            |                                                   Kết quả | Giới hạn của bằng chứng                                                        |
+| --------------------------------- | --------------------------------------------------------: | ------------------------------------------------------------------------------ |
+| Usage receipts đã settle ở SHADOW |                                                        27 | Không có debit ví từ các receipt này.                                          |
+| Tổng input tokens                 |                                        Khoảng 2,286 triệu | Số làm tròn từ biên lai lượt chạy.                                             |
+| Tổng output tokens                |                                             Khoảng 12.874 | Số làm tròn từ biên lai lượt chạy.                                             |
+| Tổng charge danh nghĩa            | `246.696.415.020` microcredits = `246.696,415020` credits | Là giá LCSP theo tariff local, không phải hóa đơn provider hay số VND đã thu.  |
+| Cache hits                        |                          Không ghi nhận trong 27 receipts | Không suy ra proxy không hỗ trợ cache trong mọi trường hợp.                    |
+| Input mỗi call                    |                  Tăng từ khoảng 30.000 lên 131.000 tokens | Cho thấy lịch sử/context lặp lại tăng dần; chưa có phép thử đối chứng sau sửa. |
 
 Một request tiếp theo bị proxy trả **HTTP 402 do quota/allowance của phía cung cấp không đủ** khi input đã lớn. Đây không phải lỗi ví LCSP hết credit. Sau lỗi, một admission của lượt chạy được ghi `OUTCOME_UNKNOWN`, mở hồ sơ reconciliation và giữ exposure `244.266.739.200` microcredits. Không tự đánh dấu no-usage hoặc giải phóng slot khi chưa có bằng chứng đối soát. Khi kiểm tra local sau đó, toàn database có 3 admission `OUTCOME_UNKNOWN`; không quy cả 3 cho assessment này.
 

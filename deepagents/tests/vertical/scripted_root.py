@@ -353,8 +353,12 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
 
     def decide(rule: str, *, applicable: bool, outcome: str | None, key: str) -> Step:
         def step(messages: list[Any]) -> AIMessage:
+            # Why: submit_rule_decision always runs local verify_rule_decision_proposal, which requires
+            # an accepted SEARCH_COVERAGE reference alongside source/fact references for COMPLIANT and NOT_APPLICABLE.
+            # How: Bind ev["coverage"] into both applicable and non-applicable decision references.
+            cov_ref = {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}
             if applicable:
-                refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}]
+                refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}, cov_ref]
                 args = {
                     "assessment_rule_id": rule,
                     "applicability": "APPLICABLE",
@@ -373,7 +377,7 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
                     "applicability": "NOT_APPLICABLE",
                     "rationale": "The definition is context, not an assessable duty here.",
                     "legal_context_ids": ["LR-DEF"],
-                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}],
+                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}, cov_ref],
                 }
             requirement = {"ER-RET": "LR-RET", "ER-XREF": "LR-XREF", "ER-DEF": "LR-DEF"}[rule]
             args["applicability_basis"] = [{
@@ -404,8 +408,10 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
         )[1],
         # (researcher answers here: one model turn consumed by the child graph)
         lambda m: AIMessage(content="Findings: src/retention.py:3 sets keep_days. No other uses found."),
-        lambda m: _call("record_search_coverage", {"known_gaps": ["dynamic configuration not traced"]}, "s6"),
-        lambda m: (keep("coverage", m), _call("accept_case_fact", {"kind": "USE_CASE", "statement": "The system stores notices with a receipt timestamp.", "evidence_ids": [ev["source"]]}, "s7"))[1],
+        # Why: Record complete bounded search coverage with zero known_gaps and store ev["coverage"] so
+        # subsequent COMPLIANT, NOT_APPLICABLE, and server-validator rejection steps pass local counterevidence checks.
+        lambda m: _call("record_search_coverage", {"known_gaps": []}, "s6"),
+        lambda m: (ev.__setitem__("coverage", keep("coverage", m)["evidenceId"]), _call("accept_case_fact", {"kind": "USE_CASE", "statement": "The system stores notices with a receipt timestamp.", "evidence_ids": [ev["source"]]}, "s7"))[1],
         lambda m: (fact.__setitem__("use_case", keep("fact", m)["factId"]), _call("start_rule_investigation", {"assessment_rule_id": first_rule}, "s8"))[1],
         # A deliberately incomplete first attempt: the validator must reject it and say why.
         lambda m: _call(
@@ -415,13 +421,13 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
                 "applicability": "APPLICABLE",
                 "rationale": "Applies.",
                 "legal_context_ids": ["LR-NOT-LINKED"],
-                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}],
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}, {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}],
                 "criteria": [
                     {
                         "criterion_id": "C-9",
                         "outcome": "MET",
                         "rationale": "Wrong criterion.",
-                        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}],
+                        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}, {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}],
                     }
                 ],
                 "compliance": "COMPLIANT",
