@@ -30,6 +30,7 @@ from orchestration.agent_stream import (
     activate_agent_stream, publish_agent_stream_event,
 )
 from orchestration.graph_execution import agent_graph_config
+from orchestration.workflow_monitor import workflow_callbacks
 from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle, root_research_bundle_pin
 from tools.common.capabilities.platform.logging import get_logger
 
@@ -637,7 +638,8 @@ def run_assessment_root(
                          "runtime_instruction_bundle_id": harness_bundle.bundle_id,
                          "runtime_instruction_bundle_sha256": instruction_content_digest(harness_bundle),
                          **({"root_research_bundle_sha256": research_pin} if research_pin is not None else {})},
-            "callbacks": [run.trace, TaskLineage(client, run.execution_id), *(extra_callbacks or [])],
+            "callbacks": [run.trace, TaskLineage(client, run.execution_id), *(extra_callbacks or []), *workflow_callbacks()],
+            "run_name": "lcsp-assessment-root",
         })
         run_context = LCSPRunContext(
             assessment_id=assessment_id,

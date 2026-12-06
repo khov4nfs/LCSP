@@ -10,9 +10,31 @@ import { ADMIN_QUERY_HANDLERS } from "./application/queries/index.ts";
 import { AdminOverviewController } from "./presentation/http/admin-overview.controller.ts";
 import { AdminUsersController } from "./presentation/http/admin-users.controller.ts";
 
+// Monitoring is read-only and isolated from business dashboard queries.
+import { AdminSystemMonitoringController } from "./presentation/http/admin-system-monitoring.controller.ts";
+import { SystemMonitoringReader } from "./infrastructure/persistence/system-monitoring.reader.ts";
+
+import { AgentRuntimeMonitoringReader } from "./infrastructure/persistence/agent-runtime-monitoring.reader.ts";
+
+import { WorkflowMonitoringReader } from "./infrastructure/persistence/workflow-monitoring.reader.ts";
+import { WorkflowMonitoringService } from "./application/services/workflow-monitoring.service.ts";
+import { AdminWorkflowMonitoringController } from "./presentation/http/admin-workflow-monitoring.controller.ts";
+
 @Module({
   imports: [PrismaModule, AuditModule, RbacModule, CqrsModule, AuthModule],
-  controllers: [AdminUsersController, AdminOverviewController],
-  providers: [...ADMIN_COMMAND_HANDLERS, ...ADMIN_QUERY_HANDLERS],
+  controllers: [
+    AdminUsersController,
+    AdminOverviewController,
+    AdminSystemMonitoringController,
+    AdminWorkflowMonitoringController,
+  ],
+  providers: [
+    SystemMonitoringReader,
+    AgentRuntimeMonitoringReader,
+    WorkflowMonitoringReader,
+    WorkflowMonitoringService,
+    ...ADMIN_COMMAND_HANDLERS,
+    ...ADMIN_QUERY_HANDLERS,
+  ],
 })
 export class AdminModule {}

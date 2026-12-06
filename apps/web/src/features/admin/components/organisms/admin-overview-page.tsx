@@ -28,6 +28,10 @@ import { resolveAppMessage } from "@/lib/i18n";
  * Side effects:
  * - Reads overview data through the query hook; period changes never mutate business records.
  */
+// Resource monitoring has its own refresh cycle and cannot block business metrics.
+import { AdminSystemMonitoring } from "./admin-system-monitoring";
+import { AdminWorkflowMonitoring } from "./admin-workflow-monitoring";
+
 export function AdminOverviewPage() {
   const [selectedPeriod, setSelectedPeriod] = useState<AdminOverviewPeriod>(
     // Start with recent operational activity while preserving the existing period selector.
@@ -155,6 +159,9 @@ export function AdminOverviewPage() {
           </AlertDescription>
         </Alert>
       ) : null}
+
+      <AdminWorkflowMonitoring />
+      <AdminSystemMonitoring />
 
       {/* Row 1: Four Summary Metric Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

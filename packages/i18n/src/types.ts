@@ -4353,6 +4353,50 @@ export type PagesMessages = {
     setupDisclaimer: string;
   };
   admin: {
+    // Shared Admin infrastructure labels.
+    // Execution graph labels follow the runtime's canonical role and status codes.
+    workflowMonitoring: {
+      title: string;
+      description: string;
+      live: string;
+      connecting: string;
+      disconnected: string;
+      truncated: string;
+      activeRuns: string;
+      activeAgents: string;
+      observedAgents: string;
+      failedAgents: string;
+      showRecent: string;
+      empty: string;
+      unavailable: string;
+      details: string;
+      startedAt: string;
+      endedAt: string;
+      toolCalls: string;
+      children: string;
+      events: string;
+      safeEvents: string;
+      selectNode: string;
+      NATIVE_RUN: string;
+      ASSESSMENT_RUN: string;
+      DISCOVERY_RUN: string;
+      ASSESSMENT_AGENT: string;
+      RULE_PREPARATION_AGENT: string;
+      RESEARCH_AGENT: string;
+      CLAIM_AUTHOR: string;
+      GENERAL_PURPOSE_AGENT: string;
+      RUNNING: string;
+      COMPLETED: string;
+      FAILED: string;
+      WAITING: string;
+      INTERRUPTED: string;
+      UNKNOWN: string;
+      STARTED: string;
+      TOOL_STARTED: string;
+      TOOL_COMPLETED: string;
+      TOOL_FAILED: string;
+    };
+    systemMonitoring: { runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
     actions: {
       saving: string;
       checking: string;

@@ -30,6 +30,7 @@ from middleware.durable_budget_kernel import (
 )
 from orchestration.agent_stream import DURABLE, active_agent_stream, publish_agent_stream_event
 from orchestration.graph_execution import agent_graph_config
+from orchestration.workflow_monitor import workflow_callbacks
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from tools.common.capabilities.platform.logging import get_logger
 
@@ -645,7 +646,7 @@ def run_rule_set_preparation(
                 isolated.run(
                     agent.invoke,
                     {"messages": [{"role": "user", "content": "Prepare the Rule Set Draft directly from the pinned corpus. Resume accepted candidates from PostgreSQL. Get the next bounded legal analysis package, account for its source units, submit requirements and genuine repository rules together, validate and activate through the governed tools." if context.direct_draft else _TASK}]},
-                    config=agent_graph_config({"callbacks": [*(callbacks or []), stream_trace]}),
+                    config=agent_graph_config({"callbacks": [*(callbacks or []), stream_trace, *workflow_callbacks()], "run_name": "lcsp-rule-set-preparation"}),
                 )
         except NodeCancelledError:
             _flush_draft(context)
