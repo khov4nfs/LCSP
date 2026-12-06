@@ -93,6 +93,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * - A shared request resolves one fact; only dependencies in the current audit return to investigation after their other open requests resolve, while unrelated dependency-complete decisions remain accepted.
    * - A typed FactNeed resolves to the same accepted human fact atomically; legacy requests without a FactNeed keep their historical behavior.
    * - Historical requests outside selected membership neither authorize an answer nor block this audit's continuation.
+   * - A WAITING_FOR_HUMAN runtime left RUNNING with an expired or fenced lease has lost its Root execution; its answer is accepted and re-dispatches under a revision-scoped key, while a live lease is still rejected.
    *
    * Execution flow:
    * 1. Lock the owned Assessment and validate replay identity, revisions, checkpoint, selected choice and typed value.
@@ -197,15 +198,28 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       if (pins.caseRevision !== input.request.expectedCaseRevision)
         throw reject(ASSESSMENT_DOMAIN_ERROR_CODES.CASE_REVISION_STALE);
       const runtime = assessment.runtime;
+      // A Root run that died after pausing for a human leaves RUNNING with a dead lease. The claim
+      // path already recovers that exact state, so the answer must be accepted to re-dispatch it.
+      const orphanedHumanWait =
+        !!runtime &&
+        runtime.executionState === AGENT_EXECUTION_STATES.RUNNING &&
+        assessment.lifecycleState ===
+          ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN &&
+        ((runtime.leaseToken === null && runtime.leaseExpiresAt === null) ||
+          (runtime.leaseExpiresAt !== null &&
+            runtime.leaseExpiresAt <= new Date()));
+      const awaitingHuman =
+        orphanedHumanWait ||
+        runtime?.executionState === AGENT_EXECUTION_STATES.INTERRUPTED;
       if (
         !runtime ||
         runtime.threadId !== row.threadId ||
         !row.checkpointId ||
         row.checkpointId !== runtime.checkpointId ||
-        ![
-          AGENT_EXECUTION_STATES.INTERRUPTED,
-          AGENT_EXECUTION_STATES.PAUSED,
-        ].some((state) => state === runtime.executionState)
+        !(
+          awaitingHuman ||
+          runtime.executionState === AGENT_EXECUTION_STATES.PAUSED
+        )
       ) {
         throw reject(ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID);
       }
@@ -546,7 +560,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         (assessment.lifecycleState ===
           ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN ||
           resolvedHumanBlocker) &&
-        runtime.executionState === AGENT_EXECUTION_STATES.INTERRUPTED
+        awaitingHuman
       ) {
         await this.coordinator.transitionVerifiedInTx(
           {
@@ -580,7 +594,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             actor,
             result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
             redactionStatus: AUDIT_REDACTION_STATUSES.none,
-            idempotencyKey: `human-resume:${input.assessmentId}:${runtime.checkpointId}`,
+            idempotencyKey: `human-resume:${input.assessmentId}:${runtime.checkpointId}${orphanedHumanWait ? `:recovered:${requestRevision}` : ""}`,
             payload: {
               assessmentId: input.assessmentId,
             },
@@ -594,7 +608,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         openCount > 0 &&
         assessment.lifecycleState ===
           ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN &&
-        runtime.executionState === AGENT_EXECUTION_STATES.INTERRUPTED
+        awaitingHuman
       ) {
         const review = buildHumanAnswerReviewAuthorization(
           await tx.assessmentHumanRequest.findMany({
@@ -621,7 +635,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
               actor,
               result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
               redactionStatus: AUDIT_REDACTION_STATUSES.none,
-              idempotencyKey: `human-review:${input.assessmentId}:${runtime.checkpointId}`,
+              idempotencyKey: `human-review:${input.assessmentId}:${runtime.checkpointId}${orphanedHumanWait ? `:recovered:${requestRevision}` : ""}`,
               payload: {
                 assessmentId: input.assessmentId,
               },
