@@ -11,6 +11,8 @@ export type CustomerUsageDimension =
 export type CustomerUsageHistoryRowProps = {
   locale: Locale;
   item: CustomerUsageAnalytics["items"][number];
+  /** Render cells under the desktop table headers when the enclosing pane is wide. */
+  tableRow?: boolean;
 };
 export type CustomerUsagePanelProps = {
   locale: Locale;

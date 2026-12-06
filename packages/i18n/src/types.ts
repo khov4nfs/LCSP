@@ -3370,7 +3370,10 @@ export type PagesMessages = {
         unpricedCost: string;
         invalidFilters: string;
         filters: string;
+        advancedFilters: string;
+        tokenDetails: string;
         period: string;
+        periodRange: string;
         days: string;
         status: string;
         all: string;
@@ -3513,6 +3516,9 @@ export type PagesMessages = {
         recoveryDescription: string;
       };
       accountSecurity: {
+        // Both locales provide the account and security pane descriptions.
+        accountIntro: string;
+        securityIntro: string;
         emailTitle: string;
         emailHelp: string;
         recoveryEmail: string;

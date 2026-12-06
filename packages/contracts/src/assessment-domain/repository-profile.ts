@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { createHash } from "node:crypto";
 import {
   ASSESSMENT_DOMAIN_LIMITS,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
 } from "./constants.ts";
 import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import { hashCanonicalRepositoryJson } from "./repository-digest.ts";
 
 export const REPOSITORY_SCANNER_VERSIONS = {
   v1: "LCSP_PRE_SCAN_V1",
@@ -273,5 +273,6 @@ export function computeRepositoryProfileDigest(
     },
     Object.keys,
   );
-  return `sha256:${createHash("sha256").update(canonical, "utf-8").digest("hex")}`;
+  // Preserve the profile digest when the same contract is loaded in a browser.
+  return hashCanonicalRepositoryJson(canonical);
 }

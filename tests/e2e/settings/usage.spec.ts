@@ -67,7 +67,14 @@ async function setup(page: Page) {
     data.items =
       data.page === 1
         ? data.items
-        : [{ ...data.items[1], id: "second-page-receipt" }];
+        : // A recorded zero on page two must remain distinct from a missing debit on page one.
+          [
+            {
+              ...data.items[1],
+              id: "second-page-receipt",
+              debitedMicrocredits: "0",
+            },
+          ];
     if (params.get("model") === "missing") {
       data.items = [];
       data.totalCount = 0;
@@ -101,20 +108,30 @@ test("Usage shows precise tokens without USD summary estimates, paginates and re
   ).toBeVisible();
   await expect(panel).not.toContainText("USD");
   await expect(panel).not.toContainText("Price unavailable");
-  await expect(panel.getByText("Charged (VND)").first()).toBeVisible();
-  await expect(panel.getByText("₫123.456789", { exact: true })).toBeVisible();
+  const table = panel.getByRole("table", { name: "Model call history" });
   await expect(
-    panel.getByText("No recorded debit", { exact: true }),
+    table.getByRole("columnheader", { name: "Charged (VND)" }),
   ).toBeVisible();
+  await expect(table.getByText("₫123.456789", { exact: true })).toBeVisible();
   await expect(
-    panel.locator("dd").getByText("Unknown", { exact: true }).first(),
+    table.getByText("No recorded debit", { exact: true }),
+  ).toBeVisible();
+  await table.getByText("Token details", { exact: true }).first().click();
+  await expect(
+    table.locator("dd").getByText("Unknown", { exact: true }).first(),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("customer-usage-desktop.png"),
   });
   await panel.getByRole("button", { name: "Next page", exact: true }).click();
   await expect(panel.getByText("Page 2 of 2 · 26 calls")).toBeVisible();
+  await expect(table.getByText("₫0", { exact: true })).toBeVisible();
+  await expect(
+    table.getByText("No recorded debit", { exact: true }),
+  ).toHaveCount(0);
   expect(state.requests.at(-1)!.get("page")).toBe("2");
+  const advancedFilters = panel.getByText("Advanced filters", { exact: true });
+  await advancedFilters.click();
   await panel
     .getByRole("combobox", { name: "Call status", exact: true })
     .click();
@@ -127,6 +144,8 @@ test("Usage shows precise tokens without USD summary estimates, paginates and re
   expect(state.requests.at(-1)!.get("attemptStatus")).toBe(
     MODEL_ATTEMPT_STATUSES.FAILED,
   );
+  await expect(advancedFilters).toBeFocused();
+  await advancedFilters.click();
   await panel
     .getByRole("combobox", { name: "Call status", exact: true })
     .click();
@@ -135,11 +154,9 @@ test("Usage shows precise tokens without USD summary estimates, paginates and re
     .getByRole("button", { name: "Apply filters", exact: true })
     .click();
   await expect(
-    panel
-      .getByRole("combobox", { name: "Call status", exact: true })
-      .locator('[data-slot="select-value"]'),
-  ).toHaveText("All statuses");
-  await panel.locator("summary").click();
+    panel.getByRole("combobox", { name: "Call status", exact: true }),
+  ).toHaveCount(0);
+  await panel.locator("summary").filter({ hasText: "Usage breakdown" }).click();
   await panel
     .getByRole("combobox", { name: "Usage breakdown", exact: true })
     .click();
@@ -148,6 +165,9 @@ test("Usage shows precise tokens without USD summary estimates, paginates and re
     panel.getByRole("rowheader", { name: "provider-a", exact: true }),
   ).toBeVisible();
   await panel.getByRole("button", { name: "7 days", exact: true }).click();
+  await expect(
+    panel.getByRole("button", { name: "7 days", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => {
       const params = state.requests.at(-1)!;
@@ -200,6 +220,7 @@ test("loading, failures, retry, refresh and empty results remain distinct", asyn
     panel.locator('[data-component="CustomerUsageSummary"]'),
   ).toHaveCount(0);
   state.fail = false;
+  await panel.getByText("Advanced filters", { exact: true }).click();
   await panel.getByLabel("Model", { exact: true }).fill("missing");
   await panel
     .getByRole("button", { name: "Apply filters", exact: true })
@@ -222,12 +243,22 @@ test("invalid custom date range does not replace the applied report", async ({
     panel.locator('[data-component="CustomerUsageSummary"]'),
   ).toBeVisible();
   const reads = state.requests.length;
+  await panel.getByText("Advanced filters", { exact: true }).click();
   await panel.getByLabel("From (UTC)", { exact: true }).fill("2020-01-01");
   await panel
     .getByRole("button", { name: "Apply filters", exact: true })
     .click();
   await expect(panel.getByRole("alert")).toContainText("at most 90 days");
   expect(state.requests).toHaveLength(reads);
+
+  // A quick period changes the applied dates without submitting the advanced draft.
+  await panel.getByLabel("Model", { exact: true }).fill("missing");
+  await panel.getByRole("button", { name: "7 days", exact: true }).click();
+  await expect.poll(() => state.requests.length).toBe(reads + 1);
+  expect(state.requests.at(-1)?.get("model")).toBeNull();
+  await expect(panel.getByLabel("Model", { exact: true })).toHaveValue(
+    "missing",
+  );
 });
 
 // The application currently forces the light theme; verify its real layout instead of injecting an unsupported dark mode.
@@ -243,10 +274,42 @@ test("usage report preserves readable records across viewport sizes", async ({
     await expect(summary).toBeVisible();
     await expect(page.locator("html")).toHaveClass(/light/);
     await expect(panel).not.toContainText("does not debit");
-    await expect(panel.getByLabel("Model", { exact: true })).toBeVisible();
-    const history = panel.locator("ul");
+    // The default view exposes the applied period and keeps detailed filters closed.
+    await expect(
+      panel.getByRole("button", { name: "30 days", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByLabel("Model", { exact: true })).toBeHidden();
+    const historyRegion = panel.getByRole("region", {
+      name: "Model call history",
+    });
+    // The breakdown disclosure precedes the history at every supported pane width.
+    const breakdown = panel
+      .locator("summary")
+      .filter({ hasText: "Usage breakdown" });
+    await expect(breakdown).toBeVisible();
+    expect((await breakdown.boundingBox())!.y).toBeLessThan(
+      (await historyRegion.boundingBox())!.y,
+    );
+    const history =
+      width >= 1024
+        ? historyRegion.getByRole("table")
+        : historyRegion.getByRole("list");
     await history.scrollIntoViewIfNeeded();
-    await expect(history.locator("li").first()).toBeVisible();
+    await expect(history).toBeVisible();
+    if (width < 1024) {
+      const record = history.getByRole("listitem").first();
+      await expect(
+        record.getByText("₫123.456789", { exact: true }),
+      ).toBeVisible();
+      const tokenDetails = record.getByText("Token details", { exact: true });
+      await expect(
+        record.getByText("Input tokens", { exact: true }),
+      ).toBeHidden();
+      await tokenDetails.click();
+      await expect(
+        record.getByText("Input tokens", { exact: true }),
+      ).toBeVisible();
+    }
     const bounds = await panel.evaluate((element) => ({
       width: element.clientWidth,
       scroll: element.scrollWidth,
@@ -287,6 +350,10 @@ test("mobile Vietnamese modal scrolls without clipping and opens Billing in the 
   await expect(
     panel.getByRole("heading", { name: "Mức sử dụng token AI" }),
   ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("customer-usage-mobile.png"),
+  });
+  await panel.getByText("Bộ lọc nâng cao", { exact: true }).press("Enter");
   const status = panel.getByRole("combobox", {
     name: "Trạng thái lượt gọi",
     exact: true,
@@ -303,9 +370,6 @@ test("mobile Vietnamese modal scrolls without clipping and opens Billing in the 
   await panel
     .getByRole("button", { name: "Áp dụng bộ lọc", exact: true })
     .click();
-  await page.screenshot({
-    path: testInfo.outputPath("customer-usage-mobile.png"),
-  });
   await panel.getByRole("button", { name: "Trang sau", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(panel.getByText("Trang 2/2 · 26 lượt gọi")).toBeVisible();

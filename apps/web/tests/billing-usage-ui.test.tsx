@@ -134,7 +134,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     );
   });
 
-  it("renders WalletBalanceCard with NextMetricCard embedded variant in EN and VI", () => {
+  it("renders one visible wallet balance with reserved funds in EN and VI", () => {
     const enEl = renderNode(
       createElement(WalletBalanceCard, {
         locale: EN_LOCALE,
@@ -149,7 +149,8 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
         ?.textContent,
       "15,000,000 VND",
     );
-    assert.ok(enEl.querySelector(".bg-bento-card"));
+    // Do not mirror the same total in a second metric hidden from sight.
+    assert.equal((enEl.textContent?.match(/15,000,000 VND/g) ?? []).length, 1);
 
     act(() => {
       activeRoot!.unmount();
@@ -224,11 +225,13 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
           isError: false,
         } as Parameters<typeof TopUpEstimate>[0]["query"],
         formatVnd: (v) => `${v} VND`,
+        formatCredits: (v) => v,
       }),
     );
 
     assert.match(el.textContent ?? "", /Estimated top-up/);
     assert.match(el.textContent ?? "", /1000000 VND/);
+    assert.match(el.textContent ?? "", /Credits received1000000/);
   });
 
   it("renders PaymentOrderCard and invokes copy and status refresh callbacks", () => {
@@ -241,9 +244,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
         order,
         copied: false,
         formattedAmount: "1,000,000 VND",
-        formattedCredits: "1,000,000",
         formattedExpiresAt: "Nov 25, 2026",
-        formattedCreatedAt: "Nov 24, 2026",
         onCopy: () => {
           copied += 1;
         },
@@ -255,6 +256,8 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
 
     assert.match(el.textContent ?? "", /LCSP-2401/);
     assert.match(el.textContent ?? "", /1,000,000 VND/);
+    assert.match(el.textContent ?? "", /Vietcombank/);
+    assert.match(el.textContent ?? "", /0123456789/);
     const buttons = [...el.querySelectorAll("button")];
     const copyBtn = buttons.find((b) =>
       b.textContent?.includes("Copy reference"),
@@ -321,10 +324,11 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
       }),
     );
     assert.equal(popEl.querySelectorAll("tbody tr").length, 2);
-    const firstRow = popEl.querySelector("tbody tr") as HTMLElement;
-    assert.ok(firstRow);
+    const firstRowAction =
+      popEl.querySelector<HTMLButtonElement>("tbody tr button");
+    assert.ok(firstRowAction);
     act(() => {
-      firstRow.click();
+      firstRowAction.click();
     });
     assert.equal(openedId, "101");
   });

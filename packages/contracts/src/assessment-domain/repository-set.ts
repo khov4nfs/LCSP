@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import { hashCanonicalRepositoryJson } from "./repository-digest.ts";
 
 /**
  * Limits for the immutable repository set pinned to one Assessment.
@@ -161,7 +161,8 @@ export function computeRepositorySetDigest(
         pin.sourcePathPrefix,
       ]),
   );
-  return `sha256:${createHash("sha256").update(canonical, "utf-8").digest("hex")}`;
+  // Validate the pinned set synchronously using the same bytes as the worker.
+  return hashCanonicalRepositoryJson(canonical);
 }
 
 /**

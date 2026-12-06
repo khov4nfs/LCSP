@@ -3,13 +3,7 @@
 import type { BillingOrderView } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
-import {
-  CheckIcon,
-  CopyIcon,
-  QrCodeIcon,
-  RefreshCwIcon,
-} from "lucide-react";
-import Image from "next/image";
+import { CheckIcon, CopyIcon, RefreshCwIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,28 +17,22 @@ type PaymentOrderCardProps = {
   copied: boolean;
   isRefreshing?: boolean;
   formattedAmount: string;
-  formattedCredits: string;
-  formattedExpiresAt: string;
-  formattedCreatedAt: string;
+  formattedExpiresAt?: string;
   onCopy: () => void;
   onRefreshStatus?: () => void;
 };
 
 /**
- * Business purpose: Display the active payment order's transfer instructions, reference code, QR code, and authoritative status refresh control.
+ * Business purpose: Show the selected order and guide the customer through its remaining payment action.
  * Business rules:
- * - Adheres strictly to Figma Frame 32 (1687:3323 "Payment order") layout with top section (Amount to transfer, Payment reference, Copy reference, Status badge),
- *   divider, bank transfer instructions, and bottom action bar with "Check payment status".
- * - Never simulates or marks an order as credited locally; status updates come strictly from server refresh/polling.
- * - Exposes copy-reference and manual status refresh controls while preserving bank transfer instructions and QR code.
+ * - Only pending-payment orders show transfer instructions or offer to copy the reference for payment.
+ * - Reconciliation orders can be refreshed; terminal orders remain visible as a summary.
  * Execution flow:
  * 1. Resolve order presentation flags via getBillingOrderPresentation(order.status).
- * 2. Render header with "Current payment order" and PaymentStatusBadge.
- * 3. Render transfer amount & reference side-by-side with copy action and QR code.
- * 4. Render exact amount notice and bank instructions.
- * 5. Render action bar with "Check payment status" and authoritative status hint.
+ * 2. Show amount, reference, and authoritative status.
+ * 3. Show the configured recipient for a pending transfer or the reconciliation guidance, and offer status refresh for unresolved orders.
  * Failure cases:
- * - Renders fallback icon when qrCodeUrl is absent and em-dash when bank fields are empty.
+ * - When expiration is unavailable, omit the deadline while keeping the reported order state.
  * Side effects:
  * - Invokes parent clipboard copy and status refetch callbacks when triggered.
  */
@@ -54,23 +42,50 @@ export function PaymentOrderCard({
   copied,
   isRefreshing = false,
   formattedAmount,
-  formattedCredits,
   formattedExpiresAt,
-  formattedCreatedAt,
   onCopy,
   onRefreshStatus,
 }: PaymentOrderCardProps) {
   const presentation = getBillingOrderPresentation(order.status);
+  const { bankName, bankAccountNumber, accountHolder } =
+    order.paymentInstructions;
+  // Display only the server-configured destination and preserve account number text, including leading zeroes.
+  const transferDestination = [
+    {
+      label: resolveMessage(
+        locale,
+        "pages.workspace.settingsHub.billing.bankName",
+      ),
+      value: bankName,
+    },
+    {
+      label: resolveMessage(
+        locale,
+        "pages.workspace.settingsHub.billing.accountNumber",
+      ),
+      value: bankAccountNumber,
+    },
+    {
+      label: resolveMessage(
+        locale,
+        "pages.workspace.settingsHub.billing.accountHolder",
+      ),
+      value: accountHolder,
+    },
+  ].filter(({ value }) => value.trim().length > 0);
 
   return (
     <section
       aria-labelledby="billing-order-heading"
-      className="mt-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
+      className="rounded-xl border border-border bg-card p-4 @md:p-5"
       data-component="PaymentOrderCard"
     >
       {/* Header: Title and Status Badge */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="billing-order-heading" className="text-base font-semibold text-foreground">
+        <h3
+          id="billing-order-heading"
+          className="text-base font-semibold text-foreground"
+        >
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.activeOrderTitle",
@@ -81,133 +96,151 @@ export function PaymentOrderCard({
 
       {/* Main highlight row: Amount to transfer | Payment reference | Copy reference */}
       <div className="mt-3.5 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-16 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-8 gap-y-3">
           {/* Amount to transfer */}
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <span className="block text-xs text-muted-foreground">
               {resolveMessage(
                 locale,
-                "pages.workspace.settingsHub.billing.orderAmount",
+                presentation.showPendingPaymentHint
+                  ? "pages.workspace.settingsHub.billing.orderAmount"
+                  : "pages.workspace.settingsHub.billing.estimateAmount",
               )}
             </span>
-            <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            <p className="text-2xl font-semibold tracking-tight wrap-anywhere text-foreground tabular-nums">
               {formattedAmount}
             </p>
           </div>
 
           {/* Payment reference */}
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <span className="block text-xs text-muted-foreground">
               {resolveMessage(
                 locale,
                 "pages.workspace.settingsHub.billing.paymentCode",
               )}
             </span>
-            <p className="font-mono text-base font-semibold text-foreground">
+            <p className="font-mono text-base font-semibold wrap-anywhere text-foreground">
               {order.paymentCode}
             </p>
           </div>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-9 gap-1.5 px-4 text-xs font-semibold shadow-xs"
-          onClick={onCopy}
-        >
-          {copied ? (
-            <CheckIcon aria-hidden="true" className="size-3.5" data-icon="inline-start" />
-          ) : (
-            <CopyIcon aria-hidden="true" className="size-3.5" data-icon="inline-start" />
-          )}
-          {resolveMessage(
-            locale,
-            copied
-              ? "pages.workspace.settingsHub.billing.copied"
-              : "pages.workspace.settingsHub.billing.copyReference",
-          )}
-        </Button>
+        {presentation.showPendingPaymentHint ? (
+          <Button type="button" size="lg" className="px-3" onClick={onCopy}>
+            {copied ? (
+              <CheckIcon
+                aria-hidden="true"
+                className="size-3.5"
+                data-icon="inline-start"
+              />
+            ) : (
+              <CopyIcon
+                aria-hidden="true"
+                className="size-3.5"
+                data-icon="inline-start"
+              />
+            )}
+            {resolveMessage(
+              locale,
+              copied
+                ? "pages.workspace.settingsHub.billing.copied"
+                : "pages.workspace.settingsHub.billing.copyReference",
+            )}
+          </Button>
+        ) : null}
       </div>
 
       {/* Divider */}
-      <hr className="my-3.5 border-border/70" />
+      {!presentation.isTerminal ? (
+        <div className="mt-4 space-y-3 border-t border-border pt-4">
+          {presentation.showPendingPaymentHint &&
+          transferDestination.length > 0 ? (
+            <dl className="grid gap-3 rounded-lg bg-muted/50 p-3 @xl:grid-cols-3">
+              {transferDestination.map(({ label, value }) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 text-sm font-medium wrap-anywhere tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {/* Transfer notice */}
+          {presentation.showPendingPaymentHint ? (
+            <p className="text-sm text-muted-foreground">
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.billing.transferExactAmountNotice",
+              )}
+            </p>
+          ) : null}
 
-      {/* Transfer notice */}
-      <p className="text-xs text-muted-foreground">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.transferExactAmountNotice",
-        )}
-      </p>
-
-      {/* Bottom action bar */}
-      <div className="mt-3.5 flex flex-wrap items-center gap-3">
-        {onRefreshStatus ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={isRefreshing}
-            onClick={onRefreshStatus}
-            className="h-9 px-4 font-medium"
-          >
-            {/* Keep idle refresh icon on the left, and move spinning loader to the right during active checks. */}
-            {!isRefreshing ? (
-              <RefreshCwIcon
-                aria-hidden="true"
-                data-icon="inline-start"
-                className="size-3.5"
-              />
+          {/* Bottom action bar */}
+          <div className="flex flex-wrap items-center gap-3">
+            {onRefreshStatus ? (
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                disabled={isRefreshing}
+                onClick={onRefreshStatus}
+                className="px-3"
+              >
+                {/* Keep idle refresh icon on the left, and move spinning loader to the right during active checks. */}
+                {!isRefreshing ? (
+                  <RefreshCwIcon
+                    aria-hidden="true"
+                    data-icon="inline-start"
+                    className="size-3.5"
+                  />
+                ) : null}
+                {resolveMessage(
+                  locale,
+                  isRefreshing
+                    ? "pages.workspace.settingsHub.billing.checkingPaymentStatus"
+                    : "pages.workspace.settingsHub.billing.checkPaymentStatus",
+                )}
+                {isRefreshing ? (
+                  <RefreshCwIcon
+                    aria-hidden="true"
+                    data-icon="inline-end"
+                    className="size-3.5 animate-spin"
+                  />
+                ) : null}
+              </Button>
             ) : null}
-            {resolveMessage(
-              locale,
-              isRefreshing
-                ? "pages.workspace.settingsHub.billing.checkingPaymentStatus"
-                : "pages.workspace.settingsHub.billing.checkPaymentStatus",
-            )}
-            {isRefreshing ? (
-              <RefreshCwIcon
-                aria-hidden="true"
-                data-icon="inline-end"
-                className="size-3.5 animate-spin"
-              />
+
+            {presentation.showPendingPaymentHint && formattedExpiresAt ? (
+              <p className="text-xs text-muted-foreground">
+                {resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.billing.expiresAt",
+                )}{" "}
+                {formattedExpiresAt}
+              </p>
             ) : null}
-          </Button>
-        ) : null}
+          </div>
 
-        <span className="text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.awaitingConfirmationNotice",
-          )}
-        </span>
-      </div>
-
-      {presentation.showPendingReconciliationAlert ? (
-        <Alert className="mt-4">
-          <AlertTitle>
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.pendingReconciliationTitle",
-            )}
-          </AlertTitle>
-          <AlertDescription>
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.pendingReconciliationDescription",
-            )}
-          </AlertDescription>
-        </Alert>
+          {presentation.showPendingReconciliationAlert ? (
+            <Alert>
+              <AlertTitle>
+                {resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.billing.pendingReconciliationTitle",
+                )}
+              </AlertTitle>
+              <AlertDescription>
+                {resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.billing.pendingReconciliationDescription",
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
       ) : null}
     </section>
-  );
-}
-
-function Instruction({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
-      <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className="mt-0.5 truncate font-medium text-foreground">{value || "—"}</p>
-    </div>
   );
 }

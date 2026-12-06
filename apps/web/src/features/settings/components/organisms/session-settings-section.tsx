@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { LogOutIcon, MonitorIcon, RefreshCwIcon } from "lucide-react";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { LoadingText } from "@/components/atoms/loading-text";
 import { useHydrated } from "@/components/hooks/use-hydrated";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/api/outcome-kinds";
 import type { SessionSettingsSectionProps } from "../../types/session-settings.types";
 import { SessionSettingsRow } from "../molecules/session-settings-row";
+import { SettingsSectionHeading } from "../molecules/settings-section-heading";
 
 export function SessionSettingsSection({
   locale,
@@ -94,39 +96,31 @@ export function SessionSettingsSection({
 
   return (
     <section
-      className="space-y-6"
+      className="space-y-4 rounded-xl border border-border bg-card p-4 @md:p-5"
       aria-labelledby="settings-sessions-heading"
       aria-busy={pending}
     >
-      <div className="space-y-1.5">
-        <h2
-          id="settings-sessions-heading"
-          className="text-2xl font-semibold tracking-tight text-foreground"
-        >
-          {t("pages.workspace.settingsHub.sessions.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("pages.workspace.settingsHub.sessions.scopeDescription")}
-        </p>
-      </div>
-      <div className="flex flex-col gap-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h3 className="text-base font-semibold text-foreground">
-            {t("pages.workspace.settingsHub.sessions.logOutAllDevicesTitle")}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {t("pages.workspace.settingsHub.sessions.logoutAllDescription")}
-          </p>
+      {/* Lead with inspection and refresh, with bulk sign-out below the session list. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-52">
+          <SettingsSectionHeading
+            id="settings-sessions-heading"
+            icon={<MonitorIcon />}
+            title={t("pages.workspace.settingsHub.sessions.title")}
+            description={t(
+              "pages.workspace.settingsHub.sessions.scopeDescription",
+            )}
+          />
         </div>
         <Button
           type="button"
-          className="h-9 min-w-[210px] shrink-0 rounded-[7px] bg-[#B91C1C] px-4 text-sm font-medium text-white shadow-xs hover:bg-[#991B1B]"
-          disabled={
-            !hydrated || !profileQuery.data || profileQuery.isError || pending
-          }
-          onClick={() => void revokeSessions()}
+          variant="outline"
+          size="lg"
+          disabled={!hydrated || query.isFetching || pending}
+          onClick={() => void query.refetch()}
         >
-          {t("pages.workspace.settingsHub.sessions.logOutAllDevicesTitle")}
+          <RefreshCwIcon aria-hidden="true" />
+          {t("pages.workspace.settingsHub.sessions.refresh")}
         </Button>
       </div>
       {hydrated && profileQuery.isError ? (
@@ -159,20 +153,6 @@ export function SessionSettingsSection({
           {t("pages.workspace.settingsHub.sessions.revokedTitle")}
         </p>
       ) : null}
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="font-medium">
-          {t("pages.workspace.settingsHub.sessions.summary")}
-        </h3>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-9 min-w-[177px] rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
-          disabled={!hydrated || query.isFetching || pending}
-          onClick={() => void query.refetch()}
-        >
-          {t("pages.workspace.settingsHub.sessions.refresh")}
-        </Button>
-      </div>
       {!hydrated || query.isPending ? (
         <p role="status">
           <LoadingText
@@ -196,28 +176,36 @@ export function SessionSettingsSection({
           {t("pages.workspace.settingsHub.states.noSessions")}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-[#D9E2E9] bg-card dark:border-border">
-          <div className="hidden grid-cols-[1.4fr_1fr_1fr_auto] gap-4 border-b border-[#D9E2E9] bg-muted/40 px-5 py-3 text-xs font-medium text-muted-foreground dark:border-border sm:grid">
-            <span>{t("pages.workspace.settingsHub.sessions.title")}</span>
-            <span>{t("pages.workspace.settingsHub.labels.createdAt")}</span>
-            <span>{t("pages.workspace.settingsHub.sessions.expiresAt")}</span>
-            <span className="min-w-[104px] text-right">
-              {t("pages.workspace.settingsHub.actions.revoke")}
-            </span>
-          </div>
-          <ul className="divide-y divide-border">
-            {query.data.map((session) => (
-              <SessionSettingsRow
-                key={session.id}
-                session={session}
-                locale={locale}
-                disabled={pending || !profileQuery.data || profileQuery.isError}
-                onRevoke={(id) => void revokeSessions(id)}
-              />
-            ))}
-          </ul>
-        </div>
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {query.data.map((session) => (
+            <SessionSettingsRow
+              key={session.id}
+              session={session}
+              locale={locale}
+              disabled={pending || !profileQuery.data || profileQuery.isError}
+              onRevoke={(id) => void revokeSessions(id)}
+            />
+          ))}
+        </ul>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <p className="min-w-0 flex-1 basis-52 text-sm leading-relaxed text-muted-foreground">
+          {t("pages.workspace.settingsHub.sessions.logoutAllDescription")}
+        </p>
+        <Button
+          type="button"
+          variant="destructive"
+          size="lg"
+          className="h-auto min-h-9 px-3 py-2 whitespace-normal"
+          disabled={
+            !hydrated || !profileQuery.data || profileQuery.isError || pending
+          }
+          onClick={() => void revokeSessions()}
+        >
+          <LogOutIcon aria-hidden="true" />
+          {t("pages.workspace.settingsHub.sessions.logOutAllDevicesTitle")}
+        </Button>
+      </div>
     </section>
   );
 }

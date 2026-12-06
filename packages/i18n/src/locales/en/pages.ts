@@ -3654,8 +3654,9 @@ export const enPages = {
       },
       billing: {
         title: "Billing",
+        // Describe this pane without assuming the runtime's configured debit mode.
         description:
-          "Manage prepaid VND top-ups. Model usage does not debit your wallet.",
+          "Top up your prepaid wallet by bank transfer and track your payments.",
         loading: "Loading billing",
         errorTitle: "Billing is unavailable",
         errorDescription: "We could not load your wallet or billing history.",
@@ -3725,7 +3726,8 @@ export const enPages = {
         historyEmpty: "No top-up history yet.",
         historyCountSubtitle: "Showing {count} illustrative payment orders",
         historyActions: "Actions",
-        viewPayment: "Open payment",
+        // Pending transfers can be resumed from history.
+        viewPayment: "Continue payment",
         viewOrder: "View order",
         historyPage: "Page",
         previousPage: "Previous page",
@@ -3774,7 +3776,11 @@ export const enPages = {
         invalidFilters:
           "Select an ordered date range of at most 90 days and filters of at most 200 characters.",
         filters: "Usage filters",
+        // Labels for the controls and per-call metrics that are collapsed by default.
+        advancedFilters: "Advanced filters",
+        tokenDetails: "Token details",
         period: "Quick period",
+        periodRange: "{range} (UTC)",
         days: "{days} days",
         status: "Call status",
         all: "All statuses",
@@ -3948,6 +3954,11 @@ export const enPages = {
           "Send recovery instructions through the current LCSP password recovery flow when you need to reset access.",
       },
       accountSecurity: {
+        // Introduce the two panes with the actions available in each.
+        accountIntro:
+          "Manage linked sign-in accounts and review your active sessions.",
+        securityIntro:
+          "Protect sign-ins with two-factor authentication and set your recovery preferences.",
         emailTitle: "Recovery email and email preferences",
         emailHelp:
           "Choose the addresses used by account and recovery policies. Clearing the recovery email removes it from your account.",

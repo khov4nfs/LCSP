@@ -3678,8 +3678,9 @@ export const viPages = {
       },
       billing: {
         title: "Thanh toán",
+        // Describe this pane without assuming the runtime's configured debit mode.
         description:
-          "Nạp số dư VND trả trước bằng chuyển khoản. Việc đánh giá chạy độc lập với số dư của bạn.",
+          "Nạp tiền vào ví trả trước bằng chuyển khoản và theo dõi trạng thái giao dịch.",
         loading: "Đang tải thông tin thanh toán",
         errorTitle: "Không thể tải thanh toán",
         errorDescription: "Không thể tải ví hoặc lịch sử thanh toán của bạn.",
@@ -3749,7 +3750,8 @@ export const viPages = {
         historyEmpty: "Chưa có lịch sử nạp tiền.",
         historyCountSubtitle: "Hiển thị {count} đơn thanh toán minh họa",
         historyActions: "Thao tác",
-        viewPayment: "Mở thanh toán",
+        // Pending transfers can be resumed from history.
+        viewPayment: "Tiếp tục thanh toán",
         viewOrder: "Xem đơn",
         historyPage: "Trang",
         previousPage: "Trang trước",
@@ -3798,7 +3800,11 @@ export const viPages = {
         invalidFilters:
           "Chọn khoảng ngày theo thứ tự, tối đa 90 ngày và bộ lọc tối đa 200 ký tự.",
         filters: "Bộ lọc mức sử dụng",
+        // Labels for the controls and per-call metrics that are collapsed by default.
+        advancedFilters: "Bộ lọc nâng cao",
+        tokenDetails: "Chi tiết token",
         period: "Chọn nhanh khoảng thời gian",
+        periodRange: "{range} (UTC)",
         days: "{days} ngày",
         status: "Trạng thái lượt gọi",
         all: "Tất cả trạng thái",
@@ -3973,6 +3979,11 @@ export const viPages = {
           "Gửi hướng dẫn khôi phục theo đúng luồng khôi phục mật khẩu hiện tại của LCSP khi cần đặt lại truy cập.",
       },
       accountSecurity: {
+        // Use the same scope as the English pane descriptions.
+        accountIntro:
+          "Quản lý tài khoản liên kết và xem các phiên đăng nhập đang hoạt động.",
+        securityIntro:
+          "Bảo vệ đăng nhập bằng xác thực hai yếu tố và thiết lập tùy chọn khôi phục tài khoản.",
         emailTitle: "Email khôi phục và tùy chọn email",
         emailHelp:
           "Chọn địa chỉ dùng cho chính sách tài khoản và khôi phục. Xóa nội dung email khôi phục sẽ gỡ địa chỉ khỏi tài khoản.",
