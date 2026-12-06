@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Deploy and keep data, check disk only, or reset LCSP data
+        description: Deploy, report disk usage, prune dangling Docker images, or reset LCSP data
         type: choice
-        options: [keep, disk-only, reset]
+        # Maintenance is opt-in. Push events still deploy in keep mode.
+        options: [keep, disk-only, prune-images, reset]
         default: keep
       confirmation:
         description: Type RESET LCSP PRODUCTION only when selecting reset
@@ -24,27 +25,82 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Only release modes publish. This job has registry write access and no VPS credentials.
+  build-sandbox:
+    if: >-
+      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop')) &&
+      (inputs.mode == '' || inputs.mode == 'keep' || (inputs.mode == 'reset' && inputs.confirmation == 'RESET LCSP PRODUCTION'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.registry.outputs.repository }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test deployment bootstrap
+        run: node --test scripts/bootstrap-redeploy.test.mjs
+      - name: Resolve sandbox package
+        id: registry
+        shell: bash
+        run: printf 'repository=ghcr.io/%s-pm2-sandbox\n' "${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and publish the sandbox for the reviewed commit
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deepagents/Dockerfile
+          # The Fogewise VPS runs amd64. Keep the cache on Actions and attach the commit to the image.
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.registry.outputs.repository }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=lcsp-pm2-sandbox
+          cache-to: type=gha,scope=lcsp-pm2-sandbox,mode=max
+
   deploy:
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop')
+    needs: build-sandbox
+    # Maintenance can run with a skipped image build. A failed release build must never reach the VPS.
+    if: >-
+      ${{ !cancelled() && (needs.build-sandbox.result == 'success' || needs.build-sandbox.result == 'skipped') &&
+      (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop')) }}
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      # Reject broken bootstrap changes before sending a deployment command to the VPS.
+      # Release tests run before publishing. Maintenance that mutates Docker still tests before SSH.
       - name: Test deployment bootstrap
-        if: inputs.mode != 'disk-only'
+        if: inputs.mode == 'prune-images'
         run: node --test scripts/bootstrap-redeploy.test.mjs
 
-      - name: Check disk or deploy pinned revision via SSH
+      - name: Deploy or run VPS maintenance via SSH
         shell: bash
         env:
           MODE: ${{ inputs.mode || 'keep' }}
           CONFIRMATION: ${{ inputs.confirmation }}
+          SANDBOX_REPOSITORY: ${{ needs.build-sandbox.outputs.image }}
+          SANDBOX_DIGEST: ${{ needs.build-sandbox.outputs.digest }}
+          GHCR_TOKEN: ${{ github.token }}
           # Require 3 GiB free per build filesystem by default, matching the VPS bootstrap.
           MIN_FREE_MIB: ${{ vars.PM2_MIN_FREE_MIB || '3072' }}
           # Reuse the existing Fogewise SSH secrets for the VPS connection.
@@ -55,9 +111,15 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Validate every value interpolated into the remote command. Reset also requires manual consent.
+          # Validate remote arguments. Image pruning and reset require a manual dispatch.
           case "$MODE" in
             keep|disk-only) ;;
+            prune-images)
+              [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || {
+                echo '::error::Image cleanup requires a manual dispatch.'
+                exit 1
+              }
+              ;;
             reset)
               [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$CONFIRMATION" == 'RESET LCSP PRODUCTION' ]] || {
                 echo '::error::Reset requires a manual dispatch and confirmation RESET LCSP PRODUCTION.'
@@ -68,6 +130,13 @@ jobs:
           esac
           [[ "$MIN_FREE_MIB" =~ ^[1-9][0-9]{0,7}$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$GITHUB_REF_NAME" == main || "$GITHUB_REF_NAME" == develop ]]
+          if [[ "$MODE" == keep || "$MODE" == reset ]]; then
+            [[ "$SANDBOX_REPOSITORY" == "ghcr.io/${GITHUB_REPOSITORY,,}-pm2-sandbox" &&
+              "$SANDBOX_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && -n "$GHCR_TOKEN" ]] || {
+              echo '::error::The reviewed sandbox image digest is required for deployment.'
+              exit 1
+            }
+          fi
           : "${VPS_HOST:?VPS_HOST is missing}" "${VPS_USER:?VPS_USER is missing}"
           : "${VPS_SSH_KEY:?VPS_SSH_KEY is missing}" "${VPS_KNOWN_HOSTS:?VPS_KNOWN_HOSTS is missing}"
 
@@ -78,13 +147,23 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
           remote="LCSP_DEPLOY_BRANCH=$GITHUB_REF_NAME LCSP_DEPLOY_EXPECTED_SHA=$GITHUB_SHA LCSP_DEPLOY_MIN_FREE_MIB=$MIN_FREE_MIB"
-          if [[ "$MODE" == disk-only ]]; then
-            remote+=" bash -s -- --disk-only"
-          else
-            # The server lock also covers SSH callers outside this Actions concurrency group.
-            remote+=" flock -n -o /run/lock/lcsp-pm2-deploy.lock bash -s -- --ci $MODE"
-          fi
-          ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+          # Share the server lock so pruning cannot race a deploy that builds or tags an image.
+          locked_bootstrap='flock -n -o /run/lock/lcsp-pm2-deploy.lock bash -s --'
+          case "$MODE" in
+            disk-only) remote+=" bash -s -- --disk-only" ;;
+            prune-images) remote+=" $locked_bootstrap --prune-images" ;;
+            *) remote+=" $locked_bootstrap --ci $MODE" ;;
+          esac
+          # Send pull credentials as shell-quoted assignments over SSH stdin. They stay out of
+          # the SSH command line, and bootstrap clears them before handing off to the deploy.
+          {
+            if [[ "$MODE" == keep || "$MODE" == reset ]]; then
+              printf 'export LCSP_DEPLOY_SANDBOX_IMAGE=%q\n' "$SANDBOX_REPOSITORY@$SANDBOX_DIGEST"
+              printf 'LCSP_DEPLOY_GHCR_USER=%q\n' "$GITHUB_ACTOR"
+              printf 'LCSP_DEPLOY_GHCR_TOKEN=%q\n' "$GHCR_TOKEN"
+            fi
+            cat scripts/bootstrap-redeploy.sh
+          } | ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15 -o ServerAliveInterval=20 \
-            -l "$VPS_USER" -- "$VPS_HOST" "$remote" < scripts/bootstrap-redeploy.sh
+            -l "$VPS_USER" -- "$VPS_HOST" "$remote"
