@@ -279,8 +279,6 @@ export function InformationRequestsPanel({
                 choices={selected.choices}
                 idBase={`answer-${selected.requestId}`}
                 pending={pending}
-                failed={failed}
-                staleConflict={staleConflict}
                 onSubmit={(answer) => onAnswer(answer, selected)}
               />
             </ResponseForm>
