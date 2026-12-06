@@ -206,6 +206,9 @@ export type SupersedeModelTariffAssignmentRepoResult = {
  * advisory scope locking, and transactional audit logging from NestJS CQRS handlers.
  */
 export interface ModelPricingRepositoryPort {
+  cancelScheduledAssignment(
+    input: CancelModelTariffAssignmentRepoInput,
+  ): Promise<CancelModelTariffAssignmentRepoResult>;
   createSnapshot(
     input: CreateModelTariffSnapshotRepoInput,
   ): Promise<CreateModelTariffSnapshotRepoResult>;
@@ -244,3 +247,16 @@ export type CreateModelTariffSnapshotRepoResult = Omit<
   PublishModelTariffDraftRepoResult,
   "draft"
 >;
+
+// A cancellation reuses the stored period and never creates or deletes a price version.
+export type CancelModelTariffAssignmentRepoInput = {
+  assignmentId: string;
+  expectedVersion: number;
+  actorId: string;
+  correlationId: string;
+};
+export type CancelModelTariffAssignmentRepoResult = {
+  assignment: ModelTariffAssignmentRecord;
+  dbUtcNow: Date;
+  alreadyCancelled: boolean;
+};

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { SearchIcon } from "lucide-react";
+import { EyeIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import type { MessageKey } from "@lcsp/i18n";
 import { StatusBadge } from "@/components/atoms/status-badge";
@@ -14,7 +14,8 @@ import {
   DataTableRow,
 } from "@/components/molecules/data-table";
 import { DATA_TABLE_CELL_TONES } from "@/components/types/data-table.types";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useAppLocale } from "@/components/providers/locale-provider";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,6 +25,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TableBody, TableHeader } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-runtime-formatter";
 import {
@@ -33,6 +39,8 @@ import {
 } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetHistoryTableProps } from "../../types/compliance-rule-sets.types";
 import { buildRuleSetResultHref } from "../../utils/rule-set-diff-state";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatRuleSetVersionLabel } from "../../utils/legal-source-version-label";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -45,7 +53,7 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  *
  * Execution flow:
  * 1. Render empty state when no rule set versions exist.
- * 2. Filter versions by search query, lifecycle status, and legal source version and paginate bounded rows inside shared `DataTable`.
+ * 2. Filter versions by display or stored label, lifecycle status, and legal source version, and paginate inside the shared table.
  * 3. Provide one `View result` link per version for grouped review and any available comparison. Offer `Reactivate` on superseded rows when eligible.
  *
  * Failure cases:
@@ -60,6 +68,7 @@ export function ComplianceRuleSetHistoryTable({
   hasUnresolvedPreparation = false,
   onReactivate,
 }: ComplianceRuleSetHistoryTableProps) {
+  const locale = useAppLocale();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(
     COMPLIANCE_RULE_SETS_FILTER_ALL,
@@ -92,10 +101,16 @@ export function ComplianceRuleSetHistoryTable({
       if (!query) return true;
       return (
         item.version.toLowerCase().includes(query) ||
-        item.legalSourceVersion.toLowerCase().includes(query)
+        item.legalSourceVersion.toLowerCase().includes(query) ||
+        formatRuleSetVersionLabel(item.version, item.versionNumber)
+          .toLowerCase()
+          .includes(query) ||
+        formatLegalLibraryVersionLabel(item.legalSourceVersion)
+          .toLowerCase()
+          .includes(query)
       );
     });
-  }, [ruleSets, search, statusFilter, sourceFilter]);
+  }, [ruleSets, search, statusFilter, sourceFilter, locale]);
 
   if (ruleSets.length === 0) {
     return (
@@ -184,7 +199,7 @@ export function ComplianceRuleSetHistoryTable({
               <SelectValue>
                 {sourceFilter === COMPLIANCE_RULE_SETS_FILTER_ALL
                   ? t("pages.complianceRuleSets.versionFilters.allSources")
-                  : sourceFilter}
+                  : formatLegalLibraryVersionLabel(sourceFilter)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -193,7 +208,7 @@ export function ComplianceRuleSetHistoryTable({
               </SelectItem>
               {sourceVersions.map((source) => (
                 <SelectItem key={source} value={source}>
-                  {source}
+                  {formatLegalLibraryVersionLabel(source)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -244,10 +259,14 @@ export function ComplianceRuleSetHistoryTable({
                 data-rule-set-state={ruleSet.lifecycleState}
               >
                 <DataTableCell tone={DATA_TABLE_CELL_TONES.primary}>
-                  {ruleSet.version}
+                  {/* Match the version labels used in details and keep persisted IDs for navigation. */}
+                  {formatRuleSetVersionLabel(
+                    ruleSet.version,
+                    ruleSet.versionNumber,
+                  )}
                 </DataTableCell>
                 <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
-                  {ruleSet.legalSourceVersion}
+                  {formatLegalLibraryVersionLabel(ruleSet.legalSourceVersion)}
                 </DataTableCell>
                 <DataTableCell className="text-right tabular-nums">
                   {ruleSet.legalRequirementCount}
@@ -269,28 +288,54 @@ export function ComplianceRuleSetHistoryTable({
                     : "—"}
                 </DataTableCell>
                 <DataTableCell>
-                  <div className="flex flex-wrap items-center gap-3">
-                    {/* Grouped review and comparison share the version page, so each row has one inspection link. */}
-                    <Link
-                      className="text-sm font-medium text-primary underline underline-offset-4"
-                      href={buildRuleSetResultHref(ruleSet.ruleSetVersionId)}
-                    >
-                      {t("pages.complianceRuleSets.viewResult")}
-                    </Link>
+                  {/* Icon-only actions retain localized names and show them in tooltips. */}
+                  <div className="flex w-max flex-col gap-2 lg:flex-row lg:items-center">
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Link
+                            aria-label={t(
+                              "pages.complianceRuleSets.viewResult",
+                            )}
+                            className={buttonVariants({ size: "icon" })}
+                            href={buildRuleSetResultHref(
+                              ruleSet.ruleSetVersionId,
+                            )}
+                          />
+                        }
+                      >
+                        <EyeIcon aria-hidden="true" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {t("pages.complianceRuleSets.viewResult")}
+                      </TooltipContent>
+                    </Tooltip>
                     {onReactivate &&
                     ruleSet.lifecycleState ===
                       ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&
                     activeRuleSetId ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={hasUnresolvedPreparation}
-                        data-testid={`reactivate-rule-set-${ruleSet.ruleSetVersionId}`}
-                        onClick={() => onReactivate(ruleSet)}
-                      >
-                        {t("pages.complianceRuleSets.reactivation.action")}
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              aria-label={t(
+                                "pages.complianceRuleSets.reactivation.action",
+                              )}
+                              disabled={hasUnresolvedPreparation}
+                              data-testid={`reactivate-rule-set-${ruleSet.ruleSetVersionId}`}
+                              onClick={() => onReactivate(ruleSet)}
+                            />
+                          }
+                        >
+                          <RotateCcwIcon aria-hidden="true" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {t("pages.complianceRuleSets.reactivation.action")}
+                        </TooltipContent>
+                      </Tooltip>
                     ) : null}
                   </div>
                 </DataTableCell>

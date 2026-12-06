@@ -156,7 +156,9 @@ describe("Admin AI configuration (dedicated PostgreSQL HTTP)", () => {
       reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
       auditReason: "Immediate price HTTP test",
       idempotencyKey: "ai-price-initial",
-      effectiveFrom: new Date(Date.now() - 60000).toISOString(),
+      // The required placeholder is ignored in immediate mode; DB time supplies the boundary.
+      effectiveFrom: "1970-01-01T00:00:00.000Z",
+      applyImmediately: true,
     };
     const created = await api
       .post(path)

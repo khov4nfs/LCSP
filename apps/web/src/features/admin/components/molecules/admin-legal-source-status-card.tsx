@@ -3,6 +3,7 @@ import type { AdminLegalSourceStatusSummary } from "@lcsp/contracts/auth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
 
 type AdminLegalSourceStatusCardProps = {
   legalSourceStatus?: AdminLegalSourceStatusSummary | null;
@@ -115,7 +116,8 @@ export function AdminLegalSourceStatusCard({
             {currentLabel}
           </span>
           <p className="mt-0.5 text-base font-semibold text-foreground truncate">
-            {current?.version ?? "—"}
+            {/* Use the same source version label as the library table. */}
+            {current ? formatLegalLibraryVersionLabel(current.version) : "—"}
           </p>
           <p className="text-[10.5px] text-muted-foreground truncate">
             {currentDetails}
@@ -128,7 +130,11 @@ export function AdminLegalSourceStatusCard({
             {draftLabel}
           </span>
           <p className="mt-0.5 text-sm font-semibold text-foreground truncate">
-            {draft?.version ?? (hasLegalSourceStatus ? noDraftText : "—")}
+            {draft
+              ? formatLegalLibraryVersionLabel(draft.version)
+              : hasLegalSourceStatus
+                ? noDraftText
+                : "—"}
           </p>
           <p className="text-[10.5px] text-muted-foreground truncate">
             {draftDetails}

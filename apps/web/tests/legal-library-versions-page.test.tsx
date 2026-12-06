@@ -19,7 +19,7 @@ import { LegalLibraryVersionsPage } from "../src/features/admin/components/organ
 import { LegalSourceVersionPage } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
 import {
   legalLibraryCatalogSourceOptions,
-  legalLibraryVersionLabel,
+  formatLegalLibraryVersionLabel,
 } from "../src/features/admin/utils/legal-library-version-overview.ts";
 
 setAppLocale("en");
@@ -87,9 +87,27 @@ test("lists versions newest first with status and counts", async () => {
     const rows = [...container.querySelectorAll("tbody tr")];
     assert.equal(rows.length, 3);
     const expected = [
-      { id: versionList.items[0]!.id, label: "v3", status: "Draft", ready: "2/5", chunks: "7" },
-      { id: versionList.items[1]!.id, label: "v2", status: "Active", ready: "4/4", chunks: "12" },
-      { id: versionList.items[2]!.id, label: "v1", status: "Superseded", ready: "3/3", chunks: "9" },
+      {
+        id: versionList.items[0]!.id,
+        label: "Version 3",
+        status: "Draft",
+        ready: "2/5",
+        chunks: "7",
+      },
+      {
+        id: versionList.items[1]!.id,
+        label: "Version 2",
+        status: "Active",
+        ready: "4/4",
+        chunks: "12",
+      },
+      {
+        id: versionList.items[2]!.id,
+        label: "Version 1",
+        status: "Superseded",
+        ready: "3/3",
+        chunks: "9",
+      },
     ];
     expected.forEach((row, index) => {
       const cells = [...rows[index]!.querySelectorAll("td")].map(
@@ -188,7 +206,7 @@ test("no source name or slug is rendered", async () => {
     );
     await settle();
     assert.match(version.container.textContent ?? "", /v2\.0|2\.0/);
-    assert.equal(version.container.querySelector("h1"), null);
+    assert.equal(version.container.querySelector("h1")?.textContent, "Version 2.0");
     for (const container of [list.container, version.container]) {
       const text = container.textContent ?? "";
       assert.equal(text.includes(LEGACY_NAME), false);
@@ -219,11 +237,14 @@ test("version page links back to the version list", async () => {
 });
 
 test("legacy slug-prefixed version labels show only the version number", async () => {
-  assert.equal(legalLibraryVersionLabel("legal-library.v3"), "v3");
-  assert.equal(legalLibraryVersionLabel("example-records-guide.v2"), "v2");
-  assert.equal(legalLibraryVersionLabel("luat-ai_viet-nam-v4"), "v4");
-  assert.equal(legalLibraryVersionLabel("1.0"), "1.0");
-  assert.equal(legalLibraryVersionLabel("Release 2026"), "Release 2026");
+  assert.equal(formatLegalLibraryVersionLabel("legal-library.v3"), "Version 3");
+  assert.equal(
+    formatLegalLibraryVersionLabel("example-records-guide.v2"),
+    "Version 2",
+  );
+  assert.equal(formatLegalLibraryVersionLabel("luat-ai_viet-nam-v4"), "Version 4");
+  assert.equal(formatLegalLibraryVersionLabel("1.0"), "Version 1.0");
+  assert.equal(formatLegalLibraryVersionLabel("Release 2026"), "Release 2026");
 
   const legacyList: LegalLibraryVersionList = {
     ...versionList,
@@ -246,9 +267,9 @@ test("legacy slug-prefixed version labels show only the version number", async (
     const labels = [...list.container.querySelectorAll("tbody tr")].map(
       (row) => row.querySelector("td")?.textContent?.trim(),
     );
-    assert.deepEqual(labels, ["v3", "v2", "v1"]);
-    assert.match(version.container.textContent ?? "", /Version v3/);
-    assert.equal(version.container.querySelector("h1"), null);
+    assert.deepEqual(labels, ["Version 3", "Version 2", "Version 1"]);
+    assert.match(version.container.textContent ?? "", /Version 3/);
+    assert.equal(version.container.querySelector("h1")?.textContent, "Version 3");
     for (const container of [list.container, version.container]) {
       assert.equal((container.textContent ?? "").includes(LEGACY_SLUG), false);
     }
@@ -273,7 +294,7 @@ test("catalog creation offers the active version first and keeps other non-retir
   });
   assert.deepEqual(options[0], {
     versionId: active.id,
-    displayName: legalLibraryVersionLabel(active.version),
+    displayName: formatLegalLibraryVersionLabel(active.version),
     versionName: active.version,
   });
   assert.deepEqual(
@@ -362,8 +383,8 @@ test("start dialog defaults to the server's active-first base and never offers a
     assert.ok(dialog.select);
     assert.equal(dialog.select.value, "");
     assert.deepEqual(dialog.options, [
-      ["", "Start from the current active version (v2)"],
-      [superseded.id, "v1"],
+      ["", "Start from the current active version (Version 2)"],
+      [superseded.id, "Version 1"],
     ]);
     assert.equal(
       (document.body.textContent ?? "").includes("Start without an earlier version"),
@@ -383,8 +404,8 @@ test("start dialog defaults to the newest SUPERSEDED version when none is active
     assert.ok(dialog.select);
     assert.equal(dialog.select.value, "");
     assert.deepEqual(dialog.options, [
-      ["", "Start from the latest superseded version (v2)"],
-      [older.id, "v1"],
+      ["", "Start from the latest superseded version (Version 2)"],
+      [older.id, "Version 1"],
     ]);
     act(() => {
       dialog.select!.value = older.id;

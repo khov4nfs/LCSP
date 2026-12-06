@@ -16,7 +16,7 @@ import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import { LEGAL_SOURCE_CHUNK_PAGE_SIZES } from "../../config/legal-source-display.config";
 import { useAdminBreadcrumbTrail } from "../../hooks/use-admin-breadcrumb-trail";
-import { legalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
 import { LegalProvisionHeading } from "../molecules/legal-provision-heading";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
 import { LegalRelationsPanel } from "./legal-relations-panel";
@@ -54,7 +54,7 @@ export function LegalSourceChunkInspectorPage({
       ? [
           {
             key: "version",
-            label: `${t("pages.legalSources.versionLabel")} ${legalLibraryVersionLabel(version.data.version)}`,
+            label: formatLegalLibraryVersionLabel(version.data.version),
             href: `/admin/legal-source-versions/${encodeURIComponent(versionId)}`,
           },
           { key: "inspector", label: t("pages.legalSources.chunkInspectorTitle") },

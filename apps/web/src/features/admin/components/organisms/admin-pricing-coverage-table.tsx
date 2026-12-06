@@ -32,6 +32,7 @@ type Props = {
   locale: Locale;
   onResetFilters: () => void;
   onInspect: (row: ModelPricingCoverageRow) => void;
+  onChangePrice?: (row: ModelPricingCoverageRow) => void;
   onCopyId: (id: string) => void;
   copiedId?: string | null;
 };
@@ -49,6 +50,7 @@ export function AdminPricingCoverageTable({
   locale,
   onResetFilters,
   onInspect,
+  onChangePrice,
   onCopyId,
   copiedId,
 }: Props) {
@@ -168,13 +170,29 @@ export function AdminPricingCoverageTable({
                       <PricingCoverageState row={row} />
                     </TableCell>
                     <TableCell className="px-5 py-5">
-                      <AdminPricingRecordActions
-                        kind={PRICING_DETAIL_KINDS.coverage}
-                        id={row.snapshotId}
-                        copiedId={copiedId}
-                        onInspect={() => onInspect(row)}
-                        onCopyId={onCopyId}
-                      />
+                      <div className="flex items-center justify-end gap-2">
+                        {onChangePrice ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onChangePrice(row)}
+                          >
+                            {resolveAppMessage(
+                              row.hasCoverage
+                                ? "pages.admin.pricing.changePrice"
+                                : "pages.admin.pricing.addPrice",
+                            )}
+                          </Button>
+                        ) : null}
+                        <AdminPricingRecordActions
+                          kind={PRICING_DETAIL_KINDS.coverage}
+                          id={row.snapshotId}
+                          copiedId={copiedId}
+                          onInspect={() => onInspect(row)}
+                          onCopyId={onCopyId}
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -231,6 +249,19 @@ export function AdminPricingCoverageTable({
                   </div>
                 </dl>
                 <PricingCoverageState row={row} />
+                {onChangePrice ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onChangePrice(row)}
+                  >
+                    {resolveAppMessage(
+                      row.hasCoverage
+                        ? "pages.admin.pricing.changePrice"
+                        : "pages.admin.pricing.addPrice",
+                    )}
+                  </Button>
+                ) : null}
               </article>
             ))}
           </div>

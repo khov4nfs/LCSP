@@ -26,6 +26,8 @@ export const MODEL_PRICING_AUDIT_EVENT_TYPES = {
   draftUpdated: "MODEL_PRICING_DRAFT_UPDATED",
   published: "MODEL_PRICING_PUBLISHED",
   assignmentSuperseded: "MODEL_PRICING_ASSIGNMENT_SUPERSEDED",
+  // Cancelling a future period may restore its adjacent predecessor; both changes share this event.
+  assignmentCancelled: "MODEL_PRICING_ASSIGNMENT_CANCELLED",
 } as const;
 
 export type ModelPricingAuditEventType =

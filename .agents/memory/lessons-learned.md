@@ -11,6 +11,16 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-06] [WEB-CONTRACTS/BILLING] Keep Node crypto outside shared billing imports
+- **Context / Symptom**: Authenticated Usage and Model Reconciliation pages returned HTTP 500 in Webpack with an unhandled `node:crypto` scheme.
+- **Root Cause**: The shared billing entry re-exported modules that combined browser schemas with Node-only hashes and HMAC signing. Webpack visited those dependencies while resolving the client import graph.
+- **Resolution & Invariant**: Keep schemas and values on the shared billing entry. Use the Node-only billing subpath for admission and settlement cryptography. Verify both Admin pages under Webpack and exercise the server contracts.
+
+### [2026-12-06] [WEB/WINDOWS-DEV] Avoid the Turbopack PostCSS subprocess on Windows
+- **Context / Symptom**: The running Windows dev server returned HTTP 500 for localized pages and sign-in because the PostCSS subprocess stopped responding while evaluating `globals.css`.
+- **Root Cause**: The default Next.js dev bundler used Turbopack's PostCSS subprocess. The live process failed while a fresh process compiled the same styles, so the underlying reason for the subprocess exit was unconfirmed.
+- **Resolution & Invariant**: The shared dev command defaults to Webpack on Windows and honors explicit bundler flags. Verify the HTML and stylesheet responses in Chromium through the normal launcher, and verify that the launcher invokes Next on early Node 22 releases that lack `import.meta.main`.
+
 ### [2026-12-05] [API-WEB/LEGAL-RELATION-ARTICLE] Expand article targets with their descendants
 - **Context / Symptom**: An article-level relation preview ended at the heading even when the article had multiple clauses and points.
 - **Root Cause**: Graph nodes store their own text. The relation projection expanded clauses only, and the card rendered the article heading without its descendants.
@@ -484,8 +494,76 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Filter portfolio coverage with a.id and retain the owner predicate. Never reuse a predicate across CTEs without checking the relation aliases available in each scope.
 - **Verification**: Existing PostgreSQL parity suite reproduced 4 failures before the fix and passed all 31 afterward. Additional assertions verify a selected assessment and a missing assessment return consistent coverage summaries; 30 loader unit tests also pass.
 
+### [2026-12-05] [PRICING/FIELD-ACCESSIBLE-NAMES] Keep validation text outside field labels
+- **Context / Symptom**: A real Chromium pricing test could find Input price before validation but lost that exact label after an invalid amount was submitted.
+- **Root Cause**: The inline error was nested inside the wrapping label, becoming part of the input's accessible name.
+- **Resolution & Invariant**: Use an explicit label/input ID pair and render validation separately through aria-describedby and aria-invalid. Align scheduling field containers at the start so helper text does not stretch adjacent controls.
+- **Verification**: Playwright reproduces the missing exact label after validation before the fix; afterward it finds the same field, reads aria-invalid, enables scheduling, verifies aligned controls and checks mobile overflow without price mutations.
+
+### [2026-12-05] [PRICING/SAVE-IDENTITY] Bind retry identity to one canonical request
+- **Context / Symptom**: Price saving reused the same request key after a failed draft was edited, and success stayed visible on an edited form.
+- **Root Cause**: The form rotated identity only after success and rendered mutation success independently of draft lifecycle.
+- **Resolution & Invariant**: Retain a key only for an identical canonical request, allocate another for a changed payload, lock in-flight submits, and close an acknowledged draft with server-derived applied/scheduled feedback. Never treat a transport failure as proof the save did not happen.
+- **Verification**: Chromium intercepts all writes and asserts identical retry keys, distinct edited keys, pending duplicate suppression, retained error input, refreshed table rates and fresh dialog state after success.
+
+### [2026-12-05] [PRICING/NAVIGATION-STATE] Restore validated URL state before persisting UI selection
+- **Context / Symptom**: Pricing always returned to Current prices after a reload; opening filters shifted the reporting table down.
+- **Root Cause**: The selected tab lived only in component state and filters expanded inside page flow.
+- **Resolution & Invariant**: Hydrate supported tab IDs from the URL before writing changes, preserve router history metadata, and use a focus-managed filter dialog. Pagination applies to the filtered active tab, resets on explicit tab/filter changes, clamps shrinking results and hides for one-page datasets.
+- **Verification**: Chromium checks reload persistence, unchanged table position during filter opening, mobile modal overflow, scoped filter apply/reset and a 21-record history split into 20+1 rows; all nine pricing E2E cases pass.
+
+### [2026-12-05] [PRICING/DETAIL-UTC] Match displayed timestamps to the promised time zone
+- **Context / Symptom**: Pricing detail fields labeled UTC displayed 07:00 for an instant at 00:00 UTC on a Vietnam-configured machine.
+- **Root Cause**: The general locale formatter inherited the host time zone even though the field labels promised UTC.
+- **Resolution & Invariant**: Format pricing detail dates explicitly with timeZone UTC; locale only controls language/number order. Never borrow live identity or rates when the inspected assignment's pinned snapshot is missing.
+- **Verification**: A scoped test under TZ=Asia/Ho_Chi_Minh fails with the seven-hour drift before the fix and passes afterward; pinned-snapshot missing-state and Chromium Details/copy/mobile tests also pass.
+
+### [2026-12-05] [PRICING/LATE-SAVE-DIALOG] Keep asynchronous feedback attached to its originating form
+- **Context / Symptom**: An administrator closed a pending pricing form and opened another; the earlier response then closed the new draft and displayed its own save notice.
+- **Root Cause**: The async submit callback invoked parent dialog success after its originating form had unmounted.
+- **Resolution & Invariant**: Shared query-cache refresh still completes, but a dismissed form does not reset local input, display errors or invoke its parent success callback after acknowledgement.
+- **Verification**: Chromium holds the save response, closes/reopens the dialog, releases the response, waits for save/refetch to settle and verifies the newer dialog remains open without the previous save notice. RED before lifecycle guard; all 11 pricing E2E pass afterward.
+
+### [2026-12-05] [PRICING/EXPLICIT-REVIEW] Show price comparison only at the confirmation boundary
+- **Context / Symptom**: The price editor displayed a permanent comparison at the bottom, but the user wanted a review step after Save with a separate confirmation action.
+- **Root Cause**: Preview and persistence were part of one submit action rather than separate edit/review/confirm interactions.
+- **Resolution & Invariant**: First submit validates and captures the draft plus canonical request without any write. The same dialog shows the review, Back preserves input, and only explicit Confirm invokes persistence. Review starts at its heading, not at the editor's old scroll position.
+- **Verification**: Chromium checks no comparison in the editor, zero POSTs after opening review or going back, retained edits and exactly one correctly priced request after confirmation. Updated retry, scheduling, pending and late-response regression flows pass.
+
+### [2026-12-05] [PRICING/ARCHIVE-WIDTH] Separate operational tables from technical evidence
+- **Context / Symptom**: Effective periods and Price history overflowed horizontally and audit prose made a single row excessively tall.
+- **Root Cause**: Auto-layout tables exposed eight columns including unbounded scope keys, UUIDs, actor IDs and long reasons.
+- **Resolution & Invariant**: Keep bounded operational columns, truncate long model names, and retain complete technical evidence in Details. Use cards below the desktop breakpoint; resolve assignment identity only from its pinned snapshot and format UTC explicitly.
+- **Verification**: Chromium reproduction failed on the old eight-column layout; compact 4/6-column tables, inspection, desktop fit and mobile reflow pass after the fix.
+
+
+### [2026-12-05] [PRICING/FORWARD-ONLY-HISTORY] Join price periods and reject backdated new authority
+- **Context / Symptom**: Separate period/version tabs duplicated the same creation flow, while a new unassigned price could start in the past even though replacements could not.
+- **Root Cause**: Past-date validation existed only inside the replacement branch; the UI split pinned rates from their effective intervals.
+- **Resolution & Invariant**: Validate all new starts against transaction database time after successful replay lookup and before any write. Immediate mode pins database time. Present each interval with its exact pinned version; preserve missing snapshots and unassigned versions explicitly and never infer periods from publication dates.
+- **Verification**: RED tests reproduced accepted past creation and the three-tab layout. GREEN includes form rejection, future/immediate creation, replay after effective time, status-filter joins, missing metadata, legacy URL restoration, 14 Chromium and 10 isolated PostgreSQL HTTP cases. Publication-audit assertions exclude authentication audit events.
+
+
+### [2026-12-05] [PRICING/CANCEL-FUTURE] Cancel the interval and restore adjacent coverage atomically
+- **Context / Symptom**: Admin could not withdraw an upcoming price; simply setting cancelledAt would leave a predecessor shortened at the withdrawn price start.
+- **Root Cause**: Scheduling had already truncated the preceding interval, while there was no explicit cancellation command or UI confirmation.
+- **Resolution & Invariant**: Cancel only future periods after scope serialization and a fresh database clock read. Restore only the same-scope non-cancelled predecessor ending at the target start, up to the target's former end, preserving later schedules. Cancel before extending to respect the overlap constraint; keep immutable snapshots and show CANCELLED separately. Repeated cancellation has no additional writes; legacy supersede must reload after waiting for the same lock.
+- **Verification**: RED endpoint404/button absence, then PostgreSQL cancellation/replay/duplicate concurrency, stale/start/RBAC/extra-field rejection, first-price cancellation, middle-of-chain restoration and transaction-failure rollback. Browser confirms dismissal causes no POST, retry preserves expected version, cancelled history remains inspectable and mobile has no overflow. Final 16 Chromium and 14 isolated PostgreSQL cases pass.
+
+
+### [2026-12-05] [PRICING/LIVE-INTERVAL-AND-TTL] Price the effective buckets and evaluate interval boundaries after locks
+- **Context / Symptom**: New cache-write prices lacked TTL rates, edits silently retained old TTL overrides, scheduled successors made active history appear SUPERSEDED, and transaction-start time accepted dates that passed during lock waits.
+- **Root Cause**: Form serialization omitted/inherited TTL fields outside the editable schedule; lifecycle checked successor flags before actual dates; creation validated time before scope serialization.
+- **Resolution & Invariant**: Flat write pricing materializes aggregate/5m/1h rates; distinct TTL prices are explicit editable overrides and review renders the canonical request. Hidden disabled drafts do not block validation. Derive lifecycle solely from cancellation and half-open time bounds. Read PostgreSQL clock_timestamp after scope locks. Bounded current-price edits preserve successor To/linkage, with the boundary captured in review/request; snapshots and original invocation pins remain immutable.
+- **Verification**: RED→GREEN permanent web/backend tests for all four audit findings plus hidden-field validation, actual split-usage billing, editing before a scheduled successor, preserved cancellation chain and browser-confirmed TTL values. Final 18 Chromium, 16 isolated PostgreSQL HTTP, 20 API unit and 29 web tests pass.
 ### [2026-12-05] [ASSESSMENT/ORIGINAL-CONTENT] Keep interface language independent from audit admission
 - **Context / Symptom**: Retiring Assessment translations exposed a dependency between the app locale and whether rules, questions, and reports could be read.
 - **Root Cause**: The BFF forwarded the interface locale to translated projections, and the rule picker used translation readiness to gate audit submission.
 - **Resolution & Invariant**: Read persisted content by assessment and pinned artifact identity. The picker submits canonical rule IDs, and the worker uses Vietnamese for new invocations.
 - **Verification**: Check EN/VI switching without new content reads, audit submission without translation data, original report digests, and zero translation jobs after rule-set publication.
+
+### [2026-12-05] [CI/PRICING-ROUTE-AND-RETIRED-LOCALE] Validate cross-module test contracts after merging
+- **Context / Symptom**: PR #721 failed route-surface, web BFF locale and API static checks after merging develop.
+- **Root Cause**: The new cancel endpoint was absent from the explicit route allowlist; inherited tests still required retired assessment locale forwarding, omitted parsed direction defaults and declared a zero-argument query mock. An AI configuration E2E fixture also backdated an initial price despite forward-only creation.
+- **Resolution & Invariant**: Add only the reviewed cancel route; keep original-content BFF assertions across locale switches; supply canonical parsed filter values and type mocks with their actual call signature. Create immediate-price fixtures through applyImmediately, preserving DB-clock and replay assertions. Never restore retired production behavior to satisfy stale tests.
+- **Verification**: Reproduce each failure locally, then run the route-surface and Legal Relation suites, locale BFF tests, API typecheck and changed-test lint.

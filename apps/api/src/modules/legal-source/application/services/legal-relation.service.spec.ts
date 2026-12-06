@@ -3,6 +3,7 @@ import { LegalSourceLifecycleStatus } from "@prisma/client";
 import {
   LEGAL_DOCUMENT_NODE_TYPES as Nodes,
   LEGAL_RELATION_GRANULARITIES,
+  LEGAL_RELATION_DIRECTIONS,
   LEGAL_RELATION_KINDS,
   LEGAL_RELATION_REVIEW_STATES,
 } from "@lcsp/contracts/legal-source";
@@ -42,7 +43,10 @@ it("names the external law from the enclosing clause even when no target node ex
       content: "1. Thay thế cụm từ của Luật Lưu trữ số\n33/2024/QH15 như sau:",
     },
   ].map((row) => ({ ...row, title: "", documentId: "security" }));
-  const findReferences = jest.fn(() => Promise.resolve([reference]));
+  // Model the Prisma query argument so call assertions retain their typed contract.
+  const findReferences = jest
+    .fn<(query: unknown) => Promise<(typeof reference)[]>>()
+    .mockResolvedValue([reference]);
   const prisma = {
     legalSourceVersion: {
       findUnique: () =>
@@ -91,7 +95,12 @@ it("names the external law from the enclosing clause even when no target node ex
     effects,
   );
 
-  const [relation] = await service.list("version", {}, "request");
+  const [relation] = await service.list(
+    "version",
+    // Direct service calls receive parsed filters, including the schema default.
+    { direction: LEGAL_RELATION_DIRECTIONS.BOTH },
+    "request",
+  );
 
   expect(relation).toMatchObject({
     toDocumentTitle: "Luật Lưu trữ số 33/2024/QH15",
@@ -219,7 +228,12 @@ it("returns the full destination article once, including points and later clause
     effects,
   );
 
-  const [article, clause] = await service.list("version", {}, "request");
+  const [article, clause] = await service.list(
+    "version",
+    // Direct service calls receive parsed filters, including the schema default.
+    { direction: LEGAL_RELATION_DIRECTIONS.BOTH },
+    "request",
+  );
 
   expect(article?.toHierarchy).toMatchObject({
     article: articleHeading,

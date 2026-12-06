@@ -190,8 +190,9 @@ describe("SupersedeModelTariffAssignmentHandler", () => {
       }),
     );
 
+    // A successor scheduled for later does not end the current interval immediately.
     expect(res.supersededAssignment.status).toBe(
-      PRICING_ASSIGNMENT_STATUSES.superseded,
+      PRICING_ASSIGNMENT_STATUSES.active,
     );
     expect(res.replacementAssignment.status).toBe(
       PRICING_ASSIGNMENT_STATUSES.scheduled,

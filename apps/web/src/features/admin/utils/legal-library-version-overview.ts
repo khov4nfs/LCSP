@@ -4,6 +4,7 @@ import {
   type LegalLibraryVersionList,
   type LegalSourceVersionSummary,
 } from "@lcsp/contracts/legal-source";
+import { formatAppMessage } from "@/lib/i18n";
 
 import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "../config/legal-library-version.config";
 import type {
@@ -14,6 +15,21 @@ import type {
 import { shortVersionLabel } from "./legal-source-version-label";
 
 export { LEGAL_LIBRARY_VERSION_LIST_HREF };
+
+/**
+ * Business purpose: Supply the short source version suffix to surfaces that already have their own version label.
+ * Business rules:
+ * - Strip generated or legacy source prefixes and preserve other names.
+ * Execution flow:
+ * 1. Delegate to the short version formatter using the canonical library prefix.
+ * Failure cases:
+ * - Keep custom names when no version pattern is recognized.
+ * Side effects:
+ * - Pure display formatting.
+ */
+export function legalLibraryVersionLabel(version: string): string {
+  return shortVersionLabel(version, LEGAL_LIBRARY_VERSION_LABEL_PREFIX);
+}
 
 /**
  * Business purpose: Build the Admin route of one Legal Source Version.
@@ -32,22 +48,26 @@ export function legalLibraryVersionHref(versionId: string): string {
 
 /**
  * Business purpose: Show a Legal Source Version label without any library or legacy source
- *   prefix, so the Admin sees `v3` rather than `legal-library.v3` or `<slug>.v3`.
+ *   prefix, so the Admin sees the localized label for Version 3.
  * Business rules:
  * - Labels are kept unchanged in storage; versions created by the old source-scoped flow are
  *   labelled `<slug>.v<N>`, and the source slug must never be displayed.
  * - Strip the canonical legal-library prefix, or any prefix before a terminal `v<N>`; labels
  *   without a terminal `v<N>` (such as `1.0`) are shown unchanged.
  * Execution flow:
- * 1. Delegate to the shared short-label formatter with the library prefix; its fallback
- *   extracts a terminal `v<N>` after any other prefix.
+ * 1. Extract the terminal version suffix and format recognizable version numbers in the Admin's language.
  * Failure cases:
  * - A label without a recognizable prefix or terminal version is returned as stored.
  * Side effects:
  * - Pure display formatting.
  */
-export function legalLibraryVersionLabel(version: string): string {
-  return shortVersionLabel(version, LEGAL_LIBRARY_VERSION_LABEL_PREFIX);
+export function formatLegalLibraryVersionLabel(version: string): string {
+  const shortLabel = legalLibraryVersionLabel(version);
+  const number = shortLabel.match(/^v?(\d+(?:[._-]\d+)*)$/i)?.[1];
+  // Preserve custom historical names and localize generated library versions.
+  return number
+    ? formatAppMessage("common.ui.numberedVersion", { version: number })
+    : shortLabel;
 }
 
 /**
@@ -126,7 +146,7 @@ export function legalLibraryCatalogSourceOptions(
     ),
   ].map((version) => ({
     versionId: version.id,
-    displayName: legalLibraryVersionLabel(version.version),
+    displayName: formatLegalLibraryVersionLabel(version.version),
     versionName: version.version,
   }));
 }

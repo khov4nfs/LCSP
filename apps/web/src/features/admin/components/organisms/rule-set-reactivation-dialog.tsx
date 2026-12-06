@@ -1,5 +1,8 @@
 "use client";
 
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatRuleSetVersionLabel } from "../../utils/legal-source-version-label";
+
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -136,7 +139,12 @@ function RuleSetReactivationFormBody({
   );
   const [pinnedReview, setPinnedReview] = useState(() => ({
     activeVersionId: activeRuleSet?.ruleSetVersionId ?? null,
-    activeVersion: activeRuleSet?.version ?? null,
+    activeVersion: activeRuleSet
+      ? formatRuleSetVersionLabel(
+          activeRuleSet.version,
+          activeRuleSet.versionNumber,
+        )
+      : null,
     targetVersionId: targetRuleSet.ruleSetVersionId,
     targetLifecycle: targetRuleSet.lifecycleState,
     targetAssessmentRuleCount: targetRuleSet.assessmentRuleCount,
@@ -178,7 +186,12 @@ function RuleSetReactivationFormBody({
   function refreshReview() {
     setPinnedReview({
       activeVersionId: activeRuleSet?.ruleSetVersionId ?? null,
-      activeVersion: activeRuleSet?.version ?? null,
+      activeVersion: activeRuleSet
+        ? formatRuleSetVersionLabel(
+            activeRuleSet.version,
+            activeRuleSet.versionNumber,
+          )
+        : null,
       targetVersionId: targetRuleSet.ruleSetVersionId,
       targetLifecycle: targetRuleSet.lifecycleState,
       targetAssessmentRuleCount: targetRuleSet.assessmentRuleCount,
@@ -248,7 +261,7 @@ function RuleSetReactivationFormBody({
                 </p>
                 <p className="text-2xl font-semibold tracking-tight tabular-nums">
                   {activeRuleSet
-                    ? `${activeRuleSet.version} · ${t("pages.complianceRuleSets.states.ACTIVE")}`
+                    ? `${formatRuleSetVersionLabel(activeRuleSet.version, activeRuleSet.versionNumber)} · ${t("pages.complianceRuleSets.states.ACTIVE")}`
                     : t("pages.complianceRuleSets.unavailable")}
                 </p>
               </div>
@@ -256,7 +269,7 @@ function RuleSetReactivationFormBody({
                 <div className="space-y-1 text-xs text-bento-muted">
                   <p>
                     {t("pages.complianceRuleSets.sourceVersion")}:{" "}
-                    {activeRuleSet.legalSourceVersion}
+                    {formatLegalLibraryVersionLabel(activeRuleSet.legalSourceVersion)}
                   </p>
                   <p>
                     {activeRuleSet.assessmentRuleCount}{" "}
@@ -277,11 +290,14 @@ function RuleSetReactivationFormBody({
                   {t("pages.complianceRuleSets.reactivation.targetVersionLabel")}
                 </p>
                 <p className="text-lg font-semibold text-foreground">
-                  {targetRuleSet.version}
+                  {formatRuleSetVersionLabel(
+                    targetRuleSet.version,
+                    targetRuleSet.versionNumber,
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {t("pages.complianceRuleSets.sourceVersion")}:{" "}
-                  {targetRuleSet.legalSourceVersion} ·{" "}
+                  {formatLegalLibraryVersionLabel(targetRuleSet.legalSourceVersion)} ·{" "}
                   {targetRuleSet.assessmentRuleCount}{" "}
                   {t("pages.complianceRuleSets.assessmentRules")}
                 </p>
@@ -303,11 +319,20 @@ function RuleSetReactivationFormBody({
                 <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">
-                      {activeRuleSet.version} ·{" "}
-                      {t("pages.complianceRuleSets.reactivation.currentActiveTag")}
+                      {formatRuleSetVersionLabel(
+                        activeRuleSet.version,
+                        activeRuleSet.versionNumber,
+                      )}{" "}
+                      ·{" "}
+                      {t(
+                        "pages.complianceRuleSets.reactivation.currentActiveTag",
+                      )}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {activeRuleSet.legalSourceVersion} ·{" "}
+                      {formatLegalLibraryVersionLabel(
+                        activeRuleSet.legalSourceVersion,
+                      )}{" "}
+                      ·{" "}
                       {activeRuleSet.activatedAt
                         ? formatLocaleTimestamp(activeRuleSet.activatedAt)
                         : "—"}
@@ -322,11 +347,15 @@ function RuleSetReactivationFormBody({
               <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">
-                    {targetRuleSet.version} ·{" "}
-                    {t("pages.complianceRuleSets.reactivation.historicalTag")}
+                    {formatRuleSetVersionLabel(
+                      targetRuleSet.version,
+                      targetRuleSet.versionNumber,
+                    )}{" "}
+                    · {t("pages.complianceRuleSets.reactivation.historicalTag")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {targetRuleSet.legalSourceVersion} ·{" "}
+                    {formatLegalLibraryVersionLabel(targetRuleSet.legalSourceVersion)}{" "}
+                    ·{" "}
                     {targetRuleSet.supersededAt
                       ? formatLocaleTimestamp(targetRuleSet.supersededAt)
                       : "—"}
@@ -407,8 +436,8 @@ function RuleSetReactivationFormBody({
                   )}
                 </p>
                 <p className="font-mono break-all">
-                  {t("pages.complianceRuleSets.reactivation.transitionReceipt")}:{" "}
-                  {receipt.transitionId}
+                  {t("pages.complianceRuleSets.reactivation.transitionReceipt")}
+                  : {receipt.transitionId}
                 </p>
                 <p className="font-mono break-all">
                   {t(

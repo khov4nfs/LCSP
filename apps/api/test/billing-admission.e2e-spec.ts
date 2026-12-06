@@ -40,13 +40,16 @@ import {
   PROVIDER_COMPLETION_STATES,
   TOKEN_BUCKET_POLICIES,
   RUN_SAFETY_ERROR_CODES,
-  computeAdmissionRequestFingerprint,
-  deriveAdmissionCapabilityDigest,
-  deriveAdmissionCapabilitySecret,
   type BillableInvocationAdmissionRequest,
   type BillableInvocationAdmissionResponse,
   type BillableInvocationSettlementResponse,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import {
+  computeAdmissionRequestFingerprint,
+  deriveAdmissionCapabilityDigest,
+  deriveAdmissionCapabilitySecret,
+} from "@lcsp/contracts/billing/server";
 import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 
 import { AppModule } from "../src/app.module.js";

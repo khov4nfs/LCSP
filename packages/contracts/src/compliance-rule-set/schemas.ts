@@ -982,6 +982,8 @@ export const complianceRuleSetHistorySchema = z.strictObject({
         activatedAt: true,
       })
       .extend({
+        // Admin display ordinal across the full history, independent of the stored source-scoped label.
+        versionNumber: z.number().int().positive().optional(),
         legalSourceVersion: z.string().min(1),
         createdAt: z.iso.datetime(),
         supersededAt: z.iso.datetime().nullable(),
@@ -1066,6 +1068,8 @@ export type ComplianceRuleSetHistory = z.infer<
  */
 export const complianceRuleSetResultSchema = z.strictObject({
   ruleSet: complianceRuleSetReadModelSchema,
+  // Same chronology as the history list, including versions outside its recent window.
+  versionNumber: z.number().int().positive().optional(),
   preparationRunId: z.uuid().nullable(),
   createdAt: z.iso.datetime(),
   supersededAt: z.iso.datetime().nullable(),

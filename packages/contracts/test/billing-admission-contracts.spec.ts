@@ -10,10 +10,13 @@ import {
   billableInvocationAdmissionConsumeSchema,
   billableInvocationAdmissionRequestSchema,
   billableInvocationAdmissionResponseSchema,
+} from "../src/billing/index.ts";
+// Capability hashing and signing run only in the Node billing path.
+import {
   computeAdmissionRequestFingerprint,
   deriveAdmissionCapabilityDigest,
   deriveAdmissionCapabilitySecret,
-} from "../src/billing/index.ts";
+} from "../src/billing/server.ts";
 
 describe("WP8 Phase B Billing Admission Contracts", () => {
   it("enforces pilot concurrency slot limit of 1 in-flight invocation per wallet (AD-07, ADR-028)", () => {

@@ -241,7 +241,7 @@ test("Legal Source Versions list uses API data and shows no source name", async 
     const rows = [...container.querySelectorAll("tbody tr")].map(
       (row) => row.querySelector("a")?.textContent,
     );
-    assert.deepEqual(rows, ["v3", "v2", "v1"]);
+    assert.deepEqual(rows, ["Version 3", "Version 2", "Version 1"]);
     assert.ok(
       container.querySelector(
         `a[href="/admin/legal-source-versions/${fixtures.versionList.items[0]!.id}"]`,
@@ -318,7 +318,7 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
     assert.match(container.textContent ?? "", /This version is read-only\./);
     assert.equal(
       container.querySelector("h1")?.textContent,
-      `Legal Source Version ${fixtures.versionActive.version}`,
+      `Version ${fixtures.versionActive.version}`,
     );
     assert.equal(container.querySelectorAll("h1").length, 1);
     assert.ok(buttonByText(container, "Build rules"));
@@ -359,12 +359,24 @@ test("activation review stays disabled while the server reports the official-cor
     await settle();
     click(buttonByText(container, "Review activation"));
     await settle();
-    assert.match(document.body.textContent ?? "", /not the configured official Vietnamese originals/);
-    const confirm = buttons(document.body).find(button => button.textContent?.trim() === "Activate version");
+    assert.match(
+      document.body.textContent ?? "",
+      /not the configured official Vietnamese originals/,
+    );
+    const confirm = buttons(document.body).find(
+      (button) => button.textContent?.trim() === "Activate version",
+    );
     assert.ok(confirm);
     assert.equal(confirm.disabled, true);
-    assert.equal(stub.calls.some(call => call.method === "POST" && call.url.endsWith("/activate")), false);
-  } finally { stub.restore(); }
+    assert.equal(
+      stub.calls.some(
+        (call) => call.method === "POST" && call.url.endsWith("/activate"),
+      ),
+      false,
+    );
+  } finally {
+    stub.restore();
+  }
 });
 
 test("activation review activates a version the server reports as ready", async () => {
@@ -385,13 +397,22 @@ test("activation review activates a version the server reports as ready", async 
     await settle();
     click(buttonByText(container, "Review activation"));
     await settle();
-    const confirm = buttons(document.body).find(button => button.textContent?.trim() === "Activate version");
+    const confirm = buttons(document.body).find(
+      (button) => button.textContent?.trim() === "Activate version",
+    );
     assert.ok(confirm);
     assert.equal(confirm.disabled, false);
     click(confirm);
     await settle();
-    assert.equal(stub.calls.filter(call => call.method === "POST" && call.url.endsWith("/activate")).length, 1);
-  } finally { stub.restore(); }
+    assert.equal(
+      stub.calls.filter(
+        (call) => call.method === "POST" && call.url.endsWith("/activate"),
+      ).length,
+      1,
+    );
+  } finally {
+    stub.restore();
+  }
 });
 
 test("upload form sends multipart fields and raw API call is validated by the client schema", async () => {

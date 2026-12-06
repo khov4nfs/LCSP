@@ -1,4 +1,7 @@
-import { LEGAL_RULE_SELECTION_MODES } from "@lcsp/contracts/legal-rule-catalog";
+import {
+  LEGAL_RULE_PREPARATION_STATES,
+  LEGAL_RULE_SELECTION_MODES,
+} from "@lcsp/contracts/legal-rule-catalog";
 import { enPages, viPages } from "@lcsp/i18n";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -85,18 +88,21 @@ function ruleCheckboxName(
 }
 
 async function chooseCatalog(page: Page, locale = "en") {
-  await page
-    .getByRole("combobox", {
-      name: locale === "vi" ? vi.catalog : en.catalog,
-      exact: true,
-    })
-    .click();
+  const selector = page.getByRole("combobox", {
+    name: locale === "vi" ? vi.catalog : en.catalog,
+    exact: true,
+  });
+  await selector.click();
   await page
     .getByRole("option", {
-      name: `${fixture.catalog.version} (v1)`,
+      name: fixture.catalog.version,
       exact: true,
     })
     .click();
+  // The closed selector also keeps the catalog name free of the internal revision suffix.
+  await expect(selector.locator('[data-slot="select-value"]')).toHaveText(
+    fixture.catalog.version,
+  );
   await expect(
     page.getByRole("checkbox", {
       name: ruleCheckboxName(fixture.rules[0], locale),
@@ -864,6 +870,37 @@ test("Vietnamese controls remain keyboard-accessible at mobile width", async ({
   );
   await openWorkflow(page, "vi");
   await chooseCatalog(page, "vi");
+  // The four labels keep their server filters and leave the pinned document in scope.
+  const status = page.getByRole("combobox", { name: vi.status });
+  await status.click();
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(4);
+  const filterLabels = ["Tất cả", "Không đủ điều kiện", "Đủ điều kiện", "Thất bại"];
+  for (const [index, label] of filterLabels.entries()) {
+    await expect(options.nth(index)).toHaveAccessibleName(label);
+  }
+  await page.keyboard.press("Escape");
+  for (const [label, param, value] of [
+    ["Không đủ điều kiện", "state", LEGAL_RULE_PREPARATION_STATES.INELIGIBLE],
+    ["Đủ điều kiện", "withAssessmentRules", "true"],
+    ["Thất bại", "state", LEGAL_RULE_PREPARATION_STATES.FAILED],
+  ]) {
+    const request = page.waitForRequest((candidate) => {
+      const url = new URL(candidate.url());
+      return (
+        url.pathname.endsWith(`/${fixture.catalog.id}/rules`) &&
+        url.searchParams.get(param) === value &&
+        url.searchParams.get("documentId") ===
+          fixture.rules[0].citationLocatorRefs[0].documentId
+      );
+    });
+    await status.click();
+    await page.getByRole("option", { name: label, exact: true }).click();
+    await request;
+    await expect(status.locator('[data-slot="select-value"]')).toHaveText(label);
+  }
+  await status.click();
+  await page.getByRole("option", { name: "Tất cả", exact: true }).click();
   // On a narrow viewport the document list moves above the panel and stays inside the page width.
   const files = page.getByRole("tablist", { name: vi.filterBySourceFile });
   await expect(files).toHaveCSS("overflow-y", "visible");

@@ -3,8 +3,9 @@ import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import {
   ADMISSION_STATES,
   BILLING_ERROR_CODES,
-  deriveAdmissionCapabilityDigest,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { deriveAdmissionCapabilityDigest } from "@lcsp/contracts/billing/server";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { CancelBillableInvocationAdmissionCommand } from "./cancel-billable-invocation-admission.command.js";

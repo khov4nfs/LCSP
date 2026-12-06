@@ -53,8 +53,9 @@ export const enLegalRuleCatalog = {
   prepareCatalogSelection: "Prepare selected rules across documents",
   activateCatalogSelection: "Activate selected results across documents",
   status: "Preparation state",
-  allStates: "All states",
-  preparedWithAssessmentRules: "Prepared with Assessment Rules",
+  allStates: "All",
+  filterIneligible: "Ineligible",
+  preparedWithAssessmentRules: "Eligible",
   assessmentRuleCount: "Assessment Rules",
   selectForActivation: "Select for activation",
   // Entry point to select prepared results before publishing.

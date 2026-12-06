@@ -184,38 +184,35 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
 
     // Posture banner + zero alert on healthy load (no raw keyword prefix, no dbUtcNow clock line)
     assert.match(text, /Live wallet deduction disabled/);
-    assert.equal(root.querySelector('[data-testid="pricing-db-utc-now"]'), null);
+    assert.equal(
+      root.querySelector('[data-testid="pricing-db-utc-now"]'),
+      null,
+    );
     assert.equal(root.querySelectorAll('[role="alert"]').length, 0);
 
     // Single polite live region
     const liveRegions = root.querySelectorAll('[aria-live="polite"]');
     assert.equal(liveRegions.length, 1);
 
-    // Operational summary renders all four counts in distinct color-coded shadcn Badges
+    // Inventory is neutral and compact; only missing coverage receives warning emphasis.
     const summaryContainer = root.querySelector(
       '[data-testid="pricing-operational-summary"]',
     );
-    assert.ok(summaryContainer, "Expected operational summary container");
-    const summaryBadges = Array.from(
-      summaryContainer.querySelectorAll('[data-slot="badge"]'),
-    );
-    assert.equal(summaryBadges.length, 4);
+    assert.ok(summaryContainer);
+    const metrics = Array.from(summaryContainer.children);
+    assert.equal(metrics.length, 4);
     assert.deepEqual(
-      summaryBadges.map((badge) => badge.textContent?.trim()),
+      metrics.map((metric) => metric.textContent?.trim()),
       [
-        "Model routes:5",
-        "Effective periods:4",
-        "Price versions:5",
-        "Without a price:1",
+        "Model routes5",
+        "Effective periods4",
+        "Price versions5",
+        "Without a price1",
       ],
     );
-    const badgeColorSignatures = new Set(
-      summaryBadges.map((badge) => badge.getAttribute("class") ?? ""),
-    );
     assert.equal(
-      badgeColorSignatures.size,
-      4,
-      "Each operational summary badge should have a distinct color treatment",
+      summaryContainer.querySelectorAll('[data-slot="badge"]').length,
+      0,
     );
 
     // Coverage table keeps only version tags (v2/v1) without Covered prefix, scope caption, or header unit explanation
@@ -223,9 +220,7 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
       '[data-testid="admin-pricing-coverage-table"]',
     );
     assert.ok(coverageTable, "Expected coverage table");
-    const coverageRows = Array.from(
-      coverageTable.querySelectorAll("tbody tr"),
-    );
+    const coverageRows = Array.from(coverageTable.querySelectorAll("tbody tr"));
     assert.equal(coverageRows.length, 4);
     const resolutionCells = coverageRows.map(
       (row) => row.querySelectorAll("td")[3]?.textContent?.trim() ?? "",
@@ -237,7 +232,10 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
       resolutionText,
       /Exact model|Provider default|Global default|Add a price before using this model/i,
     );
-    assert.doesNotMatch(text, /Customer rates in credits per 1 million tokens/i);
+    assert.doesNotMatch(
+      text,
+      /Customer rates in credits per 1 million tokens/i,
+    );
 
     // Icon-only inspect and copy buttons preserve accessible aria-labels without visible text clutter
     const coverageInspectButton = coverageTable.querySelector(
@@ -261,15 +259,15 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     // Drafts & Snapshots
     // Retired draft records must not be offered even if an older cached payload contains them.
     assert.equal(root.querySelector('[data-pricing-inspect="DRAFT"]'), null);
-    assert.match(text, /Immutable/i);
+    assert.match(text, /Immutable price history/i);
 
     // Microcredits formatted as grouped integers + decimal credits
-    assert.match(text, /3,000,000/);
-    assert.match(text, /15,000,000/);
+    assert.doesNotMatch(text, /3,000,000/);
+    assert.doesNotMatch(text, /15,000,000/);
 
     // Semantic table accessibility
     const tables = root.querySelectorAll("table");
-    assert.ok(tables.length >= 4);
+    assert.ok(tables.length >= 2);
     for (const table of tables) {
       assert.ok(table.querySelector("caption"), "Every table needs a caption");
       const headers = table.querySelectorAll("th[scope='col']");
@@ -278,7 +276,7 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     const scrollRegions = root.querySelectorAll(
       '[role="region"][tabindex="0"]',
     );
-    assert.ok(scrollRegions.length >= 4);
+    assert.ok(scrollRegions.length >= 2);
 
     // The new form creates immutable snapshots; historical records still expose inspection only.
     assert.equal(root.querySelector('[data-testid="model-price-form"]'), null);
@@ -320,9 +318,9 @@ test("AdminPricingPage opens read-only inspection Dialog for immutable snapshots
     );
 
     const snapshotInspect = inspectButtons.find(
-      (btn) => btn.getAttribute("data-pricing-inspect") === "SNAPSHOT",
+      (btn) => btn.getAttribute("data-pricing-inspect") === "ASSIGNMENT",
     );
-    assert.ok(snapshotInspect, "Expected SNAPSHOT inspect button");
+    assert.ok(snapshotInspect, "Expected joined history inspect button");
     click(snapshotInspect);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 30));
@@ -370,16 +368,18 @@ test("AdminPricingPage distinguishes filter-empty with Reset, empty system state
     );
     await settle();
 
-    const providerInput = root.querySelector(
-      'input[name="provider"]',
+    click(root.querySelector('[data-testid="pricing-toggle-filters"]'));
+    await settle();
+    const providerInput = document.querySelector(
+      '[role="dialog"] input[name="resolvedModel"]',
     ) as HTMLInputElement | null;
-    assert.ok(providerInput, "Expected provider filter input");
+    assert.ok(providerInput, "Expected model search input");
     act(() => {
       const setter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
         "value",
       )?.set;
-      setter?.call(providerInput, "nonexistent-provider");
+      setter?.call(providerInput, "nonexistent-model");
       providerInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
     const applyButton = providerInput
@@ -415,7 +415,7 @@ test("AdminPricingPage distinguishes filter-empty with Reset, empty system state
     );
     await settle();
     assert.match(root.textContent ?? "", /No coverage records/i);
-    assert.match(root.textContent ?? "", /No tariff assignments/i);
+    assert.match(root.textContent ?? "", /No published snapshots/i);
   } finally {
     restoreEmpty();
   }
@@ -487,4 +487,73 @@ test("AdminPricingPage renders localized Vietnamese copy when locale is vi", asy
     });
     restore();
   }
+});
+
+test("Change price opens the selected model with current rates and only matching replacement intervals", async (t) => {
+  setAppLocale("en");
+  const overview = await loadMockOverview();
+  const config = JSON.parse(
+    await readFile(
+      new URL(
+        "../src/public/assets/mocks/admin-ai-configuration.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const target = overview.coverage.find(
+    (row) => row.resolvedScope === MODEL_PRICING_SCOPES.exactModel,
+  )!;
+  config.models[0].model = target.resolvedModel;
+  const { calls, restore } = installFetch({
+    "GET /api/admin/billing/model-pricing": overview,
+    "GET /api/admin/ai-configuration": config,
+  });
+  t.after(restore);
+  const root = render(
+    <QueryClientProvider client={createTestQueryClient(t)}>
+      <AdminPricingPage />
+    </QueryClientProvider>,
+  );
+  await settle();
+  const row = [...root.querySelectorAll("tbody tr")].find((item) =>
+    item.textContent?.includes(target.resolvedModel),
+  );
+  assert.ok(row);
+  const change = [...row.querySelectorAll("button")].find(
+    (item) => item.textContent === "Change price",
+  );
+  click(change ?? null);
+  await settle(12);
+  const form = document.querySelector('[data-testid="model-price-form"]');
+  assert.ok(form);
+  assert.match(form.textContent ?? "", /Test model/);
+  assert.equal(
+    form.querySelector<HTMLInputElement>('input[name="input"]')?.value,
+    formatMicrocreditsToDecimal(
+      BigInt(target.rates!.inputMicrocreditsPerMillion),
+    ),
+  );
+  const replacements = form.querySelector<HTMLSelectElement>(
+    'select[name="replacesAssignmentId"]',
+  );
+  assert.ok(replacements);
+  assert.equal(replacements.value, target.assignmentId);
+  assert.ok(
+    [...replacements.options]
+      .filter((item) => item.value)
+      .every((item) =>
+        overview.assignments.some(
+          (assignment) =>
+            assignment.id === item.value &&
+            assignment.normalizedScopeKey === target.normalizedScopeKey &&
+            !assignment.cancelledAt &&
+            !assignment.supersededByAssignmentId,
+        ),
+      ),
+  );
+  assert.ok(
+    calls.every((call) => call.method === "GET"),
+    "Opening the price form cannot save or dispatch a model",
+  );
 });

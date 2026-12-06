@@ -774,3 +774,18 @@ export const createModelTariffSnapshotResponseSchema =
 export type CreateModelTariffSnapshotResponse = z.infer<
   typeof createModelTariffSnapshotResponseSchema
 >;
+
+// Cancellation targets an existing period version; the actor and database time are always server-owned.
+export const cancelModelTariffAssignmentSchema = z.strictObject({
+  expectedVersion: z.number().int().positive(),
+});
+export type CancelModelTariffAssignmentInput = z.infer<
+  typeof cancelModelTariffAssignmentSchema
+>;
+export const cancelModelTariffAssignmentResponseSchema = z.strictObject({
+  assignment: modelTariffAssignmentViewSchema,
+  alreadyCancelled: z.boolean(),
+});
+export type CancelModelTariffAssignmentResponse = z.infer<
+  typeof cancelModelTariffAssignmentResponseSchema
+>;

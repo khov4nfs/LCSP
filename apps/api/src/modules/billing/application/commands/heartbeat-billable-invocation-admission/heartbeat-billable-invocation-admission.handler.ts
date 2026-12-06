@@ -5,8 +5,9 @@ import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
   ADMISSION_STATES,
   BILLING_ERROR_CODES,
-  deriveAdmissionCapabilityDigest,
 } from "@lcsp/contracts/billing";
+// Capability hashing and signing run only in the Node billing path.
+import { deriveAdmissionCapabilityDigest } from "@lcsp/contracts/billing/server";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { HeartbeatBillableInvocationAdmissionCommand } from "./heartbeat-billable-invocation-admission.command.js";
@@ -275,7 +276,8 @@ export class HeartbeatBillableInvocationAdmissionHandler implements ICommandHand
         );
       }
 
-      const extensionSeconds = payload.extensionSeconds ?? 900;
+      // Why: Default to 120s (2 minutes) so crashed workers are swept promptly while 10s heartbeats keep active runs alive.
+      const extensionSeconds = payload.extensionSeconds ?? 120;
       const extensionMs = extensionSeconds * 1000;
       const requestedDeadlineMs = dbUtcNow.getTime() + extensionMs;
 
