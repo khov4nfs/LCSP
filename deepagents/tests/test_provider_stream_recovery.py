@@ -33,6 +33,17 @@ def overloaded():
         response=httpx.Response(503, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
         body={"error": {"type": "bad_response_status_code"}},
     ),
+    # Cloudflare 524 proxy read timeout and gateway stream_timeout are not credential failures.
+    lambda: APIStatusError(
+        "error code 524",
+        response=httpx.Response(524, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"title": "Error 524: A timeout occurred", "status": 524},
+    ),
+    lambda: APIStatusError(
+        "upstream timed out",
+        response=httpx.Response(500, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "stream_timeout", "message": "Upstream timed out."}},
+    ),
     lambda: ProviderFirstOutputTimeout("silent stream"),
     lambda: APIConnectionError(request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
 ])
