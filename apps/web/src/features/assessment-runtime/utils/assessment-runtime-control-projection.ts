@@ -15,6 +15,8 @@ import {
  */
 export const RUNTIME_CONTROL_PHASES = {
   NONE: "IDLE",
+  // Action stays visible but disabled while execution state or run id is still syncing.
+  SYNCING: "SYNCING",
   RUNNING: ASSESSMENT_RUNTIME_CONTROL_STATES.running,
   PAUSING: ASSESSMENT_RUNTIME_CONTROL_STATES.stopRequested,
   PAUSED: ASSESSMENT_RUNTIME_CONTROL_STATES.stopped,
@@ -70,9 +72,11 @@ export type AssessmentRuntimeControlProjection = {
  * Execution flow:
  * 1. Check terminal lifecycle/execution states -> return `COMPLETED` with no action.
  * 2. Check material HITL wait -> return `WAITING_FOR_HUMAN` with no action.
- * 3. If `targetRunId` is missing -> return `NONE` with no action.
- * 4. If active & running -> return `PAUSING` (when stop requested/pending) or `RUNNING` (`PAUSE`).
- * 5. If paused & (paused or interrupted) -> return `RESUMING` (when resume requested/pending) or `PAUSED` (`RESUME`).
+ * 3. Resolve the run id from `targetRunId`, falling back to the control poll's run id.
+ * 4. If lifecycle is active -> always expose `PAUSE`: `PAUSING` (stop requested/pending), `RUNNING` (enabled, running with a run id),
+ *    otherwise `SYNCING` (visible but disabled for queued/interrupted/run-id-pending states).
+ * 5. If lifecycle is paused -> always expose `RESUME`: `RESUMING` (resume requested/pending), `PAUSED` (enabled, paused or
+ *    interrupted with a run id), otherwise `SYNCING` (visible but disabled).
  * 6. Otherwise return `NONE`.
  *
  * Failure cases:
@@ -131,60 +135,61 @@ export function projectAssessmentRuntimeControl(
     };
   }
 
-  if (!normalizedRunId) {
-    return {
-      phase: RUNTIME_CONTROL_PHASES.NONE,
-      action: null,
-      disabled: true,
-      targetRunId: undefined,
-      canPause: false,
-      canResume: false,
-    };
-  }
+  // The control poll names the run the server owns, so it fills in when the assessment detail
+  // has not yet (or no longer) published `currentExecutionId`; the detail id still wins when present.
+  const runId = normalizedRunId ?? controlResult?.targetRunId;
 
   // Fence control poll state to the active execution generation to ignore stale run responses.
-  const controlMatchesRun = controlResult?.targetRunId === normalizedRunId;
+  const controlMatchesRun =
+    runId !== undefined && controlResult?.targetRunId === runId;
 
-  if (
-    lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
-    executionState === AGENT_EXECUTION_STATES.RUNNING
-  ) {
+  if (lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE) {
     const pausing =
       isStopPending ||
       (controlMatchesRun &&
         controlResult?.state ===
           ASSESSMENT_RUNTIME_CONTROL_STATES.stopRequested);
+    const stoppable =
+      executionState === AGENT_EXECUTION_STATES.RUNNING && runId !== undefined;
+    // Stop stays visible while the run is queued, interrupted, or its run id is still syncing; it is
+    // only disabled, because the server accepts Stop solely for a RUNNING turn with a known run id.
     return {
       phase: pausing
         ? RUNTIME_CONTROL_PHASES.PAUSING
-        : RUNTIME_CONTROL_PHASES.RUNNING,
+        : stoppable
+          ? RUNTIME_CONTROL_PHASES.RUNNING
+          : RUNTIME_CONTROL_PHASES.SYNCING,
       action: RUNTIME_CONTROL_BUTTON_ACTIONS.PAUSE,
-      disabled: pausing,
-      targetRunId: normalizedRunId,
-      canPause: !pausing,
+      disabled: pausing || !stoppable,
+      targetRunId: runId,
+      canPause: !pausing && stoppable,
       canResume: false,
     };
   }
 
-  if (
-    lifecycleState === ASSESSMENT_LIFECYCLE_STATES.PAUSED &&
-    (executionState === AGENT_EXECUTION_STATES.PAUSED ||
-      executionState === AGENT_EXECUTION_STATES.INTERRUPTED)
-  ) {
+  if (lifecycleState === ASSESSMENT_LIFECYCLE_STATES.PAUSED) {
     const resuming =
       isResumePending ||
       (controlMatchesRun &&
         controlResult?.state ===
           ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested);
+    const resumable =
+      (executionState === AGENT_EXECUTION_STATES.PAUSED ||
+        executionState === AGENT_EXECUTION_STATES.INTERRUPTED) &&
+      runId !== undefined;
+    // Resume stays visible for every paused assessment; it is disabled while the execution record
+    // or run id is still catching up so the customer sees the pause is real and recoverable.
     return {
       phase: resuming
         ? RUNTIME_CONTROL_PHASES.RESUMING
-        : RUNTIME_CONTROL_PHASES.PAUSED,
+        : resumable
+          ? RUNTIME_CONTROL_PHASES.PAUSED
+          : RUNTIME_CONTROL_PHASES.SYNCING,
       action: RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME,
-      disabled: resuming,
-      targetRunId: normalizedRunId,
+      disabled: resuming || !resumable,
+      targetRunId: runId,
       canPause: false,
-      canResume: !resuming,
+      canResume: !resuming && resumable,
     };
   }
 
