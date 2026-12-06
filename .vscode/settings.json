@@ -85,6 +85,5 @@
     "**/.turbo/**": true,
     "**/.next/**": true,
     "**/dist/**": true
-},
-"python.terminal.useEnvFile": true
+  }
 }
