@@ -162,3 +162,7 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - Provider configuration verification: preserve providerType in public-view-to-form mapping; never copy hasApiKey into writes. Verify draft model discovery, saved-key quota checks, independent monitoring save and request-history prefill without replacing a message ID with a provider request ID.
 
 - AI form dirty-state verification: initial load, opening editors and switching tabs stay clean; only real edits mark dirty; successful save and reverting an edit clear it. Optional role controls and undefined secret slots must use a stable baseline without serializing key material or blank role mappings.
+
+- Overview chart verification: preserve all buckets of the selected reporting interval, scale to observed counts, render zero as zero height and verify full bucket dates in tooltips on desktop/mobile.
+
+- Customer billing verification: wallet available/reserved balances and model usage debits must display credits; VND is reserved for payment orders and transfers. Check both Billing and Usage in the customer browser flow.

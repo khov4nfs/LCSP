@@ -195,7 +195,9 @@ export function AdminUsageFiltersForm({
                       type={
                         field === "from" || field === "to"
                           ? "date"
-                          : field === "userEmail"
+                          : field === "userEmailDomain"
+                            ? "text"
+                            : field === "userEmail"
                             ? "email"
                             : "number"
                       }

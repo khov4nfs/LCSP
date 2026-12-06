@@ -36,7 +36,7 @@ import { TopUpForm } from "./top-up-form";
 import { TransactionHistory } from "./transaction-history";
 
 /**
- * Business purpose: Orchestrate customer prepaid VND wallet balance, top-up order creation, active payment instructions, and transaction history.
+ * Business purpose: Orchestrate customer prepaid credit wallet balance, top-up order creation, active payment instructions, and transaction history.
  * Business rules:
  * - Preserves idempotency keys across failed retries for the same amountVnd and requires confirmation before creating a second pending order.
  * - Never simulates payment success; wallet balance and order status reflect only authoritative server query responses.
@@ -339,13 +339,14 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
         </p>
       </header>
 
+      {/* Wallet values are credits; only payment instructions and orders use VND. */}
       <WalletBalanceCard
         locale={locale}
-        formattedAvailableBalance={formatVnd(
+        formattedAvailableBalance={formatCredits(
           walletQuery.data.availableCredits,
           locale,
         )}
-        formattedReservedBalance={formatVnd(
+        formattedReservedBalance={formatCredits(
           walletQuery.data.reservedCredits,
           locale,
         )}

@@ -266,3 +266,28 @@ describe("TeamSoclo provider adapter", () => {
     ).toBe(false);
   });
 });
+
+// Live provider counters can differ by one token; retain evidence rather than inventing corrected totals.
+it.each([-1, 1])(
+  "accepts a one-token provider quota discrepancy (%i)",
+  async (delta) => {
+    const remaining = account.tokens_left + delta;
+    const result = await fixture({
+      ...account,
+      tokens_left: remaining,
+    }).adapter.checkAccount(context);
+    expect(result.quota?.remaining).toBe(String(remaining));
+    expect(result.quota?.total).toBe(String(account.tokens_total));
+  },
+);
+it.each([-2, 2])(
+  "rejects larger provider quota discrepancies (%i)",
+  async (delta) => {
+    await expect(
+      fixture({
+        ...account,
+        tokens_left: account.tokens_left + delta,
+      }).adapter.checkAccount(context),
+    ).rejects.toMatchObject({ code: AI_PROVIDER_ERROR_CODES.invalidResponse });
+  },
+);

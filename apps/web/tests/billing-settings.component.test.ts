@@ -326,7 +326,7 @@ async function assertLifecycleStatus(
     () => container.textContent?.includes(visible) ?? false,
     `expected visible status: ${visible}`,
   );
-  assert.match(container.textContent ?? "", /23,000 VND/);
+  assert.match(container.textContent ?? "", /23,000/);
   assert.match(
     container.textContent ?? "",
     new RegExp(currentOrder.paymentCode),
@@ -571,7 +571,7 @@ test("a credited non-selected order refreshes history and prepaid balance while 
     () =>
       fixture.historyCalls > 1 &&
       (fixture.orderCalls.get("newer") ?? 0) > 1 &&
-      container.textContent?.includes("20,000 VND") === true &&
+      container.textContent?.includes("20,000") === true &&
       container.textContent?.includes("Credited") === true,
     "history and selected-order polling should refresh after the other settlement",
     12_000,
@@ -598,7 +598,7 @@ test("initial history showing a credited order refreshes an older wallet snapsho
       fixture.historyCalls > 0 &&
       fixture.walletCalls === 2 &&
       container.textContent?.includes("Credited") === true &&
-      container.textContent?.includes("20,000 VND") === true,
+      container.textContent?.includes("20,000") === true,
     "initial credited history should trigger a wallet refresh",
   );
   assert.equal(
@@ -641,7 +641,7 @@ test("history completing before the initial wallet triggers a fresh wallet reque
   await waitFor(
     () =>
       container.textContent?.includes("Credited") === true &&
-      container.textContent?.includes("20,000 VND") === true,
+      container.textContent?.includes("20,000") === true,
     "the panel should show the authoritative credited balance",
   );
   assert.equal(

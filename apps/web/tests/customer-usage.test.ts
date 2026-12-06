@@ -16,7 +16,7 @@ import { GET } from "../src/app/api/billing/usage/route.ts";
 import {
   customerUsagePeriod,
   formatUsageCount,
-  formatUsageChargeVnd,
+  formatUsageCredits,
 } from "../src/features/billing/utils/customer-usage.ts";
 import {
   customerUsageFiltersSchema,
@@ -234,15 +234,22 @@ test("usage description separates reference estimates from actual wallet charges
   );
 });
 
-test("confirmed VND charges preserve fractional amounts, zero and integers beyond Number precision", () => {
-  assert.equal(formatUsageChargeVnd("1", "vi").replace(/\s/g, ""), "0,000001₫");
+test("confirmed credit charges preserve fractional amounts, zero and integers beyond Number precision", () => {
+  assert.equal(formatUsageCredits("1", "vi").replace(/\s/g, ""), "0,000001");
   assert.equal(
-    formatUsageChargeVnd("123456789", "vi").replace(/\s/g, ""),
-    "123,456789₫",
+    formatUsageCredits("123456789", "vi").replace(/\s/g, ""),
+    "123,456789",
   );
-  assert.equal(formatUsageChargeVnd("0", "vi").replace(/\s/g, ""), "0₫");
+  assert.equal(formatUsageCredits("0", "vi").replace(/\s/g, ""), "0");
   assert.equal(
-    formatUsageChargeVnd("9007199254740993123456", "en").replace(/\s/g, ""),
-    "₫9,007,199,254,740,993.123456",
+    formatUsageCredits("9007199254740993123456", "en").replace(/\s/g, ""),
+    "9,007,199,254,740,993.123456",
   );
+});
+
+// Wallet consumption is denominated in credits; bank-transfer amounts retain their separate VND labels.
+test("customer usage labels identify credit debits rather than cash payments", () => {
+  assert.equal(resolveMessage("en", "pages.workspace.settingsHub.usage.actualChargeVnd"), "Credits debited");
+  assert.equal(resolveMessage("vi", "pages.workspace.settingsHub.usage.actualChargeVnd"), "Credit đã trừ");
+  assert.doesNotMatch(resolveMessage("en", "pages.workspace.settingsHub.usage.description"), /VND/);
 });

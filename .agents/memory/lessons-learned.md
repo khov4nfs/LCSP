@@ -769,3 +769,48 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: The assessment billing retention adapter detached usage telemetry while leaving admission records linked.
 - Invariant: Close unconsumed authority before detaching admissions, then retain outcome and settlement history without changing wallet balances or the lease fence.
 - Verification: The migrated PostgreSQL test reproduced the exact production FK failure before the fix and passed afterward, including preservation of settled charges.
+
+### 2026-12-06 — Development debit against authorized production test database
+- Root cause: environment/database and loopback-only checks blocked the explicitly selected remote lcsp_prod target before startup.
+- Invariant: permit development ON for the specifically authorized 163.61.183.129:5432/lcsp_prod target; retain rejection of other remote datasources and avoid credential output.
+- Verification: config.spec.ts tests both configuration entry points; live API health returned 200 after reload.
+
+### 2026-12-06 — Provider quota counter discrepancy
+- Root cause: live TeamSocLo used plus remaining differed from total by one token, causing valid account reads to reject.
+- Invariant: tolerate at most one token in provider metadata, preserve original counters, reject larger contradictions; wallet settlement remains unchanged.
+- Verification: adapter tests cover both signs at one and two tokens.
+
+### 2026-12-06 — AI configuration tab persistence
+- Root cause: selected task lived only in React state, resetting on document reload.
+- Invariant: validated URL tab state owns task selection; switching tasks preserves unsaved form state.
+- Verification: browser regression reloads all four tabs and checks invalid-value fallback.
+
+### 2026-12-06 — Historical presentation interviews preserve database invariants
+- Root cause: direct bulk insertion of historical facts/questions conflicts with current-case revision and append-only answer guards. Repository references also cannot stand in for authenticated provider credentials.
+- Invariant: advance case revisions before accepting each fact; insert requests empty and append answers under revision CAS. Preserve repository references separately unless real owner authorization exists; never disable triggers to seed data.
+- Verification: all persisted interview/event projections validate against shared contracts; 142 coverage scopes and unchanged billing parity rechecked.
+
+### 2026-12-06 — Complete presentation reports require scope and publication lineage
+- Root cause: an assessment state alone does not make a downloadable report; selected scopes require audit requests/items and valid state transitions.
+- Invariant: preserve DB guards; link case pins, audit items, decisions, coverage, artifact schema, immutable storage and lifecycle. Synthetic source metadata must never grant real credentials or claim an actual scan.
+- Verification: 110 scenario reports passed the production report loader; sample exported by production PDF renderer; wallet/ledger parity unchanged.
+
+### 2026-12-06 — Seed verification must use the running API and customer flow
+- Root cause: a provenance label was used as checkpointNamespace, and relative artifact paths resolved differently in the seed process and API. Direct storage reads alone missed both customer-facing failures.
+- Invariant: checkpointNamespace equals assessmentId; seed artifact paths resolve against the API working directory. Validate durable completion events for overview counts and actual customer report navigation.
+- Verification: runtime builder regression, all 142 canonical projections, 110 report-loader reads, production PDF export and browser Open report with zero failed API responses.
+
+### 2026-12-06 — Overview activity must cover its selected interval
+- Root cause: UI sliced fourteen server buckets to the final four, forced a scale of at least 100 and fabricated a 15% bar for zero values.
+- Invariant: preserve every bucket, scale to the observed maximum, leave zeros empty and label each tooltip with its real interval. Sparse axis labels must never discard data.
+- Verification: RED/GREEN rendered chart tests, interval/zero-series regression, live 90-day Chromium desktop/mobile verification and web typecheck.
+
+### 2026-12-06 — Seeded settlements require attributed usage observations
+- Root cause: financial settlement rows alone are intentionally excluded from UsageAnalyticsReader, which aggregates TELEMETRY and joins settlement by observedInvocationId. Cohort analytics were missing despite correct ledger parity.
+- Invariant: seed one attributed telemetry row per physical scenario invocation, with the original user/assessment/run identity and zero financial authority; never rewrite old receipts or debit again.
+- Verification: read-only verifier failed before backfill and passed after 1,029 linked observations; all ten wallet balances and versions unchanged; annual browser dashboard verified.
+
+### 2026-12-06 — Customer wallet units must remain credits
+- Root cause: customer usage converted microcredits into VND display and Billing formatted availableCredits/reservedCredits as currency, conflating service balance with bank payments.
+- Invariant: wallet balances and model debits display credits; only top-up orders, quotes and bank transfers display VND. Preserve exact microcredit fractions without currency conversion.
+- Verification: RED/GREEN unit-label regression, exact credit formatter tests, EN/VI wallet component tests, typecheck/lint and actual customer Billing/Usage browser views.

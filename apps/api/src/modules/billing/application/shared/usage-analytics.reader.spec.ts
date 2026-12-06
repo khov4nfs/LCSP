@@ -122,6 +122,7 @@ describe("Admin email search", () => {
     await new UsageAnalyticsReader(prisma as unknown as PrismaService).read({
       userId: "owner",
       userEmail: "QA-1@example.com",
+      userEmailDomain: "workspace.example",
       page: 1,
       pageSize: 20,
     });
@@ -131,6 +132,8 @@ describe("Admin email search", () => {
       expect(sql.strings.join(" ")).toContain("lower(person.email)");
       expect(sql.values).toContain("qa-1@example.com");
       expect(sql.values).toContain("owner");
+      expect(sql.values).toContain("workspace.example");
+      expect(sql.strings.join(" ")).toContain("split_part(lower(person.email)");
       expect(sql.strings.join(" ")).not.toContain("qa-1@example.com");
     }
   });

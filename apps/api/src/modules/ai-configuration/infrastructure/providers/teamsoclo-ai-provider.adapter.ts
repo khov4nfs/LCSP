@@ -65,7 +65,7 @@ export class TeamSocloAiProviderAdapter implements AiProviderAdapter {
   /**
    * Business purpose: Read the provider account state and quota in the provider's own token-credit units.
    * Business rules:
-   * - Missing quota stays unknown; invalid counts and contradictory totals must not generate false exhaustion alerts. No monetary rate is inferred.
+   * - Missing quota stays unknown; invalid counts and contradictory totals must not generate false exhaustion alerts. A one-token counter discrepancy is tolerated without rewriting provider values; larger discrepancies reject. No monetary rate is inferred.
    * Execution flow: 1. Validate connection and fetch account. 2. Parse state and expiry. 3. Preserve explicit counts and calculate percentage only from valid totals.
    * Failure cases:
    * - Invalid data rejects; not-found keys return NOT_FOUND rather than an active zero-balance account.
@@ -99,11 +99,14 @@ export class TeamSocloAiProviderAdapter implements AiProviderAdapter {
       tokens_used: used,
       tokens_left: remaining,
     } = data;
+    // Provider counters were observed one token apart. Bound tolerance to one token
+    // and preserve original values; this metadata check never computes wallet charges.
     if (
       total != null &&
       used != null &&
       remaining != null &&
-      BigInt(used) + BigInt(remaining) !== BigInt(total)
+      (BigInt(used) + BigInt(remaining) - BigInt(total) > 1n ||
+        BigInt(total) - BigInt(used) - BigInt(remaining) > 1n)
     )
       throw new AiProviderAdapterError(AI_PROVIDER_ERROR_CODES.invalidResponse);
     const quota =

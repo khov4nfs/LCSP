@@ -13,6 +13,8 @@ export const USAGE_FILTER_FIELDS = [
   "agentRole",
   "assessmentId",
   "userEmail",
+  // Domain scope keeps presentation cohorts separate without removing historical charges.
+  "userEmailDomain",
   "operationType",
   "minDurationMs",
   "maxDurationMs",
@@ -39,6 +41,7 @@ export const DEFAULT_USAGE_FILTERS = {
   agentRole: "",
   assessmentId: "",
   userEmail: "",
+  userEmailDomain: "",
   attemptStatus: "",
   operationType: "",
   minDurationMs: "",
@@ -125,7 +128,7 @@ export const USAGE_DONUT_COLORS = [
 // Group filters by the operator's task; latency remains optional rather than crowding the primary scope.
 export const USAGE_FILTER_GROUPS = [
   { label: "filterPeriod", fields: ["from", "to"] },
-  { label: "filterScope", fields: ["userEmail", "assessmentId"] },
+  { label: "filterScope", fields: ["userEmail", "userEmailDomain", "assessmentId"] },
   { label: "filterExecution", fields: ["provider", "model", "attemptStatus", "agentRole", "operationType"] },
 ] as const;
 export const USAGE_LATENCY_FILTER_FIELDS = ["minDurationMs", "maxDurationMs"] as const;

@@ -13,6 +13,8 @@ import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { appLocale } from "@/lib/locale";
+import { projectAdminActivityChart } from "../../utils/admin-activity-chart";
 
 type AdminAssessmentActivityCardProps = {
   points?: AdminOverviewActivityPoint[];
@@ -28,12 +30,24 @@ type AdminAssessmentActivityCardProps = {
   className?: string;
 };
 
+/**
+ * Business purpose: Show assessment starts and completions across the entire selected interval.
+ * Business rules:
+ * - Every server bucket stays visible; sparse labels never remove data or manufacture activity.
+ * Execution flow:
+ * 1. Resolve loading/error states. 2. Project truthful bucket heights. 3. Render focusable interval tooltips and cohort totals.
+ * Failure cases:
+ * - Empty data renders the existing empty state; query failures expose the retry action.
+ * Side effects:
+ * - Presentation only, except invoking the supplied retry callback on request.
+ */
 export function AdminAssessmentActivityCard({
   points = [],
   totalCompleted = 0,
   totalStarted = 0,
   totalUsersCount = 0,
   periodDays = 30,
+  endDate,
   isLoading = false,
   isError = false,
   onRetry,
@@ -104,13 +118,9 @@ export function AdminAssessmentActivityCard({
     );
   }
 
-  // Derive max count across started and completed for proportional bar height
-  const maxActivityCount = Math.max(
-    ...points.map((point) =>
-      Math.max(point.startedCount, point.completedCount),
-    ),
-    100,
-  );
+  // Keep full-range data; axis labels can be sparse without truncating the actual series.
+  const chartPoints = projectAdminActivityChart(points, endDate);
+  const dateFormat = new Intl.DateTimeFormat(appLocale, { month: "short", day: "numeric", timeZone: "UTC" });
 
   return (
     <div
@@ -155,62 +165,28 @@ export function AdminAssessmentActivityCard({
         </div>
 
         {/* Chart representation */}
-        <div className="mt-6 flex h-40 items-end justify-between gap-4 px-2 pb-2 border-b border-[#365862]">
+        <div className="mt-6 flex h-40 items-end justify-between gap-1.5 px-2 pb-2 border-b sm:gap-3 border-[#365862]">
           {/* Why: An empty cohort is a real result; sample bars would misstate activity.
               How: Render only the bounded points returned by the Admin API.
               Invariant: Zero totals never create fictional chart data. */}
-          {points.slice(-4).map((item, index) => {
-            const startedHeight = Math.min(
-              100,
-              Math.max(15, (item.startedCount / maxActivityCount) * 100),
-            );
-            const completedHeight = Math.min(
-              100,
-              Math.max(15, (item.completedCount / maxActivityCount) * 100),
-            );
+          {chartPoints.map((item, index) => {
             const barLabel = formatAppMessage(
               "pages.admin.overview.assessmentActivity.barTooltip" as MessageKey,
-              {
-                date: item.date,
-                started: item.startedCount,
-                completed: item.completedCount,
-              },
+              { date: item.dateRange, started: item.startedCount, completed: item.completedCount },
             );
             return (
-              <div
-                key={index}
-                className="flex flex-1 flex-col items-center justify-end h-full gap-1.5"
-              >
-                <div className="flex items-end gap-1.5 w-full justify-center h-full">
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <div
-                          tabIndex={0}
-                          aria-label={barLabel}
-                          style={{ height: `${startedHeight}%` }}
-                          className="w-5 rounded-t-xs bg-[#46D5B5] transition-all"
-                        />
-                      }
-                    />
-                    <TooltipContent>{barLabel}</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <div
-                          tabIndex={0}
-                          aria-label={barLabel}
-                          style={{ height: `${completedHeight}%` }}
-                          className="w-5 rounded-t-xs bg-[#A5B4FC] transition-all"
-                        />
-                      }
-                    />
-                    <TooltipContent>{barLabel}</TooltipContent>
-                  </Tooltip>
-                </div>
-                <span className="text-[11px] text-[#C6DFE1] truncate">
-                  {item.date}
+              <div key={item.timestamp ?? item.date} data-activity-bucket={item.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                <Tooltip>
+                  <TooltipTrigger render={
+                    <div tabIndex={0} aria-label={barLabel} className="flex min-h-0 w-full flex-1 items-end justify-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+                      <div style={{ height: `${item.startedHeight}%` }} className="w-full max-w-5 rounded-t-xs bg-[#46D5B5] transition-all motion-reduce:transition-none" />
+                      <div style={{ height: `${item.completedHeight}%` }} className="w-full max-w-5 rounded-t-xs bg-[#A5B4FC] transition-all motion-reduce:transition-none" />
+                    </div>
+                  } />
+                  <TooltipContent>{barLabel}</TooltipContent>
+                </Tooltip>
+                <span className={cn("h-4 w-full overflow-visible whitespace-nowrap text-center text-xs text-[#C6DFE1]", !item.showLabel && "invisible", index === 0 && "text-left", index === chartPoints.length - 1 && "text-right")}>
+                  {dateFormat.format(new Date(`${item.date}T00:00:00Z`))}
                 </span>
               </div>
             );

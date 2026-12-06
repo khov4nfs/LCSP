@@ -4405,6 +4405,7 @@ export type PagesMessages = {
       inferredFeatureInvocations: string;
       recoveredLatencyInvocations: string;
 
+      userEmailDomain: string;
       userEmail: string;
       assessmentUnavailable: string;
       userUnavailable: string;

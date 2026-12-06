@@ -3797,8 +3797,8 @@ export const viPages = {
         errorDescription: "Không thể tải ví hoặc lịch sử thanh toán của bạn.",
         retry: "Thử lại",
         balanceTitle: "Số dư trả trước",
-        availableBalance: "Số dư khả dụng",
-        reservedBalance: "Số dư đang giữ",
+        availableBalance: "Credit khả dụng",
+        reservedBalance: "Credit đang giữ",
         topUpTitle: "Nạp số dư",
         topUpDescription:
           "Tạo đơn thanh toán và chuyển đúng số tiền VND được hiển thị bên dưới.",
@@ -3886,8 +3886,8 @@ export const viPages = {
         title: "Mức sử dụng token AI",
         // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Theo dõi lượt gọi model, token và khoản thực trừ bằng VND.",
-        actualChargeVnd: "Đã trừ (VND)",
+          "Theo dõi lượt gọi model, token và số credit đã trừ từ ví.",
+        actualChargeVnd: "Credit đã trừ",
         noRecordedCharge: "Chưa ghi nhận khoản trừ",
         creditUsage: "Credits đã dùng",
         balance: "Số dư hiện tại",
@@ -5031,6 +5031,8 @@ export const viPages = {
       recoveredLatencyInvocations:
         "Lượt gọi khôi phục latency từ sự kiện runtime",
 
+      // Domain labels distinguish a cohort filter from an individual email.
+      userEmailDomain: "Tên miền email người dùng",
       userEmail: "Email người dùng",
       assessmentUnavailable: "Không còn thông tin assessment",
       userUnavailable: "Không còn thông tin tài khoản",
@@ -5257,7 +5259,7 @@ export const viPages = {
       },
       assessmentActivity: {
         title: "Hoạt động đánh giá",
-        subtitle: "Số đánh giá bắt đầu mỗi ngày · {days} ngày qua",
+        subtitle: "Lượt bắt đầu và hoàn thành theo thời gian · {days} ngày qua",
         started: "Bắt đầu",
         completed: "đã hoàn thành",
         userAccounts: "Tài khoản người dùng",

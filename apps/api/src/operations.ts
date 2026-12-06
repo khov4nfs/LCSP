@@ -17,3 +17,8 @@ export {
 // Local pricing seed uses the same direct creation path as the Admin API.
 export { CreateModelTariffSnapshotCommand } from "./modules/billing/application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.command.js";
 export { CreateModelTariffSnapshotHandler } from "./modules/billing/application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.handler.js";
+
+// Presentation operators verify artifacts through the same fingerprint, storage and loader boundaries as the API.
+export { decisionFingerprint } from "./modules/assessment/domain/decision-fingerprint.js";
+export { ArtifactStorageService } from "./platform/storage/artifact-storage.service.js";
+export { AssessmentReportLoader } from "./modules/assessment/infrastructure/persistence/assessment-report.loader.js";
