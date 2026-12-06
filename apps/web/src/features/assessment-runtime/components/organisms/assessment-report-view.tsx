@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
-import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+import {
+  ARTIFACT_LIFECYCLE_STATES,
+  RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+} from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
   ASSESSMENT_EVIDENCE_TYPES,
@@ -11,12 +15,14 @@ import {
   ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
 } from "@lcsp/contracts/assessment-domain";
 import {
+  ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
   buildAssessmentReportPresentation,
   type AssessmentReportV1Presentation,
   type AssessmentReportV2Presentation,
   type AssessmentReportV3Presentation,
   type AssessmentReportV4Presentation,
 } from "@lcsp/contracts/assessment-report";
+import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import {
   buildRepositorySourceLink,
   type CredentialProvider,
@@ -29,15 +35,49 @@ import {
   useAssessmentReportQuery,
   useRepositorySetupQuery,
 } from "@/lib/api/assessment-domain-queries";
-import { copy } from "../../utils/conversation-copy";
+import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
+import {
+  copy,
+  formatReportEnum,
+  formatReportVersionLabel,
+} from "../../utils/conversation-copy";
+import { formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
+import {
+  resolveReportRuleContext,
+  type CatalogRuleEntry,
+} from "../../utils/report-rule-context";
 import { AssessmentReportActions } from "../molecules/assessment-report-actions";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
+import {
+  ReportRiskSection,
+  formatRiskLevelOrStatus,
+} from "../molecules/report-risk-section";
 
-// Translate report evidence types and criterion outcomes to localized copy while preserving safe fallback for unrecognized values.
-function formatReportEnum(prefix: string, value: string): string {
-  const key = `${prefix}.${value}`;
-  const resolved = copy(key);
-  return resolved === `pages.assessmentConversation.report.${key}` ? value : resolved;
+// Format related legal contexts using localized relation kinds and readable legal citations instead of raw requirement IDs.
+function formatRelatedLegalContexts(
+  contexts: AssessmentReportV3Presentation["obligationCatalog"][number]["relatedLegalContexts"],
+): string {
+  return contexts
+    .map((ctx) => {
+      const kindLabel = formatReportEnum(
+        "labels.contextRelationKinds",
+        ctx.kind,
+      );
+      const sources = ctx.sourceRefs
+        .map((source) => {
+          const docName = legalDocumentDisplayName(
+            source.documentId,
+            source.documentTitle,
+          );
+          const locator = source.locator
+            ? formatHumanReadableLocator(source.locator)
+            : "";
+          return locator ? `${docName} (${locator})` : docName;
+        })
+        .join(", ");
+      return sources ? `${kindLabel}: ${sources}` : kindLabel;
+    })
+    .join("; ");
 }
 
 type ReportSourceContext = {
@@ -109,7 +149,12 @@ function EvidenceSourceLocator({
         })
       : null;
   return href ? (
-    <a className="underline" href={href} target="_blank" rel="noopener noreferrer">
+    <a
+      className="underline"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       <code className="break-all text-xs">{safeLocator}</code>
     </a>
   ) : (
@@ -230,7 +275,7 @@ function V2Report({
   return (
     <>
       <section
-        className="grid gap-3 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2"
+        className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2"
         aria-label={copy("title")}
       >
         <Field
@@ -289,19 +334,24 @@ function V2Report({
             : `${labels("nonCompliant")}: ${model.summary.applicableNonCompliant}`}
         </p>
         {model.summary.priorityIssues.length > 0 ? (
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40">
+              <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="p-3">{labels("obligation")}</th>
+                  <th className="p-3">{labels("provision")}</th>
+                  <th className="p-3">{labels("derivedRule")}</th>
                   <th className="p-3">{labels("rationale")}</th>
                   <th className="p-3">{labels("actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {model.summary.priorityIssues.map((issue) => (
-                  <tr key={issue.assessmentRuleId} className="border-t">
-                    <td className="p-3">{issue.obligation}</td>
+                  <tr
+                    key={issue.assessmentRuleId}
+                    className="border-t border-border align-top"
+                  >
+                    <td className="p-3 font-medium">{issue.obligation}</td>
+                    <td className="p-3">{issue.rule}</td>
                     <td className="p-3">{issue.issue}</td>
                     <td className="p-3">
                       {issue.action || labels("unavailable")}
@@ -321,9 +371,9 @@ function V2Report({
         <h2 id="report-section-applicability" className="text-lg font-semibold">
           {copy("sections.applicabilityFacts")}
         </h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/40">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="p-3">{labels("conditions")}</th>
                 <th className="p-3">{labels("facts")}</th>
@@ -361,7 +411,10 @@ function V2Report({
                     <ul className="list-disc pl-5">
                       {item.evidence.map((evidence) => (
                         <li key={evidence.evidenceId}>
-                          {formatReportEnum("provenance.evidenceTypes", evidence.type)}
+                          {formatReportEnum(
+                            "provenance.evidenceTypes",
+                            evidence.type,
+                          )}
                           {evidence.safeLocator ? " · " : ""}
                           <EvidenceSourceLocator
                             evidenceType={evidence.type}
@@ -389,9 +442,9 @@ function V2Report({
         <h2 id="report-section-catalog" className="text-lg font-semibold">
           {copy("sections.obligationCatalog")}
         </h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/40">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="p-3">{labels("obligation")}</th>
                 <th className="p-3">{labels("rule")}</th>
@@ -445,7 +498,7 @@ function V2Report({
           <article
             id={`report-rule-${encodeURIComponent(detail.assessmentRuleId)}`}
             key={detail.assessmentRuleId}
-            className="flex scroll-mt-6 flex-col gap-3 rounded-lg border p-4"
+            className="flex scroll-mt-6 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
           >
             <h3 className="text-base font-semibold">
               {detail.assessmentRuleId}
@@ -522,7 +575,10 @@ function V2Report({
                       key={evidence.evidenceId}
                       className="break-words text-sm"
                     >
-                      {formatReportEnum("provenance.evidenceTypes", evidence.type)}
+                      {formatReportEnum(
+                        "provenance.evidenceTypes",
+                        evidence.type,
+                      )}
                       {evidence.safeLocator ? " · " : ""}
                       <EvidenceSourceLocator
                         evidenceType={evidence.type}
@@ -542,8 +598,8 @@ function V2Report({
                 ? detail.criterionDecisions.map((criterion) => (
                     <p key={criterion.criterionId} className="text-sm">
                       {criterion.statement} ·{" "}
-                      {formatReportEnum("decision.outcomes", criterion.outcome)} ·{" "}
-                      {criterion.rationale}
+                      {formatReportEnum("decision.outcomes", criterion.outcome)}{" "}
+                      · {criterion.rationale}
                     </p>
                   ))
                 : labels("unavailable")}
@@ -609,7 +665,10 @@ function V2Report({
         {model.actionPlan.length ? (
           <ul className="flex flex-col gap-3">
             {model.actionPlan.map((item) => (
-              <li key={item.assessmentRuleId} className="rounded-md border p-3">
+              <li
+                key={item.assessmentRuleId}
+                className="rounded-xl border border-border bg-card p-4 shadow-xs"
+              >
                 <p className="font-medium">{item.obligation}</p>
                 <ul className="list-disc pl-5 text-sm">
                   {item.actions.map((action) => (
@@ -631,7 +690,7 @@ function V2Report({
         <h2 id="report-section-traceability" className="text-lg font-semibold">
           {copy("sections.scopeTraceability")}
         </h2>
-        <dl className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+        <dl className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2">
           <Field
             label={labels("assessmentId")}
             value={model.scopeTraceability.assessmentId}
@@ -678,39 +737,113 @@ function V2Report({
 }
 
 /**
- * Business purpose: Present a V3 report, and the multi-repository V4 report that shares its sections, to the customer.
+ * Business purpose: Present a V3 report, and the multi-repository V4 report that shares its sections, in business-readable customer language.
  * Business rules:
- * - A V4 report lists every pinned repository with its own commit, scope and limitations, and a limited repository raises the report-wide warning.
- * - Evidence entries of a V4 report name the repository they came from; the single-repository fields are not shown for a set.
+ * - Render accepted obligations, facts, cited evidence paths, localized scope/visibility boundaries, and remediation actions while omitting raw UUIDs, commits, hashes, and internal rule/requirement codes.
+ * - A V4 report lists every pinned repository with its own directory and localized scope/visibility, and a limited repository raises the report-wide warning.
+ * - Evidence entries of a V4 report name the repository they came from; technical cryptographic pins remain available via Provenance/JSON download rather than inline report copy.
  * - External citations stay bound to the report's validated pinned snapshot; a V4 report has no single snapshot, so its citations remain plain text.
  * Execution flow:
- * 1. Derive the pinned set (if any) and the limited scopes from the model.
- * 2. Render the warning, header, repository set and the unchanged report sections.
+ * 1. Build lookup maps from internal repository keys and rule IDs to business-readable names and obligation titles.
+ * 2. Derive limited scopes and format localized warnings, header baseline metadata, repository set cards, and the six business report sections.
  * Failure cases:
  * - None; pure presentation of the validated model.
  * Side effects:
  * - None.
  */
+// Why: Customer-facing Web V3/V4 reports previously displayed raw UUIDs, git commits, schema version enums, rule/requirement/criterion codes, and raw relation enum constants alongside business text.
+// How: Map internal identifiers to obligation titles, repository full names, localized scope/visibility/limitation labels, and readable legal citations while preserving technical provenance on dedicated audit views.
+// Invariant: Accepted verdicts, repository attribution, and snapshot-verified evidence links remain unchanged.
 function V3Report({
   model,
   sourceContext,
+  catalogRules = [],
 }: {
   model: AssessmentReportV3Presentation | AssessmentReportV4Presentation;
   sourceContext: ReportSourceContext | null;
+  catalogRules?: ReadonlyArray<CatalogRuleEntry>;
 }) {
+  const catalogRuleById = new Map(
+    catalogRules.map((rule) => [rule.assessmentRuleId, rule]),
+  );
+  const detailByRuleId = new Map(
+    model.obligationDetails.map((detail) => [detail.assessmentRuleId, detail]),
+  );
   const repositories =
     "repositories" in model.header ? model.header.repositories : null;
+  const repositoryNameByKey = new Map(
+    (repositories ?? []).map((repo) => [
+      repo.repositoryKey,
+      repo.repositoryFullName,
+    ]),
+  );
+  const obligationTitleByRuleId = new Map(
+    model.obligationDetails.map((detail) => [
+      detail.assessmentRuleId,
+      detail.legalRequirements.map((req) => req.title).join("; ") ||
+        detail.assessmentRuleId,
+    ]),
+  );
+  // Build deterministic NV-xx, BC-xx, and KN-xx business codes matching printable PDF cross-references.
+  const nvCodeByRuleId = new Map(
+    model.obligationDetails.map((detail, idx) => [
+      detail.assessmentRuleId,
+      `NV-${String(idx + 1).padStart(2, "0")}`,
+    ]),
+  );
+  const findingRiskByRuleId = new Map(
+    model.riskAssessment.findings.map((finding) => [
+      finding.assessmentRuleId,
+      finding,
+    ]),
+  );
+  const bcCodeByKey = new Map<string, string>();
+  const registerBcCode = (
+    repositoryKey: string | null | undefined,
+    type: string,
+    locatorOrId: string,
+  ) => {
+    const key = `${repositoryKey ?? ""}::${type}::${locatorOrId}`;
+    let code = bcCodeByKey.get(key);
+    if (!code) {
+      code = `BC-${String(bcCodeByKey.size + 1).padStart(2, "0")}`;
+      bcCodeByKey.set(key, code);
+    }
+    return code;
+  };
+  for (const factGroup of model.applicabilityFacts) {
+    for (const ev of factGroup.evidence) {
+      registerBcCode(
+        (ev as { repositoryKey?: string | null }).repositoryKey,
+        ev.type,
+        ev.safeLocator ?? ev.contentSha256 ?? ev.evidenceId,
+      );
+    }
+  }
+  for (const detail of model.obligationDetails) {
+    for (const ev of detail.evidence) {
+      registerBcCode(
+        (ev as { repositoryKey?: string | null }).repositoryKey,
+        ev.type,
+        ev.safeLocator ?? ev.contentSha256 ?? ev.evidenceId,
+      );
+    }
+  }
   const labels = (key: string) => copy(`labels.${key}`);
   const applicabilityLabel = (value: string) =>
-    value === "APPLICABLE" ? labels("applicable") : labels("notApplicable");
+    value === RULE_DECISION_APPLICABILITIES.APPLICABLE
+      ? labels("applicable")
+      : labels("notApplicable");
   const complianceLabel = (value: string | null) => {
-    if (value === "COMPLIANT") return labels("compliantResult");
-    if (value === "NON_COMPLIANT") return labels("nonCompliantResult");
+    if (value === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT)
+      return labels("compliantResult");
+    if (value === RULE_DECISION_COMPLIANCE_OUTCOMES.NON_COMPLIANT)
+      return labels("nonCompliantResult");
     return labels("notApplicable");
   };
   const scopes = repositories
     ? repositories.map((repository) => ({
-        label: repository.repositoryKey as string | null,
+        label: repository.repositoryFullName as string | null,
         prefix: repository.sourcePathPrefix,
         declared: repository.sourceScope,
       }))
@@ -723,7 +856,8 @@ function V3Report({
       ];
   const limitedScopes = scopes.filter(
     ({ declared }) =>
-      declared.visibility !== "KNOWN_FULL" ||
+      declared.visibility !==
+        ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_FULL ||
       declared.limitationReasons.length > 0,
   );
 
@@ -735,11 +869,22 @@ function V3Report({
             {limitedScopes.map(({ label, prefix, declared }) => (
               <span key={label ?? "single"} className="block">
                 {label ? `${label}: ` : ""}
-                {declared.mode} · {declared.visibility}
+                {formatReportEnum(
+                  "labels.sourceScopeModes",
+                  declared.mode,
+                )} ·{" "}
+                {formatReportEnum(
+                  "labels.sourceVisibilityStates",
+                  declared.visibility,
+                )}
                 {prefix ? ` (${prefix})` : ""}
                 {declared.limitationReasons.length > 0 ? (
                   <span className="mt-1 block text-xs">
-                    {declared.limitationReasons.join("; ")}
+                    {declared.limitationReasons
+                      .map((reason) =>
+                        formatReportEnum("labels.limitationReasons", reason),
+                      )
+                      .join("; ")}
                   </span>
                 ) : null}
               </span>
@@ -754,42 +899,42 @@ function V3Report({
         />
       ) : null}
       <section
-        className="grid gap-3 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2"
+        className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2"
         aria-label={copy("title")}
       >
-        <Field
-          label={labels("assessmentId")}
-          value={model.header.assessmentId}
-        />
-        <Field label={labels("artifactId")} value={model.header.artifactId} />
-        <Field
-          label={labels("schemaVersion")}
-          value={model.header.schemaVersion}
-        />
         {repositories ? null : (
           <>
             <Field
-              label={labels("repository")}
-              value={model.header.repositorySnapshotId}
+              label={labels("scopeMode")}
+              value={formatReportEnum(
+                "labels.sourceScopeModes",
+                model.header.sourceScope.mode,
+              )}
             />
             <Field
-              label={labels("commit")}
-              value={model.header.repositoryCommit}
+              label={labels("scopeVisibility")}
+              value={formatReportEnum(
+                "labels.sourceVisibilityStates",
+                model.header.sourceScope.visibility,
+              )}
             />
             <Field
               label={labels("prefix")}
-              value={model.header.sourcePathPrefix ?? labels("unavailable")}
+              value={
+                model.header.sourcePathPrefix ?? labels("entireRepository")
+              }
             />
           </>
         )}
         <Field
           label={labels("legalSource")}
-          value={`${model.header.legalSourceVersion} (${model.header.legalSourceVersionId})`}
+          value={formatReportVersionLabel(model.header.legalSourceVersion)}
         />
         <Field
           label={labels("ruleSet")}
-          value={`${model.header.ruleSetVersion} (${model.header.ruleSetVersionId})`}
+          value={formatReportVersionLabel(model.header.ruleSetVersion)}
         />
+        <Field label={labels("published")} value={labels("publishedResult")} />
       </section>
       <section
         id="report-result"
@@ -800,7 +945,7 @@ function V3Report({
           {copy("sections.result")}
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md border p-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("totalRules")}
             </div>
@@ -808,7 +953,7 @@ function V3Report({
               {model.summary.totalRules}
             </div>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("compliant")}
             </div>
@@ -816,7 +961,7 @@ function V3Report({
               {model.summary.applicableCompliant}
             </div>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("nonCompliant")}
             </div>
@@ -824,7 +969,7 @@ function V3Report({
               {model.summary.applicableNonCompliant}
             </div>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs">
             <div className="text-xs text-muted-foreground">
               {labels("notApplicable")}
             </div>
@@ -833,31 +978,122 @@ function V3Report({
             </div>
           </div>
         </div>
-        <p className="text-sm font-medium">
-          {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS"
-            ? labels("noNonCompliant")
-            : labels("nonCompliantPresent")}
-        </p>
+        {/* Do not present compliance status or remediation priority as a risk level. */}
+        {model.summary.narrativeSummary ? (
+          <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
+            {model.summary.narrativeSummary}
+          </div>
+        ) : null}
+        <div className="rounded-xl border border-border bg-card p-4 text-sm shadow-xs">
+          <p className="font-medium">{copy("risk.title")}</p>
+          <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+            <Field
+              label={copy("risk.statutory")}
+              value={
+                model.statutoryRiskClassification?.riskLevel
+                  ? formatReportEnum(
+                      "risk.levels",
+                      model.statutoryRiskClassification.riskLevel,
+                    )
+                  : formatReportEnum(
+                      "risk.status",
+                      model.statutoryRiskClassification?.status ??
+                        model.riskAssessment.statutoryAiRisk,
+                    )
+              }
+            />
+            <Field
+              label={copy("risk.findings")}
+              value={
+                model.riskAssessment.aggregateFindingRisk.riskLevel
+                  ? formatReportEnum(
+                      "risk.levels",
+                      model.riskAssessment.aggregateFindingRisk.riskLevel,
+                    )
+                  : formatReportEnum(
+                      "risk.status",
+                      model.riskAssessment.aggregateFindingRisk.status,
+                    )
+              }
+            />
+          </dl>
+          {model.riskAssessment.aggregateFindingRisk.riskLevel === null &&
+            model.riskAssessment.aggregateFindingRisk.highestKnownRiskLevel && (
+              <p className="mt-2">
+                {copy("risk.highestKnown")}:{" "}
+                {formatReportEnum(
+                  "risk.levels",
+                  model.riskAssessment.aggregateFindingRisk
+                    .highestKnownRiskLevel,
+                )}
+              </p>
+            )}
+        </div>
+        <ReportRiskSection model={model} catalogRules={catalogRules} />
+        {model.summary.statement === "NO_NON_COMPLIANT_FINDINGS" ? (
+          <p className="text-sm font-medium">{labels("noNonCompliant")}</p>
+        ) : null}
         {model.summary.priorityIssues.length ? (
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40">
+              <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="p-3">{labels("rule")}</th>
-                  <th className="p-3">{labels("obligation")}</th>
+                  <th className="p-3">{labels("provision")}</th>
+                  <th className="p-3">{labels("derivedRule")}</th>
                   <th className="p-3">{labels("issue")}</th>
                   <th className="p-3">{labels("action")}</th>
                 </tr>
               </thead>
               <tbody>
-                {model.summary.priorityIssues.map((item) => (
-                  <tr key={item.assessmentRuleId} className="border-t">
-                    <td className="p-3 font-medium">{item.assessmentRuleId}</td>
-                    <td className="p-3">{item.obligation}</td>
-                    <td className="p-3">{item.issue}</td>
-                    <td className="p-3">{item.action}</td>
-                  </tr>
-                ))}
+                {model.summary.priorityIssues.map((item) => {
+                  const ruleDetail = detailByRuleId.get(item.assessmentRuleId);
+                  const catalogRule = catalogRuleById.get(
+                    item.assessmentRuleId,
+                  );
+                  const ruleContext = resolveReportRuleContext(
+                    ruleDetail,
+                    catalogRule,
+                  );
+                  return (
+                    <tr
+                      key={item.assessmentRuleId}
+                      className="border-t border-border align-top"
+                    >
+                      <td className="p-3 font-medium">{item.obligation}</td>
+                      <td className="p-3">
+                        <div className="font-medium text-foreground">
+                          {item.rule}
+                        </div>
+                        {ruleContext.qualifiers.length > 0 ? (
+                          <div className="mt-2 space-y-1 text-xs">
+                            <p className="font-medium text-foreground/85">
+                              {labels("ruleQualifiers")}
+                            </p>
+                            <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+                              {ruleContext.qualifiers.map((q) => (
+                                <li key={q}>{q}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                        {ruleContext.investigationGoals.length > 0 ? (
+                          <div className="mt-2 space-y-1 text-xs">
+                            <p className="font-medium text-foreground/85">
+                              {labels("ruleInvestigationGoals")}
+                            </p>
+                            <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+                              {ruleContext.investigationGoals.map((goal) => (
+                                <li key={goal}>{goal}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="p-3">{item.issue}</td>
+                      <td className="p-3">{item.action}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -871,9 +1107,9 @@ function V3Report({
         <h2 id="report-section-applicability" className="text-lg font-semibold">
           {copy("sections.applicabilityFacts")}
         </h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/40">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="p-3">{labels("conditions")}</th>
                 <th className="p-3">{labels("facts")}</th>
@@ -884,7 +1120,10 @@ function V3Report({
               {model.applicabilityFacts.map((item) => (
                 <tr key={item.assessmentRuleId} className="border-t">
                   <td className="p-3">
-                    <div className="font-medium">{item.assessmentRuleId}</div>
+                    <div className="font-medium">
+                      {obligationTitleByRuleId.get(item.assessmentRuleId) ??
+                        item.assessmentRuleId}
+                    </div>
                     {item.conditions.length ? (
                       <ul className="list-disc pl-5">
                         {item.conditions.map((condition) => (
@@ -898,35 +1137,46 @@ function V3Report({
                   <td className="p-3">
                     <ul className="list-disc pl-5">
                       {item.facts.map((fact) => (
-                        <li key={fact.factId}>
-                          {fact.statement}{" "}
-                          <code className="break-all text-xs">
-                            [{fact.factId}]
-                          </code>
-                        </li>
+                        <li key={fact.factId}>{fact.statement}</li>
                       ))}
                     </ul>
                   </td>
                   <td className="p-3">
                     <ul className="list-disc pl-5">
-                      {item.evidence.map((evidence) => (
-                        <li key={evidence.evidenceId}>
-                          {(evidence as { repositoryKey?: string | null })
-                            .repositoryKey
-                            ? `[${(evidence as { repositoryKey?: string | null }).repositoryKey}] `
-                            : ""}
-                          {formatReportEnum("provenance.evidenceTypes", evidence.type)}
-                          {evidence.safeLocator ? " · " : ""}
-                          <EvidenceSourceLocator
-                            evidenceType={evidence.type}
-                            safeLocator={evidence.safeLocator}
-                            sourceContext={sourceContext}
-                          />{" "}
-                          <code className="break-all text-xs">
-                            [{evidence.evidenceId}]
-                          </code>
-                        </li>
-                      ))}
+                      {item.evidence.map((evidence) => {
+                        const repoKey = (
+                          evidence as { repositoryKey?: string | null }
+                        ).repositoryKey;
+                        const repoName = repoKey
+                          ? (repositoryNameByKey.get(repoKey) ?? repoKey)
+                          : null;
+                        return (
+                          <li key={evidence.evidenceId}>
+                            <span className="mr-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
+                              {registerBcCode(
+                                repoKey,
+                                evidence.type,
+                                evidence.safeLocator ??
+                                  evidence.contentSha256 ??
+                                  evidence.evidenceId,
+                              )}
+                            </span>
+                            {repoName ? (
+                              <span className="font-medium">{repoName} · </span>
+                            ) : null}
+                            {formatReportEnum(
+                              "provenance.evidenceTypes",
+                              evidence.type,
+                            )}
+                            {evidence.safeLocator ? " · " : ""}
+                            <EvidenceSourceLocator
+                              evidenceType={evidence.type}
+                              safeLocator={evidence.safeLocator}
+                              sourceContext={sourceContext}
+                            />
+                          </li>
+                        );
+                      })}
                     </ul>
                   </td>
                 </tr>
@@ -943,42 +1193,52 @@ function V3Report({
         <h2 id="report-section-catalog" className="text-lg font-semibold">
           {copy("sections.obligationCatalog")}
         </h2>
-        <div className="overflow-x-auto rounded-md border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-xs">
           <table className="w-full text-left text-sm">
-            <thead className="bg-muted/40">
+            <thead className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
               <tr>
-                <th className="p-3">{labels("rule")}</th>
                 <th className="p-3">{labels("obligations")}</th>
                 <th className="p-3">{labels("applicability")}</th>
                 <th className="p-3">{labels("compliance")}</th>
+                <th className="p-3">{copy("risk.findingsColumnLevel")}</th>
               </tr>
             </thead>
             <tbody>
-              {model.obligationCatalog.map((item) => (
-                <tr key={item.assessmentRuleId} className="border-t">
-                  <td className="p-3 font-medium">{item.assessmentRuleId}</td>
-                  <td className="p-3">
-                    <ul className="list-disc pl-5">
-                      {item.legalRequirements.map((requirement) => (
-                        <li key={requirement.id}>{requirement.title}</li>
-                      ))}
-                    </ul>
-                    {item.relatedLegalContexts.length ? (
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {item.relatedLegalContexts
-                          .map(
-                            (ctx) => `${ctx.kind}: ${ctx.toLegalRequirementId}`,
-                          )
-                          .join("; ")}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="p-3">
-                    {applicabilityLabel(item.applicability)}
-                  </td>
-                  <td className="p-3">{complianceLabel(item.compliance)}</td>
-                </tr>
-              ))}
+              {model.obligationCatalog.map((item) => {
+                const catalogFinding = findingRiskByRuleId.get(
+                  item.assessmentRuleId,
+                );
+                return (
+                  <tr key={item.assessmentRuleId} className="border-t">
+                    <td className="p-3">
+                      <ul className="list-disc pl-5">
+                        {item.legalRequirements.map((requirement) => (
+                          <li key={requirement.id} className="font-medium">
+                            {requirement.title}
+                          </li>
+                        ))}
+                      </ul>
+                      {item.relatedLegalContexts.length ? (
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {formatRelatedLegalContexts(
+                            item.relatedLegalContexts,
+                          )}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="p-3">
+                      {applicabilityLabel(item.applicability)}
+                    </td>
+                    <td className="p-3">{complianceLabel(item.compliance)}</td>
+                    <td className="p-3">
+                      {formatRiskLevelOrStatus(
+                        catalogFinding?.riskLevel,
+                        catalogFinding?.status,
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -994,10 +1254,19 @@ function V3Report({
         {model.obligationDetails.map((detail) => (
           <article
             key={detail.assessmentRuleId}
-            className="flex flex-col gap-4 rounded-lg border p-4"
+            id={`finding-${nvCodeByRuleId.get(detail.assessmentRuleId) ?? "NV-01"}`}
+            className="flex scroll-mt-6 flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-xs"
           >
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2">
-              <h3 className="font-semibold">{detail.assessmentRuleId}</h3>
+              <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                  {nvCodeByRuleId.get(detail.assessmentRuleId) ?? "NV-01"}
+                </span>
+                <span>
+                  {obligationTitleByRuleId.get(detail.assessmentRuleId) ??
+                    detail.assessmentRuleId}
+                </span>
+              </h3>
               <div className="flex gap-2 text-xs">
                 <span>{applicabilityLabel(detail.applicability)}</span>
                 <span>·</span>
@@ -1018,10 +1287,8 @@ function V3Report({
               </ul>
               {detail.relatedLegalContexts.length ? (
                 <div className="mt-2 text-xs text-muted-foreground">
-                  <span className="font-medium">{labels("references")}: </span>
-                  {detail.relatedLegalContexts
-                    .map((ctx) => `${ctx.kind}: ${ctx.toLegalRequirementId}`)
-                    .join("; ")}
+                  <span className="font-medium">{labels("legalBasis")}: </span>
+                  {formatRelatedLegalContexts(detail.relatedLegalContexts)}
                 </div>
               ) : null}
             </div>
@@ -1032,6 +1299,71 @@ function V3Report({
               />
               <Field label={labels("rationale")} value={detail.rationale} />
             </div>
+            {model.riskAssessment.findings
+              .filter(
+                (finding) =>
+                  finding.assessmentRuleId === detail.assessmentRuleId,
+              )
+              .map((finding) => (
+                <div
+                  key={finding.assessmentRuleId}
+                  className="space-y-2 border-t pt-3 text-sm"
+                >
+                  <p className="font-medium">
+                    {copy("risk.findingLevel")}:{" "}
+                    {finding.riskLevel
+                      ? formatReportEnum("risk.levels", finding.riskLevel)
+                      : formatReportEnum("risk.status", finding.status)}
+                  </p>
+                  {finding.reviewedBasis && (
+                    <>
+                      <p>
+                        <strong>
+                          {copy("risk.impact")}:{" "}
+                          {formatReportEnum(
+                            "risk.levels",
+                            finding.reviewedBasis.impact.level,
+                          )}
+                        </strong>{" "}
+                        — {finding.reviewedBasis.impact.rationale}
+                      </p>
+                      <p>
+                        <strong>
+                          {copy("risk.exposure")}:{" "}
+                          {formatReportEnum(
+                            "risk.levels",
+                            finding.reviewedBasis.exposure.level,
+                          )}
+                        </strong>{" "}
+                        — {finding.reviewedBasis.exposure.rationale}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        <strong>{copy("risk.legalBasis")}:</strong>{" "}
+                        {Array.isArray(finding.reviewedBasis.legalBasis)
+                          ? finding.reviewedBasis.legalBasis
+                              .map((basis) => {
+                                const matchedRef = detail.legalReferences.find(
+                                  (ref) =>
+                                    ref.documentId === basis.documentId &&
+                                    (!basis.locator ||
+                                      ref.locator === basis.locator),
+                                );
+                                const docName = legalDocumentDisplayName(
+                                  basis.documentId,
+                                  matchedRef?.documentTitle,
+                                );
+                                const loc = basis.locator
+                                  ? formatHumanReadableLocator(basis.locator)
+                                  : "";
+                                return loc ? `${docName} (${loc})` : docName;
+                              })
+                              .join("; ")
+                          : String(finding.reviewedBasis.legalBasis ?? "")}
+                      </p>
+                    </>
+                  )}
+                </div>
+              ))}
             <div>
               <h4 className="text-xs text-muted-foreground">
                 {labels("observedFacts")}
@@ -1040,9 +1372,14 @@ function V3Report({
                 {detail.observedFacts.map((fact) => (
                   <li key={fact.factId}>
                     {fact.statement}{" "}
-                    <code className="break-all text-xs">
-                      [{fact.authority} · {fact.factId}]
-                    </code>
+                    <span className="text-xs text-muted-foreground">
+                      (
+                      {formatReportEnum(
+                        "provenance.factAuthorities",
+                        fact.authority,
+                      )}
+                      )
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -1052,39 +1389,41 @@ function V3Report({
                 {labels("evidence")}
               </h4>
               <ul className="list-disc pl-5 text-sm">
-                {detail.evidence.map((evidence) => (
-                  <li key={evidence.evidenceId}>
-                    {(evidence as { repositoryKey?: string | null })
-                      .repositoryKey
-                      ? `[${(evidence as { repositoryKey?: string | null }).repositoryKey}] `
-                      : ""}
-                    {formatReportEnum("provenance.evidenceTypes", evidence.type)}
-                    {evidence.safeLocator ? " · " : ""}
-                    <EvidenceSourceLocator
-                      evidenceType={evidence.type}
-                      safeLocator={evidence.safeLocator}
-                      sourceContext={sourceContext}
-                    />{" "}
-                    <code className="break-all text-xs">
-                      [{evidence.evidenceId}]
-                    </code>
-                  </li>
-                ))}
+                {detail.evidence.map((evidence) => {
+                  const repoKey = (
+                    evidence as { repositoryKey?: string | null }
+                  ).repositoryKey;
+                  const repoName = repoKey
+                    ? (repositoryNameByKey.get(repoKey) ?? repoKey)
+                    : null;
+                  return (
+                    <li key={evidence.evidenceId}>
+                      <span className="mr-1 rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
+                        {registerBcCode(
+                          repoKey,
+                          evidence.type,
+                          evidence.safeLocator ??
+                            evidence.contentSha256 ??
+                            evidence.evidenceId,
+                        )}
+                      </span>
+                      {repoName ? (
+                        <span className="font-medium">{repoName} · </span>
+                      ) : null}
+                      {formatReportEnum(
+                        "provenance.evidenceTypes",
+                        evidence.type,
+                      )}
+                      {evidence.safeLocator ? " · " : ""}
+                      <EvidenceSourceLocator
+                        evidenceType={evidence.type}
+                        safeLocator={evidence.safeLocator}
+                        sourceContext={sourceContext}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
-            <div>
-              <h4 className="text-xs text-muted-foreground">
-                {labels("references")}
-              </h4>
-              <References references={detail.decisionReferences} />
-              {detail.criterionDecisions.map((criterion) => (
-                <div key={criterion.criterionId} className="mt-2">
-                  <p className="text-xs text-muted-foreground">
-                    {criterion.criterionId}
-                  </p>
-                  <References references={criterion.references} />
-                </div>
-              ))}
             </div>
             {detail.recommendations.length > 0 ? (
               <div>
@@ -1111,11 +1450,17 @@ function V3Report({
         </h2>
         {model.actionPlan.length ? (
           <ul className="flex flex-col gap-3">
-            {model.actionPlan.map((item) => (
-              <li key={item.actionId} className="rounded-md border p-3">
+            {model.actionPlan.map((item, idx) => (
+              <li
+                key={item.actionId}
+                className="rounded-xl border border-border bg-card p-4 shadow-xs"
+              >
                 <div className="flex items-center gap-2">
+                  <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold">
+                    {`KN-${String(idx + 1).padStart(2, "0")}`}
+                  </span>
                   <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                    {item.priority}
+                    {formatReportEnum("labels.actionPriorities", item.priority)}
                   </span>
                   <p className="font-medium">{item.obligation}</p>
                 </div>
@@ -1135,58 +1480,55 @@ function V3Report({
         <h2 id="report-section-traceability" className="text-lg font-semibold">
           {copy("sections.scopeTraceability")}
         </h2>
-        <dl className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
-          <Field
-            label={labels("assessmentId")}
-            value={model.scopeTraceability.assessmentId}
-          />
-          <Field
-            label={labels("artifactId")}
-            value={model.scopeTraceability.artifactId}
-          />
-          <Field
-            label={labels("schemaVersion")}
-            value={model.scopeTraceability.schemaVersion}
-          />
+        <dl className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:grid-cols-2">
           {repositories ? null : (
             <>
               <Field
-                label={labels("repository")}
-                value={model.scopeTraceability.repositorySnapshotId}
+                label={labels("scopeMode")}
+                value={formatReportEnum(
+                  "labels.sourceScopeModes",
+                  model.scopeTraceability.sourceScope.mode,
+                )}
               />
               <Field
-                label={labels("commit")}
-                value={model.scopeTraceability.repositoryCommit}
+                label={labels("scopeVisibility")}
+                value={formatReportEnum(
+                  "labels.sourceVisibilityStates",
+                  model.scopeTraceability.sourceScope.visibility,
+                )}
               />
               <Field
                 label={labels("prefix")}
                 value={
                   model.scopeTraceability.sourcePathPrefix ??
-                  labels("unavailable")
+                  labels("entireRepository")
                 }
               />
             </>
           )}
           <Field
             label={labels("legalSource")}
-            value={`${model.scopeTraceability.legalSourceVersion} (${model.scopeTraceability.legalSourceVersionId})`}
+            value={formatReportVersionLabel(
+              model.scopeTraceability.legalSourceVersion,
+            )}
           />
           <Field
             label={labels("ruleSet")}
-            value={`${model.scopeTraceability.ruleSetVersion} (${model.scopeTraceability.ruleSetVersionId})`}
+            value={formatReportVersionLabel(
+              model.scopeTraceability.ruleSetVersion,
+            )}
           />
           <Field
             label={labels("limitations")}
             value={
-              model.scopeTraceability.scopeLimitations.join("; ") ||
-              labels("unavailable")
+              model.scopeTraceability.scopeLimitations
+                .map((reason) =>
+                  formatReportEnum("labels.limitationReasons", reason),
+                )
+                .join("; ") || labels("unavailable")
             }
           />
         </dl>
-        <p className="break-words text-xs text-muted-foreground">
-          {labels("rule")}:{" "}
-          {model.scopeTraceability.assessmentRuleIds.join(", ")}
-        </p>
       </section>
     </>
   );
@@ -1202,12 +1544,15 @@ function V3Report({
 export function AssessmentReportView({
   assessmentId,
   artifactId,
+  embedded = false,
 }: {
   assessmentId: string;
   artifactId?: string;
+  embedded?: boolean;
 }) {
   const detail = useAssessmentDetailQuery(assessmentId);
   const repositorySetup = useRepositorySetupQuery(assessmentId);
+  const ruleAuditCatalog = useRuleAuditCatalogQuery(assessmentId);
   const artifact = detail.data?.case?.artifacts.find(
     (item) =>
       item.kind === ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT &&
@@ -1218,7 +1563,7 @@ export function AssessmentReportView({
     assessmentId,
     artifact?.artifactId ?? null,
   );
-  const back = (
+  const back = embedded ? null : (
     <Link
       href={`/assessments/${encodeURIComponent(assessmentId)}`}
       className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -1229,13 +1574,22 @@ export function AssessmentReportView({
   );
   if (detail.isPending || (artifact && report.isPending))
     return (
-      <p className="p-6 text-sm text-muted-foreground" role="status">
+      <p
+        className={
+          embedded
+            ? "py-6 text-sm text-muted-foreground"
+            : "p-6 text-sm text-muted-foreground"
+        }
+        role="status"
+      >
         <LoadingText text={copy("loading")} />
       </p>
     );
   if (detail.isError || !artifact || report.isError || !report.data)
     return (
-      <div className="flex flex-col gap-3 p-6">
+      <div
+        className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-3 p-6"}
+      >
         {back}
         <Alert variant="destructive">
           <AlertDescription>{copy("failed")}</AlertDescription>
@@ -1252,32 +1606,56 @@ export function AssessmentReportView({
           model.header.repositorySnapshotId,
           model.header.repositoryCommit,
         );
+  // Why: The workspace Report tab embeds the report directly without duplicating the standalone full-page scroll wrapper or back button.
+  // How: Branch container classes and heading level via `embedded`, matching AssessmentProvenanceView.
+  // Invariant: Action buttons (including PDF/JSON downloads) remain identical in standalone and embedded modes.
   return (
     <article
       data-slot="assessment-report"
-      className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6"
+      className={
+        embedded
+          ? "flex w-full flex-col gap-6 [&>*]:shrink-0"
+          : "mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6"
+      }
     >
       <header className="flex flex-wrap items-center justify-between gap-3">
-        {back}
+        {embedded ? (
+          <h2 className="text-xl font-semibold tracking-tight">
+            {copy("title")}
+          </h2>
+        ) : (
+          back
+        )}
         <AssessmentReportActions
           assessmentId={assessmentId}
           artifactId={model.header.artifactId}
           pdfSupported
         />
       </header>
-      <h1 className="text-2xl font-semibold tracking-tight">{copy("title")}</h1>
+      {embedded ? null : (
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {copy("title")}
+        </h1>
+      )}
       {"legacy" in model ? (
         <V1Report model={model} />
       ) : model.version === ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION ? (
         <V2Report model={model} sourceContext={sourceContext} />
       ) : model.version === ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION ||
         model.version === ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION ? (
-        <V3Report model={model} sourceContext={sourceContext} />
+        <V3Report
+          model={model}
+          sourceContext={sourceContext}
+          catalogRules={ruleAuditCatalog.data?.rules}
+        />
       ) : (
         <Alert variant="destructive">
           <AlertDescription>{copy("failed")}</AlertDescription>
         </Alert>
       )}
+      <footer className="border-t pt-4 text-xs text-muted-foreground">
+        {copy("disclaimer")}
+      </footer>
     </article>
   );
 }

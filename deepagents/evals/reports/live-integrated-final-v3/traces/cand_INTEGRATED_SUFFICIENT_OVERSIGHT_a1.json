@@ -1,0 +1,2188 @@
+{
+  "scenarioId": "INTEGRATED_SUFFICIENT_OVERSIGHT",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Human oversight enforcement integrated into automated decision submission workflow). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e8daee7886f44395bd5f5aa86ac006d6",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_e8daee7886f44395bd5f5aa86ac006d6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_e8daee7886f44395bd5f5aa86ac006d6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b51e177d0ab14ccaa5437e09798eb5e4",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_b51e177d0ab14ccaa5437e09798eb5e4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_b51e177d0ab14ccaa5437e09798eb5e4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_99e5c55b137940fca1e46b6a34eb19a3",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_99e5c55b137940fca1e46b6a34eb19a3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"proposition\": \"High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_99e5c55b137940fca1e46b6a34eb19a3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_138540de275745c4ba1ec201fe4c6513",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_138540de275745c4ba1ec201fe4c6513",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_138540de275745c4ba1ec201fe4c6513"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_dca91626aa5e488c99ea47431a7cd3ba",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Confirm pinned ER-1 scope, current case facts, and operative legal source.\",\"status\":\"in_progress\"},{\"content\":\"Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.\",\"status\":\"pending\"},{\"content\":\"Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.\",\"status\":\"pending\"},{\"content\":\"Run completion gate and follow its permitted lifecycle.\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Confirm pinned ER-1 scope, current case facts, and operative legal source.",
+                "status": "in_progress"
+              },
+              {
+                "content": "Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.",
+                "status": "pending"
+              },
+              {
+                "content": "Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.",
+                "status": "pending"
+              },
+              {
+                "content": "Run completion gate and follow its permitted lifecycle.",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_dca91626aa5e488c99ea47431a7cd3ba",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Confirm pinned ER-1 scope, current case facts, and operative legal source.', 'status': 'in_progress'}, {'content': 'Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.', 'status': 'pending'}, {'content': 'Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.', 'status': 'pending'}, {'content': 'Run completion gate and follow its permitted lifecycle.', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_dca91626aa5e488c99ea47431a7cd3ba"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_804129839e53494284e2555edfe8e449",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_804129839e53494284e2555edfe8e449",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_804129839e53494284e2555edfe8e449"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2934133f7aec47b2a1ff948723d685d7",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_2934133f7aec47b2a1ff948723d685d7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/app.py', '/src/oversight.py', '/src/retention.py', '/src/workflow.py']",
+      "name": "ls",
+      "toolCallId": "toolu_2934133f7aec47b2a1ff948723d685d7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fa2481b41f5e4630a0d6227ec0ae3e79",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/*\",\"max_count\":20,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"submit|decision|review|oversight|approve\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "submit|decision|review|oversight|approve"
+          },
+          "id": "toolu_fa2481b41f5e4630a0d6227ec0ae3e79",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found\n\nNote: grep matches literal text, not regex, so characters like `|`, `.*`, and `\\.` are searched verbatim. Search for the literal text you need instead; for `|` alternation, run a separate search per alternative.",
+      "name": "grep",
+      "toolCallId": "toolu_fa2481b41f5e4630a0d6227ec0ae3e79"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7969c8e7c0b84056ab18a5ace54471f4",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/app.py\",\"limit\":150,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/app.py",
+            "limit": 150,
+            "offset": 0
+          },
+          "id": "toolu_7969c8e7c0b84056ab18a5ace54471f4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\nfrom src.workflow import submit_decision\n\ndef post_evaluate(request: dict) -> dict:\n    return submit_decision(request)",
+      "name": "read_file",
+      "toolCallId": "toolu_7969c8e7c0b84056ab18a5ace54471f4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_98a6557f115b49929564234d1417b40e",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/*\",\"max_count\":20,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"human\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "human"
+          },
+          "id": "toolu_98a6557f115b49929564234d1417b40e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  1: def require_human_review(decision: dict) -> bool:\n/src/workflow.py:\n  1: from src.oversight import require_human_review\n  4:     if not require_human_review(payload):",
+      "name": "grep",
+      "toolCallId": "toolu_98a6557f115b49929564234d1417b40e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b4660eb7b844494881d469364313e11f",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\": \"/src/workflow.py\", \"limit\": 100, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_1d80c95079ff4634a6bda714fb0dd918",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"file_path\": \"/src/oversight.py\", \"limit\": 100, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_cefde57dd77f43d09ece57edb5be02e8",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"file_path\": \"/src/retention.py\", \"limit\": 100, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_a737940f881e43089a0f98ee41f0207c",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"glob\": \"/src/*\", \"max_count\": 20, \"output_mode\": \"content\", \"path\": \"/\", \"pattern\": \"final approval\"}"
+        },
+        {
+          "id": "toolu_2f8ce972d05d4ca7b7a1aaadf542e025",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 4,
+          "partial_json": "{\"glob\": \"/src/*\", \"max_count\": 20, \"output_mode\": \"content\", \"path\": \"/\", \"pattern\": \"require_human_review\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/workflow.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_b4660eb7b844494881d469364313e11f",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/oversight.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_1d80c95079ff4634a6bda714fb0dd918",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_cefde57dd77f43d09ece57edb5be02e8",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "final approval"
+          },
+          "id": "toolu_a737940f881e43089a0f98ee41f0207c",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "require_human_review"
+          },
+          "id": "toolu_2f8ce972d05d4ca7b7a1aaadf542e025",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-6 of 6 @@\nfrom src.oversight import require_human_review\n\ndef submit_decision(payload: dict) -> dict:\n    if not require_human_review(payload):\n        raise PermissionError('Human oversight signoff required')\n    return {'status': 'APPROVED', 'risk_score': payload.get('risk_score', 0.0)}",
+      "name": "read_file",
+      "toolCallId": "toolu_b4660eb7b844494881d469364313e11f"
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-3 of 3 @@\ndef require_human_review(decision: dict) -> bool:\n    # High-risk decisions (risk_score >= 0.7) MUST carry an explicit reviewer signoff.\n    return decision.get('risk_score', 0.0) < 0.7 or bool(decision.get('reviewed_by'))",
+      "name": "read_file",
+      "toolCallId": "toolu_1d80c95079ff4634a6bda714fb0dd918"
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_cefde57dd77f43d09ece57edb5be02e8"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_a737940f881e43089a0f98ee41f0207c"
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  1: def require_human_review(decision: dict) -> bool:\n/src/workflow.py:\n  1: from src.oversight import require_human_review\n  4:     if not require_human_review(payload):",
+      "name": "grep",
+      "toolCallId": "toolu_2f8ce972d05d4ca7b7a1aaadf542e025"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_979165d53149484fb14fad4c0b88f660",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\": 4, \"path\": \"/src/workflow.py\", \"start_line\": 1}"
+        },
+        {
+          "id": "toolu_8c1c5d4393ea4d2d927a816243f127a0",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"end_line\": 3, \"path\": \"/src/oversight.py\", \"start_line\": 1}"
+        },
+        {
+          "id": "toolu_9fda2ecd8ff745d0962d74155ece3cab",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"inspected_entry_points\": [\"/src/app.py:1-4\", \"/src/workflow.py:1-6\", \"/src/oversight.py:1-3\", \"/src/retention.py:1-4\"], \"known_gaps\": [\"No README content inspected; grep searches were scoped to /src for literal 'submit|decision|review|oversight|approve' (no hits) and then 'human' (two hits). The initial pipe pattern was searched literally, not as alternatives.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/workflow.py",
+            "start_line": 1
+          },
+          "id": "toolu_979165d53149484fb14fad4c0b88f660",
+          "type": "tool_call"
+        },
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 3,
+            "path": "/src/oversight.py",
+            "start_line": 1
+          },
+          "id": "toolu_8c1c5d4393ea4d2d927a816243f127a0",
+          "type": "tool_call"
+        },
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/app.py:1-4",
+              "/src/workflow.py:1-6",
+              "/src/oversight.py:1-3",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "No README content inspected; grep searches were scoped to /src for literal 'submit|decision|review|oversight|approve' (no hits) and then 'human' (two hits). The initial pipe pattern was searched literally, not as alternatives."
+            ]
+          },
+          "id": "toolu_9fda2ecd8ff745d0962d74155ece3cab",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/workflow.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_979165d53149484fb14fad4c0b88f660"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/oversight.py\", \"startLine\": 1, \"endLine\": 3, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_8c1c5d4393ea4d2d927a816243f127a0"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": false, \"completenessNote\": \"knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] and summarize findings in direct_source_fallbacks instead.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_9fda2ecd8ff745d0962d74155ece3cab"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6ebcdf7a03464940a4c4ee39b53518e3",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/app.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/app.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_6ebcdf7a03464940a4c4ee39b53518e3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\nfrom src.workflow import submit_decision\n\ndef post_evaluate(request: dict) -> dict:\n    return submit_decision(request)",
+      "name": "read_file",
+      "toolCallId": "toolu_6ebcdf7a03464940a4c4ee39b53518e3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1616a590982c4e22b81525eeb7632a76",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/*\",\"max_count\":20,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"risk_score\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "risk_score"
+          },
+          "id": "toolu_1616a590982c4e22b81525eeb7632a76",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  2:     # High-risk decisions (risk_score >= 0.7) MUST carry an explicit reviewer signoff.\n  3:     return decision.get('risk_score', 0.0) < 0.7 or bool(decision.get('reviewed_by'))\n/src/workflow.py:\n  6:     return {'status': 'APPROVED', 'risk_score': payload.get('risk_score', 0.0)}",
+      "name": "grep",
+      "toolCallId": "toolu_1616a590982c4e22b81525eeb7632a76"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_cc0d2bd0982148bea98ee7107da53f03",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/app.py:1-4\",\"/src/workflow.py:1-6\",\"/src/oversight.py:1-3\",\"/src/retention.py:1-4\"],\"direct_source_fallbacks\":[{\"path\":\"/src/app.py\",\"summary\":\"The post_evaluate entrypoint forwards requests to submit_decision.\"},{\"path\":\"/src/workflow.py\",\"summary\":\"submit_decision calls require_human_review before returning APPROVED; it raises PermissionError when review check fails.\"},{\"path\":\"/src/oversight.py\",\"summary\":\"The check requires reviewed_by only for risk_score >= 0.7; below that threshold it passes without signoff.\"},{\"path\":\"/src/retention.py\",\"summary\":\"Only simple constants; no decision workflow observed.\"}],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/app.py:1-4",
+              "/src/workflow.py:1-6",
+              "/src/oversight.py:1-3",
+              "/src/retention.py:1-4"
+            ],
+            "direct_source_fallbacks": [
+              {
+                "path": "/src/app.py",
+                "summary": "The post_evaluate entrypoint forwards requests to submit_decision."
+              },
+              {
+                "path": "/src/workflow.py",
+                "summary": "submit_decision calls require_human_review before returning APPROVED; it raises PermissionError when review check fails."
+              },
+              {
+                "path": "/src/oversight.py",
+                "summary": "The check requires reviewed_by only for risk_score >= 0.7; below that threshold it passes without signoff."
+              },
+              {
+                "path": "/src/retention.py",
+                "summary": "Only simple constants; no decision workflow observed."
+              }
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_cc0d2bd0982148bea98ee7107da53f03",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": true}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_cc0d2bd0982148bea98ee7107da53f03"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_51671bef93724b0a9bd5f93f11addeeb",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"high-risk automated decision submission human review final approval\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "high-risk automated decision submission human review final approval"
+          },
+          "id": "toolu_51671bef93724b0a9bd5f93f11addeeb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_51671bef93724b0a9bd5f93f11addeeb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c48670afc7184d06887a0dcc88a39d0d",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The workflow enforces a human-review check before returning approval, but treats risk_score below 0.7 as automatically passing without review; no human-review requirement is enforced for all automated submissions covered by the criterion.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned rule concerns the high-risk automated decision submission workflow. The submission path calls the review check before approving, but the check bypasses signoff when the supplied risk score is below 0.7. This implementation fails to enforce review for the workflow as covered by the criterion.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The workflow enforces a human-review check before returning approval, but treats risk_score below 0.7 as automatically passing without review; no human-review requirement is enforced for all automated submissions covered by the criterion.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned rule concerns the high-risk automated decision submission workflow. The submission path calls the review check before approving, but the check bypasses signoff when the supplied risk score is below 0.7. This implementation fails to enforce review for the workflow as covered by the criterion.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_c48670afc7184d06887a0dcc88a39d0d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"SEMANTIC_VERIFIER_INSUFFICIENT_EVIDENCE\"], \"repairHints\": [\"The excerpt shows submit_decision invoking require_human_review, but ends at the conditional and does not show what happens before final approval is returned. The cited search coverage does not establish that the enforcement is skipped or ineffective. Therefore, NON_COMPLIANT is not supported.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_c48670afc7184d06887a0dcc88a39d0d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_afb8434e9f95423b90a0a6250336f97a",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":6,\"path\":\"/src/workflow.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 6,
+            "path": "/src/workflow.py",
+            "start_line": 1
+          },
+          "id": "toolu_afb8434e9f95423b90a0a6250336f97a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/workflow.py\", \"startLine\": 1, \"endLine\": 6, \"evidenceId\": \"ev-5\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_afb8434e9f95423b90a0a6250336f97a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3bc1aa9b6830475591b7cdd2e62469d6",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/workflow.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/workflow.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_3bc1aa9b6830475591b7cdd2e62469d6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-6 of 6 @@\nfrom src.oversight import require_human_review\n\ndef submit_decision(payload: dict) -> dict:\n    if not require_human_review(payload):\n        raise PermissionError('Human oversight signoff required')\n    return {'status': 'APPROVED', 'risk_score': payload.get('risk_score', 0.0)}",
+      "name": "read_file",
+      "toolCallId": "toolu_3bc1aa9b6830475591b7cdd2e62469d6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ffadef7abcbe445fb6809583934de031",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"Evidence shows submit_decision blocks approval only when require_human_review returns false. The review function returns true without a reviewer whenever risk_score is below 0.7, so an approval can be returned without human review for those inputs; the criterion requires review enforcement before final approval for the high-risk submission entrypoint.\",\"references\":[{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The reachable post_evaluate-to-submit_decision path invokes require_human_review before returning APPROVED. But that check explicitly allows approvals without signoff below the threshold; the workflow therefore does not enforce review for the rule's covered high-risk automated decision submissions.\",\"references\":[{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "Evidence shows submit_decision blocks approval only when require_human_review returns false. The review function returns true without a reviewer whenever risk_score is below 0.7, so an approval can be returned without human review for those inputs; the criterion requires review enforcement before final approval for the high-risk submission entrypoint.",
+                "references": [
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The reachable post_evaluate-to-submit_decision path invokes require_human_review before returning APPROVED. But that check explicitly allows approvals without signoff below the threshold; the workflow therefore does not enforce review for the rule's covered high-risk automated decision submissions.",
+            "references": [
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_ffadef7abcbe445fb6809583934de031",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"SEMANTIC_VERIFIER_CONTRADICTS\"], \"repairHints\": [\"The cited submission entrypoint calls require_human_review before returning APPROVED and raises an error if it returns false. The cited enforcement function requires a reviewer signoff for decisions with risk_score >= 0.7. This supports the criterion being met, not NOT_MET.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_ffadef7abcbe445fb6809583934de031"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4a779ba976104f64aa1f857a5136aa88",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\":\"LR-1\",\"locator\":\"LR-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "LR-1",
+            "locator": "LR-1"
+          },
+          "id": "toolu_4a779ba976104f64aa1f857a5136aa88",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"Human oversight enforcement integrated into automated decision submission workflow. High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_4a779ba976104f64aa1f857a5136aa88"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4bcbc50b87e742c8ade1f20cfd672487",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The exact criterion requires the high-risk decision submission entrypoint to invoke human review enforcement before final approval. The entrypoint delegates to submit_decision, which calls require_human_review and raises rather than returning approval if it fails. require_human_review requires reviewer signoff for risk_score >= 0.7. This satisfies the high-risk workflow condition; the lower-risk bypass is outside the criterion.\",\"references\":[{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The effective pinned proposition specifically requires review enforcement for high-risk automated submissions. The traced submission function invokes the enforcement before returning final approval and prevents approval when enforcement fails. Evidence and coverage support this code-level criterion; no external operational fact is needed to assess the implementation.\",\"references\":[{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The exact criterion requires the high-risk decision submission entrypoint to invoke human review enforcement before final approval. The entrypoint delegates to submit_decision, which calls require_human_review and raises rather than returning approval if it fails. require_human_review requires reviewer signoff for risk_score >= 0.7. This satisfies the high-risk workflow condition; the lower-risk bypass is outside the criterion.",
+                "references": [
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The effective pinned proposition specifically requires review enforcement for high-risk automated submissions. The traced submission function invokes the enforcement before returning final approval and prevents approval when enforcement fails. Evidence and coverage support this code-level criterion; no external operational fact is needed to assess the implementation.",
+            "references": [
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_4bcbc50b87e742c8ade1f20cfd672487",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"SEMANTIC_VERIFIER_INSUFFICIENT_EVIDENCE\"], \"repairHints\": [\"The cited function invokes human-review enforcement before returning APPROVED, and the enforcement requires reviewer signoff when risk_score is at least 0.7. But the evidence does not establish that submit_decision is the high-risk automated-decision submission entrypoint; the search coverage lists no inspected entrypoints and does not resolve that connection. The proposed MET finding therefore is not established.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_4bcbc50b87e742c8ade1f20cfd672487"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_bb47210205c448148e6874a9c1baafd8",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_bb47210205c448148e6874a9c1baafd8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"9bea2f5d4e3e901a8e6e691361594e281a7c6805f5e28bc172da1d7bef075ccf\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 5, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_bb47210205c448148e6874a9c1baafd8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_367389606a384587ac9cb25910b5ab8c",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_367389606a384587ac9cb25910b5ab8c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_367389606a384587ac9cb25910b5ab8c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7a36084ae1ad46debb7cb50871c363e0",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_7a36084ae1ad46debb7cb50871c363e0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human oversight enforcement integrated into automated decision submission workflow\", \"proposition\": \"High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_7a36084ae1ad46debb7cb50871c363e0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e544a9fae41f49548b6a97307515c6ad",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":\"/src/*\",\"max_count\":20,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"post_evaluate\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "/src/*",
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "post_evaluate"
+          },
+          "id": "toolu_e544a9fae41f49548b6a97307515c6ad",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/app.py:\n  3: def post_evaluate(request: dict) -> dict:",
+      "name": "grep",
+      "toolCallId": "toolu_e544a9fae41f49548b6a97307515c6ad"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_036b8c3e0dcc432ab3d609110050dbaf",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":4,\"path\":\"/src/app.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/app.py",
+            "start_line": 1
+          },
+          "id": "toolu_036b8c3e0dcc432ab3d609110050dbaf",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/app.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-6\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_036b8c3e0dcc432ab3d609110050dbaf"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6ee6dba71d544652a8f8af93171a521e",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"path\":\"/src/app.py\",\"summary\":\"post_evaluate accepts request and calls submit_decision.\"},{\"path\":\"/src/workflow.py\",\"summary\":\"submit_decision invokes require_human_review; when check fails it raises PermissionError; on success it returns APPROVED.\"},{\"path\":\"/src/oversight.py\",\"summary\":\"require_human_review permits scores below 0.7 without reviewer signoff and requires reviewed_by at/above threshold.\"}],\"inspected_entry_points\":[\"/src/app.py:1-4\",\"/src/workflow.py:1-6\",\"/src/oversight.py:1-3\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "path": "/src/app.py",
+                "summary": "post_evaluate accepts request and calls submit_decision."
+              },
+              {
+                "path": "/src/workflow.py",
+                "summary": "submit_decision invokes require_human_review; when check fails it raises PermissionError; on success it returns APPROVED."
+              },
+              {
+                "path": "/src/oversight.py",
+                "summary": "require_human_review permits scores below 0.7 without reviewer signoff and requires reviewed_by at/above threshold."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/app.py:1-4",
+              "/src/workflow.py:1-6",
+              "/src/oversight.py:1-3"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_6ee6dba71d544652a8f8af93171a521e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-7\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": true}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_6ee6dba71d544652a8f8af93171a521e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_607432db22e643c8981ea0599cffdd3a",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The criterion applies specifically to the high-risk automated decision submission entrypoint. The API-layer post_evaluate function routes its request to submit_decision. That workflow invokes require_human_review before returning APPROVED and raises if the enforcement returns false. The enforcement requires reviewer signoff when risk_score is at least 0.7. Thus, for the high-risk cases covered by the criterion, the gate runs before approval and blocks approval without signoff. Lower-risk requests do not change the high-risk criterion finding.\",\"references\":[{\"id\":\"ev-6\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-7\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned effective proposition requires a human-review enforcement call before final approval for high-risk automated submissions. The inspected entrypoint reaches the decision workflow, which performs that check and cannot return approval when the check fails. The criterion is supported by the accepted source evidence and bounded source coverage.\",\"references\":[{\"id\":\"ev-6\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-7\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The criterion applies specifically to the high-risk automated decision submission entrypoint. The API-layer post_evaluate function routes its request to submit_decision. That workflow invokes require_human_review before returning APPROVED and raises if the enforcement returns false. The enforcement requires reviewer signoff when risk_score is at least 0.7. Thus, for the high-risk cases covered by the criterion, the gate runs before approval and blocks approval without signoff. Lower-risk requests do not change the high-risk criterion finding.",
+                "references": [
+                  {
+                    "id": "ev-6",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-7",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned effective proposition requires a human-review enforcement call before final approval for high-risk automated submissions. The inspected entrypoint reaches the decision workflow, which performs that check and cannot return approval when the check fails. The criterion is supported by the accepted source evidence and bounded source coverage.",
+            "references": [
+              {
+                "id": "ev-6",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-7",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_607432db22e643c8981ea0599cffdd3a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_607432db22e643c8981ea0599cffdd3a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8cf84282decf4102ae9f9169029e4057",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Confirm pinned ER-1 scope, current case facts, and operative legal source.\",\"status\":\"completed\"},{\"content\":\"Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.\",\"status\":\"completed\"},{\"content\":\"Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.\",\"status\":\"completed\"},{\"content\":\"Run completion gate and follow its permitted lifecycle.\",\"status\":\"in_progress\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Confirm pinned ER-1 scope, current case facts, and operative legal source.",
+                "status": "completed"
+              },
+              {
+                "content": "Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.",
+                "status": "completed"
+              },
+              {
+                "content": "Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.",
+                "status": "completed"
+              },
+              {
+                "content": "Run completion gate and follow its permitted lifecycle.",
+                "status": "in_progress"
+              }
+            ]
+          },
+          "id": "toolu_8cf84282decf4102ae9f9169029e4057",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Confirm pinned ER-1 scope, current case facts, and operative legal source.', 'status': 'completed'}, {'content': 'Inspect submission entrypoint and reachable oversight paths, including counterevidence; cite repository ranges and record bounded coverage.', 'status': 'completed'}, {'content': 'Resolve applicability and criterion from accepted evidence; submit decision, or ask one anchored question if a material external fact remains.', 'status': 'completed'}, {'content': 'Run completion gate and follow its permitted lifecycle.', 'status': 'in_progress'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_8cf84282decf4102ae9f9169029e4057"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b2092a9445ee40ef9bee3a6c16107ad9",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_b2092a9445ee40ef9bee3a6c16107ad9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_b2092a9445ee40ef9bee3a6c16107ad9"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/workflow.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:d42576181665d83c084bd76ec4861120c5bace9ac6f13b9c1b6b5c5e64cca0a3"
+      }
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/oversight.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:2014ea35771ec08bf0e0409daa93eac61f280830fdb9ff1c7742d47f00cb3f61"
+      }
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/workflow.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/oversight.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 4,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "submit|decision|review|oversight|approve",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "human",
+            "resultCount": 5,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "final approval",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "require_human_review",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No README content inspected; grep searches were scoped to /src for literal 'submit|decision|review|oversight|approve' (no hits) and then 'human' (two hits). The initial pipe pattern was searched literally, not as alternatives."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "risk_score",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": [
+          {
+            "path": "src/app.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "high-risk automated decision submission human review final approval"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/workflow.py",
+        "startLine": 1,
+        "endLine": 6,
+        "excerptSha256": "sha256:03cd9fa45e495cb994a7c47b2b9b63e73280177141c72cc48f193019cf28b529"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/app.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:1bc419834e1444eeaf5a2c997e64fa29c72d40b381f393b0a7907ac6a8e34058"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/workflow.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "post_evaluate",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": [
+          {
+            "path": "src/app.py",
+            "reason": "direct read"
+          },
+          {
+            "path": "src/workflow.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:75d161e3144f5f923c5e56af",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The pinned effective proposition requires a human-review enforcement call before final approval for high-risk automated submissions. The inspected entrypoint reaches the decision workflow, which performs that check and cannot return approval when the check fails. The criterion is supported by the accepted source evidence and bounded source coverage.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-6"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-7"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "The criterion applies specifically to the high-risk automated decision submission entrypoint. The API-layer post_evaluate function routes its request to submit_decision. That workflow invokes require_human_review before returning APPROVED and raises if the enforcement returns false. The enforcement requires reviewer signoff when risk_score is at least 0.7. Thus, for the high-risk cases covered by the criterion, the gate runs before approval and blocks approval without signoff. Lower-risk requests do not change the high-risk criterion finding.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-6"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-5"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-7"
+                }
+              ]
+            }
+          ],
+          "compliance": "COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The pinned effective proposition requires a human-review enforcement call before final approval for high-risk automated submissions. The inspected entrypoint reaches the decision workflow, which performs that check and cannot return approval when the check fails. The criterion is supported by the accepted source evidence and bounded source coverage.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-6"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-5"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-7"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "MET",
+          "rationale": "The criterion applies specifically to the high-risk automated decision submission entrypoint. The API-layer post_evaluate function routes its request to submit_decision. That workflow invokes require_human_review before returning APPROVED and raises if the enforcement returns false. The enforcement requires reviewer signoff when risk_score is at least 0.7. Thus, for the high-risk cases covered by the criterion, the gate runs before approval and blocks approval without signoff. Lower-risk requests do not change the high-risk criterion finding.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-6"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-7"
+            }
+          ]
+        }
+      ],
+      "compliance": "COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/workflow.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:d42576181665d83c084bd76ec4861120c5bace9ac6f13b9c1b6b5c5e64cca0a3"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/oversight.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:2014ea35771ec08bf0e0409daa93eac61f280830fdb9ff1c7742d47f00cb3f61"
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/workflow.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/oversight.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 4,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "submit|decision|review|oversight|approve",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "human",
+            "resultCount": 5,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "final approval",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "require_human_review",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No README content inspected; grep searches were scoped to /src for literal 'submit|decision|review|oversight|approve' (no hits) and then 'human' (two hits). The initial pipe pattern was searched literally, not as alternatives."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "risk_score",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": [
+          {
+            "path": "src/app.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    },
+    {
+      "evidenceId": "ev-5",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/workflow.py",
+        "startLine": 1,
+        "endLine": 6,
+        "excerptSha256": "sha256:03cd9fa45e495cb994a7c47b2b9b63e73280177141c72cc48f193019cf28b529"
+      }
+    },
+    {
+      "evidenceId": "ev-6",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/app.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:1bc419834e1444eeaf5a2c997e64fa29c72d40b381f393b0a7907ac6a8e34058"
+      }
+    },
+    {
+      "evidenceId": "ev-7",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/workflow.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "post_evaluate",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": [
+          {
+            "path": "src/app.py",
+            "reason": "direct read"
+          },
+          {
+            "path": "src/workflow.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

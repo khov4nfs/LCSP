@@ -260,12 +260,22 @@ export class AssessmentReportLoader {
         snapshotId: primaryPin.repositorySnapshotId,
         commitSha: primaryPin.repositoryCommit,
       });
+      // Why: Customer-facing cover & document control pages require the assessment's business name, description, and issuance timestamp without exposing internal artifact IDs.
+      // How: Extract bounded non-sensitive metadata directly from the already-loaded authorized Assessment and Artifact entities.
+      // Invariant: Ownership and ACTIVE artifact provenance checks have already passed above before assembling metadata.
+      const reportMeta = {
+        systemName: domainCase.assessment.name ?? null,
+        systemDescription: domainCase.assessment.description ?? null,
+        issuedAt:
+          (artifact.activatedAt ?? artifact.createdAt)?.toISOString() ?? null,
+      };
       return {
         artifactId: artifact.artifactId,
         content: Buffer.from(content),
         contentSha256: sha256Hex(content),
         sourceArtifactSha256: sha256Hex(content),
         repositorySource,
+        reportMeta,
       };
     } catch (error) {
       const failureCode = finalReportFailureCode(error);

@@ -1,3 +1,4 @@
+import { advanceRiskPhase } from "../../services/assessment-risk-phase.js";
 import {
   AGENTIC_RUNTIME_TRANSITION_GUARDS,
   ASSESSMENT_LIFECYCLE_STATES,
@@ -8,6 +9,7 @@ import {
 import {
   ASSESSMENT_COMPLETION_BLOCKER_CODES,
   ASSESSMENT_DECISION_RECORD_STATES,
+  RISK_PHASE_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
   assessmentCompletionGateResultSchema,
@@ -205,6 +207,32 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
         inspection.blockers.length === 0 &&
         lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE
       ) {
+        if (!inspection.snapshot)
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
+        const riskPhase = await advanceRiskPhase(
+          tx,
+          command.assessmentId,
+          inspection.snapshot,
+          command.request.riskAssessment,
+        );
+        // Why: Enforce canonical risk-phase completion using the shared contract constant.
+        if (riskPhase.state !== RISK_PHASE_STATES.COMPLETED)
+          return assessmentCompletionGateResultSchema.parse({
+            lifecycleState,
+            riskPhase,
+            blockers: [
+              {
+                code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RISK_ASSESSMENT_REQUIRED,
+              },
+            ],
+          });
         await this.coordinator.transitionVerifiedInTx(
           {
             assessmentId: command.assessmentId,
@@ -218,6 +246,11 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           ORCHESTRATOR,
         );
         lifecycleState = ASSESSMENT_LIFECYCLE_STATES.FINALIZING;
+        return assessmentCompletionGateResultSchema.parse({
+          lifecycleState,
+          riskPhase,
+          blockers: [],
+        });
       }
       return assessmentCompletionGateResultSchema.parse({
         lifecycleState,

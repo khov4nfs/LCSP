@@ -1,0 +1,42 @@
+{
+  "id": "GENUINE_HITL_2",
+  "group": "GENUINE_OPERATIONAL_HITL",
+  "commitSha": "d908eadff5e6f3104f8ff198f6d8df2a336f0593",
+  "workingTreeDigest": "92d5edbbd0650853",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "9bb047d9b80398129f66bd821088e0afff1be067e0f05ee0270812d9a02fd2a8",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": true,
+  "triggeredHitl": true,
+  "humanRequestCreated": true,
+  "nativeInterruptObserved": true,
+  "checkpointPersisted": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 121009.7,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 121009.7,
+      "triggeredHitl": true,
+      "humanRequestCreated": true,
+      "nativeInterruptObserved": true,
+      "checkpointPersisted": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "tracePath": "evals/reports/live-corpus-v2-d908eadf/traces/cand_GENUINE_HITL_2_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-d908eadf/traces/cand_GENUINE_HITL_2.json"
+}

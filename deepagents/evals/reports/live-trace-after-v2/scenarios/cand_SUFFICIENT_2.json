@@ -1,0 +1,28 @@
+{
+  "id": "SUFFICIENT_2",
+  "group": "SUFFICIENT_ZERO_HITL",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "COMPLIANT",
+  "evidenceCount": 5,
+  "latencyMs": 148131.9,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 148131.9,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "COMPLIANT",
+      "evidenceCount": 5
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after-v2/traces/cand_SUFFICIENT_2.json"
+}

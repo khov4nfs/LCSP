@@ -2,7 +2,7 @@
 
 - Frozen `develop` baseline `c1386ec3c32deea9388c334b54f879e7170f795b`
 - Reviewed PR head `711bf38c930c1f7f9e3cf2c64681cc4645fb6a3b`. Runs on the corrected worktree identify the local input changes separately.
-- PR #670 includes the project-owner-approved `nghi/claude-sonnet-4.6` alias. The owner's equivalence confirmation is the evidence for this configuration decision. Offline/scripted runs use their recorded test setup and provide no independent provider-validation evidence.
+- PR #670 includes the project-owner-approved `claude-sonnet-4-6` alias. The owner's equivalence confirmation is the evidence for this configuration decision. Offline/scripted runs use their recorded test setup and provide no independent provider-validation evidence.
 - [Research inventory and original study criteria](LCSP-final-research-inventory.json) · [Decision matrix and AC1–AC6](LCSP-final-research-decision-matrix.json) · [Trace and results index](LCSP-final-trace-and-results-index.json)
 
 ## 1. Executive summary
@@ -19,12 +19,12 @@ Các lượt kiểm tra kỹ thuật mới cho nghiệm thu cuối có trạng t
 
 ## 3. Evidence boundaries and dependencies
 
-| Gate | Recorded evidence | Open requirement |
-| --- | --- | --- |
-| LCSP-425 official corpus | Nine pinned PDF SHA-256 checks passed. Historical ingestion receipt reports 369 pages, 2,678 chunks and zero gaps, with 251 duplicate-locator disambiguations. | Fresh qualified review of page content, locators, exceptions and effective dates. |
-| P14/P15 | P14 36-case fixture (20 DEV, 16 HOLDOUT). P15 30-case proposal split (17 DEV, 13 HOLDOUT) and two empty overlays. | Qualified reviewed gold and authorized matched holdout runs. |
-| P05 XTRAREG | Separate seeded gold file with 30 obligations (14 DEV, 16 HOLDOUT, 0 EXCLUDED). | Independent annotation and Preparation versus Direct Draft measurements. |
-| LCSP-266 / LCSP-346 / LCSP-424 | Context anchors link scoped memory and native runtime evidence, bounded concurrency and the canonical legal-source constraint. | Verify production behavior in the intended environment for any promotion claim. |
+| Gate                           | Recorded evidence                                                                                                                                              | Open requirement                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| LCSP-425 official corpus       | Nine pinned PDF SHA-256 checks passed. Historical ingestion receipt reports 369 pages, 2,678 chunks and zero gaps, with 251 duplicate-locator disambiguations. | Fresh qualified review of page content, locators, exceptions and effective dates. |
+| P14/P15                        | P14 36-case fixture (20 DEV, 16 HOLDOUT). P15 30-case proposal split (17 DEV, 13 HOLDOUT) and two empty overlays.                                              | Qualified reviewed gold and authorized matched holdout runs.                      |
+| P05 XTRAREG                    | Separate seeded gold file with 30 obligations (14 DEV, 16 HOLDOUT, 0 EXCLUDED).                                                                                | Independent annotation and Preparation versus Direct Draft measurements.          |
+| LCSP-266 / LCSP-346 / LCSP-424 | Context anchors link scoped memory and native runtime evidence, bounded concurrency and the canonical legal-source constraint.                                 | Verify production behavior in the intended environment for any promotion claim.   |
 
 ## 4. Integrated verification and recorded comparisons
 
@@ -49,6 +49,7 @@ The completed Group 1 rerun collected and passed 128 items before the final word
 ### Recorded study metrics
 
 #### A. Legal Rule Preparation (`LCSP-402`, `LCSP-410`, `LCSP-411`)
+
 - **LCSP-402 (P05 XTRAREG, `OFFLINE_FIXTURE`):** `xtrareg_vn_cong_bao_v1_gold.json` has 30 atomic obligations (14 `DEV`, 16 `HOLDOUT`, 0 `EXCLUDED`), `SEEDED_UNREVIEWED` (`reviewers: []`). `validate_xtrareg_source_admission`: 0 errors; `semanticGroundingRate: null`; `LIVE` Preparation vs Direct Draft: `NOT_EXECUTED`.
 - **LCSP-410 (P04 Action/State Relations, `SCRIPTED`):** 6 unreviewed VN review candidates (`p04_vn_relation_review_candidates.json`). Structural mutation and reference-closure tests are indexed; no measured before/after `LIVE` fidelity or P05 non-regression.
 - **LCSP-411 (P06 Traceability, `OFFLINE_DIAGNOSTIC` — `legal-traceability-v1/report.json`):** 36 VN pairs (`DEV=18`, `HOLDOUT=18`; 6 `LINKED`, 8 `NOT_LINKED`, 4 `AMBIGUOUS` per split; `SEEDED_UNREVIEWED`). `PHYSICAL_LIVE` is disabled in code.
@@ -58,6 +59,7 @@ The completed Group 1 rerun collected and passed 128 items before the final word
   - **Negative Result:** **`AMBIGUOUS` F1 = `0.0`** across all 3 strategies on both splits (`PROMPT_TRACEABILITY_V2` falsely linked all 4 `HOLDOUT` `AMBIGUOUS` pairs). `ac3Passed = false`.
 
 #### B. Legal Reasoning & Evidence (`LCSP-405`, `LCSP-408`, `LCSP-414`)
+
 - **LCSP-405 (P01 Grounded Applicability & HITL, `SCRIPTED` + `UNIT_SPEC`):** API `decision-validator.spec.ts` (`43/43` passed) enforces `ALL`/`ANY`/`materialConditionIndices` and exception refutation. The completed question-policy receipt covers scripted HITL, UNKNOWN and registered instruction checks. Holdout precision/recall/F1, HITL necessity, and unnecessary-question rates are **`NOT_ESTABLISHED`** (blocked on empty P15 review overlay & no `LIVE` run).
 - **LCSP-408 (P16 LegalBench-RAG, `OFFLINE_FIXTURE` — `legal-retrieval-v1/report.json`, `@5`):** 34 `SEEDED_UNREVIEWED` queries (`DEV=16`, `HOLDOUT=18`) over 257 articles / 2,308 clauses / 2,427 raw chunks:
   - `PRODUCT_SEARCH_PINNED_LEGAL_SOURCE` (offline keyword proxy): DEV Full-Span Recall@5 `0.0`, No-Result `0.375`; HOLDOUT Full-Span Recall@5 `0.0`, No-Result `0.2778`, Material Context `0/4`.
@@ -66,6 +68,7 @@ The completed Group 1 rerun collected and passed 128 items before the final word
 - **LCSP-414 (S01 Cross-Artifact Traceability, `SCRIPTED`):** All 25 collected items passed, including 19 parameterized link mutations. The native report observes four stages: consistent INITIAL, conflicting WAITING_FOR_HUMAN, conflicting RESUME_FINAL and missing-deployment WAITING_FOR_HUMAN. It records four covered observations, two linked/final findings, one resolved HITL and two expected unresolved stages. Verified returned legal bytes and semantic acceptance remain unestablished.
 
 #### C. Repository Investigation & Baselines (`LCSP-401`, `LCSP-406`, `LCSP-407`, `LCSP-409`, `LCSP-412`)
+
 - **LCSP-401 (P17 RAG B1, `SCRIPTED` — `pilot-b1-vn-v1/report.json`):** Semantic Reliability Overall `6/39` (`pass^1 = pass^3 = 0.153846`, 0 authority violations; DEV `3/18`, HOLDOUT `3/21`); Technical Controls `9/57`; mean latency `2.371 ms` (HOLDOUT); `0` physical attempts, `0` expert reviews.
 - **LCSP-406 (P03 Delegated Reconciliation, `SCRIPTED` + `UNIT_SPEC`):** Enforces runtime-traced `record_search_coverage` and Root independent re-read/citation. The focused standalone receipt covers five scripted cases. A paired delegation/no-delegation report and physical recall, false-positive and cost metrics remain unestablished.
 - **LCSP-407 (P12 Agentless B2 vs B1 vs B4, `SCRIPTED`):** `comparative_benchmark.py` and `rag_baseline.py` hard-block `LIVE` (`PermissionError`: `P12_LIVE_COMPARABILITY_NOT_ESTABLISHED`, `B2_LIVE_GOVERNANCE_NOT_IMPLEMENTED`) and enforce `>= 3` trials. The native `run_benchmark` executes B4 against the shared outcome contract. The recorded three-case scripted smoke produced nine paired rows and three same-thread B5 HITL pairs. Zero pairs satisfied the matched-success criterion. Semantic comparison and resource parity remain unverified.
@@ -76,6 +79,7 @@ The completed Group 1 rerun collected and passed 128 items before the final word
 - **LCSP-412 (P02 Deterministic Policy Baseline, `OFFLINE_FIXTURE` + `SCRIPTED`):** Deterministic baseline matches `32/32` fixture labels (`16` DEV, `16` HOLDOUT — skewed with `12/16` `NOT_APPLICABLE`, `SEEDED_UNREVIEWED`). Root `SCRIPTED` smoke: `32/32` executed, `0` errors, `32/32` citation anchors match, `6/32` verdict match, `NOT_SCORED`.
 
 #### D. Runtime & User-Facing Reliability (`LCSP-403`, `LCSP-404`, `LCSP-413`)
+
 - **LCSP-403 (P18 Adaptive Investigation, `SCRIPTED` — `p18-adaptive-ablation-v1/ablation_report.json`):** 7 cases (`DEV=3`, `HOLDOUT=3`, `FAULT=1`; 9 stage outcomes/arm; `sharedRepositorySplits=True`; `$0.0` spend; `LIVE_ABLATION_NOT_RUN`):
   - `FIXED_BASELINE` vs `ADAPTIVE_REACT`: `pass^1` overall `0.0` (`0/8`) -> `1.0` (`8/8`); fault recovery `0.0` -> `1.0`; false-compliance overall `0.8333` -> `0.0`; evidence recall `0.0` -> `1.0`; redundant tool calls `6` -> `0`; search-hint leakage `8` -> `0`; error/zero-hit pivot rate `0.0` -> `1.0`.
   - **Trade-offs / Negative Results:** `todoTraceability` is `0.75` (not `1.0`, due to `WAITING_FOR_HUMAN` unverified bindings); scripted invocations increased (`115` vs `66`) and mean latency increased (`299.52 ms` vs `219.35 ms`).
@@ -93,13 +97,13 @@ The completed Group 1 rerun collected and passed 128 items before the final word
 
 ## 6. LCSP-428 acceptance
 
-| Criterion | Disposition | Evidence or closure |
-| --- | --- | --- |
-| AC1 | Partial | All 17 merge/ancestry records and per-study criteria mapped. Independent review is outstanding. |
-| AC2 | Partial | Official PDF hashes and shared fixture pins established. Qualified source review and semantic gold outstanding. |
-| AC3 | Partial | Native official-source Preparation and pinned HTTP product access passed in one run. Local Chromium passed separately. Close with native Root on those same pins through final browser findings, plus attributable required CI. |
-| AC4 | Blocked | Reviewed gold and explicitly authorized physical comparison unavailable. P12 LIVE governance remains a dependency. |
-| AC5 | Partial | Interim consolidation accepted and archive approval owner-confirmed. Final empirical and complete independent review remain open. |
-| AC6 | Partial | Native Root/Researcher authority and scripted controls preserved. End-to-end source integrity and tenant isolation acceptance require a pinned integrated receipt. |
+| Criterion | Disposition | Evidence or closure                                                                                                                                                                                                             |
+| --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC1       | Partial     | All 17 merge/ancestry records and per-study criteria mapped. Independent review is outstanding.                                                                                                                                 |
+| AC2       | Partial     | Official PDF hashes and shared fixture pins established. Qualified source review and semantic gold outstanding.                                                                                                                 |
+| AC3       | Partial     | Native official-source Preparation and pinned HTTP product access passed in one run. Local Chromium passed separately. Close with native Root on those same pins through final browser findings, plus attributable required CI. |
+| AC4       | Blocked     | Reviewed gold and explicitly authorized physical comparison unavailable. P12 LIVE governance remains a dependency.                                                                                                              |
+| AC5       | Partial     | Interim consolidation accepted and archive approval owner-confirmed. Final empirical and complete independent review remain open.                                                                                               |
+| AC6       | Partial     | Native Root/Researcher authority and scripted controls preserved. End-to-end source integrity and tenant isolation acceptance require a pinned integrated receipt.                                                              |
 
 Keep LCSP-428 open until the final gates are satisfied.

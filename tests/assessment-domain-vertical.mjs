@@ -158,8 +158,23 @@ const LOCATORS = [
   "art-6::cl-1",
 ];
 const DOC = "SYNTHETIC-NOTICE-INSTRUMENT";
+const noticeDuties = {
+  retention: "Set notice retention days to seven.",
+  timestamp: "Preserve the notice receipt timestamp.",
+  encryption: "Encrypt the notice payload before storage.",
+  video: "Record the video recording timestamp.",
+};
+const noticeLegalText = {
+  "art-1::cl-1": `Applies to video recording services. ${noticeDuties.video}`,
+  "art-2": noticeDuties.retention,
+  "art-2::cl-1": noticeDuties.encryption,
+  "art-3::cl-1": noticeDuties.timestamp,
+  "art-4::cl-1::pt-a": noticeDuties.encryption,
+  "art-5::cl-1::pt-a": noticeDuties.retention,
+  "art-5::cl-1::pt-b": noticeDuties.retention,
+};
 const contentFor = (locator, variant) =>
-  `content ${locator}${variant === "b" && locator === "art-5::cl-1" ? " v2" : ""}`;
+  `content ${locator}${noticeLegalText[locator] ? ` ${noticeLegalText[locator]}` : ""}${variant === "b" && locator === "art-5::cl-1" ? " v2" : ""}`;
 const twentyRulePacket = () => {
   const reference = (locator) => ({
     documentId: DOC,
@@ -186,7 +201,12 @@ const twentyRulePacket = () => {
       legalRequirement: {
         legalRequirementId,
         title: `Synthetic requirement ${ordinal}`,
-        proposition: `Requirement ${ordinal} governs the synthetic service.`,
+        proposition:
+          ordinal === 3
+            ? noticeDuties.retention
+            : ordinal === 9
+              ? noticeDuties.encryption
+              : `Requirement ${ordinal} governs the synthetic service.`,
         applicabilityConditions: [
           "Applies to the service that stores notices.",
         ],
@@ -384,7 +404,7 @@ try {
         hashes: Object.fromEntries(
           LOCATORS.map((l) => [l, contentHash(contentFor(l, "a"))]),
         ),
-        ...(packet ? { packet } : {}),
+        ...(packet ? { packet } : { noticeAssessmentFixture: true }),
       }),
     );
     // The activation event (delivered to the real consumer) starts the one automatic run.
@@ -429,7 +449,13 @@ try {
   mkdirSync(path.join(repoDir, "src"));
   writeFileSync(
     path.join(repoDir, "src/retention.py"),
-    "a = 1\nb = 2\nkeep_days = 7\nc = 4\n",
+    [
+      "# Synthetic notice storage service; not a video recording service.",
+      "def store_notice(notice_payload, receipt_timestamp):",
+      "    keep_days = 7",
+      '    return {"plaintext": notice_payload, "receipt_timestamp": receipt_timestamp, "retention_days": keep_days}',
+      "",
+    ].join("\n"),
   );
 
   const newAssessment = async (name, actor = owner) => {
@@ -1446,17 +1472,37 @@ try {
       body: {},
     });
     eq(finalization.status, 200, JSON.stringify(finalization.body));
-    eq(finalization.body.data, {
-      lifecycleState: ASSESSMENT_LIFECYCLE_STATES.FINALIZING,
-      blockers: [],
+    eq(finalization.body.data.lifecycleState, ASSESSMENT_LIFECYCLE_STATES.ACTIVE);
+    eq(finalization.body.data.riskPhase.state, "STARTED");
+    const unknownRiskPredicate = {
+      finding: "UNKNOWN", rationale: "Synthetic fixture has no operative statutory corpus.",
+      evidenceIds: [], legalRefs: [],
+    };
+    const riskCompleted = await runtime(A.id, "finalization", {
+      lease: finalizer.leaseToken,
+      body: { riskAssessment: {
+        token: finalization.body.data.riskPhase.token,
+        findings: [{ assessmentRuleId: "ER-XREF", riskBasis: null }],
+        statutory: { isAiSystem: unknownRiskPredicate, catalogueRows: [],
+          mediumRiskCondition: unknownRiskPredicate, mediumRiskExclusion: unknownRiskPredicate },
+      } },
     });
+    eq(riskCompleted.status, 200, JSON.stringify(riskCompleted.body));
+    eq(riskCompleted.body.data.lifecycleState, ASSESSMENT_LIFECYCLE_STATES.FINALIZING);
+    eq(riskCompleted.body.data.riskPhase.state, "COMPLETED");
+    eq(riskCompleted.body.data.blockers, []);
     const reportRequest = {
       kind: ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT,
       summary: "The assessment findings are complete.",
       findings: ["ER-DEF", "ER-RET", "ER-XREF"].map((assessmentRuleId) => ({
         assessmentRuleId,
         summary: "The finding follows the accepted rule decision.",
-        recommendations: [],
+        // Why: LCSP-439 V3 PDF check asserts a KN-01 recommendation entry; provide one concrete
+        // remediation item on the NON_COMPLIANT rule so boundedActionPlan renders KN-01.
+        recommendations:
+          assessmentRuleId === "ER-XREF"
+            ? ["Implement the required cross-reference notice disclosure."]
+            : [],
       })),
     };
     for (const summary of [
@@ -1814,14 +1860,26 @@ try {
     const pdfParser = new PDFParse({ data: pdfBytes });
     const pdfText = await pdfParser.getText();
     await pdfParser.destroy();
-    for (const heading of [
-      "KẾT QUẢ ĐÁNH GIÁ",
-      "DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
-      "DANH MỤC NGHĨA VỤ ĐƯỢC ĐÁNH GIÁ",
-      "CHI TIẾT TỪNG NGHĨA VỤ",
-      "KẾ HOẠCH HÀNH ĐỘNG",
-      "PHẠM VI, GIỚI HẠN VÀ NGUỒN TRUY VẾT",
-    ]) {
+    const expectedHeadings = isV3
+      ? [
+          "I. Kết luận và tóm tắt điều hành",
+          "II. Đối tượng, phạm vi và phương pháp",
+          "III. Căn cứ pháp lý và khả năng áp dụng",
+          "IV. Phân loại rủi ro pháp lý của hệ thống AI",
+          "V. Phương pháp đánh giá rủi ro của nhận định",
+          "VI. Danh mục và nhận định theo nghĩa vụ pháp lý",
+          "VII. Kiến nghị và kế hoạch khắc phục",
+          "VIII. Kết luận và giới hạn đánh giá",
+        ]
+      : [
+          "KẾT QUẢ ĐÁNH GIÁ",
+          "DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
+          "DANH MỤC NGHĨA VỤ ĐƯỢC ĐÁNH GIÁ",
+          "CHI TIẾT TỪNG NGHĨA VỤ",
+          "KẾ HOẠCH HÀNH ĐỘNG",
+          "PHẠM VI, GIỚI HẠN VÀ NGUỒN TRUY VẾT",
+        ];
+    for (const heading of expectedHeadings) {
       ok(
         pdfText.text.includes(heading) ||
           pdfText.text.includes(
@@ -1830,8 +1888,35 @@ try {
         `PDF contains section ${heading}`,
       );
     }
-    for (const id of [A.id, artifact.id, "ER-RET", "LR-RET", "art-1", DOC])
-      ok(pdfText.text.includes(id), `PDF contains canonical identifier ${id}`);
+    if (isV3) {
+      const normalizedPdfText = pdfText.text.normalize("NFC").replace(/\s+/gu, " ");
+      // Why: Assessment A uses scripted_preparation.py (title "Rule LR-RET") and seedLegalSource
+      // (verifiedDocumentTitle "Official notice"), while V3 PDF hides raw IDs (A.id, artifact.id, ER-RET).
+      for (const expectedText of [
+        "NV-01",
+        "PL-01",
+        "KN-01",
+        "Rule LR-RET",
+        "Điều 1",
+        "Official notice",
+        "chỉ mang tính tham khảo kỹ thuật",
+        "Trang 1 trên",
+      ]) {
+        ok(
+          normalizedPdfText.includes(expectedText),
+          `V3 PDF contains business-readable content: ${expectedText}`,
+        );
+      }
+      for (const hiddenId of [A.id, artifact.id, "ER-RET"]) {
+        ok(
+          !normalizedPdfText.includes(hiddenId),
+          `V3 PDF omits raw technical identifier: ${hiddenId}`,
+        );
+      }
+    } else {
+      for (const id of [A.id, artifact.id, "ER-RET", "LR-RET", "art-1", DOC])
+        ok(pdfText.text.includes(id), `PDF contains canonical identifier ${id}`);
+    }
     eq(
       (
         await fetchWithDeadline(
@@ -1867,9 +1952,17 @@ try {
       [artifact.id, `${artifact.requestDigest}-tampered`],
       /published artifact is immutable/,
     );
+    // Why: LCSP-437 canonical statutory risk and finding risk statuses legitimately use "UNKNOWN" when no
+    // operative statutory corpus or risk review applies, whereas compliance decisions, findings, and narrative
+    // summary must still contain no unresolved outcome language.
+    const {
+      statutoryRiskClassification: _statutoryRisk,
+      riskAssessment: _findingRisk,
+      ...complianceArtifactContent
+    } = reportArtifact;
     ok(
       !/\b(?:UNKNOWN|PARTIAL|NEEDS_CONTEXT|TBD)\b|open questions?|unresolved decision/i.test(
-        content,
+        JSON.stringify(complianceArtifactContent),
       ),
       "final artifact contains no unresolved outcome language",
     );

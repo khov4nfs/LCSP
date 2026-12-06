@@ -34,7 +34,7 @@ function repository(
   };
 }
 
-test("every pinned repository is listed with its own commit, prefix, scope and evidence count", () => {
+test("every pinned repository is listed with business-readable scope, visibility, and evidence count without hashes or commits", () => {
   setAppLocale("en");
   const view = render(
     <ReportRepositorySet
@@ -61,16 +61,24 @@ test("every pinned repository is listed with its own commit, prefix, scope and e
     />,
   );
   const text = view.textContent ?? "";
-  assert.ok(text.includes(digest));
-  assert.ok(text.includes("web · acme/web-app"));
-  assert.ok(text.includes("api · acme/billing-api"));
-  assert.ok(text.includes("c".repeat(40)));
+  assert.ok(text.includes("acme/web-app"));
+  assert.ok(text.includes("acme/billing-api"));
   assert.ok(text.includes("services/billing"));
-  // A limited repository is not averaged into the other one's full visibility.
+  assert.ok(text.includes("Entire repository"));
   assert.ok(
-    text.includes("SUBTREE · KNOWN_LIMITED (PARTIAL_COVERAGE_RECORDED)"),
+    text.includes(
+      "Selected directory · Limited visibility (Only partial search coverage was recorded)",
+    ),
   );
-  assert.ok(text.includes("WHOLE_REPOSITORY · KNOWN_FULL"));
+  assert.ok(text.includes("Whole repository · Full visibility"));
+  // Technical digests, commit hashes, and raw enum codes should not appear in customer view.
+  assert.ok(!text.includes(digest));
+  assert.ok(!text.includes("c".repeat(40)));
+  assert.ok(!text.includes("WHOLE_REPOSITORY"));
+  assert.ok(!text.includes("KNOWN_FULL"));
+  assert.ok(!text.includes("SUBTREE"));
+  assert.ok(!text.includes("KNOWN_LIMITED"));
+  assert.ok(!text.includes("PARTIAL_COVERAGE_RECORDED"));
   assert.equal(view.querySelectorAll("li").length, 2);
 });
 

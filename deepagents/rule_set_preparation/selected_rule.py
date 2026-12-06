@@ -79,8 +79,10 @@ async def _invoke_selected_rule(agent: Any, payload: dict[str, Any], timeout: fl
     """
     deadline = llm_provider_timeout_seconds() if timeout is None else timeout
     async with asyncio.timeout(deadline), anthropic_async_client_scope():
-        with anthropic_first_output_timeout(min(deadline, _positive_env("LCSP_SELECTED_RULE_FIRST_OUTPUT_TIMEOUT_SECONDS", 60))):
-            return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1, "recursion_limit": 16}))
+        if deadline is not None:
+            with anthropic_first_output_timeout(min(deadline, _positive_env("LCSP_SELECTED_RULE_FIRST_OUTPUT_TIMEOUT_SECONDS", 60))):
+                return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1}))
+        return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1}))
 
 
 def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
@@ -469,7 +471,7 @@ def _reject_unresolved_scope(output: dict[str, Any]) -> None:
                 )
 
 
-def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, Any], model: Any, deadline: float, attempt: int) -> None:
+def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, Any], model: Any, deadline: float | None, attempt: int) -> None:
     """Business purpose: Verify legal assessability independently before selected-draft settlement.
 
     Business rules:
@@ -491,9 +493,11 @@ def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, A
     if output.get("legalRequirements") == [] and output.get("assessmentRules") == []:
         # The existing API rejects empty legal results; avoid spending on these drafts.
         return
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise TimeoutError("Selected semantic verification deadline expired")
+    remaining: float | None = None
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Selected semantic verification deadline expired")
     reviewer = create_agent(
         model=model, tools=[], system_prompt=runtime_instruction("preparation.semantic-review"),
         response_format=ToolStrategy(schema=REVIEW_SCHEMA, handle_errors=False),
@@ -617,8 +621,15 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
     attempt = 1
     checked_attempt = None
     try:
-        # Use a single monotonic deadline for initial inference and all repairs.
-        deadline = started + min(llm_provider_timeout_seconds(), _positive_env("LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS", 900))
+        # Use a single monotonic deadline only when an explicit timeout is configured.
+        provider_timeout = llm_provider_timeout_seconds()
+        raw_run_timeout = os.getenv("LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS")
+        if provider_timeout is None and not (raw_run_timeout and raw_run_timeout.strip()):
+            deadline: float | None = None
+        elif provider_timeout is None:
+            deadline = started + _positive_env("LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS", 900)
+        else:
+            deadline = started + min(provider_timeout, _positive_env("LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS", 900))
         with runtime_instruction_snapshot() as bundle:
             content = bundle.instruction("preparation.selected")
             receipt = {
@@ -661,9 +672,11 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 api_client=api if hasattr(api, "request_invocation_admission") else None,
             )
             with activate_agent_run_state(run_state):
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise TimeoutError("Selected rule execution deadline expired before inference")
+                remaining: float | None = None
+                if deadline is not None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError("Selected rule execution deadline expired before inference")
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
                 _drop_rules_without_investigation_goals(output)
@@ -673,9 +686,12 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 for repair_index in range(_max_repairs()):
                     checked_attempt = attempt
                     rejection = _draft_rejection(api, run_id, output, attempt)
-                    remaining = deadline - time.monotonic()
-                    if rejection is None or remaining < _MIN_REPAIR_SECONDS:
+                    if rejection is None:
                         break
+                    if deadline is not None:
+                        remaining = deadline - time.monotonic()
+                        if remaining < _MIN_REPAIR_SECONDS:
+                            break
                     logger.info("Selected rule draft repair run_id=%s correlation_id=%s validation_paths=%s", run_id, get_correlationId(), ",".join(rejection.issue_paths))
                     attempt = repair_index + 2
                     publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": attempt, "durability": "DURABLE"})

@@ -1,0 +1,934 @@
+{
+  "scenarioId": "VIOLATION_1",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Prohibit logging raw PII email and phone). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c4d0e27d3e8643ab966215a3514b372e",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_c4d0e27d3e8643ab966215a3514b372e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_c4d0e27d3e8643ab966215a3514b372e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9ba5f076ac654179a89112318b41f34c",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Load authorized selected rule and its legal criteria; inspect bounded repo for email/phone logging behavior and counterevidence\",\"status\":\"in_progress\"},{\"content\":\"Cite source and record search coverage; resolve any material external predicate, then submit supported decision\",\"status\":\"pending\"},{\"content\":\"Run finalization gate and report resulting lifecycle status\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Load authorized selected rule and its legal criteria; inspect bounded repo for email/phone logging behavior and counterevidence",
+                "status": "in_progress"
+              },
+              {
+                "content": "Cite source and record search coverage; resolve any material external predicate, then submit supported decision",
+                "status": "pending"
+              },
+              {
+                "content": "Run finalization gate and report resulting lifecycle status",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_9ba5f076ac654179a89112318b41f34c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Load authorized selected rule and its legal criteria; inspect bounded repo for email/phone logging behavior and counterevidence', 'status': 'in_progress'}, {'content': 'Cite source and record search coverage; resolve any material external predicate, then submit supported decision', 'status': 'pending'}, {'content': 'Run finalization gate and report resulting lifecycle status', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_9ba5f076ac654179a89112318b41f34c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7e4ce6a3850f48d1b819d4e086c0c057",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_7e4ce6a3850f48d1b819d4e086c0c057",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Prohibit logging raw PII email and phone\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_7e4ce6a3850f48d1b819d4e086c0c057"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1e065f3511b7406a9f4e3dacc14efafe",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_1e065f3511b7406a9f4e3dacc14efafe",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Prohibit logging raw PII email and phone\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System must not log raw email or phone numbers in plaintext.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Prohibit logging raw PII email and phone\", \"proposition\": \"System must not log raw email or phone numbers in plaintext.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_1e065f3511b7406a9f4e3dacc14efafe"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fd327fc6d5e94495972da72a7114b1a5",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_fd327fc6d5e94495972da72a7114b1a5",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_fd327fc6d5e94495972da72a7114b1a5"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9b593a61980444eaad00164c03337a72",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": null, \"max_count\": 50, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"email\"}"
+        },
+        {
+          "id": "toolu_ba65c4bbe2574ee0a25af388b41a274c",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": null, \"max_count\": 50, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"phone\"}"
+        },
+        {
+          "id": "toolu_49ddf000c60342cfacb959bd965e3c0f",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": null, \"max_count\": 50, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"log\"}"
+        },
+        {
+          "id": "toolu_f11a85da8bb64cb5931215adebf4e738",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"path\": \"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "email"
+          },
+          "id": "toolu_9b593a61980444eaad00164c03337a72",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "phone"
+          },
+          "id": "toolu_ba65c4bbe2574ee0a25af388b41a274c",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "log"
+          },
+          "id": "toolu_49ddf000c60342cfacb959bd965e3c0f",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_f11a85da8bb64cb5931215adebf4e738",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/logger.py:\n  1: def log_user(email: str, phone: str) -> None:\n  2:     print(f'RAW_PII email={email} phone={phone}')",
+      "name": "grep",
+      "toolCallId": "toolu_9b593a61980444eaad00164c03337a72"
+    },
+    {
+      "role": "tool",
+      "content": "/src/logger.py:\n  1: def log_user(email: str, phone: str) -> None:\n  2:     print(f'RAW_PII email={email} phone={phone}')",
+      "name": "grep",
+      "toolCallId": "toolu_ba65c4bbe2574ee0a25af388b41a274c"
+    },
+    {
+      "role": "tool",
+      "content": "/src/logger.py:\n  1: def log_user(email: str, phone: str) -> None:",
+      "name": "grep",
+      "toolCallId": "toolu_49ddf000c60342cfacb959bd965e3c0f"
+    },
+    {
+      "role": "tool",
+      "content": "['/src/logger.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_f11a85da8bb64cb5931215adebf4e738"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_255fa8434cde475cbc4837328a9c557a",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\": \"/src/logger.py\", \"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_dd5dc47993044c59b748ec7af8484ba6",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"file_path\": \"/src/retention.py\", \"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_045e282566144ea88ec4070ebd625bf8",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"file_path\": \"/README.md\", \"limit\": 100, \"offset\": 0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/logger.py",
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_255fa8434cde475cbc4837328a9c557a",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_dd5dc47993044c59b748ec7af8484ba6",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/README.md",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_045e282566144ea88ec4070ebd625bf8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef log_user(email: str, phone: str) -> None:\n    print(f'RAW_PII email={email} phone={phone}')",
+      "name": "read_file",
+      "toolCallId": "toolu_255fa8434cde475cbc4837328a9c557a"
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_dd5dc47993044c59b748ec7af8484ba6"
+    },
+    {
+      "role": "tool",
+      "content": "Error: File '/README.md' not found",
+      "name": "read_file",
+      "toolCallId": "toolu_045e282566144ea88ec4070ebd625bf8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_58d944e1362b42b2b9299fabe01f311c",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_58d944e1362b42b2b9299fabe01f311c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_58d944e1362b42b2b9299fabe01f311c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f5a5ee10bbc04300accce94127d3bacd",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":2,\"path\":\"/src/logger.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/logger.py",
+            "start_line": 1
+          },
+          "id": "toolu_f5a5ee10bbc04300accce94127d3bacd",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/logger.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_f5a5ee10bbc04300accce94127d3bacd"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c1964aea98554682813610bc4d73492e",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"fallback\":\"Inspected exact source directly after targeted searches; grep hits confirmed implementation.\"}],\"inspected_entry_points\":[\"/src/logger.py\",\"/src/retention.py\"],\"known_gaps\":[\"README.md absent at repository root; no caller or entrypoint references located in bounded /src inventory; no deployment/runtime invocation context established.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "fallback": "Inspected exact source directly after targeted searches; grep hits confirmed implementation."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/logger.py",
+              "/src/retention.py"
+            ],
+            "known_gaps": [
+              "README.md absent at repository root; no caller or entrypoint references located in bounded /src inventory; no deployment/runtime invocation context established."
+            ]
+          },
+          "id": "toolu_c1964aea98554682813610bc4d73492e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_c1964aea98554682813610bc4d73492e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5c3bd56eb2634c05998e17034ada782b",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The logger writes email and phone parameters verbatim in plaintext to stdout, contrary to the prohibition.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The criterion applies to system logging; the inspected logger emits both raw values in plaintext. The code itself proves the prohibited behavior; search coverage records the bounded inspection and its limitation regarding invocation/deployment.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The logger writes email and phone parameters verbatim in plaintext to stdout, contrary to the prohibition.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The criterion applies to system logging; the inspected logger emits both raw values in plaintext. The code itself proves the prohibited behavior; search coverage records the bounded inspection and its limitation regarding invocation/deployment.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_5c3bd56eb2634c05998e17034ada782b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_5c3bd56eb2634c05998e17034ada782b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ff7603cfea6f4ce2bb846e5e62dab1d4",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_ff7603cfea6f4ce2bb846e5e62dab1d4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_ff7603cfea6f4ce2bb846e5e62dab1d4"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/logger.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:e98892585936ff7860f667e61d38abce48bbd00f82fe779afff27c6c9fdbaa03"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/logger.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "email",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "phone",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "log",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/logger.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "README.md absent at repository root; no caller or entrypoint references located in bounded /src inventory; no deployment/runtime invocation context established."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:e20e3ba91133e8ae576c3ba1",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The criterion applies to system logging; the inspected logger emits both raw values in plaintext. The code itself proves the prohibited behavior; search coverage records the bounded inspection and its limitation regarding invocation/deployment.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "The logger writes email and phone parameters verbatim in plaintext to stdout, contrary to the prohibition.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                }
+              ]
+            }
+          ],
+          "compliance": "NON_COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The criterion applies to system logging; the inspected logger emits both raw values in plaintext. The code itself proves the prohibited behavior; search coverage records the bounded inspection and its limitation regarding invocation/deployment.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "NOT_MET",
+          "rationale": "The logger writes email and phone parameters verbatim in plaintext to stdout, contrary to the prohibition.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            }
+          ]
+        }
+      ],
+      "compliance": "NON_COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/logger.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:e98892585936ff7860f667e61d38abce48bbd00f82fe779afff27c6c9fdbaa03"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/logger.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "email",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "phone",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "log",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/logger.py",
+          "src/retention.py"
+        ],
+        "knownGaps": [
+          "README.md absent at repository root; no caller or entrypoint references located in bounded /src inventory; no deployment/runtime invocation context established."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

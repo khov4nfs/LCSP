@@ -1630,7 +1630,7 @@
     "path": "deepagents/config/model_routes.yaml",
     "committedRevision": "711bf38c930c1f7f9e3cf2c64681cc4645fb6a3b",
     "previous": "claude-sonnet-4-6",
-    "alias": "nghi/claude-sonnet-4.6",
+    "alias": "claude-sonnet-4-6",
     "equivalenceEvidence": "PROJECT_OWNER_CONFIRMATION",
     "independentProviderValidation": "NOT_PERFORMED"
   },

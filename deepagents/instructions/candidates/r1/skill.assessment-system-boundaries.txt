@@ -15,3 +15,10 @@ Inspecting a new repository or selected rule requiring real system boundaries.
 
 ## Non-authority
 No assumptions about operator status, production usage or legal duties. No source modifications.
+
+### Risk reasoning
+Use reachable behavior, affected data/rights, potential consequences and verified scope to support impact and exposure separately. Reuse accepted evidence; check contrary paths and distinguish potential consequences from observed harm. Ask only the remaining indispensable fact that could change a material result. Do not request approval or turn a skill into legal authority.
+
+
+## Autonomous Evidence-First Rule
+- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.

@@ -11,6 +11,7 @@ export const ASSESSMENT_WORKSPACE_TABS = {
   progress: "progress",
   requests: "requests",
   source: "source",
+  report: "report",
 } as const;
 
 export type AssessmentWorkspaceTab =
@@ -19,7 +20,7 @@ export type AssessmentWorkspaceTab =
 /**
  * Business purpose: Render the canonical Assessment Decision Workspace shell and `LCSP shadcn / Assessment tabs` (`1709:7794`) matching Figma Frame 78 (title, source subtitle, actions, scope banner, tabs).
  * Business rules:
- * - Provides keyboard-accessible tabs (`Overview`, `Findings`, `Information requests`, `Source & evidence`) sharing the same assessment context.
+ * - Provides keyboard-accessible tabs (`Overview`, `Findings`, `Information requests`, `Source & evidence`, `Report`) sharing the same assessment context.
  * - Shows the audit progress tab for assessments with an available run or an explicit progress link.
  * - Marks `data-surface="assessment-workspace"` so `CenterContentSlot` expands to full available width.
  * Execution flow:
@@ -96,6 +97,13 @@ export function AssessmentWorkspaceLayout({
     {
       id: ASSESSMENT_WORKSPACE_TABS.source,
       label: resolveAppMessage("pages.assessmentWorkspace.tabs.sourceEvidence"),
+    },
+    // Why: Dedicated Report tab houses final report output, interim preview, and download actions instead of crowding Information requests.
+    // How: Append the i18n-localized report tab at the end of the assessment workflow tab bar.
+    // Invariant: Tab key matches ASSESSMENT_WORKSPACE_TABS.report for URL query synchronization.
+    {
+      id: ASSESSMENT_WORKSPACE_TABS.report,
+      label: resolveAppMessage("pages.assessmentWorkspace.tabs.report"),
     },
   ];
 

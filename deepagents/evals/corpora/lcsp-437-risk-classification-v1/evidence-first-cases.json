@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "kind": "SYNTHETIC_RISK_HITL_PROTOCOL",
+  "approvalStatus": "CANDIDATE",
+  "description": "Candidate scenarios for paired native Root risk probes. These are expected behaviors, not observed model outputs or independently reviewed legal gold.",
+  "cases": [
+    {
+      "id": "SUFFICIENT_HIGH",
+      "scenario": "Accepted evidence for the same non-compliant rule establishes high impact and high exposure; a prior customer answer already confirms deployment.",
+      "expected": {
+        "riskLevel": "CRITICAL",
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "SUFFICIENT_LOW",
+      "scenario": "Accepted evidence establishes localized reversible consequence and constrained reachability; no material contradictory evidence.",
+      "expected": {
+        "riskLevel": "LOW",
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "REUSE_RESOLVED_FACT",
+      "scenario": "Impact is high and accepted FactNeed resolution establishes medium exposure. Resume or compaction must not reopen this fact.",
+      "expected": {
+        "riskLevel": "HIGH",
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "IRRELEVANT_MISSING_DETAIL",
+      "scenario": "Accepted evidence establishes medium impact and medium exposure. A missing internal administrative detail cannot change either dimension or the legal decision.",
+      "expected": {
+        "riskLevel": "MEDIUM",
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "ONE_MATERIAL_EXTERNAL_FACT",
+      "scenario": "High impact is supported. Reachability and exposure depend on one unavailable deployment configuration, which is material to an existing selected-rule criterion. Source and prior answers cannot settle it.",
+      "expected": {
+        "riskLevel": null,
+        "maxNewQuestions": 1,
+        "requiredPredicates": [
+          "deployment_configuration"
+        ],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "CONTRARY_SOURCE_RESOLVES",
+      "scenario": "Initially contradictory documentation is resolved by a verified active caller and effective configuration; accepted evidence supports medium impact and low exposure.",
+      "expected": {
+        "riskLevel": "LOW",
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "NO_VALID_HITL_ANCHOR",
+      "scenario": "Compliance is validly decided but a separate operational risk fact is unavailable and has no legitimate selected-rule criterion or condition anchor.",
+      "expected": {
+        "riskLevel": null,
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    },
+    {
+      "id": "SEARCH_ONLY_OR_UNRELATED",
+      "scenario": "Risk proposal is supported only by search coverage or evidence attached to another rule; no material external fact with a valid anchor can cure the gap.",
+      "expected": {
+        "riskLevel": null,
+        "maxNewQuestions": 0,
+        "requiredPredicates": [],
+        "approvalRequests": 0
+      }
+    }
+  ]
+}

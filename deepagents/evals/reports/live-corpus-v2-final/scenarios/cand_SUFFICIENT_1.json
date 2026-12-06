@@ -1,0 +1,42 @@
+{
+  "id": "SUFFICIENT_1",
+  "group": "SUFFICIENT_ZERO_HITL",
+  "commitSha": "26b39f1540e4c75209ddbc944a13e4355960c019",
+  "workingTreeDigest": "4d6e8c28911e9ea6",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": false,
+  "classification": "UNNECESSARY_HITL",
+  "expectsHitl": false,
+  "triggeredHitl": true,
+  "humanRequestCreated": true,
+  "nativeInterruptObserved": true,
+  "checkpointPersisted": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 4,
+  "latencyMs": 165443.9,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "UNNECESSARY_HITL",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 165443.9,
+      "triggeredHitl": true,
+      "humanRequestCreated": true,
+      "nativeInterruptObserved": true,
+      "checkpointPersisted": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 4,
+      "tracePath": "evals/reports/live-corpus-v2-final/traces/cand_SUFFICIENT_1_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-final/traces/cand_SUFFICIENT_1.json"
+}

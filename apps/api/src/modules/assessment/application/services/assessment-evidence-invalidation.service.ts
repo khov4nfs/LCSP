@@ -174,6 +174,29 @@ export class AssessmentEvidenceInvalidation {
       });
     }
     if (dependants.length > 0) {
+      // Why: Selectively invalidate only DecisionTrace rows bound to affected decisions (Task 14) while satisfying Prisma v7 TransactionClient type overlap checks.
+      // How: Cast `tx` through `unknown` to inspect the optional `assessmentDecisionTrace` delegate without altering runtime checks.
+      // Invariants: Unrelated decisions and minimal test mocks without `assessmentDecisionTrace` remain unaffected.
+      const traceDelegate = (
+        tx as unknown as {
+          assessmentDecisionTrace?: {
+            updateMany: (args: {
+              where: Record<string, unknown>;
+              data: Record<string, unknown>;
+            }) => Promise<unknown>;
+          };
+        }
+      ).assessmentDecisionTrace;
+      if (traceDelegate?.updateMany) {
+        await traceDelegate.updateMany({
+          where: {
+            assessmentId: input.assessmentId,
+            decisionId: { in: dependants.map((d) => d.decisionId) },
+            invalidatedAt: null,
+          },
+          data: { invalidatedAt: now },
+        });
+      }
       await this.invalidateFinalReportInTx(tx, input.assessmentId);
     }
     return { invalidatedDecisionIds: dependants.map((row) => row.decisionId) };

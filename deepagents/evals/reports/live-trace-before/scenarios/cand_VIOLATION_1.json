@@ -1,0 +1,28 @@
+{
+  "id": "VIOLATION_1",
+  "group": "SOURCE_VIOLATION",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "NON_COMPLIANT",
+  "evidenceCount": 2,
+  "latencyMs": 134734.4,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 134734.4,
+      "triggeredHitl": false,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-before/traces/cand_VIOLATION_1.json"
+}

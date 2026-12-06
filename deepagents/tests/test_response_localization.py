@@ -1137,8 +1137,39 @@ def test_assessment_root_tools_persist_canonical_domain_data_without_locale_poll
         "coverage": [],
         "openHumanRequestIds": [],
         "facts": [],
-        "evidence": [],
+        # Seed source + SEARCH_COVERAGE evidence so semantic verifier accepts the localized decision payload.
+        "evidence": [
+            {
+                "evidenceId": "ev-1",
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "a" * 40,
+                "payload": {"path": "auth.py", "startLine": 1, "endLine": 10, "content": "MFA_ENFORCED = True"},
+            },
+            {
+                "evidenceId": "ev-cov",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "a" * 40,
+                "payload": {
+                    "queries": [{"tool": "grep", "pattern": "MFA_ENFORCED", "scope": ".", "result_count": 1, "truncated": False}],
+                    "inspectedPaths": ["auth.py"],
+                    "knownGaps": [],
+                },
+            },
+        ],
         "humanRequests": [],
+    }
+    client.rule_set.return_value = {
+        "ruleSetVersionId": "rs-100",
+        "legalRequirements": [{"legalRequirementId": "LEG-1", "title": "Auth", "proposition": "Authentication satisfies NIST-800-53"}],
+        "contextRelations": [],
+        "assessmentRules": [{
+            "assessmentRuleId": "RULE-01",
+            "assessmentRuleVersion": "1.0",
+            "legalRequirementIds": ["LEG-1"],
+            "criteria": [{"criterionId": "CRIT-01", "statement": "MFA is enforced across all accounts"}],
+        }],
     }
     client.post_human_request.side_effect = lambda req: (posted_human_requests.append(req), {"requestId": "req-1", "requestRevision": 0})[1]
     client.post_decision.side_effect = lambda req: (posted_decisions.append(req), {"decisionRevision": 1})[1]
@@ -1186,12 +1217,12 @@ def test_assessment_root_tools_persist_canonical_domain_data_without_locale_poll
         applicability="APPLICABLE",
         rationale="Authentication satisfies security standard NIST-800-53.",
         legal_context_ids=["LEG-1"],
-        references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
+        references=[{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}, {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}],
         criteria=[{
             "criterion_id": "CRIT-01",
             "outcome": "MET",
             "rationale": "MFA is enforced across all accounts.",
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}, {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}],
         }],
         compliance="COMPLIANT",
     )

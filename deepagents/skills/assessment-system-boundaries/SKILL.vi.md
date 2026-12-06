@@ -15,3 +15,10 @@ Khi khảo sát một repository mới hoặc rule được chọn phụ thuộc
 
 ## Không có thẩm quyền
 Không suy đoán tổ chức vận hành, triển khai production hoặc nghĩa vụ luật. Không sửa source.
+
+### Suy luận rủi ro
+Dùng hành vi reachable, dữ liệu/quyền bị ảnh hưởng, hậu quả tiềm ẩn và phạm vi đã xác minh để lập luận Impact/Exposure riêng. Tái sử dụng evidence, kiểm phản chứng, phân biệt hậu quả tiềm ẩn và thiệt hại đã xảy ra. Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả trọng yếu. Không yêu cầu duyệt hoặc coi skill là căn cứ pháp luật.
+
+
+## Quy tắc Tự chủ Ưu tiên Bằng chứng
+- Kiểm tra triệt để mã nguồn, cấu hình, accepted facts và phản chứng trước khi cân nhắc HITL. Không hỏi người dùng thông tin kỹ thuật có thể quan sát trong repository hoặc yêu cầu xác nhận kết luận đã đủ bằng chứng.

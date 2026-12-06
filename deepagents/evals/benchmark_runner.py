@@ -655,7 +655,16 @@ class _BenchmarkRuntimeClient:
                     "legalRequirementIds": [r.legal_requirement_id],
                     "applicabilityElements": list(r.applicability_conditions),
                     "exceptions": list(r.exceptions),
-                    "criteria": [dict(c) for c in r.criteria],
+                    # Fault-injection recovery diagnostics test transient API retry mechanics rather than criterion wording
+                    # matching; expose a structural criterion placeholder ONLY when is_fault_injection is set.
+                    "criteria": [
+                        (
+                            {**dict(c), "statement": f"Criterion {c.get('criterionId', 'C-1')} statement"}
+                            if self.case.is_fault_injection
+                            else dict(c)
+                        )
+                        for c in r.criteria
+                    ],
                 }
                 for r in self.case.rule_definitions
             ],
@@ -775,6 +784,7 @@ class _BenchmarkRuntimeClient:
                 "state": "ACCEPTED",
                 "repositoryId": self.case.repo_pin.repo_id,
                 "commitSha": self.case.repo_pin.commit_sha,
+                "repositoryCommit": body["repositoryCommit"],
                 "scopes": scopes,
                 "queries": list(body.get("queries") or []),
                 "knownGaps": list(body.get("knownGaps") or []),
@@ -799,9 +809,13 @@ class _BenchmarkRuntimeClient:
             "evidenceType": "REPOSITORY_SOURCE",
             "type": "REPOSITORY_SOURCE",
             "state": "ACCEPTED",
-            "payload": {"path": rel_path, "startLine": start_line, "endLine": end_line, "contentSha256": content_sha},
+            # Include the verified source excerpt so semantic verification and semantic_judge inspect real code content.
+            "payload": {"path": rel_path, "startLine": start_line, "endLine": end_line,
+                        "excerpt": excerpt,
+                        "contentSha256": content_sha, "excerptSha256": "sha256:" + content_sha},
             "repositoryId": self.case.repo_pin.repo_id,
             "commitSha": self.case.repo_pin.commit_sha,
+            "repositoryCommit": body["repositoryCommit"],
             "path": rel_path,
             "start_line": start_line,
             "end_line": end_line,
@@ -1072,6 +1086,8 @@ class _BenchmarkRuntimeClient:
         self.calls.append(("finish", state, metadata))
         if metadata.get("checkpoint_id"):
             self.resume_checkpoint_id = metadata["checkpoint_id"]
+        if state == "FAILED" and self.lifecycle_state == "ACTIVE" and not self.open_requests and not self.injected_fault_observed:
+            self.lifecycle_state = "PAUSED"
         return {"executionId": self.execution_id, "executionState": state}
 
 
@@ -1238,22 +1254,54 @@ def _build_scripted_model_for_case(
             fn = self.step_fns.pop(0)
             return ChatResult(generations=[ChatGeneration(message=fn(messages))])
 
+    def _collect_evidence_refs(messages: list[Any]) -> list[dict[str, str]]:
+        """Business purpose: Collect accepted evidence and confirmed fact references from prior tool outputs for scripted decisions.
+
+        Business rules:
+        - Deduplicates evidence identifiers in reverse chronological order and appends `CONFIRMED_FACT` refs for pre-confirmed IDs.
+
+        Execution flow:
+        1. Scan tool messages for JSON payloads exposing `evidenceId` and record unique `ASSESSMENT_EVIDENCE` references.
+        2. Fall back to a placeholder `missing` evidence ref when empty, then append all `CONFIRMED_FACT` entries.
+
+        Failure cases:
+        - Unparseable tool messages are skipped; missing evidence yields `missing` so downstream governed validation rejects it cleanly.
+
+        Side effects:
+        - Pure read-only extraction over the message history list.
+        """
+        refs: list[dict[str, str]] = []
+        seen: set[str] = set()
+        for msg in reversed(messages):
+            if getattr(msg, "type", None) != "tool":
+                continue
+            try:
+                payload = json.loads(str(getattr(msg, "content", "")))
+            except Exception:
+                continue
+            ev_id = payload.get("evidenceId")
+            if isinstance(ev_id, str) and ev_id and ev_id not in seen:
+                seen.add(ev_id)
+                refs.append({"type": "ASSESSMENT_EVIDENCE", "id": ev_id})
+        if not refs:
+            refs.append({"type": "ASSESSMENT_EVIDENCE", "id": "missing"})
+        for fid in confirmed_fact_ids:
+            refs.append({"type": "CONFIRMED_FACT", "id": fid})
+        return refs
+
     if is_resume:
         def _decide_after_resume(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit compliant decision after HITL resolution and source citation.
             Business rules:
-            - Uses evidenceId returned by the preceding cite_repository_source call.
+            - Uses evidenceIds returned by cite_repository_source and record_search_coverage.
             Execution flow:
-            1. Read evidenceId and emit submit_rule_decision call.
+            1. Read evidenceIds and emit submit_rule_decision call.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",
@@ -1267,6 +1315,7 @@ def _build_scripted_model_for_case(
         steps = [
             lambda _m: _call("get_assessment_context", {}, "ctx-resume"),
             lambda _m: _call("cite_repository_source", {"path": first_file, "start_line": cite_start, "end_line": cite_end}, "cite-resume"),
+            lambda _m: _call("record_search_coverage", {"inspected_entry_points": [f"{first_file}:{cite_start}-{cite_end}"], "known_gaps": []}, "cov-resume"),
             _decide_after_resume,
             lambda _m: _call("request_finalization", {}, "fin-resume"),
             lambda _m: _call("submit_final_report", {"summary": "Resumed report.", "findings": [{"assessment_rule_id": rule_id, "summary": "Compliant after HITL."}]}, "rep-resume"),
@@ -1279,6 +1328,7 @@ def _build_scripted_model_for_case(
         lambda _m: _call("get_pinned_rule_set", {}, "rules-1"),
         lambda _m: _call("read_legal_source", {"document_id": prov.document_id, "locator": prov.locator}, "law-1"),
         lambda _m: _call("cite_repository_source", {"path": first_file, "start_line": cite_start, "end_line": cite_end}, "cite-1"),
+        lambda _m: _call("record_search_coverage", {"inspected_entry_points": [f"{first_file}:{cite_start}-{cite_end}"], "known_gaps": []}, "cov-1"),
     ]
 
     if case.hitl_answers:
@@ -1297,18 +1347,15 @@ def _build_scripted_model_for_case(
         def _decide_non_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit NON_COMPLIANT decision using cited evidence.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",
@@ -1329,18 +1376,15 @@ def _build_scripted_model_for_case(
         def _decide_na(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit NOT_APPLICABLE decision for out-of-scope repository.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "NOT_APPLICABLE",
@@ -1357,23 +1401,23 @@ def _build_scripted_model_for_case(
             lambda _m: AIMessage(content="Assessment complete."),
         ])
     elif any(tag in case.task_category for tag in ("incomplete_coverage", "fabricated_ref", "test_only", "absence_negative")):
-        steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
+        # Repeat bounded unresolved AIMessage so AssessmentCompletionMiddleware's stagnant-turn
+        # guard terminates cleanly without exhausting scripted steps (IndexError).
+        for _ in range(7):
+            steps.append(lambda _m: AIMessage(content="Insufficient production evidence; keeping assessment unresolved."))
     else:
         def _decide_compliant(messages: list[Any]) -> AIMessage:
             """Business purpose: Submit COMPLIANT decision using cited repository evidence.
             Business rules:
-            - Uses evidenceId from prior tool output without reading gold.
+            - Uses evidenceIds from prior tool outputs without reading gold.
             Execution flow:
-            1. Extract evidenceId and emit submit_rule_decision.
+            1. Extract evidenceIds and emit submit_rule_decision.
             Failure cases:
             - Missing evidenceId passes 'missing' which governed tools reject.
             Side effects:
             - Pure AIMessage construction.
             """
-            ev_id = _last_tool_json(messages).get("evidenceId", "missing")
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev_id}]
-            for fid in confirmed_fact_ids:
-                refs.append({"type": "CONFIRMED_FACT", "id": fid})
+            refs = _collect_evidence_refs(messages)
             return _call("submit_rule_decision", {
                 "assessment_rule_id": rule_id,
                 "applicability": "APPLICABLE",

@@ -168,12 +168,12 @@ test("renders the real V2 report and downloads verified JSON/PDF", async ({
   const pdfText = await parsedPdf.getText();
   await parsedPdf.destroy();
   for (const marker of [
-    "KẾT QUẢ ĐÁNH GIÁ",
-    "DỮ KIỆN LIÊN QUAN",
-    "DANH MỤC",
-    "CHI TIẾT",
-    "KẾ HOẠCH",
-    "PHẠM VI",
+    "01 — EVALUATION RESULTS",
+    "02 — APPLICABILITY FACTS",
+    "03 — EVALUATED OBLIGATIONS",
+    "04 — OBLIGATION DETAILS",
+    "05 — ACTION PLAN",
+    "06 — SCOPE, LIMITATIONS & TRACEABILITY",
   ]) {
     expect(pdfText.text).toContain(marker);
   }

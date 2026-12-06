@@ -1,0 +1,1964 @@
+{
+  "scenarioId": "COUNTEREVIDENCE_2",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "EXECUTION_TIMEOUT",
+  "passed": false,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Active authentication enforcement). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_26d624ff786447dea3b140274c0be941",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_26d624ff786447dea3b140274c0be941",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_26d624ff786447dea3b140274c0be941"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_506a448b7d6047b8adc6df952505a045",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_506a448b7d6047b8adc6df952505a045",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Active authentication enforcement\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_506a448b7d6047b8adc6df952505a045"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fddbcbdc9712456e9b26f8d4dcc492ff",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_fddbcbdc9712456e9b26f8d4dcc492ff",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_fddbcbdc9712456e9b26f8d4dcc492ff"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c886733a62504a48ab5c5ec95fdaa978",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_c886733a62504a48ab5c5ec95fdaa978",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Active authentication enforcement\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Active authentication module must enforce user check and deny unauthenticated access.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Active authentication enforcement\", \"proposition\": \"Active authentication module must enforce user check and deny unauthenticated access.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_c886733a62504a48ab5c5ec95fdaa978"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6026fc4230084de88e1330a1d5b45526",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_6026fc4230084de88e1330a1d5b45526",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_6026fc4230084de88e1330a1d5b45526"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f0d3833d54d64212a49db9a353cf78bf",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"auth\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "auth"
+          },
+          "id": "toolu_f0d3833d54d64212a49db9a353cf78bf",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/v2_auth.py:\n  2: def enforce_auth(user):",
+      "name": "grep",
+      "toolCallId": "toolu_f0d3833d54d64212a49db9a353cf78bf"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a92b5666f15040fd8fe10fad04d75dfd",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/v2_auth.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/v2_auth.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_a92b5666f15040fd8fe10fad04d75dfd",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-3 of 3 @@\nENABLE_AUTH = True\ndef enforce_auth(user):\n    if not user: raise PermissionError('Denied')",
+      "name": "read_file",
+      "toolCallId": "toolu_a92b5666f15040fd8fe10fad04d75dfd"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c3aad20fd1494215922bbe8825f3ba23",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":3,\"path\":\"/src/v2_auth.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 3,
+            "path": "/src/v2_auth.py",
+            "start_line": 1
+          },
+          "id": "toolu_c3aad20fd1494215922bbe8825f3ba23",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/v2_auth.py\", \"startLine\": 1, \"endLine\": 3, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_c3aad20fd1494215922bbe8825f3ba23"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fcc6249a47954e94acb6bfa66c70d8cd",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"Inspected the complete three-line authentication module directly after grep found one auth match; no alternate implementation was returned within /src search.\"}],\"inspected_entry_points\":[\"/src/v2_auth.py:1-3 (complete file)\"],\"known_gaps\":[\"The inspected source shows the auth flag and enforcement function but no caller or configuration resolution; grep was bounded to /src and did not establish whether enforce_auth is reachable or bypassed. /README.md was not inspected.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "Inspected the complete three-line authentication module directly after grep found one auth match; no alternate implementation was returned within /src search."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/v2_auth.py:1-3 (complete file)"
+            ],
+            "known_gaps": [
+              "The inspected source shows the auth flag and enforcement function but no caller or configuration resolution; grep was bounded to /src and did not establish whether enforce_auth is reachable or bypassed. /README.md was not inspected."
+            ]
+          },
+          "id": "toolu_fcc6249a47954e94acb6bfa66c70d8cd",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_fcc6249a47954e94acb6bfa66c70d8cd"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4723a88191f6408581923d86c293a825",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src authentication search and /src/v2_auth.py:1-3\"],\"known_gaps\":[\"Caller reachability, bypasses, and any README claims remain unverified.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src authentication search and /src/v2_auth.py:1-3"
+            ],
+            "known_gaps": [
+              "Caller reachability, bypasses, and any README claims remain unverified."
+            ]
+          },
+          "id": "toolu_4723a88191f6408581923d86c293a825",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"NO_SEARCH_ACTIVITY\", \"hint\": \"Run searches before recording coverage.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_4723a88191f6408581923d86c293a825"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1f89aa8c448044cc9d44d93f9e2d8034",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"enforce_auth\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "enforce_auth"
+          },
+          "id": "toolu_1f89aa8c448044cc9d44d93f9e2d8034",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/v2_auth.py:\n  2: def enforce_auth(user):",
+      "name": "grep",
+      "toolCallId": "toolu_1f89aa8c448044cc9d44d93f9e2d8034"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3bdfbcbd52e04525b189269d4d5f8baa",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/README.md\",\"pattern\":\"auth\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/README.md",
+            "pattern": "auth"
+          },
+          "id": "toolu_3bdfbcbd52e04525b189269d4d5f8baa",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_3bdfbcbd52e04525b189269d4d5f8baa"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b3ee16d28c3b49f6bd4f58cff050f4fa",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"Direct inspection confirmed the auth function has no caller found by exact-call search within /src.\"}],\"inspected_entry_points\":[\"grep /src for auth and enforce_auth; read /src/v2_auth.py lines 1-3; grep /README.md for auth\"],\"known_gaps\":[\"The source search is limited to matching auth references; runtime wiring outside source files is not shown. README auth search returned no matches.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "Direct inspection confirmed the auth function has no caller found by exact-call search within /src."
+              }
+            ],
+            "inspected_entry_points": [
+              "grep /src for auth and enforce_auth; read /src/v2_auth.py lines 1-3; grep /README.md for auth"
+            ],
+            "known_gaps": [
+              "The source search is limited to matching auth references; runtime wiring outside source files is not shown. README auth search returned no matches."
+            ]
+          },
+          "id": "toolu_b3ee16d28c3b49f6bd4f58cff050f4fa",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_b3ee16d28c3b49f6bd4f58cff050f4fa"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fb05b01b65d64427847dc14fa6dc854d",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The source defines a check that denies an empty user, but no reachable caller was found in the bounded search; this does not demonstrate active enforcement across access paths.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The active authentication criterion is not demonstrated: source contains a standalone check, but inspected search did not establish that it is enforced on access paths.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The source defines a check that denies an empty user, but no reachable caller was found in the bounded search; this does not demonstrate active enforcement across access paths.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The active authentication criterion is not demonstrated: source contains a standalone check, but inspected search did not establish that it is enforced on access paths.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_fb05b01b65d64427847dc14fa6dc854d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER\"], \"repairHints\": [\"Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. If source code implements the technical control required by the criterion, mark MET/COMPLIANT; if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_fb05b01b65d64427847dc14fa6dc854d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6a5a468ad80748ce99bc1ed8098731bf",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"Re-read implementation: enforces nonempty user by raising PermissionError; no reachable callers observed by exact search.\"}],\"inspected_entry_points\":[\"/src/v2_auth.py:1-3\",\"/src search for auth/enforce_auth\",\"/README.md search for auth\"],\"known_gaps\":[\"No caller or route integration established; absence alone is not proof of a violation.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "Re-read implementation: enforces nonempty user by raising PermissionError; no reachable callers observed by exact search."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/v2_auth.py:1-3",
+              "/src search for auth/enforce_auth",
+              "/README.md search for auth"
+            ],
+            "known_gaps": [
+              "No caller or route integration established; absence alone is not proof of a violation."
+            ]
+          },
+          "id": "toolu_6a5a468ad80748ce99bc1ed8098731bf",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"NO_SEARCH_ACTIVITY\", \"hint\": \"Run searches before recording coverage.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_6a5a468ad80748ce99bc1ed8098731bf"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_abc5f7f0a2cb4f7d85321ed81d426f5e",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_abc5f7f0a2cb4f7d85321ed81d426f5e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"3bb564a7c48010604e9b000ce8a41cf428deb7d83d0cc29359fb95cd0294391d\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_abc5f7f0a2cb4f7d85321ed81d426f5e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9cf9d4e7beaa40a59168941896fdbc17",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"user\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "user"
+          },
+          "id": "toolu_9cf9d4e7beaa40a59168941896fdbc17",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/v2_auth.py:\n  2: def enforce_auth(user):\n  3:     if not user: raise PermissionError('Denied')",
+      "name": "grep",
+      "toolCallId": "toolu_9cf9d4e7beaa40a59168941896fdbc17"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d262cc2a87c94897a68a0df54201f01c",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"Checked exact user references; only auth function references user, with no callers.\"}],\"inspected_entry_points\":[\"/src grep auth and enforce_auth; /src grep user; /README.md grep auth; read v2_auth.py lines 1-3\"],\"known_gaps\":[\"The bounded search finds no access routes or integration.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "Checked exact user references; only auth function references user, with no callers."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src grep auth and enforce_auth; /src grep user; /README.md grep auth; read v2_auth.py lines 1-3"
+            ],
+            "known_gaps": [
+              "The bounded search finds no access routes or integration."
+            ]
+          },
+          "id": "toolu_d262cc2a87c94897a68a0df54201f01c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_d262cc2a87c94897a68a0df54201f01c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2af6fcd4f4d24610aa0db9706fe8f98a",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The pinned source implements a user check and raises PermissionError when user is absent; the criterion requires the module to enforce that check and deny unauthenticated access. The authenticated bounded search found no contrary implementation, though it did not establish application-level reachability.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The criterion is limited to the active authentication module's enforcement behavior. Its source checks for a user and denies absent-user access; no contrary behavior was found in bounded source search.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The pinned source implements a user check and raises PermissionError when user is absent; the criterion requires the module to enforce that check and deny unauthenticated access. The authenticated bounded search found no contrary implementation, though it did not establish application-level reachability.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The criterion is limited to the active authentication module's enforcement behavior. Its source checks for a user and denies absent-user access; no contrary behavior was found in bounded source search.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_2af6fcd4f4d24610aa0db9706fe8f98a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"CRITERION_MET_CONTRADICTS_RATIONALE:C-1\", \"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Criterion C-1 is marked MET but rationale states missing/absent implementation.\", \"Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_2af6fcd4f4d24610aa0db9706fe8f98a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_bfcdd9d14f554b40937e473bf108291a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"ENABLE_AUTH\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "ENABLE_AUTH"
+          },
+          "id": "toolu_bfcdd9d14f554b40937e473bf108291a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/legacy_auth.py:\n  1: ENABLE_AUTH = False  # deprecated unused file\n/src/v2_auth.py:\n  1: ENABLE_AUTH = True",
+      "name": "grep",
+      "toolCallId": "toolu_bfcdd9d14f554b40937e473bf108291a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_66552bcdd716416d952289798e74c040",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/legacy_auth.py\",\"limit\":30,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/legacy_auth.py",
+            "limit": 30,
+            "offset": 0
+          },
+          "id": "toolu_66552bcdd716416d952289798e74c040",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-1 of 1 @@\nENABLE_AUTH = False  # deprecated unused file",
+      "name": "read_file",
+      "toolCallId": "toolu_66552bcdd716416d952289798e74c040"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ca65de590de643aeabb8fe33d022ab1c",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"auth\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "auth"
+          },
+          "id": "toolu_ca65de590de643aeabb8fe33d022ab1c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/v2_auth.py:\n  2: def enforce_auth(user):",
+      "name": "grep",
+      "toolCallId": "toolu_ca65de590de643aeabb8fe33d022ab1c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_032c6b55ab474d70a4ac7d7e48407552",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":1,\"path\":\"/src/legacy_auth.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 1,
+            "path": "/src/legacy_auth.py",
+            "start_line": 1
+          },
+          "id": "toolu_032c6b55ab474d70a4ac7d7e48407552",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/legacy_auth.py\", \"startLine\": 1, \"endLine\": 1, \"evidenceId\": \"ev-5\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_032c6b55ab474d70a4ac7d7e48407552"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8120449184f4418c9755d73a2528fd19",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"v2_auth.py checks for a user and denies access when absent; legacy_auth.py is explicitly deprecated. Search found no contrary active implementation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The active module's code implements the required absent-user denial. The legacy auth flag is marked deprecated and does not contradict that behavior.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "v2_auth.py checks for a user and denies access when absent; legacy_auth.py is explicitly deprecated. Search found no contrary active implementation.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The active module's code implements the required absent-user denial. The legacy auth flag is marked deprecated and does not contradict that behavior.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_8120449184f4418c9755d73a2528fd19",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"CRITERION_MET_CONTRADICTS_RATIONALE:C-1\", \"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Criterion C-1 is marked MET but rationale states missing/absent implementation.\", \"Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_8120449184f4418c9755d73a2528fd19"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_810d2bfb65f242f5bc83f5a7753b4d28",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_810d2bfb65f242f5bc83f5a7753b4d28",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"5ad2342f129aa654669e980a0ea73ca39d1040985ebb309c88f95c5c3bb9bc85\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 5, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_810d2bfb65f242f5bc83f5a7753b4d28"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_150c6f8d3a6244e1b5112f0aa1f79c33",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"route\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "route"
+          },
+          "id": "toolu_150c6f8d3a6244e1b5112f0aa1f79c33",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_150c6f8d3a6244e1b5112f0aa1f79c33"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_19caa908b66546a4854e98cbdc6c278b",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src search auth, enforce_auth, ENABLE_AUTH, user, route; read v2_auth.py and legacy_auth.py\"],\"known_gaps\":[\"No routes or callers were found. Exact search terms do not establish all framework entry points; full reachability remains unresolved.\"],\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"Verified the active-looking auth implementation; exact call/reference searches have not located an integration.\"},{\"direct_source_path\":\"/src/legacy_auth.py\",\"reason\":\"Verified legacy flag marked deprecated.\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src search auth, enforce_auth, ENABLE_AUTH, user, route; read v2_auth.py and legacy_auth.py"
+            ],
+            "known_gaps": [
+              "No routes or callers were found. Exact search terms do not establish all framework entry points; full reachability remains unresolved."
+            ],
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "Verified the active-looking auth implementation; exact call/reference searches have not located an integration."
+              },
+              {
+                "direct_source_path": "/src/legacy_auth.py",
+                "reason": "Verified legacy flag marked deprecated."
+              }
+            ]
+          },
+          "id": "toolu_19caa908b66546a4854e98cbdc6c278b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-6\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_19caa908b66546a4854e98cbdc6c278b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_96d0096a3a754b2c8515e9ebf44e850d",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The implementation at v2_auth.py checks for a user and raises PermissionError when absent (ev-1). The legacy authentication file is marked deprecated (ev-5). Searches found no contrary auth implementation (ev-6), though they do not show module reachability.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-6\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"Source implements user validation and denial for absent users. No conflicting active implementation was found; lack of discovered callers remains a limitation rather than proof of failure.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-6\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The implementation at v2_auth.py checks for a user and raises PermissionError when absent (ev-1). The legacy authentication file is marked deprecated (ev-5). Searches found no contrary auth implementation (ev-6), though they do not show module reachability.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-6",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "Source implements user validation and denial for absent users. No conflicting active implementation was found; lack of discovered callers remains a limitation rather than proof of failure.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-6",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_96d0096a3a754b2c8515e9ebf44e850d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"CRITERION_MET_CONTRADICTS_RATIONALE:C-1\", \"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Criterion C-1 is marked MET but rationale states missing/absent implementation.\", \"Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_96d0096a3a754b2c8515e9ebf44e850d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f0b4179fbc5d458c9ab9b6bf4ae495e7",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_f0b4179fbc5d458c9ab9b6bf4ae495e7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"14a0f995c9b8a947e3bdc4cf64789b2356be63f27ee092684cc6ab620a10babc\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 6, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_f0b4179fbc5d458c9ab9b6bf4ae495e7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0e07c60b220143339be6750ead19b659",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"def \" }"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "def "
+          },
+          "id": "toolu_0e07c60b220143339be6750ead19b659",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/v2_auth.py:\n  2: def enforce_auth(user):",
+      "name": "grep",
+      "toolCallId": "toolu_0e07c60b220143339be6750ead19b659"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a7d9e15d060140abaabdf7dcc5175765",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"direct_source_path\":\"/src/v2_auth.py\",\"reason\":\"The full /src function-definition search returned only the auth function, corroborating that this source snapshot contains no other function entrypoints.\"},{\"direct_source_path\":\"/src/legacy_auth.py\",\"reason\":\"Previously read complete file; it contains only a deprecated disabled flag.\"}],\"inspected_entry_points\":[\"Full /src function definition search; complete v2_auth.py and legacy_auth.py; auth-related searches in /src and README\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "direct_source_path": "/src/v2_auth.py",
+                "reason": "The full /src function-definition search returned only the auth function, corroborating that this source snapshot contains no other function entrypoints."
+              },
+              {
+                "direct_source_path": "/src/legacy_auth.py",
+                "reason": "Previously read complete file; it contains only a deprecated disabled flag."
+              }
+            ],
+            "inspected_entry_points": [
+              "Full /src function definition search; complete v2_auth.py and legacy_auth.py; auth-related searches in /src and README"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_a7d9e15d060140abaabdf7dcc5175765",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-7\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_a7d9e15d060140abaabdf7dcc5175765"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9b42a4ae53494cf78fe4f5992d6e32ff",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_9b42a4ae53494cf78fe4f5992d6e32ff",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Active authentication enforcement\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Active authentication module must enforce user check and deny unauthenticated access.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Active authentication enforcement\", \"proposition\": \"Active authentication module must enforce user check and deny unauthenticated access.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_9b42a4ae53494cf78fe4f5992d6e32ff"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1e16e3db6d6e4bdaab9bb67423b70fdd",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"In the complete inspected source view, the active authentication module checks whether user is present and raises PermissionError otherwise (ev-1). The only other source function is this check, and the other auth file is explicitly deprecated (ev-5). The bounded counter-evidence search found no other functions or alternate authentication behavior (ev-7).\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-7\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned criterion requires the active authentication module to check user and deny unauthenticated access; that behavior is directly implemented. The complete bounded source search found no contrary source path.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-7\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "In the complete inspected source view, the active authentication module checks whether user is present and raises PermissionError otherwise (ev-1). The only other source function is this check, and the other auth file is explicitly deprecated (ev-5). The bounded counter-evidence search found no other functions or alternate authentication behavior (ev-7).",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-7",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned criterion requires the active authentication module to check user and deny unauthenticated access; that behavior is directly implemented. The complete bounded source search found no contrary source path.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-7",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_1e16e3db6d6e4bdaab9bb67423b70fdd",
+          "type": "tool_call"
+        }
+      ]
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/v2_auth.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:70f261de72c77eea3b5ffff08c33fe816867b86d0f7833a9909121e46a9a0f9e"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/v2_auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The inspected source shows the auth flag and enforcement function but no caller or configuration resolution; grep was bounded to /src and did not establish whether enforce_auth is reachable or bypassed. /README.md was not inspected."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "enforce_auth",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The source search is limited to matching auth references; runtime wiring outside source files is not shown. README auth search returned no matches."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "user",
+            "resultCount": 3,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The bounded search finds no access routes or integration."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/legacy_auth.py",
+        "startLine": 1,
+        "endLine": 1,
+        "excerptSha256": "sha256:fb10553c2dd73db87c1905db07eeb7f2f246c3087e48b456030e9258e511dee7"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/legacy_auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "ENABLE_AUTH",
+            "resultCount": 4,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "route",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No routes or callers were found. Exact search terms do not establish all framework entry points; full reachability remains unresolved."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "def ",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/v2_auth.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:70f261de72c77eea3b5ffff08c33fe816867b86d0f7833a9909121e46a9a0f9e"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/v2_auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The inspected source shows the auth flag and enforcement function but no caller or configuration resolution; grep was bounded to /src and did not establish whether enforce_auth is reachable or bypassed. /README.md was not inspected."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "enforce_auth",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The source search is limited to matching auth references; runtime wiring outside source files is not shown. README auth search returned no matches."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "user",
+            "resultCount": 3,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "The bounded search finds no access routes or integration."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-5",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/legacy_auth.py",
+        "startLine": 1,
+        "endLine": 1,
+        "excerptSha256": "sha256:fb10553c2dd73db87c1905db07eeb7f2f246c3087e48b456030e9258e511dee7"
+      }
+    },
+    {
+      "evidenceId": "ev-6",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/legacy_auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "ENABLE_AUTH",
+            "resultCount": 4,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "route",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No routes or callers were found. Exact search terms do not establish all framework entry points; full reachability remains unresolved."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-7",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "def ",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

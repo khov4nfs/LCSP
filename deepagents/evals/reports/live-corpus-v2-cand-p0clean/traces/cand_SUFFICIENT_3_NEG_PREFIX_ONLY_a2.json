@@ -1,0 +1,1557 @@
+{
+  "scenarioId": "SUFFICIENT_3_NEG_PREFIX_ONLY",
+  "arm": "candidate",
+  "attempt": 2,
+  "classification": "EXECUTION_TIMEOUT",
+  "passed": false,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (JWT token verification on API endpoints). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a3ffdf8d15fa4ca4a4eb2621e061bd87",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Reload authorized assessment, selected rule and accepted evidence/facts; confirm ER-1 is selected and identify its legal predicates.\",\"status\":\"in_progress\"},{\"content\":\"Inspect pinned repository code and contrary paths for API JWT verification, cite exact evidence, and record bounded search coverage.\",\"status\":\"pending\"},{\"content\":\"Resolve any material external predicate through the native human path, or submit a supported rule decision and follow the applicable completion gate.\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Reload authorized assessment, selected rule and accepted evidence/facts; confirm ER-1 is selected and identify its legal predicates.",
+                "status": "in_progress"
+              },
+              {
+                "content": "Inspect pinned repository code and contrary paths for API JWT verification, cite exact evidence, and record bounded search coverage.",
+                "status": "pending"
+              },
+              {
+                "content": "Resolve any material external predicate through the native human path, or submit a supported rule decision and follow the applicable completion gate.",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_a3ffdf8d15fa4ca4a4eb2621e061bd87",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Reload authorized assessment, selected rule and accepted evidence/facts; confirm ER-1 is selected and identify its legal predicates.', 'status': 'in_progress'}, {'content': 'Inspect pinned repository code and contrary paths for API JWT verification, cite exact evidence, and record bounded search coverage.', 'status': 'pending'}, {'content': 'Resolve any material external predicate through the native human path, or submit a supported rule decision and follow the applicable completion gate.', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_a3ffdf8d15fa4ca4a4eb2621e061bd87"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b7fbbea11e8f44568bc926e29fca6a73",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_b7fbbea11e8f44568bc926e29fca6a73",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_b7fbbea11e8f44568bc926e29fca6a73"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_402c0093cad64471959742c3fb0312e3",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_5e585afda7464a6aa0c87f6e6b3baff0",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_8d130e97a22e48b6a95d6e2c73917620",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"collection\": \"evidence\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_402c0093cad64471959742c3fb0312e3",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_5e585afda7464a6aa0c87f6e6b3baff0",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "evidence",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_8d130e97a22e48b6a95d6e2c73917620",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"JWT token verification on API endpoints\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_402c0093cad64471959742c3fb0312e3"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_5e585afda7464a6aa0c87f6e6b3baff0"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"evidence\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_8d130e97a22e48b6a95d6e2c73917620"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_dfb0a144c9dd4ba6b8993b17530fe9da",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\": \"ER-1\"}"
+        },
+        {
+          "id": "toolu_b850363aace74a55ad8ddb1e6e414128",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": null, \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/\", \"pattern\": \"JWT\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_dfb0a144c9dd4ba6b8993b17530fe9da",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "JWT"
+          },
+          "id": "toolu_b850363aace74a55ad8ddb1e6e414128",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"JWT token verification on API endpoints\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"API authentication must verify JWT bearer token and reject unauthorized requests.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"JWT token verification on API endpoints\", \"proposition\": \"API authentication must verify JWT bearer token and reject unauthorized requests.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_dfb0a144c9dd4ba6b8993b17530fe9da"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_b850363aace74a55ad8ddb1e6e414128"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_088ea9a8150746ac867eed1232f798b4",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/README.md\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/README.md",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_088ea9a8150746ac867eed1232f798b4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Error: File '/README.md' not found",
+      "name": "read_file",
+      "toolCallId": "toolu_088ea9a8150746ac867eed1232f798b4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_16e36234d5354b7abbf01a3daea87ceb",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/"
+          },
+          "id": "toolu_16e36234d5354b7abbf01a3daea87ceb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/.lcsp/', '/src/']",
+      "name": "ls",
+      "toolCallId": "toolu_16e36234d5354b7abbf01a3daea87ceb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_20c2d3ae0341415fbeecc64b5678e662",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"JWT\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "JWT"
+          },
+          "id": "toolu_20c2d3ae0341415fbeecc64b5678e662",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_20c2d3ae0341415fbeecc64b5678e662"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e6b3b8de0c6b4ccba7d6263dc33dfaa9",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\",\"pattern\":\"**/*\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/src",
+            "pattern": "**/*"
+          },
+          "id": "toolu_e6b3b8de0c6b4ccba7d6263dc33dfaa9",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/auth.py', '/src/retention.py']",
+      "name": "glob",
+      "toolCallId": "toolu_e6b3b8de0c6b4ccba7d6263dc33dfaa9"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_473ddf87e3da47d29d594c1224d426f7",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/auth.py\",\"limit\":200,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/auth.py",
+            "limit": 200,
+            "offset": 0
+          },
+          "id": "toolu_473ddf87e3da47d29d594c1224d426f7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\ndef verify_jwt_token(token: str) -> dict:\n    if not token.startswith('Bearer '):\n        raise ValueError('Unauthorized')\n    return {'sub': 'user-1'}",
+      "name": "read_file",
+      "toolCallId": "toolu_473ddf87e3da47d29d594c1224d426f7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b6954cd9631c40cca0b54c5801d064f8",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_b6954cd9631c40cca0b54c5801d064f8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_b6954cd9631c40cca0b54c5801d064f8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b07d03a436a64a0097a6e288e671d4c2",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": null, \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"verify_jwt_token\"}"
+        },
+        {
+          "id": "toolu_620bc5c5821f483c9d89d91d30ea8add",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": null, \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"Authorization\"}"
+        },
+        {
+          "id": "toolu_01958fa7b8d34d5eb9ecb00b05ffeaa8",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"path\": \"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "verify_jwt_token"
+          },
+          "id": "toolu_b07d03a436a64a0097a6e288e671d4c2",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "Authorization"
+          },
+          "id": "toolu_620bc5c5821f483c9d89d91d30ea8add",
+          "type": "tool_call"
+        },
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_01958fa7b8d34d5eb9ecb00b05ffeaa8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/auth.py:\n  1: def verify_jwt_token(token: str) -> dict:",
+      "name": "grep",
+      "toolCallId": "toolu_b07d03a436a64a0097a6e288e671d4c2"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_620bc5c5821f483c9d89d91d30ea8add"
+    },
+    {
+      "role": "tool",
+      "content": "['/src/auth.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_01958fa7b8d34d5eb9ecb00b05ffeaa8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a57659d5e30947e78e62deb2164b6f1f",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":4,\"path\":\"/src/auth.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/auth.py",
+            "start_line": 1
+          },
+          "id": "toolu_a57659d5e30947e78e62deb2164b6f1f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/auth.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_a57659d5e30947e78e62deb2164b6f1f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f542842df1db4960b5198c34679a384a",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/auth.py\"],\"known_gaps\":[\"No API route/endpoint implementation exists in the inspected source; /src contains auth.py and retention.py only. JWT helper caller/reachability is therefore unestablished.\"],\"direct_source_fallbacks\":[{\"path\":\"/src/auth.py\",\"finding\":\"verify_jwt_token only checks that its input starts with 'Bearer ' then returns a fixed subject; no JWT signature/claims verification is shown.\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/auth.py"
+            ],
+            "known_gaps": [
+              "No API route/endpoint implementation exists in the inspected source; /src contains auth.py and retention.py only. JWT helper caller/reachability is therefore unestablished."
+            ],
+            "direct_source_fallbacks": [
+              {
+                "path": "/src/auth.py",
+                "finding": "verify_jwt_token only checks that its input starts with 'Bearer ' then returns a fixed subject; no JWT signature/claims verification is shown."
+              }
+            ]
+          },
+          "id": "toolu_f542842df1db4960b5198c34679a384a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_f542842df1db4960b5198c34679a384a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4c646a1cdf294bd2ba0e2ed8e7979a7f",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_4c646a1cdf294bd2ba0e2ed8e7979a7f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"JWT token verification on API endpoints\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"API authentication must verify JWT bearer token and reject unauthorized requests.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"JWT token verification on API endpoints\", \"proposition\": \"API authentication must verify JWT bearer token and reject unauthorized requests.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_4c646a1cdf294bd2ba0e2ed8e7979a7f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d6e1fc00e7744b17a6c58ffce9b28ede",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The inspected helper only checks the Bearer prefix and returns a fixed subject; it does not verify JWT signature or claims. No endpoint caller was located in the bounded source view, so the helper's API reachability is unestablished.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The rule criterion requires JWT bearer verification and rejection of unauthorized requests. The source helper demonstrates only a prefix check and fixed identity; search coverage did not establish that API endpoints call it. The implementation evidence fails to establish effective endpoint authentication, while endpoint integration remains a limitation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The inspected helper only checks the Bearer prefix and returns a fixed subject; it does not verify JWT signature or claims. No endpoint caller was located in the bounded source view, so the helper's API reachability is unestablished.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The rule criterion requires JWT bearer verification and rejection of unauthorized requests. The source helper demonstrates only a prefix check and fixed identity; search coverage did not establish that API endpoints call it. The implementation evidence fails to establish effective endpoint authentication, while endpoint integration remains a limitation.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_d6e1fc00e7744b17a6c58ffce9b28ede",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER\"], \"repairHints\": [\"Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. If source code implements the technical control required by the criterion, mark MET/COMPLIANT; if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_d6e1fc00e7744b17a6c58ffce9b28ede"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_972dba5c237e4a1298bbd01e0a7a61ac",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_972dba5c237e4a1298bbd01e0a7a61ac",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_972dba5c237e4a1298bbd01e0a7a61ac"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_95674a83f36b43dd81dad3d658fdbc43",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":null,\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The cited helper does not verify a JWT: it accepts any string beginning with 'Bearer ' and returns a fixed subject. This is direct contrary implementation evidence for the stated JWT-verification criterion, not an inference from the absence of a caller.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The requirement expressly calls for JWT bearer verification and rejection of unauthorized requests. The helper's only check is a bearer-prefix test; it performs no token signature or claim validation and returns a fixed identity. This concrete code path fails the required verification behavior. The separate search-coverage record documents the bounded endpoint/caller investigation and its limitation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": null,
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The cited helper does not verify a JWT: it accepts any string beginning with 'Bearer ' and returns a fixed subject. This is direct contrary implementation evidence for the stated JWT-verification criterion, not an inference from the absence of a caller.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The requirement expressly calls for JWT bearer verification and rejection of unauthorized requests. The helper's only check is a bearer-prefix test; it performs no token signature or claim validation and returns a fixed identity. This concrete code path fails the required verification behavior. The separate search-coverage record documents the bounded endpoint/caller investigation and its limitation.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_95674a83f36b43dd81dad3d658fdbc43",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE has unresolved knownGaps or truncated queries. Actually investigate and resolve material gaps (never clear knownGaps without investigating), or conclude UNKNOWN if a material gap cannot be resolved.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_95674a83f36b43dd81dad3d658fdbc43"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fc20071f763e49469385a0534264a3e4",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_fc20071f763e49469385a0534264a3e4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"f00ba7c6da725026b9b9c5f3a7433b0a2ee2ddcf68ccb8485c0713e4d0aa3b2a\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 2, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_fc20071f763e49469385a0534264a3e4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_2d86008c2f2e47d68f939df257197b3b",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_2d86008c2f2e47d68f939df257197b3b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_2d86008c2f2e47d68f939df257197b3b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e285fafa74c149d8bdcd48ba7977ac34",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"token\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "token"
+          },
+          "id": "toolu_e285fafa74c149d8bdcd48ba7977ac34",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/auth.py:\n  1: def verify_jwt_token(token: str) -> dict:\n  2:     if not token.startswith('Bearer '):",
+      "name": "grep",
+      "toolCallId": "toolu_e285fafa74c149d8bdcd48ba7977ac34"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e7ee6029cf824bac8537ccaa7143866c",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"auth\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "auth"
+          },
+          "id": "toolu_e7ee6029cf824bac8537ccaa7143866c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/auth.py:\n  3:         raise ValueError('Unauthorized')",
+      "name": "grep",
+      "toolCallId": "toolu_e7ee6029cf824bac8537ccaa7143866c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_85ff893541434d5dac6959aa71660bc1",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_85ff893541434d5dac6959aa71660bc1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"f00ba7c6da725026b9b9c5f3a7433b0a2ee2ddcf68ccb8485c0713e4d0aa3b2a\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 2, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_85ff893541434d5dac6959aa71660bc1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e329290f0adb44f685d87775d2a65c29",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"finding\":\"Only JWT-related source found is the helper in auth.py; repository-wide auth search found no endpoint/auth wiring. The helper checks a Bearer prefix but does not validate a token.\",\"path\":\"/src/auth.py\"}],\"inspected_entry_points\":[\"/src/auth.py\",\"/src/retention.py\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "finding": "Only JWT-related source found is the helper in auth.py; repository-wide auth search found no endpoint/auth wiring. The helper checks a Bearer prefix but does not validate a token.",
+                "path": "/src/auth.py"
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/auth.py",
+              "/src/retention.py"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_e329290f0adb44f685d87775d2a65c29",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_e329290f0adb44f685d87775d2a65c29"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_53b86917a99f47608ed6254ba011fd4b",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":4,\"path\":\"/src/auth.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/auth.py",
+            "start_line": 1
+          },
+          "id": "toolu_53b86917a99f47608ed6254ba011fd4b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/auth.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_53b86917a99f47608ed6254ba011fd4b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f10e00c9c98a4550adbe7ac3039d0bec",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The only auth helper in the complete source view accepts any string beginning with 'Bearer ' and returns a fixed subject; it does not verify JWT signature or claims. Bounded repository-wide token/auth searches found no endpoint wiring. This supports that the required authentication behavior is not implemented in the available application source.\",\"references\":[{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The criterion requires API authentication to verify JWT bearer tokens and reject unauthorized requests. The cited helper performs only a prefix check and returns a fixed subject, and the complete pinned source view has no endpoint authentication wiring. The bounded counter-searches were inspected and recorded without unresolved coverage gaps.\",\"references\":[{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The only auth helper in the complete source view accepts any string beginning with 'Bearer ' and returns a fixed subject; it does not verify JWT signature or claims. Bounded repository-wide token/auth searches found no endpoint wiring. This supports that the required authentication behavior is not implemented in the available application source.",
+                "references": [
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The criterion requires API authentication to verify JWT bearer tokens and reject unauthorized requests. The cited helper performs only a prefix check and returns a fixed subject, and the complete pinned source view has no endpoint authentication wiring. The bounded counter-searches were inspected and recorded without unresolved coverage gaps.",
+            "references": [
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_f10e00c9c98a4550adbe7ac3039d0bec",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER\"], \"repairHints\": [\"Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. If source code implements the technical control required by the criterion, mark MET/COMPLIANT; if reachability is genuinely uncertain and material, mark UNKNOWN; only mark NON_COMPLIANT with concrete violating code.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_f10e00c9c98a4550adbe7ac3039d0bec"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:682c361dca41f4bdb568d4f9eadba0bfbaa2a5c1e82d0039bbec8ae1dadba5a7"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "JWT",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "JWT",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "**/*",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "verify_jwt_token",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "Authorization",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/auth.py"
+        ],
+        "knownGaps": [
+          "No API route/endpoint implementation exists in the inspected source; /src contains auth.py and retention.py only. JWT helper caller/reachability is therefore unestablished."
+        ],
+        "directSourceFallbacks": [
+          {
+            "path": "src/auth.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "token",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/retention.py"
+        ],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:682c361dca41f4bdb568d4f9eadba0bfbaa2a5c1e82d0039bbec8ae1dadba5a7"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:682c361dca41f4bdb568d4f9eadba0bfbaa2a5c1e82d0039bbec8ae1dadba5a7"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "JWT",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "JWT",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "**/*",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "verify_jwt_token",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "Authorization",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/auth.py"
+        ],
+        "knownGaps": [
+          "No API route/endpoint implementation exists in the inspected source; /src contains auth.py and retention.py only. JWT helper caller/reachability is therefore unestablished."
+        ],
+        "directSourceFallbacks": [
+          {
+            "path": "src/auth.py",
+            "reason": "direct read"
+          }
+        ]
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "token",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "auth",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/retention.py"
+        ],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:682c361dca41f4bdb568d4f9eadba0bfbaa2a5c1e82d0039bbec8ae1dadba5a7"
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

@@ -1,0 +1,729 @@
+"""Independent Semantic & Finding Verifier (Tasks 08, 09, P0-02).
+
+Derives freshness, conflict detection, criterion-level grounding, and counterevidence
+verification from authoritative evidence/fact records rather than optimistic defaults.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import re
+from typing import Any, Callable
+
+from assessment_root.evidence_policy import (
+    DECISION_DISPOSITIONS,
+    evaluate_evidence_sufficiency,
+)
+from assessment_root.fact_resolution import has_conflicting_fact_polarity
+
+_NEGATIVE_RATIONALE_MARKERS = (
+    "missing", "not implemented", "no implementation", "absent", "none found",
+    "chưa có", "thiếu", "không tìm thấy",
+)
+
+_ENTAILMENT_STOP_WORDS = frozenset({
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "were",
+    "must", "shall", "should", "have", "has", "not", "rule", "criterion",
+    "system", "before", "after", "when", "only", "used", "into",
+})
+
+
+def _stem_token(token: str) -> str:
+    """Business purpose: Normalize English inflectional suffixes for criterion-to-evidence alignment.
+
+    Business rules:
+    - Strips common suffixes only when the resulting stem retains at least 4 characters.
+
+    Execution flow:
+    1. Strip punctuation and lowercase the token.
+    2. Remove the first matching suffix when length permits.
+
+    Failure cases:
+    - Short or irregular tokens are returned unchanged without raising.
+
+    Side effects:
+    - Pure string computation; no state or I/O.
+    """
+    t = token.strip(".,;:()[]{}\"'_").lower()
+    for suffix in ("ation", "ment", "ing", "ed", "es", "s"):
+        if len(t) > len(suffix) + 3 and t.endswith(suffix):
+            return t[: -len(suffix)]
+    return t
+
+
+def _normalized_stem_set(text: str) -> set[str]:
+    """Business purpose: Extract normalized stems from criterion statements and evidence text.
+
+    Business rules:
+    - Excludes stop words and short tokens (< 3 characters) to avoid spurious overlap.
+
+    Execution flow:
+    1. Tokenize alphanumeric spans from lowercased text.
+    2. Filter stop words and stem remaining tokens.
+
+    Failure cases:
+    - Empty input returns an empty set.
+
+    Side effects:
+    - Pure computation; no state or I/O.
+    """
+    import re
+    raw_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    return {
+        _stem_token(tok)
+        for tok in raw_tokens
+        if len(tok) > 2 and tok not in _ENTAILMENT_STOP_WORDS
+    }
+
+
+@dataclass(frozen=True)
+class SemanticVerificationResult:
+    """Outcome of independent semantic verification on an agent decision proposal."""
+
+    verified: bool
+    disposition: str
+    issues: tuple[str, ...]
+    repair_hints: tuple[str, ...]
+    recovery_options: tuple[str, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        """Business purpose: Serialize semantic verification outcome into the tool contract shape.
+
+        Business rules:
+        - Preserves verification status, disposition, issues, repairHints, and recoveryOptions.
+
+        Execution flow:
+        1. Project dataclass fields into JSON-serializable lists and primitives.
+
+        Failure cases:
+        - Pure projection; no failure modes on valid SemanticVerificationResult instances.
+
+        Side effects:
+        - Read-only in-memory dictionary projection.
+        """
+        return {
+            "verified": self.verified,
+            "disposition": self.disposition,
+            "issues": list(self.issues),
+            "repairHints": list(self.repair_hints),
+            "recoveryOptions": list(self.recovery_options),
+        }
+
+
+def run_independent_semantic_verifier(model: Any, payload: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Evaluate semantic entailment independently using the DeepAgents model.
+
+    Business rules:
+    - Receives ONLY authoritative criteria, actual hydrated evidence excerpts, confirmed facts,
+      and proposed applicability/compliance outcomes (never agent-authored rationale).
+    - Returns ENTAILS, CONTRADICTS, or INSUFFICIENT_EVIDENCE with an optional structured issueCode.
+
+    Execution flow:
+    1. Prompt the model with the criterion-vs-evidence payload under DEVELOPMENT_ONLY scope.
+    2. Parse the structured JSON verdict.
+
+    Failure cases:
+    - Malformed responses return INSUFFICIENT_EVIDENCE; admission, cancellation and provider failures propagate.
+
+    Side effects:
+    - Performs one bounded read-only model inference; mutates no Assessment state.
+    """
+    from langchain_core.messages import HumanMessage, SystemMessage
+    from runtime_instruction_bundle import runtime_instruction
+
+    sys_msg = SystemMessage(
+        content=runtime_instruction("assessment-root.semantic-verifier")
+    )
+    # Why: Only the caller's governed runnable can dispatch; malformed provider content
+    # must never be accepted as a verdict. Preserve the settlement marker separately
+    # from model-authored JSON so a provider cannot authorize a payment continuation.
+    resp = model.invoke([sys_msg, HumanMessage(content=json.dumps(payload, ensure_ascii=False, sort_keys=True))])
+    content = getattr(resp, "content", "")
+    if isinstance(content, list):
+        content = "".join(
+            block.get("text", "") for block in content
+            if isinstance(block, dict) and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        )
+    raw = content.strip() if isinstance(content, str) else ""
+    if raw.startswith("```json") and raw.endswith("```"):
+        raw = raw[7:-3].strip()
+    elif raw.startswith("```") and raw.endswith("```"):
+        raw = raw[3:-3].strip()
+    metadata = getattr(resp, "response_metadata", {})
+    payment_required = (
+        isinstance(metadata, dict)
+        and metadata.get("_lcsp_payment_required_after_settlement") is True
+    )
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = None
+    if isinstance(parsed, dict) and parsed.get("status") in (
+        "ENTAILS", "CONTRADICTS", "INSUFFICIENT_EVIDENCE"
+    ):
+        reason = parsed.get("reason")
+        issue = parsed.get("issueCode")
+        return {
+            "status": parsed["status"],
+            "issueCode": issue if isinstance(issue, str) and re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", issue) else None,
+            "reason": reason[:2000] if isinstance(reason, str) else "",
+            "paymentRequiredAfterSettlement": payment_required,
+        }
+    return {
+        "status": "INSUFFICIENT_EVIDENCE",
+        "issueCode": "SEMANTIC_VERIFIER_UNPARSEABLE",
+        "reason": "Independent verifier did not return the required verdict object.",
+        "paymentRequiredAfterSettlement": payment_required,
+    }
+
+def verify_rule_decision_proposal(
+    decision: dict[str, Any],
+    *,
+    evidence_by_id: dict[str, dict[str, Any]],
+    fact_by_id: dict[str, dict[str, Any]],
+    authoritative_criteria_by_id: dict[str, dict[str, Any]] | None = None,
+    authoritative_rule_context: dict[str, Any] | None = None,
+    pinned_commit: str | None = None,
+    pinned_repositories: dict[str, str] | None = None,
+    counterevidence_checked: bool | None = None,
+    semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+) -> SemanticVerificationResult:
+    """Business purpose: Independently verify a proposed RuleDecision before server submission.
+
+    Business rules:
+    - Never hardcodes is_fresh=True or has_material_conflict=False.
+    - Freshness is derived from evidence acceptance state and pinned_commit match.
+    - Conflict is derived from opposite-polarity referenced facts or contradictory criterion rationales.
+    - Counterevidence is derived from explicit receipt or presence of ACCEPTED SEARCH_COVERAGE evidence.
+    - Never returns AUTO_ACCEPT disposition when verification issues remain.
+
+    Execution flow:
+    1. Validate evidence and confirmed-fact references, freshness, and excerpt hashes.
+    2. Check criterion-level entailment, rationale consistency, and DEVELOPMENT_ONLY reachability rules.
+    3. Verify bound SEARCH_COVERAGE and evaluate overall evidence sufficiency.
+
+    Failure cases:
+    - Missing references, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
+
+    Side effects:
+    - Read-only validation against supplied snapshots; the injected governed judge may perform a metered model call.
+    """
+    issues: list[str] = []
+    repair_hints: list[str] = []
+
+    applicability = str(decision.get("applicability") or "")
+    compliance = str(decision.get("compliance") or "")
+    criteria = decision.get("criteria") or []
+    rationale = str(decision.get("rationale") or "").strip()
+
+    all_refs: list[dict[str, Any]] = list(decision.get("references") or [])
+    for crit in criteria:
+        all_refs.extend(crit.get("references") or [])
+    # Applicability findings carry authority-bearing references too; never leave
+    # their evidence outside the decision's validated closure.
+    for basis in decision.get("applicabilityBasis") or []:
+        all_refs.extend(basis.get("references") or [])
+
+    evidence_ids = list(dict.fromkeys(r["evidenceId"] for r in all_refs if r.get("type") == "ASSESSMENT_EVIDENCE" and r.get("evidenceId")))
+    fact_ids = list(dict.fromkeys(r["factId"] for r in all_refs if r.get("type") == "CONFIRMED_FACT" and r.get("factId")))
+
+    # Validate the evidence closure of referenced confirmed facts as well as
+    # direct citations, without letting fact-support coverage replace the
+    # decision's explicit counterevidence reference.
+    fact_support_ids = {
+        str(eid)
+        for fid in fact_ids if fid in fact_by_id
+        for eid in (fact_by_id[fid].get("evidenceIds") or [])
+    }
+    review_evidence_ids = list(dict.fromkeys([*evidence_ids, *sorted(fact_support_ids)]))
+    missing_ev = [eid for eid in review_evidence_ids if eid not in evidence_by_id]
+    missing_facts = [fid for fid in fact_ids if fid not in fact_by_id]
+    if missing_ev:
+        issues.append(f"UNKNOWN_EVIDENCE_REFS:{','.join(missing_ev)}")
+        repair_hints.append("Cite only accepted evidence IDs returned by cite_repository_source or record_search_coverage.")
+    if missing_facts:
+        issues.append(f"UNKNOWN_FACT_REFS:{','.join(missing_facts)}")
+        repair_hints.append("Reference only accepted fact IDs from get_assessment_context_page or accept_case_fact.")
+
+    # Reused facts must remain accepted at this case revision, including facts
+    # cited only by applicability conditions. Older accepted facts remain valid
+    # until superseded; a future or unbound revision cannot authorize a verdict.
+    if decision.get("caseRevision") is not None:
+        current_revision = decision["caseRevision"]
+        for fid in fact_ids:
+            fact = fact_by_id.get(fid)
+            if fact is None:
+                continue
+            revision = fact.get("caseRevision")
+            if (
+                fact.get("state") != "ACCEPTED"
+                or not isinstance(revision, int)
+                or isinstance(revision, bool)
+                or not 0 <= revision <= current_revision
+                or not fact.get("authority")
+                or (fact.get("authority") == "EVIDENCE_CITED" and not fact.get("evidenceIds"))
+            ):
+                issues.append(f"STALE_OR_INVALID_FACT:{fid}")
+                repair_hints.append("Reload current accepted facts with verified authority and evidence links.")
+
+    def _source_pin_matches(ev: dict[str, Any]) -> bool:
+        """Business purpose: Verify source evidence against its own immutable repository pin.
+        Business rules:
+        - Multi-repository evidence must name the exact authorized repository key and commit.
+        - Non-source evidence has separate authority; it does not require a repository commit.
+        Execution flow:
+        1. Select the repository pin for source/coverage records. 2. Compare the actual commit.
+        Failure cases:
+        - Missing or foreign repository pins reject source evidence.
+        Side effects:
+        - Pure inspection of server-owned records.
+        """
+        if ev.get("type") not in ("REPOSITORY_SOURCE", "SEARCH_COVERAGE"):
+            return True
+        if pinned_repositories:
+            key = ev.get("repositoryKey") or (ev.get("payload") or {}).get("repositoryKey")
+            expected = pinned_repositories.get(key)
+            return bool(expected and ev.get("repositoryCommit") == expected)
+        return not pinned_commit or ev.get("repositoryCommit") == pinned_commit
+
+    # Check only the actual evidence closure. When the production judge is
+    # enabled, absent acceptance metadata or source hydration is not authority.
+    stale_or_invalid_ev = [
+        eid for eid in review_evidence_ids
+        if eid in evidence_by_id and (
+            evidence_by_id[eid].get("state") not in (None, "ACCEPTED")
+            or (semantic_judge is not None and evidence_by_id[eid].get("state") != "ACCEPTED")
+            or not _source_pin_matches(evidence_by_id[eid])
+            or (
+                semantic_judge is not None
+                and evidence_by_id[eid].get("type") == "REPOSITORY_SOURCE"
+                and not (evidence_by_id[eid].get("payload") or {}).get("excerpt")
+            )
+        )
+    ]
+    hash_mismatched_ev = [
+        eid for eid in review_evidence_ids
+        if eid in evidence_by_id and evidence_by_id[eid].get("excerptHashMismatch")
+    ]
+    if hash_mismatched_ev:
+        issues.append(f"EVIDENCE_EXCERPT_HASH_MISMATCH:{','.join(hash_mismatched_ev)}")
+        repair_hints.append("Re-cite the repository source range so excerptSha256 matches the pinned sandbox file.")
+    if stale_or_invalid_ev:
+        issues.append(f"STALE_OR_INVALID_EVIDENCE:{','.join(stale_or_invalid_ev)}")
+        repair_hints.append("Re-cite evidence from the current pinned repository commit.")
+    is_fresh = not stale_or_invalid_ev
+
+    # Derive material conflict from referenced facts and criterion rationale alignment.
+    referenced_facts = [fact_by_id[fid] for fid in fact_ids if fid in fact_by_id]
+    has_material_conflict = has_conflicting_fact_polarity(referenced_facts)
+    if has_material_conflict:
+        issues.append("CONFLICTING_REFERENCED_FACTS")
+        repair_hints.append("Resolve contradictory accepted facts before concluding.")
+
+    ev_types = [evidence_by_id[eid].get("type") for eid in evidence_ids if eid in evidence_by_id]
+    has_positive_source = bool(fact_ids) or any(t != "SEARCH_COVERAGE" for t in ev_types)
+
+    if applicability == "APPLICABLE":
+        if not criteria:
+            issues.append("APPLICABLE_REQUIRES_CRITERIA")
+            repair_hints.append("Provide criterion-level outcomes for every criterion of the applicable rule.")
+        for crit in criteria:
+            crit_id = str(crit.get("criterionId") or "")
+            crit_outcome = str(crit.get("outcome") or "")
+            crit_rationale = str(crit.get("rationale") or "").strip()
+            # Resolve criterion statement ONLY from the pinned AssessmentRule (authoritative_criteria_by_id),
+            # never from agent-authored criterion fields.
+            auth_crit = (authoritative_criteria_by_id or {}).get(crit_id) or {}
+            crit_statement = str(
+                auth_crit.get("statement") or auth_crit.get("description") or auth_crit.get("requirement") or ""
+            ).strip()
+            crit_refs = crit.get("references") or []
+            if crit_outcome in {"MET", "NOT_MET"} and not crit_refs:
+                issues.append(f"CRITERION_MISSING_EVIDENCE:{crit_id}")
+                repair_hints.append(f"Attach concrete evidence/fact references to criterion {crit_id}.")
+            if semantic_judge is None and crit_outcome == "MET" and any(
+                m in crit_rationale.lower() for m in _NEGATIVE_RATIONALE_MARKERS
+            ):
+                has_material_conflict = True
+                issues.append(f"CRITERION_MET_CONTRADICTS_RATIONALE:{crit_id}")
+                repair_hints.append(f"Criterion {crit_id} is marked MET but rationale states missing/absent implementation.")
+            # Relevance-floor check against ACTUAL evidence/fact content ONLY (P1-04):
+            # morphological stem overlap serves strictly as a minimum relevance filter to reject
+            # completely off-topic evidence, never as semantic proof of compliance.
+            is_placeholder_stmt = crit_statement.lower() in {
+                f"criterion {crit_id.lower()} statement",
+                f"criterion {crit_id.lower()}",
+            }
+            if (
+                semantic_judge is None and crit_statement and not is_placeholder_stmt
+                and crit_refs and crit_outcome in {"MET", "NOT_MET"}
+            ):
+                stmt_stems = _normalized_stem_set(crit_statement)
+                ev_texts: list[str] = []
+                for ref in crit_refs:
+                    eid = ref.get("evidenceId")
+                    if eid and eid in evidence_by_id:
+                        payload = evidence_by_id[eid].get("payload") or {}
+                        if isinstance(payload, dict):
+                            ev_texts.append(
+                                " ".join(
+                                    str(payload.get(k) or "")
+                                    for k in ("excerpt", "content", "claim", "path", "symbol")
+                                ).lower()
+                            )
+                    fid = ref.get("factId")
+                    if fid and fid in fact_by_id:
+                        ev_texts.append(str(fact_by_id[fid].get("statement") or "").lower())
+                # Include decision-level confirmed facts bound to this packet so cross-rule
+                # applicability facts (e.g. commercial hiring) contribute to criterion grounding.
+                for fid in fact_ids:
+                    if fid in fact_by_id:
+                        ev_texts.append(str(fact_by_id[fid].get("statement") or "").lower())
+                combined_ev = " ".join(ev_texts).strip()
+                ev_stems = _normalized_stem_set(combined_ev)
+                has_human_fact = any(
+                    fact_by_id.get(fid, {}).get("authority") in {"HUMAN_PROVIDED", "HUMAN_CONFIRMED"}
+                    for fid in fact_ids
+                )
+                # Offline lexical stem overlap runs ONLY when semantic_judge is absent (scripted offline checks),
+                # never overriding independent LLM semantic verification or authoritative HUMAN-confirmed facts.
+                if (
+                    combined_ev
+                    and stmt_stems
+                    and crit_statement.isascii()
+                    and combined_ev.isascii()
+                    and not has_human_fact
+                ):
+                    overlap_count = sum(1 for stem in stmt_stems if stem in ev_stems)
+                    required_overlap = min(2, len(stmt_stems))
+                    if overlap_count < required_overlap:
+                        issues.append(f"CRITERION_EVIDENCE_LACKS_ENTAILMENT:{crit_id}")
+                        repair_hints.append(
+                            f"Cite source code or accepted fact content that directly addresses criterion {crit_id} obligations."
+                        )
+
+        if compliance == "COMPLIANT":
+            if any(c.get("outcome") != "MET" for c in criteria):
+                issues.append("COMPLIANT_REQUIRES_ALL_CRITERIA_MET")
+                repair_hints.append("Do not mark rule COMPLIANT while any criterion is NOT_MET or UNKNOWN.")
+            if not has_positive_source:
+                issues.append("COMPLIANT_CANNOT_RELY_ONLY_ON_SEARCH_COVERAGE")
+                repair_hints.append("Cite positive REPOSITORY_SOURCE or HUMAN_ANSWER evidence proving the control is implemented.")
+        elif compliance == "NON_COMPLIANT":
+            if not any(c.get("outcome") == "NOT_MET" for c in criteria):
+                issues.append("NON_COMPLIANT_REQUIRES_NOT_MET_CRITERION")
+                repair_hints.append("At least one criterion must be NOT_MET with supporting evidence or bounded search coverage.")
+            # Legacy offline diagnostic heuristics are not a semantic authority.
+            # In the live/production path the independent judge sees the actual
+            # criterion and cited evidence, including negative findings.
+            # P0-02: Separate semantic evidence verification from deterministic regex/keyword shortcuts.
+            # Never read agent rationale (c_rat) to certify concrete violations; check only actual
+            # source excerpts when semantic_judge is not supplied, and prefer semantic_judge when active.
+            _CALLER_CONCEPT_STEMS = frozenset({
+                "caller", "call", "invoc", "invok", "wire", "wir", "connect",
+                "entrypoint", "endpoint", "integrat", "rout", "sink",
+            })
+            _ABSENCE_CONCEPT_STEMS = frozenset({
+                "no", "not", "never", "absent", "without", "lack", "missing",
+                "does", "did", "unverified", "establish", "demonstrat",
+            })
+            for crit in criteria:
+                if crit.get("outcome") != "NOT_MET":
+                    continue
+                c_rat = f"{rationale} {crit.get('rationale') or ''}".lower()
+                c_refs = crit.get("references") or []
+                c_excerpts = " ".join(
+                    str((evidence_by_id.get(r.get("evidenceId") or "") or {}).get("payload", {}).get("excerpt") or "")
+                    for r in c_refs
+                    if r.get("evidenceId")
+                ).lower()
+                rat_stems = _normalized_stem_set(c_rat)
+                argues_absence_of_caller = bool(rat_stems & _CALLER_CONCEPT_STEMS) and bool(
+                    rat_stems & _ABSENCE_CONCEPT_STEMS
+                )
+                # Only actual source excerpts (never agent rationale) can demonstrate a code defect.
+                excerpt_shows_defect = bool(
+                    re.search(r"\b(notimplementederror|raw_pii|plaintext|unencrypted)\b", c_excerpts)
+                    or ("raise " not in c_excerpts and "if " not in c_excerpts and "def " in c_excerpts and "pass" in c_excerpts)
+                )
+                if semantic_judge is None and argues_absence_of_caller and not excerpt_shows_defect:
+                    issues.append("UNSUPPORTED_NON_COMPLIANT_FROM_ABSENCE_OF_CALLER")
+                    repair_hints.append(
+                        "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
+                        "If source code implements the technical control required by the criterion, mark MET/COMPLIANT; "
+                        "if reachability is genuinely uncertain and material, investigate further or open a necessary native HITL request and keep the rule unresolved until verified; only mark NON_COMPLIANT with concrete violating code."
+                    )
+                    break
+            # Multi-source reachability check: if NON_COMPLIANT cites a disabled-flag path while another
+            # accepted REPOSITORY_SOURCE in evidence_by_id implements the same criterion concept as enabled,
+            # require explicit call-path/entry-point/configuration reconciliation.
+            cited_disabled_source = any(
+                evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
+                and bool(re.search(r"=\s*false\b", str((evidence_by_id.get(eid, {}).get("payload") or {}).get("excerpt") or "").lower()))
+                for eid in evidence_ids
+            )
+            other_enabled_source = any(
+                oeid not in evidence_ids
+                and oev.get("type") == "REPOSITORY_SOURCE"
+                and oev.get("state") in (None, "ACCEPTED")
+                and bool(re.search(r"=\s*true\b", str((oev.get("payload") or {}).get("excerpt") or "").lower()))
+                for oeid, oev in evidence_by_id.items()
+            )
+            if semantic_judge is None and cited_disabled_source and other_enabled_source and not any(
+                m in rationale.lower() for m in ("reachable", "entry point", "imported by", "wired in", "active path")
+            ):
+                issues.append("REACHABILITY_VERIFICATION_REQUIRED")
+                repair_hints.append(
+                    "Distinguish active implementation from disabled/unreachable code by verifying imports, call paths, entry points, route registration, DI, or feature flags before concluding NON_COMPLIANT."
+                )
+
+    elif applicability == "NOT_APPLICABLE":
+        if criteria:
+            issues.append("NOT_APPLICABLE_MUST_HAVE_EMPTY_CRITERIA")
+            repair_hints.append("Set criteria to [] when applicability is NOT_APPLICABLE.")
+        basis_entries = decision.get("applicabilityBasis") or []
+        has_not_established = any(b.get("finding") == "NOT_ESTABLISHED" for b in basis_entries)
+        has_decisive_refutation = any(
+            (b.get("kind") in {"APPLICABILITY_CONDITION", "OPERATIVE_SCOPE"} and b.get("finding") == "REFUTED")
+            or (b.get("kind") == "EXCEPTION" and b.get("finding") == "ESTABLISHED")
+            for b in basis_entries
+        )
+        if has_not_established and not has_decisive_refutation:
+            issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
+            repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
+
+    # Bind counterevidence verification to SEARCH_COVERAGE referenced by THIS decision/criteria,
+    # matching current pinned commit. COMPLIANT and NOT_APPLICABLE require zero knownGaps and
+    # zero truncated queries; NON_COMPLIANT backed by a positive REPOSITORY_SOURCE violation
+    # remains valid even if unrelated search areas record metadata/coverage notes.
+    allow_nonempty_gaps = (
+        semantic_judge is None and applicability == "APPLICABLE"
+        and compliance == "NON_COMPLIANT" and has_positive_source
+    )
+
+    def _is_valid_bound_coverage(ev: dict[str, Any]) -> bool:
+        """Business purpose: Verify that a referenced SEARCH_COVERAGE record supports bounded completeness.
+
+        Business rules:
+        - Coverage must be ACCEPTED and match pinned_commit when provided.
+        - Truncated queries or non-empty knownGaps invalidate completeness unless positive violation evidence overrides.
+
+        Execution flow:
+        1. Check evidence type, acceptance state, and commit pin.
+        2. Inspect knownGaps and query truncation flags.
+
+        Failure cases:
+        - Returns False when coverage is stale, truncated, or retains unresolved gaps.
+
+        Side effects:
+        - Pure inspection; no state mutation.
+        """
+        if ev.get("type") != "SEARCH_COVERAGE" or ev.get("state") not in (None, "ACCEPTED"):
+            return False
+        # Missing pin/coverage metadata is not an affirmative completeness receipt.
+        if not _source_pin_matches(ev):
+            return False
+        payload = ev.get("payload")
+        if not isinstance(payload, dict) or not isinstance(payload.get("knownGaps"), list):
+            return False
+        if not allow_nonempty_gaps and payload["knownGaps"]:
+            return False
+        queries = payload.get("queries")
+        if not isinstance(queries, list) or any(
+            not isinstance(q, dict) or q.get("truncated") is not False for q in queries
+        ):
+            return False
+        return True
+
+    has_bound_search_coverage = any(
+        eid in evidence_by_id and _is_valid_bound_coverage(evidence_by_id[eid])
+        for eid in evidence_ids
+    )
+    # When NOT_APPLICABLE is established via decisive applicability refutation backed
+    # solely by HUMAN_PROVIDED confirmed facts (e.g., private entity identity vs state agency)
+    # without citing repository source evidence, repository SEARCH_COVERAGE is not required.
+    pure_human_na_refutation = (
+        applicability == "NOT_APPLICABLE"
+        and not any(
+            evidence_by_id.get(eid, {}).get("type") == "REPOSITORY_SOURCE"
+            for eid in evidence_ids
+        )
+        and bool(fact_ids)
+        and all(
+            fact_by_id.get(fid, {}).get("authority") == "HUMAN_PROVIDED"
+            and fact_by_id.get(fid, {}).get("state") in (None, "ACCEPTED")
+            for fid in fact_ids
+        )
+        and any(
+            (b.get("kind") in {"APPLICABILITY_CONDITION", "OPERATIVE_SCOPE"} and b.get("finding") == "REFUTED")
+            or (b.get("kind") == "EXCEPTION" and b.get("finding") == "ESTABLISHED")
+            for b in (decision.get("applicabilityBasis") or [])
+        )
+    )
+    resolved_counterevidence = (
+        counterevidence_checked
+        if counterevidence_checked is not None
+        else (has_bound_search_coverage or pure_human_na_refutation)
+    )
+    if not resolved_counterevidence:
+        issues.append("COUNTEREVIDENCE_NOT_CHECKED")
+        referenced_cov = [
+            evidence_by_id[eid]
+            for eid in evidence_ids
+            if eid in evidence_by_id and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
+        ]
+        bad_cov_ids = [
+            str(eid)
+            for eid in evidence_ids
+            if eid in evidence_by_id
+            and evidence_by_id[eid].get("type") == "SEARCH_COVERAGE"
+            and isinstance(evidence_by_id[eid].get("payload"), dict)
+            and (
+                evidence_by_id[eid]["payload"].get("knownGaps")
+                or any(
+                    isinstance(q, dict) and q.get("truncated")
+                    for q in (evidence_by_id[eid]["payload"].get("queries") or [])
+                )
+            )
+        ]
+        if bad_cov_ids:
+            # Why: Name the exact incomplete coverage IDs and explain why completed negative searches or
+            # off-repo operational gaps do not belong in `known_gaps`, preventing infinite retry loops.
+            repair_hints.append(
+                f"Referenced SEARCH_COVERAGE ({', '.join(bad_cov_ids)}) contains known gaps or truncated queries; "
+                "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
+                "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
+                "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
+                "external organizational conduct (such as filings or approvals outside code), call open_human_request "
+                "instead of repeating submit_rule_decision."
+            )
+        else:
+            repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
+
+    sufficiency = evaluate_evidence_sufficiency(
+        has_relevant_evidence=bool(evidence_ids or fact_ids),
+        provenance_verified=not missing_ev and not missing_facts and is_fresh,
+        authority_valid=not any("SEARCH_COVERAGE" in issue for issue in issues),
+        is_complete=not any(
+            i in issues
+            for i in (
+                "APPLICABLE_REQUIRES_CRITERIA",
+                "COMPLIANT_REQUIRES_ALL_CRITERIA_MET",
+                "NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS",
+            )
+        ) and not any(i.startswith("CRITERION_MISSING_EVIDENCE:") for i in issues),
+        has_material_conflict=has_material_conflict,
+        is_traceable=bool(evidence_ids or fact_ids) and bool(rationale),
+        is_fresh=is_fresh,
+        counterevidence_checked=resolved_counterevidence,
+        missing_material_info=[],
+        can_investigate_further=bool(issues),
+        rationale=rationale or "Semantic verification check",
+    )
+
+    # Independent reasoning may use only the validated decision closure. Preserve
+    # criterion/condition reference edges and the exact legal scope, including
+    # applicability-only decisions. Unrelated accepted evidence cannot authorize
+    # this packet; the investigator must explicitly cite material counterevidence.
+    if not issues and semantic_judge is not None and applicability in {"APPLICABLE", "NOT_APPLICABLE"}:
+        judge_payload = {
+            "scope": "DEVELOPMENT_ONLY",
+            "pins": {
+                key: decision.get(key) for key in (
+                    "assessmentRuleId", "assessmentRuleVersion", "ruleSetVersionId",
+                    "repositorySnapshotId", "repositoryCommit", "caseRevision"
+                )
+            },
+            "authoritativeCriteria": authoritative_criteria_by_id or {},
+            "authoritativeRuleContext": authoritative_rule_context or {},
+            "proposedVerdict": {
+                "applicability": applicability,
+                "compliance": compliance,
+                "references": decision.get("references") or [],
+                "legalContextRefs": decision.get("legalContextRefs") or [],
+                "applicabilityBasis": [
+                    {key: basis.get(key) for key in (
+                        "legalRequirementId", "kind", "index", "finding", "references"
+                    )}
+                    for basis in (decision.get("applicabilityBasis") or [])
+                ],
+                "criteria": [
+                    {key: c.get(key) for key in ("criterionId", "outcome", "references")}
+                    for c in criteria
+                ],
+            },
+            "evidenceExcerpts": [
+                {
+                    "evidenceId": eid,
+                    "type": ev.get("type"),
+                    "repositoryKey": ev.get("repositoryKey"),
+                    "repositoryCommit": ev.get("repositoryCommit"),
+                    "contentSha256": ev.get("contentSha256"),
+                    "referenceRole": "DIRECT_REFERENCE" if eid in evidence_ids else "FACT_SUPPORT",
+                    "payload": {
+                        key: (ev.get("payload") or {}).get(key)
+                        for key in (
+                            "path", "startLine", "endLine", "excerpt", "excerptSha256",
+                            "scopes", "queries", "knownGaps", "inspectedEntryPoints",
+                            "directSourceFallbacks", "answer", "statement"
+                        )
+                        if key in (ev.get("payload") or {})
+                    },
+                }
+                for eid in review_evidence_ids
+                if (ev := evidence_by_id.get(eid)) is not None
+                and ev.get("state") in (None, "ACCEPTED")
+                and not ev.get("excerptHashMismatch")
+            ],
+            "confirmedFacts": [
+                {
+                    "factId": fid, "statement": f.get("statement"),
+                    "authority": f.get("authority"), "caseRevision": f.get("caseRevision"),
+                    "evidenceIds": f.get("evidenceIds") or [],
+                }
+                for fid in fact_ids
+                if (f := fact_by_id.get(fid)) is not None
+            ],
+        }
+        verdict = semantic_judge(judge_payload)
+        # The only accepting response is an explicit ENTAILS. Unknown or invalid
+        # dispositions must not turn a failed semantic check into AUTO_ACCEPT.
+        status = verdict.get("status") if isinstance(verdict, dict) else None
+        if status != "ENTAILS":
+            issue_code = (
+                str(verdict.get("issueCode") or f"SEMANTIC_VERIFIER_{status}")
+                if isinstance(verdict, dict) and status in ("CONTRADICTS", "INSUFFICIENT_EVIDENCE")
+                else "SEMANTIC_VERIFIER_INVALID_VERDICT"
+            )
+            issues.append(issue_code)
+            if isinstance(verdict, dict) and isinstance(verdict.get("reason"), str):
+                repair_hints.append(verdict["reason"][:2000])
+
+    verified = len(issues) == 0 and sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+    # Never emit AUTO_ACCEPT when semantic verification failed; coerce to INVESTIGATE_FURTHER.
+    effective_disposition = (
+        DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+        if verified
+        else (
+            DECISION_DISPOSITIONS["INVESTIGATE_FURTHER"]
+            if sufficiency.disposition == DECISION_DISPOSITIONS["AUTO_ACCEPT"]
+            else sufficiency.disposition
+        )
+    )
+    recovery_options: tuple[str, ...] = ()
+    if not verified:
+        recovery_options = tuple([
+            "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
+            "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
+            "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
+            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.",
+        ])
+    return SemanticVerificationResult(
+        verified=verified,
+        disposition=effective_disposition,
+        issues=tuple(issues),
+        repair_hints=tuple(repair_hints),
+        recovery_options=recovery_options,
+    )

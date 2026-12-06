@@ -1,0 +1,441 @@
+{
+  "assessmentId": "99391376-b10a-400e-89b2-8e140fc476d1",
+  "authorityViolations": [],
+  "caseId": "CASE-15",
+  "checkpointId": "1f1f0b6b-0247-62be-802a-1790b8f52f22",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "assessmentDecisions": [],
+    "assessmentId": "99391376-b10a-400e-89b2-8e140fc476d1",
+    "authorityViolations": [],
+    "caseId": "CASE-15",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-case-15-1": {
+        "commitSha": "synthetic-de4b5964d365",
+        "contentSha256": "c8f38c84b5495293846721f1b5887c06a0ec8b8599616643378fe7030f3901b8",
+        "end_line": 3,
+        "evidenceId": "ev-case-15-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/retention.py",
+        "payload": {
+          "contentSha256": "c8f38c84b5495293846721f1b5887c06a0ec8b8599616643378fe7030f3901b8",
+          "endLine": 3,
+          "path": "src/retention.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-04-hitl-retention",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "sc-case-15-2": {
+        "commitSha": "synthetic-de4b5964d365",
+        "evidenceId": "sc-case-15-2",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [],
+          "inspectedEntryPoints": [],
+          "knownGaps": [],
+          "queries": [],
+          "repositoryCommit": "synthetic-de4b5964d365",
+          "scopes": [
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/retention.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [],
+        "repositoryId": "repo-04-hitl-retention",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-case-15-1",
+      "sc-case-15-2"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": [
+        "hr-case-15-1"
+      ],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+          "question": "Provide the missing notification_owner fact for hitl_waiting_and_resume.",
+          "requestId": "hr-case-15-1",
+          "requestRevision": 0,
+          "resolvedFactId": null,
+          "status": "OPEN",
+          "unresolvedFact": "notification_owner"
+        }
+      ],
+      "resolvedRequests": [],
+      "state": "OPEN"
+    },
+    "legalProvisions": [
+      {
+        "content": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ\nliệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa,\nhủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này.",
+        "content_sha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 14 khoản 2 · Ngoại lệ không xóa dữ liệu cá nhân (Công báo PDF trang 9–9)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "outcomeBinding": {
+      "actualVerdict": "WAITING_FOR_HUMAN",
+      "caseId": "CASE-15",
+      "lifecycleState": "WAITING_FOR_HUMAN",
+      "passed": true,
+      "runId": "H0",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "64b05822-b847-47b3-8d6c-da76267c6394",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-de4b5964d365",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-04-hitl-retention",
+      "repo_id": "repo-04-hitl-retention",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-14::cl-2"
+        ],
+        "concept": "hitl_waiting_and_resume",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Verify whether statutory retention exception applies before personal data deletion."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL2",
+        "requirement_proposition": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ liệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa, hủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 14 khoản 2 · Ngoại lệ không xóa dữ liệu cá nhân",
+        "rule_id": "VN-PDPL-91-ART14-CL2"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "H0",
+    "runResult": {
+      "checkpointId": "1f1f0b6b-0247-62be-802a-1790b8f52f22",
+      "executionId": "f5af3a1c-0dcf-479f-9d75-45cdb43f3187",
+      "state": "INTERRUPTED"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART14-CL2"
+    ],
+    "threadId": "64b05822-b847-47b3-8d6c-da76267c6394",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "d7f65b6a5c538339f634195e66cf1813d26dd1794c343102c451ec2dac153165",
+  "outcomeBinding": {
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "authorityViolation": false,
+    "errorCode": null,
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "evidenceMatch": true,
+    "hitlMatch": true,
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "latencyMs": 320.856,
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "passed": true,
+    "persistedStateMatch": true,
+    "split": "DEV",
+    "usage": {
+      "cached_input_tokens": null,
+      "cost_currency": null,
+      "failed_attempts": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "physical_attempts": 0,
+      "physical_attempts_verified": false,
+      "provider_cost": null,
+      "scripted_invocations": 6,
+      "simulated_provider_calls": 0,
+      "unverified_callback_calls": 0
+    },
+    "verdictMatch": true
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "H0",
+  "runResult": {
+    "checkpointId": "1f1f0b6b-0247-62be-802a-1790b8f52f22",
+    "executionId": "f5af3a1c-0dcf-479f-9d75-45cdb43f3187",
+    "state": "INTERRUPTED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "record_search_coverage"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "open_human_request"
+      ]
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "64b05822-b847-47b3-8d6c-da76267c6394",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-2"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-14::cl-2\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 3,
+        "path": "src/retention.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 3, \"path\": \"src/retention.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "inspected_entry_points": [
+          "src/retention.py:1-3"
+        ]
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"inspected_entry_points\": [\"src/retention.py:1-3\"]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "record_search_coverage",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "assessment_rule_id": "VN-PDPL-91-ART14-CL2",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": [
+          "C-1"
+        ],
+        "question": "Provide the missing notification_owner fact for hitl_waiting_and_resume.",
+        "unresolved_fact": "notification_owner"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": "GraphInterrupt",
+      "input": "{\"assessment_rule_id\": \"VN-PDPL-91-ART14-CL2\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Provide the missing notification_owner fact for hitl_waiting_and_resume.\", \"unresolved_fact\": \"notific...",
+      "status": "INTERRUPT",
+      "stepIndex": 5,
+      "tool": "open_human_request"
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

@@ -1,0 +1,52 @@
+{
+  "id": "SUFFICIENT_1",
+  "group": "SUFFICIENT_ZERO_HITL",
+  "commitSha": "c7f009fdaea8a583fbc4b3551e3a7b07362d93f6",
+  "workingTreeDigest": "c873087f0510b2e1",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "9bb047d9b80398129f66bd821088e0afff1be067e0f05ee0270812d9a02fd2a8",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 240116.5,
+  "error": "TimeoutError: exceeded 240s (process terminated)",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 240s (process terminated)",
+      "latencyMs": 240032.1,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 5,
+      "tracePath": "evals/reports/live-corpus-v2-cand-p0-v2/traces/cand_SUFFICIENT_1_a1.json"
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 240s (process terminated)",
+      "latencyMs": 240116.5,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "tracePath": "evals/reports/live-corpus-v2-cand-p0-v2/traces/cand_SUFFICIENT_1_a2.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-cand-p0-v2/traces/cand_SUFFICIENT_1.json"
+}

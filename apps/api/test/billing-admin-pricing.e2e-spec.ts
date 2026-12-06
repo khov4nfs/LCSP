@@ -411,7 +411,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
         effectiveAt: new Date(Date.now() + 120000).toISOString(),
         usage: { inputTokens: "1000", outputTokens: "1000" },
       });
@@ -623,7 +623,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
+          resolvedModel: "claude-sonnet-4-6",
           effectiveAt: at,
           usage: { inputTokens: "1000", outputTokens: "1000" },
         });
@@ -668,7 +668,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
         usage: {
           inputTokens: "0",
           outputTokens: "0",
@@ -778,7 +778,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
     const rates = {
       scope: MODEL_PRICING_SCOPES.exactModel,
       provider: "anthropic",
-      resolvedModel: "nghi/claude-sonnet-4.6",
+      resolvedModel: "claude-sonnet-4-6",
       inputMicrocreditsPerMillion: "3200000",
       outputMicrocreditsPerMillion: "15000000",
       reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
@@ -992,7 +992,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
         effectiveAt: first.assignment.effectiveFrom,
         usage: { inputTokens: "1000", outputTokens: "1000" },
       });
@@ -1029,7 +1029,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
         usage: { inputTokens: "1000", outputTokens: "500" },
       });
     assert.equal(missing.status, 422);

@@ -13,3 +13,7 @@ Selected obligations concern data collection, access, transfer, retention or del
 
 ## Non-authority
 Missing corporate documents in Git or zero-hit keyword searches cannot prove their nonexistence outside Git.
+
+
+## Autonomous Evidence-First Rule
+- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.

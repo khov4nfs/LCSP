@@ -27,16 +27,15 @@ describe("RuntimeModelAllowlistService", () => {
     delete process.env.LCSP_MODEL_ROUTES_FILE;
     const service = new RuntimeModelAllowlistService();
 
-    // The configured provider alias is the exact runtime identity.
+    // Why: deepagents/config/model_routes.yaml configures "claude-sonnet-4-6" as the authoritative primary Anthropic model.
+    // How: Assert exact allowlist match for "cclaude-sonnet-4-6e-insensitive provider) and reject unlisted variants.
+    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(true);
+    expect(service.isAllowlisted("ANTHROPIC", "claude-sonnet-4-6")).toBe(true);
     expect(service.isAllowlisted("anthropic", "nghi/claude-sonnet-4.6")).toBe(
-      true,
+      false,
     );
-    expect(service.isAllowlisted("ANTHROPIC", "nghi/claude-sonnet-4.6")).toBe(
-      true,
-    );
-    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(false);
     expect(service.listAllowlistedModels("anthropic")).toContain(
-      "nghi/claude-sonnet-4.6",
+      "claude-sonnet-4-6",
     );
     expect(() =>
       service.assertAllowlisted("anthropic", "unlisted-model"),

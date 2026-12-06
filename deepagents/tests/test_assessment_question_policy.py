@@ -268,8 +268,16 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
                     "evidenceId": ev_id,
                     "type": "REPOSITORY_SOURCE",
                     "state": "ACCEPTED",
+                    "repositoryCommit": super().context()["repositoryCommit"],
                     "payload": {"path": ev_path, "claim": ev_claim},
-                }
+                },
+                {
+                    "evidenceId": "ev-cov",
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": super().context()["repositoryCommit"],
+                    "payload": {"queries": [{"tool": "rg", "query": "bypass", "resultCount": 0, "truncated": False}], "knownGaps": []},
+                },
             ]
             if scenario == "conflicting_facts_asks_and_reevaluates_on_resume":
                 # Seed a contrasting accepted fact alongside ev-pos to represent genuine conflicting evidence.
@@ -338,7 +346,10 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
             "applicability": expected_app,
             "rationale": f"Scenario {scenario} settled from pinned {spec['logic']} predicate.",
             "legal_context_ids": ["LR-1"],
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"},
+                {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"},
+            ],
             "applicability_basis": basis_input,
             "criteria": expected_criteria_input,
             **({"compliance": "COMPLIANT"} if expected_app == "APPLICABLE" else {}),
@@ -364,7 +375,10 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         assert sent["ruleSetVersionId"] == PINS["ruleSetVersionId"]
         assert sent["applicability"] == expected_app
         assert len(sent["criteria"]) == len(expected_criteria_input)
-        assert sent["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
+        assert sent["references"] == [
+            {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"},
+            {"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"},
+        ]
         assert [(b["legalRequirementId"], b["kind"], b["index"], b["finding"]) for b in sent["applicabilityBasis"]] == [
             ("LR-1", b["kind"], b["index"], b["finding"]) for b in basis_input
         ]
@@ -433,9 +447,16 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         ]
 
     top_level_refs = (
-        [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"}, {"type": "CONFIRMED_FACT", "id": "fact-1"}]
+        [
+            {"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"},
+            {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"},
+            {"type": "CONFIRMED_FACT", "id": "fact-1"},
+        ]
         if scenario == "conflicting_facts_asks_and_reevaluates_on_resume"
-        else [{"type": "CONFIRMED_FACT", "id": "fact-1"}]
+        else [
+            {"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"},
+            {"type": "CONFIRMED_FACT", "id": "fact-1"},
+        ]
     )
     question = {
         "assessment_rule_id": "ER-1",

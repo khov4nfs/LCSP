@@ -22,6 +22,7 @@ from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
 from scripted_root import (
     BoundedReadStep,
+    risk_phase_step,
     DynamicScriptedModel,
     _call as call,
     _catalog_read,
@@ -91,7 +92,19 @@ def main() -> int:
         """Submit one decision whose criteria and applicability basis follow the pinned rule set the Root read."""
 
         def step(messages):
-            refs = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence[name]} for name in evidence_names]
+            # Why: verify_rule_decision_proposal requires bound SEARCH_COVERAGE references matching the
+            # decision's cited repository pins so counterevidence_checked stays true for COMPLIANT rules.
+            coverage_refs = [
+                {"type": "ASSESSMENT_EVIDENCE", "id": item["evidenceId"]}
+                for item in (captured.get("coverage", {}).get("coverages") or [])
+                if item.get("repositoryKey") in evidence_names and item.get("evidenceId")
+            ]
+            fact_ref = [{"type": "CONFIRMED_FACT", "id": captured["fact"]["factId"]}] if "fact" in captured else []
+            refs = [
+                *[{"type": "ASSESSMENT_EVIDENCE", "id": evidence[name]} for name in evidence_names],
+                *fact_ref,
+                *coverage_refs,
+            ]
             compliant = rule["compliance"] == "COMPLIANT"
             pinned = next(
                 row for row in captured["rule_set"]["assessmentRules"] if row["assessmentRuleId"] == rule["assessmentRuleId"]
@@ -150,7 +163,7 @@ def main() -> int:
         lambda m: call("record_search_coverage", {"known_gaps": []}, "coverage"),
         lambda m: (
             captured.__setitem__("coverage", last(m)),
-            call("accept_case_fact", {"kind": "USE_CASE", "statement": config["factStatement"], "evidence_ids": [evidence["web"], evidence["api"]]}, "fact"),
+            call("accept_case_fact", {"kind": "USE_CASE", "statement": f"The control is present: {config['factStatement']}", "evidence_ids": [evidence["web"], evidence["api"]]}, "fact"),
         )[1],
         lambda m: (captured.__setitem__("fact", last(m)), call("start_rule_investigation", {"assessment_rule_id": both["assessmentRuleId"]}, "investigate-both"))[1],
         BoundedReadStep(_scope_read(captured, both["assessmentRuleId"]), "scope-both", captured),
@@ -159,6 +172,7 @@ def main() -> int:
         BoundedReadStep(_scope_read(captured, only_api["assessmentRuleId"]), "scope-api", captured),
         decide(only_api, ["api"]),
         lambda m: (captured.__setitem__("decision_api", last(m)), call("request_finalization", {}, "finalize"))[1],
+        lambda m: risk_phase_step(m, [r["assessmentRuleId"] for r in (both, only_api) if r["compliance"] == "NON_COMPLIANT"]),
         lambda m: (captured.__setitem__("finalization", last(m)), call("submit_final_report", {
             "summary": "Consent collection (web) and its storage and deletion (api) were assessed across both repositories.",
             "findings": [

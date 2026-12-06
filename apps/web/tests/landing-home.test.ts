@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { resolveMessage } from "@lcsp/i18n";
+import { enPages, resolveMessage, viPages } from "@lcsp/i18n";
 import { feedbackFormSchema } from "../src/features/marketing/schemas/feedback.schema.ts";
 
 const marketingPages = new URL(
@@ -71,5 +71,23 @@ test("Landing Home new copy keys are resolved for both EN and VI locales", () =>
     assert.notEqual(enVal, key, `Missing EN key: ${key}`);
     assert.notEqual(viVal, key, `Missing VI key: ${key}`);
     assert.notEqual(enVal, viVal, `EN and VI should differ: ${key}`);
+  }
+});
+
+test("Landing Home copy omits AST claims in both EN and VI locales", () => {
+  const bundles = [
+    ["en", enPages.marketing.home],
+    ["vi", viPages.marketing.home],
+  ] as const;
+
+  for (const [locale, messages] of bundles) {
+    for (const [key, value] of Object.entries(messages)) {
+      if (typeof value !== "string") continue;
+      assert.doesNotMatch(
+        value,
+        /\bAST\b|Abstract Syntax Tree/,
+        `Landing home (${locale}) key "${key}" still mentions AST: ${value}`,
+      );
+    }
   }
 });

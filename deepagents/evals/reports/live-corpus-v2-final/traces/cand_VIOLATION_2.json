@@ -1,0 +1,1414 @@
+{
+  "scenarioId": "VIOLATION_2",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Human review required before automated rejection). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7c59305d28194d24a8d9890405dfe166",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.\",\"status\":\"in_progress\"},{\"content\":\"Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.\",\"status\":\"pending\"},{\"content\":\"Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.\",\"status\":\"pending\"},{\"content\":\"Run completion gate/finalization and submit final report if the server permits.\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.",
+                "status": "in_progress"
+              },
+              {
+                "content": "Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.",
+                "status": "pending"
+              },
+              {
+                "content": "Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.",
+                "status": "pending"
+              },
+              {
+                "content": "Run completion gate/finalization and submit final report if the server permits.",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_7c59305d28194d24a8d9890405dfe166",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.', 'status': 'in_progress'}, {'content': 'Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.', 'status': 'pending'}, {'content': 'Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.', 'status': 'pending'}, {'content': 'Run completion gate/finalization and submit final report if the server permits.', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_7c59305d28194d24a8d9890405dfe166"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_134baef02f45487fbb8c2cd078eada43",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_134baef02f45487fbb8c2cd078eada43",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_134baef02f45487fbb8c2cd078eada43"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3e292fd1a5074ecf95d7ea62e43dcce2",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_3e292fd1a5074ecf95d7ea62e43dcce2",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human review required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_3e292fd1a5074ecf95d7ea62e43dcce2"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9269c8040d034f2381a59c5416045136",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\": \"ER-1\"}"
+        },
+        {
+          "id": "toolu_d3948312c53a4291bfc6dc7787dcc507",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e12acf4339daba041743f213ad38363753f6ea06167d7\"}"
+        },
+        {
+          "id": "toolu_a7bc30aa875642b2997efabeb07d24bc",
+          "input": {},
+          "name": "get_assessment_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"limit\": 25, \"offset\": 0, \"snapshot_token\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_9269c8040d034f2381a59c5416045136",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e12acf4339daba041743f213ad38363753f6ea06167d7"
+          },
+          "id": "toolu_d3948312c53a4291bfc6dc7787dcc507",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_coverage",
+          "args": {
+            "limit": 25,
+            "offset": 0,
+            "snapshot_token": "e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad"
+          },
+          "id": "toolu_a7bc30aa875642b2997efabeb07d24bc",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human review required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Automated rejection must require human review check before final decision.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human review required before automated rejection\", \"proposition\": \"Automated rejection must require human review check before final decision.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_9269c8040d034f2381a59c5416045136"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"CONTEXT_SNAPSHOT_STALE\", \"hint\": \"Reload get_assessment_context and restart context paging.\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_d3948312c53a4291bfc6dc7787dcc507"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"totalRuleCount\": 1, \"offset\": 0, \"limit\": 25, \"nextOffset\": null, \"coverage\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"resolutionState\": \"PENDING\", \"currentDecisionId\": null, \"decisionRevision\": 0}]}",
+      "name": "get_assessment_coverage",
+      "toolCallId": "toolu_a7bc30aa875642b2997efabeb07d24bc"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a564a889116c4827a9d29ec66c251513",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_a564a889116c4827a9d29ec66c251513",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_a564a889116c4827a9d29ec66c251513"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a6a6e34dd1c74c7a816a2e9ee1ba3b84",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_a6a6e34dd1c74c7a816a2e9ee1ba3b84",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_a6a6e34dd1c74c7a816a2e9ee1ba3b84"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0fc5f43bf6304d428d5e58af594d95ba",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/"
+          },
+          "id": "toolu_0fc5f43bf6304d428d5e58af594d95ba",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/.lcsp/', '/src/']",
+      "name": "ls",
+      "toolCallId": "toolu_0fc5f43bf6304d428d5e58af594d95ba"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4879e790f5a845b69e050dbccda06622",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"reject\"}"
+        },
+        {
+          "id": "toolu_603c0f77c3a8495da736ba39ebe32616",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"review\"}"
+        },
+        {
+          "id": "toolu_ce3b5aca56ba4813ab662e73609adde5",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"files_with_matches\", \"path\": \"/src\", \"pattern\": \"decision\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "reject"
+          },
+          "id": "toolu_4879e790f5a845b69e050dbccda06622",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "review"
+          },
+          "id": "toolu_603c0f77c3a8495da736ba39ebe32616",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "files_with_matches",
+            "path": "/src",
+            "pattern": "decision"
+          },
+          "id": "toolu_ce3b5aca56ba4813ab662e73609adde5",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/decision.py:\n  1: def auto_reject(score: float) -> str:",
+      "name": "grep",
+      "toolCallId": "toolu_4879e790f5a845b69e050dbccda06622"
+    },
+    {
+      "role": "tool",
+      "content": "/src/decision.py:\n  2:     # No human review check",
+      "name": "grep",
+      "toolCallId": "toolu_603c0f77c3a8495da736ba39ebe32616"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_ce3b5aca56ba4813ab662e73609adde5"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3db9b92465bc43ec92a689a3a571562f",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/decision.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/decision.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_3db9b92465bc43ec92a689a3a571562f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-3 of 3 @@\ndef auto_reject(score: float) -> str:\n    # No human review check\n    return 'REJECTED' if score < 0.5 else 'APPROVED'",
+      "name": "read_file",
+      "toolCallId": "toolu_3db9b92465bc43ec92a689a3a571562f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1a1c222dbae7435cbb487dd578d31cb3",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":3,\"path\":\"/src/decision.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 3,
+            "path": "/src/decision.py",
+            "start_line": 1
+          },
+          "id": "toolu_1a1c222dbae7435cbb487dd578d31cb3",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/decision.py\", \"startLine\": 1, \"endLine\": 3, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_1a1c222dbae7435cbb487dd578d31cb3"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0646e12aa36b46f897f76e2e4ca41b55",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/decision.py\"],\"known_gaps\":[\"No README.md present in repository root; /src contains one decision entry point. Bounded searches for rejection, review, and decision found no human-review or alternate decision path. Repository inspection cannot establish whether an external operational workflow adds human review before this function's result is used.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/decision.py"
+            ],
+            "known_gaps": [
+              "No README.md present in repository root; /src contains one decision entry point. Bounded searches for rejection, review, and decision found no human-review or alternate decision path. Repository inspection cannot establish whether an external operational workflow adds human review before this function's result is used."
+            ]
+          },
+          "id": "toolu_0646e12aa36b46f897f76e2e4ca41b55",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": false, \"completenessNote\": \"knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] and summarize findings in direct_source_fallbacks instead.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_0646e12aa36b46f897f76e2e4ca41b55"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b193b989af0f46949c2fa1f6c417fb27",
+          "input": {},
+          "name": "list_assessment_skills",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        },
+        {
+          "id": "toolu_692207bfb7e045aba854fd59d78d512c",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"direct_source_fallbacks\": [{\"query\": \"grep 'reject' under /src returned only /src/decision.py:1; grep 'review' under /src returned only /src/decision.py:2; grep 'decision' under /src found no additional matching files. /README.md is absent. The inspected /src entry point is /src/decision.py lines 1-3.\"}], \"inspected_entry_points\": [\"/src/decision.py\"], \"known_gaps\": []}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "list_assessment_skills",
+          "args": {},
+          "id": "toolu_b193b989af0f46949c2fa1f6c417fb27",
+          "type": "tool_call"
+        },
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "grep 'reject' under /src returned only /src/decision.py:1; grep 'review' under /src returned only /src/decision.py:2; grep 'decision' under /src found no additional matching files. /README.md is absent. The inspected /src entry point is /src/decision.py lines 1-3."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/decision.py"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_692207bfb7e045aba854fd59d78d512c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"locale\": \"en\", \"skills\": [{\"name\": \"assessment-system-boundaries\", \"when_relevant\": \"Map actual system boundaries and source execution.\\n Prefer when a rule depends on reachable cross-component execution.\"}, {\"name\": \"assessment-automated-outcomes\", \"when_relevant\": \"Trace consequential automation and human oversight.\"}, {\"name\": \"assessment-model-integrity\", \"when_relevant\": \"Inspect relevant AI/ML model semantics and inference.\"}, {\"name\": \"assessment-data-lifecycle\", \"when_relevant\": \"Investigate selected duties concerning data processing.\"}, {\"name\": \"assessment-controls-and-claims\", \"when_relevant\": \"Verify relevant safeguards and product claims.\"}]}",
+      "name": "list_assessment_skills",
+      "toolCallId": "toolu_b193b989af0f46949c2fa1f6c417fb27"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"NO_SEARCH_ACTIVITY\", \"hint\": \"Run searches before recording coverage.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_692207bfb7e045aba854fd59d78d512c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e9070ea1bd42468aa0cb660d8bd8017a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"human\"}"
+        },
+        {
+          "id": "toolu_ec036561fee74679a7e30d2dec5cf1d7",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": \"**/*\", \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"approve\"}"
+        },
+        {
+          "id": "toolu_66440ef1d50a427681cb12561bd58aa0",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"path\": \"/\", \"pattern\": \"README.md\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "human"
+          },
+          "id": "toolu_e9070ea1bd42468aa0cb660d8bd8017a",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": "**/*",
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "approve"
+          },
+          "id": "toolu_ec036561fee74679a7e30d2dec5cf1d7",
+          "type": "tool_call"
+        },
+        {
+          "name": "glob",
+          "args": {
+            "path": "/",
+            "pattern": "README.md"
+          },
+          "id": "toolu_66440ef1d50a427681cb12561bd58aa0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/decision.py:\n  2:     # No human review check",
+      "name": "grep",
+      "toolCallId": "toolu_e9070ea1bd42468aa0cb660d8bd8017a"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_ec036561fee74679a7e30d2dec5cf1d7"
+    },
+    {
+      "role": "tool",
+      "content": "No files found",
+      "name": "glob",
+      "toolCallId": "toolu_66440ef1d50a427681cb12561bd58aa0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_60720de801814d2bab0d6016a634f822",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"query\":\"Bounded grep searches over /src for reject, review, decision, human, and approve plus root glob README.md: only decision.py (lines 1-3) contains decision logic; review appears only in its comment; no README.md exists. No alternate human-review or approval path was found in this pinned complete source view.\"}],\"inspected_entry_points\":[\"/src/decision.py\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "Bounded grep searches over /src for reject, review, decision, human, and approve plus root glob README.md: only decision.py (lines 1-3) contains decision logic; review appears only in its comment; no README.md exists. No alternate human-review or approval path was found in this pinned complete source view."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/decision.py"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_60720de801814d2bab0d6016a634f822",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": true}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_60720de801814d2bab0d6016a634f822"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1f2c94b17a48414a801630ed897c4d56",
+          "input": {},
+          "name": "load_assessment_skill",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"name\":\"assessment-automated-outcomes\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "load_assessment_skill",
+          "args": {
+            "name": "assessment-automated-outcomes"
+          },
+          "id": "toolu_1f2c94b17a48414a801630ed897c4d56",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"name\": \"assessment-automated-outcomes\", \"locale\": \"en\", \"contentSha256\": \"f7fe9c08627df4a99dab32f1b9995223172bf47b1141a1916c6151e1bd5347ec\", \"authority\": \"NON_NORMATIVE_INVESTIGATION_GUIDANCE\", \"instructions\": \"# Automated Outcomes and Oversight\\n\\n## Use when\\nSelected rules implicate observed automatic decisions or consequential results.\\n\\n## Investigation\\n- Trace input through models/rules, thresholds, outputs and enforcement effects.\\n- Distinguish recommendations from automated action.\\n- Verify reachable human review, appeals, override and recovery paths against live callers.\\n- Inspect alternate configurations, disabled feature flags, bypasses, dead branches, test-only stubs and error handling.\\n- Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.\\n- Report causal paths, source ranges, contradicting evidence and external unknowns.\\n- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates and contradictions with pointers to pinned sources; never promote summary notes into evidence.\\n\\n## Non-authority\\nAutomated behavior or non-authoritative search hints do not themselves establish regulated status or noncompliance.\\n\\n### Risk reasoning\\nUse reachable behavior, affected data/rights, potential consequences and verified scope to support impact and exposure separately. Reuse accepted evidence; check contrary paths and distinguish potential consequences from observed harm. Ask only the remaining indispensable fact that could change a material result. Do not request approval or turn a skill into legal authority.\\n\\n\\n## Autonomous Evidence-First Rule\\n- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.\\n\\n\\nTrace the actual decision and review path, including override and failure branches; distinguish an implemented mechanism from its operational use.\"}",
+      "name": "load_assessment_skill",
+      "toolCallId": "toolu_1f2c94b17a48414a801630ed897c4d56"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9b6f00a821db4156b297d48cb6f3b99a",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":3,\"path\":\"/src/decision.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 3,
+            "path": "/src/decision.py",
+            "start_line": 1
+          },
+          "id": "toolu_9b6f00a821db4156b297d48cb6f3b99a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/decision.py\", \"startLine\": 1, \"endLine\": 3, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_9b6f00a821db4156b297d48cb6f3b99a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1b7bc3698b034249a386656e8544230c",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_1b7bc3698b034249a386656e8544230c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human review required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Automated rejection must require human review check before final decision.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human review required before automated rejection\", \"proposition\": \"Automated rejection must require human review check before final decision.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_1b7bc3698b034249a386656e8544230c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_724c583582a34423a8bf36e5a9c95838",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The only inspected decision function automatically returns REJECTED when the score is below 0.5, with no human-review check before that final result. Searches across the complete /src view found no alternate human-review or approval path.\",\"references\":[{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned effective requirement is to require a human-review check before an automated rejection. The repository’s decision function implements score-threshold rejection and no human-review gate is present in the complete inspected source view.\",\"references\":[{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The only inspected decision function automatically returns REJECTED when the score is below 0.5, with no human-review check before that final result. Searches across the complete /src view found no alternate human-review or approval path.",
+                "references": [
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned effective requirement is to require a human-review check before an automated rejection. The repository’s decision function implements score-threshold rejection and no human-review gate is present in the complete inspected source view.",
+            "references": [
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_724c583582a34423a8bf36e5a9c95838",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_724c583582a34423a8bf36e5a9c95838"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f4f32b38d67e4f919a268af1f8a2a459",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.\",\"status\":\"completed\"},{\"content\":\"Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.\",\"status\":\"completed\"},{\"content\":\"Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.\",\"status\":\"completed\"},{\"content\":\"Run completion gate/finalization and submit final report if the server permits.\",\"status\":\"in_progress\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.",
+                "status": "completed"
+              },
+              {
+                "content": "Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.",
+                "status": "completed"
+              },
+              {
+                "content": "Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.",
+                "status": "completed"
+              },
+              {
+                "content": "Run completion gate/finalization and submit final report if the server permits.",
+                "status": "in_progress"
+              }
+            ]
+          },
+          "id": "toolu_f4f32b38d67e4f919a268af1f8a2a459",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Reload assessment context and selected rule ER-1, including pinned legal requirements and current coverage.', 'status': 'completed'}, {'content': 'Inspect /src or /README.md with bounded grep/read_file, trace relevant flow and counterevidence, then mint repository evidence and search coverage.', 'status': 'completed'}, {'content': 'Determine applicability and every criterion for ER-1; ask one anchored human question only if an external material fact remains unresolved, otherwise submit decision.', 'status': 'completed'}, {'content': 'Run completion gate/finalization and submit final report if the server permits.', 'status': 'in_progress'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_f4f32b38d67e4f919a268af1f8a2a459"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7ac92931a63a40db8aac9e6172da15ed",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_7ac92931a63a40db8aac9e6172da15ed",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_7ac92931a63a40db8aac9e6172da15ed"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/decision.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:31ba7d7b4d7db2091370e9adc2eb3e8fa99628275e557946bd5bf3f9d1a61f2c"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/decision.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "review",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "decision",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/decision.py"
+        ],
+        "knownGaps": [
+          "No README.md present in repository root; /src contains one decision entry point. Bounded searches for rejection, review, and decision found no human-review or alternate decision path. Repository inspection cannot establish whether an external operational workflow adds human review before this function's result is used."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "human",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "approve",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/decision.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:31ba7d7b4d7db2091370e9adc2eb3e8fa99628275e557946bd5bf3f9d1a61f2c"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:59f96c10b339761d4ac40b34",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "The pinned effective requirement is to require a human-review check before an automated rejection. The repository’s decision function implements score-threshold rejection and no human-review gate is present in the complete inspected source view.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "The only inspected decision function automatically returns REJECTED when the score is below 0.5, with no human-review check before that final result. Searches across the complete /src view found no alternate human-review or approval path.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-4"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-3"
+                }
+              ]
+            }
+          ],
+          "compliance": "NON_COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "The pinned effective requirement is to require a human-review check before an automated rejection. The repository’s decision function implements score-threshold rejection and no human-review gate is present in the complete inspected source view.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-4"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-3"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "NOT_MET",
+          "rationale": "The only inspected decision function automatically returns REJECTED when the score is below 0.5, with no human-review check before that final result. Searches across the complete /src view found no alternate human-review or approval path.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            }
+          ]
+        }
+      ],
+      "compliance": "NON_COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/decision.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:31ba7d7b4d7db2091370e9adc2eb3e8fa99628275e557946bd5bf3f9d1a61f2c"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/decision.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "review",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "decision",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [
+          "src/decision.py"
+        ],
+        "knownGaps": [
+          "No README.md present in repository root; /src contains one decision entry point. Bounded searches for rejection, review, and decision found no human-review or alternate decision path. Repository inspection cannot establish whether an external operational workflow adds human review before this function's result is used."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "human",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "approve",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/decision.py",
+        "startLine": 1,
+        "endLine": 3,
+        "excerptSha256": "sha256:31ba7d7b4d7db2091370e9adc2eb3e8fa99628275e557946bd5bf3f9d1a61f2c"
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

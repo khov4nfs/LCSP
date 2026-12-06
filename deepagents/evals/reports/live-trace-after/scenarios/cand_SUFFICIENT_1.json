@@ -1,0 +1,40 @@
+{
+  "id": "SUFFICIENT_1",
+  "group": "SUFFICIENT_ZERO_HITL",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 150004.2,
+  "error": "TimeoutError: exceeded 150s",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 150s",
+      "latencyMs": 150005.9,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 150s",
+      "latencyMs": 150004.2,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after/traces/cand_SUFFICIENT_1.json"
+}

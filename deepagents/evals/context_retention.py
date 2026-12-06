@@ -1345,9 +1345,14 @@ def run_p19_production_compaction_and_resume_trial(
                 "evidence": [
                     {
                         "evidenceId": eid,
-                        "type": "REPOSITORY_SOURCE",
-                        "state": "ACTIVE",
-                        "payload": {"path": ev_path, "startLine": 1, "endLine": 3},
+                        "type": "SEARCH_COVERAGE" if eid.startswith("sc-") else "REPOSITORY_SOURCE",
+                        "state": "ACCEPTED",
+                        "repositoryCommit": PINS["repositoryCommit"],
+                        "payload": (
+                            {"queries": [{"tool": "grep", "pattern": "cleanup|erasure|delete", "scope": ".", "resultCount": 1, "truncated": False}], "inspectedPaths": [ev_path], "knownGaps": []}
+                            if eid.startswith("sc-")
+                            else {"path": ev_path, "startLine": 1, "endLine": 3, "excerpt": f"Check exception before erasure skip in {ev_path}"}
+                        ),
                     }
                     for eid in self.created_evidence_ids
                 ],
@@ -1462,7 +1467,8 @@ def run_p19_production_compaction_and_resume_trial(
             Side effects:
             - Mutates `self.calls` and `self.created_evidence_ids`.
             """
-            eid = payload["verifiedEvidence"]["evidenceId"]
+            is_cov = body.get("type") == "SEARCH_COVERAGE"
+            eid = "sc-p19-cov-01" if is_cov else payload["verifiedEvidence"]["evidenceId"]
             self.calls.append(("evidence", body))
             if eid not in self.created_evidence_ids:
                 self.created_evidence_ids.append(eid)
@@ -1664,6 +1670,8 @@ def run_p19_production_compaction_and_resume_trial(
         resume_detail_calls: int = 0
         did_resume_law_reload: bool = False
         did_resume_recite: bool = False
+        did_resume_read: bool = False
+        did_resume_cov: bool = False
         did_resume_reask: bool = False
 
         def _generate(self, messages: list[Any], stop: list[str] | None = None, run_manager: Any = None, **kwargs: Any) -> ChatResult:  # noqa: ARG002
@@ -2245,7 +2253,16 @@ def run_p19_production_compaction_and_resume_trial(
                     self.did_resume_recite = True
                     return _reply("cite_repository_source", {"path": ev_path, "start_line": 1, "end_line": 3})
 
+                if not self.did_resume_read:
+                    self.did_resume_read = True
+                    return _reply("read_file", {"file_path": f"/{ev_path}", "offset": 0, "limit": 10})
+                if not self.did_resume_cov:
+                    self.did_resume_cov = True
+                    return _reply("record_search_coverage", {"inspected_entry_points": [ev_path], "known_gaps": [], "direct_source_fallbacks": []})
+
                 refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in visible_ev_ids]
+                if "sc-p19-cov-01" in client.created_evidence_ids and not any(r["id"] == "sc-p19-cov-01" for r in refs):
+                    refs.append({"type": "ASSESSMENT_EVIDENCE", "id": "sc-p19-cov-01"})
                 decision_facts = active_fact_ids
                 if decision_facts:
                     refs.append({"type": "CONFIRMED_FACT", "id": decision_facts[0]})
@@ -2423,6 +2440,9 @@ def _build_p19_lifecycle_scripted_model(
         model_name: str = "p19-arm-agnostic-benchmark-scripted"
         step: int = 0
         finalized_requested: bool = False
+        did_read_cov: bool = False
+        did_cov: bool = False
+        cov_ids: list[str] = []
         profile: dict[str, Any] = {"max_input_tokens": 128_000}
 
         @property
@@ -2483,6 +2503,7 @@ def _build_p19_lifecycle_scripted_model(
             seen_tools: list[str] = []
             cited_paths: set[str] = set()
             visible_ev_ids: list[str] = []
+            visible_cov_ids: list[str] = []
             decided_rules: set[str] = set()
             read_files: dict[str, str] = {}
             listed_paths: list[str] = []
@@ -2509,6 +2530,13 @@ def _build_p19_lifecycle_scripted_model(
                                 cited_paths.add(str(payload["path"]))
                             if payload.get("evidenceId") and str(payload["evidenceId"]) not in visible_ev_ids:
                                 visible_ev_ids.append(str(payload["evidenceId"]))
+                        elif tname == "record_search_coverage" and payload.get("ok") is True:
+                            cov_eid = str(payload.get("evidenceId") or "")
+                            if cov_eid:
+                                if cov_eid not in visible_cov_ids:
+                                    visible_cov_ids.append(cov_eid)
+                                if cov_eid not in self.cov_ids:
+                                    self.cov_ids.append(cov_eid)
                         elif tname == "submit_rule_decision" and payload.get("decisionId"):
                             idx = len(decided_rules)
                             if idx < len(case.rule_definitions):
@@ -2638,6 +2666,16 @@ def _build_p19_lifecycle_scripted_model(
 
             evidence_ids = visible_ev_ids or ["missing"]
             refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in evidence_ids]
+            if not self.did_read_cov and "read_file" not in seen_tools:
+                self.did_read_cov = True
+                first_p = unique_files[0] if unique_files else "src/cleanup.py"
+                return _reply("read_file", {"file_path": f"/{first_p}", "offset": 0, "limit": 10})
+            if not self.did_cov:
+                self.did_cov = True
+                return _reply("record_search_coverage", {"inspected_entry_points": unique_files[:3], "known_gaps": [], "direct_source_fallbacks": []})
+            for cov_id in (self.cov_ids or visible_cov_ids):
+                if not any(r["id"] == cov_id for r in refs):
+                    refs.append({"type": "ASSESSMENT_EVIDENCE", "id": cov_id})
             for fid in observed_facts:
                 refs.append({"type": "CONFIRMED_FACT", "id": fid})
 

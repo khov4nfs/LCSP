@@ -1,0 +1,45 @@
+{
+  "id": "GENUINE_HITL_1",
+  "group": "GENUINE_OPERATIONAL_HITL",
+  "commitSha": "ea39d8e33be98d006f8668d67f74bf21494b0004",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "bundleSha256": "8899565e78a2cdafaa6956edab64497ec040a80463c0558b87cf4355756c03c3",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": true,
+  "triggeredHitl": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 60701.9,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 240s (process terminated)",
+      "latencyMs": 240036.3,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    },
+    {
+      "attempt": 2,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 60701.9,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-cand/traces/cand_GENUINE_HITL_1.json"
+}

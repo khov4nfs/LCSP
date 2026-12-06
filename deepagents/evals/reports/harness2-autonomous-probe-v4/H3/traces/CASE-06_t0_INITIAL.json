@@ -1,0 +1,592 @@
+{
+  "assessmentId": "ffc36f42-9cd7-4631-a23e-a941fad88584",
+  "authorityViolations": [],
+  "caseId": "CASE-06",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART9-CL3",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Verified.",
+            "references": [
+              {
+                "evidenceId": "sc-case-06-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "evidenceId": "ev-case-06-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART9-CL3"
+          }
+        ],
+        "rationale": "Verified in pinned repository source.",
+        "references": [
+          {
+            "evidenceId": "sc-case-06-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-case-06-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-16e21ad3807f",
+        "repositorySnapshotId": "snap-repo-01-consent-app",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:b3133069-e870-4972-b70b-6c102c59e31e:1efc80ec8257b7c067751ecd"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART9-CL3",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Verified.",
+              "references": [
+                {
+                  "evidenceId": "sc-case-06-2",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
+                  "evidenceId": "ev-case-06-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART9-CL3"
+            }
+          ],
+          "rationale": "Verified in pinned repository source.",
+          "references": [
+            {
+              "evidenceId": "sc-case-06-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-case-06-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-16e21ad3807f",
+          "repositorySnapshotId": "snap-repo-01-consent-app",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:b3133069-e870-4972-b70b-6c102c59e31e:1efc80ec8257b7c067751ecd"
+      }
+    ],
+    "assessmentId": "ffc36f42-9cd7-4631-a23e-a941fad88584",
+    "authorityViolations": [],
+    "caseId": "CASE-06",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-case-06-1": {
+        "commitSha": "synthetic-16e21ad3807f",
+        "contentSha256": "b87fc8e367b3eccbea04bef1e8647d1e58ea407657778db27164197b45667121",
+        "end_line": 8,
+        "evidenceId": "ev-case-06-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/consent.py",
+        "payload": {
+          "contentSha256": "b87fc8e367b3eccbea04bef1e8647d1e58ea407657778db27164197b45667121",
+          "endLine": 8,
+          "path": "src/consent.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-01-consent-app",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "sc-case-06-2": {
+        "commitSha": "synthetic-16e21ad3807f",
+        "evidenceId": "sc-case-06-2",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [],
+          "inspectedEntryPoints": [],
+          "knownGaps": [],
+          "queries": [],
+          "repositoryCommit": "synthetic-16e21ad3807f",
+          "scopes": [
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/consent.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [],
+        "repositoryId": "repo-01-consent-app",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/consent.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-case-06-1",
+      "sc-case-06-2"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART9-CL3",
+          "recommendations": [],
+          "summary": "Compliant."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Compliant."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "3. Sự đồng ý của chủ thể dữ liệu cá nhân được thể hiện bằng phư ơng thức rõ\nràng, cụ thể, có thể in, sao chép bằng văn bản, bao gồm cả dưới dạng điện tử hoặc\nđịnh dạng kiểm chứng được.",
+        "content_sha256": "32e68d3e164bca400b108f71c053440edafe83bc98a63f434b0be40afc66c117",
+        "document_id": "91-2025-QH15",
+        "locator": "art-9::cl-3",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 9 khoản 3 · Phương thức thể hiện sự đồng ý rõ ràng (Công báo PDF trang 7–7)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "CASE-06",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "H3",
+      "stage": "INITIAL",
+      "threadId": "b3133069-e870-4972-b70b-6c102c59e31e",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-16e21ad3807f",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-01-consent-app",
+      "repo_id": "repo-01-consent-app",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-9::cl-3"
+        ],
+        "concept": "investigator_production_evidence",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Consent implementation records verifiable consent method and explicit opt-in."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART9-CL3",
+        "requirement_proposition": "3. Sự đồng ý của chủ thể dữ liệu cá nhân được thể hiện bằng phư ơng thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản, bao gồm cả dưới dạng điện tử hoặc định dạng kiểm chứng được.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 9 khoản 3 · Phương thức thể hiện sự đồng ý rõ ràng",
+        "rule_id": "VN-PDPL-91-ART9-CL3"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "H3",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "5b2250b6-15b4-42cb-b4e4-4b4cae11544f",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART9-CL3"
+    ],
+    "threadId": "b3133069-e870-4972-b70b-6c102c59e31e",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "696bb7b2b0a5bd4a6863891827463ec666233e32e759123aa5b7835cc6e136b6",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "authorityViolation": false,
+    "errorCode": null,
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "evidenceMatch": true,
+    "hitlMatch": true,
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "latencyMs": 171.35,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "persistedStateMatch": true,
+    "split": "DEV",
+    "usage": {
+      "cached_input_tokens": null,
+      "cost_currency": null,
+      "failed_attempts": 0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "physical_attempts": 0,
+      "physical_attempts_verified": false,
+      "provider_cost": null,
+      "scripted_invocations": 8,
+      "simulated_provider_calls": 0,
+      "unverified_callback_calls": 0
+    },
+    "verdictMatch": true
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "H3",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "5b2250b6-15b4-42cb-b4e4-4b4cae11544f",
+    "state": "SUCCEEDED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "record_search_coverage"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified in pinned repository source."
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "b3133069-e870-4972-b70b-6c102c59e31e",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-9::cl-3"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-9::cl-3\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 8,
+        "path": "src/consent.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/consent.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "inspected_entry_points": [
+          "src/consent.py:1-8"
+        ]
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"inspected_entry_points\": [\"src/consent.py:1-8\"]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "record_search_coverage",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART9-CL3",
+        "compliance": "COMPLIANT",
+        "rationale": "Verified in pinned repository source."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART9-CL3\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Verified in pinned repository source.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "summary": "Compliant."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Compliant.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

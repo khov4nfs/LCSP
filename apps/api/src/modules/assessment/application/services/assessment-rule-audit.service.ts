@@ -285,6 +285,7 @@ export class AssessmentRuleAuditService {
                               locator: true,
                               content: true,
                               contentSha256: true,
+                              hierarchy: true,
                               sourceDocument: {
                                 select: {
                                   id: true,

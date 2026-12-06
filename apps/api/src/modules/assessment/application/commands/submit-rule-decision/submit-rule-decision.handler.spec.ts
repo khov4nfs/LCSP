@@ -27,11 +27,21 @@ function buildDecision(params: {
   repositorySnapshotId?: string;
   repositoryCommit?: string;
   evidenceId?: string;
+  coverageEvidenceId?: string;
 }): RuleDecision {
   const reference = {
     type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
     evidenceId: params.evidenceId ?? randomUUID(),
   };
+  const references = params.coverageEvidenceId
+    ? [
+        reference,
+        {
+          type: RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+          evidenceId: params.coverageEvidenceId,
+        },
+      ]
+    : [reference];
   return ruleDecisionSchema.parse({
     assessmentRuleId: params.assessmentRuleId ?? "RULE-1",
     assessmentRuleVersion: "1.0.0",
@@ -44,7 +54,7 @@ function buildDecision(params: {
     applicability: RULE_DECISION_APPLICABILITIES.APPLICABLE,
     compliance: RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT,
     rationale: "Rule requirement verified by accepted repository evidence.",
-    references: [reference],
+    references,
     criteria: [
       {
         criterionId: "crit-1",
@@ -73,12 +83,19 @@ describe("SubmitRuleDecisionHandler", () => {
       replayDecision?: Record<string, unknown> | null;
       previousDecisionRevision?: number;
       previousDecisionState?: string;
+      omitCounterevidence?: boolean;
+      unrelatedCounterevidence?: boolean;
     } = {},
   ) {
     const evidenceId = randomUUID();
+    const coverageEvidenceId = randomUUID();
     const decision = buildDecision({
       assessmentRuleId: ruleId,
       evidenceId,
+      coverageEvidenceId:
+        overrides.omitCounterevidence || overrides.unrelatedCounterevidence
+          ? undefined
+          : coverageEvidenceId,
     });
     const pins = {
       caseRevision: 1,
@@ -90,6 +107,7 @@ describe("SubmitRuleDecisionHandler", () => {
     };
 
     const createdDecisions: unknown[] = [];
+    const createdTraces: unknown[] = [];
     const updatedDecisions: unknown[] = [];
     const updatedCoverages: unknown[] = [];
 
@@ -148,6 +166,12 @@ describe("SubmitRuleDecisionHandler", () => {
       },
       assessmentDecisionFactDependency: {
         createMany: jest.fn((args: unknown) => Promise.resolve(args)),
+      },
+      assessmentDecisionTrace: {
+        create: jest.fn((args: unknown) => {
+          createdTraces.push(args);
+          return Promise.resolve(args);
+        }),
       },
       assessmentDecisionCoverage: {
         update: jest.fn((args: unknown) => {
@@ -214,6 +238,32 @@ describe("SubmitRuleDecisionHandler", () => {
                 payload: {},
               },
             ],
+            ...(overrides.omitCounterevidence
+              ? []
+              : [
+                  [
+                    coverageEvidenceId,
+                    {
+                      state: "ACCEPTED",
+                      repositoryCommit: decision.repositoryCommit,
+                      type: ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE,
+                      payload: {
+                        scopes: [{ kind: "SOURCE_DIRECTORY", path: "src/" }],
+                        queries: [
+                          {
+                            tool: "rg",
+                            query: "bypass",
+                            resultCount: 0,
+                            truncated: false,
+                          },
+                        ],
+                        inspectedEntryPoints: ["src/index.ts"],
+                        knownGaps: [],
+                        directSourceFallbacks: [],
+                      },
+                    },
+                  ] as const,
+                ]),
           ]),
           facts: new Map(),
         }),
@@ -245,10 +295,12 @@ describe("SubmitRuleDecisionHandler", () => {
       handler,
       decision,
       createdDecisions,
+      createdTraces,
       updatedDecisions,
       updatedCoverages,
       tx,
       support,
+      events,
     };
   }
 
@@ -398,12 +450,12 @@ describe("SubmitRuleDecisionHandler", () => {
     expect(
       tx.assessmentDecisionEvidenceDependency.createMany,
     ).toHaveBeenCalledWith({
-      data: [
+      data: expect.arrayContaining([
         expect.objectContaining({
           assessmentId,
           evidenceId: expect.any(String),
         }),
-      ],
+      ]),
     });
     expect(support.advanceCoverageToResolved).toHaveBeenCalled();
   });
@@ -479,5 +531,103 @@ describe("SubmitRuleDecisionHandler", () => {
       status: HttpStatus.CONFLICT,
     });
     expect(createdDecisions).toHaveLength(0);
+  });
+
+  it("gate invariant: rejects decision missing rule-bound counterevidence without persisting decision, trace, coverage, or event", async () => {
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture({ omitCounterevidence: true });
+
+    const command = new SubmitRuleDecisionCommand(
+      assessmentId,
+      leaseToken,
+      {
+        expectedDecisionRevision: 0,
+        idempotencyKey: `idemp-${randomUUID()}`,
+        decision,
+      },
+      correlationId,
+    );
+
+    await expect(handler.execute(command)).rejects.toMatchObject({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+    });
+    expect(createdDecisions).toHaveLength(0);
+    expect(createdTraces).toHaveLength(0);
+    expect(support.advanceCoverageToResolved).not.toHaveBeenCalled();
+    expect(events.appendInTx).not.toHaveBeenCalled();
+  });
+
+  it("gate invariant: unrelated SEARCH_COVERAGE in context.evidence cannot authorize a decision", async () => {
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture({ unrelatedCounterevidence: true });
+
+    const command = new SubmitRuleDecisionCommand(
+      assessmentId,
+      leaseToken,
+      {
+        expectedDecisionRevision: 0,
+        idempotencyKey: `idemp-${randomUUID()}`,
+        decision,
+      },
+      correlationId,
+    );
+
+    await expect(handler.execute(command)).rejects.toMatchObject({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+    });
+    expect(createdDecisions).toHaveLength(0);
+    expect(createdTraces).toHaveLength(0);
+    expect(support.advanceCoverageToResolved).not.toHaveBeenCalled();
+    expect(events.appendInTx).not.toHaveBeenCalled();
+  });
+
+  it("transactional trace: accepted gate decision persists both decision and VERIFIED trace atomically", async () => {
+    const {
+      handler,
+      decision,
+      createdDecisions,
+      createdTraces,
+      support,
+      events,
+    } = createFixture();
+
+    const command = new SubmitRuleDecisionCommand(
+      assessmentId,
+      leaseToken,
+      {
+        expectedDecisionRevision: 0,
+        idempotencyKey: `idemp-${randomUUID()}`,
+        decision,
+      },
+      correlationId,
+    );
+
+    const res = await handler.execute(command);
+    expect(res.replayed).toBe(false);
+    expect(createdDecisions).toHaveLength(1);
+    expect(createdTraces).toHaveLength(1);
+    expect(createdTraces[0]).toEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          verificationStatus: "VERIFIED",
+          evidenceSufficiency: "SUFFICIENT",
+          disposition: "AUTO_ACCEPT",
+        }),
+      }),
+    );
+    expect(support.advanceCoverageToResolved).toHaveBeenCalled();
+    expect(events.appendInTx).toHaveBeenCalled();
   });
 });

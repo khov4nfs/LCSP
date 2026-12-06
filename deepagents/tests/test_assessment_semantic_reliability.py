@@ -252,6 +252,22 @@ def test_conflicting_facts_and_evidence_provenance(tmp_path):
     class ConflictClient(SemanticFakeClient):
         def context(self):
             c = super().context()
+            # Keep caseRevision aligned with the conflicting HUMAN_PROVIDED fact (caseRevision=2).
+            c["caseRevision"] = 2
+            # Seed complete SEARCH_COVERAGE so the negative criterion ("no safety governance policy") is backed by bounded coverage.
+            c["evidence"] = [
+                {
+                    "evidenceId": "88888888-8888-4888-8888-888888888888",
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": PINS["repositoryCommit"],
+                    "payload": {
+                        "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 3, "truncated": False}],
+                        "inspectedPaths": ["README.md", "src/violations.py", "src/display.py"],
+                        "knownGaps": [],
+                    },
+                }
+            ]
             c["facts"] = [
                 {
                     "factId": "66666666-6666-4666-8666-666666666666",
@@ -275,6 +291,7 @@ def test_conflicting_facts_and_evidence_provenance(tmp_path):
             return c
 
     client, run = _setup_semantic_test(tmp_path, rule_id, client=ConflictClient())
+    run.case_revision = 2
 
     model = RootScriptedModel(responses=[
         _call("get_assessment_context", {}, "ctx"),
@@ -285,7 +302,10 @@ def test_conflicting_facts_and_evidence_provenance(tmp_path):
             "compliance": "NON_COMPLIANT",
             "rationale": "Applicable because customer confirms operation by Provincial Department of Education (state agency).",
             "legal_context_ids": [req_id],
-            "references": [{"type": "CONFIRMED_FACT", "id": conflicting_fact_id}],
+            "references": [
+                {"type": "CONFIRMED_FACT", "id": conflicting_fact_id},
+                {"type": "ASSESSMENT_EVIDENCE", "id": "88888888-8888-4888-8888-888888888888"},
+            ],
             "applicability_basis": [{
                 "legal_requirement_id": req_id,
                 "kind": "APPLICABILITY_CONDITION",
@@ -298,7 +318,10 @@ def test_conflicting_facts_and_evidence_provenance(tmp_path):
                 "criterion_id": crit_id,
                 "outcome": "NOT_MET",
                 "rationale": "No safety governance policy documented in repository.",
-                "references": [{"type": "CONFIRMED_FACT", "id": conflicting_fact_id}],
+                "references": [
+                    {"type": "CONFIRMED_FACT", "id": conflicting_fact_id},
+                    {"type": "ASSESSMENT_EVIDENCE", "id": "88888888-8888-4888-8888-888888888888"},
+                ],
             }],
         }, "dec"),
         *complete_root_messages(),
@@ -380,7 +403,41 @@ def test_ai_media_output_inconsistency_resolved(tmp_path):
     rule_id = "luat134-art11-cl2-machine-readable-marking-impl"
     req_id = f"LR-{rule_id}"
     crit_id = f"C-{rule_id}"
-    client, run = _setup_semantic_test(tmp_path, rule_id, "Hệ thống hiển thị hoặc phát xuất nội dung truyền thông")
+    class MediaClient(SemanticFakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self._posted_evidence: list[dict[str, Any]] = []
+
+        def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+            res = super().post_evidence(body)
+            self._posted_evidence.append({
+                **res,
+                "type": body.get("type") or "REPOSITORY_SOURCE",
+                "repositoryCommit": body.get("repositoryCommit") or PINS["repositoryCommit"],
+                "payload": body,
+            })
+            return res
+
+        def context(self):
+            c = super().context()
+            # Seed complete SEARCH_COVERAGE alongside dynamically recorded repository source citations.
+            c["evidence"] = [
+                *self._posted_evidence,
+                {
+                    "evidenceId": "88888888-8888-4888-8888-888888888888",
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": PINS["repositoryCommit"],
+                    "payload": {
+                        "queries": [{"tool": "grep", "pattern": "cv2|watermark|provenance", "scope": ".", "result_count": 1, "truncated": False}],
+                        "inspectedPaths": ["src/display.py"],
+                        "knownGaps": [],
+                    },
+                }
+            ]
+            return c
+
+    client, run = _setup_semantic_test(tmp_path, rule_id, "Hệ thống hiển thị hoặc phát xuất nội dung truyền thông", client=MediaClient())
 
     model = RootScriptedModel(responses=[
         _call("get_assessment_context", {}, "ctx"),
@@ -392,12 +449,18 @@ def test_ai_media_output_inconsistency_resolved(tmp_path):
             "compliance": "NON_COMPLIANT",
             "rationale": "display.py renders live annotated frames via OpenCV; media presentation duties apply but machine-readable marking is missing.",
             "legal_context_ids": [req_id],
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}],
+            "references": [
+                {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"},
+                {"type": "ASSESSMENT_EVIDENCE", "id": "88888888-8888-4888-8888-888888888888"},
+            ],
             "criteria": [{
                 "criterion_id": crit_id,
                 "outcome": "NOT_MET",
                 "rationale": "No machine-readable provenance metadata embedded in output frames.",
-                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}],
+                "references": [
+                    {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"},
+                    {"type": "ASSESSMENT_EVIDENCE", "id": "88888888-8888-4888-8888-888888888888"},
+                ],
             }],
         }, "dec"),
         *complete_root_messages(),

@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
 import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   ASSESSMENT_EVENT_ACTOR_TYPES,
   DECISION_RESOLUTION_STATES,
+  decisionDependencyIds,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   ruleDecisionSchema,
   type RuleDecision,
@@ -18,21 +18,21 @@ import {
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import { HttpStatus } from "@nestjs/common";
-import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
-import { validateRuleDecision } from "../../../domain/decision-validator.js";
-import { decisionDependencyIds } from "@lcsp/contracts/assessment";
-import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
+import { randomUUID } from "node:crypto";
+import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
+import { evaluateRuleDecisionGate } from "../../../domain/autonomous-decision-gate.js";
+import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
-import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   AssessmentCaseSupport,
   ROOT_AUDIT_ACTOR,
 } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { humanRequestScopeWhere } from "../../../infrastructure/persistence/assessment-human-request-scope.js";
+import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
+import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   SubmitRuleDecisionCommand,
   type SubmitRuleDecisionResult,
@@ -186,8 +186,20 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         pins,
         decision,
       });
-      const failures = validateRuleDecision(decision, context);
-      if (failures.length > 0) {
+      // Why: Enforce the Server-Owned Autonomous Decision Gate invariant (Req 1).
+      // How: A decision with gateResult.accepted === false MUST NEVER be persisted as accepted,
+      // advance coverage to RESOLVED, or emit DECISION_ACCEPTED.
+      const gateResult = evaluateRuleDecisionGate(decision, context);
+      if (!gateResult.accepted) {
+        const failureTokens = [
+          ...gateResult.validationFailures.map(
+            (failure) => `${failure.code}:${failure.ref}`,
+          ),
+          ...gateResult.semanticFailures,
+          ...gateResult.sufficiency.failedCriteria.map(
+            (c) => `SUFFICIENCY_${c}`,
+          ),
+        ];
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_VALIDATION_FAILED,
           input.correlationId,
@@ -195,10 +207,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             status: HttpStatus.UNPROCESSABLE_ENTITY,
             // Meta values are scalar; each entry is "<FAILURE_CODE>:<ref>".
             meta: {
-              failures: failures
-                .map((failure) => `${failure.code}:${failure.ref}`)
-                .join(",")
-                .slice(0, 2000),
+              failures: failureTokens.join(",").slice(0, 2000),
             },
           },
         );
@@ -283,6 +292,16 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
           })),
         });
       }
+      // Why: Ensure accepted decisions and their verification traces are transactionally consistent (Req 4).
+      // How: Persist AssessmentDecisionTrace unconditionally inside the same transaction.
+      await tx.assessmentDecisionTrace.create({
+        data: {
+          traceId: randomUUID(),
+          assessmentId: input.assessmentId,
+          decisionId,
+          ...gateResult.traceRecord,
+        },
+      });
       await this.support.advanceCoverageToResolved(tx, {
         assessmentId: input.assessmentId,
         assessmentRuleId: decision.assessmentRuleId,
@@ -319,6 +338,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             assessmentRuleId: decision.assessmentRuleId,
             decisionRevision,
             applicability: decision.applicability,
+            decisionTrace: gateResult.traceRecord,
           },
         },
         tx,

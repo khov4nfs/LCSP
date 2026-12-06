@@ -45,6 +45,20 @@ def _call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
 
 
+def risk_phase_step(messages: list[Any], non_compliant_rules: list[str]) -> AIMessage:
+    """Submit an explicit unresolved risk attempt for provider-free synthetic fixtures."""
+    reply = _tool_results(messages)[-1]
+    phase = reply.get("riskPhase")
+    assert isinstance(phase, dict) and phase.get("state") == "STARTED", reply
+    predicate = {"finding": "UNKNOWN", "rationale": "Synthetic fixture has no operative statutory corpus."}
+    return _call("request_finalization", {"risk_assessment": {
+        "token": phase["token"],
+        "findings": [{"assessment_rule_id": rule, "risk_basis": None} for rule in non_compliant_rules],
+        "statutory": {"is_ai_system": predicate, "catalogue_rows": [],
+                      "medium_risk_condition": predicate, "medium_risk_exclusion": predicate},
+    }}, "complete-risk-phase")
+
+
 class BoundedReadStep:
     """Keep one scripted read active until every governed continuation is consumed."""
 
@@ -340,12 +354,23 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
 
     def decide(rule: str, *, applicable: bool, outcome: str | None, key: str) -> Step:
         def step(messages: list[Any]) -> AIMessage:
+            # Why: submit_rule_decision always runs local verify_rule_decision_proposal, which requires
+            # an accepted SEARCH_COVERAGE reference alongside source/fact references for COMPLIANT and NOT_APPLICABLE,
+            # plus accepted fact/evidence text matching the authoritative criterion obligations.
+            # How: Bind ev["coverage"] and fact["use_case"] into applicable decisions and ev["coverage"] into N/A decisions.
+            cov_ref = {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}
             if applicable:
-                refs = [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}]
+                refs = [
+                    {"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]},
+                    {"type": "CONFIRMED_FACT", "id": fact["use_case"]},
+                    cov_ref,
+                ]
                 args = {
                     "assessment_rule_id": rule,
                     "applicability": "APPLICABLE",
-                    "rationale": f"{rule} applies to the notice service.",
+                    # Why: Customer-facing V3 PDF renders rule decision rationales and asserts raw rule IDs
+                    # (such as ER-RET) are not exposed inside the document prose.
+                    "rationale": "The obligation applies to the notice service.",
                     "legal_context_ids": [{"ER-RET": "LR-RET", "ER-XREF": "LR-XREF"}[rule]],
                     "references": refs,
                     "criteria": [
@@ -358,9 +383,9 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
                 args = {
                     "assessment_rule_id": rule,
                     "applicability": "NOT_APPLICABLE",
-                    "rationale": "The definition is context, not an assessable duty here.",
+                    "rationale": "The repository is a notice storage service, not a video recording service.",
                     "legal_context_ids": ["LR-DEF"],
-                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}],
+                    "references": [{"type": "CONFIRMED_FACT", "id": fact["use_case"]}, cov_ref],
                 }
             requirement = {"ER-RET": "LR-RET", "ER-XREF": "LR-XREF", "ER-DEF": "LR-DEF"}[rule]
             args["applicability_basis"] = [{
@@ -384,15 +409,17 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
     steps: list[Step] = [
         BoundedReadStep(_catalog_read(captured), "catalog", captured),
         lambda m: _call("grep", {"pattern": "keep_days", "path": "/"}, "s3"),
-        lambda m: _call("cite_repository_source", cite_args("src/retention.py", 3, 3), "s4"),
+        lambda m: _call("cite_repository_source", cite_args("src/retention.py", 1, 4), "s4"),
         lambda m: (
             ev.__setitem__("source", keep("evidence", m)["evidenceId"]),
             _call("task", {"description": "Where is keep_days configured?", "subagent_type": RESEARCHER_NAME}, "s5"),
         )[1],
         # (researcher answers here: one model turn consumed by the child graph)
         lambda m: AIMessage(content="Findings: src/retention.py:3 sets keep_days. No other uses found."),
-        lambda m: _call("record_search_coverage", {"known_gaps": ["dynamic configuration not traced"]}, "s6"),
-        lambda m: (keep("coverage", m), _call("accept_case_fact", {"kind": "USE_CASE", "statement": "The system stores notices with a receipt timestamp.", "evidence_ids": [ev["source"]]}, "s7"))[1],
+        # Why: Record complete bounded search coverage with zero known_gaps and store ev["coverage"] so
+        # subsequent COMPLIANT, NOT_APPLICABLE, and server-validator rejection steps pass local counterevidence checks.
+        lambda m: _call("record_search_coverage", {"known_gaps": []}, "s6"),
+        lambda m: (ev.__setitem__("coverage", keep("coverage", m)["evidenceId"]), _call("accept_case_fact", {"kind": "USE_CASE", "statement": "The retention control exists: the system stores notices with a receipt timestamp; it is not a video recording service.", "evidence_ids": [ev["source"]]}, "s7"))[1],
         lambda m: (fact.__setitem__("use_case", keep("fact", m)["factId"]), _call("start_rule_investigation", {"assessment_rule_id": first_rule}, "s8"))[1],
         # A deliberately incomplete first attempt: the validator must reject it and say why.
         lambda m: _call(
@@ -402,13 +429,13 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
                 "applicability": "APPLICABLE",
                 "rationale": "Applies.",
                 "legal_context_ids": ["LR-NOT-LINKED"],
-                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}],
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}, {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}],
                 "criteria": [
                     {
                         "criterion_id": "C-9",
                         "outcome": "MET",
                         "rationale": "Wrong criterion.",
-                        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}],
+                        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": ev["source"]}, {"type": "ASSESSMENT_EVIDENCE", "id": ev["coverage"]}],
                     }
                 ],
                 "compliance": "COMPLIANT",
@@ -417,7 +444,7 @@ def full_script(captured: dict[str, Any], first_rule: str = "ER-RET", *, selecte
         ),
         lambda m: captured.__setitem__("rejected", last(m)),
         BoundedReadStep(_scope_read(captured, first_rule), "scope-first", captured),
-        decide(first_rule, applicable=True, outcome="MET", key="s10"),
+        decide(first_rule, applicable=True, outcome="NOT_MET" if first_rule == "ER-XREF" else "MET", key="s10"),
     ]
     if not selected_only:
         steps.extend([
@@ -465,6 +492,7 @@ def main() -> int:
         # The normal response above must continue in the same graph to the API-owned terminal.
         steps += [
             lambda m: _call("request_finalization", {}, "finalize"),
+            lambda m: risk_phase_step(m, ["ER-XREF"]),
             lambda m: _call("submit_final_report", {
                 "summary": "Accepted decisions and evidence complete the assessment.",
                 "findings": [{"assessment_rule_id": rule, "summary": "This finding follows its accepted decision.",

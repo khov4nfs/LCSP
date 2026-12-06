@@ -1,3 +1,6 @@
+import { statutoryRiskSnapshotSchema, statutoryRiskMatchesReport } from "./statutory-risk-snapshot.ts";
+import { storedAutomaticRiskMatchesReport } from "./risk-assessment.ts";
+import { reportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
 import { z } from "zod";
 
 import {
@@ -299,7 +302,7 @@ class RepositoryScopeContext {
   }
 }
 
-export const assessmentFinalReportV4Schema = z
+const assessmentFinalReportV4BaseSchema = z
   .strictObject({
     schemaVersion: z.literal(ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION),
     artifactId: uuidSchema,
@@ -350,15 +353,24 @@ export const assessmentFinalReportV4Schema = z
       .array(assessmentReportEvidenceIndexSchemaV4)
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
+    // Same server-owned optional field as V3; preserve historical artifacts.
+    riskAssessment: reportRiskSnapshotSchema.optional(),
+    statutoryRiskClassification: statutoryRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
     }),
     boundedActionPlan: assessmentReportBoundedActionPlanSchema,
     publicationProvenance: publicationProvenanceSchemaV3,
-  })
-  .superRefine(validateAssessmentFinalReportV4Invariants);
+  });
 
-export type AssessmentFinalReportV4 = z.infer<
-  typeof assessmentFinalReportV4Schema
->;
+// Infer from the data shape before applying cross-field checks to break the
+// report type's recursive dependency on its own invariant validators.
+export type AssessmentFinalReportV4 = z.infer<typeof assessmentFinalReportV4BaseSchema>;
+export const assessmentFinalReportV4Schema = assessmentFinalReportV4BaseSchema
+  .superRefine(validateAssessmentFinalReportV4Invariants)
+  .superRefine((report, context) => {
+    if (report.statutoryRiskClassification && !statutoryRiskMatchesReport(report.statutoryRiskClassification, report.pins.legalSourceVersionId, report.evidenceIndex)) context.addIssue({ code: "custom", path: ["statutoryRiskClassification"], message: "Statutory risk does not reproduce from the report" });
+    if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the repository set" });
+  });
+

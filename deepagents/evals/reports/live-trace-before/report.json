@@ -1,0 +1,138 @@
+{
+  "evaluationScope": "LIVE_12_SCENARIO_E2E_RUNTIME_AB",
+  "commitSha": "18ec3f8a0071daef5e7fd410843235171b46de61",
+  "model": "claude-sonnet-4-6",
+  "selectedScenarioIds": [
+    "SUFFICIENT_2",
+    "COUNTEREVIDENCE_2",
+    "UNKNOWN_OR_NA_1",
+    "MULTI_RULE_REUSE_1"
+  ],
+  "baselineSummary": null,
+  "candidateSummary": {
+    "total": 4,
+    "passed": 0,
+    "endToEndCorrectness": 0.0,
+    "unnecessaryHitlRate": 0.0,
+    "necessaryHitlRecall": 0.0,
+    "avgLatencyMs": 120005.1,
+    "byClassification": {
+      "EXECUTION_TIMEOUT": 4
+    }
+  },
+  "baselineOutcomes": [],
+  "candidateOutcomes": [
+    {
+      "id": "SUFFICIENT_2",
+      "group": "SUFFICIENT_ZERO_HITL",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "latencyMs": 120004.8,
+      "error": "TimeoutError: exceeded 120s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 120s",
+          "latencyMs": 120004.8,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-before/traces/cand_SUFFICIENT_2.json"
+    },
+    {
+      "id": "COUNTEREVIDENCE_2",
+      "group": "COUNTEREVIDENCE_CONFLICT",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "latencyMs": 120005.2,
+      "error": "TimeoutError: exceeded 120s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 120s",
+          "latencyMs": 120005.2,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-before/traces/cand_COUNTEREVIDENCE_2.json"
+    },
+    {
+      "id": "UNKNOWN_OR_NA_1",
+      "group": "UNKNOWN_OR_NA",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "latencyMs": 120006.0,
+      "error": "TimeoutError: exceeded 120s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 120s",
+          "latencyMs": 120006.0,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-before/traces/cand_UNKNOWN_OR_NA_1.json"
+    },
+    {
+      "id": "MULTI_RULE_REUSE_1",
+      "group": "MULTI_RULE_FACT_REUSE",
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "expectsHitl": false,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "latencyMs": 120004.2,
+      "error": "TimeoutError: exceeded 120s",
+      "attempts": [
+        {
+          "attempt": 1,
+          "passed": false,
+          "classification": "EXECUTION_TIMEOUT",
+          "timedOut": true,
+          "error": "TimeoutError: exceeded 120s",
+          "latencyMs": 120004.2,
+          "triggeredHitl": false,
+          "actualApplicability": null,
+          "actualCompliance": null,
+          "evidenceCount": 3
+        }
+      ],
+      "tracePath": "evals/reports/live-trace-before/traces/cand_MULTI_RULE_REUSE_1.json"
+    }
+  ]
+}

@@ -44,6 +44,9 @@ import {
   type AssessmentReportSourceVisibilityState,
 } from "./constants.ts";
 
+import { storedAutomaticRiskMatchesReport } from "./risk-assessment.ts";
+import { reportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
+export { unassessedReportRiskSnapshotSchema } from "./risk-snapshot-schema.ts";
 const utf8Encoder = new TextEncoder();
 
 /**
@@ -1876,7 +1879,7 @@ export function validateAssessmentFinalReportV3Invariants(
   validateV3BoundedActionPlan(report, ruleIndexById, context);
 }
 
-export const assessmentFinalReportV3Schema = z
+const assessmentFinalReportV3BaseSchema = z
   .strictObject({
     schemaVersion: z.literal(ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION),
     artifactId: uuidSchema,
@@ -1915,18 +1918,25 @@ export const assessmentFinalReportV3Schema = z
       .array(evidenceIndexSchemaV3)
       .max(ASSESSMENT_REPORT_V3_LIMITS.MAX_INDEX_ENTRIES),
     outcomeSummary: outcomeSummarySchemaV3,
+    // Optional for historical immutable artifacts and exact BUILDING replay.
+    riskAssessment: reportRiskSnapshotSchema.optional(),
     boundedNarrative: z.strictObject({
       summary: boundedTextSchema,
       scopeLimitations: boundedTextListSchema,
     }),
     boundedActionPlan: assessmentReportBoundedActionPlanSchema,
     publicationProvenance: publicationProvenanceSchemaV3,
-  })
-  .superRefine(validateAssessmentFinalReportV3Invariants);
+  });
 
-export type AssessmentFinalReportV3 = z.infer<
-  typeof assessmentFinalReportV3Schema
->;
+// Infer from the data shape before applying cross-field checks to break the
+// report type's recursive dependency on its own invariant validators.
+export type AssessmentFinalReportV3 = z.infer<typeof assessmentFinalReportV3BaseSchema>;
+export const assessmentFinalReportV3Schema = assessmentFinalReportV3BaseSchema
+  .superRefine(validateAssessmentFinalReportV3Invariants)
+  .superRefine((report, context) => {
+    if (!storedAutomaticRiskMatchesReport(report)) context.addIssue({ code: "custom", path: ["riskAssessment"], message: "Risk snapshot does not reproduce from the report" });
+  });
+
 
 export interface AssessmentReportV3SizeMeasurement {
   utf8Bytes: number;

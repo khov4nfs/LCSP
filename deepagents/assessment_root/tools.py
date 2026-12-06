@@ -16,7 +16,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
@@ -24,6 +24,12 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
+from assessment_root.fact_resolution import (
+    evaluate_hitl_necessity,
+    find_matching_accepted_fact,
+    is_repository_observable_question,
+)
+from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
@@ -397,8 +403,10 @@ class RootRun:
     # files each record under one pinned repository; expansions must be audited against that repository only.
     discovery_record_keys: dict[str, str] = field(default_factory=dict)
     decision_revisions: dict[str, int] = field(default_factory=dict)
+    rejected_decision_signatures: set[str] = field(default_factory=set)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
+    rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
     rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
     response_language: str = "en"
@@ -943,10 +951,104 @@ def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str,
     }
 
 
+class RiskDimensionProposalArgs(_Args):
+    level: Literal["LOW", "MEDIUM", "HIGH"]
+    rationale: str = Field(min_length=1, description="Explain this dimension from the specific accepted evidence, including contrary evidence. Do not invent operating facts.")
+    fact_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs already bound to this rule's current decision. Search coverage alone is insufficient.")
+
+
+class FindingRiskProposalArgs(_Args):
+    impact: RiskDimensionProposalArgs
+    exposure: RiskDimensionProposalArgs
+
+
+class StatutoryRiskLegalRefArgs(_Args):
+    document_id: str
+    locator: str
+    content_sha256: str
+
+
+class StatutoryRiskPredicateArgs(_Args):
+    finding: Literal["ESTABLISHED", "REFUTED", "UNKNOWN"]
+    rationale: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(default_factory=list)
+    legal_refs: list[StatutoryRiskLegalRefArgs] = Field(default_factory=list)
+
+
+class CatalogueRiskRowArgs(_Args):
+    row_id: str
+    predicate: StatutoryRiskPredicateArgs
+
+
+class StatutoryRiskArgs(_Args):
+    is_ai_system: StatutoryRiskPredicateArgs
+    catalogue_rows: list[CatalogueRiskRowArgs] = Field(max_length=46)
+    medium_risk_condition: StatutoryRiskPredicateArgs
+    medium_risk_exclusion: StatutoryRiskPredicateArgs
+
+
+class RiskPhaseFindingArgs(_Args):
+    assessment_rule_id: str
+    risk_basis: FindingRiskProposalArgs | None
+
+
+class RiskPhaseSubmissionArgs(_Args):
+    token: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    findings: list[RiskPhaseFindingArgs]
+    statutory: StatutoryRiskArgs
+
+
+class RequestFinalizationArgs(_Args):
+    risk_assessment: RiskPhaseSubmissionArgs | None = None
+
+
+def _risk_wire(value: BaseModel) -> dict[str, Any]:
+    """Business purpose: Serialize typed risk reasoning into the server's camel-case contract.
+
+    Business rules:
+    - Preserves model-authored text and explicit nulls without supplying a final severity or source authority.
+
+    Execution flow:
+    1. Dump validated Pydantic model fields in JSON mode.
+    2. Recursively map snake-case keys to camelCase via `camel`.
+
+    Failure cases:
+    - Invalid input models are rejected by Pydantic validation before serialization.
+
+    Side effects:
+    - Pure read-only in-memory dictionary conversion with no network or disk calls.
+    """
+    def camel(item: Any) -> Any:
+        """Business purpose: Recursively convert snake-case mapping keys to camelCase for the risk API contract.
+
+        Business rules:
+        - Converts mapping keys recursively while preserving list element ordering and primitive scalar values.
+
+        Execution flow:
+        1. Transform dictionary keys from underscore-delimited tokens into camelCase and recurse on values.
+        2. Recurse over list items and return scalars unchanged.
+
+        Failure cases:
+        - Non-string dictionary keys are avoided by typed Pydantic dumps and raise if passed unexpectedly.
+
+        Side effects:
+        - Pure recursive value transformation with no shared state mutation.
+        """
+        if isinstance(item, dict):
+            return {"".join(part if index == 0 else part.title() for index, part in enumerate(key.split("_"))): camel(child)
+                    for key, child in item.items()}
+        if isinstance(item, list):
+            return [camel(child) for child in item]
+        return item
+    return camel(value.model_dump(mode="json"))
+
+
 class FinalReportFindingArgs(_Args):
     assessment_rule_id: str
     summary: str = Field(min_length=1)
     recommendations: list[str] = Field(default_factory=list)
+    risk_basis: FindingRiskProposalArgs | None = Field(default=None, description="For confirmed non-compliance, reason about impact and exposure separately using existing accepted evidence. Null if materially unresolved or not a finding. Never ask the customer to rate risk.")
 
 
 class SubmitFinalReportArgs(_Args):
@@ -1273,7 +1375,24 @@ def _record_multi_repository_coverage(
             "knownGaps": [str(gap)[:2000] for gap in gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        results.append({"repositoryKey": key, **client.post_evidence(body)})
+        posted = client.post_evidence(body)
+        # Why: Agents repeatedly wrote completed negative-search notes (e.g. "no README" or "0 hits") into
+        # `known_gaps`, causing downstream semantic verification to fail with COUNTEREVIDENCE_NOT_CHECKED.
+        # How: Expose `coverageComplete` and an immediate note when gaps/truncation are present while keeping
+        # the stored server record untouched so partial coverage remains explicit.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        results.append({
+            "repositoryKey": key,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries make this partial coverage only. For completed bounded "
+                    "searches with zero hits or absent optional files, pass known_gaps=[] and put findings in direct_source_fallbacks."
+                )
+            }),
+        })
     return {"ok": True, "coverages": results, "evidenceIds": [item["evidenceId"] for item in results if "evidenceId" in item]}
 
 
@@ -1417,6 +1536,38 @@ def _repository_view(run: RootRun) -> dict[str, Any]:
     if run.source_path_prefix is not None:
         raise RuntimeError("scoped repository coverage metadata is unavailable")
     return unavailable
+
+
+def _hitl_repository_view(run: RootRun, evidence: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Business purpose: Read coverage metadata only when a human-necessity check can use it.
+
+    Business rules:
+    - No accepted, pinned search coverage means no coverage-based suppression of HITL.
+    - Source-pin conflicts still fail closed when relevant metadata is read.
+
+    Execution flow:
+    1. Find accepted coverage bound to the current single repository.
+    2. Read its verified runtime view, or return no completeness assertion.
+
+    Failure cases:
+    - Missing eligible coverage returns None; malformed runtime pins propagate.
+
+    Side effects:
+    - At most one read-only sandbox metadata lookup.
+    """
+    if run.multi:
+        return None
+    if run.backend is None:
+        return None
+    if not any(
+        isinstance(ev, dict) and ev.get("type") == "SEARCH_COVERAGE"
+        and ev.get("state") == "ACCEPTED"
+        and ev.get("repositoryCommit") == run.pins.get("repositoryCommit")
+        and isinstance(ev.get("payload"), dict)
+        for ev in evidence
+    ):
+        return None
+    return _repository_view(run)
 
 
 def _repository_view_of(run: RootRun, key: str) -> dict[str, Any]:
@@ -1856,12 +2007,15 @@ def _rule_detail_response(
     if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_DETAIL_MAX_BYTES:
         raise RuntimeError("rule detail reply exceeded its measured byte bound")
     return reply
-def build_root_tools(run: RootRun) -> list[StructuredTool]:
+def build_root_tools(
+    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+) -> list[StructuredTool]:
     """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
 
     Business rules:
     - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
     - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
+    - The production graph injects its governed semantic reviewer; this tool must not construct an independent provider route.
     Execution flow:
     1. Bind context, discovery, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
     2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
@@ -2340,6 +2494,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             run.rule_criteria[rule["assessmentRuleId"]] = [
                 c["criterionId"] for c in rule.get("criteria", [])
             ]
+            run.rule_criterion_details[rule["assessmentRuleId"]] = {
+                c["criterionId"]: c
+                for c in rule.get("criteria", [])
+                if isinstance(c, dict) and c.get("criterionId")
+            }
         total = len(visible_rules)
         result = {
             "ok": True, "ruleSetVersionId": rule_set["ruleSetVersionId"],
@@ -2412,6 +2571,11 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
         run.rule_elements[assessment_rule_id] = {
             (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
+        }
+        run.rule_criterion_details[assessment_rule_id] = {
+            c["criterionId"]: c
+            for c in rule.get("criteria", [])
+            if isinstance(c, dict) and c.get("criterionId")
         }
         return {
             "ok": True,
@@ -2684,7 +2848,24 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             "knownGaps": [str(g)[:2000] for g in trace_gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        return {"ok": True, **client.post_evidence(body)}
+        # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
+        posted = client.post_evidence(body)
+        # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
+        # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        return {
+            "ok": True,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually "
+                    "completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] "
+                    "and summarize findings in direct_source_fallbacks instead."
+                )
+            }),
+        }
 
     def accept_case_fact(kind: str, statement: str, evidence_ids: list[str]) -> dict[str, Any]:
         """Business purpose: Preserve the Root's evidence-backed observation or use-case description in the assessment case.
@@ -2744,8 +2925,10 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Side effects:
         - A successful API call persists the decision and coverage revision; the run caches that accepted revision.
         """
-        if assessment_rule_id not in run.rule_versions:
-            run.adopt_context(client.context())
+        # Snapshot the current authority before building the decision packet;
+        # a previously cached revision must not make accepted facts appear stale.
+        ctx_for_verify = client.context()
+        run.adopt_context(ctx_for_verify)
         args = SubmitDecisionArgs.model_validate(
             {
                 "assessment_rule_id": assessment_rule_id,
@@ -2798,6 +2981,154 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 else {}
             ),
         }
+        # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
+        # to the server gate. Never hardcode counterevidence_checked=True.
+        # Production review fails closed on missing authoritative context rather
+        # than silently bypassing the verifier. Scripted tool fixtures retain
+        # the existing explicit no-review seam.
+        if semantic_judge is not None and (
+            not isinstance(ctx_for_verify.get("evidence"), list)
+            or not isinstance(ctx_for_verify.get("facts"), list)
+        ):
+            return {"ok": False, "code": "SEMANTIC_VERIFICATION_CONTEXT_UNAVAILABLE",
+                    "hint": "Reload the authoritative assessment evidence and facts before submitting."}
+        if "evidence" in ctx_for_verify:
+            evidence_list = ctx_for_verify.get("evidence") or []
+            facts_list = ctx_for_verify.get("facts") or []
+            fact_map = {
+                str(f.get("factId") or f.get("id")): f
+                for f in facts_list
+                if isinstance(f, dict) and (f.get("factId") or f.get("id"))
+            }
+            # Hydrate only the actual decision closure in production. Unrelated
+            # evidence remains metadata and cannot consume reviewer context or
+            # authorize this decision. Retain the legacy scripted test seam.
+            references_for_review = [
+                *decision["references"],
+                *(ref for criterion in decision["criteria"] for ref in criterion["references"]),
+                *(ref for basis in decision.get("applicabilityBasis", []) for ref in basis["references"]),
+            ]
+            review_ids = {
+                str(ref["evidenceId"]) for ref in references_for_review if ref.get("evidenceId")
+            }
+            review_ids.update(
+                str(eid)
+                for ref in references_for_review if ref.get("factId") in fact_map
+                for eid in (fact_map[ref["factId"]].get("evidenceIds") or [])
+            )
+            ev_map: dict[str, dict[str, Any]] = {}
+            for e in evidence_list:
+                if not isinstance(e, dict) or not (e.get("evidenceId") or e.get("id")):
+                    continue
+                eid = str(e.get("evidenceId") or e.get("id"))
+                payload = e.get("payload")
+                if (
+                    e.get("type") == "REPOSITORY_SOURCE"
+                    and (semantic_judge is None or eid in review_ids)
+                    and isinstance(payload, dict)
+                    and not payload.get("excerpt")
+                    and payload.get("path")
+                    and payload.get("startLine")
+                    and payload.get("endLine")
+                    and run.backend is not None
+                ):
+                    # Hydrate the pinned source excerpt locally for criterion-level entailment
+                    # verification without mutating the API post_evidence DTO.
+                    repo_key = e.get("repositoryKey") or payload.get("repositoryKey")
+                    rel_path = str(payload["path"]).lstrip("/")
+                    dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
+                    try:
+                        dl = run.backend.download_files([dl_path])
+                        raw = getattr(dl[0], "content", None) if dl else None
+                        if raw is not None:
+                            lines = raw.decode("utf-8", errors="replace").splitlines()
+                            s_ln = max(1, int(payload["startLine"]))
+                            e_ln = min(len(lines), int(payload["endLine"]))
+                            snippet = "\n".join(lines[s_ln - 1 : e_ln])
+                            expected_sha = payload.get("excerptSha256")
+                            actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
+                            hash_mismatch = (
+                                actual_sha != expected_sha if semantic_judge is not None
+                                else bool(expected_sha and actual_sha != expected_sha)
+                            )
+                            ev_map[eid] = {
+                                **e,
+                                "excerptHashMismatch": hash_mismatch,
+                                "payload": {**payload, "excerpt": snippet},
+                            }
+                            continue
+                    except Exception:
+                        pass
+                ev_map[eid] = e
+            authority = None
+            if semantic_judge is not None or args.assessment_rule_id not in run.rule_criterion_details:
+                authority = _read_assessment_rule(args.assessment_rule_id)
+                if authority.get("ok") is not True:
+                    return authority
+                if run.case_revision != decision["caseRevision"]:
+                    return {"ok": False, "code": "STALE_CASE_REVISION",
+                            "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
+            # The pinned rule read includes legal requirements, connectors,
+            # applicability elements and exceptions, not the investigator's summary.
+            rule_context = (
+                {key: authority.get(key) for key in (
+                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements"
+                )}
+                if authority is not None else None
+            )
+            # Why: Prevent repeated submission loops of an identical rejected proposal
+            # when case_revision, accepted evidence count, and accepted fact count have not changed.
+            proposal_sig = hashlib.sha256(
+                json.dumps(
+                    {
+                        "rule": args.assessment_rule_id,
+                        "app": decision.get("applicability"),
+                        "comp": decision.get("compliance"),
+                        "refs": sorted(
+                            (r.get("type"), r.get("evidenceId") or r.get("factId"))
+                            for r in (decision.get("references") or [])
+                        ),
+                        "caseRev": decision.get("caseRevision"),
+                        "evCount": len(ev_map),
+                        "factCount": len(fact_map),
+                    },
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()[:24]
+            verification = verify_rule_decision_proposal(
+                decision,
+                evidence_by_id=ev_map,
+                fact_by_id=fact_map,
+                authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
+                authoritative_rule_context=rule_context,
+                pinned_commit=run.pins.get("repositoryCommit"),
+                pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
+                semantic_judge=semantic_judge,
+            )
+            if not verification.verified:
+                is_repeat = proposal_sig in run.rejected_decision_signatures
+                run.rejected_decision_signatures.add(proposal_sig)
+                return {
+                    "ok": False,
+                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL" if is_repeat else "SEMANTIC_VERIFICATION_FAILED",
+                    "disposition": verification.disposition,
+                    "issues": list(verification.issues),
+                    "repairHints": (
+                        [
+                            "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
+                            "Collect genuinely new evidence/coverage or open a necessary native HITL request if material evidence is missing."
+                        ]
+                        + list(verification.repair_hints)
+                        if is_repeat
+                        else list(verification.repair_hints)
+                    ),
+                    "recoveryOptions": list(verification.recovery_options),
+                    "recoveryGuidance": (
+                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
+                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; "
+                        "if material evidence remains insufficient, investigate further or open necessary native HITL."
+                    ),
+                }
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]
@@ -2853,6 +3184,37 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "hint": "condition_ref must be one of get_assessment_rule.applicabilityElements for this rule.",
             }
         return [*decision_impact, f"Bears on this condition stated in the legal text: {text}"]
+
+    def _necessity_anchors(
+        assessment_rule_id: str,
+        criterion_ids: list[str] | None,
+        condition_ref: ConditionRefArgs | dict[str, Any] | None,
+    ) -> tuple[str, ...]:
+        """Business purpose: Supply the pinned legal anchors to the HITL coverage relevance check.
+        Business rules:
+        - Only source-stated criteria and applicability elements can narrow the coverage check.
+        Execution flow:
+        1. Load the governed rule when its cache is absent. 2. Project only the named anchors.
+        Failure cases:
+        - Unavailable/unknown anchors yield no authority for coverage-based suppression.
+        Side effects:
+        - Reads the pinned Rule Set and execution-local legal cache only.
+        """
+        if assessment_rule_id not in run.rule_criterion_details or assessment_rule_id not in run.rule_elements:
+            if _read_assessment_rule(assessment_rule_id).get("ok") is not True:
+                return ()
+        texts: list[str] = []
+        for criterion_id in criterion_ids or []:
+            criterion = run.rule_criterion_details.get(assessment_rule_id, {}).get(criterion_id, {})
+            text = criterion.get("statement") or criterion.get("description") or criterion.get("requirement")
+            if isinstance(text, str) and text.strip():
+                texts.append(text)
+        if condition_ref:
+            ref = ConditionRefArgs.model_validate(condition_ref)
+            text = run.rule_elements.get(assessment_rule_id, {}).get((ref.legal_requirement_id, ref.kind, ref.index))
+            if text:
+                texts.append(text)
+        return tuple(texts)
 
     def persist_human_request(
         assessment_rule_id: str,
@@ -3365,6 +3727,66 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        run.adopt_context(pre_context)
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
+                "ok": False,
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
+            }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
+                # Only emit CONFIRMED_FACT factReference when a canonical factId exists (never a FactNeed ID).
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                resp.update({
+                    "matchedFactId": mf.fact_id or mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                    ),
+                })
+            elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                resp["nextStep"] = (
+                    "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                    "If you have already read the bounded repository and recorded SEARCH_COVERAGE, "
+                    "evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision "
+                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, or NOT_APPLICABLE if applicability is refuted); "
+                    "if material evidence remains genuinely missing, recover via accepted facts or necessary HITL."
+                )
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
         context = client.context()
@@ -3412,6 +3834,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             else:
                 validated_items.append(OpenHumanRequestArgs.model_validate(item))
 
+        pre_context = client.context()
+        run.adopt_context(pre_context)
         prepared_payloads: list[dict[str, Any]] = []
         for item in validated_items:
             impact = anchored_impact(
@@ -3422,6 +3846,58 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             )
             if isinstance(impact, dict):
                 return impact
+            # Why: Enforce the same evidence-driven HITL necessity gate in batch mode.
+            necessity = evaluate_hitl_necessity(
+                question=item.question,
+                unresolved_fact=item.unresolved_fact,
+                decision_impact=item.decision_impact,
+                resolution_attempts=item.resolution_attempts,
+                accepted_facts=pre_context.get("facts", []),
+                fact_needs=pre_context.get("factNeeds", []),
+                accepted_evidence=pre_context.get("evidence", []),
+                criterion_ids=item.criterion_ids,
+                condition_ref=item.condition_ref,
+                # Batch questions must use the same pins and revision as single requests.
+                repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+                pinned_commit=run.pins.get("repositoryCommit"),
+                expected_case_revision=pre_context.get("caseRevision"),
+                authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
+                skip_duplicate_check=bool(item.source_request_id),
+            )
+            if not necessity.allow_hitl:
+                resp_b: dict[str, Any] = {
+                    "ok": False,
+                    "code": necessity.code,
+                    "disposition": necessity.disposition,
+                    "assessmentRuleId": item.assessment_rule_id,
+                    "hint": necessity.reason,
+                }
+                if necessity.matched_fact and necessity.matched_fact.record_id:
+                    mf = necessity.matched_fact
+                    fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                    resp_b.update({
+                        "matchedFactId": mf.fact_id or mf.record_id,
+                        "matchedSourceKind": mf.source_kind,
+                        "statement": mf.statement,
+                        "authority": mf.authority,
+                        "caseRevision": mf.case_revision,
+                        "evidenceIds": list(mf.evidence_ids),
+                        "operationalScope": mf.operational_scope,
+                        "temporalScope": mf.temporal_scope,
+                        **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                        "nextStep": (
+                            "Consume this accepted fact directly via factReference in submit_rule_decision "
+                            "instead of opening a duplicate human request."
+                            if fact_ref
+                            else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                        ),
+                    })
+                elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                    resp_b["nextStep"] = (
+                        "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                        "If bounded repository evidence and SEARCH_COVERAGE are recorded, call submit_rule_decision."
+                    )
+                return resp_b
             content = {
                 "assessmentRuleId": item.assessment_rule_id,
                 "criterionIds": item.criterion_ids or [],
@@ -3496,6 +3972,57 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        run.adopt_context(pre_context)
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
+                "ok": False,
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
+            }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                resp.update({
+                    "matchedFactId": mf.fact_id or mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                    ),
+                })
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, [*resolution_attempts, unavailability_rationale],
             criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
@@ -3518,9 +4045,26 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             interrupt(pending)
         return resolved_human_request(result)
 
-    def request_finalization() -> dict[str, Any]:
-        """Ask the mechanical Completion Gate to inventory blockers and enter FINALIZING when none remain."""
-        return {"ok": True, **client.request_finalization()}
+    def request_finalization(risk_assessment: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Business purpose: Enter or complete the authoritative mandatory Risk Assessment phase.
+
+        Business rules:
+        - Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates while selected-only audits stay unchanged.
+
+        Execution flow:
+        1. Call `client.request_finalization()` with no body when `risk_assessment` is None to start or reload the phase token.
+        2. Validate non-null risk assessment payloads with `RiskPhaseSubmissionArgs` and forward camelCase JSON to the API.
+
+        Failure cases:
+        - Stale phase tokens, incomplete findings, or validation errors return structured server blockers instead of forcing finalization.
+
+        Side effects:
+        - Calls the API finalization endpoint, persisting phase state and entering FINALIZING when valid.
+        """
+        if risk_assessment is None:
+            return {"ok": True, **client.request_finalization()}
+        args = RiskPhaseSubmissionArgs.model_validate(risk_assessment)
+        return {"ok": True, **client.request_finalization({"riskAssessment": _risk_wire(args)})}
 
     def submit_final_report(summary: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
         """Business purpose: Submit the Root's authored findings without inventing verified controls.
@@ -3528,6 +4072,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Business rules:
         - The API binds accepted decisions, pins and provenance; omitted findings must remain omissions.
         - Narrative is authored by the Root and must not substitute for accepted compliance evidence.
+        - Risk levels and approvals are not authored narrative. Only server-verified risk authority may determine them.
         Execution flow:
         1. Validate the narrative arguments and serialize the supplied per-rule findings.
         2. Submit those findings unchanged to the authoritative report validation endpoint.
@@ -3536,6 +4081,8 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         Side effects:
         - A valid API submission persists the final report and completes its supported lifecycle.
         """
+        # Send dimension reasoning, not the final severity or an approval. The API
+        # rebinds the accepted decision and evidence and calculates the matrix result.
         args = SubmitFinalReportArgs.model_validate(
             {"summary": summary, "findings": findings}
         )
@@ -3544,6 +4091,16 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "assessmentRuleId": finding.assessment_rule_id,
                 "summary": finding.summary,
                 "recommendations": finding.recommendations,
+                **({"riskBasis": {
+                    "impact": {"level": finding.risk_basis.impact.level,
+                               "rationale": finding.risk_basis.impact.rationale,
+                               "factIds": finding.risk_basis.impact.fact_ids,
+                               "evidenceIds": finding.risk_basis.impact.evidence_ids},
+                    "exposure": {"level": finding.risk_basis.exposure.level,
+                                 "rationale": finding.risk_basis.exposure.rationale,
+                                 "factIds": finding.risk_basis.exposure.fact_ids,
+                                 "evidenceIds": finding.risk_basis.exposure.evidence_ids},
+                } if finding.risk_basis else None} if "risk_basis" in finding.model_fields_set else {}),
             }
             for finding in args.findings
         }
@@ -3637,10 +4194,10 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
              "Continue the byte-bounded HITL resume identity list using contextSnapshotToken and nextOffset from wait_for_human_requests. One shared token applies to all rows; follow nextOffset until null."),
         tool(wait_for_human_requests, _NoArgs, "wait_for_human_requests",
              "After authorized review of unknown answers, preserve all authoritative open requests at a native checkpoint. On resume, returns only the first byte-bounded identity page with one shared context token; follow nextOffset using get_human_request_resume_page."),
-        tool(request_finalization, _NoArgs, "request_finalization",
-             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit; FULL_RULE_SET may enter FINALIZING. The gate never chooses or repairs legal conclusions."),
+        tool(request_finalization, RequestFinalizationArgs, "request_finalization",
+             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit. FULL_RULE_SET first returns riskPhase STARTED/token and RISK_ASSESSMENT_REQUIRED; call again with risk_assessment containing current token, all confirmed non-compliant findings (basis or null), and statutory predicates with accepted evidence and exact legal references. Only COMPLETED permits FINALIZING. No customer risk approval."),
         tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
-             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report."),
+             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. For each confirmed non-compliance, provide evidence-bound risk_basis impact and exposure reasoning, or null if unresolved. The API computes severity. Never ask the customer to approve a rating."),
     ]
 
 

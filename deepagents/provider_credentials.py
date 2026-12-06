@@ -15,8 +15,9 @@ PROVIDER_KEY_ENV = {
     "anthropic": ("ANTHROPIC_API_KEY",),
     "miraiapi": ("MIRAI_API_KEY",),
 }
-# One request timeout for every provider, including slower routes with large prompts.
-DEFAULT_LLM_PROVIDER_TIMEOUT_SECONDS = 300.0
+# Why: Agent/LLM responses must not be terminated by an artificial default timeout in production.
+# Explicit positive LLM_PROVIDER_TIMEOUT_SECONDS overrides are still honored when set.
+DEFAULT_LLM_PROVIDER_TIMEOUT_SECONDS: float | None = None
 # SDK value that disables SDK-internal retries when credential rotation owns retries.
 # langchain_google_genai maps max_retries to HttpRetryOptions(attempts=...): 0 means
 # "Google default" (5 retries), so a single attempt is 1 there and 0 for OpenAI.
@@ -30,18 +31,51 @@ NO_SDK_RETRY_MAX_RETRIES = {
 }
 
 
-def _positive_timeout(raw: str, name: str) -> float:
+def _positive_timeout(raw: str, name: str) -> float | None:
+    """Business purpose: Parse an explicit LLM provider timeout override or disable timeouts when non-positive.
+
+    Business rules:
+    - Accepts 'none', 'off', 'unlimited', or non-positive numbers as unbounded (None).
+    - Positive numeric values are returned verbatim as seconds.
+
+    Execution flow:
+    1. Check for explicit unbounded keywords.
+    2. Parse numeric string and return None if <= 0, otherwise float.
+
+    Failure cases:
+    - Non-numeric strings raise RuntimeError naming the environment variable.
+
+    Side effects:
+    - None: pure parser.
+    """
+    if raw.lower() in {"none", "off", "unlimited"}:
+        return None
     try:
         value = float(raw)
     except ValueError as error:
         raise RuntimeError(f"{name} must be a number") from error
     if value <= 0:
-        raise RuntimeError(f"{name} must be > 0")
+        return None
     return value
 
 
-def llm_provider_timeout_seconds() -> float:
-    """Return the governed request timeout in seconds, shared by all providers."""
+def llm_provider_timeout_seconds() -> float | None:
+    """Business purpose: Resolve the shared LLM provider request timeout without imposing an artificial default cap.
+
+    Business rules:
+    - Returns None when LLM_PROVIDER_TIMEOUT_SECONDS is unset or blank so production agent responses are unbounded.
+    - Honors explicit positive LLM_PROVIDER_TIMEOUT_SECONDS overrides.
+
+    Execution flow:
+    1. Read LLM_PROVIDER_TIMEOUT_SECONDS from the environment.
+    2. Delegate non-empty overrides to _positive_timeout; otherwise return DEFAULT_LLM_PROVIDER_TIMEOUT_SECONDS.
+
+    Failure cases:
+    - Invalid non-numeric override strings raise RuntimeError.
+
+    Side effects:
+    - Reads process environment only.
+    """
     raw = os.getenv("LLM_PROVIDER_TIMEOUT_SECONDS")
     if raw is not None and raw.strip():
         return _positive_timeout(raw.strip(), "LLM_PROVIDER_TIMEOUT_SECONDS")

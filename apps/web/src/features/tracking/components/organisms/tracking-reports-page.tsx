@@ -179,8 +179,9 @@ export function TrackingReportsPage() {
                   date={formatTrackingDate(item.createdAt)}
                   actions={
                     <div className="flex flex-wrap items-center justify-between gap-2">
+                      {/* Route report workspace gallery opens to the assessment workspace Report tab rather than the legacy standalone report URL. */}
                       <Link
-                        href={`/assessments/${encodeURIComponent(item.assessmentId)}/report`}
+                        href={`/assessments/${encodeURIComponent(item.assessmentId)}?tab=report`}
                         className="text-xs font-semibold text-brand hover:underline"
                       >
                         {trackingMessage("reportsOpenReport")}
@@ -188,6 +189,7 @@ export function TrackingReportsPage() {
                       <AssessmentReportActions
                         assessmentId={item.assessmentId}
                         artifactId={item.artifactId}
+                        viewHref={`/assessments/${encodeURIComponent(item.assessmentId)}?tab=report`}
                       />
                     </div>
                   }
@@ -224,8 +226,9 @@ export function TrackingReportsPage() {
                       tone={DATA_TABLE_CELL_TONES.primary}
                       className="min-w-56 whitespace-normal"
                     >
+                      {/* Route table row title links directly to the embedded assessment Report tab. */}
                       <Link
-                        href={`/assessments/${encodeURIComponent(item.assessmentId)}/report`}
+                        href={`/assessments/${encodeURIComponent(item.assessmentId)}?tab=report`}
                         className="hover:underline"
                       >
                         {item.assessmentName}
@@ -253,6 +256,7 @@ export function TrackingReportsPage() {
                       <AssessmentReportActions
                         assessmentId={item.assessmentId}
                         artifactId={item.artifactId}
+                        viewHref={`/assessments/${encodeURIComponent(item.assessmentId)}?tab=report`}
                       />
                     </DataTableCell>
                   </DataTableRow>

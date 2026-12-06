@@ -1,16 +1,24 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { inflateSync } from "node:zlib";
 import { PDFParse } from "pdf-parse";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
   ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
 } from "@lcsp/contracts/assessment-domain";
 import {
+  ASSESSMENT_REPORT_SOURCE_SCOPE_MODES,
+  ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS,
+  ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES,
   buildAssessmentReportPresentation,
   assessmentFinalReportV2Schema,
+  assessmentFinalReportV3Schema,
   type AssessmentFinalReportV2,
+  type AssessmentFinalReportV3,
 } from "@lcsp/contracts/assessment-report";
 import { legalDocumentDisplayName } from "@lcsp/contracts/legal-source";
 import { AssessmentPdfRenderer } from "./assessment-pdf-renderer.service.js";
+import { RESPONSE_LANGUAGES } from "@lcsp/contracts/shared/locale";
 import { assessmentReportV2Html } from "./assessment-report-v2-pdf-html.js";
 import { legalLocator } from "./assessment-report-v2-pdf-presentation.js";
 
@@ -238,7 +246,11 @@ async function assertFooterPagination(bytes: Buffer): Promise<void> {
     expect(page.text).toMatch(
       new RegExp(`Trang ${index + 1} trên ${extracted.total}`),
     );
-    const withoutFooter = page.text.replace(footerPattern, "").trim();
+    const withoutFooter = page.text
+      .replace(footerPattern, "")
+      .replace(/Tuyên bố miễn trừ trách nhiệm:[^\n]*/gu, "")
+      .replace(/LCSP\s*·?/gu, "")
+      .trim();
     expect(withoutFooter.length).toBeGreaterThan(0);
   });
 }
@@ -251,6 +263,7 @@ describe("AssessmentPdfRenderer", () => {
     options: {
       preview?: boolean;
       translations?: Readonly<Record<string, string>>;
+      locale?: (typeof RESPONSE_LANGUAGES)[keyof typeof RESPONSE_LANGUAGES];
     } = {},
   ) => {
     const renderer = new AssessmentPdfRenderer();
@@ -808,5 +821,144 @@ describe("AssessmentPdfRenderer", () => {
     extracted.text = extracted.text.normalize("NFC");
     await parser.destroy();
     expect(extracted.text).toContain(locator);
+  });
+
+  it("renders English PDF labels and Page X of Y footer when locale is en", async () => {
+    const bytes = await render(fixture(), { locale: RESPONSE_LANGUAGES.en });
+    const parser = new PDFParse({ data: bytes });
+    const extracted = await parser.getText();
+    extracted.text = extracted.text.normalize("NFC");
+    await parser.destroy();
+    expect(extracted.text).toContain("01 — EVALUATION RESULTS");
+    expect(extracted.text).toContain("Page 1 of");
+    expect(extracted.text).not.toContain("Trang 1 trên");
+    expect(extracted.text).not.toContain("KẾT QUẢ ĐÁNH GIÁ");
+    for (const page of extracted.pages) {
+      const normalized = page.text.normalize("NFC").replace(/\s+/gu, " ");
+      expect(normalized).toContain(
+        "technical reference only based on the recorded inputs and inspection scope, and does not constitute or replace formal legal advice",
+      );
+    }
+  });
+
+  it("inserts the Vietnamese legal disclaimer automatically in the footer of every page when locale is vi", async () => {
+    const bytes = await render(fixture(), { locale: RESPONSE_LANGUAGES.vi });
+    const parser = new PDFParse({ data: bytes });
+    const extracted = await parser.getText();
+    await parser.destroy();
+    expect(extracted.pages.length).toBeGreaterThan(1);
+    for (const page of extracted.pages) {
+      const normalized = page.text.normalize("NFC").replace(/\s+/gu, " ");
+      expect(normalized).toContain(
+        "chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức",
+      );
+      expect(normalized).not.toContain("formal legal advice");
+    }
+  });
+
+  it("renders V3 PDF with bundled Noto Serif/Sans fonts, official PNG logo header, and Arabic TOC page numbers", async () => {
+    const base = fixture();
+    const v3BoundedNarrative = {
+      summary: base.boundedNarrative.summary,
+      scopeLimitations: base.boundedNarrative.scopeLimitations,
+    };
+    const v3CriterionDecision = {
+      criterionId: base.ruleDetails[0].criteriaDecisions[0].criterionId,
+      outcome: base.ruleDetails[0].criteriaDecisions[0].outcome,
+      rationale: base.ruleDetails[0].criteriaDecisions[0].rationale,
+      references: base.ruleDetails[0].criteriaDecisions[0].references,
+    };
+    const v3RuleDetail = {
+      ...base.ruleDetails[0],
+      criteriaDecisions: [v3CriterionDecision],
+      relatedLegalContexts: [],
+      applicabilityBasisReferences: [],
+      factEvidenceReferences: [],
+      narrative: {
+        summary: base.ruleDetails[0].narrative.summary,
+        recommendations: [],
+      },
+    };
+    const v3Report: AssessmentFinalReportV3 =
+      assessmentFinalReportV3Schema.parse({
+        ...base,
+        schemaVersion: ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
+        pins: {
+          ...base.pins,
+          sourcePathPrefix: null,
+        },
+        sourceScope: {
+          mode: ASSESSMENT_REPORT_SOURCE_SCOPE_MODES.WHOLE_REPOSITORY,
+          visibility: ASSESSMENT_REPORT_SOURCE_VISIBILITY_STATES.KNOWN_LIMITED,
+          sourcePathPrefix: null,
+          excludedPaths: [],
+          limitationReasons: [
+            ASSESSMENT_REPORT_SOURCE_VISIBILITY_LIMITATION_REASONS.PARTIAL_COVERAGE_RECORDED,
+          ],
+          searchCoverageEvidenceIds: [],
+        },
+        ruleDetails: [v3RuleDetail],
+        boundedNarrative: v3BoundedNarrative,
+        boundedActionPlan: {
+          maxHighlightItems: 200,
+          totalRecommendations: 0,
+          omittedCount: 0,
+          truncated: false,
+          items: [],
+        },
+      });
+    const renderer = new AssessmentPdfRenderer();
+    let bytes: Buffer;
+    try {
+      bytes = await renderer.renderV3(v3Report, {
+        locale: RESPONSE_LANGUAGES.vi,
+      });
+    } finally {
+      await renderer.onModuleDestroy();
+    }
+
+    const parser = new PDFParse({ data: bytes });
+    const extracted = await parser.getText();
+    await parser.destroy();
+
+    // 1. Arabic page numbers in Table of Contents on Page 2 must reflect actual target pages (e.g. "3", "4", ...),
+    // not Roman section numerals on the right side.
+    const tocPageText = extracted.pages[1]?.text.normalize("NFC") ?? "";
+    expect(tocPageText).toMatch(/I\. Kết luận và tóm tắt điều hành\s+3\b/);
+    expect(tocPageText).toMatch(/II\. Đối tượng, phạm vi và phương pháp\s+4\b/);
+    expect(tocPageText).not.toMatch(/I\. Kết luận và tóm tắt điều hành\s+I\b/);
+
+    // 2. Embedded fonts must include bundled NotoSerif and NotoSans subsets (not fallback system fonts).
+    const rawLatin1 = bytes.toString("latin1");
+    const fontNames = new Set<string>();
+    for (const match of rawLatin1.matchAll(
+      /\/(?:BaseFont|FontName)\s*\/([A-Za-z0-9+_-]+)/g,
+    )) {
+      fontNames.add(match[1]);
+    }
+    for (const match of rawLatin1.matchAll(/stream\r?\n/g)) {
+      const start = match.index + match[0].length;
+      const end = rawLatin1.indexOf("endstream", start);
+      if (end > start && end - start < 500_000) {
+        try {
+          const decoded = inflateSync(bytes.subarray(start, end)).toString(
+            "latin1",
+          );
+          for (const fm of decoded.matchAll(
+            /\/(?:BaseFont|FontName)\s*\/([A-Za-z0-9+_-]+)/g,
+          )) {
+            fontNames.add(fm[1]);
+          }
+        } catch {
+          // Ignore non-FlateDecode binary streams (e.g. embedded PNG/ICC streams).
+        }
+      }
+    }
+    const fontList = [...fontNames];
+    expect(fontList.some((name) => /NotoSerif/i.test(name))).toBe(true);
+    expect(fontList.some((name) => /NotoSans/i.test(name))).toBe(true);
+
+    // 3. Running header must embed the official raster PNG logo XObject from template assets.
+    expect(rawLatin1).toContain("/Subtype /Image");
   });
 });

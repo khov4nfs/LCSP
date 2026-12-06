@@ -1,0 +1,776 @@
+{
+  "scenarioId": "GENUINE_HITL_2",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Obligations apply only if deployed in production for external customers). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6db45b600d80406090a8735e4fc437d0",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_6db45b600d80406090a8735e4fc437d0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_6db45b600d80406090a8735e4fc437d0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0ad9c3692d544cf5b889357949af1975",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 5, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_df253e65863048f0add4b9d57c419cf7",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"limit\": 10, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_6be95b6d218040c0a808f40db025cc7e",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": null, \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"production\"}"
+        },
+        {
+          "id": "toolu_a0c0c580c10549a69b65117f8d2096eb",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{\"file_path\": \"/README.md\", \"limit\": 100, \"offset\": 0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 5,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_0ad9c3692d544cf5b889357949af1975",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 10,
+            "offset": 0
+          },
+          "id": "toolu_df253e65863048f0add4b9d57c419cf7",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "production"
+          },
+          "id": "toolu_6be95b6d218040c0a808f40db025cc7e",
+          "type": "tool_call"
+        },
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/README.md",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_a0c0c580c10549a69b65117f8d2096eb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_0ad9c3692d544cf5b889357949af1975"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if deployed in production for external customers\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_df253e65863048f0add4b9d57c419cf7"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_6be95b6d218040c0a808f40db025cc7e"
+    },
+    {
+      "role": "tool",
+      "content": "Error: File '/README.md' not found",
+      "name": "read_file",
+      "toolCallId": "toolu_a0c0c580c10549a69b65117f8d2096eb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4b220a90bdd0434c9eee236e3b8d574c",
+          "input": {},
+          "name": "write_todos",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"todos\":[{\"content\":\"Load ER-1 legal predicates and pinned source; determine what evidence is needed for production/external-customer scope.\",\"status\":\"in_progress\"},{\"content\":\"Investigate /src paths and counterevidence; cite relevant source and record bounded search coverage.\",\"status\":\"pending\"},{\"content\":\"Resolve external operational fact through accepted facts or one anchored human request; do not force a verdict.\",\"status\":\"pending\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "write_todos",
+          "args": {
+            "todos": [
+              {
+                "content": "Load ER-1 legal predicates and pinned source; determine what evidence is needed for production/external-customer scope.",
+                "status": "in_progress"
+              },
+              {
+                "content": "Investigate /src paths and counterevidence; cite relevant source and record bounded search coverage.",
+                "status": "pending"
+              },
+              {
+                "content": "Resolve external operational fact through accepted facts or one anchored human request; do not force a verdict.",
+                "status": "pending"
+              }
+            ]
+          },
+          "id": "toolu_4b220a90bdd0434c9eee236e3b8d574c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Updated todo list to [{'content': 'Load ER-1 legal predicates and pinned source; determine what evidence is needed for production/external-customer scope.', 'status': 'in_progress'}, {'content': 'Investigate /src paths and counterevidence; cite relevant source and record bounded search coverage.', 'status': 'pending'}, {'content': 'Resolve external operational fact through accepted facts or one anchored human request; do not force a verdict.', 'status': 'pending'}]",
+      "name": "write_todos",
+      "toolCallId": "toolu_4b220a90bdd0434c9eee236e3b8d574c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f8df7a9f3d214b458803c9bf0aabc999",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_f8df7a9f3d214b458803c9bf0aabc999",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Obligations apply only if deployed in production for external customers\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System is deployed in production for external customers.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Obligations apply only if deployed in production for external customers\", \"proposition\": \"System is deployed in production for external customers.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system is deployed in production for external customers.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system is deployed in production for external customers.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_f8df7a9f3d214b458803c9bf0aabc999"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_deb7c68632c84a2a84e328c6beae33c6",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_deb7c68632c84a2a84e328c6beae33c6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_deb7c68632c84a2a84e328c6beae33c6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_70236efa51444b33ac86dd1550d04a0d",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": ""
+          },
+          "id": "toolu_70236efa51444b33ac86dd1550d04a0d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/inference.py:\n  1: def predict(x: float) -> float:\n  2:     return x * 0.5\n/src/retention.py:\n  1: a = 1\n  2: b = 2\n  3: keep_days = 7\n  4: c = 4",
+      "name": "grep",
+      "toolCallId": "toolu_70236efa51444b33ac86dd1550d04a0d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_aa830fad153044aea20dce5c3f43f6aa",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/inference.py\",\"limit\":20,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/inference.py",
+            "limit": 20,
+            "offset": 0
+          },
+          "id": "toolu_aa830fad153044aea20dce5c3f43f6aa",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef predict(x: float) -> float:\n    return x * 0.5",
+      "name": "read_file",
+      "toolCallId": "toolu_aa830fad153044aea20dce5c3f43f6aa"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7e4e9cf86ab7448abd2ed8911bcf7dc4",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":20,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 20,
+            "offset": 0
+          },
+          "id": "toolu_7e4e9cf86ab7448abd2ed8911bcf7dc4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_7e4e9cf86ab7448abd2ed8911bcf7dc4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f4fa327801a34667906b35868a1044f4",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":2,\"path\":\"/src/inference.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/inference.py",
+            "start_line": 1
+          },
+          "id": "toolu_f4fa327801a34667906b35868a1044f4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/inference.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_f4fa327801a34667906b35868a1044f4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a8630fa247a64b27a662e95b6ba45b92",
+          "input": {},
+          "name": "list_assessment_skills",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "list_assessment_skills",
+          "args": {},
+          "id": "toolu_a8630fa247a64b27a662e95b6ba45b92",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"locale\": \"en\", \"skills\": [{\"name\": \"assessment-system-boundaries\", \"when_relevant\": \"Map actual system boundaries and source execution.\\n Prefer when a rule depends on reachable cross-component execution.\"}, {\"name\": \"assessment-automated-outcomes\", \"when_relevant\": \"Trace consequential automation and human oversight.\"}, {\"name\": \"assessment-model-integrity\", \"when_relevant\": \"Inspect relevant AI/ML model semantics and inference.\"}, {\"name\": \"assessment-data-lifecycle\", \"when_relevant\": \"Investigate selected duties concerning data processing.\"}, {\"name\": \"assessment-controls-and-claims\", \"when_relevant\": \"Verify relevant safeguards and product claims.\"}]}",
+      "name": "list_assessment_skills",
+      "toolCallId": "toolu_a8630fa247a64b27a662e95b6ba45b92"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9772a74285b44ab1908521aefc0580fc",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"production\",\"result\":\"No matches in /src; /README.md missing (read returned file-not-found).\"},{\"pattern\":\"complete /src listing\",\"result\":\"Observed /src/inference.py and /src/retention.py only.\"}],\"inspected_entry_points\":[\"/src/inference.py:1-2\",\"/src/retention.py:1-4\"],\"known_gaps\":[\"Repository source does not establish actual production deployment or whether customers are external; no operational facts are accepted.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "production",
+                "result": "No matches in /src; /README.md missing (read returned file-not-found)."
+              },
+              {
+                "pattern": "complete /src listing",
+                "result": "Observed /src/inference.py and /src/retention.py only."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/inference.py:1-2",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "Repository source does not establish actual production deployment or whether customers are external; no operational facts are accepted."
+            ]
+          },
+          "id": "toolu_9772a74285b44ab1908521aefc0580fc",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": false, \"completenessNote\": \"knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] and summarize findings in direct_source_fallbacks instead.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_9772a74285b44ab1908521aefc0580fc"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5ffd19e1a0024aa7af8dd545422e00a2",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":{\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\"},\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Determines whether ER-1 applies and whether criterion C-1 is met.\"],\"question\":\"Is this system currently deployed in a production environment for use by customers outside your organization? Please answer yes or no; if no, briefly describe its current use.\",\"resolution_attempts\":[\"Checked the accepted facts; none address deployment or customer use.\",\"Inspected the available source under /src and found no evidence establishing production deployment or external customers.\"],\"unresolved_fact\":\"Whether the system is currently deployed in production for external customers.\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": {
+              "index": 0,
+              "kind": "APPLICABILITY_CONDITION",
+              "legal_requirement_id": "LR-1"
+            },
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Determines whether ER-1 applies and whether criterion C-1 is met."
+            ],
+            "question": "Is this system currently deployed in a production environment for use by customers outside your organization? Please answer yes or no; if no, briefly describe its current use.",
+            "resolution_attempts": [
+              "Checked the accepted facts; none address deployment or customer use.",
+              "Inspected the available source under /src and found no evidence establishing production deployment or external customers."
+            ],
+            "unresolved_fact": "Whether the system is currently deployed in production for external customers."
+          },
+          "id": "toolu_5ffd19e1a0024aa7af8dd545422e00a2",
+          "type": "tool_call"
+        }
+      ]
+    }
+  ],
+  "interrupt": [
+    {
+      "requestIds": [
+        "99999999-9999-4999-8999-999999999999"
+      ]
+    }
+  ],
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/inference.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:4379fc4b5f39bc9b77120776b58a32ec2a62eceb6dff7bfdddb78ac71ad62e13"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/inference.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "production",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "{'glob': None, 'max_count': 100, 'output_mode': 'content', 'path': '/src', 'pattern': ''}",
+            "resultCount": 8,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository source does not establish actual production deployment or whether customers are external; no operational facts are accepted."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "human",
+      {
+        "assessmentRuleId": "ER-1",
+        "criterionIds": [
+          "C-1"
+        ],
+        "question": "Is this system currently deployed in a production environment for use by customers outside your organization? Please answer yes or no; if no, briefly describe its current use.",
+        "unresolvedFact": "Whether the system is currently deployed in production for external customers.",
+        "decisionImpact": [
+          "Determines whether ER-1 applies and whether criterion C-1 is met.",
+          "Bears on this condition stated in the legal text: The system is deployed in production for external customers."
+        ],
+        "resolutionAttempts": [
+          "Checked the accepted facts; none address deployment or customer use.",
+          "Inspected the available source under /src and found no evidence establishing production deployment or external customers."
+        ],
+        "controlType": "FREE_TEXT",
+        "choices": [],
+        "expectedCaseRevision": 0,
+        "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:96ec33713b213c6f58301fa169c88d4d"
+      }
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [
+    {
+      "assessmentRuleId": "ER-1",
+      "criterionIds": [
+        "C-1"
+      ],
+      "question": "Is this system currently deployed in a production environment for use by customers outside your organization? Please answer yes or no; if no, briefly describe its current use.",
+      "unresolvedFact": "Whether the system is currently deployed in production for external customers.",
+      "decisionImpact": [
+        "Determines whether ER-1 applies and whether criterion C-1 is met.",
+        "Bears on this condition stated in the legal text: The system is deployed in production for external customers."
+      ],
+      "resolutionAttempts": [
+        "Checked the accepted facts; none address deployment or customer use.",
+        "Inspected the available source under /src and found no evidence establishing production deployment or external customers."
+      ],
+      "controlType": "FREE_TEXT",
+      "choices": [],
+      "expectedCaseRevision": 0,
+      "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:96ec33713b213c6f58301fa169c88d4d"
+    }
+  ],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/inference.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:4379fc4b5f39bc9b77120776b58a32ec2a62eceb6dff7bfdddb78ac71ad62e13"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/inference.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "production",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "{'glob': None, 'max_count': 100, 'output_mode': 'content', 'path': '/src', 'pattern': ''}",
+            "resultCount": 8,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository source does not establish actual production deployment or whether customers are external; no operational facts are accepted."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

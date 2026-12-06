@@ -77,10 +77,12 @@ def test_agent_project_separates_authored_tools_from_runtime() -> None:
     # introduce a direct execution lane around the native server.
     operator_files = {path.name for path in (PROJECT_ROOT / "scripts").iterdir()
                       if path.name != "__pycache__"}
+    # Include the LCSP-437 live/autonomous evaluation scripts alongside operator utilities; AST assertions below still verify isolation from assessment_root.runner.
     assert operator_files == {
         "run_resume_turn.py", "run_t31_scoped_pilot.py", "t31_native_runtime.py",
         "evaluate_assessment_discovery.py",
         "prepare_english_candidates.py", "snapshot_instruction_migration.py", "verify_instruction_inventory.py", "wire_instruction_templates.py",
+        "run_autonomous_decision_live_probe.py", "run_full_runtime_autonomous_eval.py", "run_live_12_e2e_eval.py",
     }
     for filename in operator_files:
         tree = ast.parse((PROJECT_ROOT / "scripts" / filename).read_text(encoding="utf-8"))

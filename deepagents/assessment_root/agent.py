@@ -141,6 +141,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     def __init__(self, run: RootRun) -> None:
         self.run = run
+        self._last_progress_sig: tuple[int, int, int, int, str] | None = None
+        self._stagnant_turns: int = 0
+        self._total_continuations: int = 0
+        self._last_tool_sig: tuple[Any, ...] | None = None
+        self._repeated_tool_turns: int = 0
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -221,6 +226,37 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "jump_to": "model",
             }
         if response.tool_calls:
+            tool_sig = (
+                self.run.case_revision,
+                tuple(
+                    (c.get("name"), json.dumps(c.get("args") or {}, sort_keys=True, ensure_ascii=False))
+                    for c in response.tool_calls
+                ),
+            )
+            if tool_sig == self._last_tool_sig:
+                self._repeated_tool_turns += 1
+            else:
+                self._last_tool_sig = tool_sig
+                self._repeated_tool_turns = 0
+            # Only halt repeated identical tool calls after 6 consecutive repeats so 5-step
+            # diagnostic recovery probes (e.g. P18 NO_PROGRESS_DIAGNOSTIC) can recover on turn 6.
+            if self._repeated_tool_turns >= 6:
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "REPEATED_NO_PROGRESS_LOOP",
+                    "hint": (
+                        "You are repeating the exact same tool call without state progress. "
+                        "Inspect a genuinely different source/rule or open a necessary native HITL request "
+                        "if material evidence remains unavailable."
+                    ),
+                })
+                return {
+                    "messages": [
+                        ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                        for call in response.tool_calls
+                    ],
+                    "jump_to": "model",
+                }
             return None
         context = self.run.client.context()
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
@@ -229,10 +265,55 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             raise RuntimeError("open human blockers without a native interrupt")
         logger.info("ASSESSMENT_ROOT_CONTINUING", assessment_id=self.run.assessment_id,
                     execution_id=self.run.execution_id, lifecycle_state=context["lifecycleState"])
+        # Business-progress signature (Task 05): track verified evidence, accepted facts,
+        # resolved FactNeeds, decided rules, and lifecycle state.
+        accepted_ev = sum(1 for e in (context.get("evidence") or []) if isinstance(e, dict) and e.get("state") in (None, "ACCEPTED"))
+        accepted_facts = sum(1 for f in (context.get("facts") or []) if isinstance(f, dict) and f.get("state") in (None, "ACCEPTED"))
+        resolved_needs = sum(1 for n in (context.get("factNeeds") or []) if isinstance(n, dict) and n.get("status") == "RESOLVED")
+        decided_rules = sum(
+            1 for c in (context.get("ruleCoverage") or [])
+            if isinstance(c, dict) and c.get("resolutionState") not in (None, "PENDING", "INVESTIGATING")
+        )
+        sig = (accepted_ev, accepted_facts, resolved_needs, decided_rules, str(context.get("lifecycleState") or ""))
+        if sig == self._last_progress_sig:
+            self._stagnant_turns += 1
+        else:
+            self._last_progress_sig = sig
+            self._stagnant_turns = 0
+        # Why: Do not cap total continuation steps while the agent is still making progress;
+        # only terminate when consecutive turns produce zero business progress (stagnant).
+        self._total_continuations += 1
+        if self._stagnant_turns >= 6:
+            logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
+                           stagnant_turns=self._stagnant_turns, total_continuations=self._total_continuations)
+            return None
+        base_msg = runtime_instruction("assessment-root.continuation")
+        recent_tool_text = " ".join(
+            str(getattr(m, "content", ""))
+            for m in state["messages"][-4:]
+            if getattr(m, "type", None) == "tool"
+        )
+        if "DUPLICATE_FACT_ALREADY_ACCEPTED" in recent_tool_text:
+            base_msg += (
+                "\n\n[FACT_CONSUMPTION_GUIDANCE] An equivalent accepted fact already exists. "
+                "Consume its factReference ({type:'CONFIRMED_FACT', id: ...}) or linked evidenceIds directly in "
+                "submit_rule_decision and evaluate remaining criteria from pinned source code."
+            )
+        elif (
+            "SEMANTIC_VERIFICATION_FAILED" in recent_tool_text
+            or "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION" in recent_tool_text
+            or self._stagnant_turns >= 2
+        ):
+            base_msg += (
+                "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
+                "DEVELOPMENT_ONLY scope across the valid canonical outcomes: COMPLIANT (if source/facts establish the control), "
+                "NON_COMPLIANT (only if source/facts prove a violation), or NOT_APPLICABLE (if applicability is refuted). "
+                "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
+                "or necessary native HITL and keep the rule unresolved until verified — never fabricate a verdict and "
+                "do not fall back to HITL for repo-observable code."
+            )
         return {
-            "messages": [HumanMessage(content=(
-                (runtime_instruction("assessment-root.continuation"))
-            ))],
+            "messages": [HumanMessage(content=base_msg)],
             "jump_to": "model",
         }
 
@@ -294,6 +375,7 @@ def create_assessment_root_agent(
     graph_tools: list[Any] | None = None,
     middleware: Sequence[Any] = (),
     delegation_enabled: bool = True,
+    semantic_verification: bool = False,
 ):
     """Business purpose: Build the native investigator for one execution on the Assessment's server-owned thread.
 
@@ -301,6 +383,7 @@ def create_assessment_root_agent(
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
     - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
+    - Production metering also governs independent semantic review; scripted rehearsals may explicitly enable the reviewer without changing production policy.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
     - Native tool/research batches run one at a time until shared search and usage attribution is proven safe for parallel children; independent Roots have independent graphs.
@@ -328,7 +411,8 @@ def create_assessment_root_agent(
         from middleware.usage_metering import AgentRoleMiddleware
 
         governance = [AgentRoleMiddleware(ASSESSMENT_ROOT_ROLE), *MODEL_GOVERNANCE_MIDDLEWARE]
-    from middleware.model_governance import governed_summarization_middleware
+    from middleware.model_governance import _GovernedTransformModelRunnable, governed_summarization_middleware
+    from middleware.usage_metering import UsageMeteringMiddleware
     from orchestration.context import LCSPRunContext, resolve_response_language
 
     # The approved response-language instruction guides Root generation directly.
@@ -336,7 +420,54 @@ def create_assessment_root_agent(
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
-    root_tools = build_root_tools(run)
+    # Why: The reviewer is another model invocation owned by this Root lease.
+    # Reuse the governed tool-free runnable and the configured Root model; never
+    # resolve an unmetered provider from an evaluation environment variable.
+    # A native task persists the completed review before any payment interrupt
+    # or domain write, so Continue can consume the same review on tool replay.
+    semantic_judge = None
+    metered_review = any(isinstance(item, UsageMeteringMiddleware) for item in governance)
+    if metered_review or semantic_verification:
+        from assessment_root.semantic_verifier import run_independent_semantic_verifier
+        from langgraph.func import task
+        from langgraph.types import interrupt
+
+        verifier_model = _GovernedTransformModelRunnable(
+            model, role=ASSESSMENT_ROOT_ROLE, operation_type="ASSESSMENT", governance=governance
+        )
+
+        @task
+        def _semantic_review_task(payload: dict[str, Any]) -> dict[str, Any]:
+            """Business purpose: Review a proposed decision through the existing model governance.
+            Business rules:
+            - Review only the supplied pinned evidence packet; no decision writes or ungoverned provider calls.
+            Execution flow:
+            1. Invoke the independent reviewer using the Root's configured governance.
+            Failure cases:
+            - Admission, cancellation and provider errors propagate to the native graph.
+            Side effects:
+            - Performs a governed model invocation and checkpoints its structured review.
+            """
+            return run_independent_semantic_verifier(verifier_model, payload)
+
+        def _judge(payload: dict[str, Any]) -> dict[str, Any]:
+            """Business purpose: Consume a durable semantic review before any decision write.
+            Business rules:
+            - A trusted post-settlement payment marker pauses the outer tool before persistence.
+            Execution flow:
+            1. Obtain the native task result. 2. Honor the payment interrupt. 3. Return the review.
+            Failure cases:
+            - Native interrupt and provider failures propagate; no fallback verdict is fabricated.
+            Side effects:
+            - May invoke the metered review task or pause the current Root checkpoint.
+            """
+            result = _semantic_review_task(payload).result()
+            if metered_review and result.get("paymentRequiredAfterSettlement") is True:
+                interrupt({"reason": "PAYMENT_REQUIRED", "targetExecutionId": run.execution_id})
+            return result
+
+        semantic_judge = _judge
+    root_tools = build_root_tools(run, semantic_judge=semantic_judge)
     # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
     # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
     manifest_prompts = {

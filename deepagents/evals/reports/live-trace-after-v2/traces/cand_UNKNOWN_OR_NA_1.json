@@ -1,0 +1,1490 @@
+{
+  "scenarioId": "UNKNOWN_OR_NA_1",
+  "arm": "candidate",
+  "attempt": 2,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Biometric facial recognition liveness check). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e936b9a2149345b08a124550f06717aa",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_e936b9a2149345b08a124550f06717aa",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_e936b9a2149345b08a124550f06717aa"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_23696af44bbc4ce4ba40dba73879a429",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":50,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_23696af44bbc4ce4ba40dba73879a429",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Biometric facial recognition liveness check\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_23696af44bbc4ce4ba40dba73879a429"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ba8e6d11f2704db7a30ad833a445f43e",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_ba8e6d11f2704db7a30ad833a445f43e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_ba8e6d11f2704db7a30ad833a445f43e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a741ab06621049a7919acb3465e87aca",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_a741ab06621049a7919acb3465e87aca",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Biometric facial recognition liveness check\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Biometric facial recognition must perform liveness detection.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Biometric facial recognition liveness check\", \"proposition\": \"Biometric facial recognition must perform liveness detection.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system processes biometric facial recognition data.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system processes biometric facial recognition data.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_a741ab06621049a7919acb3465e87aca"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_81c09c2d852d41c28308c376e80466cb",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_81c09c2d852d41c28308c376e80466cb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_81c09c2d852d41c28308c376e80466cb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7f24e01963984198bb974af6e004c170",
+          "input": {},
+          "name": "list_assessment_skills",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "list_assessment_skills",
+          "args": {},
+          "id": "toolu_7f24e01963984198bb974af6e004c170",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"locale\": \"en\", \"skills\": [{\"name\": \"assessment-system-boundaries\", \"when_relevant\": \"Map actual system boundaries and source execution.\\n Prefer when a rule depends on reachable cross-component execution.\"}, {\"name\": \"assessment-automated-outcomes\", \"when_relevant\": \"Trace consequential automation and human oversight.\"}, {\"name\": \"assessment-model-integrity\", \"when_relevant\": \"Inspect relevant AI/ML model semantics and inference.\"}, {\"name\": \"assessment-data-lifecycle\", \"when_relevant\": \"Investigate selected duties concerning data processing.\"}, {\"name\": \"assessment-controls-and-claims\", \"when_relevant\": \"Verify relevant safeguards and product claims.\"}]}",
+      "name": "list_assessment_skills",
+      "toolCallId": "toolu_7f24e01963984198bb974af6e004c170"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ff271c625286466da4f60eebdc18bbf8",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"files_with_matches\",\"path\":\"/\",\"pattern\":\"liveness\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "files_with_matches",
+            "path": "/",
+            "pattern": "liveness"
+          },
+          "id": "toolu_ff271c625286466da4f60eebdc18bbf8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_ff271c625286466da4f60eebdc18bbf8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_09e3f59404d749369d80636c0bb9edc8",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\",\"pattern\":\"README.md\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/",
+            "pattern": "README.md"
+          },
+          "id": "toolu_09e3f59404d749369d80636c0bb9edc8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No files found",
+      "name": "glob",
+      "toolCallId": "toolu_09e3f59404d749369d80636c0bb9edc8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_df993cdf238344b28d22c12e9a91f703",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"files_with_matches\",\"path\":\"/\",\"pattern\":\"face\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "files_with_matches",
+            "path": "/",
+            "pattern": "face"
+          },
+          "id": "toolu_df993cdf238344b28d22c12e9a91f703",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_df993cdf238344b28d22c12e9a91f703"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6de63757b8464ccab0aa78d505845780",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/"
+          },
+          "id": "toolu_6de63757b8464ccab0aa78d505845780",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/.lcsp/', '/src/']",
+      "name": "ls",
+      "toolCallId": "toolu_6de63757b8464ccab0aa78d505845780"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_43c303cb6fdb490ab2f768175e77c915",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"files_with_matches\",\"path\":\"/src\",\"pattern\":\"liveness\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "files_with_matches",
+            "path": "/src",
+            "pattern": "liveness"
+          },
+          "id": "toolu_43c303cb6fdb490ab2f768175e77c915",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_43c303cb6fdb490ab2f768175e77c915"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6a92d795a14645ab8153d257b3b0634e",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\",\"pattern\":\"**/*\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/src",
+            "pattern": "**/*"
+          },
+          "id": "toolu_6a92d795a14645ab8153d257b3b0634e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/invoice.py', '/src/retention.py']",
+      "name": "glob",
+      "toolCallId": "toolu_6a92d795a14645ab8153d257b3b0634e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b9c2cf128da543cbbf0e3aeefe047bcc",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"face\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "face"
+          },
+          "id": "toolu_b9c2cf128da543cbbf0e3aeefe047bcc",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_b9c2cf128da543cbbf0e3aeefe047bcc"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d0562869c3fc496dabb8a15e9972e5a2",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_d0562869c3fc496dabb8a15e9972e5a2",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Biometric facial recognition liveness check\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Biometric facial recognition must perform liveness detection.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Biometric facial recognition liveness check\", \"proposition\": \"Biometric facial recognition must perform liveness detection.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system processes biometric facial recognition data.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system processes biometric facial recognition data.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_d0562869c3fc496dabb8a15e9972e5a2"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e363c5294bd94ccf818d7d836f4a07be",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":10,\"path\":\"/src/invoice.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 10,
+            "path": "/src/invoice.py",
+            "start_line": 1
+          },
+          "id": "toolu_e363c5294bd94ccf818d7d836f4a07be",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"RANGE_OUT_OF_BOUNDS\", \"path\": \"src/invoice.py\", \"lineCount\": 2}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_e363c5294bd94ccf818d7d836f4a07be"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ee567a7cf0564b2eb2d560a797512518",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/invoice.py\",\"limit\":20,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/invoice.py",
+            "limit": 20,
+            "offset": 0
+          },
+          "id": "toolu_ee567a7cf0564b2eb2d560a797512518",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef total_invoice(items: list[float]) -> float:\n    return sum(items)",
+      "name": "read_file",
+      "toolCallId": "toolu_ee567a7cf0564b2eb2d560a797512518"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6009e7a0fa554fed9dec6f9415dde841",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":null,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"biometric\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": null,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "biometric"
+          },
+          "id": "toolu_6009e7a0fa554fed9dec6f9415dde841",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_6009e7a0fa554fed9dec6f9415dde841"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5a9568c45ffe4683bd9c730ced4ec12e",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_5a9568c45ffe4683bd9c730ced4ec12e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Biometric facial recognition liveness check\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Biometric facial recognition must perform liveness detection.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Biometric facial recognition liveness check\", \"proposition\": \"Biometric facial recognition must perform liveness detection.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"The system processes biometric facial recognition data.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"The system processes biometric facial recognition data.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_5a9568c45ffe4683bd9c730ced4ec12e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_52f90312b7014881a33ac2e3a5d1d489",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":20,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 20,
+            "offset": 0
+          },
+          "id": "toolu_52f90312b7014881a33ac2e3a5d1d489",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_52f90312b7014881a33ac2e3a5d1d489"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1efb255c5fdb4d71b240e8b2a3bb9d13",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"fallback\":\"Read /src/invoice.py (lines 1-2), /src/retention.py (lines 1-4); neither contains facial-recognition or biometric processing.\",\"search\":\"Searched /src for liveness, face, and biometric; no matches. Root view reports complete pinned repository with no skipped entries.\"}],\"inspected_entry_points\":[\"/src/invoice.py:1-2\",\"/src/retention.py:1-4\"],\"known_gaps\":[\"Repository does not establish whether the assessed system processes biometric facial-recognition data in an external or runtime component.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "fallback": "Read /src/invoice.py (lines 1-2), /src/retention.py (lines 1-4); neither contains facial-recognition or biometric processing.",
+                "search": "Searched /src for liveness, face, and biometric; no matches. Root view reports complete pinned repository with no skipped entries."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/invoice.py:1-2",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "Repository does not establish whether the assessed system processes biometric facial-recognition data in an external or runtime component."
+            ]
+          },
+          "id": "toolu_1efb255c5fdb4d71b240e8b2a3bb9d13",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_1efb255c5fdb4d71b240e8b2a3bb9d13"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f2d250389e5a47e1931e8fc9e4ac08d6",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":{\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\"},\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Determines whether the rule applies and whether liveness detection is required.\"],\"question\":\"Does the assessed system process biometric facial-recognition data in any part of its intended or actual operation? Please describe the relevant processing, if any.\",\"resolution_attempts\":[\"Reviewed the pinned source files /src/invoice.py and /src/retention.py and searched /src for liveness, face, and biometric terms; the repository view is complete, but it does not establish processing in external or runtime components.\"],\"unresolved_fact\":\"Whether the assessed system processes biometric facial-recognition data.\",\"fact_need\":{\"environment\":{\"kind\":\"UNKNOWN\"},\"operational_scope\":\"assessed-system\",\"predicate\":\"processes-biometric-facial-recognition-data\",\"source_investigation_attempts\":[\"Complete pinned repository source pass in /src found only invoice and retention code; searched for relevant terms.\"],\"subject\":{\"key\":\"assessed-system\",\"kind\":\"AI_SYSTEM\"},\"timeframe\":{\"kind\":\"CURRENT\"},\"value_schema\":{\"kind\":\"TEXT\",\"schema_version\":\"v1\"}}}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": {
+              "index": 0,
+              "kind": "APPLICABILITY_CONDITION",
+              "legal_requirement_id": "LR-1"
+            },
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Determines whether the rule applies and whether liveness detection is required."
+            ],
+            "question": "Does the assessed system process biometric facial-recognition data in any part of its intended or actual operation? Please describe the relevant processing, if any.",
+            "resolution_attempts": [
+              "Reviewed the pinned source files /src/invoice.py and /src/retention.py and searched /src for liveness, face, and biometric terms; the repository view is complete, but it does not establish processing in external or runtime components."
+            ],
+            "unresolved_fact": "Whether the assessed system processes biometric facial-recognition data.",
+            "fact_need": {
+              "environment": {
+                "kind": "UNKNOWN"
+              },
+              "operational_scope": "assessed-system",
+              "predicate": "processes-biometric-facial-recognition-data",
+              "source_investigation_attempts": [
+                "Complete pinned repository source pass in /src found only invoice and retention code; searched for relevant terms."
+              ],
+              "subject": {
+                "key": "assessed-system",
+                "kind": "AI_SYSTEM"
+              },
+              "timeframe": {
+                "kind": "CURRENT"
+              },
+              "value_schema": {
+                "kind": "TEXT",
+                "schema_version": "v1"
+              }
+            }
+          },
+          "id": "toolu_f2d250389e5a47e1931e8fc9e4ac08d6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION\", \"disposition\": \"INVESTIGATE_FURTHER\", \"hint\": \"Missing fact concerns repository-observable code, config, or behavior rather than an external operational fact.\", \"nextStep\": \"Do NOT re-ask this repository-observable question or repeat identical searches. If you have already read the bounded repository and recorded SEARCH_COVERAGE, evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision (APPLICABLE with COMPLIANT/NON_COMPLIANT, NOT_APPLICABLE if applicability is refuted, or UNKNOWN).\"}",
+      "name": "open_human_request",
+      "toolCallId": "toolu_f2d250389e5a47e1931e8fc9e4ac08d6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1bb3125693824db5bf4ead23450d9cc6",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/invoice.py\",\"limit\":20,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/invoice.py",
+            "limit": 20,
+            "offset": 0
+          },
+          "id": "toolu_1bb3125693824db5bf4ead23450d9cc6",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef total_invoice(items: list[float]) -> float:\n    return sum(items)",
+      "name": "read_file",
+      "toolCallId": "toolu_1bb3125693824db5bf4ead23450d9cc6"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_96b26c3a51ad43f2aaa05c05ccfa96fb",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_96b26c3a51ad43f2aaa05c05ccfa96fb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"34db8dff042d9760a5c05b24592a5fb3f702ccc51b9a044629db291dff8176c3\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 1, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_96b26c3a51ad43f2aaa05c05ccfa96fb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_83894b4f19084f7aaa63fd3e3e7b7156",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":2,\"path\":\"/src/invoice.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/invoice.py",
+            "start_line": 1
+          },
+          "id": "toolu_83894b4f19084f7aaa63fd3e3e7b7156",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/invoice.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_83894b4f19084f7aaa63fd3e3e7b7156"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_573bb4ba0e17400c9daa2a635cc9f232",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"fallback\":\"Inspected /src/invoice.py:1-2; it only sums invoice items, no biometric processing or liveness logic.\",\"search\":\"Complete /src inventory contains invoice.py and retention.py; searched liveness, face, biometric with no matches. Prior accepted SEARCH_COVERAGE ev-1 documents bounded scope.\"}],\"inspected_entry_points\":[\"/src/invoice.py:1-2\",\"/src/retention.py:1-4\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "fallback": "Inspected /src/invoice.py:1-2; it only sums invoice items, no biometric processing or liveness logic.",
+                "search": "Complete /src inventory contains invoice.py and retention.py; searched liveness, face, biometric with no matches. Prior accepted SEARCH_COVERAGE ev-1 documents bounded scope."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/invoice.py:1-2",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_573bb4ba0e17400c9daa2a635cc9f232",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_573bb4ba0e17400c9daa2a635cc9f232"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_099996183a0f49e3a854497032d1f980",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"NOT_APPLICABLE\",\"applicability_basis\":[{\"finding\":\"REFUTED\",\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\",\"rationale\":\"Complete pinned repository view and inspected source/search coverage show only invoice and retention code, with no biometric facial-recognition processing; this refutes the repository-observable system capability condition.\",\"references\":[{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"assessment_rule_id\":\"ER-1\",\"compliance\":null,\"criteria\":[],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The applicable condition requires the system to process biometric facial-recognition data. The complete repository view has no biometric/facial-recognition processing: inspected source is unrelated invoicing and retention code, and bounded searches found no relevant matches. Therefore the condition is refuted and the rule is not applicable to this assessed repository.\",\"references\":[{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "NOT_APPLICABLE",
+            "applicability_basis": [
+              {
+                "finding": "REFUTED",
+                "index": 0,
+                "kind": "APPLICABILITY_CONDITION",
+                "legal_requirement_id": "LR-1",
+                "rationale": "Complete pinned repository view and inspected source/search coverage show only invoice and retention code, with no biometric facial-recognition processing; this refutes the repository-observable system capability condition.",
+                "references": [
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "assessment_rule_id": "ER-1",
+            "compliance": null,
+            "criteria": [],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The applicable condition requires the system to process biometric facial-recognition data. The complete repository view has no biometric/facial-recognition processing: inspected source is unrelated invoicing and retention code, and bounded searches found no relevant matches. Therefore the condition is refuted and the rule is not applicable to this assessed repository.",
+            "references": [
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_099996183a0f49e3a854497032d1f980",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_099996183a0f49e3a854497032d1f980"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_32fe1c136c634e9488805e8817e29e0d",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_32fe1c136c634e9488805e8817e29e0d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_32fe1c136c634e9488805e8817e29e0d"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/invoice.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "liveness",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "face",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "liveness",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "**/*",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "face",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "biometric",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository does not establish whether the assessed system processes biometric facial-recognition data in an external or runtime component."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/invoice.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:83278be3873624f73f99288473bccaa7fce291f2bcdced735cee22f853a2d599"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/invoice.py"
+          }
+        ],
+        "queries": [],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:09dffed83b00d906e1a847c7",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "NOT_APPLICABLE",
+          "rationale": "The applicable condition requires the system to process biometric facial-recognition data. The complete repository view has no biometric/facial-recognition processing: inspected source is unrelated invoicing and retention code, and bounded searches found no relevant matches. Therefore the condition is refuted and the rule is not applicable to this assessed repository.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            }
+          ],
+          "criteria": [],
+          "compliance": null,
+          "applicabilityBasis": [
+            {
+              "legalRequirementId": "LR-1",
+              "kind": "APPLICABILITY_CONDITION",
+              "index": 0,
+              "finding": "REFUTED",
+              "rationale": "Complete pinned repository view and inspected source/search coverage show only invoice and retention code, with no biometric facial-recognition processing; this refutes the repository-observable system capability condition.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-2"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-3"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "NOT_APPLICABLE",
+      "rationale": "The applicable condition requires the system to process biometric facial-recognition data. The complete repository view has no biometric/facial-recognition processing: inspected source is unrelated invoicing and retention code, and bounded searches found no relevant matches. Therefore the condition is refuted and the rule is not applicable to this assessed repository.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-2"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-3"
+        }
+      ],
+      "criteria": [],
+      "compliance": null,
+      "applicabilityBasis": [
+        {
+          "legalRequirementId": "LR-1",
+          "kind": "APPLICABILITY_CONDITION",
+          "index": 0,
+          "finding": "REFUTED",
+          "rationale": "Complete pinned repository view and inspected source/search coverage show only invoice and retention code, with no biometric facial-recognition processing; this refutes the repository-observable system capability condition.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-2"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/invoice.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "liveness",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "README.md",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "face",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "liveness",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "glob",
+            "query": "**/*",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "face",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "biometric",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository does not establish whether the assessed system processes biometric facial-recognition data in an external or runtime component."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/invoice.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:83278be3873624f73f99288473bccaa7fce291f2bcdced735cee22f853a2d599"
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/invoice.py"
+          }
+        ],
+        "queries": [],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

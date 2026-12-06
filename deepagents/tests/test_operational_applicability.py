@@ -57,6 +57,20 @@ class OperativeClient(FakeClient):
     def context(self):
         out = super().context()
         out["coverage"][0].update(assessmentRuleId=self.row["assessmentRuleId"])
+        # Seed complete SEARCH_COVERAGE so negative NOT_MET safeguard claims cite bounded search coverage alongside HUMAN_PROVIDED facts.
+        out["evidence"] = [
+            {
+                "evidenceId": "66666666-6666-4666-8666-666666666666",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": PINS["repositoryCommit"],
+                "payload": {
+                    "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 0, "truncated": False}],
+                    "inspectedPaths": ["README.md"],
+                    "knownGaps": [],
+                },
+            }
+        ]
         out["facts"] = [{"factId": HUMAN, "caseRevision": self.case_revision, "kind": "FACT", "state": "ACCEPTED",
                          "authority": "HUMAN_PROVIDED", "statement": self.statement, "evidenceIds": []}]
         return out
@@ -149,11 +163,12 @@ def test_unconditional_duties_expose_real_operative_scope_and_allow_native_resol
                 "unresolved_fact": "Actual operator, activity and deployment scope", "decision_impact": ["Actor/activity scope cannot be inferred from capability"],
                 "resolution_attempts": ["Inspected accepted benchmark facts; actual operator and deployment are unverified"]}
     reference = {"type": "CONFIRMED_FACT", "id": HUMAN}
+    cov_reference = {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}
     decision = {"assessment_rule_id": row["assessmentRuleId"], "applicability": "APPLICABLE",
-                "legal_context_ids": [row["legalRequirementId"]], "references": [reference],
+                "legal_context_ids": [row["legalRequirementId"]], "references": [reference, cov_reference],
                 "rationale": "Synthetic positive control: explicit trustworthy operator/deployment facts establish scope.",
                 "compliance": "NON_COMPLIANT", "criteria": [{"criterion_id": c["criterionId"], "outcome": "NOT_MET",
-                "rationale": "Synthetic confirmed unmet criterion.", "references": [reference]} for c in row["criteria"]],
+                "rationale": "Synthetic confirmed unmet criterion.", "references": [reference, cov_reference]} for c in row["criteria"]],
                 "applicability_basis": [{"legal_requirement_id": row["legalRequirementId"], "kind": "OPERATIVE_SCOPE", "index": i,
                 "finding": "ESTABLISHED", "rationale": "Confirmed operator determines processing purposes and means within the pinned legal scope.",
                 "references": [reference]} for i in range(len(scopes))]}

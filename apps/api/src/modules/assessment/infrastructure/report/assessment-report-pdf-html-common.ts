@@ -38,13 +38,19 @@ export const reportInline = (value: unknown) =>
   escapeReportHtml(value).replaceAll("\n", "<br>");
 
 /**
- * Business purpose: Render a report list with the same empty-state text in both PDF versions.
- * Business rules: Escape each list item; never interpolate untrusted HTML directly.
- * Execution flow: 1. Render escaped list items when present. 2. Otherwise render the existing muted placeholder.
+ * Business purpose: Render a report list with a locale-appropriate empty-state text across all PDF versions.
+ * Business rules: Escape each list item; never interpolate untrusted HTML directly; retain the default Vietnamese placeholder when no override is supplied.
+ * Execution flow: 1. Render escaped list items when present. 2. Otherwise render the escaped placeholder text.
  * Failure cases: An empty list produces the placeholder instead of an empty list.
  * Side effects: Pure formatting.
  */
-export const reportList = (values: readonly string[]) =>
+// Why: English PDF exports previously inherited the hardcoded Vietnamese empty-list fallback.
+// How: Accept an optional escaped fallback string while keeping the default Vietnamese literal for legacy callers.
+// Invariant: Customer list items continue to pass through reportInline HTML escaping.
+export const reportList = (
+  values: readonly string[],
+  emptyText = "Chưa có thông tin được ghi nhận.",
+) =>
   values.length
     ? `<ul>${values.map((value) => `<li>${reportInline(value)}</li>`).join("")}</ul>`
-    : `<span class="muted">Chưa có thông tin được ghi nhận.</span>`;
+    : `<span class="muted">${escapeReportHtml(emptyText)}</span>`;

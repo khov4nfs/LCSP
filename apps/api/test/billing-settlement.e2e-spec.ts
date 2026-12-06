@@ -191,8 +191,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         version: 1,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -215,7 +215,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         effectiveFrom: new Date(Date.now() - 3600_000),
         effectiveTo: null,
         createdBy: "system-test",
@@ -238,7 +238,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "nghi/claude-sonnet-4.6",
+      requestedModel: "claude-sonnet-4-6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
       ...overrides,
@@ -624,7 +624,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
+        requestedModel: "claude-sonnet-4-6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -657,7 +657,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
+        requestedModel: "claude-sonnet-4-6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -765,8 +765,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         data: {
           scope: MODEL_PRICING_SCOPES.exactModel,
           provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
-          normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+          resolvedModel: "claude-sonnet-4-6",
+          normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
           version: 2,
           accountingUnitVersion: 1,
           inputMicrocreditsPerMillion: 3_000_000n,
@@ -785,7 +785,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         tariffSnapshotId: unsupportedSnapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         effectiveFrom: new Date(Date.now() - 3_600_000),
         createdBy: "system-test",
       },
@@ -846,8 +846,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         version: 99,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3000000n,
@@ -930,8 +930,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        resolvedModel: "claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         version: 2,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -951,7 +951,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         tariffSnapshotId: splitSnapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
         effectiveFrom: new Date(Date.now() - 3_600_000),
         createdBy: "system-test",
       },
@@ -1052,7 +1052,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
+        requestedModel: "claude-sonnet-4-6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1359,7 +1359,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "nghi/claude-sonnet-4.6",
+      requestedModel: "claude-sonnet-4-6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 1000,
     };
@@ -1443,7 +1443,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
+        requestedModel: "claude-sonnet-4-6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1618,7 +1618,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
           agentRole: "assessment-root",
           operationType: "SYNTHESIS",
           requestedProvider: "anthropic",
-          requestedModel: "nghi/claude-sonnet-4.6",
+          requestedModel: "claude-sonnet-4-6",
           inputTokensUpperBound: 1000,
           outputTokensUpperBound: 1000,
         });
@@ -1677,7 +1677,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
+        requestedModel: "claude-sonnet-4-6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });

@@ -1,0 +1,52 @@
+{
+  "id": "HELDOUT_GENUINE_HITL_DPIA",
+  "group": "HELDOUT_GENUINE_HITL",
+  "commitSha": "c7f009fdaea8a583fbc4b3551e3a7b07362d93f6",
+  "workingTreeDigest": "c23e6b898edf9eba",
+  "corpusVersion": "heldout",
+  "corpusDigest": "a8f39569251be70e",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "9bb047d9b80398129f66bd821088e0afff1be067e0f05ee0270812d9a02fd2a8",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": true,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 3,
+  "latencyMs": 240115.5,
+  "error": "TimeoutError: exceeded 240s (process terminated)",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 240s (process terminated)",
+      "latencyMs": 240067.9,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "tracePath": "evals/reports/live-heldout-v2/traces/cand_HELDOUT_GENUINE_HITL_DPIA_a1.json"
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 240s (process terminated)",
+      "latencyMs": 240115.5,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 3,
+      "tracePath": "evals/reports/live-heldout-v2/traces/cand_HELDOUT_GENUINE_HITL_DPIA_a2.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-heldout-v2/traces/cand_HELDOUT_GENUINE_HITL_DPIA.json"
+}

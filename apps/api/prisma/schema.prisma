@@ -2535,6 +2535,8 @@ model AssessmentCase {
   assessmentId         String                       @id
   caseRevision         Int                          @default(0)
   auditRequestRevision Int                          @default(0)
+  /// Server-owned, snapshot-bound independent Risk Assessment phase; null for legacy cases.
+  riskAssessmentPhase Json?
   auditMode             AssessmentAuditMode          @default(LEGACY_FULL)
   ruleSetVersionId     String?
   repositorySnapshotId String?
@@ -2964,11 +2966,76 @@ model AssessmentRuleDecision {
   currentFor            AssessmentDecisionCoverage[]
   evidenceDependencies  AssessmentDecisionEvidenceDependency[]
   factDependencies      AssessmentDecisionFactDependency[]
+  decisionTraces        AssessmentDecisionTrace[]
 
   @@unique([assessmentId, assessmentRuleId, scopeId, decisionRevision])
   @@unique([assessmentId, idempotencyKey])
   @@unique([decisionId, assessmentId])
   @@index([assessmentId, state])
+}
+
+enum LifecycleDecisionPhase {
+  REPOSITORY_ANALYSIS
+  BUSINESS_CONTEXT
+  RULE_SELECTION
+  APPLICABILITY
+  AUDIT_RULE
+  FINDING_VERIFICATION
+  RISK_ASSESSMENT
+  GAP_ANALYSIS
+  REMEDIATION_RECOMMENDATION
+  REPORT_GENERATION
+}
+
+enum DecisionSource {
+  AGENT
+  HUMAN
+  SERVER_VERIFIED
+}
+
+enum DecisionDisposition {
+  AUTO_ACCEPT
+  INVESTIGATE_FURTHER
+  REQUEST_HUMAN_INPUT
+  DEFER_AS_UNKNOWN
+}
+
+enum EvidenceSufficiencyStatus {
+  SUFFICIENT
+  INSUFFICIENT
+  CONFLICTING
+  UNVERIFIABLE
+}
+
+enum DecisionVerificationStatus {
+  VERIFIED
+  REJECTED
+  PENDING_VERIFICATION
+  UNVERIFIED
+}
+
+/// Persistent decision traceability record for autonomous and human-assisted assessment decisions (Task 14).
+model AssessmentDecisionTrace {
+  traceId             String                     @id @db.Uuid
+  assessmentId        String
+  decisionId          String?                    @db.Uuid
+  phase               LifecycleDecisionPhase
+  decisionSource      DecisionSource
+  disposition         DecisionDisposition
+  evidenceSufficiency EvidenceSufficiencyStatus
+  evidenceRefs        Json
+  legalReferences     Json
+  factDependencies    Json
+  decisionRationale   String
+  verificationStatus  DecisionVerificationStatus
+  policyVersion       String
+  snapshotRevision    String
+  createdAt           DateTime                   @default(now()) @db.Timestamptz(3)
+  invalidatedAt       DateTime?                  @db.Timestamptz(3)
+  decision            AssessmentRuleDecision?    @relation(fields: [decisionId, assessmentId], references: [decisionId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([assessmentId, phase, verificationStatus])
+  @@index([decisionId, assessmentId])
 }
 
 /// Exact accepted-evidence references used by a decision. Historical decisions intentionally

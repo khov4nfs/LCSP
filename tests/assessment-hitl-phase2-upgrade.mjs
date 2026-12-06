@@ -462,6 +462,8 @@ try {
     AssessmentCase: before.AssessmentCase.map((row) => ({
       ...row,
       repositoryCount: 1,
+      // LCSP-437 adds nullable riskAssessmentPhase; historical assessments must remain unassessed (null).
+      riskAssessmentPhase: null,
       repositorySetDigest:
         "sha256:" +
         sha(

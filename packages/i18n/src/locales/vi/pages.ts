@@ -1429,6 +1429,73 @@ export const viPages = {
       basedOn: "Dựa trên",
       loading: "Đang tải báo cáo",
       failed: "Không thể tải báo cáo.",
+      // Chưa đánh giá rủi ro không đồng nghĩa với rủi ro thấp.
+      risk: {
+        title: "Đánh giá rủi ro",
+        statutory: "Phân loại rủi ro hệ thống AI",
+        findings: "Rủi ro tuân thủ của các phát hiện",
+        status: {
+          NOT_ASSESSED: "Chưa đánh giá",
+          UNKNOWN: "Chưa xác định",
+          ASSESSED: "Đã đánh giá",
+          CLASSIFIED: "Đã phân loại",
+          NOT_APPLICABLE: "Không áp dụng",
+        },
+        notAssessedExplanation:
+          "Chưa có đánh giá rủi ro có căn cứ bằng chứng. Kết quả tuân thủ không tự xác lập mức rủi ro.",
+        automaticExplanation:
+          "Rủi ro được ước tính tự động từ bằng chứng đã chấp nhận theo khung tiêu chí kỹ thuật LCSP; không phải phân loại pháp lý hay chứng nhận độc lập.",
+        highestKnown: "Rủi ro cao nhất đã xác định",
+        findingLevel: "Rủi ro của phát hiện",
+        impact: "Tác động",
+        exposure: "Mức độ phơi nhiễm",
+        levels: {
+          LOW: "Thấp",
+          MEDIUM: "Trung bình",
+          HIGH: "Cao",
+          CRITICAL: "Nghiêm trọng",
+        },
+        legalBasis: "Căn cứ rủi ro",
+        rubricTitle: "Ma trận rủi ro tuân thủ (Phơi nhiễm × Tác động)",
+        rubricIntro:
+          "Đối chiếu các rủi ro đã đánh giá theo hàng Phơi nhiễm và cột Tác động dựa trên bằng chứng kiểm chứng.",
+        rubricExposure: "Phơi nhiễm",
+        rubricImpact: "Tác động",
+        rubricDimensions: { LOW: "Thấp", MEDIUM: "Trung bình", HIGH: "Cao" },
+        rubricUnassessedNote:
+          "Các nhận định chưa đủ căn cứ Tác động và Phơi nhiễm được hiển thị ở bảng danh sách rủi ro phía trên với trạng thái Chưa đánh giá / Chưa đủ chứng cứ.",
+        findingsTableTitle: "Danh sách rủi ro theo từng nhận định",
+        findingsTableIntro:
+          "Trình bày rõ từng rủi ro là gì, mức độ Tác động, Phơi nhiễm và mức độ rủi ro tương ứng trong phiên đánh giá.",
+        findingsColumnCode: "Mã",
+        findingsColumnRisk: "Vấn đề tuân thủ",
+        findingsColumnImpact: "Tác động",
+        findingsColumnExposure: "Phơi nhiễm",
+        findingsColumnLevel: "Mức độ rủi ro",
+        findingsEmpty:
+          "Chưa ghi nhận phát hiện rủi ro nào trong phiên đánh giá này.",
+        // Display concise "Nguồn pháp lý" label on the provision dropdown toggle inside compliance findings.
+        viewProvisionContent: "Nguồn pháp lý",
+        provisionSource: "Căn cứ pháp lý",
+        provisionExcerpt: "Nội dung cụ thể của điều khoản",
+        provisionContentUnavailable:
+          "Chưa có nội dung cụ thể của điều khoản trong báo cáo này.",
+        predicatesTitle: "Vị từ phân loại rủi ro AI theo luật định",
+        predicateColumnCriterion: "Tiêu chí phân loại",
+        predicateColumnFinding: "Kết quả đối chiếu",
+        predicateColumnRationale: "Căn cứ & giải trình",
+        predicates: {
+          isAiSystem: "Xác định hệ thống Trí tuệ nhân tạo",
+          mediumRiskCondition: "Điều kiện xác lập rủi ro trung bình",
+          mediumRiskExclusion: "Tiêu chí loại trừ khỏi nhóm rủi ro trung bình",
+          catalogueMembership: "Đối chiếu Danh mục AI rủi ro cao",
+        },
+        predicateFindings: {
+          ESTABLISHED: "Đã xác lập",
+          REFUTED: "Đã bác bỏ",
+          UNKNOWN: "Chưa xác định",
+        },
+      },
       sections: {
         result: "01 — KẾT QUẢ ĐÁNH GIÁ",
         applicabilityFacts: "02 — DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
@@ -1439,35 +1506,51 @@ export const viPages = {
       },
       labels: {
         assessmentId: "Mã đánh giá",
-        artifactId: "Mã artifact",
-        schemaVersion: "Phiên bản schema",
-        repository: "Snapshot kho mã",
-        commit: "Commit kho mã",
+        artifactId: "Mã báo cáo",
+        schemaVersion: "Phiên bản cấu trúc",
+        repository: "Bản chụp kho mã",
+        commit: "Phiên bản mã nguồn",
         legalSource: "Phiên bản nguồn pháp lý",
         ruleSet: "Phiên bản bộ quy tắc",
         total: "Tổng số nghĩa vụ được đánh giá",
+        totalRules: "Tổng số quy tắc",
         compliant: "Áp dụng và tuân thủ",
         nonCompliant: "Áp dụng và không tuân thủ",
         notApplicable: "Không áp dụng",
         na: "Không áp dụng",
         noFindings:
           "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi đã kiểm tra.",
+        noNonCompliant:
+          "Chưa ghi nhận nghĩa vụ không đáp ứng trong phạm vi đã đánh giá.",
+        nonCompliantPresent:
+          "Đã ghi nhận nghĩa vụ áp dụng chưa đáp ứng trong phạm vi đánh giá.",
         conditions: "Điều kiện cần làm rõ",
         facts: "Dữ kiện được xác minh",
         evidence: "Nguồn kiểm chứng",
-        obligation: "Nghĩa vụ / điều khoản",
-        rule: "Rule",
+        obligation: "Nghĩa vụ pháp lý",
+        provision: "Điều khoản",
+        derivedRule: "Bộ quy tắc",
+        // Shorten the qualifier group title inside the Rule Set column to "Giới hạn" as requested.
+        ruleQualifiers: "Giới hạn",
+        ruleInvestigationGoals: "Mục tiêu điều tra",
+        obligations: "Nghĩa vụ",
+        rule: "Quy tắc",
         applicability: "Áp dụng",
+        applicabilityGuidance: "Hướng dẫn áp dụng",
         compliance: "Tuân thủ",
         rationale: "Lý do kết luận",
         legalBasis: "Căn cứ pháp lý",
         observedFacts: "Dữ kiện quan sát",
+        criteria: "Tiêu chí đánh giá",
         references: "Tham chiếu đã chấp nhận",
         actions: "Việc cần làm",
+        action: "Hành động khắc phục",
+        issue: "Vấn đề ghi nhận",
+        prefix: "Tiền tố thư mục con",
         limitations: "Giới hạn",
-        unavailable: "Không có trong artifact này",
+        unavailable: "Không có trong báo cáo này",
         empty: "Không có hành động được hỗ trợ nào được ghi nhận.",
-        published: "Artifact cuối đã được xác minh toàn vẹn",
+        published: "Báo cáo cuối đã được xác minh toàn vẹn",
         applicable: "Áp dụng",
         compliantResult: "Tuân thủ",
         nonCompliantResult: "Không tuân thủ",
@@ -1501,9 +1584,21 @@ export const viPages = {
           VISIBILITY_UNKNOWN:
             "Chưa thể xác minh đầy đủ phạm vi hiển thị của kho mã",
         },
+        entireRepository: "Toàn bộ kho mã",
+        scopeMode: "Chế độ phạm vi",
+        scopeVisibility: "Độ khả kiến",
+        contextRelationKinds: {
+          DEFINITION: "Định nghĩa",
+          SCOPE: "Phạm vi",
+          QUALIFIER: "Giới hạn áp dụng",
+          EXCEPTION: "Ngoại lệ",
+          CROSS_REFERENCE: "Tham chiếu chéo",
+        },
       },
+      disclaimer:
+        "Tuyên bố miễn trừ trách nhiệm: Báo cáo này chỉ mang tính tham khảo kỹ thuật dựa trên dữ liệu và phạm vi đã ghi nhận, không phải và không thay thế cho ý kiến tư vấn pháp lý chính thức.",
       v1Compatibility:
-        "Báo cáo V1 lịch sử — chỉ hiển thị các trường có trong artifact gốc.",
+        "Báo cáo V1 lịch sử — chỉ hiển thị các trường có trong bản lưu gốc.",
     },
     provenance: {
       title: "Nguồn gốc đánh giá (Provenance)",
@@ -1810,8 +1905,7 @@ export const viPages = {
       rename: "Đổi tên",
       delete: "Xóa",
       renameTitle: "Đổi tên đánh giá",
-      renameDescription:
-        "Cập nhật tên hiển thị của đánh giá trong workspace.",
+      renameDescription: "Cập nhật tên hiển thị của đánh giá trong workspace.",
       nameLabel: "Tên đánh giá",
       cancel: "Hủy",
       save: "Lưu",
@@ -2149,7 +2243,10 @@ export const viPages = {
       bentoTitle: "Kiến trúc cho an toàn và quản trị AI có thể kiểm chứng",
       bentoDescription:
         "Rà soát mã nguồn chuyên sâu, ánh xạ quy tắc tất định và luồng kiểm toán liên tục kết nối tuân thủ với kỹ thuật.",
-      bentoCard1Title: "Rà soát AST & Đồ thị lời gọi đã ghim",
+      // Why: Nội dung trang chủ cần phản ánh đúng cơ chế đối chiếu kho mã gắn commit thay vì thuật ngữ AST.
+      // How: Thay cụm từ AST bằng thuật ngữ đối chiếu mã nguồn & bằng chứng dễ hiểu cho người đọc tuân thủ/pháp chế.
+      // Invariant: Giữ nguyên khóa i18n để không phá vỡ kiểm tra đồng bộ key.
+      bentoCard1Title: "Rà soát mã nguồn & đồ thị lời gọi đã ghim",
       bentoCard1Description:
         "Truy vết các đường dẫn mã tới mô hình AI/LLM bên ngoài, bộ tạo prompt và vòng lặp agentic gắn chặt với commit SHA chính xác.",
       bentoCard1Badge: "Căn cứ bằng chứng",
@@ -2435,12 +2532,15 @@ export const viPages = {
         "Tạo tài khoản LCSP để khám phá không gian đánh giá tuân thủ.",
       finalCtaCreateAccount: "Tạo tài khoản",
       finalCtaSignIn: "Đăng nhập",
+      // Why: Loại bỏ các thuật ngữ AST khỏi trang chủ tiếng Việt để khớp kiến trúc xác minh bằng chứng thực tế.
+      // How: Cập nhật toàn bộ copy trang chủ (Hero, Why, Capabilities, How It Works, Banner) sang ngôn ngữ bằng chứng kho mã.
+      // Invariant: Giữ nguyên cấu trúc key và tương đồng ngữ nghĩa với bản tiếng Anh.
       wordHighlightLead: "Đảm bảo dựa trên bằng chứng",
       wordHighlightStatement:
-        "LCSP biến các điều luật pháp lý trừu tượng thành bằng chứng AST toán học không thể làm giả và sẵn sàng kiểm toán trong từng commit.",
+        "LCSP biến các quy định pháp lý thành bằng chứng kho mã nguồn được ghim theo từng commit, có thể kiểm chứng và sẵn sàng cho kiểm toán.",
       wordHighlightSourceNote:
         "Khung quản trị rủi ro AI NIST & Tuân thủ Phụ lục IV Đạo luật AI EU",
-      bentoAstBadge: "AST · SHA-256",
+      bentoAstBadge: "MÃ NGUỒN · SHA-256",
       bentoPinnedCommit: "ĐÃ GHIM 9f31ca2",
       bentoAiBoundary: "Ranh giới gọi AI",
       bentoTargetedInquiry: "Truy vấn có mục tiêu",
@@ -2459,7 +2559,7 @@ export const viPages = {
       howStepSpec: "Chi tiết bước {step}",
       howIntegratesNote: "Tích hợp dưới 5 phút qua GitHub App hoặc CLI",
       howTagSourceSync: "Đồng bộ nguồn",
-      howTagAstParsing: "Phân tích AST",
+      howTagAstParsing: "Phạm vi pháp lý",
       howTagEvidenceVerdict: "Kết luận bằng chứng",
       howTagCiGate: "Cổng CI/CD",
       figmaHeroConstellationAlt: "Minh họa mạng lưới bằng chứng LCSP",
@@ -2468,10 +2568,10 @@ export const viPages = {
       figmaHeroTooltipNonCompliant: "Không tuân thủ",
       figmaHeroTooltipInReview: "Đang rà soát",
       figmaHeroTooltipUnresolved: "Chưa giải quyết",
-      figmaHeroAstLinePinned: "Đang chọn xem vị trí AST",
+      figmaHeroAstLinePinned: "Đang chọn xem dòng mã nguồn",
       figmaHeroClickToInspect: "Bấm vào để soi dòng mã",
       figmaHeroPinnedTag: "✓ ĐÃ GHIM",
-      figmaHeroLiveEngine: "Kiểm toán hệ thống AST trực tiếp",
+      figmaHeroLiveEngine: "Hệ thống xác minh bằng chứng trực tiếp",
       figmaHeroScrollExplore: "Cuộn xuống để khám phá",
       whyEyebrow: "Đặc điểm cốt lõi",
       whyStatutoryTitle: "Văn bản luật gốc",
@@ -2482,8 +2582,8 @@ export const viPages = {
       whyContextTitle: "Ngữ cảnh mã nguồn",
       whyContextRepo: "Kho mã: acme/notice-service",
       whyContextExcerpt:
-        "Phân tích Abstract Syntax Tree (AST): phát hiện `retention_days = 90` tại `config/retention.py`.",
-      whyContextBadge: "Trích xuất AST",
+        "Đối chiếu kho mã nguồn: phát hiện `retention_days = 90` tại `config/retention.py`.",
+      whyContextBadge: "Trích xuất mã nguồn",
       whyVerdictTitle: "Kết luận & Phán quyết",
       whyVerdictStatus: "Xác thực bằng chứng: Chưa tuân thủ",
       whyVerdictExcerpt:
@@ -2508,7 +2608,7 @@ export const viPages = {
         "Dữ liệu nhật ký tài khoản này có được sao lưu sang vùng dữ liệu ngoài biên giới hay không?",
       capUserReply:
         "Chỉ lưu trữ tại cụm máy chủ nội địa Hà Nội & TP.HCM theo tiêu chuẩn Tier-3.",
-      capRecordedAst: "Đã ghi nhận bối cảnh vào cây bằng chứng AST.",
+      capRecordedAst: "Đã ghi nhận bối cảnh vào hồ sơ bằng chứng theo commit.",
       capCiCheckPassed: "CI Check: ĐẠT",
       capRuleRetention: "✓ Quy tắc: Thời hạn lưu trữ tài khoản",
       capRulePassedPct: "100% Đạt",
@@ -2761,7 +2861,8 @@ export const viPages = {
         "Nạp tiền trả trước vào số dư bằng VND, sau đó LCSP trừ dần từ số dư này khi các hoạt động đánh giá và khắc phục diễn ra.",
       faqVndCustomAnswer:
         "Có. Bạn có thể chọn 100.000 đ, 1.000.000 đ, 5.000.000 đ hoặc nhập số tiền tùy chọn từ 10.000 đ đến 10.000.000 đ.",
-      faqVndHiddenFeesQuestion: "Có bất kỳ khoản phí duy trì định kỳ nào không?",
+      faqVndHiddenFeesQuestion:
+        "Có bất kỳ khoản phí duy trì định kỳ nào không?",
       faqVndHiddenFeesAnswer:
         "Không. LCSP hoạt động hoàn toàn trên mô hình số dư trả trước minh bạch. Bạn chỉ trả tiền cho các lượt đánh giá bạn thực hiện, không có phí hàng tháng.",
       faqVndAutoReloadAnswer:
@@ -2823,7 +2924,8 @@ export const viPages = {
     showPassword: "Hiển thị mật khẩu",
     hidePassword: "Ẩn mật khẩu",
     verifiedTitle: "Đã xác minh email",
-    verifiedDetail: "Email của bạn đã được xác minh. Hãy đăng nhập để tiếp tục.",
+    verifiedDetail:
+      "Email của bạn đã được xác minh. Hãy đăng nhập để tiếp tục.",
     verifyEmailAction: "Gửi lại email xác minh",
     errors: {
       // Keep provider callback failures generic so no upstream or session detail is disclosed.
@@ -3028,7 +3130,8 @@ export const viPages = {
     sentDescription:
       "Chúng tôi đã gửi liên kết xác minh tới địa chỉ email của bạn. Vui lòng mở liên kết để xác minh tài khoản trước khi đăng nhập.",
     verifyingTitle: "Đang xác minh email",
-    verifyingDescription: "Hệ thống đang xác nhận liên kết của bạn. Vui lòng đợi.",
+    verifyingDescription:
+      "Hệ thống đang xác nhận liên kết của bạn. Vui lòng đợi.",
     verifiedTitle: "Đã xác minh email",
     verifiedDescription:
       "Tài khoản của bạn đã được xác minh và sẵn sàng để đăng nhập.",
@@ -3045,7 +3148,8 @@ export const viPages = {
     resentSuccessDetail:
       "Nếu tài khoản chưa xác minh tồn tại với email này, một liên kết xác minh mới đã được gửi đi.",
     backToSignIn: "Quay lại đăng nhập",
-    accessHelp: "Liên kết xác minh email sẽ tự động hết hạn để đảm bảo an toàn.",
+    accessHelp:
+      "Liên kết xác minh email sẽ tự động hết hạn để đảm bảo an toàn.",
     errors: {
       emailRequired: "Nhập email công việc của bạn.",
       emailInvalid: "Nhập email công việc hợp lệ.",
@@ -3822,8 +3926,7 @@ export const viPages = {
         retry: "Thử lại",
         empty:
           "Chưa ghi nhận lượt gọi model phù hợp khoảng thời gian và bộ lọc này.",
-        utcNotice:
-          "Bộ lọc ngày dùng UTC. Giờ gọi theo múi giờ của bạn.",
+        utcNotice: "Bộ lọc ngày dùng UTC. Giờ gọi theo múi giờ của bạn.",
         sellingPrice: "Giá bán LCSP ước tính (USD)",
         sellingPriceNotice:
           "Chi phí tham chiếu × {multiplier}. Chỉ là ước tính, chưa trừ ví. Chính sách áp dụng cho báo cáo đang xem, không phải khoản thu trong quá khứ.",
@@ -4177,8 +4280,7 @@ export const viPages = {
         enterNewPat: "Nhập PAT mới",
         githubRepositoryCredentialSubtitle: "Credential mã nguồn GitHub",
         gitlabRepositoryCredentialSubtitle: "Credential mã nguồn GitLab",
-        bitbucketRepositoryCredentialSubtitle:
-          "Credential mã nguồn Bitbucket",
+        bitbucketRepositoryCredentialSubtitle: "Credential mã nguồn Bitbucket",
         azureDevOpsRepositoryCredentialSubtitle:
           "Credential mã nguồn Azure DevOps",
         gitProvidersTitle: "Nhà cung cấp Git",
@@ -4552,8 +4654,10 @@ export const viPages = {
       "Bản nháp mới bắt đầu từ phiên bản trước đã chọn, hoặc mặc định từ phiên bản đang hoạt động (nếu không có thì từ phiên bản đã được thay thế mới nhất).",
     basedOnVersionLabel: "Bắt đầu từ phiên bản",
     startFromActiveVersion: "Bắt đầu từ phiên bản đang hoạt động ({version})",
-    startFromSupersededVersion: "Bắt đầu từ phiên bản đã được thay thế mới nhất ({version})",
-    startVersionEmptyHint: "Chưa có phiên bản trước nào để sao chép nên bản nháp mới bắt đầu trống.",
+    startFromSupersededVersion:
+      "Bắt đầu từ phiên bản đã được thay thế mới nhất ({version})",
+    startVersionEmptyHint:
+      "Chưa có phiên bản trước nào để sao chép nên bản nháp mới bắt đầu trống.",
     startingVersion: "Đang bắt đầu",
     versionListMetadataTitle: "Phiên bản nguồn pháp lý | Quản trị LCSP",
     versionListMetadataDescription:
@@ -4804,8 +4908,7 @@ export const viPages = {
       },
       effect: {
         NOT_APPLICABLE: "Không ảnh hưởng đến hiệu lực",
-        PENDING_EFFECTIVE_DATE:
-          "Chờ ngày có hiệu lực của văn bản dẫn",
+        PENDING_EFFECTIVE_DATE: "Chờ ngày có hiệu lực của văn bản dẫn",
         ACTIVE: "Các quy định đích được đánh dấu hết hiệu lực",
         BLOCKED_BY_MANUAL_STATUS:
           "Bị chặn bởi trạng thái do quản trị viên đặt cho quy định",
@@ -4863,16 +4966,39 @@ export const viPages = {
     },
   },
   admin: {
-    actions: { saving: "Đang lưu", checking: "Đang kiểm tra", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Bộ lọc", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
+    actions: {
+      saving: "Đang lưu",
+      checking: "Đang kiểm tra",
+      copied: "Đã sao chép",
+      copyFailed:
+        "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.",
+      unsaved: "Có thay đổi chưa lưu",
+      refreshing: "Đang tải lại",
+      refreshed: "Đã tải lại dữ liệu",
+      savedCheckHint:
+        "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.",
+      usageFilters: "Bộ lọc",
+      tokenDetails: "Chi tiết token",
+      referenceCostHint:
+        "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.",
+      resetFilters: "Đặt lại bộ lọc",
+    },
     usage: {
       context: "Người dùng / Đánh giá",
       // Keep the same inspection hierarchy across both interface languages.
       allValues: "Tất cả",
-      invalidLatencyRange: "Giới hạn trên phải lớn hơn hoặc bằng giới hạn dưới.", invalidLatency: "Nhập số mili giây nguyên, lớn hơn hoặc bằng 0.",
-      historyDetails: "Chi tiết", removeAssessmentFilter: "Bỏ lọc assessment",
-      filterPeriod: "Khoảng thời gian", filterScope: "Người dùng & assessment", filterExecution: "Model & thực thi", filterLatency: "Thời gian phản hồi",
+      invalidLatencyRange:
+        "Giới hạn trên phải lớn hơn hoặc bằng giới hạn dưới.",
+      invalidLatency: "Nhập số mili giây nguyên, lớn hơn hoặc bằng 0.",
+      historyDetails: "Chi tiết",
+      removeAssessmentFilter: "Bỏ lọc assessment",
+      filterPeriod: "Khoảng thời gian",
+      filterScope: "Người dùng & assessment",
+      filterExecution: "Model & thực thi",
+      filterLatency: "Thời gian phản hồi",
       searchAssessments: "Tìm assessment theo tên",
-      assessmentSearchHint: "Tối đa 20 kết quả. Nhập tên để tìm trong báo cáo này.",
+      assessmentSearchHint:
+        "Tối đa 20 kết quả. Nhập tên để tìm trong báo cáo này.",
       requestSummary: "Tóm tắt lượt gọi",
       executionContext: "Ngữ cảnh thực thi",
       tokenBreakdown: "Chi tiết token",
@@ -4895,7 +5021,8 @@ export const viPages = {
       RUNTIME_EVENT: "Khôi phục từ sự kiện runtime",
       CONTEXT_INFERRED: "Suy luận từ ngữ cảnh thực thi",
       inferredFeatureInvocations: "Lượt gọi có feature suy luận",
-      recoveredLatencyInvocations: "Lượt gọi khôi phục latency từ sự kiện runtime",
+      recoveredLatencyInvocations:
+        "Lượt gọi khôi phục latency từ sự kiện runtime",
 
       userEmail: "Email người dùng",
       assessmentUnavailable: "Không còn thông tin assessment",
@@ -4918,7 +5045,8 @@ export const viPages = {
       timeGrain: "Nhóm thời gian",
       monthly: "Theo tháng",
       automaticGrain: "Theo giờ / ngày (tự động)",
-      invalidAlertSettings: "Kiểm tra ngân sách, ngưỡng phần trăm và số request tối thiểu.",
+      invalidAlertSettings:
+        "Kiểm tra ngân sách, ngưỡng phần trăm và số request tối thiểu.",
       viewFailedCalls: "Xem các lượt lỗi",
       dailyErrorThresholdReached: "Tỷ lệ lỗi hôm nay đạt ngưỡng cảnh báo",
       todayErrorRate: "Hôm nay (UTC)",
@@ -4931,10 +5059,12 @@ export const viPages = {
       warningPercent: "Cảnh báo khi đạt ngân sách (%)",
       errorRateLimit: "Ngưỡng tỷ lệ lỗi (%)",
       minimumRequests: "Số request tối thiểu để cảnh báo lỗi",
-      alertPolicyHint: "Cài đặt chung cho Admin. Ngân sách theo ngày UTC; nhập 0 để tắt một ngưỡng. Chỉ cảnh báo trên dashboard, không chặn chạy, đổi model hay gửi thông báo ra ngoài.",
+      alertPolicyHint:
+        "Cài đặt chung cho Admin. Ngân sách theo ngày UTC; nhập 0 để tắt một ngưỡng. Chỉ cảnh báo trên dashboard, không chặn chạy, đổi model hay gửi thông báo ra ngoài.",
       saveAlerts: "Lưu cài đặt cảnh báo",
       alertsSaved: "Đã lưu cài đặt cảnh báo",
-      alertsSaveFailed: "Không thể lưu. Tải lại cài đặt nếu Admin khác vừa chỉnh sửa.",
+      alertsSaveFailed:
+        "Không thể lưu. Tải lại cài đặt nếu Admin khác vừa chỉnh sửa.",
       alertsUnavailable: "Chưa tải được trạng thái cảnh báo trong ngày",
       alertsTitle: "Cảnh báo sử dụng hôm nay",
       alertTOKENS: "Đã đạt ngưỡng ngân sách token:",
@@ -4951,7 +5081,8 @@ export const viPages = {
       topModels: "Model sử dụng nhiều nhất",
       period1: "24 giờ",
       period365: "1 năm",
-      sampleErrorScenario: "Tình huống mẫu: 100 lượt gọi, 12 lượt lỗi. Ngưỡng lỗi: 10%; tối thiểu 20 lượt gọi.",
+      sampleErrorScenario:
+        "Tình huống mẫu: 100 lượt gọi, 12 lượt lỗi. Ngưỡng lỗi: 10%; tối thiểu 20 lượt gọi.",
       samplePreview: "Xem thử dữ liệu mẫu",
       period7: "7 ngày",
       period30: "30 ngày",
@@ -5217,7 +5348,8 @@ export const viPages = {
         pendingLegalReviewsTitle: "{count} rà soát pháp lý đang chờ",
         pendingLegalReviewsCategory: "Rà soát dịch thuật / chuẩn bị",
         assessmentExceptionsLabel: "Ngoại lệ đánh giá",
-        assessmentExceptionsContext: "{awaiting} chờ phản hồi · {failed} thất bại",
+        assessmentExceptionsContext:
+          "{awaiting} chờ phản hồi · {failed} thất bại",
         legalSourcesLabel: "Nguồn pháp lý",
         legalSourcesContext: "Văn bản đã xuất bản và bản thảo",
       },
@@ -5710,21 +5842,57 @@ export const viPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
-      collection: {"search": "Tìm tên, model hoặc endpoint", "edit": "Chỉnh sửa", "status": "Trạng thái", "enabled": "Đang bật", "disabled": "Đã tắt", "empty": "Không tìm thấy mục phù hợp.", "previous": "Trang trước", "next": "Trang sau", "close": "Đóng chỉnh sửa", "page": "Trang {page}/{pages} · {count} mục"},
+      collection: {
+        search: "Tìm tên, model hoặc endpoint",
+        edit: "Chỉnh sửa",
+        status: "Trạng thái",
+        enabled: "Đang bật",
+        disabled: "Đã tắt",
+        empty: "Không tìm thấy mục phù hợp.",
+        previous: "Trang trước",
+        next: "Trang sau",
+        close: "Đóng chỉnh sửa",
+        page: "Trang {page}/{pages} · {count} mục",
+      },
       probe: "Gọi thử model",
-      probeHint: "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
+      probeHint:
+        "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
       probeOk: "Model đã trả lời thành công",
       probeFailed: "Gọi model thất bại hoặc không nhận được nội dung trả lời",
       probeSave: "Lưu thay đổi trước khi gọi thử model này.",
       connectionsTab: "Kết nối",
       rolesTab: "Phân công",
-      identifierHint: "Mã nội bộ dùng để liên kết kết nối, model và phân công agent. Đây không phải model ID của provider. Thường không cần sửa; nếu đổi mã, cần cập nhật các tham chiếu liên quan.",
+      identifierHint:
+        "Mã nội bộ dùng để liên kết kết nối, model và phân công agent. Đây không phải model ID của provider. Thường không cần sửa; nếu đổi mã, cần cập nhật các tham chiếu liên quan.",
       closeIdentifier: "Đóng mã định danh",
       // Describe the claim-author task as legal-source extraction, not an assessment verdict.
-      settingsUi: { connectionsHint: "Quản lý endpoint và API key của provider. Kiểm tra kết nối dùng cấu hình đã lưu và không gọi model.", modelsHint: "Gắn đúng model ID với kết nối provider. Bảng giá được quản lý riêng.", identifier: "Mã định danh kỹ thuật", newConnection: "Kết nối mới", newModel: "Model mới", inheritDefault: "Dùng model mặc định", saveHint: "Lưu một lần để áp dụng kết nối, model và phân công agent cùng nhau.", loadError: "Không tải được cấu hình AI", loadErrorHint: "Tải lại để thử tiếp. Hệ thống không tự thay bằng key hoặc provider mặc định.", roleLabels: { root: "Điều phối chung", assessmentRoot: "Điều phối đánh giá", repositoryResearcher: "Nghiên cứu mã nguồn", ruleSetPreparation: "Chuẩn bị rule set", responseTransform: "Định dạng câu trả lời", claimAuthor: "Trích xuất mệnh đề pháp lý" } },
+      settingsUi: {
+        connectionsHint:
+          "Quản lý endpoint và API key của provider. Kiểm tra kết nối dùng cấu hình đã lưu và không gọi model.",
+        modelsHint:
+          "Gắn đúng model ID với kết nối provider. Bảng giá được quản lý riêng.",
+        identifier: "Mã định danh kỹ thuật",
+        newConnection: "Kết nối mới",
+        newModel: "Model mới",
+        inheritDefault: "Dùng model mặc định",
+        saveHint:
+          "Lưu một lần để áp dụng kết nối, model và phân công agent cùng nhau.",
+        loadError: "Không tải được cấu hình AI",
+        loadErrorHint:
+          "Tải lại để thử tiếp. Hệ thống không tự thay bằng key hoặc provider mặc định.",
+        roleLabels: {
+          root: "Điều phối chung",
+          assessmentRoot: "Điều phối đánh giá",
+          repositoryResearcher: "Nghiên cứu mã nguồn",
+          ruleSetPreparation: "Chuẩn bị rule set",
+          responseTransform: "Định dạng câu trả lời",
+          claimAuthor: "Trích xuất mệnh đề pháp lý",
+        },
+      },
       applyNow: "Áp dụng ngay (theo giờ database)",
       check: "Kiểm tra kết nối",
-      draftCheckHint: "Kiểm tra endpoint và key đang nhập mà không lưu. Đây là kiểm tra xác thực, chưa gọi model. Nhập lại key khi đổi endpoint.",
+      draftCheckHint:
+        "Kiểm tra endpoint và key đang nhập mà không lưu. Đây là kiểm tra xác thực, chưa gọi model. Nhập lại key khi đổi endpoint.",
       checkOk: "Kết nối xác thực thành công",
       checkFailed:
         "Kiểm tra thất bại hoặc provider không hỗ trợ danh sách model",
@@ -5817,11 +5985,28 @@ export const viPages = {
       validation: "Vui lòng kiểm tra trường bắt buộc và các liên kết model.",
     },
     pricing: {
-      changePrice: "Đổi giá", addPrice: "Thêm giá",
-      workbench: { models: "Tuyến model", gaps: "Model chưa có giá", assignments: "Kỳ đang/sắp áp dụng", snapshots: "Phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
-      navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
+      changePrice: "Đổi giá",
+      addPrice: "Thêm giá",
+      workbench: {
+        models: "Tuyến model",
+        gaps: "Model chưa có giá",
+        assignments: "Kỳ đang/sắp áp dụng",
+        snapshots: "Phiên bản giá",
+        creditsPerMillion: "credit / 1 triệu token",
+        unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token",
+        noAssignedPrice: "Cần thêm giá trước khi sử dụng model",
+        filtersApplied: "Đang áp dụng",
+      },
+      navigation: {
+        createPrice: "Thêm giá mới",
+        coverage: "Giá hiện tại",
+        assignments: "Kỳ hiệu lực",
+        snapshots: "Lịch sử giá",
+        models: "Model",
+      },
       title: "Bảng giá mô hình",
-      expiringAlertTitle: "Có {count} bảng giá sắp hết hạn chưa có bản thay thế",
+      expiringAlertTitle:
+        "Có {count} bảng giá sắp hết hạn chưa có bản thay thế",
       expiringAlertDescription:
         "Các model sau sẽ ngừng chạy AI khi đến hạn nếu chưa có giá mới thay thế: {scopes}.",
       description:
@@ -6070,13 +6255,24 @@ export const viPages = {
       findings: "Kết quả đánh giá",
       requests: "Yêu cầu thông tin",
       sourceEvidence: "Mã nguồn & bằng chứng",
+      report: "Báo cáo",
+    },
+    report: {
+      emptyTitle: "Chưa tạo báo cáo cuối cùng",
+      emptyBody:
+        "Báo cáo đánh giá và các tệp tải về PDF/JSON sẽ hiển thị tại đây sau khi đánh giá hoàn tất.",
+      interimTitle: "Đã có báo cáo tạm thời",
+      interimBody:
+        "Đã có kết quả đánh giá quy tắc để xem trước trước khi phát hành báo cáo cuối cùng.",
+      openInterimReport: "Xem báo cáo tạm thời",
     },
     overview: {
       resultsTitle: "Kết quả đánh giá",
       resultsRatio: "{ready} trên {total} quy tắc đã có kết quả đánh giá",
       resultsReadyLabel: "kết quả sẵn sàng",
       compliantSummary: "{compliant} tuân thủ · {nonCompliant} không tuân thủ",
-      pendingSummary: "{needsInfo} cần thông tin · {notRequested} chưa có kết quả",
+      pendingSummary:
+        "{needsInfo} cần thông tin · {notRequested} chưa có kết quả",
       reviewFindings: "Xem kết quả",
       attentionTitle: "Cần xử lý",
       attentionBlocking:
@@ -6178,7 +6374,7 @@ export const viPages = {
       pendingResults: "Chưa có kết quả",
       noRepositoryEvidence: "Không có bằng chứng từ mã nguồn",
       otherResults: "Kết quả khác",
-      qualifiers: "Giới hạn / Định lượng",
+      qualifiers: "Điều kiện giới hạn",
       investigationGoals: "Mục tiêu điều tra",
       title: "Chọn quy tắc để đánh giá",
       subtitle:
