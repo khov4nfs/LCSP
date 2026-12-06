@@ -126,6 +126,25 @@ record_healthy_sandbox_image() {
   docker image tag "$SANDBOX_IMAGE" "$SANDBOX_LAST_GOOD"
 }
 
+# Business purpose: Keep a single sandbox image on the small VPS disk once a release is proven healthy.
+# Business rules: Only the active release image stays; the rollback tag and every older registry image are released.
+# Images still used by a running sandbox container are never forced out and are retried on the next release.
+# Execution flow: 1. Resolve the active image ID. 2. Drop the previous-release tag.
+# 3. Remove every other registry sandbox image by ID.
+# Failure cases: Any removal failure is ignored because the release already passed its checks.
+# Side effects: Deletes unused local Docker images; running containers, volumes and the active image are untouched.
+prune_stale_sandbox_images() {
+  local active_id repository image_id
+  active_id="$(docker image ls -q "$SANDBOX_IMAGE" | head -n 1)"
+  [[ -n "$active_id" ]] || return 0
+  docker image rm "$SANDBOX_PREVIOUS" 2>/dev/null || true
+  while read -r repository image_id; do
+    [[ "$repository" == */lcsp-pm2-sandbox && "$image_id" != "$active_id" ]] || continue
+    echo "Removing stale sandbox image $image_id"
+    docker image rm "$image_id" 2>/dev/null || true
+  done < <(docker image ls --format '{{.Repository}} {{.ID}}' | sort -u)
+}
+
 if [[ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]]; then
   # shellcheck source=/dev/null
   source "${NVM_DIR:-$HOME/.nvm}/nvm.sh"
@@ -300,6 +319,8 @@ pm2 save
 
 # CI still holds the deploy lock. Docker can reclaim dangling images after the recovery tags are secured.
 if [[ -n "${LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE:-}" ]]; then
+  echo '==> Keep only the active sandbox image after deploy'
+  prune_stale_sandbox_images
   echo '==> Prune dangling Docker images after deploy'
   if ! docker image prune --force; then
     echo '::warning::Post-deploy image prune failed. The release passed its checks.' >&2

@@ -58,10 +58,16 @@ PM2 dùng tag cục bộ `lcsp-agent-runtime:production-sandbox`. Khi chuyển r
 tag này trỏ tới image theo digest đã kiểm tra để sandbox cũ tiếp tục được nhận
 diện theo tên hiện có. Sau khi API, Web và Agent Runtime đạt kiểm tra, deploy
 cập nhật tag `production-sandbox-last-good` và giữ bản tốt trước đó ở
-`production-sandbox-previous`. Hai tag này lưu image sandbox để phục hồi.
-Quay lui cả ứng dụng vẫn cần đối chiếu với schema sau migration.
+`production-sandbox-previous`. Quay lui cả ứng dụng vẫn cần đối chiếu với
+schema sau migration.
 
-Sau khi lưu các tag phục hồi và trạng thái PM2, CI tự dọn image dangling.
+Để tiết kiệm ổ đĩa, sau khi lưu trạng thái PM2, CI chỉ giữ lại image sandbox
+của bản đang chạy: gỡ tag `production-sandbox-previous` và xoá mọi image
+`lcsp-pm2-sandbox` khác. Image đang được sandbox container dùng không bị ép
+xoá và sẽ được dọn ở lần deploy sau. Vì vậy VPS không còn image sandbox của
+bản trước để quay lui; muốn quay lui cần pull lại image theo digest từ GHCR.
+
+Sau đó CI tự dọn image dangling.
 Docker bảo vệ image có tag và image đang được container tham chiếu. Log ghi
 dung lượng Docker thu hồi. Nếu dọn lỗi, workflow ghi cảnh báo riêng cho lần
 deploy đã vượt qua các bước kiểm tra dịch vụ.
