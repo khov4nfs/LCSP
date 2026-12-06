@@ -6,6 +6,7 @@ import {
   type SystemMonitoringRuntime,
 } from "@lcsp/contracts/shared";
 import type { AppConfig } from "../../../../config/config.types.js";
+import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 
 const responseSchema = z.strictObject({
   ok: z.literal(true),
@@ -17,6 +18,8 @@ export class AgentRuntimeMonitoringReader {
   constructor(
     @Optional()
     private readonly configService?: ConfigService<AppConfig>,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   /**
@@ -73,7 +76,41 @@ export class AgentRuntimeMonitoringReader {
       const parsed = responseSchema.safeParse(
         JSON.parse(Buffer.concat(chunks).toString("utf8")),
       );
-      return parsed.success ? parsed.data.data : null;
+      if (!parsed.success) return null;
+      return this.prisma
+        ? { ...parsed.data.data, queueDepth: await this.readQueueDepth() }
+        : parsed.data.data;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Business purpose: Show the latest API-owned queue depth beside native runtime occupancy.
+   * Business rules:
+   * - Read only the recent aggregate recorded by the admission controller.
+   * Execution flow:
+   * 1. Read the capacity report, check freshness and validate the queue counter.
+   * Failure cases:
+   * - Missing, stale or invalid counters stay unavailable.
+   * Side effects:
+   * - Performs one read-only aggregate lookup.
+   */
+  private async readQueueDepth(): Promise<number | null> {
+    try {
+      const row = await this.prisma?.assessmentRootCapacity.findFirst({
+        select: { evaluatedAt: true, databaseMetrics: true },
+        orderBy: { evaluatedAt: "desc" },
+      });
+      if (
+        !row?.evaluatedAt ||
+        Math.abs(Date.now() - row.evaluatedAt.getTime()) > 60_000
+      )
+        return null;
+      const result = z
+        .object({ queued: z.number().int().nonnegative() })
+        .safeParse(row.databaseMetrics);
+      return result.success ? result.data.queued : null;
     } catch {
       return null;
     }

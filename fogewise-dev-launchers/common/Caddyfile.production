@@ -6,6 +6,14 @@
 http://127.0.0.1:{$FOGEWISE_SHARE_PORT} {
 	bind 127.0.0.1
 
+	# Monitoring needs the authenticated BFF even when the launcher proxies other API paths directly.
+	@monitoring path /api/admin/system-monitoring /api/admin/workflow-monitoring/stream
+	handle @monitoring {
+		reverse_proxy 127.0.0.1:{$FOGEWISE_WEB_PORT} {
+			flush_interval -1
+		}
+	}
+
 	@api path /api /api/*
 	handle @api {
 		reverse_proxy 127.0.0.1:{$FOGEWISE_API_PORT}

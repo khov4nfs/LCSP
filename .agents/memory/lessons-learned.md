@@ -848,3 +848,13 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: The findings navigator repeated a provision for every rule result, and the detail called a settled non-applicable decision undetermined.
 - **Root Cause**: Row identity came from the rule ID, while the detail inferred its verdict from the compliance outcome alone.
 - **Resolution & Invariant**: Group by the pinned primary document, version, and exact locator, preserve per-rule verdicts in the detail, and give recorded applicability precedence when a rule is excluded. The regression suite exercises same-point grouping, distinct points, and non-applicable detail copy.
+
+### [2026-12-07] [API/PINNED-CITATIONS] Validate the hydrated human request response
+- **Context / Symptom**: An assessment owner received HTTP 500 when the human request referenced a verified legal chunk with an article heading.
+- **Root Cause**: The pinned citation helper emitted articleHeading for both projections, while only the rule catalog contract accepted the field.
+- **Resolution & Invariant**: Declare the optional verified metadata in the human request contract and exercise the actual hydrated citation through view parsing. Keep unrelated keys rejected and preserve citations without a heading.
+
+### [2026-12-07] [ADMIN/OBSERVABILITY] Separate observed transitions from snapshot state
+- **Context / Symptom**: A status snapshot could not explain whether model, tool or child-agent work had actually crossed an execution boundary.
+- **Root Cause**: Per-node trails had no invocation cursor shared across callback types or reconnects.
+- **Resolution & Invariant**: Correlate safe callback metadata by invocation UUID, scope sequence to runtime identity and baseline a fresh stream. Missing callback ancestry, retention gaps and unavailable host counters stay explicit.

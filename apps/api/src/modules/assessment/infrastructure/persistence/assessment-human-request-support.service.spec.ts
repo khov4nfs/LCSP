@@ -211,6 +211,11 @@ describe("AssessmentHumanRequestSupport read projection", () => {
                           locator: "art-20::cl-2",
                           contentSha256: chunkSha,
                           content: chunkContent,
+                          // Production chunks supply this heading after the provenance digest matches.
+                          hierarchy: {
+                            articleHeading:
+                              "Điều 20. Chuyển dữ liệu cá nhân xuyên biên giới",
+                          },
                           sourceDocument: {
                             id: docRowId,
                             legalSourceVersionId: versionId,
@@ -269,6 +274,10 @@ describe("AssessmentHumanRequestSupport read projection", () => {
       citationsByRule.get("RULE-PRIMARY") ?? [],
     );
     expect(viewWithCitations.legalCitations).toHaveLength(1);
+    expect(viewWithCitations.legalCitations?.[0]).toMatchObject({
+      articleHeading: "Điều 20. Chuyển dữ liệu cá nhân xuyên biên giới",
+      provenanceVerified: true,
+    });
     const viewWithoutCitations = await service.view(canonicalRow, []);
     expect(viewWithoutCitations.legalCitations).toEqual([]);
 

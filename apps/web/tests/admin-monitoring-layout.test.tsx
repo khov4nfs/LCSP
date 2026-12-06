@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import AdminMonitoringRoutePage from "../src/app/(admin)/admin/monitoring/page";
 import { setAppLocale } from "../src/lib/locale";
 
-test("Monitoring has one localized page heading and two distinct card sections", () => {
+test("Monitoring keeps one heading and exposes the five operations tabs", () => {
   setAppLocale("en");
   const client = new QueryClient();
   const html = renderToString(
@@ -17,5 +17,13 @@ test("Monitoring has one localized page heading and two distinct card sections",
   assert.match(html, /<h1[^>]*>System monitoring<\/h1>/);
   assert.match(html, /<h2[^>]*>Live execution workflow<\/h2>/);
   assert.match(html, /<h2[^>]*>Runtime and infrastructure<\/h2>/);
-  assert.equal((html.match(/data-slot="card-header"/g) ?? []).length, 2);
+  for (const name of [
+    "Live Workflow",
+    "Performance",
+    "Containers &amp; Processes",
+    "Agent Activity",
+    "Live Logs",
+  ]) {
+    assert.ok(html.includes(name));
+  }
 });

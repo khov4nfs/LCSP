@@ -703,6 +703,7 @@ class LocalAgentRuntime:
 
         Business rules:
         - Each run has independent context/cancellation; aggregate active-Root telemetry carries no customer content.
+        - Report admission only when the existing capacity owner recorded a reservation.
         Execution flow:
         1. Mark transport running, bind its identity and count actual Root execution.
         2. Run the existing native graph and persist success, interruption or failure.
@@ -715,6 +716,7 @@ class LocalAgentRuntime:
         key = (thread_id, run_id)
         with self._lock:
             cancel_event = self._cancel_events.get(key)
+            admitted = run_id in self._capacity_active
         context = dict(payload.get("context") or {})
         is_root = context.get("system_boundary_name") == ROOT_BOUNDARY
         if is_root:
@@ -729,6 +731,10 @@ class LocalAgentRuntime:
         # Observe the physical native run; its nested agent instances come from graph callbacks.
         boundary = context.get("system_boundary_name")
         observation = monitor.start(BOUNDARY_NAMES.get(boundary, "NATIVE_RUN") if isinstance(boundary, str) else "NATIVE_RUN")
+        if admitted:
+            monitor.event(observation, "ADMITTED")
+        if (payload.get("metadata") or {}).get("lcsp_resume_request_id"):
+            monitor.event(observation, "RESUMED")
         workflow_token = active_workflow_callback.set(WorkflowCallbacks(monitor, observation))
         terminal_status = "error"
         try:
@@ -737,6 +743,11 @@ class LocalAgentRuntime:
             )
             terminal_status = "interrupted" if interrupted else "success"
         except Exception as exc:
+            # Classify the native boundary without reading exception contents or changing its outcome.
+            if cancel_event is not None and cancel_event.is_set():
+                monitor.event(observation, "CANCELLED")
+            elif isinstance(exc, TimeoutError):
+                monitor.event(observation, "TIMED_OUT")
             logger.exception(
                 "LCSP local Agent Server asynchronous run failed",
                 extra={"thread_id": thread_id, "run_id": run_id},
