@@ -106,7 +106,11 @@ export function AssessmentRuntimeControls({
 
   const isPausing = projection.phase === RUNTIME_CONTROL_PHASES.PAUSING;
   const isResuming = projection.phase === RUNTIME_CONTROL_PHASES.RESUMING;
-  const isPaused = projection.phase === RUNTIME_CONTROL_PHASES.PAUSED;
+  // A syncing Resume still describes a paused assessment, so the badge must not read "Working".
+  const isPaused =
+    projection.phase === RUNTIME_CONTROL_PHASES.PAUSED ||
+    (projection.phase === RUNTIME_CONTROL_PHASES.SYNCING &&
+      projection.action === RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME);
 
   const handleAction = () => {
     if (projection.disabled || !projection.targetRunId) return;
@@ -154,6 +158,7 @@ export function AssessmentRuntimeControls({
                   : "state.WORKING",
           )}
           {projection.phase === RUNTIME_CONTROL_PHASES.RUNNING ||
+          (projection.phase === RUNTIME_CONTROL_PHASES.SYNCING && !isPaused) ||
           isPausing ||
           isResuming ? (
             <LoaderCircleIcon

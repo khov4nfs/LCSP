@@ -118,6 +118,59 @@ test("projectAssessmentRuntimeControl blocks Resume on COMPLETED and material HI
   assert.equal(staleControl.disabled, false);
 });
 
+test("projectAssessmentRuntimeControl keeps Stop/Resume visible but disabled while execution or run id is syncing", () => {
+  const queued = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.ACTIVE,
+    executionState: EXEC.QUEUED,
+    targetRunId: RUN_ID,
+  });
+  assert.equal(queued.action, RUNTIME_CONTROL_BUTTON_ACTIONS.PAUSE);
+  assert.equal(queued.phase, RUNTIME_CONTROL_PHASES.SYNCING);
+  assert.equal(queued.disabled, true);
+
+  const activeNoRun = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.ACTIVE,
+    executionState: EXEC.RUNNING,
+    targetRunId: null,
+  });
+  assert.equal(activeNoRun.action, RUNTIME_CONTROL_BUTTON_ACTIONS.PAUSE);
+  assert.equal(activeNoRun.disabled, true);
+
+  // The control poll supplies the run id when the detail has none, so Stop becomes usable.
+  const runFromControl = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.ACTIVE,
+    executionState: EXEC.RUNNING,
+    targetRunId: null,
+    controlResult: { state: CTRL.running, targetRunId: RUN_ID, requestId: null },
+  });
+  assert.equal(runFromControl.disabled, false);
+  assert.equal(runFromControl.targetRunId, RUN_ID);
+
+  const pausedNoRun = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.PAUSED,
+    executionState: EXEC.PAUSED,
+    targetRunId: null,
+  });
+  assert.equal(pausedNoRun.action, RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME);
+  assert.equal(pausedNoRun.disabled, true);
+
+  const pausedResumeFromControl = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.PAUSED,
+    executionState: EXEC.PAUSED,
+    targetRunId: null,
+    controlResult: { state: CTRL.stopped, targetRunId: RUN_ID, requestId: null },
+  });
+  assert.equal(pausedResumeFromControl.disabled, false);
+
+  const pausedMidTransition = projectAssessmentRuntimeControl({
+    lifecycleState: LIFE.PAUSED,
+    executionState: EXEC.QUEUED,
+    targetRunId: RUN_ID,
+  });
+  assert.equal(pausedMidTransition.action, RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME);
+  assert.equal(pausedMidTransition.disabled, true);
+});
+
 test("AssessmentRuntimeControls handles Pause -> Stopping disabled", async () => {
   const stub = installFetch({
     [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
