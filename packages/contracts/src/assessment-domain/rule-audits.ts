@@ -88,10 +88,21 @@ export const RULE_AUDIT_PROGRESS_STATES = {
   STALE: "STALE",
 } as const;
 
-const ruleIdentitySchema = z.strictObject({
+export const ruleIdentitySchema = z.strictObject({
   assessmentRuleId: z.string().min(1),
   assessmentRuleVersion: z.string().min(1),
 });
+
+// Why: Represent verified statutory ancestor provisions (such as Điều and Khoản above a Điểm) consistently
+// across both rule-audit catalog citations and HITL legal-basis citations without circular schema imports.
+// How: Strict object schema storing each ancestor locator and its verified statutory wording in document order.
+export const humanRequestLegalCitationParentSchema = z.strictObject({
+  locator: z.string().min(1),
+  content: z.string().min(1),
+});
+export type HumanRequestLegalCitationParent = z.infer<
+  typeof humanRequestLegalCitationParentSchema
+>;
 
 /** Customer intent is pinned to exact server identities; FULL_RULE_SET is an explicit opt-in. */
 export const submitRuleAuditSchema = z.strictObject({
@@ -155,6 +166,9 @@ export const ruleAuditCatalogSchema = z.strictObject({
                 effectiveDate: z.string().nullable().optional(),
                 hasOriginal: z.boolean().optional(),
                 rawContent: z.string().nullable().optional(),
+                parentContexts: z
+                  .array(humanRequestLegalCitationParentSchema)
+                  .optional(),
                 contentSha256: z.string().min(1).nullable().optional(),
                 sourceSha256: z.string().min(1).nullable().optional(),
                 provenanceVerified: z.boolean().optional(),

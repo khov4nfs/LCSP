@@ -202,7 +202,8 @@ describe("HumanRequestEmailDeliveryService", () => {
 
     await service.deliverHumanInputEmail(makeOutboxMessage(), tx);
 
-    const countCall = (tx.notification.count as jest.Mock).mock.calls[0]?.[0] as {
+    const countCall = (tx.notification.count as jest.Mock).mock
+      .calls[0]?.[0] as {
       where: Record<string, unknown>;
     };
     expect(countCall.where).toEqual({

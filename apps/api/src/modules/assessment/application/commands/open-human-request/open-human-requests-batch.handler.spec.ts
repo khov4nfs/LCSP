@@ -519,8 +519,10 @@ describe("OpenHumanRequestsBatchHandler", () => {
     );
 
     expect(recordHumanRequestBatchInTx).toHaveBeenCalledTimes(2);
-    const firstBatchKey = recordHumanRequestBatchInTx.mock.calls[0]?.[1].batchKey;
-    const secondBatchKey = recordHumanRequestBatchInTx.mock.calls[1]?.[1].batchKey;
+    const firstBatchKey =
+      recordHumanRequestBatchInTx.mock.calls[0]?.[1].batchKey;
+    const secondBatchKey =
+      recordHumanRequestBatchInTx.mock.calls[1]?.[1].batchKey;
     expect(firstBatchKey).toBe("execution:execution");
     expect(secondBatchKey).toBe(firstBatchKey);
   });

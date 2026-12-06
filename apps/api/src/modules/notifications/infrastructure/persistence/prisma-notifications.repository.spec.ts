@@ -347,7 +347,9 @@ describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
         .mockResolvedValueOnce(true),
     };
     const repo = new PrismaNotificationsRepository(
-      { assessmentNotification: { findMany: jest.fn(), count: jest.fn() } } as unknown as PrismaService,
+      {
+        assessmentNotification: { findMany: jest.fn(), count: jest.fn() },
+      } as unknown as PrismaService,
       outboxWithPending as unknown as OutboxRepository,
     );
 
