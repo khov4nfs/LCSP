@@ -1440,15 +1440,22 @@ export const enPages = {
         },
         notAssessedExplanation:
           "No evidence-bound risk assessment is available. Compliance results alone do not establish risk severity.",
-        automaticExplanation: "Agent-estimated risk based on accepted evidence and the LCSP engineering rubric; not statutory classification or independent certification.",
+        automaticExplanation:
+          "Agent-estimated risk based on accepted evidence and the LCSP engineering rubric; not statutory classification or independent certification.",
         highestKnown: "Highest known finding risk",
         findingLevel: "Finding risk",
         impact: "Impact",
         exposure: "Exposure",
-        levels: { LOW: "Low", MEDIUM: "Medium", HIGH: "High", CRITICAL: "Critical" },
+        levels: {
+          LOW: "Low",
+          MEDIUM: "Medium",
+          HIGH: "High",
+          CRITICAL: "Critical",
+        },
         legalBasis: "Risk legal basis",
         rubricTitle: "Compliance risk rubric (LCSP 3×3 matrix)",
-        rubricIntro: "Engineering risk combines evidence-backed Impact and Exposure without implying legal certification.",
+        rubricIntro:
+          "Engineering risk combines evidence-backed Impact and Exposure without implying legal certification.",
         rubricExposure: "Exposure",
         rubricImpact: "Impact",
         rubricDimensions: { LOW: "Low", MEDIUM: "Medium", HIGH: "High" },
@@ -1543,8 +1550,10 @@ export const enPages = {
           EXCLUDED_PATHS: "Some paths were excluded from analysis",
           SEARCH_TRUNCATED: "Search results were truncated",
           UNREADABLE_OR_BINARY_FILES: "Unreadable or binary files were skipped",
-          PARTIAL_COVERAGE_RECORDED: "Only partial search coverage was recorded",
-          VISIBILITY_UNKNOWN: "Repository visibility could not be fully verified",
+          PARTIAL_COVERAGE_RECORDED:
+            "Only partial search coverage was recorded",
+          VISIBILITY_UNKNOWN:
+            "Repository visibility could not be fully verified",
         },
         entireRepository: "Entire repository",
         scopeMode: "Scope mode",
@@ -2204,7 +2213,10 @@ export const enPages = {
       bentoTitle: "Architected for verifiable AI safety and governance",
       bentoDescription:
         "Deep source inspection, deterministic rule mapping, and continuous audit trails unite compliance and engineering.",
-      bentoCard1Title: "Pinned AST & Call-Graph Inspection",
+      // Why: Landing home copy must match LCSP's commit-pinned source inspection instead of overclaiming AST parsing.
+      // How: Use business-readable repository inspection and call-graph terminology across all home-page cards and banners.
+      // Invariant: Key names remain stable for @lcsp/i18n parity while customer copy avoids AST claims.
+      bentoCard1Title: "Pinned Source & Call-Graph Inspection",
       bentoCard1Description:
         "Trace code paths to external AI/LLM models, prompt builders, and agentic loops locked to exact commit SHAs.",
       bentoCard1Badge: "Evidence Grounding",
@@ -2483,12 +2495,15 @@ export const enPages = {
         "Create your LCSP account to explore the assessment workspace.",
       finalCtaCreateAccount: "Create account",
       finalCtaSignIn: "Sign in",
+      // Why: Remove misleading AST terminology from the Home landing sections to reflect commit-pinned source evidence accurately.
+      // How: Replace AST references in hero, why, capabilities, workflow step 2, and statement banner copy cleanly.
+      // Invariant: Key structure matches vi/pages.ts and preserves i18n parity across all home-page components.
       wordHighlightLead: "Evidence-Led Guarantee",
       wordHighlightStatement:
-        "LCSP turns ambiguous statutory articles into deterministic AST proof that is cryptographically verifiable and audit-ready across every commit.",
+        "LCSP turns statutory obligations into commit-pinned repository evidence that is cryptographically verifiable and audit-ready across every change.",
       wordHighlightSourceNote:
         "NIST AI Risk Management Framework & EU AI Act Annex IV Compliance",
-      bentoAstBadge: "AST · SHA-256",
+      bentoAstBadge: "SOURCE · SHA-256",
       bentoPinnedCommit: "PINNED 9f31ca2",
       bentoAiBoundary: "AI Call Boundary",
       bentoTargetedInquiry: "Targeted Inquiry",
@@ -2507,19 +2522,20 @@ export const enPages = {
       howStepSpec: "Step {step} specification",
       howIntegratesNote: "Integrates in under 5 minutes via GitHub App or CLI",
       howTagSourceSync: "Source Sync",
-      howTagAstParsing: "AST Parsing",
+      howTagAstParsing: "Legal Scope",
       howTagEvidenceVerdict: "Evidence Verdict",
       howTagCiGate: "CI/CD Gate",
-      figmaHeroConstellationAlt: "LCSP Evidence Constellation signature graphic",
+      figmaHeroConstellationAlt:
+        "LCSP Evidence Constellation signature graphic",
       figmaHeroCopyRepoLabel: "Copy repository",
       figmaHeroTooltipCompliant: "Compliant",
       figmaHeroTooltipNonCompliant: "Non-compliant",
       figmaHeroTooltipInReview: "In review",
       figmaHeroTooltipUnresolved: "Unresolved",
-      figmaHeroAstLinePinned: "AST line pinned",
+      figmaHeroAstLinePinned: "Source line pinned",
       figmaHeroClickToInspect: "Click to inspect",
       figmaHeroPinnedTag: "✓ PINNED",
-      figmaHeroLiveEngine: "Live AST Proof Engine",
+      figmaHeroLiveEngine: "Live Evidence Verification Engine",
       figmaHeroScrollExplore: "Scroll to explore",
       whyEyebrow: "Core Value Proposition",
       whyStatutoryTitle: "Statutory Article",
@@ -2530,8 +2546,8 @@ export const enPages = {
       whyContextTitle: "Software Context",
       whyContextRepo: "Repository: acme/notice-service",
       whyContextExcerpt:
-        "Abstract Syntax Tree (AST) parser detected `retention_days = 90` in `config/retention.py`.",
-      whyContextBadge: "AST Extracted",
+        "Repository inspection detected `retention_days = 90` in `config/retention.py`.",
+      whyContextBadge: "Source Extracted",
       whyVerdictTitle: "Verdict & Conclusion",
       whyVerdictStatus: "Evidence Verdict: Non-compliant",
       whyVerdictExcerpt:
@@ -2542,7 +2558,8 @@ export const enPages = {
       capTabReevaluation: "Targeted Re-Evaluation",
       capFixedDiffBadge: "Remediated: 730d",
       capPreviewDiffLink: "Preview code fix",
-      capClarificationSubtitle: "Targeted questions when code alone lacks context.",
+      capClarificationSubtitle:
+        "Targeted questions when code alone lacks context.",
       capReevaluationSubtitle:
         "Fast-track selective verification on new commits.",
       capCommitPrTitle: "Commit 4f2a1b9 • PR #104: Fix data retention",
@@ -2553,9 +2570,8 @@ export const enPages = {
       capAwaitingInput: "Awaiting Input",
       capQuestionBody:
         "Are these account audit logs replicated or transferred to foreign cloud regions?",
-      capUserReply:
-        "Stored exclusively in local Hanoi & HCMC Tier-3 clusters.",
-      capRecordedAst: "Context recorded into deterministic AST proof tree.",
+      capUserReply: "Stored exclusively in local Hanoi & HCMC Tier-3 clusters.",
+      capRecordedAst: "Context recorded into commit-pinned evidence trail.",
       capCiCheckPassed: "CI Check: PASSED",
       capRuleRetention: "✓ Rule: Account record retention period",
       capRulePassedPct: "100% Passed",
@@ -3071,8 +3087,7 @@ export const enPages = {
     verifyingTitle: "Verifying your email",
     verifyingDescription: "Confirming your verification link. Please wait.",
     verifiedTitle: "Email verified",
-    verifiedDescription:
-      "Your account is now verified and ready for sign-in.",
+    verifiedDescription: "Your account is now verified and ready for sign-in.",
     continueToSignIn: "Continue to sign in",
     resendTitle: "Need a new verification link?",
     resendDescription:
@@ -3086,7 +3101,8 @@ export const enPages = {
     resentSuccessDetail:
       "If an unverified account exists for that email, a fresh verification link has been sent.",
     backToSignIn: "Back to sign in",
-    accessHelp: "Email verification links expire automatically for your security.",
+    accessHelp:
+      "Email verification links expire automatically for your security.",
     errors: {
       emailRequired: "Enter your work email.",
       emailInvalid: "Enter a valid work email.",
@@ -3420,7 +3436,8 @@ export const enPages = {
     },
     notifications: {
       inputNeededTitle: "Input needed for assessment",
-      inputNeededSingle: "{assessmentName} is waiting for your answer to continue.",
+      inputNeededSingle:
+        "{assessmentName} is waiting for your answer to continue.",
       inputNeededMultiple:
         "{assessmentName} has {count} new questions waiting for your answer.",
       openAssessmentAction: "View request",
@@ -3848,8 +3865,7 @@ export const enPages = {
         forbidden: "Usage reporting is available to customer accounts only.",
         retry: "Retry",
         empty: "No recorded model calls match this period and these filters.",
-        utcNotice:
-          "Date filters use UTC. Call times use your local timezone.",
+        utcNotice: "Date filters use UTC. Call times use your local timezone.",
         sellingPrice: "LCSP selling estimate (USD)",
         sellingPriceNotice:
           "Reference cost × {multiplier}. Estimate only; no wallet debit. This policy applies to the selected report, not historical charges.",
@@ -4576,8 +4592,10 @@ export const enPages = {
       "A new draft starts from the selected earlier version, or by default from the current active version (else the latest superseded one).",
     basedOnVersionLabel: "Start from version",
     startFromActiveVersion: "Start from the current active version ({version})",
-    startFromSupersededVersion: "Start from the latest superseded version ({version})",
-    startVersionEmptyHint: "No earlier version can be copied, so the new draft starts empty.",
+    startFromSupersededVersion:
+      "Start from the latest superseded version ({version})",
+    startVersionEmptyHint:
+      "No earlier version can be copied, so the new draft starts empty.",
     startingVersion: "Starting",
     versionListMetadataTitle: "Legal Source Versions | LCSP Admin",
     versionListMetadataDescription:
@@ -4885,16 +4903,37 @@ export const enPages = {
     },
   },
   admin: {
-    actions: { saving: "Saving", checking: "Checking", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filters", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
+    actions: {
+      saving: "Saving",
+      checking: "Checking",
+      copied: "Copied",
+      copyFailed:
+        "Unable to copy the ID. Check clipboard permissions and try again.",
+      unsaved: "You have unsaved changes",
+      refreshing: "Refreshing",
+      refreshed: "Data refreshed",
+      savedCheckHint:
+        "Checks the saved provider key against the models-list endpoint. This does not verify model inference.",
+      usageFilters: "Filters",
+      tokenDetails: "Token breakdown",
+      referenceCostHint: "Reference estimate in USD, not a wallet charge.",
+      resetFilters: "Reset filters",
+    },
     usage: {
       context: "User / Assessment",
       // Inspection sections prioritize recorded outcome and consumption before technical references.
       allValues: "All",
-      invalidLatencyRange: "Maximum must be greater than or equal to minimum.", invalidLatency: "Enter a whole number of milliseconds, zero or greater.",
-      historyDetails: "Details", removeAssessmentFilter: "Remove assessment filter",
-      filterPeriod: "Date range", filterScope: "User & assessment", filterExecution: "Model & execution", filterLatency: "Response time",
+      invalidLatencyRange: "Maximum must be greater than or equal to minimum.",
+      invalidLatency: "Enter a whole number of milliseconds, zero or greater.",
+      historyDetails: "Details",
+      removeAssessmentFilter: "Remove assessment filter",
+      filterPeriod: "Date range",
+      filterScope: "User & assessment",
+      filterExecution: "Model & execution",
+      filterLatency: "Response time",
       searchAssessments: "Search assessments by name",
-      assessmentSearchHint: "Up to 20 matches. Type to narrow results in this report.",
+      assessmentSearchHint:
+        "Up to 20 matches. Type to narrow results in this report.",
       requestSummary: "Request summary",
       executionContext: "Execution context",
       tokenBreakdown: "Token breakdown",
@@ -4917,7 +4956,8 @@ export const enPages = {
       RUNTIME_EVENT: "Recovered from runtime event",
       CONTEXT_INFERRED: "Inferred from execution context",
       inferredFeatureInvocations: "Calls with inferred feature",
-      recoveredLatencyInvocations: "Calls with latency recovered from runtime events",
+      recoveredLatencyInvocations:
+        "Calls with latency recovered from runtime events",
 
       userEmail: "User email",
       assessmentUnavailable: "Assessment information unavailable",
@@ -4940,7 +4980,8 @@ export const enPages = {
       timeGrain: "Time grouping",
       monthly: "By month",
       automaticGrain: "By hour / day (automatic)",
-      invalidAlertSettings: "Check the budget amounts, percentage thresholds and minimum request count.",
+      invalidAlertSettings:
+        "Check the budget amounts, percentage thresholds and minimum request count.",
       viewFailedCalls: "View failed calls",
       dailyErrorThresholdReached: "Daily error threshold reached",
       todayErrorRate: "Today (UTC)",
@@ -4953,10 +4994,12 @@ export const enPages = {
       warningPercent: "Budget warning threshold (%)",
       errorRateLimit: "Error rate threshold (%)",
       minimumRequests: "Minimum requests for error warnings",
-      alertPolicyHint: "Shared Admin settings. Budgets use UTC days; 0 disables a threshold. Dashboard warnings only: no blocking, model switching or outbound notifications.",
+      alertPolicyHint:
+        "Shared Admin settings. Budgets use UTC days; 0 disables a threshold. Dashboard warnings only: no blocking, model switching or outbound notifications.",
       saveAlerts: "Save warning settings",
       alertsSaved: "Warning settings saved",
-      alertsSaveFailed: "Unable to save. Reload settings if another Admin edited them.",
+      alertsSaveFailed:
+        "Unable to save. Reload settings if another Admin edited them.",
       alertsUnavailable: "Daily warning status unavailable",
       alertsTitle: "Today’s usage warnings",
       alertTOKENS: "Token budget threshold reached:",
@@ -4973,7 +5016,8 @@ export const enPages = {
       topModels: "Top models",
       period1: "24 hours",
       period365: "1 year",
-      sampleErrorScenario: "Sample scenario: 100 calls, 12 failures. Error threshold: 10%; minimum calls: 20.",
+      sampleErrorScenario:
+        "Sample scenario: 100 calls, 12 failures. Error threshold: 10%; minimum calls: 20.",
       samplePreview: "Sample usage preview",
       period7: "7 days",
       period30: "30 days",
@@ -5234,7 +5278,8 @@ export const enPages = {
         pendingLegalReviewsTitle: "{count} legal reviews pending",
         pendingLegalReviewsCategory: "Translation / preparation review",
         assessmentExceptionsLabel: "Assessment exceptions",
-        assessmentExceptionsContext: "{awaiting} awaiting input · {failed} failed",
+        assessmentExceptionsContext:
+          "{awaiting} awaiting input · {failed} failed",
         legalSourcesLabel: "Legal sources",
         legalSourcesContext: "Published and draft documents",
       },
@@ -5627,21 +5672,57 @@ export const enPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
-      collection: {"search": "Search name, model or endpoint", "edit": "Edit", "status": "Status", "enabled": "Enabled", "disabled": "Disabled", "empty": "No matching entries.", "previous": "Previous page", "next": "Next page", "close": "Close editor", "page": "Page {page} of {pages} · {count} entries"},
+      collection: {
+        search: "Search name, model or endpoint",
+        edit: "Edit",
+        status: "Status",
+        enabled: "Enabled",
+        disabled: "Disabled",
+        empty: "No matching entries.",
+        previous: "Previous page",
+        next: "Next page",
+        close: "Close editor",
+        page: "Page {page} of {pages} · {count} entries",
+      },
       probe: "Test model call",
-      probeHint: "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
+      probeHint:
+        "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
       probeOk: "Model responded successfully",
       probeFailed: "Model call failed or returned no usable text",
       probeSave: "Save your changes before testing this model.",
       connectionsTab: "Connections",
       rolesTab: "Assignments",
-      identifierHint: "This internal ID links connections, models and agent assignments. It is not the provider's model ID. Usually no change is needed; update related references if you rename it.",
+      identifierHint:
+        "This internal ID links connections, models and agent assignments. It is not the provider's model ID. Usually no change is needed; update related references if you rename it.",
       closeIdentifier: "Close identifier",
       // Describe the claim-author task as legal-source extraction, not an assessment verdict.
-      settingsUi: { connectionsHint: "Manage provider endpoints and keys. Connection checks use the saved settings and do not call a model.", modelsHint: "Bind each exact model ID to a provider connection. Pricing is managed separately.", identifier: "Technical identifier", newConnection: "New connection", newModel: "New model", inheritDefault: "Use the default model", saveHint: "Save once to apply connections, models and agent assignments together.", loadError: "Unable to load AI settings", loadErrorHint: "Reload to try again. No default provider credentials have been substituted.", roleLabels: { root: "Root orchestration", assessmentRoot: "Assessment orchestration", repositoryResearcher: "Repository research", ruleSetPreparation: "Rule set preparation", responseTransform: "Response formatting", claimAuthor: "Legal claim extraction" } },
+      settingsUi: {
+        connectionsHint:
+          "Manage provider endpoints and keys. Connection checks use the saved settings and do not call a model.",
+        modelsHint:
+          "Bind each exact model ID to a provider connection. Pricing is managed separately.",
+        identifier: "Technical identifier",
+        newConnection: "New connection",
+        newModel: "New model",
+        inheritDefault: "Use the default model",
+        saveHint:
+          "Save once to apply connections, models and agent assignments together.",
+        loadError: "Unable to load AI settings",
+        loadErrorHint:
+          "Reload to try again. No default provider credentials have been substituted.",
+        roleLabels: {
+          root: "Root orchestration",
+          assessmentRoot: "Assessment orchestration",
+          repositoryResearcher: "Repository research",
+          ruleSetPreparation: "Rule set preparation",
+          responseTransform: "Response formatting",
+          claimAuthor: "Legal claim extraction",
+        },
+      },
       applyNow: "Apply immediately (database time)",
       check: "Check connection",
-      draftCheckHint: "Check the endpoint and key currently entered without saving. This checks authentication, not model inference. Re-enter the key when changing the endpoint.",
+      draftCheckHint:
+        "Check the endpoint and key currently entered without saving. This checks authentication, not model inference. Re-enter the key when changing the endpoint.",
       checkOk: "Connection authenticated",
       checkFailed: "Check failed or models-list endpoint unsupported",
 
@@ -5733,11 +5814,28 @@ export const enPages = {
       validation: "Please check the required fields and model references.",
     },
     pricing: {
-      changePrice: "Change price", addPrice: "Add price",
-      workbench: { models: "Model routes", gaps: "Without a price", assignments: "Effective periods", snapshots: "Price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
-      navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
+      changePrice: "Change price",
+      addPrice: "Add price",
+      workbench: {
+        models: "Model routes",
+        gaps: "Without a price",
+        assignments: "Effective periods",
+        snapshots: "Price versions",
+        creditsPerMillion: "credits / 1M tokens",
+        unitExplanation: "Customer rates in credits per 1 million tokens",
+        noAssignedPrice: "Add a price before using this model",
+        filtersApplied: "Applied",
+      },
+      navigation: {
+        createPrice: "New price",
+        coverage: "Current prices",
+        assignments: "Effective periods",
+        snapshots: "Price history",
+        models: "Models",
+      },
       title: "Model pricing",
-      expiringAlertTitle: "{count} pricing assignment(s) expiring without a successor",
+      expiringAlertTitle:
+        "{count} pricing assignment(s) expiring without a successor",
       expiringAlertDescription:
         "AI runs for the following models will stop once expired unless a new price is set: {scopes}.",
       description:
