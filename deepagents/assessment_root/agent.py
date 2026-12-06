@@ -141,9 +141,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
 
     def __init__(self, run: RootRun) -> None:
         self.run = run
-        self._last_progress_sig: tuple[int, int, int, str] | None = None
+        self._last_progress_sig: tuple[int, int, int, int, str] | None = None
         self._stagnant_turns: int = 0
         self._total_continuations: int = 0
+        self._last_tool_sig: tuple[Any, ...] | None = None
+        self._repeated_tool_turns: int = 0
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
@@ -224,6 +226,37 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "jump_to": "model",
             }
         if response.tool_calls:
+            tool_sig = (
+                self.run.case_revision,
+                tuple(
+                    (c.get("name"), json.dumps(c.get("args") or {}, sort_keys=True, ensure_ascii=False))
+                    for c in response.tool_calls
+                ),
+            )
+            if tool_sig == self._last_tool_sig:
+                self._repeated_tool_turns += 1
+            else:
+                self._last_tool_sig = tool_sig
+                self._repeated_tool_turns = 0
+            # Only halt repeated identical tool calls after 6 consecutive repeats so 5-step
+            # diagnostic recovery probes (e.g. P18 NO_PROGRESS_DIAGNOSTIC) can recover on turn 6.
+            if self._repeated_tool_turns >= 6:
+                feedback = json.dumps({
+                    "ok": False,
+                    "code": "REPEATED_NO_PROGRESS_LOOP",
+                    "hint": (
+                        "You are repeating the exact same tool call without state progress. "
+                        "Inspect a genuinely different source/rule or open a necessary native HITL request "
+                        "if material evidence remains unavailable."
+                    ),
+                })
+                return {
+                    "messages": [
+                        ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                        for call in response.tool_calls
+                    ],
+                    "jump_to": "model",
+                }
             return None
         context = self.run.client.context()
         if context["lifecycleState"] in {"COMPLETE", "PAUSED", "FAILED"} or (context.get("auditRequest") or {}).get("status") == "COMPLETED":
@@ -273,9 +306,11 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         ):
             base_msg += (
                 "\n\n[DECISION_RECOVERY_GUIDANCE] Re-evaluate the authoritative legal criterion under "
-                "DEVELOPMENT_ONLY scope across all valid outcomes: COMPLIANT (if source implements the control), "
-                "NON_COMPLIANT (only if source proves a violation), NOT_APPLICABLE (if applicability is refuted), "
-                "or UNKNOWN (if material evidence remains insufficient). Do not fall back to HITL for repo-observable code."
+                "DEVELOPMENT_ONLY scope across the valid canonical outcomes: COMPLIANT (if source/facts establish the control), "
+                "NON_COMPLIANT (only if source/facts prove a violation), or NOT_APPLICABLE (if applicability is refuted). "
+                "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
+                "or necessary native HITL and keep the rule unresolved until verified — never fabricate a verdict and "
+                "do not fall back to HITL for repo-observable code."
             )
         return {
             "messages": [HumanMessage(content=base_msg)],

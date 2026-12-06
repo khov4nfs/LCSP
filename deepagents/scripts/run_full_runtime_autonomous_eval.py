@@ -50,6 +50,21 @@ REPORT_PATH = DEEPAGENTS_ROOT / "evals" / "reports" / "autonomous-decision-60-v1
 
 
 def _build_60_case_corpus() -> dict[str, Any]:
+    """Business purpose: Construct the deterministic 60-case component benchmark covering repository, fact, HITL, and verifier gates.
+
+    Business rules:
+    - Spans 6 equal categories (10 cases each) including bilingual polarity checks and fail-closed verification gates.
+
+    Execution flow:
+    1. Build typed test cases across REPOSITORY_ANALYSIS, BUSINESS_CONTEXT_AND_FACT_RESOLUTION, HITL_NECESSITY, APPLICABILITY, EVIDENCE_SUFFICIENCY, and END_TO_END_RUNTIME_GATES.
+    2. Package cases into a versioned frozen corpus dictionary with metadata.
+
+    Failure cases:
+    - Static corpus construction raises only on structural programmer errors and never masks missing categories.
+
+    Side effects:
+    - Pure in-memory fixture generation with no filesystem or network side effects.
+    """
     cases: list[dict[str, Any]] = []
 
     # 1. REPOSITORY_ANALYSIS (10 cases)
@@ -197,6 +212,21 @@ def _build_60_case_corpus() -> dict[str, Any]:
 
 
 def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Business purpose: Evaluate the deterministic component stack against every case in the 60-case benchmark corpus.
+
+    Business rules:
+    - Exercises real runtime modules (`question_policy`, `fact_resolution`, `evidence_policy`, `rule_selector`, `semantic_verifier`) without relaxed checks.
+
+    Execution flow:
+    1. Route each case by category to its corresponding production policy or verifier helper.
+    2. Record per-case pass/fail outcomes and compute aggregate recall, miss rate, false dedup, and unsupported critical counts.
+
+    Failure cases:
+    - Any policy or verifier mismatch marks the case failed and increments error/miss counters in the returned metrics.
+
+    Side effects:
+    - Pure read-only evaluation in memory with no network or database calls.
+    """
     correct = 0
     app_total = 0
     app_correct = 0
@@ -412,6 +442,21 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[di
 
 
 def main() -> None:
+    """Business purpose: Materialize the 60-case benchmark corpus, run deterministic component evaluation, and write the immutable report.
+
+    Business rules:
+    - Binds the report to the SHA-256 of the frozen corpus and the current git `HEAD` commit hash.
+
+    Execution flow:
+    1. Build and write `cases.json`, computing its SHA-256 digest.
+    2. Run `_evaluate_candidate`, resolve current git HEAD, and persist `report.json` with metrics and any failing cases.
+
+    Failure cases:
+    - Subprocess or filesystem write errors propagate cleanly without producing truncated report artifacts.
+
+    Side effects:
+    - Writes `cases.json` and `report.json` under `deepagents/evals/` and prints summary JSON to stdout.
+    """
     import hashlib
 
     corpus = _build_60_case_corpus()

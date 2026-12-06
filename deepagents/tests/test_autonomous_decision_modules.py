@@ -608,3 +608,121 @@ def test_accepted_fact_consumption_metadata_heldout() -> None:
     assert match.authority == "HUMAN_PROVIDED"
     assert match.case_revision == 2
     assert match.evidence_ids == ("ev-doc-1",)
+
+
+def test_canonical_decision_guidance_excludes_unknown_final_outcome() -> None:
+    """Verify semantic verifier recovery guidance preserves only COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE."""
+    res = verify_rule_decision_proposal(
+        {
+            "applicability": "APPLICABLE",
+            "compliance": "COMPLIANT",
+            "rationale": "Unsupported claim.",
+            "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
+            "criteria": [
+                {
+                    "criterionId": "C-1",
+                    "outcome": "MET",
+                    "rationale": "Only coverage cited.",
+                    "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-cov"}],
+                }
+            ],
+        },
+        evidence_by_id={
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": "abc", "payload": {"knownGaps": [], "queries": []}},
+        },
+        fact_by_id={},
+        authoritative_criteria_by_id={"C-1": {"criterionId": "C-1", "statement": "Rate limiter enforces threshold."}},
+        pinned_commit="abc",
+    )
+    assert res.verified is False
+    assert all("UNKNOWN:" not in opt for opt in res.recovery_options)
+    assert any(opt.startswith("RECOVER_EVIDENCE:") for opt in res.recovery_options)
+    guidance = " ".join(res.recovery_options) + " " + " ".join(res.repair_hints)
+    assert "UNKNOWN`" not in guidance and "mark UNKNOWN" not in guidance
+
+
+def test_typed_fact_need_duplicate_check_and_rejected_decision_loop_guard(tmp_path) -> None:
+    """Verify typed FactNeed respects duplicate-fact guards and rejected decision proposals break loops."""
+    import json
+    from unittest.mock import MagicMock
+    from assessment_root.tools import RootRun, build_root_tools
+
+    client = MagicMock()
+    client.context.return_value = {
+        "caseRevision": 1,
+        "ruleSetVersionId": "rs-1",
+        "repositorySnapshotId": "snap-1",
+        "repositoryCommit": "a" * 40,
+        "coverage": [{"assessmentRuleId": "ER-1", "assessmentRuleVersion": "v1", "resolutionState": "PENDING", "decisionRevision": 0}],
+        "facts": [
+            {
+                "factId": "fact-existing-1",
+                "caseRevision": 1,
+                "kind": "FACT",
+                "state": "ACCEPTED",
+                "authority": "HUMAN_PROVIDED",
+                "statement": "The system is actively used for commercial hiring.",
+                "evidenceIds": [],
+            }
+        ],
+        "evidence": [
+            {
+                "evidenceId": "ev-cov",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": "a" * 40,
+                "payload": {"queries": [{"tool": "grep", "pattern": "hire", "scope": ".", "resultCount": 0, "truncated": False}], "inspectedPaths": ["src/app.py"], "knownGaps": []},
+            }
+        ],
+        "openHumanRequestIds": [],
+        "humanRequests": [],
+    }
+    client.rule_set.return_value = {
+        "ruleSetVersionId": "rs-1",
+        "legalRequirements": [{"legalRequirementId": "LR-1", "title": "t", "proposition": "commercial hiring"}],
+        "contextRelations": [],
+        "assessmentRules": [{"assessmentRuleId": "ER-1", "assessmentRuleVersion": "v1", "legalRequirementIds": ["LR-1"], "criteria": [{"criterionId": "C-1", "statement": "Rate limiter enforces threshold."}]}],
+    }
+
+    run = RootRun(client=client, assessment_id="a1", thread_id="t1", execution_id="e1", backend=None)
+    tools = {t.name: t for t in build_root_tools(run)}
+
+    # 1. Typed fact_need without source_request_id must still check duplicate accepted facts.
+    dup_out = json.loads(tools["open_human_request"].func(
+        assessment_rule_id="ER-1",
+        criterion_ids=["C-1"],
+        question="Whether the system is currently used for commercial hiring.",
+        unresolved_fact="Whether the system is actively used for commercial hiring",
+        decision_impact=["Applicability"],
+        resolution_attempts=["Checked accepted facts"],
+        fact_need={
+            "fact_key": "commercial_hiring_use",
+            "category": "OPERATIONAL",
+            "subject": "ORGANIZATION",
+            "predicate": "USE",
+            "object_or_value": "commercial hiring",
+            "scope": "PRODUCTION",
+            "question_intent": "EXISTENCE",
+        },
+    ))
+    assert dup_out["ok"] is False
+    assert dup_out["code"] == "DUPLICATE_FACT_ALREADY_ACCEPTED"
+
+    # 2. Second identical locally rejected submit_rule_decision proposal must trigger DUPLICATE_REJECTED_DECISION_PROPOSAL.
+    bad_args = {
+        "assessment_rule_id": "ER-1",
+        "applicability": "APPLICABLE",
+        "rationale": "Only coverage cited.",
+        "legal_context_ids": ["LR-1"],
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}],
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "Only coverage cited.", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-cov"}]}],
+        "compliance": "COMPLIANT",
+    }
+    first_rej = json.loads(tools["submit_rule_decision"].func(**bad_args))
+    assert first_rej["ok"] is False
+    assert first_rej["code"] == "SEMANTIC_VERIFICATION_FAILED"
+    assert "UNKNOWN`" not in str(first_rej.get("recoveryGuidance", ""))
+
+    second_rej = json.loads(tools["submit_rule_decision"].func(**bad_args))
+    assert second_rej["ok"] is False
+    assert second_rej["code"] == "DUPLICATE_REJECTED_DECISION_PROPOSAL"

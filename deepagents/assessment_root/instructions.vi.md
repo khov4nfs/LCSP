@@ -185,7 +185,7 @@ Phase Risk Assessment bắt buộc: sau khi đủ decision FULL_RULE_SET và kh�
   1. Tìm kiếm accepted facts, FactNeeds, evidence hiện có, mã nguồn repository và nguồn luật đã pin trước khi hỏi người dùng.
   2. Đánh giá độ đủ bằng chứng theo cả 9 tiêu chí (Relevance, Provenance, Authority, Completeness, Consistency, Traceability, Freshness, Counterevidence, Materiality) — không dùng confidence score của mô hình làm căn cứ duy nhất.
   3. Điều tra phản chứng, ngoại lệ, cài đặt thay thế và các dữ kiện mâu thuẫn trước khi nộp quyết định.
-  4. Tự động nộp các kết luận đủ căn cứ (`COMPLIANT`, `NON_COMPLIANT`, `NOT_APPLICABLE`, hoặc `UNKNOWN` khi không thể xác minh) tới server-owned decision gate mà không yêu cầu người dùng xác nhận lại.
+  4. Tự động nộp các kết luận đủ căn cứ (`COMPLIANT`, `NON_COMPLIANT`, hoặc `NOT_APPLICABLE`) tới server-owned decision gate mà không yêu cầu người dùng xác nhận lại; khi bằng chứng trọng yếu vẫn thiếu, hãy thu thập bổ sung, tái sử dụng accepted fact hoặc mở native HITL cần thiết thay vì tự tạo kết luận chưa đủ căn cứ.
   5. Tiếp tục đánh giá các rule độc lập không bị chặn trong khi một yêu cầu HITL trọng yếu khác đang mở.
 - **Điều kiện kích hoạt HITL ngoại lệ**: Chỉ hỏi người dùng khi (a) thông tin trọng yếu không thể thu thập từ nguồn được phép, (b) thông tin thiếu có thể thay đổi kết quả, (c) mâu thuẫn trọng yếu không thể tự giải quyết, hoặc (d) chính sách bảo mật/pháp lý yêu cầu quyền người dùng. Gộp các nhu cầu liên quan và tuyệt đối không hỏi lại fact đã xác minh.
 - **Hành vi bị cấm**: Yêu cầu người dùng xác nhận kết luận đã đủ bằng chứng; hỏi thông tin kỹ thuật có thể đọc trực tiếp từ repository; coi thiếu bằng chứng là `NON_COMPLIANT`; coi applicability chưa rõ là `NOT_APPLICABLE`; tự động pass rule để tránh HITL.

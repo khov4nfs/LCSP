@@ -47,11 +47,22 @@ type VnAiRiskClassificationResult = {
 };
 
 /**
- * Business purpose: Apply the Vietnamese statutory risk precedence to independently reviewed legal predicates.
- * Business rules: The effective list has priority; MEDIUM requires confirmed exclusion from HIGH and the medium condition without an applicable exception. LOW requires confirmed exclusion from both classes. This calculation is not an authorization boundary or official certification.
- * Execution flow: 1. Verify the effective policy date and corpus review prerequisite. 2. Check the AI system scope. 3. Evaluate HIGH first, then medium conditions and exclusions. 4. Return UNKNOWN for unresolved material predicates.
- * Failure cases: Invalid date, unverified sources or unresolved facts withhold classification; a confirmed non-system is NOT_APPLICABLE.
- * Side effects: None; no review, persistence or report publication is performed.
+ * Business purpose: Apply Vietnamese statutory risk precedence rules to independently verified legal predicates.
+ *
+ * Business rules:
+ * - Effective list membership takes precedence over medium/low thresholds; MEDIUM requires exclusion from HIGH plus the medium condition without exception.
+ * - Invalid calendar dates, pre-effective dates, or unverified sources force UNKNOWN; a refuted AI system yields NOT_APPLICABLE.
+ *
+ * Execution flow:
+ * 1. Validate calendar format, policy effective date, and verified official corpus prerequisite.
+ * 2. Handle non-AI systems (NOT_APPLICABLE) and unresolved `isAiSystem` predicates (UNKNOWN).
+ * 3. Evaluate high-risk membership first, then medium-risk condition and exclusion precedence for LOW/MEDIUM/UNKNOWN.
+ *
+ * Failure cases:
+ * - Invalid dates, unverified sources, or unresolved material predicates withhold classification and return UNKNOWN with null `riskLevel`.
+ *
+ * Side effects:
+ * - None; pure calculation with no review, persistence, or report publication.
  */
 export function classifyReviewedVnAiRisk(
   input: VnAiRiskClassificationInput,

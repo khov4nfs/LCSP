@@ -520,6 +520,21 @@ class AssessmentRuntimeClient:
         return self._call("POST", "/human-fact-unresolvable", body)
 
     def request_finalization(self, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Business purpose: Initiate or complete the authoritative risk phase and enter finalization on the API.
+
+        Business rules:
+        - Sends an empty body to start or reload a phase token, or submits the full reasoned risk packet with its token.
+
+        Execution flow:
+        1. Forward the optional risk assessment payload via POST `/finalization` to the API server.
+        2. Return the server response containing phase token state or finalization transition status.
+
+        Failure cases:
+        - Raises `AssessmentApiError` when the server rejects stale tokens, missing findings, or unauthorized transitions.
+
+        Side effects:
+        - Calls the API finalization endpoint, which persists server-owned risk phase state in PostgreSQL.
+        """
         return self._call("POST", "/finalization", body or {})
 
     def post_final_report(self, body: dict[str, Any]) -> dict[str, Any]:

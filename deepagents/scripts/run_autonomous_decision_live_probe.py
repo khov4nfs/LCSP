@@ -124,6 +124,21 @@ PROBE_CASES: list[dict[str, Any]] = [
 
 
 def _parse_json(text: str) -> dict[str, Any]:
+    """Business purpose: Parse a live probe model response after stripping optional Markdown code fences.
+
+    Business rules:
+    - Strips surrounding triple-backtick code fences before JSON decoding so formatted LLM outputs parse cleanly.
+
+    Execution flow:
+    1. Trim outer whitespace and remove leading/trailing Markdown fence lines when present.
+    2. Decode and return the parsed JSON dictionary.
+
+    Failure cases:
+    - Malformed JSON raises `json.JSONDecodeError` rather than synthesizing fallback fields.
+
+    Side effects:
+    - Pure read-only string parsing with no state mutations.
+    """
     raw = text.strip()
     if raw.startswith("```"):
         lines = raw.splitlines()
@@ -132,6 +147,21 @@ def _parse_json(text: str) -> dict[str, Any]:
 
 
 def _run_arm(llm: Any, system_prompt: str) -> dict[str, Any]:
+    """Business purpose: Run the 6 prompt-level autonomous decision probe cases against a candidate system prompt.
+
+    Business rules:
+    - Measures next-action accuracy, unnecessary HITL rate on self-resolvable cases, and unsupported COMPLIANT rejections.
+
+    Execution flow:
+    1. Invoke the configured LLM with `system_prompt` and each case prompt, parsing the returned JSON action.
+    2. Aggregate correctness, unnecessary HITL, and unsupported-finding counters across all probe cases.
+
+    Failure cases:
+    - Unparseable model JSON or API errors propagate immediately rather than counting skipped cases as passing.
+
+    Side effects:
+    - Issues synchronous read-only inference calls to the configured Anthropic model.
+    """
     results = []
     unnecessary_hitl = 0
     non_hitl_cases = 0
@@ -180,6 +210,21 @@ def _run_arm(llm: Any, system_prompt: str) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Business purpose: Execute the preliminary prompt-level autonomous decision probe comparing baseline and candidate prompts.
+
+    Business rules:
+    - Requires `ANTHROPIC_API_KEY` from `.env` and compares unnecessary HITL and accuracy metrics across both arms.
+
+    Execution flow:
+    1. Load environment credentials and resolve the configured root model.
+    2. Run baseline and autonomous arms via `_run_arm`, compute HITL reduction, and write `report.json`.
+
+    Failure cases:
+    - Missing API credentials raises `RuntimeError` immediately without writing synthetic reports.
+
+    Side effects:
+    - Writes the JSON report to `deepagents/evals/reports/autonomous-decision-live-probe/report.json` and logs comparison metrics.
+    """
     load_dotenv(ROOT / ".env", override=False)
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY not found in root .env")

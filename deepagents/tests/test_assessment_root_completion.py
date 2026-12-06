@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 from assessment_root.runner import run_assessment_root
-from test_assessment_root_agent import ASSESSMENT, THREAD, FakeClient, RootScriptedModel, _call
+from test_assessment_root_agent import ASSESSMENT, COMMIT, THREAD, FakeClient, RootScriptedModel, _call
 
 
 class WorkflowClient(FakeClient):
@@ -17,7 +17,20 @@ class WorkflowClient(FakeClient):
         super().__init__()
         self.lifecycle = "ACTIVE"
         self.decisions = {}
-        self.evidence = []
+        # Pre-seed accepted SEARCH_COVERAGE so decision verification passes while preserving the single cite post_evidence assertion.
+        self.evidence = [
+            {
+                "evidenceId": "55555555-5555-4555-8555-555555555555",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": COMMIT,
+                "payload": {
+                    "queries": [{"tool": "grep", "pattern": "retain", "scope": ".", "result_count": 1, "truncated": False}],
+                    "inspectedPaths": ["source.py"],
+                    "knownGaps": [],
+                },
+            }
+        ]
 
     def context(self):
         value = super().context()
@@ -39,7 +52,13 @@ class WorkflowClient(FakeClient):
 
     def post_evidence(self, body):
         result = super().post_evidence(body)
-        self.evidence.append({**result, "type": "REPOSITORY_SOURCE", "payload": body})
+        # Preserve repositoryCommit so semantic verifier pin-matching accepts the cited evidence.
+        self.evidence.append({
+            **result,
+            "type": body.get("type") or "REPOSITORY_SOURCE",
+            "repositoryCommit": body.get("repositoryCommit") or COMMIT,
+            "payload": body,
+        })
         return result
 
     def post_decision(self, body):
@@ -61,7 +80,10 @@ class WorkflowClient(FakeClient):
 
 
 def decision(rule):
-    refs = [{"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}]
+    refs = [
+        {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"},
+        {"type": "ASSESSMENT_EVIDENCE", "id": "55555555-5555-4555-8555-555555555555"},
+    ]
     return {"assessment_rule_id": rule, "applicability": "APPLICABLE",
             "rationale": "The duty applies.", "legal_context_ids": ["LR-1"],
             "references": refs, "criteria": [{"criterion_id": "C-1", "outcome": "MET",
@@ -109,7 +131,8 @@ def test_partial_work_and_pseudo_tools_continue_same_graph_until_server_complete
         if isinstance(m, ToolMessage) and m.tool_call_id == "continued-context"
     )
     continued_context = json.loads(context.content)
-    assert continued_context["contextCollections"]["counts"]["evidence"] == 1
+    # 1 pre-seeded SEARCH_COVERAGE record + 1 newly posted cite_repository_source citation.
+    assert continued_context["contextCollections"]["counts"]["evidence"] == 2
     assert "evidence" not in continued_context
     checkpoints = list(saver.list(None))
     assert {row.config["configurable"]["thread_id"] for row in checkpoints} == {THREAD}

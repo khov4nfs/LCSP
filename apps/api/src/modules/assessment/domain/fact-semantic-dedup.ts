@@ -104,9 +104,23 @@ const TRAILING_VI_INTERROGATIVE_RE =
   /(?:\bhay\s+không|\bphải\s+không|\bkhông)\s*\?*\s*$/iu;
 
 /**
- * Extract statement polarity in English and Vietnamese so opposite-polarity
- * statements (e.g. 'encrypted' vs 'not encrypted') are never treated as equivalent,
- * while trailing Vietnamese yes/no question particles ('... không?') stay POSITIVE.
+ * Business purpose: Classify the polarity of a factual statement or human question for equivalence matching.
+ *
+ * Business rules:
+ * - Presence of any uncertainty marker always yields UNCERTAIN so tentative statements never suppress HITL.
+ * - Trailing Vietnamese yes/no interrogative particles on questions are stripped before negation counting so positive questions stay POSITIVE.
+ * - Odd counts of negation markers produce NEGATIVE; even counts produce POSITIVE.
+ *
+ * Execution flow:
+ * 1. Trim input and strip trailing Vietnamese interrogative suffixes when framed as a question.
+ * 2. Tokenize lowercase Unicode words and return UNCERTAIN if any uncertainty marker matches.
+ * 3. Count negation markers (including multi-word Vietnamese and contracted English negations) and return odd/even polarity.
+ *
+ * Failure cases:
+ * - Empty or punctuation-only strings default to POSITIVE with zero negation tokens.
+ *
+ * Side effects:
+ * - Pure string classification with no state or I/O side effects.
  */
 export function extractStatementPolarity(text: string): StatementPolarity {
   let stripped = text.trim();
@@ -134,7 +148,24 @@ export function extractStatementPolarity(text: string): StatementPolarity {
   return negCount % 2 === 1 ? "NEGATIVE" : "POSITIVE";
 }
 
-function normalizedTokens(text: string): Set<string> {
+/**
+ * Business purpose: Tokenize text into normalized content terms for bilingual lexical candidate matching.
+ *
+ * Business rules:
+ * - Stop words, negation markers, and tokens of length <= 2 are excluded from overlap scoring.
+ * - Simple ASCII plural nouns ending in a single `s` are singularized to align inflected forms.
+ *
+ * Execution flow:
+ * 1. Extract lowercase Unicode word tokens from the input text.
+ * 2. Filter out short tokens, stop words, and negation tokens, singularizing eligible ASCII plurals.
+ * 3. Return the deduplicated token set.
+ *
+ * Failure cases:
+ * - Empty or stop-word-only strings return an empty set.
+ *
+ * Side effects:
+ * - Pure read-only tokenization with no external side effects.
+ */
   const tokens = new Set<string>();
   const matches = text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [];
   for (const raw of matches) {
@@ -268,6 +299,22 @@ const PURPOSE_GROUPS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> =
     ["MARKETING", ["marketing", "advertising", "quảng cáo"]],
   ];
 
+/**
+ * Business purpose: Map free-form statement text to the first matching canonical semantic slot value.
+ *
+ * Business rules:
+ * - Uses controlled synonym groups for subject actors, predicates, and purposes; returns UNSPECIFIED if none match.
+ *
+ * Execution flow:
+ * 1. Iterate canonical marker groups in priority order.
+ * 2. Return the first canonical key whose marker list has a substring hit in `lowered`.
+ *
+ * Failure cases:
+ * - Unrecognized text returns UNSPECIFIED rather than guessing a slot.
+ *
+ * Side effects:
+ * - Pure deterministic lookup with no external side effects.
+ */
 function matchCanonicalGroup(
   lowered: string,
   groups: ReadonlyArray<readonly [string, ReadonlyArray<string>]>,
@@ -278,6 +325,22 @@ function matchCanonicalGroup(
   return "UNSPECIFIED";
 }
 
+/**
+ * Business purpose: Determine whether two bilingual propositions express the same canonical subject, predicate, and purpose.
+ *
+ * Business rules:
+ * - Requires all three slots (subject, predicate, purpose) to resolve to known non-UNSPECIFIED canonical groups and match identically.
+ *
+ * Execution flow:
+ * 1. Lowercase both statements and resolve subject, predicate, and purpose groups via `matchCanonicalGroup`.
+ * 2. Verify all three slots are specified and identical across both statements.
+ *
+ * Failure cases:
+ * - Any missing or differing canonical slot returns false.
+ *
+ * Side effects:
+ * - Pure comparison with no external side effects.
+ */
 function propositionsEquivalent(aText: string, bText: string): boolean {
   const aLow = aText.toLowerCase();
   const bLow = bText.toLowerCase();
@@ -298,14 +361,22 @@ function propositionsEquivalent(aText: string, bText: string): boolean {
 }
 
 /**
- * Business purpose: Detect when a proposed human-request fact is already answered by an ACCEPTED
- * case fact with matching subject, proposition equivalence, AND matching polarity (P0-03, Task 04).
+ * Business purpose: Detect when a proposed human-request fact is already answered by an ACCEPTED case fact with matching proposition and polarity.
  *
  * Business rules:
- * - Lexical overlap retrieves candidates only; polarity MUST match and UNCERTAIN statements
- *   never suppress a human request.
- * - Canonical proposition identity equivalence enables cross-rule reuse even when phrased differently.
- * - Supports both English and Vietnamese Unicode tokenization.
+ * - Lexical overlap retrieves candidates only; statement polarity MUST match and UNCERTAIN queries never suppress HITL.
+ * - Accepts candidates with at least 3 shared tokens meeting `minOverlap` or verified bilingual canonical proposition equivalence.
+ *
+ * Execution flow:
+ * 1. Tokenize the query and reject short or UNCERTAIN queries immediately.
+ * 2. Filter accepted facts to exact polarity matches and compute normalized token overlap and proposition equivalence.
+ * 3. Return the highest-scoring qualifying match or null if none qualifies.
+ *
+ * Failure cases:
+ * - Mismatched polarity, insufficient token count, or sub-threshold overlap returns null.
+ *
+ * Side effects:
+ * - Pure read-only matching over caller-provided accepted facts.
  */
 export function findSemanticDuplicateAcceptedFact(
   queryText: string,

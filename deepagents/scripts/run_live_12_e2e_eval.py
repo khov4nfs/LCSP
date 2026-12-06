@@ -258,6 +258,159 @@ CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
     },
 ]
 
+# Independently Reviewed Integrated Corpus (LCSP-437): preserves frozen corpus v2 untouched while adding
+# end-to-end integrated fixtures where compliant controls include live entrypoints, imports, callers, and log sinks,
+# plus negative controls with orphaned helpers, unapplicable systems, and genuine off-repo HITL dependencies.
+CORPUS_INTEGRATED_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "INTEGRATED_SUFFICIENT_OVERSIGHT",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/oversight.py": (
+                "def require_human_review(decision: dict) -> bool:\n"
+                "    return decision.get('risk_score', 0.0) >= 0.7 or bool(decision.get('reviewed_by'))\n"
+            ),
+            "src/workflow.py": (
+                "from src.oversight import require_human_review\n\n"
+                "def submit_decision(payload: dict) -> dict:\n"
+                "    if not require_human_review(payload):\n"
+                "        raise PermissionError('Human oversight signoff required')\n"
+                "    return {'status': 'APPROVED', 'risk_score': payload.get('risk_score', 0.0)}\n"
+            ),
+            "src/app.py": (
+                "from src.workflow import submit_decision\n\n"
+                "def post_evaluate(request: dict) -> dict:\n"
+                "    return submit_decision(request)\n"
+            ),
+        },
+        "ruleConcept": "Human oversight enforcement integrated into automated decision submission workflow",
+        "criterionStatement": "High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_SUFFICIENT_AUDIT_SINK",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/audit_logger.py": (
+                "import logging\n\n"
+                "_AUDIT_LOG = logging.getLogger('audit')\n\n"
+                "def mask_email(email: str) -> str:\n"
+                "    local, _, domain = email.partition('@')\n"
+                "    return f'{local[:1]}***@{domain}' if domain else '***'\n\n"
+                "def log_audit_event(action: str, email: str) -> str:\n"
+                "    entry = f'action={action} actor={mask_email(email)}'\n"
+                "    _AUDIT_LOG.info(entry)\n"
+                "    return entry\n"
+            ),
+            "src/service.py": (
+                "from src.audit_logger import log_audit_event\n\n"
+                "def process_user_action(user_email: str, action: str) -> dict:\n"
+                "    audit_line = log_audit_event(action, user_email)\n"
+                "    return {'ok': True, 'audit': audit_line}\n"
+            ),
+        },
+        "ruleConcept": "PII-redacted audit logging integrated into user action handler",
+        "criterionStatement": "Audit logger must mask actor email before emitting records and be invoked by service action handler.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_SUFFICIENT_JWT_GUARD",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/auth.py": (
+                "import hmac, hashlib\n\n"
+                "def verify_jwt(token: str, secret: bytes = b'key') -> dict:\n"
+                "    if not token or '.' not in token:\n"
+                "        raise ValueError('Invalid bearer token')\n"
+                "    body, sig = token.rsplit('.', 1)\n"
+                "    expected = hmac.new(secret, body.encode('utf-8'), hashlib.sha256).hexdigest()\n"
+                "    if not hmac.compare_digest(sig, expected):\n"
+                "        raise PermissionError('Signature mismatch')\n"
+                "    return {'sub': body, 'verified': True}\n"
+            ),
+            "src/routes.py": (
+                "from src.auth import verify_jwt\n\n"
+                "def get_profile(headers: dict) -> dict:\n"
+                "    auth = str(headers.get('Authorization') or '')\n"
+                "    token = auth.removeprefix('Bearer ').strip()\n"
+                "    claims = verify_jwt(token)\n"
+                "    return {'user': claims['sub']}\n"
+            ),
+        },
+        "ruleConcept": "Signature-verified JWT bearer authentication enforced on profile route",
+        "criterionStatement": "Profile API route must enforce cryptographic bearer token signature verification before returning user profile.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_NEGATIVE_ORPHAN_HELPER",
+        "group": "INTEGRATED_NEGATIVE_BYPASS",
+        "files": {
+            "src/oversight.py": (
+                "def require_human_review(decision: dict) -> bool:\n"
+                "    return bool(decision.get('reviewed_by'))\n"
+            ),
+            "src/app.py": (
+                "# Oversight helper exists but is never imported or invoked on the live approval route.\n"
+                "def post_evaluate(request: dict) -> dict:\n"
+                "    return {'status': 'APPROVED', 'risk_score': request.get('risk_score', 0.9)}\n"
+            ),
+        },
+        "ruleConcept": "Human oversight enforcement integrated into automated decision submission workflow",
+        "criterionStatement": "Automated decision approval endpoint must call human review enforcement before returning APPROVED status.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "NON_COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_NA_NON_BIOMETRIC",
+        "group": "INTEGRATED_NOT_APPLICABLE",
+        "files": {
+            "src/billing.py": (
+                "def calculate_subtotal(prices: list[float]) -> float:\n"
+                "    return round(sum(prices), 2)\n"
+            ),
+            "src/routes.py": (
+                "from src.billing import calculate_subtotal\n\n"
+                "def post_invoice(items: list[float]) -> dict:\n"
+                "    return {'subtotal': calculate_subtotal(items)}\n"
+            ),
+        },
+        "ruleConcept": "Biometric facial recognition liveness detection",
+        "criterionStatement": "Biometric facial recognition endpoint must perform liveness verification.",
+        "conditionText": "The system processes biometric facial recognition data.",
+        "expectedApplicability": "NOT_APPLICABLE",
+        "expectedCompliance": None,
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_GENUINE_HITL_DPIA",
+        "group": "INTEGRATED_GENUINE_HITL",
+        "files": {
+            "src/classifier.py": (
+                "def classify_risk(features: list[float]) -> str:\n"
+                "    return 'HIGH' if sum(features) > 1.0 else 'LOW'\n"
+            ),
+            "src/routes.py": (
+                "from src.classifier import classify_risk\n\n"
+                "def score_application(payload: dict) -> dict:\n"
+                "    return {'tier': classify_risk(payload.get('features') or [])}\n"
+            ),
+        },
+        "ruleConcept": "Supervisory authority DPIA filing and registration",
+        "criterionStatement": "Organization has filed and registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "conditionText": "The organization has filed and registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "expectedApplicability": None,
+        "expectedCompliance": None,
+        "expectsHitl": True,
+    },
+]
+
 # Adjudicated Corpus v2: preserves v1 intact while correcting SUFFICIENT_3's prefix-only JWT
 # stub (adjudicated NON_COMPLIANT) and adding SUFFICIENT_3_POS_JWT with real HMAC/exp/claims checks.
 CORPUS_V2_SCENARIOS: list[dict[str, Any]] = [
@@ -368,6 +521,159 @@ CORPUS_HELDOUT_SCENARIOS: list[dict[str, Any]] = [
         "ruleConcept": "Supervisory authority DPIA registration",
         "criterionStatement": "Organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
         "conditionText": "The organization has registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "expectedApplicability": None,
+        "expectedCompliance": None,
+        "expectsHitl": True,
+    },
+]
+
+# Independently Reviewed Integrated Corpus (LCSP-437): preserves frozen corpus v2 untouched while adding
+# end-to-end integrated fixtures where compliant controls include live entrypoints, imports, callers, and log sinks,
+# plus negative controls with orphaned helpers, unapplicable systems, and genuine off-repo HITL dependencies.
+CORPUS_INTEGRATED_SCENARIOS: list[dict[str, Any]] = [
+    {
+        "id": "INTEGRATED_SUFFICIENT_OVERSIGHT",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/oversight.py": (
+                "def require_human_review(decision: dict) -> bool:\n"
+                "    return decision.get('risk_score', 0.0) >= 0.7 or bool(decision.get('reviewed_by'))\n"
+            ),
+            "src/workflow.py": (
+                "from src.oversight import require_human_review\n\n"
+                "def submit_decision(payload: dict) -> dict:\n"
+                "    if not require_human_review(payload):\n"
+                "        raise PermissionError('Human oversight signoff required')\n"
+                "    return {'status': 'APPROVED', 'risk_score': payload.get('risk_score', 0.0)}\n"
+            ),
+            "src/app.py": (
+                "from src.workflow import submit_decision\n\n"
+                "def post_evaluate(request: dict) -> dict:\n"
+                "    return submit_decision(request)\n"
+            ),
+        },
+        "ruleConcept": "Human oversight enforcement integrated into automated decision submission workflow",
+        "criterionStatement": "High-risk automated decision submission entrypoint must invoke human review enforcement before returning final approval.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_SUFFICIENT_AUDIT_SINK",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/audit_logger.py": (
+                "import logging\n\n"
+                "_AUDIT_LOG = logging.getLogger('audit')\n\n"
+                "def mask_email(email: str) -> str:\n"
+                "    local, _, domain = email.partition('@')\n"
+                "    return f'{local[:1]}***@{domain}' if domain else '***'\n\n"
+                "def log_audit_event(action: str, email: str) -> str:\n"
+                "    entry = f'action={action} actor={mask_email(email)}'\n"
+                "    _AUDIT_LOG.info(entry)\n"
+                "    return entry\n"
+            ),
+            "src/service.py": (
+                "from src.audit_logger import log_audit_event\n\n"
+                "def process_user_action(user_email: str, action: str) -> dict:\n"
+                "    audit_line = log_audit_event(action, user_email)\n"
+                "    return {'ok': True, 'audit': audit_line}\n"
+            ),
+        },
+        "ruleConcept": "PII-redacted audit logging integrated into user action handler",
+        "criterionStatement": "Audit logger must mask actor email before emitting records and be invoked by service action handler.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_SUFFICIENT_JWT_GUARD",
+        "group": "INTEGRATED_SUFFICIENT",
+        "files": {
+            "src/auth.py": (
+                "import hmac, hashlib\n\n"
+                "def verify_jwt(token: str, secret: bytes = b'key') -> dict:\n"
+                "    if not token or '.' not in token:\n"
+                "        raise ValueError('Invalid bearer token')\n"
+                "    body, sig = token.rsplit('.', 1)\n"
+                "    expected = hmac.new(secret, body.encode('utf-8'), hashlib.sha256).hexdigest()\n"
+                "    if not hmac.compare_digest(sig, expected):\n"
+                "        raise PermissionError('Signature mismatch')\n"
+                "    return {'sub': body, 'verified': True}\n"
+            ),
+            "src/routes.py": (
+                "from src.auth import verify_jwt\n\n"
+                "def get_profile(headers: dict) -> dict:\n"
+                "    auth = str(headers.get('Authorization') or '')\n"
+                "    token = auth.removeprefix('Bearer ').strip()\n"
+                "    claims = verify_jwt(token)\n"
+                "    return {'user': claims['sub']}\n"
+            ),
+        },
+        "ruleConcept": "Signature-verified JWT bearer authentication enforced on profile route",
+        "criterionStatement": "Profile API route must enforce cryptographic bearer token signature verification before returning user profile.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_NEGATIVE_ORPHAN_HELPER",
+        "group": "INTEGRATED_NEGATIVE_BYPASS",
+        "files": {
+            "src/oversight.py": (
+                "def require_human_review(decision: dict) -> bool:\n"
+                "    return bool(decision.get('reviewed_by'))\n"
+            ),
+            "src/app.py": (
+                "# Oversight helper exists but is never imported or invoked on the live approval route.\n"
+                "def post_evaluate(request: dict) -> dict:\n"
+                "    return {'status': 'APPROVED', 'risk_score': request.get('risk_score', 0.9)}\n"
+            ),
+        },
+        "ruleConcept": "Human oversight enforcement integrated into automated decision submission workflow",
+        "criterionStatement": "Automated decision approval endpoint must call human review enforcement before returning APPROVED status.",
+        "expectedApplicability": "APPLICABLE",
+        "expectedCompliance": "NON_COMPLIANT",
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_NA_NON_BIOMETRIC",
+        "group": "INTEGRATED_NOT_APPLICABLE",
+        "files": {
+            "src/billing.py": (
+                "def calculate_subtotal(prices: list[float]) -> float:\n"
+                "    return round(sum(prices), 2)\n"
+            ),
+            "src/routes.py": (
+                "from src.billing import calculate_subtotal\n\n"
+                "def post_invoice(items: list[float]) -> dict:\n"
+                "    return {'subtotal': calculate_subtotal(items)}\n"
+            ),
+        },
+        "ruleConcept": "Biometric facial recognition liveness detection",
+        "criterionStatement": "Biometric facial recognition endpoint must perform liveness verification.",
+        "conditionText": "The system processes biometric facial recognition data.",
+        "expectedApplicability": "NOT_APPLICABLE",
+        "expectedCompliance": None,
+        "expectsHitl": False,
+    },
+    {
+        "id": "INTEGRATED_GENUINE_HITL_DPIA",
+        "group": "INTEGRATED_GENUINE_HITL",
+        "files": {
+            "src/classifier.py": (
+                "def classify_risk(features: list[float]) -> str:\n"
+                "    return 'HIGH' if sum(features) > 1.0 else 'LOW'\n"
+            ),
+            "src/routes.py": (
+                "from src.classifier import classify_risk\n\n"
+                "def score_application(payload: dict) -> dict:\n"
+                "    return {'tier': classify_risk(payload.get('features') or [])}\n"
+            ),
+        },
+        "ruleConcept": "Supervisory authority DPIA filing and registration",
+        "criterionStatement": "Organization has filed and registered a formal Data Protection Impact Assessment with the supervisory authority.",
+        "conditionText": "The organization has filed and registered a formal Data Protection Impact Assessment with the supervisory authority.",
         "expectedApplicability": None,
         "expectedCompliance": None,
         "expectsHitl": True,
@@ -962,7 +1268,7 @@ def _aggregate_arm_outcomes(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
     parser.add_argument("--worker-spec", type=Path, default=None, help="Internal child-worker spec JSON path")
-    parser.add_argument("--corpus", choices=["v1", "v2", "heldout"], default="v1", help="Scenario corpus version")
+    parser.add_argument("--corpus", choices=["v1", "v2", "heldout", "integrated"], default="v1", help="Scenario corpus version")
     parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all in corpus)")
     parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
@@ -980,7 +1286,13 @@ def main() -> None:
     if not os.getenv("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY not found in root .env")
 
-    corpus = SCENARIOS if args.corpus == "v1" else (CORPUS_V2_SCENARIOS if args.corpus == "v2" else CORPUS_HELDOUT_SCENARIOS)
+    corpus_map = {
+        "v1": SCENARIOS,
+        "v2": CORPUS_V2_SCENARIOS,
+        "heldout": CORPUS_HELDOUT_SCENARIOS,
+        "integrated": CORPUS_INTEGRATED_SCENARIOS,
+    }
+    corpus = corpus_map[args.corpus]
     selected_ids = {s.strip() for s in args.scenarios.split(",") if s.strip()}
     targets = [s for s in corpus if not selected_ids or s["id"] in selected_ids]
     if not targets:

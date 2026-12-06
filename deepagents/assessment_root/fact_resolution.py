@@ -65,7 +65,8 @@ _OPERATIONAL_MARKERS = (
     "customers", "hiring", "recruitment", "commercial", "sla", "incident",
     "training", "ethics", "committee", "governance", "sop", "policy",
     "actively used", "in practice", "audit certificate", "third-party",
-    "external processor", "contract", "vận hành", "triển khai thực tế",
+    "external processor", "external risk", "external record", "outside the repository",
+    "dossier", "contract", "vận hành", "triển khai thực tế",
     "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
 )
 
@@ -443,11 +444,25 @@ def find_matching_accepted_fact(
             continue
         shared = len(query_tokens & fact_tokens)
         score = shared / min(len(query_tokens), len(fact_tokens))
+        # Allow operator/system passive voice equivalence ("company uses X for P" vs "system is used for P")
+        # only for matching USE/PROCESS/DEPLOY predicate and non-UNSPECIFIED purpose/object; never blur THIRD_PARTY/USER.
+        operator_system_pair = (
+            {query_prop["subject"], fact_prop["subject"]} == {"ORGANIZATION", "SYSTEM"}
+            and query_prop["predicate"] == fact_prop["predicate"]
+            and query_prop["predicate"] in {"USE", "PROCESS", "DEPLOY"}
+            and (
+                (query_prop["purpose"] != "UNSPECIFIED" and query_prop["purpose"] == fact_prop["purpose"])
+                or (query_prop["object"] != "UNSPECIFIED" and query_prop["object"] == fact_prop["object"])
+            )
+            and shared >= 2
+            and score >= max(min_overlap, 0.65)
+        )
         # Lexical retrieval must not override a known conflicting dimension.
         if any(
             query_prop[key] != "UNSPECIFIED"
             and fact_prop[key] != "UNSPECIFIED"
             and query_prop[key] != fact_prop[key]
+            and not (key == "subject" and operator_system_pair)
             for key in ("subject", "predicate", "object", "purpose")
         ):
             continue
@@ -458,7 +473,7 @@ def find_matching_accepted_fact(
             " ".join(query_text.casefold().strip().rstrip(".").split())
             == " ".join(statement.casefold().strip().rstrip(".").split())
         )
-        prop_equiv = _propositions_equivalent(query_prop, fact_prop)
+        prop_equiv = _propositions_equivalent(query_prop, fact_prop) or operator_system_pair
         # Lexical overlap retrieves candidates ONLY; require verified proposition equivalence
         # (canonical group match, or strict dimension alignment with high token overlap).
         # When the query omits an explicit canonical object ('UNSPECIFIED') but all query
@@ -473,8 +488,9 @@ def find_matching_accepted_fact(
                 and query_tokens <= fact_tokens
             )
         )
+        subject_compatible = fact_prop["subject"] == query_prop["subject"] or operator_system_pair
         strict_dims_match = (
-            fact_prop["subject"] == query_prop["subject"]
+            subject_compatible
             and object_compatible
             and fact_prop["purpose"] == query_prop["purpose"]
             and fact_prop["predicate"] == query_prop["predicate"]

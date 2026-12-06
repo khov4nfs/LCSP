@@ -403,6 +403,7 @@ class RootRun:
     # files each record under one pinned repository; expansions must be audited against that repository only.
     discovery_record_keys: dict[str, str] = field(default_factory=dict)
     decision_revisions: dict[str, int] = field(default_factory=dict)
+    rejected_decision_signatures: set[str] = field(default_factory=set)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
     rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
@@ -1004,12 +1005,36 @@ class RequestFinalizationArgs(_Args):
 
 def _risk_wire(value: BaseModel) -> dict[str, Any]:
     """Business purpose: Serialize typed risk reasoning into the server's camel-case contract.
-    Business rules: Preserve model-authored text and nulls, never supply a final severity or source authority.
-    Execution flow: 1. Dump validated arguments. 2. Recursively map only field names.
-    Failure cases: Invalid arguments are rejected by Pydantic before this function.
-    Side effects: None.
+
+    Business rules:
+    - Preserves model-authored text and explicit nulls without supplying a final severity or source authority.
+
+    Execution flow:
+    1. Dump validated Pydantic model fields in JSON mode.
+    2. Recursively map snake-case keys to camelCase via `camel`.
+
+    Failure cases:
+    - Invalid input models are rejected by Pydantic validation before serialization.
+
+    Side effects:
+    - Pure read-only in-memory dictionary conversion with no network or disk calls.
     """
     def camel(item: Any) -> Any:
+        """Business purpose: Recursively convert snake-case mapping keys to camelCase for the risk API contract.
+
+        Business rules:
+        - Converts mapping keys recursively while preserving list element ordering and primitive scalar values.
+
+        Execution flow:
+        1. Transform dictionary keys from underscore-delimited tokens into camelCase and recurse on values.
+        2. Recurse over list items and return scalars unchanged.
+
+        Failure cases:
+        - Non-string dictionary keys are avoided by typed Pydantic dumps and raise if passed unexpectedly.
+
+        Side effects:
+        - Pure recursive value transformation with no shared state mutation.
+        """
         if isinstance(item, dict):
             return {"".join(part if index == 0 else part.title() for index, part in enumerate(key.split("_"))): camel(child)
                     for key, child in item.items()}
@@ -1514,6 +1539,8 @@ def _hitl_repository_view(run: RootRun, evidence: list[dict[str, Any]]) -> dict[
     - At most one read-only sandbox metadata lookup.
     """
     if run.multi:
+        return None
+    if run.backend is None:
         return None
     if not any(
         isinstance(ev, dict) and ev.get("type") == "SEARCH_COVERAGE"
@@ -2804,7 +2831,9 @@ def build_root_tools(
             "knownGaps": [str(g)[:2000] for g in trace_gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        return {"ok": True, **client.post_evidence(body)}
+        # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
+        posted = client.post_evidence(body)
+        return {"ok": True, **posted}
 
     def accept_case_fact(kind: str, statement: str, evidence_ids: list[str]) -> dict[str, Any]:
         """Business purpose: Preserve the Root's evidence-backed observation or use-case description in the assessment case.
@@ -3015,6 +3044,25 @@ def build_root_tools(
                 )}
                 if authority is not None else None
             )
+            # Why: Prevent repeated submission loops of an identical rejected proposal
+            # when case_revision, accepted evidence count, and accepted fact count have not changed.
+            proposal_sig = hashlib.sha256(
+                json.dumps(
+                    {
+                        "rule": args.assessment_rule_id,
+                        "app": decision.get("applicability"),
+                        "comp": decision.get("compliance"),
+                        "refs": sorted(
+                            (r.get("type"), r.get("evidenceId") or r.get("factId"))
+                            for r in (decision.get("references") or [])
+                        ),
+                        "caseRev": decision.get("caseRevision"),
+                        "evCount": len(ev_map),
+                        "factCount": len(fact_map),
+                    },
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()[:24]
             verification = verify_rule_decision_proposal(
                 decision,
                 evidence_by_id=ev_map,
@@ -3026,16 +3074,27 @@ def build_root_tools(
                 semantic_judge=semantic_judge,
             )
             if not verification.verified:
+                is_repeat = proposal_sig in run.rejected_decision_signatures
+                run.rejected_decision_signatures.add(proposal_sig)
                 return {
                     "ok": False,
-                    "code": "SEMANTIC_VERIFICATION_FAILED",
+                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL" if is_repeat else "SEMANTIC_VERIFICATION_FAILED",
                     "disposition": verification.disposition,
                     "issues": list(verification.issues),
-                    "repairHints": list(verification.repair_hints),
+                    "repairHints": (
+                        [
+                            "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
+                            "Collect genuinely new evidence/coverage or open a necessary native HITL request if material evidence is missing."
+                        ]
+                        + list(verification.repair_hints)
+                        if is_repeat
+                        else list(verification.repair_hints)
+                    ),
                     "recoveryOptions": list(verification.recovery_options),
                     "recoveryGuidance": (
-                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes "
-                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL."
+                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
+                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; "
+                        "if material evidence remains insufficient, investigate further or open necessary native HITL."
                     ),
                 }
         digest = hashlib.sha256(
@@ -3654,7 +3713,9 @@ def build_root_tools(
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
-            skip_duplicate_check=bool(source_request_id or fact_need),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
         )
         if not necessity.allow_hitl:
             resp: dict[str, Any] = {
@@ -3690,7 +3751,8 @@ def build_root_tools(
                     "Do NOT re-ask this repository-observable question or repeat identical searches. "
                     "If you have already read the bounded repository and recorded SEARCH_COVERAGE, "
                     "evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision "
-                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, NOT_APPLICABLE if applicability is refuted, or UNKNOWN)."
+                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, or NOT_APPLICABLE if applicability is refuted); "
+                    "if material evidence remains genuinely missing, recover via accepted facts or necessary HITL."
                 )
             return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
@@ -3768,7 +3830,7 @@ def build_root_tools(
                 pinned_commit=run.pins.get("repositoryCommit"),
                 expected_case_revision=pre_context.get("caseRevision"),
                 authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
-                skip_duplicate_check=bool(item.source_request_id or item.fact_need),
+                skip_duplicate_check=bool(item.source_request_id),
             )
             if not necessity.allow_hitl:
                 resp_b: dict[str, Any] = {
@@ -3896,7 +3958,9 @@ def build_root_tools(
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
-            skip_duplicate_check=bool(source_request_id or fact_need),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
         )
         if not necessity.allow_hitl:
             resp: dict[str, Any] = {
@@ -3950,11 +4014,20 @@ def build_root_tools(
         return resolved_human_request(result)
 
     def request_finalization(risk_assessment: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Business purpose: Enter or complete the durable mandatory Risk Assessment phase.
-        Business rules: Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates; selected-only audits remain unchanged.
-        Execution flow: 1. Start/reload phase without arguments. 2. Submit reasoned risk packet only with the returned token. 3. Respect server blockers.
-        Failure cases: Stale or incomplete inputs cannot authorize finalization.
-        Side effects: Server persists phase state and may atomically enter FINALIZING.
+        """Business purpose: Enter or complete the authoritative mandatory Risk Assessment phase.
+
+        Business rules:
+        - Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates while selected-only audits stay unchanged.
+
+        Execution flow:
+        1. Call `client.request_finalization()` with no body when `risk_assessment` is None to start or reload the phase token.
+        2. Validate non-null risk assessment payloads with `RiskPhaseSubmissionArgs` and forward camelCase JSON to the API.
+
+        Failure cases:
+        - Stale phase tokens, incomplete findings, or validation errors return structured server blockers instead of forcing finalization.
+
+        Side effects:
+        - Calls the API finalization endpoint, persisting phase state and entering FINALIZING when valid.
         """
         if risk_assessment is None:
             return {"ok": True, **client.request_finalization()}
