@@ -252,7 +252,8 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     """Business purpose: Retain recoverable provider interruptions for bounded model retry.
 
     Business rules:
-    - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify even after an SSE HTTP 200.
+    - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify.
+    - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
     - Anthropic connection failures qualify; SDK request timeouts retain their existing treatment.
     Execution flow:
@@ -265,7 +266,13 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     """
     if is_auth_failure(error) or is_provider_quota_exhaustion(error):
         return False
-    if error_status(error) == 529 or "overloaded_error" in _error_codes(error):
+    status = error_status(error)
+    codes = _error_codes(error)
+    # Preserve ordinary credential rotation for generic 503s; this gateway
+    # explicitly reports that the upstream provider returned an unavailable response.
+    if status == 529 or "overloaded_error" in codes or (
+        status == 503 and "bad_response_status_code" in codes
+    ):
         return True
     seen: set[int] = set()
     current: BaseException | None = error

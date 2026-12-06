@@ -27,6 +27,12 @@ def overloaded():
 @pytest.mark.parametrize("asynchronous", [False, True])
 @pytest.mark.parametrize("failure", [
     overloaded,
+    # A gateway HTTP 503 must reach bounded retry even without an overload error code.
+    lambda: APIStatusError(
+        "bad response status code 503",
+        response=httpx.Response(503, request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
+        body={"error": {"type": "bad_response_status_code"}},
+    ),
     lambda: ProviderFirstOutputTimeout("silent stream"),
     lambda: APIConnectionError(request=httpx.Request("POST", "https://provider.invalid/v1/messages")),
 ])
