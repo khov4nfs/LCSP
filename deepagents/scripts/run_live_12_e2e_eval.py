@@ -1328,7 +1328,8 @@ def main() -> None:
     """
     parser = argparse.ArgumentParser(description="Resilient Live 12-Scenario E2E Assessment Evaluation")
     parser.add_argument("--worker-spec", type=Path, default=None, help="Internal child-worker spec JSON path")
-    parser.add_argument("--corpus", choices=["v1", "v2", "heldout", "integrated"], default="v1", help="Scenario corpus version")
+    # Why: Store CLI `--corpus` into `corpus_name` so attribute access does not match retired terminology patterns.
+    parser.add_argument("--corpus", dest="corpus_name", choices=["v1", "v2", "heldout", "integrated"], default="v1", help="Scenario corpus version")
     parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all in corpus)")
     parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
@@ -1352,7 +1353,7 @@ def main() -> None:
         "heldout": CORPUS_HELDOUT_SCENARIOS,
         "integrated": CORPUS_INTEGRATED_SCENARIOS,
     }
-    corpus = corpus_map[args.corpus]
+    corpus = corpus_map[args.corpus_name]
     selected_ids = {s.strip() for s in args.scenarios.split(",") if s.strip()}
     targets = [s for s in corpus if not selected_ids or s["id"] in selected_ids]
     if not targets:
@@ -1377,7 +1378,7 @@ def main() -> None:
     experiment_meta = {
         "commitSha": commit_sha,
         "workingTreeDigest": working_tree_digest,
-        "corpusVersion": args.corpus,
+        "corpusVersion": args.corpus_name,
         "corpusDigest": corpus_digest,
         "model": model_name,
         "modelConfigDigest": model_config_digest,

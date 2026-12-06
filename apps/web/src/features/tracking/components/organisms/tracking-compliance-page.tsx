@@ -55,7 +55,7 @@ function resolveMainGroupLabel(mainGroup: string | null): string | null {
  *   paginated obligations scoped to that assessment.
  * - Changing filters resets obligation pagination to offset 0.
  * Execution flow:
- * 1. Load portfolio assessment summaries when no assessment is selected.
+ * 1. Load owner-scoped assessment summaries when no assessment is selected.
  * 2. Load assessment-scoped obligations (10 per page) when an assessment is selected.
  * Failure cases:
  * - Query errors render TrackingError with retry without fabricating compliance counts.
