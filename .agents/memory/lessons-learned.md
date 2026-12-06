@@ -603,3 +603,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Tab eligibility considered only legacy decisions and compensation, omitting the composed settlement surface.
 - Invariant: Keep a supplied settlement result accessible after case closure, including zero-debit OFF/SHADOW receipts. Financial authority remains server-side and requires an unchanged reviewed quote.
 - Verification: Chromium regression covers preview, editing evidence, confirmation and persisted success at desktop and mobile widths; PostgreSQL tests cover pinned prices, authorization, rollback and concurrent replay.
+
+### 2026-12-06 — CI contracts after Admin settlement integration
+- Incident: CI rejected new settlement routes, localized legal-version labels and a node-only package export.
+- Root cause: Route allowlist omitted the reviewed endpoints, a display test assumed an English version prefix, and the retirement checker treated every export as a string.
+- Invariant: Register intentional routes explicitly; derive localized expectations from message keys; validate every conditional-export leaf without removing server-only packaging conditions.
+- Verification: Focused route/overview tests and the retirement gate reproduce failures before changes; conditional-export tests preserve invalid-target rejection across nested branches.

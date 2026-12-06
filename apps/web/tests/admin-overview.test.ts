@@ -462,7 +462,12 @@ test("AdminLegalSourceStatusCard renders CURRENT and DRAFT legalSource boxes wit
 
   assert.match(container.textContent ?? "", new RegExp(title, "i"));
   assert.match(container.textContent ?? "", new RegExp(currentBadge, "i"));
-  assert.match(container.textContent ?? "", /v2026\.08\.31/);
+  // Generated versions use the active locale; custom draft names remain unchanged.
+  assert.ok(
+    (container.textContent ?? "").includes(
+      formatAppMessage("common.ui.numberedVersion", { version: "2026.08.31" }),
+    ),
+  );
   assert.match(container.textContent ?? "", /184/);
   assert.match(container.textContent ?? "", /—/); // Rule count is null -> renders as —
   assert.match(container.textContent ?? "", new RegExp(draftBadge, "i"));
