@@ -721,10 +721,13 @@ def _run_single_attempt(
     scenario: dict[str, Any],
     *,
     baseline_mode: bool,
-    timeout_sec: int,
+    timeout_sec: int | None,
     attempt_index: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Run one isolated attempt in a dedicated OS subprocess so timeout kills provider/graph execution cleanly."""
+    """Run one isolated attempt in a dedicated OS subprocess so optional timeout kills provider/graph execution cleanly."""
+    # Why: Agent reasoning + independent semantic verification can legitimately exceed short fixed deadlines;
+    # treat timeout_sec <= 0 or None as unbounded (no artificial timeout on agent responses).
+    effective_timeout = timeout_sec if timeout_sec is not None and timeout_sec > 0 else None
     with tempfile.TemporaryDirectory() as ipc_dir:
         ipc_path = Path(ipc_dir)
         spec_path = ipc_path / "spec.json"
@@ -751,7 +754,7 @@ def _run_single_attempt(
         timed_out = False
         proc_error: str | None = None
         try:
-            _, stderr_out = proc.communicate(timeout=timeout_sec)
+            _, stderr_out = proc.communicate(timeout=effective_timeout)
             if proc.returncode != 0 and not result_tmp_path.exists():
                 proc_error = f"WorkerExit({proc.returncode}): {stderr_out.strip()[-400:]}"
         except subprocess.TimeoutExpired:
@@ -842,7 +845,7 @@ def _run_scenario(
     *,
     baseline_mode: bool,
     output_dir: Path = REPORT_DIR,
-    timeout_sec: int = 180,
+    timeout_sec: int | None = None,
     max_retries: int = 1,
     resume: bool = False,
     experiment_meta: dict[str, Any] | None = None,
@@ -963,7 +966,7 @@ def main() -> None:
     parser.add_argument("--scenarios", type=str, default="", help="Comma-separated scenario IDs to run (default: all in corpus)")
     parser.add_argument("--arm", choices=["both", "cand", "base"], default="both", help="Which arm(s) to run")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR, help="Output directory for persisted scenarios, traces, and report")
-    parser.add_argument("--timeout-sec", type=int, default=180, help="Per-attempt timeout in seconds")
+    parser.add_argument("--timeout-sec", type=int, default=0, help="Per-attempt timeout in seconds (0 disables timeout)")
     parser.add_argument("--max-retries", type=int, default=1, help="Max retries on provider error or timeout")
     parser.add_argument("--max-workers", type=int, default=6, help="ThreadPoolExecutor concurrency")
     parser.add_argument("--resume", action="store_true", help="Skip already-completed non-errored scenarios in output-dir")

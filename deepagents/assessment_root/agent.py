@@ -247,10 +247,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         else:
             self._last_progress_sig = sig
             self._stagnant_turns = 0
-        # Why: Prevent infinite continuation loops when the agent stalls without calling tools
-        # or exceeds bounded continuation turns; force structured repair or honest termination.
+        # Why: Do not cap total continuation steps while the agent is still making progress;
+        # only terminate when consecutive turns produce zero business progress (stagnant).
         self._total_continuations += 1
-        if self._stagnant_turns >= 6 or self._total_continuations >= 16:
+        if self._stagnant_turns >= 6:
             logger.warning("ASSESSMENT_ROOT_STAGNANT_TERMINATION", assessment_id=self.run.assessment_id,
                            stagnant_turns=self._stagnant_turns, total_continuations=self._total_continuations)
             return None
