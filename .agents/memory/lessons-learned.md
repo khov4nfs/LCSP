@@ -751,3 +751,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: The framework's approximate context count let oversized recent tool output reach the provider. Local metering's diagnostic estimate was also below the gateway's estimate.
 - Invariant: Count Anthropic Root context conservatively before applying the native offload budget. Keep recovery pointers and do not use the estimate as billable usage.
 - Verification: A 2,458,063-character tool result reached the dispatch fixture unmodified before the fix. After the fix, the native compactor dispatched a bounded excerpt with the original path and tool-call identity.
+
+### 2026-12-06 — Broker confirmation does not claim Discovery
+- Incident: Fogewise retained a QUEUED Discovery with a PUBLISHED outbox command and empty broker queues.
+- Root cause: Subsequent outbox polls excluded published rows even while their Discovery run had never been claimed. The first delivery's disappearance was not established.
+- Invariant: Recover the exact unclaimed run once under its original command identity after the claim grace period. Keep the existing worker lease as the execution authority.
+- Verification: Replaying the existing production command led to worker claim and Discovery completion. The PostgreSQL regression verified bounded recovery and exclusion of fresh, mismatched and claimed commands.

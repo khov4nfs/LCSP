@@ -1,7 +1,7 @@
 import { AI_PROVIDER_EVENTS } from "@lcsp/contracts/shared";
 import { isRetiredOutboxEventType } from "./retired-event-policy.js";
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { AssessmentDiscoveryRunStatus, Prisma } from "@prisma/client";
 import {
   type OutboxAggregateType,
   OUTBOX_STATUSES,
@@ -20,6 +20,7 @@ import {
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import {
+  ASSESSMENT_DISCOVERY_COMMAND_TYPES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
   ROOT_CAPACITY_ID,
 } from "@lcsp/contracts/assessment-domain";
@@ -121,6 +122,7 @@ export class OutboxRepository {
    * Business rules:
    * - Legacy publishers cannot select OWNED_PENDING; isolated Assessment events require their enrolled DB login.
    * - Every retry respects its UTC backoff and row locks remain held until the publication handler finishes.
+   * - Published Discovery commands without a prior retry have one recovery delivery after five minutes if the scoped run has never been claimed.
    * Execution flow:
    * 1. Lock a bounded, oldest-first batch of ordinary or authorized isolated deliveries with SKIP LOCKED.
    * 2. Rehydrate and handle each event in that transaction, or return null for an empty batch.
@@ -155,6 +157,26 @@ export class OutboxRepository {
               SELECT 1 FROM "AssessmentExecutionIsolation" isolation
               WHERE isolation."assessmentId" = "OutboxMessage"."aggregateId"
                 AND isolation."writerRole" = session_user
+            )
+          )
+          OR (
+            -- A broker confirm proves publication, not that Discovery acquired its lease.
+            -- Reuse the original command once after the claim grace period.
+            status = ${OUTBOX_STATUSES.published}
+            AND "eventType" = ${ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED}
+            AND attempts = 0
+            AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 minutes'
+            AND EXISTS (
+              SELECT 1 FROM "AssessmentDiscoveryRun" discovery
+              WHERE discovery."assessmentId" = "OutboxMessage"."aggregateId"
+                AND discovery."assessmentId" = "OutboxMessage".payload->>'assessmentId'
+                AND discovery."runId"::text = "OutboxMessage".payload->>'runId'
+                AND discovery.status::text = ${AssessmentDiscoveryRunStatus.QUEUED}
+                AND discovery."startedAt" IS NULL
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM "AssessmentExecutionIsolation" isolation
+              WHERE isolation."assessmentId" = "OutboxMessage"."aggregateId"
             )
           )
         )
@@ -233,23 +255,32 @@ export class OutboxRepository {
   }
 
   /**
-   * Marks an outbox message as successfully published within the active transaction.
-   *
-   * @param tx - Prisma transaction holding the outbox row lock.
-   * @param id - Outbox message identifier.
-   * @param publishedAt - Timestamp at which publication succeeded.
-   * @returns A promise that resolves after the delivery state is updated.
+   * Business purpose: Record broker confirmation without repeatedly recovering an unclaimed Discovery command.
+   * Business rules:
+   * - Only an already published Discovery command selected for recovery consumes an extra attempt on confirmation.
+   * Execution flow:
+   * 1. Update the locked message's publication status and confirmation timestamp.
+   * 2. For a recovery delivery, persist the attempt in the same update.
+   * Failure cases:
+   * - A persistence failure rolls back the confirmation and preserves the same idempotent command identity.
+   * Side effects:
+   * - Updates the outbox only. The worker still claims the Discovery lease through the existing API.
    */
   async markPublished(
     tx: Prisma.TransactionClient,
     id: string,
     publishedAt: Date,
+    recovery = false,
   ): Promise<void> {
     await tx.outboxMessage.update({
       where: { id },
       data: {
         status: toPrismaOutboxStatus(OUTBOX_STATUSES.published),
         publishedAt,
+        // Mark a confirmed recovery durable while holding the same outbox lock.
+        ...(recovery
+          ? { attempts: { increment: 1 }, lastAttemptAt: publishedAt }
+          : {}),
       },
     });
   }

@@ -13,7 +13,10 @@ import {
   RBAC_OUTBOX_EVENT_TYPES,
   RBAC_REASON_CODES,
 } from "@lcsp/contracts/rbac";
-import { OUTBOX_AUDIT_EVENT_TYPES } from "@lcsp/contracts/outbox";
+import {
+  OUTBOX_AUDIT_EVENT_TYPES,
+  OUTBOX_STATUSES,
+} from "@lcsp/contracts/outbox";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   HttpException,
@@ -97,7 +100,7 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
    * Execution flow:
    * 1. Lock one eligible batch and separate local audit recovery rows from broker-bound rows.
    * 2. Restore local canonical audits transactionally, then publish ordinary messages when RabbitMQ is available.
-   * 3. Mark successful rows published and persist bounded failure state for retry or DLQ handling.
+   * 3. Mark successful rows published, recording the single Discovery recovery attempt when selected, and persist bounded failures for retry or DLQ.
    * Failure cases:
    * - A local recovery failure remains pending through retry state; a broker outage leaves broker rows untouched for a later poll.
    * - A batch persistence failure rolls back the locked transaction and emits a bounded operational log.
@@ -235,7 +238,13 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
                   brokerPublishTimeoutMs,
                 );
               }
-              await this.outboxRepository.markPublished(tx, message.id, now);
+              // Only the Discovery recovery selector returns an already-published broker row.
+              await this.outboxRepository.markPublished(
+                tx,
+                message.id,
+                now,
+                message.status === OUTBOX_STATUSES.published,
+              );
             } catch (error) {
               await this.recordDeliveryFailure({
                 error,

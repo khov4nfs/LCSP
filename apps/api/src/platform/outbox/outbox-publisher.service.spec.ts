@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
 import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
@@ -46,6 +47,7 @@ type MarkPublishedFn = (
   tx: Prisma.TransactionClient,
   id: string,
   publishedAt: Date,
+  recovery?: boolean,
 ) => Promise<void>;
 type MarkFailureFn = (
   tx: Prisma.TransactionClient,
@@ -180,51 +182,59 @@ describe("OutboxPublisherService", () => {
     service.onModuleDestroy();
   });
 
-  it("T01: publishes a pending message and marks it published", async () => {
-    const message = makeMessage();
-    const markPublished = jest
-      .fn<MarkPublishedFn>()
-      .mockResolvedValue(undefined);
-    const withPendingBatch = jest
-      .fn<WithPendingBatchFn>()
-      .mockImplementation(async (_batchSize, handler) =>
-        handler([message], {} as Prisma.TransactionClient),
+  // The same broker path publishes ordinary and recovered commands with distinct attempt accounting.
+  it.each([
+    [OUTBOX_STATUSES.pending, ASSESSMENT_EVENT_TYPES.createdOutbox, false],
+    [
+      OUTBOX_STATUSES.published,
+      ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
+      true,
+    ],
+  ])(
+    "T01: publishes a %s message and records its recovery flag",
+    async (status, eventType, recovery) => {
+      const message = makeMessage({ status, eventType });
+      const markPublished = jest
+        .fn<MarkPublishedFn>()
+        .mockResolvedValue(undefined);
+      const withPendingBatch = jest
+        .fn<WithPendingBatchFn>()
+        .mockImplementation(async (_batchSize, handler) =>
+          handler([message], {} as Prisma.TransactionClient),
+        );
+      const outboxRepository = makeOutboxRepository({
+        withPendingBatch,
+        markPublished,
+      });
+
+      const publish = jest.fn<PublishFn>().mockResolvedValue(undefined);
+      const rabbitMqClient = makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+        publish,
+      });
+
+      const service = new OutboxPublisherService(
+        outboxRepository,
+        rabbitMqClient,
+        makeConfigService(),
+        makeAuditWriter(),
       );
-    const outboxRepository = makeOutboxRepository({
-      withPendingBatch,
-      markPublished,
-    });
 
-    const publish = jest.fn<PublishFn>().mockResolvedValue(undefined);
-    const rabbitMqClient = makeRabbitMqClient({
-      ensureConnected: jest
-        .fn<EnsureConnectedFn>()
-        .mockResolvedValue(undefined),
-      publish,
-    });
+      await service.poll();
 
-    const service = new OutboxPublisherService(
-      outboxRepository,
-      rabbitMqClient,
-      makeConfigService(),
-      makeAuditWriter(),
-    );
-
-    await service.poll();
-
-    expect(publish).toHaveBeenCalledWith(
-      "lcsp.events",
-      ASSESSMENT_EVENT_TYPES.createdOutbox,
-      {
+      expect(publish).toHaveBeenCalledWith("lcsp.events", eventType, {
         foo: "bar",
-      },
-    );
-    expect(markPublished).toHaveBeenCalledWith(
-      {},
-      "outbox-1",
-      expect.any(Date),
-    );
-  });
+      });
+      expect(markPublished).toHaveBeenCalledWith(
+        {},
+        "outbox-1",
+        expect.any(Date),
+        recovery,
+      );
+    },
+  );
 
   it("[RED][ASM-RBAC-01] recovers a local authorization audit fallback without publishing it to RabbitMQ", async () => {
     const message = makeMessage({

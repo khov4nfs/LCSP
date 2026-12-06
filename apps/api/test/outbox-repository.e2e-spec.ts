@@ -1,10 +1,11 @@
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
 import {
   OUTBOX_AGGREGATE_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
 import { randomUUID } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { AssessmentDiscoveryRunStatus, type Prisma } from "@prisma/client";
 
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
 import { OutboxRepository } from "../src/platform/outbox/outbox.repository.js";
@@ -90,6 +91,84 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
     );
 
     expect(ids).toBeNull();
+  });
+
+  it("recovers a published Discovery command once while its scoped run remains unclaimed", async () => {
+    const ownerId = randomUUID();
+    const assessmentId = randomUUID();
+    await prisma.user.create({
+      data: {
+        id: ownerId,
+        email: `${ownerId}@example.test`,
+        passwordHash: "fixture",
+        emailVerified: true,
+        failedLoginCount: 0,
+      },
+    });
+    try {
+      await prisma.assessment.create({
+        data: {
+          id: assessmentId,
+          name: "Discovery delivery fixture",
+          ownerId,
+          domainCase: { create: {} },
+        },
+      });
+      const publishedAt = new Date(Date.now() - 10 * 60_000);
+      const runId = randomUUID();
+      await prisma.assessmentDiscoveryRun.create({
+        data: {
+          runId,
+          assessmentId,
+          requestedBy: ownerId,
+          idempotencyKey: runId,
+          requestDigest: "fixture",
+          repositorySnapshotId: "snapshot",
+          repositoryId: "repository",
+          repositoryCommit: "a".repeat(40),
+          repositoryScanJobId: "scan",
+          threadId: runId,
+        },
+      });
+      const discovery = {
+        aggregateId: assessmentId,
+        eventType: ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
+        status: OUTBOX_STATUSES.published,
+        publishedAt,
+        payload: { assessmentId, runId },
+      };
+      const command = await seed(discovery);
+      await seed({ ...discovery, publishedAt: new Date() });
+      await seed({ ...discovery, aggregateId: randomUUID() });
+      const ids = await repository.withPendingBatch(
+        10,
+        async (messages, tx) => {
+          for (const message of messages) {
+            await repository.markPublished(tx, message.id, publishedAt, true);
+          }
+          return messages.map((message) => message.id);
+        },
+      );
+      expect(ids).toEqual([command.id]);
+      expect(
+        await repository.withPendingBatch(10, async (messages) => messages),
+      ).toBeNull();
+
+      await prisma.assessmentDiscoveryRun.update({
+        where: { runId },
+        data: {
+          status: AssessmentDiscoveryRunStatus.RUNNING,
+          startedAt: new Date(),
+        },
+      });
+      await seed(discovery);
+      expect(
+        await repository.withPendingBatch(10, async (messages) => messages),
+      ).toBeNull();
+    } finally {
+      await prisma.assessment.deleteMany({ where: { id: assessmentId } });
+      await prisma.user.delete({ where: { id: ownerId } });
+    }
   });
 
   it("retries a failed row once its scheduled retry time is due", async () => {
