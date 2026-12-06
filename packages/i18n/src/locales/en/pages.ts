@@ -1013,6 +1013,7 @@ export const enPages = {
       auditSelected: "Audit selected rules",
       auditAll: "Audit all rules",
       retry: "Retry this audit",
+      retryFailedRules: "Retry failed rules",
       retryFailed: "The audit could not be restarted. Refresh and try again.",
       viewResult: "View result",
       viewActivity: "View activity",

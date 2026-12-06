@@ -54,6 +54,7 @@ import { RULE_AUDIT_PICKER_MODES, RuleAuditPicker } from "./rule-audit-picker";
  * Business purpose: Coordinate the customer Assessment Decision Workspace tabs, URL location synchronization, and runtime status panels for one assessment.
  * Business rules:
  * - Overview, Information requests, Findings, Source & evidence, and Report tabs share the same owner-authorized assessment projection.
+ * - Workspace header keeps Pause/Resume runtime controls accessible across all tabs for active or paused runs regardless of audit mode.
  * - Completed report artifacts, downloads, and interim report previews belong exclusively inside the dedicated Report tab rather than the bottom of Information requests.
  * Execution flow:
  * 1. Load assessment detail, repository setup, requests, events, and rule catalog state.
@@ -358,7 +359,7 @@ export function AssessmentChatView({
       assessmentId={assessmentId}
       mode={mode}
       paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
-      runtimeControls={ruleOutcomeSummary ? undefined : runtimeControls}
+      runtimeControls={undefined}
       awaitingContinuation={awaitingContinuation}
       onRunStarted={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
       // An open audit shows its frozen selection and can link to its live status.
@@ -390,32 +391,33 @@ export function AssessmentChatView({
       <AssessmentWorkspaceLayout
         title={formatAssessmentDisplayName(assessment.name)}
         subtitle={scopeSubtitle || undefined}
+        // Why: Pause and Resume controls disappeared across tabs when CUSTOMER_SELECTED assessments rendered actions without runtimeControls.
+        // How: Always pass runtimeControls in header actions across all tabs (paired with "Audit selected rules" on Overview) and remove duplicate banner controls.
+        // Invariant: One authoritative Pause/Resume control lives in the workspace header whenever the backend runtime permits pausing or resuming.
         actions={
           !isCustomerSelected ? (
             runtimeControls
           ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
-            >
-              {resolveAppMessage(
-                "pages.assessmentWorkspace.overview.auditSelectedRules",
-              )}
-            </Button>
-          ) : undefined
+            <>
+              {runtimeControls}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
+              >
+                {resolveAppMessage(
+                  "pages.assessmentWorkspace.overview.auditSelectedRules",
+                )}
+              </Button>
+            </>
+          ) : (
+            runtimeControls
+          )
         }
         banner={
-          // Keep the shared assessment summary above every tab, including progress.
+          // Keep the shared assessment summary above every tab without duplicating header runtime controls.
           isCustomerSelected && ruleOutcomeSummary ? (
-            <AssessmentScopeBanner
-              summary={ruleOutcomeSummary}
-              controls={
-                activeTab === ASSESSMENT_WORKSPACE_TABS.progress
-                  ? runtimeControls
-                  : undefined
-              }
-            />
+            <AssessmentScopeBanner summary={ruleOutcomeSummary} />
           ) : null
         }
         activeTab={activeTab}

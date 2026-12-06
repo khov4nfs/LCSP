@@ -66,3 +66,39 @@ export function deriveAuditRunState(
   if (waiting && !working) return AUDIT_RUN_STATES.WAITING;
   return AUDIT_RUN_STATES.RUNNING;
 }
+
+/**
+ * Business purpose: Extract the deduplicated assessment rule IDs that failed or were interrupted so recovery actions re-run only unfinished work.
+ * Business rules:
+ * - Only rules in FAILED or INTERRUPTED progress states qualify for failed-only restoration.
+ * - Completed (RESULT_READY), waiting, stale, or actively running rules are never included.
+ * Execution flow:
+ * 1. Filter supplied items to FAILED or INTERRUPTED progress.
+ * 2. Return unique assessmentRuleId strings preserving their original order.
+ * Failure cases:
+ * - Empty inputs or runs without failures yield an empty array without fabricating targets.
+ * Side effects:
+ * - Pure; reads supplied progress snapshots with no persistence or network calls.
+ */
+export function failedRuleIdsOf(
+  items: readonly { assessmentRuleId: string; progress: string }[],
+): string[] {
+  // Why: Restoring failed rules must isolate ONLY failed/interrupted rules so completed decisions remain untouched.
+  // How: Collect unique IDs in order where durable progress is FAILED or INTERRUPTED.
+  // Invariant: Never returns RESULT_READY or unrequested rule IDs.
+  const seen = new Set<string>();
+  const failed: string[] = [];
+  for (const item of items) {
+    if (
+      item.progress !== RULE_AUDIT_PROGRESS_STATES.FAILED &&
+      item.progress !== RULE_AUDIT_PROGRESS_STATES.INTERRUPTED
+    ) {
+      continue;
+    }
+    if (!seen.has(item.assessmentRuleId)) {
+      seen.add(item.assessmentRuleId);
+      failed.push(item.assessmentRuleId);
+    }
+  }
+  return failed;
+}

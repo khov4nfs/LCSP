@@ -1026,6 +1026,146 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
   ]).toEqual([1, 19, 20]);
 });
 
+it("[RED] preserves FAILED catalog progress for an unresolved rule from a prior failed request after another rule finishes later", async () => {
+  const tx = {
+    $queryRaw: () => Promise.resolve([]),
+    assessment: {
+      findUnique: () =>
+        Promise.resolve({
+          id: ASSESSMENT,
+          ownerId: OWNER,
+          lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+          domainCase: {
+            assessmentId: ASSESSMENT,
+            auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+            auditRequestRevision: 2,
+            caseRevision: 0,
+            ruleSetVersionId: RULE_SET,
+            repositorySnapshotId: SNAPSHOT,
+            repositoryCommit: COMMIT,
+          },
+          repositoryPin: null,
+          ruleSetPin: null,
+        }),
+    },
+    complianceRuleSetVersion: {
+      findUnique: () =>
+        Promise.resolve({
+          id: RULE_SET,
+          ruleSetDigest: "digest",
+        }),
+    },
+    assessmentRule: {
+      count: () => Promise.resolve(3),
+      findMany: () =>
+        Promise.resolve([
+          {
+            assessmentRuleId: "Rule-1",
+            assessmentRuleVersion: "v1",
+            concept: "Rule 1",
+            legalIntent: "Intent 1",
+            contract: null,
+            legalRequirementLinks: [],
+          },
+          {
+            assessmentRuleId: "Rule-2",
+            assessmentRuleVersion: "v1",
+            concept: "Rule 2",
+            legalIntent: "Intent 2",
+            contract: null,
+            legalRequirementLinks: [],
+          },
+          {
+            assessmentRuleId: "Rule-3",
+            assessmentRuleVersion: "v1",
+            concept: "Rule 3",
+            legalIntent: "Intent 3",
+            contract: null,
+            legalRequirementLinks: [],
+          },
+        ]),
+    },
+    assessmentRuleAuditItem: {
+      findMany: () =>
+        Promise.resolve([
+          {
+            assessmentRuleId: "Rule-1",
+            request: { status: RULE_AUDIT_STATUSES.FAILED, requestRevision: 1 },
+          },
+          {
+            assessmentRuleId: "Rule-2",
+            request: { status: RULE_AUDIT_STATUSES.FAILED, requestRevision: 1 },
+          },
+          {
+            assessmentRuleId: "Rule-3",
+            request: {
+              status: RULE_AUDIT_STATUSES.COMPLETED,
+              requestRevision: 2,
+            },
+          },
+        ]),
+    },
+    assessmentDecisionCoverage: {
+      findMany: () =>
+        Promise.resolve([
+          {
+            assessmentRuleId: "Rule-1",
+            resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+            currentDecisionId: DECISION,
+            currentDecision: {
+              state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+              compliance: "COMPLIANT",
+              decision: null,
+            },
+          },
+          {
+            assessmentRuleId: "Rule-2",
+            resolutionState: DECISION_RESOLUTION_STATES.PENDING,
+            currentDecisionId: null,
+            currentDecision: null,
+          },
+          {
+            assessmentRuleId: "Rule-3",
+            resolutionState: DECISION_RESOLUTION_STATES.RESOLVED,
+            currentDecisionId: randomUUID(),
+            currentDecision: {
+              state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+              compliance: "COMPLIANT",
+              decision: null,
+            },
+          },
+        ]),
+    },
+    assessmentHumanRequest: {
+      findMany: () => Promise.resolve([]),
+    },
+    assessmentRuleAuditRequest: {
+      findFirst: () =>
+        Promise.resolve({
+          requestId: randomUUID(),
+          status: RULE_AUDIT_STATUSES.COMPLETED,
+          rules: [{ assessmentRuleId: "Rule-3" }],
+        }),
+    },
+    ruleCatalogGroupMembership: {
+      findMany: () => Promise.resolve([]),
+    },
+  };
+  const service = new AssessmentRuleAuditService(
+    { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } as never,
+    { enqueue: jest.fn() } as never,
+    {
+      loadPins: jest.fn(),
+    } as never,
+    { record: jest.fn() } as never,
+  );
+  const view = await service.catalog(ASSESSMENT, OWNER, randomUUID(), 0, 10);
+  const byId = new Map(view.rules.map((r) => [r.assessmentRuleId, r.progress]));
+  expect(byId.get("Rule-1")).toBe(RULE_AUDIT_PROGRESS_STATES.RESULT_READY);
+  expect(byId.get("Rule-2")).toBe(RULE_AUDIT_PROGRESS_STATES.FAILED);
+  expect(byId.get("Rule-3")).toBe(RULE_AUDIT_PROGRESS_STATES.RESULT_READY);
+});
+
 it("rejects selected-rule audit submit with 402 PAYMENT_REQUIRED when customer wallet has zero spendable balance", async () => {
   const f = submitFixture();
   f.tx.billingWallet.findUnique.mockResolvedValue({
