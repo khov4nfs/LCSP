@@ -447,13 +447,6 @@ function RequestDetailDialog({
                       answerSubmit.submittingRequestId ===
                       matchingRequest.requestId
                     }
-                    failed={
-                      answerSubmit.failedRequestId === matchingRequest.requestId
-                    }
-                    staleConflict={
-                      answerSubmit.staleConflictRequestId ===
-                      matchingRequest.requestId
-                    }
                     onSubmit={async (answer) => {
                       await answerSubmit.submit(answer, matchingRequest);
                       await queryClient.invalidateQueries({

@@ -101,6 +101,8 @@ export function useStructuredAnswerSubmit(
         setStaleConflictRequestId(target.requestId);
         replay.current.delete(target.requestId);
         void queryClient.invalidateQueries({ queryKey: ["assessment", assessmentId] });
+        // The requests dashboard reads revisions from the tracking cache, so refresh it too.
+        void queryClient.invalidateQueries({ queryKey: ["tracking"] });
       } else {
         setFailedRequestId(target.requestId);
       }

@@ -429,7 +429,7 @@ function TextAnswer(props: StructuredAnswerControlProps) {
       className="flex flex-col gap-2"
     >
       {/* Keep the same input mounted through resize so the draft, selection and validation stay intact. */}
-      <div className="relative min-w-0 rounded-2xl border border-input bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring">
+      <div className="flex min-w-0 items-stretch gap-1.5 rounded-2xl border border-input bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring">
         <label htmlFor={id} className="sr-only">
           {t("pages.assessmentConversation.answer.textLabel")}
         </label>
@@ -440,7 +440,7 @@ function TextAnswer(props: StructuredAnswerControlProps) {
           aria-invalid={invalid}
           placeholder={t("pages.assessmentConversation.answer.textLabel")}
           className={cn(
-            "field-sizing-content min-h-9 resize-none overflow-y-auto border-0 bg-transparent pl-3 pr-12 shadow-none focus-visible:ring-0 dark:bg-transparent",
+            "field-sizing-content min-h-9 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent pl-3 pr-1 shadow-none focus-visible:ring-0 dark:bg-transparent",
             expanded ? "h-[min(55dvh,36rem)]" : "max-h-48",
           )}
           {...answerField}
@@ -459,47 +459,49 @@ function TextAnswer(props: StructuredAnswerControlProps) {
             }
           }}
         />
-        {overflowing || expanded ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={resizeLabel}
-                  aria-controls={id}
-                  aria-expanded={expanded}
-                  className="absolute right-2 top-2"
-                  onClick={() => {
-                    setExpanded(!expanded);
-                    textareaRef.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  {expanded ? <Minimize2Icon aria-hidden="true" /> : <Maximize2Icon aria-hidden="true" />}
-                </Button>
-              }
-            />
-            <TooltipContent>{resizeLabel}</TooltipContent>
-          </Tooltip>
-        ) : null}
-        <Button
-          type="submit"
-          size="icon-sm"
-          className="absolute bottom-2 right-2"
-          disabled={unavailable}
-          aria-label={t(
-            props.pending
-              ? "pages.assessmentConversation.answer.sending"
-              : "pages.assessmentConversation.answer.send",
-          )}
-        >
-          {props.pending ? (
-            <Spinner aria-hidden="true" />
-          ) : (
-            <SendHorizontalIcon aria-hidden="true" />
-          )}
-        </Button>
+        <div className={cn("flex shrink-0 flex-col items-center gap-1", overflowing || expanded ? "justify-between" : "justify-end")}>
+          {overflowing || expanded ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={resizeLabel}
+                    aria-controls={id}
+                    aria-expanded={expanded}
+                    className="shrink-0"
+                    onClick={() => {
+                      setExpanded(!expanded);
+                      textareaRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {expanded ? <Minimize2Icon aria-hidden="true" /> : <Maximize2Icon aria-hidden="true" />}
+                  </Button>
+                }
+              />
+              <TooltipContent>{resizeLabel}</TooltipContent>
+            </Tooltip>
+          ) : null}
+          <Button
+            type="submit"
+            size="icon-sm"
+            className="shrink-0"
+            disabled={unavailable}
+            aria-label={t(
+              props.pending
+                ? "pages.assessmentConversation.answer.sending"
+                : "pages.assessmentConversation.answer.send",
+            )}
+          >
+            {props.pending ? (
+              <Spinner aria-hidden="true" />
+            ) : (
+              <SendHorizontalIcon aria-hidden="true" />
+            )}
+          </Button>
+        </div>
       </div>
       {invalid ? (
         <p role="alert" className="text-xs text-destructive">
