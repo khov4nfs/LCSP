@@ -2,7 +2,11 @@ import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 // Seed observations through the same adapter used by production.
 import { createTelemetryFixture } from "./support/usage-telemetry-fixture.js";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import {
+  AdmissionFundingPrincipal,
+  AdmissionState,
+  PrismaClient,
+} from "@prisma/client";
 import {
   afterAll,
   beforeAll,
@@ -145,6 +149,75 @@ describe("assessment delete billing retention", () => {
     expect(
       await prisma.assessment.findUnique({ where: { id: f.assessmentId } }),
     ).not.toBeNull();
+  });
+
+  // Deleting an assessment must detach admissions while preserving financial history.
+  it("detaches assessment admissions and closes only unused provider authority", async () => {
+    const f = await fixture();
+    const admissionIds = [id(), id()];
+    try {
+      await prisma.billableInvocationAdmission.createMany({
+        data: admissionIds.map((admissionId, index) => ({
+          id: admissionId,
+          invocationId: admissionId,
+          admissionRequestId: admissionId,
+          requestFingerprint: admissionId,
+          logicalOperationId: admissionId,
+          fundingPrincipal: AdmissionFundingPrincipal.CUSTOMER_WALLET,
+          userId: f.user.id,
+          walletId: f.wallet.id,
+          assessmentId: f.assessmentId,
+          runId: id(),
+          executionLeaseToken: id(),
+          agentRole: "assessment-root",
+          operationType: "ASSESSMENT",
+          requestedModel: "fixture",
+          resolvedProvider: "test",
+          resolvedModel: "fixture",
+          runtimePolicyVersion: "fixture",
+          appliedMaxOutputTokens: 50,
+          maximumExposureMicrocredits: 50n,
+          initialExposureMicrocredits: 50n,
+          capabilityDigest: admissionId,
+          expiresAt: new Date(Date.now() + 60_000),
+          correlationId: id(),
+          state: index === 0 ? AdmissionState.ADMITTED : AdmissionState.SETTLED,
+          chargedMicrocredits: index === 0 ? null : 5n,
+        })),
+      });
+      await billingPrisma.$transaction(async (tx) => {
+        await retention.detachAssessment(f.assessmentId, tx);
+        await tx.assessment.delete({ where: { id: f.assessmentId } });
+      });
+      const admissions = await prisma.billableInvocationAdmission.findMany({
+        where: { id: { in: admissionIds } },
+      });
+      expect(admissions).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: admissionIds[0],
+            assessmentId: null,
+            state: AdmissionState.CONFIRMED_NO_USAGE,
+            maximumExposureMicrocredits: 0n,
+          }),
+          expect.objectContaining({
+            id: admissionIds[1],
+            assessmentId: null,
+            state: AdmissionState.SETTLED,
+            chargedMicrocredits: 5n,
+          }),
+        ]),
+      );
+      expect(
+        await prisma.billingWallet.findUniqueOrThrow({
+          where: { id: f.wallet.id },
+        }),
+      ).toMatchObject({ availableCredits: 500n, reservedCredits: 0n });
+    } finally {
+      await prisma.billableInvocationAdmission.deleteMany({
+        where: { id: { in: admissionIds } },
+      });
+    }
   });
 
   it("blocks owner transfer while a durable deletion fence exists", async () => {

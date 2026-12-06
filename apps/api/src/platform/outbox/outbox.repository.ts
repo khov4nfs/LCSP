@@ -24,7 +24,10 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   ROOT_CAPACITY_ID,
 } from "@lcsp/contracts/assessment-domain";
-import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
+import {
+  AGENT_EXECUTION_STATES,
+  ASSESSMENT_LIFECYCLE_STATES,
+} from "@lcsp/contracts/assessment";
 
 export interface OutboxDlqRow {
   id: string;
@@ -122,7 +125,8 @@ export class OutboxRepository {
    * Business rules:
    * - Legacy publishers cannot select OWNED_PENDING; isolated Assessment events require their enrolled DB login.
    * - Every retry respects its UTC backoff and row locks remain held until the publication handler finishes.
-   * - Published Discovery commands without a prior retry have one recovery delivery after five minutes if the scoped run has never been claimed.
+   * - A published Discovery command without a prior retry has one recovery after five minutes if its run has never been claimed.
+   * - A published Root command without a prior retry has one recovery after five seconds if its assessment is active and its command has never received a slot.
    * Execution flow:
    * 1. Lock a bounded, oldest-first batch of ordinary or authorized isolated deliveries with SKIP LOCKED.
    * 2. Rehydrate and handle each event in that transaction, or return null for an empty batch.
@@ -160,19 +164,41 @@ export class OutboxRepository {
             )
           )
           OR (
-            -- A broker confirm proves publication, not that Discovery acquired its lease.
-            -- Reuse the original command once after the claim grace period.
+            -- A broker confirm does not guarantee a Discovery lease or Root slot.
+            -- Recover the original command only while it has no execution receipt.
             status = ${OUTBOX_STATUSES.published}
-            AND "eventType" = ${ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED}
             AND attempts = 0
-            AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 minutes'
-            AND EXISTS (
-              SELECT 1 FROM "AssessmentDiscoveryRun" discovery
-              WHERE discovery."assessmentId" = "OutboxMessage"."aggregateId"
-                AND discovery."assessmentId" = "OutboxMessage".payload->>'assessmentId'
-                AND discovery."runId"::text = "OutboxMessage".payload->>'runId'
-                AND discovery.status::text = ${AssessmentDiscoveryRunStatus.QUEUED}
-                AND discovery."startedAt" IS NULL
+            AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 seconds'
+            AND (
+              (
+                "eventType" = ${ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED}
+                AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 minutes'
+                AND EXISTS (
+                  SELECT 1 FROM "AssessmentDiscoveryRun" discovery
+                  WHERE discovery."assessmentId" = "OutboxMessage"."aggregateId"
+                    AND discovery."assessmentId" = "OutboxMessage".payload->>'assessmentId'
+                    AND discovery."runId"::text = "OutboxMessage".payload->>'runId'
+                    AND discovery.status::text = ${AssessmentDiscoveryRunStatus.QUEUED}
+                    AND discovery."startedAt" IS NULL
+                )
+              )
+              OR (
+                "eventType" = ${ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED}
+                AND EXISTS (
+                  SELECT 1 FROM "AssessmentRootAdmissionRequest" admission
+                  JOIN "Assessment" assessment ON assessment.id = admission."assessmentId"
+                  WHERE admission."commandId" = "OutboxMessage".id
+                    AND admission."assessmentId" = "OutboxMessage"."aggregateId"
+                    AND assessment."lifecycleState"::text = ${ASSESSMENT_LIFECYCLE_STATES.ACTIVE}
+                    AND admission."admittedRunId" IS NULL
+                    AND admission."deliveredAt" IS NULL
+                    AND admission."completedAt" IS NULL
+                    AND NOT EXISTS (
+                      SELECT 1 FROM "AssessmentRootExecutionSlot" slot
+                      WHERE slot."commandId" = admission."commandId"
+                    )
+                )
+              )
             )
             AND NOT EXISTS (
               SELECT 1 FROM "AssessmentExecutionIsolation" isolation
@@ -255,16 +281,16 @@ export class OutboxRepository {
   }
 
   /**
-   * Business purpose: Record broker confirmation without repeatedly recovering an unclaimed Discovery command.
+   * Business purpose: Record broker confirmation without repeatedly recovering an unclaimed Assessment command.
    * Business rules:
-   * - Only an already published Discovery command selected for recovery consumes an extra attempt on confirmation.
+   * - Only an already published Discovery or Root command selected for recovery consumes an extra attempt on confirmation.
    * Execution flow:
    * 1. Update the locked message's publication status and confirmation timestamp.
    * 2. For a recovery delivery, persist the attempt in the same update.
    * Failure cases:
    * - A persistence failure rolls back the confirmation and preserves the same idempotent command identity.
    * Side effects:
-   * - Updates the outbox only. The worker still claims the Discovery lease through the existing API.
+   * - Updates the outbox only. The worker still claims the Discovery lease or Root slot through the existing API.
    */
   async markPublished(
     tx: Prisma.TransactionClient,

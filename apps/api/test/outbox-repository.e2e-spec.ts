@@ -1,11 +1,18 @@
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
-import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import {
+  ASSESSMENT_DISCOVERY_COMMAND_TYPES,
+  ASSESSMENT_ROOT_COMMAND_TYPES,
+} from "@lcsp/contracts/assessment-domain";
 import {
   OUTBOX_AGGREGATE_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
 import { randomUUID } from "node:crypto";
-import { AssessmentDiscoveryRunStatus, type Prisma } from "@prisma/client";
+import {
+  AssessmentDiscoveryRunStatus,
+  AssessmentLifecycleState,
+  type Prisma,
+} from "@prisma/client";
 
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
 import { OutboxRepository } from "../src/platform/outbox/outbox.repository.js";
@@ -93,7 +100,7 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
     expect(ids).toBeNull();
   });
 
-  it("recovers a published Discovery command once while its scoped run remains unclaimed", async () => {
+  it("recovers published Root and Discovery commands once while their scoped work remains unclaimed", async () => {
     const ownerId = randomUUID();
     const assessmentId = randomUUID();
     await prisma.user.create({
@@ -111,6 +118,7 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
           id: assessmentId,
           name: "Discovery delivery fixture",
           ownerId,
+          lifecycleState: AssessmentLifecycleState.ACTIVE,
           domainCase: { create: {} },
         },
       });
@@ -138,6 +146,26 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
         payload: { assessmentId, runId },
       };
       const command = await seed(discovery);
+      // A confirmed Root publication may still lack any physical admission receipt.
+      const root = await seed({
+        ...discovery,
+        eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+        publishedAt: new Date(Date.now() - 6_000),
+      });
+      await prisma.assessmentRootAdmissionRequest.create({
+        data: { commandId: root.id, assessmentId },
+      });
+      const admittedRoot = await seed({
+        ...discovery,
+        eventType: root.eventType,
+      });
+      await prisma.assessmentRootAdmissionRequest.create({
+        data: {
+          commandId: admittedRoot.id,
+          assessmentId,
+          admittedRunId: randomUUID(),
+        },
+      });
       await seed({ ...discovery, publishedAt: new Date() });
       await seed({ ...discovery, aggregateId: randomUUID() });
       const ids = await repository.withPendingBatch(
@@ -149,7 +177,7 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
           return messages.map((message) => message.id);
         },
       );
-      expect(ids).toEqual([command.id]);
+      expect(ids?.sort()).toEqual([command.id, root.id].sort());
       expect(
         await repository.withPendingBatch(10, async (messages) => messages),
       ).toBeNull();
@@ -162,6 +190,18 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
         },
       });
       await seed(discovery);
+      // Cancellation leaves no authority to recover an unadmitted audit.
+      await prisma.assessment.update({
+        where: { id: assessmentId },
+        data: { lifecycleState: AssessmentLifecycleState.CANCELLED },
+      });
+      const cancelledRoot = await seed({
+        ...discovery,
+        eventType: root.eventType,
+      });
+      await prisma.assessmentRootAdmissionRequest.create({
+        data: { commandId: cancelledRoot.id, assessmentId },
+      });
       expect(
         await repository.withPendingBatch(10, async (messages) => messages),
       ).toBeNull();

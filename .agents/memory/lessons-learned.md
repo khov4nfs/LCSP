@@ -757,3 +757,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: Subsequent outbox polls excluded published rows even while their Discovery run had never been claimed. The first delivery's disappearance was not established.
 - Invariant: Recover the exact unclaimed run once under its original command identity after the claim grace period. Keep the existing worker lease as the execution authority.
 - Verification: Replaying the existing production command led to worker claim and Discovery completion. The PostgreSQL regression verified bounded recovery and exclusion of fresh, mismatched and claimed commands.
+
+### 2026-12-06 — Root admission can outlive broker delivery
+- Incident: A one-rule audit remained queued with free Root capacity and an already published command that was absent from the broker queues.
+- Root cause: Published-command recovery matched Discovery leases only. The Root command had no admission or physical slot receipt.
+- Invariant: Recover an active assessment's original Root command once after five seconds when all admission receipts are absent. Keep broker publication distinct from the worker's authoritative slot claim.
+- Verification: Replaying the original production command acquired a slot and started the audit. A later assessment cancellation fenced execution. The PostgreSQL regression verifies recovery and excludes admitted or cancelled work.
+
+### 2026-12-06 — Assessment erasure retains billable admission history
+- Incident: Fogewise revoked a Root lease and erased runtime state, but the final assessment delete failed on the billable admission foreign key.
+- Root cause: The assessment billing retention adapter detached usage telemetry while leaving admission records linked.
+- Invariant: Close unconsumed authority before detaching admissions, then retain outcome and settlement history without changing wallet balances or the lease fence.
+- Verification: The migrated PostgreSQL test reproduced the exact production FK failure before the fix and passed afterward, including preservation of settled charges.
