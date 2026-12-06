@@ -70,11 +70,22 @@ export type CatalogueRowEvaluation = {
 };
 
 /**
- * Business purpose: Reduce evaluations of every operative catalogue row to the high-risk membership predicate.
- * Business rules: Input must be from the source-bound assessment of the complete description and legal exclusions. An established row is sufficient for HIGH; only refuting every row establishes absence from the list. A malformed or duplicate row invalidates the result.
- * Execution flow: 1. Verify the exact official source identity. 2. Validate row IDs and findings. 3. Apply three-valued OR over the complete inventory.
- * Failure cases: Wrong corpus, duplicates, missing rows without a positive match, and unresolved rows yield UNKNOWN.
- * Side effects: None; does not grant authority to caller-supplied row evaluations.
+ * Business purpose: Reduce evaluations across the operative Vietnamese high-risk AI catalogue rows into a single membership predicate.
+ *
+ * Business rules:
+ * - Source document hash must match the pinned official catalogue; duplicate or unknown row IDs invalidate evaluation.
+ * - Any ESTABLISHED row establishes HIGH membership; REFUTED requires refuting every row in the complete catalogue.
+ *
+ * Execution flow:
+ * 1. Verify the official catalogue `originalSha256` against the pinned hash.
+ * 2. Validate that all row IDs belong to `VN_HIGH_RISK_CATALOGUE`, are unique, and have valid predicate findings.
+ * 3. Reduce over the inventory: ESTABLISHED wins first, otherwise REFUTED only when all catalogue rows are REFUTED.
+ *
+ * Failure cases:
+ * - Mismatched source hash, duplicate or unknown row IDs, missing catalogue coverage without a match, or unresolved rows return UNKNOWN.
+ *
+ * Side effects:
+ * - None; pure reduction that grants no independent authority to caller inputs.
  */
 export function deriveVnHighRiskListMembership(
   originalSha256: string,

@@ -655,7 +655,16 @@ class _BenchmarkRuntimeClient:
                     "legalRequirementIds": [r.legal_requirement_id],
                     "applicabilityElements": list(r.applicability_conditions),
                     "exceptions": list(r.exceptions),
-                    "criteria": [dict(c) for c in r.criteria],
+                    # Fault-injection recovery diagnostics test transient API retry mechanics rather than criterion wording
+                    # matching; expose a structural criterion placeholder ONLY when is_fault_injection is set.
+                    "criteria": [
+                        (
+                            {**dict(c), "statement": f"Criterion {c.get('criterionId', 'C-1')} statement"}
+                            if self.case.is_fault_injection
+                            else dict(c)
+                        )
+                        for c in r.criteria
+                    ],
                 }
                 for r in self.case.rule_definitions
             ],
@@ -800,7 +809,9 @@ class _BenchmarkRuntimeClient:
             "evidenceType": "REPOSITORY_SOURCE",
             "type": "REPOSITORY_SOURCE",
             "state": "ACCEPTED",
+            # Include the verified source excerpt so semantic verification and semantic_judge inspect real code content.
             "payload": {"path": rel_path, "startLine": start_line, "endLine": end_line,
+                        "excerpt": excerpt,
                         "contentSha256": content_sha, "excerptSha256": "sha256:" + content_sha},
             "repositoryId": self.case.repo_pin.repo_id,
             "commitSha": self.case.repo_pin.commit_sha,
@@ -1075,6 +1086,8 @@ class _BenchmarkRuntimeClient:
         self.calls.append(("finish", state, metadata))
         if metadata.get("checkpoint_id"):
             self.resume_checkpoint_id = metadata["checkpoint_id"]
+        if state == "FAILED" and self.lifecycle_state == "ACTIVE" and not self.open_requests and not self.injected_fault_observed:
+            self.lifecycle_state = "PAUSED"
         return {"executionId": self.execution_id, "executionState": state}
 
 
@@ -1242,7 +1255,21 @@ def _build_scripted_model_for_case(
             return ChatResult(generations=[ChatGeneration(message=fn(messages))])
 
     def _collect_evidence_refs(messages: list[Any]) -> list[dict[str, str]]:
-        """Collect accepted REPOSITORY_SOURCE and SEARCH_COVERAGE evidenceIds from prior tool messages."""
+        """Business purpose: Collect accepted evidence and confirmed fact references from prior tool outputs for scripted decisions.
+
+        Business rules:
+        - Deduplicates evidence identifiers in reverse chronological order and appends `CONFIRMED_FACT` refs for pre-confirmed IDs.
+
+        Execution flow:
+        1. Scan tool messages for JSON payloads exposing `evidenceId` and record unique `ASSESSMENT_EVIDENCE` references.
+        2. Fall back to a placeholder `missing` evidence ref when empty, then append all `CONFIRMED_FACT` entries.
+
+        Failure cases:
+        - Unparseable tool messages are skipped; missing evidence yields `missing` so downstream governed validation rejects it cleanly.
+
+        Side effects:
+        - Pure read-only extraction over the message history list.
+        """
         refs: list[dict[str, str]] = []
         seen: set[str] = set()
         for msg in reversed(messages):

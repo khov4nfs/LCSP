@@ -28,6 +28,21 @@ class RuleSelectionCandidate:
     rationale: str
 
     def to_dict(self) -> dict[str, Any]:
+        """Business purpose: Serialize a semantic rule selection candidate into the API/audit camelCase contract.
+
+        Business rules:
+        - Preserves tuple order for matched use cases and verified evidence references without inventing missing fields.
+
+        Execution flow:
+        1. Map dataclass fields to camelCase keys and convert tuple collections to JSON lists.
+        2. Return the serialized candidate dictionary.
+
+        Failure cases:
+        - Invalid non-dataclass field mutations fail natively rather than emitting partial candidates.
+
+        Side effects:
+        - Pure read-only serialization with no persistence or network calls.
+        """
         return {
             "assessmentRuleId": self.assessment_rule_id,
             "recommended": self.recommended,
@@ -52,6 +67,17 @@ def select_semantic_rules(
     - Never adds rules outside `authorized_rules` (preserves user-selected assessment scope).
     - Never trusts unverified boolean flags or hardcodes `is_fresh=True`.
     - Derives `is_fresh` from `pinned_commit` and `counterevidence_checked` from rule-bound `SEARCH_COVERAGE`.
+
+    Execution flow:
+    1. Index lexical candidate hints and ACCEPTED evidence items by identifier.
+    2. For each authorized rule, compute semantic overlap with observed AI use cases and validate referenced evidence freshness and search coverage.
+    3. Evaluate evidence sufficiency and emit `RuleSelectionCandidate` entries with recommendation disposition.
+
+    Failure cases:
+    - Rules without valid `assessmentRuleId` are skipped, and missing/stale evidence or missing semantic overlap marks `recommended=False`.
+
+    Side effects:
+    - Pure read-only selection over caller-supplied inventories with no API or database mutations.
     """
     lexical_by_rule = {
         str(c.get("assessmentRuleId") or ""): c

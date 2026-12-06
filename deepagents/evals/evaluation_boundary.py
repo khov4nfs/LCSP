@@ -74,7 +74,7 @@ class EvaluationProviderSettings(BaseModel):
 
     model_route: str = Field(min_length=1)
     temperature: float = Field(ge=0.0, le=2.0, default=0.0)
-    max_input_tokens: int = Field(ge=1, default=32768)
+    max_input_tokens: int = Field(ge=1, default=65536)
     max_output_tokens: int = Field(ge=1, default=4096)
     max_model_calls_per_trial: int = Field(ge=1, default=12)
     max_trial_budget_usd: float | None = Field(ge=0.0, default=None)
@@ -139,7 +139,7 @@ def provider_settings_from_config(config: RunConfig) -> EvaluationProviderSettin
     return EvaluationProviderSettings(
         model_route=config.model_route,
         temperature=0.0 if config.temperature is None else config.temperature,
-        max_input_tokens=32768 if config.max_input_tokens is None else config.max_input_tokens,
+        max_input_tokens=65536 if config.max_input_tokens is None else config.max_input_tokens,
         max_output_tokens=4096 if config.max_output_tokens is None else config.max_output_tokens,
         max_model_calls_per_trial=12 if config.max_model_calls_per_trial is None else config.max_model_calls_per_trial,
         max_trial_budget_usd=config.max_trial_budget_usd,

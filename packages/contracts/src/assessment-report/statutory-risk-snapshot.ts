@@ -30,11 +30,22 @@ export const statutoryRiskSnapshotSchema = z.strictObject({
 export type StatutoryRiskSnapshot = z.infer<typeof statutoryRiskSnapshotSchema>;
 
 /**
- * Business purpose: Compute statutory classification from source-bound predicates.
- * Business rules: Missing catalogue rows cannot establish exclusion; only the server verifies effective sources.
- * Execution flow: 1. Validate row identities. 2. Derive membership. 3. Apply statutory precedence.
- * Failure cases: Duplicate/unknown rows and incomplete material predicates yield UNKNOWN.
- * Side effects: None.
+ * Business purpose: Compute the VN statutory AI risk classification from source-bound predicates and verified sources.
+ *
+ * Business rules:
+ * - Catalogue rows must uniquely match allowed official entries; missing or duplicate rows prevent exclusion.
+ * - All three pinned statutory source documents must be present and effective on or before `asOfDate`.
+ *
+ * Execution flow:
+ * 1. Validate catalogue row identifiers and uniqueness, plus exact pinned source roles, hashes, and effective dates.
+ * 2. Derive high-risk list membership from the evaluated catalogue rows.
+ * 3. Classify the statutory risk outcome using `classifyReviewedVnAiRisk`.
+ *
+ * Failure cases:
+ * - Duplicate/unknown rows, mismatched source pins, or incomplete material predicates downgrade classification to UNKNOWN.
+ *
+ * Side effects:
+ * - None; pure statutory calculation with no database or network calls.
  */
 export function calculateStatutoryRisk(snapshot: Pick<StatutoryRiskSnapshot, "asOfDate" | "effectiveSourcesVerified" | "predicates" | "sources">) {
   const allowed = new Set<string>(VN_HIGH_RISK_CATALOGUE.map(row => row.id));
@@ -56,11 +67,22 @@ export function calculateStatutoryRisk(snapshot: Pick<StatutoryRiskSnapshot, "as
 }
 
 /**
- * Business purpose: Reject altered statutory results and foreign evidence at report read time.
- * Business rules: The classification must reproduce under the pinned policy and all evidence must belong to the report.
- * Execution flow: 1. Compare legal source pin. 2. Check evidence membership. 3. Recompute classification.
- * Failure cases: Invalid bindings or changed level return false.
- * Side effects: None.
+ * Business purpose: Reject altered statutory risk snapshots or foreign evidence bindings at report read time.
+ *
+ * Business rules:
+ * - Every non-UNKNOWN predicate must cite at least one legal reference and one non-coverage report evidence item.
+ * - The stored status, riskLevel, and policyVersion must exactly match recalculation under `calculateStatutoryRisk`.
+ *
+ * Execution flow:
+ * 1. Collect non-coverage evidence IDs from the immutable report and check `legalSourceVersionId` matches `sourceId`.
+ * 2. Validate that all predicate evidence IDs exist in the report and non-UNKNOWN predicates carry both evidence and legal refs.
+ * 3. Recompute statutory classification and assert exact equality on status, riskLevel, and policyVersion.
+ *
+ * Failure cases:
+ * - Foreign evidence IDs, mismatched legal source IDs, or tampered classification results return false.
+ *
+ * Side effects:
+ * - None; pure read-only verification helper.
  */
 export function statutoryRiskMatchesReport(snapshot: StatutoryRiskSnapshot, sourceId: string, evidence: readonly { evidenceId: string; type: string }[]): boolean {
   const ids = new Set(evidence.filter(item => item.type !== "SEARCH_COVERAGE").map(item => item.evidenceId));

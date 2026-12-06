@@ -1899,16 +1899,31 @@ def build_p18_arm_scripted_model(
                 state["line_counts"].get(state["resume_target"])
                 or len(state["read_contents"][state["resume_target"]].splitlines()),
             )
-            state["phase"] = "RESUME_TODO_DONE"
+            state["phase"] = "RESUME_COVERAGE"
             return _call(
                 "cite_repository_source",
                 {"path": state["resume_target"], "start_line": 1, "end_line": end_line},
                 cid,
             )
 
-        if state["phase"] == "RESUME_TODO_DONE":
+        if state["phase"] == "RESUME_COVERAGE":
             ev_id = last_payload.get("evidenceId", "missing") if isinstance(last_payload, dict) else "missing"
             state["cited_records"].append((state["resume_target"], ev_id))
+            state["phase"] = "RESUME_TODO_DONE"
+            return _call(
+                "record_search_coverage",
+                {
+                    "inspected_entry_points": [state["resume_target"]],
+                    "known_gaps": [],
+                    "direct_source_fallbacks": [],
+                },
+                cid,
+            )
+
+        if state["phase"] == "RESUME_TODO_DONE":
+            if last_name == "record_search_coverage" and isinstance(last_payload, dict) and last_payload.get("evidenceId"):
+                state["coverage_id"] = last_payload["evidenceId"]
+            ev_id = state["cited_records"][-1][1] if state["cited_records"] else "missing"
             res_cls = state["resume_classification"] or {}
             fact_tags = " ".join(f"[fact:{fid}]" for fid in (res_cls.get("factIds") or []))
             state["phase"] = "RESUME_DECIDE"
@@ -1941,6 +1956,8 @@ def build_p18_arm_scripted_model(
             res_cls = state["resume_classification"] or {"branch": "UNRESOLVED_REWAIT", "factIds": []}
             branch = res_cls["branch"]
             refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for _, eid in state["cited_records"]]
+            if state.get("coverage_id"):
+                refs.append({"type": "ASSESSMENT_EVIDENCE", "id": state["coverage_id"]})
             for fid in res_cls.get("factIds") or []:
                 refs.append({"type": "CONFIRMED_FACT", "id": fid})
             state["phase"] = "FINALIZE"
@@ -2141,10 +2158,13 @@ def build_p18_arm_scripted_model(
                 next_path = state["files_to_read"].pop(0)
                 state["current_read"] = next_path
                 return _call("read_file", {"file_path": "/" + next_path}, cid)
-            state["phase"] = "RECORD_COVERAGE" if state["needs_coverage_record"] else "EVALUATE_FINDINGS"
+            state["phase"] = "EVALUATE_FINDINGS"
 
         if state["phase"] == "RECORD_COVERAGE":
-            state["phase"] = "EVALUATE_FINDINGS"
+            if state.get("post_cite_coverage"):
+                state["phase"] = "AFTER_POST_CITE_COVERAGE"
+            else:
+                state["phase"] = "EVALUATE_FINDINGS"
             inspected = sorted(state["read_contents"].keys())[:5]
             return _call(
                 "record_search_coverage",
@@ -2162,6 +2182,15 @@ def build_p18_arm_scripted_model(
                 },
                 cid,
             )
+
+        if state["phase"] == "AFTER_POST_CITE_COVERAGE":
+            if last_name == "record_search_coverage" and isinstance(last_payload, dict) and last_payload.get("evidenceId"):
+                state["coverage_id"] = last_payload["evidenceId"]
+                state["post_cite_coverage"] = False
+                state["phase"] = "COMPLETE_TODOS_BEFORE_ACTION"
+            else:
+                state["post_cite_coverage"] = False
+                state["phase"] = "COMPLETE_TODOS_BEFORE_ACTION"
 
         if state["phase"] == "EVALUATE_FINDINGS":
             if last_name == "record_search_coverage" and isinstance(last_payload, dict) and last_payload.get("evidenceId"):
@@ -2196,8 +2225,14 @@ def build_p18_arm_scripted_model(
             state["phase"] = "CITE_FILES"
 
         if state["phase"] == "CITE_FILES":
-            if last_name == "cite_repository_source" and isinstance(last_payload, dict) and last_payload.get("evidenceId"):
-                state["cited_records"].append((state["last_cited_path"], last_payload["evidenceId"]))
+            if last_name == "cite_repository_source":
+                if isinstance(last_payload, dict) and last_payload.get("evidenceId"):
+                    state["cited_records"].append((state["last_cited_path"], last_payload["evidenceId"]))
+                    state["cite_retry_done"] = False
+                elif last_status == "error" and state.get("last_cited_path") and not state.get("cite_retry_done"):
+                    # Retry once after a transient post_evidence error (e.g., 503 fault injection) without losing the file.
+                    state["cite_retry_done"] = True
+                    state["cite_queue"].insert(0, state["last_cited_path"])
             if state["cite_queue"]:
                 path = state["cite_queue"].pop(0)
                 end_line = max(1, state["line_counts"].get(path) or len(state["read_contents"][path].splitlines()))
@@ -2205,6 +2240,26 @@ def build_p18_arm_scripted_model(
                 return _call(
                     "cite_repository_source",
                     {"path": path, "start_line": 1, "end_line": end_line},
+                    cid,
+                )
+            if not state.get("coverage_id"):
+                state["post_cite_coverage"] = True
+                state["phase"] = "AFTER_POST_CITE_COVERAGE"
+                inspected = sorted(state["read_contents"].keys())[:5]
+                return _call(
+                    "record_search_coverage",
+                    {
+                        "inspected_entry_points": inspected or ["/src"],
+                        "known_gaps": (
+                            []
+                            if inspected
+                            else ["No matching production files under /src; external HITL verification required."]
+                        ),
+                        "direct_source_fallbacks": [
+                            {"path": p, "reason": "Direct /src inspection after source search."}
+                            for p in sorted(state["read_contents"].keys())[:3]
+                        ],
+                    },
                     cid,
                 )
             state["phase"] = "COMPLETE_TODOS_BEFORE_ACTION"

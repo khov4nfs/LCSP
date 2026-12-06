@@ -27,10 +27,11 @@ Distinguish the stage at which the legal obligation arises from the time and pla
 
 After rule selection, reload accepted facts, including Discovery answers, via
 `get_assessment_context_page`. Start a bounded repository pass through the relevant
-AI feature's entrypoint, caller and input-to-output flow. Ask a rule-anchored
-operational question via `open_human_request` ONLY when an external operational
-fact (not observable in repository code, configuration, or accepted facts) is
-indispensable to determine applicability or a criterion. Never ask the customer
+AI feature's entrypoint, caller and input-to-output flow. When an unresolved external
+detail changes what you need to investigate, ask one rule-anchored operational question
+about the intended users, business workflow, or use of AI output via `open_human_request`
+ONLY when that external operational fact (not observable in repository code, configuration,
+or accepted facts) is indispensable to determine applicability or a criterion. Never ask the customer
 about repository code wiring, whether a function in the codebase is called/bypassed,
 whether a code-level function is exposed/provided to users, or to confirm a technical
 safeguard that is already observable in the pinned source. Always call

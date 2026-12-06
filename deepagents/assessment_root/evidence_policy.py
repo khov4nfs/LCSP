@@ -82,6 +82,21 @@ class CriterionResult:
     reason: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
+        """Business purpose: Serialize a canonical evidence sufficiency criterion result into JSON-safe fields.
+
+        Business rules:
+        - Includes the optional failure/pass reason only when non-empty so compact logs omit null noise.
+
+        Execution flow:
+        1. Build the base dictionary containing `criterion` and `passed`.
+        2. Attach `reason` when truthy and return the serialized mapping.
+
+        Failure cases:
+        - Never fails on valid dataclass instances; produces standard JSON primitives only.
+
+        Side effects:
+        - Read-only pure transformation with no state mutation or I/O.
+        """
         payload: dict[str, Any] = {"criterion": self.criterion, "passed": self.passed}
         if self.reason:
             payload["reason"] = self.reason
@@ -101,6 +116,21 @@ class EvidenceSufficiencyAssessment:
     rationale: str = ""
 
     def to_dict(self) -> dict[str, Any]:
+        """Business purpose: Serialize an `EvidenceSufficiencyAssessment` aggregate into the API/trace wire schema.
+
+        Business rules:
+        - Converts nested criterion tuples to JSON-compatible lists and dictionaries using camelCase keys.
+
+        Execution flow:
+        1. Map every criterion item via `item.to_dict()`.
+        2. Package status, disposition, failures, missing info, counterevidence flag, and rationale into a dict.
+
+        Failure cases:
+        - Propagates any unexpected error from malformed criterion items rather than truncating results.
+
+        Side effects:
+        - Read-only pure serialization with no database or network I/O.
+        """
         return {
             "status": self.status,
             "disposition": self.disposition,
@@ -256,7 +286,7 @@ def evaluate_applicability_expression(
     2. Recursively evaluate logical combinators `ALL`, `ANY`, `NOT`.
 
     Failure cases:
-    - Unknown operator raises ValueError rather than guessing applicability.
+    - Unrecognized boolean operators raise `ValueError` instead of guessing applicability.
 
     Side effects:
     - Pure evaluation; no state mutations.

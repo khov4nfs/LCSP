@@ -1,0 +1,42 @@
+{
+  "id": "MULTI_RULE_REUSE_1",
+  "group": "MULTI_RULE_FACT_REUSE",
+  "commitSha": "245397f47a50b7f36905bb5c58a29957f205b1f8",
+  "workingTreeDigest": "67beeb69447737e5",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": false,
+  "classification": "UNNECESSARY_HITL",
+  "expectsHitl": false,
+  "triggeredHitl": true,
+  "humanRequestCreated": true,
+  "nativeInterruptObserved": true,
+  "checkpointPersisted": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 147727.0,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "UNNECESSARY_HITL",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 147727.0,
+      "triggeredHitl": true,
+      "humanRequestCreated": true,
+      "nativeInterruptObserved": true,
+      "checkpointPersisted": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2,
+      "tracePath": "evals/reports/live-targeted-v2-final/traces/cand_MULTI_RULE_REUSE_1_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-targeted-v2-final/traces/cand_MULTI_RULE_REUSE_1.json"
+}

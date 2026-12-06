@@ -52,7 +52,22 @@ type CompletedPhase = Extract<
 >;
 type Predicate = RiskPhaseSubmission["statutory"]["isAiSystem"];
 
-/** Migration-only marker for assessments already frozen before phase deployment. */
+/**
+ * Business purpose: Identify legacy assessments already finalizing before deployment of the explicit risk phase.
+ *
+ * Business rules:
+ * - Only objects whose sole own key is `state` set to `"LEGACY_FINALIZING"` match the migration marker.
+ *
+ * Execution flow:
+ * 1. Reject null and non-object inputs.
+ * 2. Check that `state` is the single own key and equals `"LEGACY_FINALIZING"`.
+ *
+ * Failure cases:
+ * - Returns false for null, primitives, multi-key objects, or newer phase states.
+ *
+ * Side effects:
+ * - Pure read-only type guard with no persistence or network side effects.
+ */
 export function isLegacyFinalizingRiskPhase(value: unknown): boolean {
   return (
     value !== null &&
@@ -66,10 +81,19 @@ type SourceRole = keyof typeof VN_STATUTORY_SOURCE_PINS;
 
 /**
  * Business purpose: Bind a risk pass to the exact accepted legal and technical snapshot.
- * Business rules: Case revisions, decision revisions, source pins and evidence changes invalidate old reasoning.
- * Execution flow: 1. Remove prior phase metadata. 2. Normalize unordered inventories. 3. Hash with the assessment ID and evaluation date.
- * Failure cases: Invalid data cannot produce a partial token.
- * Side effects: None.
+ *
+ * Business rules:
+ * - Case revisions, decision revisions, source pins, facts, and evidence changes invalidate prior phase tokens.
+ *
+ * Execution flow:
+ * 1. Normalize unordered decision, evidence, and fact inventories by deterministic identifier sort.
+ * 2. Canonicalize and SHA-256 hash the payload with the assessment ID and evaluation date.
+ *
+ * Failure cases:
+ * - Unserializable or missing snapshot fields fail via exception rather than producing a partial token.
+ *
+ * Side effects:
+ * - Pure read-only computation with no database writes or external calls.
  */
 export function riskPhaseToken(
   assessmentId: string,
@@ -97,11 +121,20 @@ export function riskPhaseToken(
 }
 
 /**
- * Business purpose: Rehydrate only a current completed risk pass for publication.
- * Business rules: A stale, malformed or started phase never authorizes a report.
- * Execution flow: 1. Parse persisted state. 2. Recompute its snapshot token. 3. Return only a completed match.
- * Failure cases: Missing or stale phase returns null.
- * Side effects: None.
+ * Business purpose: Rehydrate only a current completed risk pass for report publication.
+ *
+ * Business rules:
+ * - A stale, malformed, or merely started phase never authorizes a report.
+ *
+ * Execution flow:
+ * 1. Validate the persisted `riskAssessmentPhase` object against the schema.
+ * 2. Recompute the canonical snapshot token for its evaluation date and require an exact COMPLETED match.
+ *
+ * Failure cases:
+ * - Missing, malformed, incomplete, or stale phase data returns null.
+ *
+ * Side effects:
+ * - Pure read-only validation with no database writes.
  */
 export function completedRiskPhase(
   assessmentId: string,
@@ -119,11 +152,22 @@ export function completedRiskPhase(
 }
 
 /**
- * Business purpose: Authenticate legal sources and normalize agent predicates against accepted evidence.
- * Business rules: Original hashes must match the versioned official corpus; only effective, operative, ready documents and exact effective chunks count. References may not cross the pinned legal source or assessment evidence. Unsupported material predicates become UNKNOWN, never a guessed level.
- * Execution flow: 1. Reload the three pinned originals. 2. Verify predicate citations and accepted evidence. 3. Apply the statutory precedence calculator.
- * Failure cases: Missing/foreign/ineffective sources, unsupported citations or duplicate rows prevent a positive classification.
- * Side effects: Read-only queries in the caller's authorized transaction.
+ * Business purpose: Authenticate official legal sources and normalize submitted predicates against accepted evidence.
+ *
+ * Business rules:
+ * - Original hashes must match the versioned official corpus; only effective, operative, ready documents and effective chunks count.
+ * - References may not cross the pinned legal source version or foreign evidence; unsupported material predicates become UNKNOWN.
+ *
+ * Execution flow:
+ * 1. Reload the three pinned statutory corpus documents and verify effective dates against `asOfDate`.
+ * 2. Resolve and verify exact document chunk hashes and accepted non-coverage evidence IDs for all predicates.
+ * 3. Compute the statutory classification from the verified predicates and return the parsed snapshot.
+ *
+ * Failure cases:
+ * - Missing, ineffective, or unpinned sources downgrade `effectiveSourcesVerified`, and unsupported citations force affected predicates to UNKNOWN.
+ *
+ * Side effects:
+ * - Read-only Prisma queries inside the caller's authorized database transaction.
  */
 export async function verifyStatutoryRisk(
   tx: Prisma.TransactionClient,
@@ -198,11 +242,20 @@ export async function verifyStatutoryRisk(
       .map((e) => e.evidenceId),
   );
   /**
-   * Business purpose: Limit accepted predicates to exact legal citations and current evidence.
-   * Business rules: A material finding requires positive supporting evidence and the relevant source roles.
-   * Execution flow: 1. Resolve all references. 2. Verify required source roles. 3. Return normalized predicate.
-   * Failure cases: Unsupported predicates become UNKNOWN with no foreign references.
-   * Side effects: None.
+   * Business purpose: Limit each accepted predicate to exact verified legal citations and current assessment evidence.
+   *
+   * Business rules:
+   * - A non-UNKNOWN finding requires verified chunk references covering all required source roles and at least one non-coverage accepted evidence item.
+   *
+   * Execution flow:
+   * 1. Filter legal references and evidence IDs against the verified DB chunks and snapshot evidence set.
+   * 2. Return the verified predicate when complete, or downgrade it to UNKNOWN with empty evidence/refs.
+   *
+   * Failure cases:
+   * - Unsupported, mismatched, or incomplete references downgrade the predicate to UNKNOWN without failing the whole pass.
+   *
+   * Side effects:
+   * - Pure in-memory normalization with no persistence side effects.
    */
   const normalize = (predicate: Predicate, roles: SourceRole[]): Predicate => {
     const refs = predicate.legalRefs.filter((ref) =>
@@ -273,11 +326,22 @@ export async function verifyStatutoryRisk(
 }
 
 /**
- * Business purpose: Open or complete the mandatory Risk Assessment phase before full finalization.
- * Business rules: A leased Root must first enter the independent phase, then submit one explicit basis (or null) for every confirmed finding and statutory predicates. Existing native HITL remains available while ACTIVE. No human risk approval is required. A stale token restarts the phase instead of accepting outdated reasoning.
- * Execution flow: 1. Verify current phase token. 2. Start or resume phase when no valid submission exists. 3. Validate complete finding inventory and statutory basis. 4. Persist phase in the same transaction as the caller's finalizing transition.
- * Failure cases: Missing/stale/incomplete packets remain STARTED; unauthorized callers are rejected by the owning handler.
- * Side effects: Writes only the assessment's server-owned risk phase.
+ * Business purpose: Open or complete the mandatory Risk Assessment phase before final assessment publication.
+ *
+ * Business rules:
+ * - A leased Root must first enter the STARTED phase before submitting finding bases and statutory predicates.
+ * - Existing native HITL remains available while ACTIVE, and stale snapshot tokens restart the phase instead of accepting outdated reasoning.
+ *
+ * Execution flow:
+ * 1. Parse any persisted phase state and check whether its snapshot token matches the current assessment snapshot.
+ * 2. Initialize or resume a STARTED phase when no complete current submission is provided.
+ * 3. Validate full non-compliant finding coverage, verify statutory predicates, and persist the COMPLETED phase.
+ *
+ * Failure cases:
+ * - Missing, stale, or incomplete finding inventories keep or reset the phase to STARTED; unauthorized callers are rejected upstream.
+ *
+ * Side effects:
+ * - Updates only the assessment's server-owned `riskAssessmentPhase` column in the caller's transaction.
  */
 export async function advanceRiskPhase(
   tx: Prisma.TransactionClient,

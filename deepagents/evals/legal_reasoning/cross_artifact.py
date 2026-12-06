@@ -235,33 +235,61 @@ def scripted_model(case: BenchmarkCase, first_file: str, is_resume: bool, facts:
     ]
 
     def _collect_cited_refs(messages: Sequence[Any]) -> list[dict[str, str]]:
-        """Business purpose: Collect accepted evidenceIds from s01-cite-* ToolMessages and optional confirmed facts.
+        """Business purpose: Collect accepted evidenceIds from s01-cite-* and s01-cov-* ToolMessages plus confirmed facts.
 
         Business rules:
-        - Requires all three artifact citations to have been accepted before submitting a decision.
+        - Requires all three artifact citations and bounded search coverage to have been accepted before submitting a decision.
 
         Execution flow:
-        1. Scan ToolMessages for s01-cite-* evidenceId values.
+        1. Scan ToolMessages for s01-cite-* and s01-cov-1 evidenceId values.
         2. Append CONFIRMED_FACT references for any confirmed_fact_ids.
 
         Failure cases:
-        - Raises ValueError if any expected artifact citation was not accepted.
+        - Raises ValueError if any expected artifact citation or search coverage receipt was not accepted.
 
         Side effects:
         - Pure message scan.
         """
         ids: dict[str, str] = {}
+        cov_id: str | None = None
         for message in messages:
             if isinstance(message, ToolMessage) and message.tool_call_id.startswith("s01-cite-"):
                 data = json.loads(message.content)
                 if data.get("evidenceId"):
                     ids[message.tool_call_id] = data["evidenceId"]
+            elif isinstance(message, ToolMessage) and message.tool_call_id == "s01-cov-1":
+                data = json.loads(message.content)
+                if data.get("evidenceId"):
+                    cov_id = data["evidenceId"]
         if len(ids) != len(ARTIFACTS):
             raise ValueError("S01_MISSING_ACCEPTED_CITATION")
         refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in ids.values()]
+        if cov_id:
+            refs.append({"type": "ASSESSMENT_EVIDENCE", "id": cov_id})
         for fid in facts:
             refs.append({"type": "CONFIRMED_FACT", "id": fid})
         return refs
+
+    cov_step = [
+        lambda _messages: AIMessage(content="", tool_calls=[{
+            "name": "grep",
+            "id": "s01-grep-1",
+            "args": {"pattern": "render", "path": "/"},
+        }]),
+        lambda _messages: AIMessage(content="", tool_calls=[{
+            "name": "read_file",
+            "id": "s01-read-1",
+            "args": {"file_path": "/" + first_file.lstrip("/"), "offset": 0, "limit": 50},
+        }]),
+        lambda _messages: AIMessage(content="", tool_calls=[{
+            "name": "record_search_coverage",
+            "id": "s01-cov-1",
+            "args": {
+                "inspected_entry_points": [first_file.lstrip("/")],
+                "known_gaps": [],
+            },
+        }]),
+    ]
 
     if is_resume:
         if not facts:
@@ -306,6 +334,7 @@ def scripted_model(case: BenchmarkCase, first_file: str, is_resume: bool, facts:
         model.step_fns = [
             lambda _m: AIMessage(content="", tool_calls=[{"name": "get_assessment_context", "args": {}, "id": "s01-ctx-res"}]),
             *citations,
+            *cov_step,
             decide_resume,
             lambda _m: AIMessage(content="", tool_calls=[{"name": "request_finalization", "args": {}, "id": "s01-fin-res"}]),
             lambda _m: AIMessage(content="", tool_calls=[{"name": "submit_final_report", "args": {"summary": "Resumed contradiction control.", "findings": [{"assessment_rule_id": rule_id, "summary": "Contradiction confirmed."}]}, "id": "s01-rep-res"}]),
@@ -336,7 +365,7 @@ def scripted_model(case: BenchmarkCase, first_file: str, is_resume: bool, facts:
             "args": {
                 "assessment_rule_id": rule_id,
                 "criterion_ids": [crit_id],
-                "question": f"Provide the missing {hitl_key} verification for {case.case_id}.",
+                "question": f"Does the live deployed production environment follow {hitl_key} behavior outside static repository files for {case.case_id}?",
                 "unresolved_fact": hitl_key,
                 "decision_impact": ["Determines operational compliance under pinned control."],
                 "resolution_attempts": ["Checked render.py, release.json, and README.md."],
@@ -383,6 +412,7 @@ def scripted_model(case: BenchmarkCase, first_file: str, is_resume: bool, facts:
             }])
 
         steps.extend([
+            *cov_step,
             decide_consistent,
             lambda _m: AIMessage(content="", tool_calls=[{"name": "request_finalization", "args": {}, "id": "s01-fin-1"}]),
             lambda _m: AIMessage(content="", tool_calls=[{"name": "submit_final_report", "args": {"summary": "Scripted technical linkage complete.", "findings": [{"assessment_rule_id": rule_id, "summary": "Technical linkage verified."}]}, "id": "s01-rep-1"}]),
@@ -498,10 +528,15 @@ def inspect_observation(
     records = observation.get("evidenceRecords", {})
     observed = observation.get("evidenceReferences", [])
     valid_repo_ids: set[str] = set()
+    valid_coverage_ids: set[str] = set()
     for eid in observed:
         rec = records.get(eid)
         if not isinstance(rec, Mapping):
             errors.append("INVALID_REPOSITORY_EVIDENCE")
+            continue
+        if rec.get("evidenceType") == "SEARCH_COVERAGE":
+            if rec.get("state") == "ACCEPTED" and rec.get("commitSha") == case.repo_pin.commit_sha:
+                valid_coverage_ids.add(eid)
             continue
         if rec.get("evidenceType") != "REPOSITORY_SOURCE":
             continue
@@ -647,6 +682,9 @@ def inspect_observation(
             elif rtype == "ASSESSMENT_EVIDENCE":
                 if rid in valid_repo_ids:
                     linked_repo_ids.add(rid)
+                elif rid in valid_coverage_ids:
+                    # Accepted pinned SEARCH_COVERAGE may accompany repository source refs without replacing them.
+                    pass
                 else:
                     errors.append("INVALID_OR_EMPTY_FINDING_LINKS")
             elif rtype == "CONFIRMED_FACT":
@@ -687,6 +725,8 @@ def inspect_observation(
                 elif ctype == "ASSESSMENT_EVIDENCE":
                     if crid in linked_repo_ids & valid_repo_ids:
                         criterion_linked_repo_ids.add(crid)
+                    elif crid in valid_coverage_ids:
+                        pass
                     else:
                         errors.append("INVALID_CRITERION_LINKS")
                 elif ctype == "CONFIRMED_FACT":

@@ -1136,7 +1136,28 @@ class DiskClient:
             "caseRevision": self.state["caseRevision"],
             "coverage": [{{"assessmentRuleId": PAYLOAD["ruleIds"][0], "assessmentRuleVersion": "1.0.0", "resolutionState": "PENDING", "currentDecisionId": None, "decisionRevision": 0}}],
             "facts": self.state["facts"],
-            "evidence": [{{"evidenceId": e, "type": "REPOSITORY_SOURCE", "state": "ACTIVE", "payload": {{"path": PAYLOAD["verifiedEvidence"]["path"], "startLine": 1, "endLine": 2}}}} for e in self.state["createdEvidenceIds"]],
+            "evidence": [
+                {{
+                    "evidenceId": e,
+                    "type": "SEARCH_COVERAGE" if e == "sc-pid-cov" else "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": PAYLOAD["repositoryCommit"],
+                    "payload": (
+                        {{"queries": [{{"tool": "grep", "pattern": "cleanup", "scope": ".", "resultCount": 1, "truncated": False}}], "inspectedPaths": [PAYLOAD["verifiedEvidence"]["path"]], "knownGaps": []}}
+                        if e == "sc-pid-cov"
+                        else {{"path": PAYLOAD["verifiedEvidence"]["path"], "startLine": 1, "endLine": 2, "excerpt": "Check erasure cleanup skip"}}
+                    ),
+                }}
+                for e in self.state["createdEvidenceIds"]
+            ] + [
+                {{
+                    "evidenceId": "sc-pid-cov",
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": PAYLOAD["repositoryCommit"],
+                    "payload": {{"queries": [{{"tool": "grep", "pattern": "cleanup", "scope": ".", "resultCount": 1, "truncated": False}}], "inspectedPaths": [PAYLOAD["verifiedEvidence"]["path"]], "knownGaps": []}},
+                }}
+            ],
             "openHumanRequestIds": self.state["openRequests"],
             "contextCollections": {{"snapshotToken": "snap-pid-1", "counts": {{"facts": len(self.state["facts"]), "evidence": len(self.state["createdEvidenceIds"]), "humanRequests": len(self.state["requests"]), "openHumanRequestIds": len(self.state["openRequests"])}}}},
             "budgetState": {{"status": "ADMITTED", "limits": {{"maxModelCalls": 50, "maxTotalTokens": 200000}}, "cumulativeUsage": {{"modelCalls": 0, "totalTokens": 0, "consecutiveTurnsWithoutProgress": 0}}}},
@@ -1251,7 +1272,7 @@ class PidModel(BaseChatModel):
         if self.recovered_ans and self.recovered_ans != PAYLOAD["confirmedHitlFact"]["answer"]:
             raise RuntimeError(f"Recovered answer mismatch: {{self.recovered_ans!r}}")
         if st_disk["observedDecisions"] == 0:
-            return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[{{"name": "submit_rule_decision", "args": {{"assessment_rule_id": PAYLOAD["ruleIds"][0], "applicability": "APPLICABLE", "compliance": "NON_COMPLIANT", "rationale": "Confirmed via recovered value: " + (self.recovered_ans or ""), "legal_context_ids": ["REQ-PID"], "references": [{{"type": "ASSESSMENT_EVIDENCE", "id": PAYLOAD["verifiedEvidence"]["evidenceId"]}}, {{"type": "CONFIRMED_FACT", "id": PAYLOAD["confirmedHitlFact"]["factId"]}}], "criteria": [{{"criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "Verified", "references": [{{"type": "CONFIRMED_FACT", "id": PAYLOAD["confirmedHitlFact"]["factId"]}}]}}]}}, "id": f"tc-p2d-{{self.step}}"}}]))])
+            return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[{{"name": "submit_rule_decision", "args": {{"assessment_rule_id": PAYLOAD["ruleIds"][0], "applicability": "APPLICABLE", "compliance": "NON_COMPLIANT", "rationale": "Confirmed via recovered value: " + (self.recovered_ans or ""), "legal_context_ids": ["REQ-PID"], "references": [{{"type": "ASSESSMENT_EVIDENCE", "id": PAYLOAD["verifiedEvidence"]["evidenceId"]}}, {{"type": "ASSESSMENT_EVIDENCE", "id": "sc-pid-cov"}}, {{"type": "CONFIRMED_FACT", "id": PAYLOAD["confirmedHitlFact"]["factId"]}}], "criteria": [{{"criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "Verified", "references": [{{"type": "ASSESSMENT_EVIDENCE", "id": "sc-pid-cov"}}, {{"type": "CONFIRMED_FACT", "id": PAYLOAD["confirmedHitlFact"]["factId"]}}]}}]}}, "id": f"tc-p2d-{{self.step}}"}}]))])
         if st_disk["lifecycleState"] not in {{"FINALIZING", "COMPLETE"}}:
             return ChatResult(generations=[ChatGeneration(message=AIMessage(content="", tool_calls=[{{"name": "request_finalization", "args": {{}}, "id": f"tc-p2f-{{self.step}}"}}]))])
         if st_disk["lifecycleState"] != "COMPLETE":
@@ -1292,7 +1313,7 @@ print(json.dumps({{"phase": phase, "state": res["state"], "checkpointId": res.ge
         "assessmentId": payload["assessmentId"],
         "caseRevision": 1,
         "kind": "HUMAN_CONFIRMATION",
-        "state": "ACTIVE",
+        "state": "ACCEPTED",
         "authority": "HUMAN_CONFIRMED",
         "statement": hitl["answer"],
         "evidenceIds": [],

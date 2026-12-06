@@ -140,10 +140,19 @@ const severityOrder: readonly ComplianceRiskLevel[] = [
 
 /**
  * Business purpose: Bind an independently reviewed risk calculation to the exact immutable report.
- * Business rules: The policy version and all report pins must match; a stale review is not authority.
- * Execution flow: 1. Compare report identities and pins. 2. Check every policy matrix cell.
- * Failure cases: Return false for mismatched bindings or unsupported severity values.
- * Side effects: None; authorization remains the server caller's responsibility.
+ *
+ * Business rules:
+ * - Policy rubric version, rubric matrix cells, and all report identity pins must match; a stale review is not authority.
+ *
+ * Execution flow:
+ * 1. Compare report artifact, assessment, revision, decision fingerprint, legal source version, and rule-set digest.
+ * 2. Check rubric version match and verify every impact/exposure cell holds a valid severity level.
+ *
+ * Failure cases:
+ * - Return false for mismatched bindings, empty rubric version, or unsupported severity values.
+ *
+ * Side effects:
+ * - None; authorization remains the server caller's responsibility.
  */
 function reviewMatchesReport(
   report: Report,
@@ -169,11 +178,21 @@ function reviewMatchesReport(
 }
 
 /**
- * Business purpose: Verify membership of evidence for each reviewed risk dimension.
- * Business rules: References must belong to the exact rule and accepted report; search coverage alone is insufficient.
- * Execution flow: 1. Check rating and rationale. 2. Check unique fact/evidence IDs and membership.
- * Failure cases: Missing, unrelated, duplicate, or search-only evidence returns false.
- * Side effects: None; independent review must establish semantic support, not merely membership.
+ * Business purpose: Verify membership of evidence and fact bindings for a reviewed risk dimension.
+ *
+ * Business rules:
+ * - Evidence and fact references must belong to the exact rule and accepted report; search coverage alone is insufficient.
+ * - Duplicate evidence or fact IDs and blank rationales are rejected.
+ *
+ * Execution flow:
+ * 1. Check rating level, non-empty rationale, and non-empty deduplicated ID lists.
+ * 2. Confirm every fact and evidence ID belongs to both the rule and report, including at least one non-coverage evidence item.
+ *
+ * Failure cases:
+ * - Missing, unrelated, duplicate, or search-only evidence returns false.
+ *
+ * Side effects:
+ * - None; independent review must establish semantic support, not merely membership.
  */
 function dimensionHasBasis(
   report: Report,
@@ -199,11 +218,20 @@ function dimensionHasBasis(
 }
 
 /**
- * Business purpose: Tie a risk rating to the exact decision and legal basis.
- * Business rules: Legal references must match canonical source version, document, locator and content hash.
- * Execution flow: 1. Compare decision identity. 2. Verify source references. 3. Verify both dimensions.
- * Failure cases: Return false if any binding or reviewed basis is unsupported.
- * Side effects: None; compliance verdicts are not changed.
+ * Business purpose: Tie a reviewed risk finding rating to the exact rule decision and canonical legal basis.
+ *
+ * Business rules:
+ * - Decision ID and revision must match the rule, and legal references must match canonical source version, document, locator, and content hash.
+ *
+ * Execution flow:
+ * 1. Compare decision identity and revision against the rule.
+ * 2. Verify all legal basis entries against the rule's source refs and validate both impact and exposure dimensions.
+ *
+ * Failure cases:
+ * - Return false if any decision binding, legal reference, or dimension basis is unsupported.
+ *
+ * Side effects:
+ * - None; underlying compliance verdicts are never modified.
  */
 function findingHasBasis(report: Report, rule: Rule, finding: ReviewedFindingRisk): boolean {
   return (
@@ -226,11 +254,22 @@ function findingHasBasis(report: Report, rule: Rule, finding: ReviewedFindingRis
 }
 
 /**
- * Business purpose: Derive engineering severity for confirmed findings without inventing a risk result.
- * Business rules: Only applicable non-compliant decisions qualify. An authorized server must reload the reviewed ratings and approved rubric. No default policy, legal classification, or whole-system assurance is implied.
- * Execution flow: 1. Filter confirmed findings and inspect every repository scope. 2. Validate review bindings. 3. Resolve supported ratings through the policy matrix. 4. Withhold aggregate when review or scope is incomplete.
- * Failure cases: Missing review produces NOT_ASSESSED; invalid or incomplete review produces UNKNOWN. Zero findings never proves absence of risk.
- * Side effects: None; this pure calculation does not publish, persist, or authorize reviews.
+ * Business purpose: Derive engineering severity for confirmed findings without inventing an unsupported risk result.
+ *
+ * Business rules:
+ * - Only APPLICABLE and NON_COMPLIANT rules qualify, using independently verified review ratings and approved rubric pins.
+ * - Incomplete repository scope coverage prevents assigning a LOW/MEDIUM aggregate level and forces UNKNOWN.
+ *
+ * Execution flow:
+ * 1. Filter confirmed findings and inspect repository coverage across all scopes.
+ * 2. Validate review and rubric bindings against the immutable report.
+ * 3. Resolve supported finding severities through the matrix and compute the aggregate level respecting completeness limits.
+ *
+ * Failure cases:
+ * - Missing review produces NOT_ASSESSED; invalid bindings or incomplete coverage withhold the aggregate as UNKNOWN.
+ *
+ * Side effects:
+ * - None; pure calculation with no publication, persistence, or review authorization side effects.
  */
 export function deriveReportRiskAssessment(
   report: Report,
@@ -322,15 +361,22 @@ export function deriveReportRiskAssessment(
 }
 
 /**
- * Business purpose: Automatically bind Root's risk reasoning to the frozen report.
- * Business rules: Only a confirmed non-compliant rule can acquire a rating. The
- * agent supplies two separately reasoned dimensions, never final severity, pins,
- * legal references, or a review approval. Unsupported references are discarded;
- * semantic assessment remains agent reasoning, not a claim of independent review.
- * Execution flow: Bind each proposal to the server-owned decision and its direct
- * legal references, validate evidence membership, then apply the fixed matrix.
- * Failure cases: Missing, unrelated, stale or search-only support yields UNKNOWN.
- * Side effects: None; the finalization transaction persists the computed result.
+ * Business purpose: Automatically bind Root's risk reasoning to confirmed non-compliant findings on a frozen report.
+ *
+ * Business rules:
+ * - Only APPLICABLE and NON_COMPLIANT rules can acquire a rating; unsupported references or search-only items are discarded.
+ * - Final aggregate severity and canonical legal basis remain server-derived under the versioned automatic rubric.
+ *
+ * Execution flow:
+ * 1. Index proposals by assessment rule ID and build candidate finding entries for confirmed non-compliant rules.
+ * 2. Validate each candidate's evidence and legal basis via `findingHasBasis`.
+ * 3. Compute the aggregate report risk assessment through `deriveReportRiskAssessment`.
+ *
+ * Failure cases:
+ * - Missing, unrelated, stale, or search-only support causes affected findings to yield UNKNOWN.
+ *
+ * Side effects:
+ * - None; persistence happens separately in the finalization transaction.
  */
 export function deriveAutomaticReportRiskAssessment(
   report: Report,
@@ -374,9 +420,20 @@ export function deriveAutomaticReportRiskAssessment(
 }
 
 /**
- * Reproduce the automatic result from the persisted accepted evidence basis.
- * Legacy artifacts remain unassessed; optional schema inference never becomes
- * authority to fabricate a level or omit a required null.
+ * Business purpose: Reproduce the report risk presentation deterministically from its stored accepted evidence basis.
+ *
+ * Business rules:
+ * - Legacy artifacts without finding bases remain unassessed; optional schema fields never fabricate a level or omit a null severity.
+ *
+ * Execution flow:
+ * 1. Inspect `report.riskAssessment` and return an unassessed presentation when finding bases are absent.
+ * 2. Reconstruct proposals from each finding's stored `reviewedBasis` and recompute via `deriveAutomaticReportRiskAssessment`.
+ *
+ * Failure cases:
+ * - Invalid or ungrounded stored bases recompute cleanly to UNKNOWN rather than preserving stale severities.
+ *
+ * Side effects:
+ * - None; pure read-time presentation derivation.
  */
 export function reportRiskPresentation(report: Report): ReportRiskAssessment {
   const stored = report.riskAssessment;
@@ -393,21 +450,42 @@ export function reportRiskPresentation(report: Report): ReportRiskAssessment {
 }
 
 /**
- * Business purpose: Reject a persisted rating whose basis or aggregate does not
- * reproduce under the exact versioned server policy.
- * Business rules: A legacy snapshot is valid without a rating. The automatic
- * result must contain exactly the calculated findings, status, limitations and
- * levels. All legal/evidence references are checked again against the report.
- * Execution flow: Reconstruct proposals from accepted bases, recompute, compare
- * canonical object contents (object key order is immaterial).
- * Failure cases: Any changed level, source, decision, unsupported basis or
- * aggregate fails validation. No semantic independence is implied.
- * Side effects: None.
+ * Business purpose: Reject a persisted risk rating whose basis or aggregate does not reproduce under the versioned server policy.
+ *
+ * Business rules:
+ * - Legacy snapshots without `findings` remain valid for backwards compatibility.
+ * - Stored `riskAssessment` must match the canonically serialized output recomputed from accepted bases, ignoring object key order.
+ *
+ * Execution flow:
+ * 1. Return true immediately if no structured automatic `findings` array is stored.
+ * 2. Recompute expected presentation from `reportRiskPresentation` and compare canonical JSON trees recursively.
+ *
+ * Failure cases:
+ * - Any tampered severity, limitation, legal reference, or evidence binding fails canonical equality and returns false.
+ *
+ * Side effects:
+ * - None; read-only integrity verification.
  */
 export function storedAutomaticRiskMatchesReport(report: Report): boolean {
   const stored = report.riskAssessment;
   if (!stored || !("findings" in stored)) return true;
   const expected = reportRiskPresentation(report);
+  /**
+   * Business purpose: Produce a key-order-insensitive canonical JSON representation for structural equality comparison.
+   *
+   * Business rules:
+   * - Object keys are sorted lexicographically while array element ordering is preserved.
+   *
+   * Execution flow:
+   * 1. Serialize arrays recursively in index order.
+   * 2. Serialize plain objects with sorted keys and primitives with `JSON.stringify`.
+   *
+   * Failure cases:
+   * - Undefined values normalize cleanly to `"null"` rather than throwing.
+   *
+   * Side effects:
+   * - Pure in-memory serialization helper with no external side effects.
+   */
   const canonical = (value: unknown): string => {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
     if (value !== null && typeof value === "object") {

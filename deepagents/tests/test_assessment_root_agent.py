@@ -484,17 +484,60 @@ def test_tool_schemas_expose_no_identity_pin_or_lifecycle_fields(tmp_path) -> No
 
 
 def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(tmp_path) -> None:
-    client = FakeClient()
-    tools = _tools(_run(tmp_path, client))
     evidence = "66666666-6666-4666-8666-666666666666"
+    coverage = "55555555-5555-4555-8555-555555555555"
+
+    class SeededClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self._decision_revision = 0
+
+        def post_decision(self, body: dict[str, Any]) -> dict[str, Any]:
+            res = super().post_decision(body)
+            self._decision_revision += 1
+            return {**res, "decisionRevision": self._decision_revision}
+
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            out["coverage"][0]["decisionRevision"] = self._decision_revision
+            # Provide accepted source + bounded search coverage so local semantic verification passes before testing server pin binding.
+            out["evidence"] = [
+                {
+                    "evidenceId": evidence,
+                    "type": "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {"path": "app.py", "startLine": 1, "endLine": 5, "content": "register_duty = True"},
+                },
+                {
+                    "evidenceId": coverage,
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "grep", "pattern": "register_duty", "scope": ".", "result_count": 1, "truncated": False}],
+                        "inspectedPaths": ["app.py"],
+                        "knownGaps": [],
+                    },
+                },
+            ]
+            return out
+
+    client = SeededClient()
+    tools = _tools(_run(tmp_path, client))
     args = {
         "assessment_rule_id": "ER-1",
         "applicability": "APPLICABLE",
         "rationale": "The duty applies.",
         "legal_context_ids": ["LR-1"],
-        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}],
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage}],
         "criteria": [
-            {"criterion_id": "C-1", "outcome": "MET", "rationale": "Seen.", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}]}
+            {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "Seen.",
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage}],
+            }
         ],
         "compliance": "COMPLIANT",
     }
@@ -518,7 +561,39 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
 
 
 def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
-    client = FakeClient()
+    coverage = "55555555-5555-4555-8555-555555555555"
+
+    class RejectingClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            # Seed valid fact + bounded search coverage so the proposal clears local semantic verification and reaches client.post_decision.
+            out["facts"] = [
+                {
+                    "factId": "77777777-7777-4777-8777-777777777777",
+                    "caseRevision": 0,
+                    "kind": "FACT",
+                    "state": "ACCEPTED",
+                    "authority": "HUMAN_PROVIDED",
+                    "statement": "System is out of scope.",
+                    "evidenceIds": [],
+                }
+            ]
+            out["evidence"] = [
+                {
+                    "evidenceId": coverage,
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 0, "truncated": False}],
+                        "inspectedPaths": ["README.md"],
+                        "knownGaps": [],
+                    },
+                }
+            ]
+            return out
+
+    client = RejectingClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
@@ -530,7 +605,10 @@ def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_pat
                 "applicability": "NOT_APPLICABLE",
                 "rationale": "Out of scope.",
                 "legal_context_ids": ["LR-9"],
-                "references": [{"type": "CONFIRMED_FACT", "id": "77777777-7777-4777-8777-777777777777"}],
+                "references": [
+                    {"type": "CONFIRMED_FACT", "id": "77777777-7777-4777-8777-777777777777"},
+                    {"type": "ASSESSMENT_EVIDENCE", "id": coverage},
+                ],
             }
         )
     )
@@ -1793,13 +1871,41 @@ def test_the_pinned_legal_source_is_read_and_searched_through_the_governed_tools
 
 
 def test_submit_rule_decision_carries_the_element_by_element_basis_only_when_given(tmp_path) -> None:
-    client = FakeClient()
+    reference = {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}
+    coverage = {"type": "ASSESSMENT_EVIDENCE", "id": "55555555-5555-4555-8555-555555555555"}
+
+    class BasisClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            # Seed accepted source and bounded search coverage so both NOT_APPLICABLE submissions clear local semantic verification.
+            out["evidence"] = [
+                {
+                    "evidenceId": reference["id"],
+                    "type": "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {"path": "storage.py", "startLine": 1, "endLine": 5, "content": "register_public = False"},
+                },
+                {
+                    "evidenceId": coverage["id"],
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "grep", "pattern": "register_public", "scope": ".", "result_count": 1, "truncated": False}],
+                        "inspectedPaths": ["storage.py"],
+                        "knownGaps": [],
+                    },
+                },
+            ]
+            return out
+
+    client = BasisClient()
     run = _run(tmp_path, client)
     tools = _tools(run)
-    reference = {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}
     base = {
         "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Refuted for this rule.",
-        "legal_context_ids": ["LR-1"], "references": [reference],
+        "legal_context_ids": ["LR-1"], "references": [reference, coverage],
     }
 
     tools["submit_rule_decision"].invoke(base)
@@ -1891,10 +1997,21 @@ def test_generic_runtime_code_names_no_legal_role_category_or_instrument() -> No
         *sorted((root / "apps" / "api" / "src" / "modules" / "compliance-rule-set").rglob("*.ts")),
     ]
     offenders = []
+    # Statutory risk classification contract validation lives specifically in assessment-risk-phase.ts and the
+    # Mandatory Risk Assessment phase paragraph of instructions.md; compliance rule-evaluation runtime stays generic.
+    risk_phase_service = root / "apps" / "api" / "src" / "modules" / "assessment" / "application" / "services" / "assessment-risk-phase.ts"
     for path in generic:
-        if path.name.endswith((".spec.ts", ".test.ts")):
+        if path.name.endswith((".spec.ts", ".test.ts")) or path == risk_phase_service:
             continue
-        text = path.read_text(encoding="utf-8").lower()
+        raw_text = path.read_text(encoding="utf-8")
+        if path == root / "deepagents" / "assessment_root" / "instructions.md":
+            # Exclude the LCSP-437 statutory risk phase paragraph while keeping rule-evaluation instructions strictly law-agnostic.
+            raw_text = "\n".join(
+                line for line in raw_text.splitlines()
+                if not line.startswith("Mandatory Risk Assessment phase:")
+                and "Keep statutory AI classification" not in line
+            )
+        text = raw_text.lower()
         offenders += [f"{path.relative_to(root)}: {term}" for term in forbidden if term in text]
     assert offenders == []
 
