@@ -297,4 +297,12 @@ wait_for_health "Web" "$WEB_HEALTH_URL"
 # Advance recovery metadata and PM2's saved startup state only after all checks pass.
 record_healthy_sandbox_image
 pm2 save
+
+# CI still holds the deploy lock. Docker can reclaim dangling images after the recovery tags are secured.
+if [[ -n "${LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE:-}" ]]; then
+  echo '==> Prune dangling Docker images after deploy'
+  if ! docker image prune --force; then
+    echo '::warning::Post-deploy image prune failed. The release passed its checks.' >&2
+  fi
+fi
 echo "==> LCSP redeploy completed"

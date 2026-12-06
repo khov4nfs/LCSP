@@ -256,13 +256,17 @@ test("bootstrap-redeploy: CI hands off only the verified sandbox digest and stri
   }
 });
 
-// Trace the deploy entry point with a staged image. The simulated readiness failure must never mark it healthy.
-test("redeploy: CI activates the verified image and records recovery tags only after readiness", () => {
+// Trace the deploy entry point with a staged image and isolate cleanup from release failure.
+test("redeploy: CI prunes dangling images after readiness and recovery tags are saved", () => {
   const app = fs.mkdtempSync(path.join(os.tmpdir(), "redeploy-image-test-"));
   const sha = "a".repeat(40);
   const image = `ghcr.io/fixture/lcsp-pm2-sandbox@sha256:${"b".repeat(64)}`;
   try {
-    for (const ready of ["yes", "no"]) {
+    for (const [ready, pruneStatus] of [
+      ["yes", "0"],
+      ["yes", "17"],
+      ["no", "0"],
+    ]) {
       const result = spawnSync(
         "bash",
         [
@@ -273,6 +277,7 @@ test("redeploy: CI activates the verified image and records recovery tags only a
             "  case $2 in",
             '    tag) echo TAG:\\ "$3 $4" ;;',
             "    inspect) if [[ ${!#} == *-last-good ]]; then echo previous-id; else echo candidate-id; fi ;;",
+            '    prune) [[ "$*" == "image prune --force" ]] || return 99; echo PRUNE_DANGLING; return "$PRUNE_STATUS" ;;',
             "    *) return 99 ;;",
             "  esac",
             "}",
@@ -312,6 +317,7 @@ test("redeploy: CI activates the verified image and records recovery tags only a
             LCSP_REDEPLOY_BOOTSTRAPPED: sha,
             LCSP_DEPLOY_VERIFIED_SANDBOX_IMAGE: image,
             RUNTIME_READY: ready,
+            PRUNE_STATUS: pruneStatus,
           },
           encoding: "utf8",
         },
@@ -329,14 +335,30 @@ test("redeploy: CI activates the verified image and records recovery tags only a
         /DRAIN[\s\S]*PM2: startOrRestart[\s\S]*Agent Runtime is healthy[\s\S]*ADMISSION_PROBE/,
       );
       if (ready === "yes") {
-        assert.match(
-          result.stdout,
-          /ADMISSION_PROBE[\s\S]*production-sandbox-previous[\s\S]*PM2: save/,
-        );
+        const stages = [
+          "ADMISSION_PROBE",
+          "Web is healthy",
+          "TAG: lcsp-agent-runtime:production-sandbox-last-good lcsp-agent-runtime:production-sandbox-previous",
+          "TAG: lcsp-agent-runtime:production-sandbox lcsp-agent-runtime:production-sandbox-last-good",
+          "PM2: save",
+          "PRUNE_DANGLING",
+          "LCSP redeploy completed",
+        ];
+        let offset = 0;
+        for (const stage of stages) {
+          const position = result.stdout.indexOf(stage, offset);
+          assert.ok(position >= 0, `Expected ${stage} after offset ${offset}`);
+          offset = position + stage.length;
+        }
+        if (pruneStatus === "0") {
+          assert.doesNotMatch(result.stderr, /image prune failed/);
+        } else {
+          assert.match(result.stderr, /image prune failed/);
+        }
       } else {
         assert.doesNotMatch(
           result.stdout,
-          /production-sandbox-previous|PM2: save/,
+          /production-sandbox-previous|PM2: save|PRUNE_DANGLING/,
         );
       }
     }

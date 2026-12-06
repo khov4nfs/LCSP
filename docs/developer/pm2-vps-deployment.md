@@ -61,6 +61,11 @@ cập nhật tag `production-sandbox-last-good` và giữ bản tốt trước �
 `production-sandbox-previous`. Hai tag này lưu image sandbox để phục hồi.
 Quay lui cả ứng dụng vẫn cần đối chiếu với schema sau migration.
 
+Sau khi lưu các tag phục hồi và trạng thái PM2, CI tự dọn image dangling.
+Docker bảo vệ image có tag và image đang được container tham chiếu. Log ghi
+dung lượng Docker thu hồi. Nếu dọn lỗi, workflow ghi cảnh báo riêng cho lần
+deploy đã vượt qua các bước kiểm tra dịch vụ.
+
 ## Bật chế độ reset
 
 Cài lệnh thực thi `/usr/local/sbin/lcsp-reset-data` thuộc tài khoản vận
