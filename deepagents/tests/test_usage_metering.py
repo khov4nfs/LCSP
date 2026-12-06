@@ -758,7 +758,8 @@ def test_model_call_telemetry_emits_heartbeat_and_completion(monkeypatch):
     assert started["data"]["provider"] == "google_genai"
     assert started["data"]["protocol"] == "google_genai"
     assert started["data"]["model"] == "future-model-v99"
-    assert started["data"]["timeout_seconds"] == 300.0
+    # Production model calls no longer impose a fixed default 300s response timeout.
+    assert started["data"]["timeout_seconds"] is None
     assert len(client.payloads) == 1
 
 

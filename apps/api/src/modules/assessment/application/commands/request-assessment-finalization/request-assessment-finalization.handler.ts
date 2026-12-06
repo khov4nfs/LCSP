@@ -9,6 +9,7 @@ import {
 import {
   ASSESSMENT_COMPLETION_BLOCKER_CODES,
   ASSESSMENT_DECISION_RECORD_STATES,
+  RISK_PHASE_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
   assessmentCompletionGateResultSchema,
@@ -221,7 +222,8 @@ export class RequestAssessmentFinalizationHandler implements ICommandHandler<Req
           inspection.snapshot,
           command.request.riskAssessment,
         );
-        if (riskPhase.state !== "COMPLETED")
+        // Why: Enforce canonical risk-phase completion using the shared contract constant.
+        if (riskPhase.state !== RISK_PHASE_STATES.COMPLETED)
           return assessmentCompletionGateResultSchema.parse({
             lifecycleState,
             riskPhase,

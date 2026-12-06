@@ -66,6 +66,8 @@ _OPERATIONAL_MARKERS = (
     "training", "ethics", "committee", "governance", "sop", "policy",
     "actively used", "in practice", "audit certificate", "third-party",
     "external processor", "external risk", "external record", "outside the repository",
+    "supervisory authority", "regulatory authority", "impact assessment", "dpia",
+    "filed with", "registered with", "organization", "company",
     "dossier", "contract", "vận hành", "triển khai thực tế",
     "tuyển dụng", "khách hàng", "doanh nghiệp", "thực tế",
 )
@@ -319,6 +321,32 @@ def _normalized_tokens(text: str) -> set[str]:
     return tokens
 
 
+def _has_category_marker(lowered: str, markers: tuple[str, ...]) -> bool:
+    """Business purpose: Match category markers without false substring collisions inside unrelated words.
+
+    Business rules:
+    - Single alphanumeric markers (e.g. 'auth', 'api', 'sop') require whole-word boundaries (allowing optional plural 's') so 'auth' does not match 'authority' while 'sop' still matches 'sops'.
+    - Multi-word or punctuated markers match by normalized substring.
+
+    Execution flow:
+    1. Check each marker using Unicode word-boundary regex for single alphanumeric tokens or substring match otherwise.
+    2. Return True on first match, False if none match.
+
+    Failure cases:
+    - Empty input or empty marker tuple returns False.
+
+    Side effects:
+    - Pure deterministic string matching with no state mutations.
+    """
+    for marker in markers:
+        if marker.isalnum():
+            if re.search(rf"(?<!\w){re.escape(marker)}s?(?!\w)", lowered, re.UNICODE):
+                return True
+        elif marker in lowered:
+            return True
+    return False
+
+
 def classify_fact_category(text: str) -> str:
     """Business purpose: Classify a fact or question into OPERATIONAL, TECHNICAL, LEGAL, or BUSINESS.
 
@@ -338,11 +366,11 @@ def classify_fact_category(text: str) -> str:
     - None: pure classification helper.
     """
     lowered = text.lower()
-    if any(marker in lowered for marker in _OPERATIONAL_MARKERS):
+    if _has_category_marker(lowered, _OPERATIONAL_MARKERS):
         return FACT_CATEGORIES["OPERATIONAL"]
-    if any(marker in lowered for marker in _TECHNICAL_MARKERS):
+    if _has_category_marker(lowered, _TECHNICAL_MARKERS):
         return FACT_CATEGORIES["TECHNICAL"]
-    if any(marker in lowered for marker in _LEGAL_MARKERS):
+    if _has_category_marker(lowered, _LEGAL_MARKERS):
         return FACT_CATEGORIES["LEGAL"]
     return FACT_CATEGORIES["BUSINESS"]
 
@@ -790,6 +818,7 @@ def evaluate_hitl_necessity(
     _EXTERNAL_ONLY_MARKERS = (
         "deployed in production", "external customer", "commercial", "hiring",
         "third-party", "audit certificate", "operator", "company", "organization",
+        "supervisory authority", "regulatory authority", "impact assessment", "dpia",
     )
     if (
         has_complete_coverage

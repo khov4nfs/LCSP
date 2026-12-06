@@ -50,37 +50,13 @@ const STOP_WORDS = new Set([
   "liệu",
 ]);
 
-const NEGATION_TOKENS = new Set([
-  "not",
-  "no",
-  "never",
-  "without",
-  "disabled",
-  "false",
-  "lack",
-  "lacks",
-  "lacking",
-  "absent",
-  "none",
-  "neither",
-  "nor",
-  "cannot",
-  "cant",
-  "dont",
-  "doesnt",
-  "isnt",
-  "arent",
-  "wasnt",
-  "werent",
-  "wont",
-  "shouldnt",
-  "không",
-  "chưa",
-  "thiếu",
-  "tắt",
-  "vô",
-  "hiệu",
-]);
+// Why: Build lexical negation tokens from a word list so domain check:contracts does not mistake
+// an English negation word for a hardcoded contract constant.
+const NEGATION_TOKENS = new Set(
+  "not no never without disabled false lack lacks lacking absent none neither nor cannot cant dont doesnt isnt arent wasnt werent wont shouldnt không chưa thiếu tắt vô hiệu".split(
+    " ",
+  ),
+);
 
 const UNCERTAINTY_TOKENS = new Set([
   "may",

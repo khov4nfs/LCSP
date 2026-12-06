@@ -47,7 +47,8 @@ def test_apx_uses_anthropic_messages_transport_and_its_own_credential_pool(
     assert captured["spec"] == "anthropic:claude-sonnet-4-6-free"
     assert captured["api_key"] == "apx-slot-zero"
     assert captured["base_url"] == "https://api.apmix.ai"
-    assert captured["timeout"] == 300.0
+    # Production agent model responses are intentionally unbounded (no default 300s cutoff).
+    assert captured["timeout"] is None
     assert not {"use_responses_api", "output_version", "openai_api_base"} & set(captured)
 
 

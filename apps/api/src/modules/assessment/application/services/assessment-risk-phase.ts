@@ -1,4 +1,6 @@
 import { isOfficialCorpusAdmitted } from "../../../legal-source/domain/official-legal-authority.js";
+import { LEGAL_SOURCE_DOCUMENT_INGESTION_STATES } from "@lcsp/contracts/legal-source";
+import { toPrismaLegalSourceDocumentIngestionState } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { z } from "zod";
 import { type Prisma } from "@prisma/client";
 import {
@@ -180,7 +182,10 @@ export async function verifyStatutoryRisk(
     where: {
       legalSourceVersionId,
       corpusRole: "OPERATIVE",
-      ingestionState: "READY",
+      // Why: Translate canonical contract ingestion state at the explicit Prisma persistence boundary.
+      ingestionState: toPrismaLegalSourceDocumentIngestionState(
+        LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.READY,
+      ),
       sourceEffectStatus: "EFFECTIVE",
     },
     select: {

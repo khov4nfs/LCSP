@@ -313,6 +313,17 @@ def test_canonical_proposition_reuse_and_hitl_necessity_heldout() -> None:
     assert genuine.allow_hitl is True
     assert genuine.code == "HITL_REQUIRED"
 
+    # Regression: 'auth' inside 'authority' must never misclassify supervisory-authority DPIA filing as TECHNICAL.
+    dpia = evaluate_hitl_necessity(
+        question="Has your organization filed and registered a formal DPIA with the supervisory authority?",
+        unresolved_fact="Whether the organization has filed and registered a formal DPIA with the supervisory authority.",
+        decision_impact=["Determines whether organizational DPIA filing obligation is met."],
+        criterion_ids=["C-1"],
+        accepted_facts=[],
+    )
+    assert dpia.allow_hitl is True
+    assert dpia.code == "HITL_REQUIRED"
+
 
 def test_reachability_and_hash_mismatch_guards() -> None:
     auth = {"C-1": {"criterionId": "C-1", "statement": "Active auth module must enforce user check."}}

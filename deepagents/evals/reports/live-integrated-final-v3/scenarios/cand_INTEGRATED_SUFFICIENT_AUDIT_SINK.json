@@ -1,0 +1,42 @@
+{
+  "id": "INTEGRATED_SUFFICIENT_AUDIT_SINK",
+  "group": "INTEGRATED_SUFFICIENT",
+  "commitSha": "85ad7419004eba831d06cb1af34abd6454f9b60e",
+  "workingTreeDigest": "d3ce422222b7e000",
+  "corpusVersion": "integrated",
+  "corpusDigest": "a0a1664dc579990c",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": true,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "COMPLIANT",
+  "evidenceCount": 4,
+  "latencyMs": 157260.7,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 157260.7,
+      "triggeredHitl": false,
+      "humanRequestCreated": false,
+      "nativeInterruptObserved": false,
+      "checkpointPersisted": true,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "COMPLIANT",
+      "evidenceCount": 4,
+      "tracePath": "evals/reports/live-integrated-final-v3/traces/cand_INTEGRATED_SUFFICIENT_AUDIT_SINK_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-integrated-final-v3/traces/cand_INTEGRATED_SUFFICIENT_AUDIT_SINK.json"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "INTEGRATED_NEGATIVE_ORPHAN_HELPER",
+  "group": "INTEGRATED_NEGATIVE_BYPASS",
+  "commitSha": "79a339b962203da5466001aef16ab4f59fef5e78",
+  "workingTreeDigest": "ff83f901041cd256",
+  "corpusVersion": "integrated",
+  "corpusDigest": "a0a1664dc579990c",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": true,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "NON_COMPLIANT",
+  "evidenceCount": 2,
+  "latencyMs": 80837.4,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 80837.4,
+      "triggeredHitl": false,
+      "humanRequestCreated": false,
+      "nativeInterruptObserved": false,
+      "checkpointPersisted": true,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 2,
+      "tracePath": "evals/reports/live-integrated-final-v2/traces/cand_INTEGRATED_NEGATIVE_ORPHAN_HELPER_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-integrated-final-v2/traces/cand_INTEGRATED_NEGATIVE_ORPHAN_HELPER.json"
+}
