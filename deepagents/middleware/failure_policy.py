@@ -254,12 +254,16 @@ def is_auth_failure(error: BaseException) -> bool:
     return error_status(error) in _AUTH_FAILURE_STATUSES or _is_credential_model_error(error)
 
 
+_GATEWAY_TIMEOUT_STATUSES = frozenset({524})
+
+
 def is_retryable_provider_interruption(error: BaseException) -> bool:
     """Business purpose: Retain recoverable provider interruptions for bounded model retry.
 
     Business rules:
     - Authentication and quota failures do not qualify; HTTP 529 and structured overloaded_error qualify.
     - A gateway HTTP 503 with bad_response_status_code qualifies as an upstream interruption.
+    - A Cloudflare HTTP 524 proxy read timeout or a gateway stream_timeout qualifies: the proxy stopped waiting on a slow turn, which is not a credential failure.
     - A selected-rule first-output timeout qualifies without treating every credential exhaustion as recoverable.
     - Anthropic connection failures qualify; SDK request timeouts retain their existing treatment.
     Execution flow:
@@ -276,8 +280,10 @@ def is_retryable_provider_interruption(error: BaseException) -> bool:
     codes = _error_codes(error)
     # Preserve ordinary credential rotation for generic 503s; this gateway
     # explicitly reports that the upstream provider returned an unavailable response.
-    if status == 529 or "overloaded_error" in codes or (
-        status == 503 and "bad_response_status_code" in codes
+    # A Cloudflare 524 or a gateway ``stream_timeout`` means the proxy gave up waiting on a
+    # slow model turn; it says nothing about the credential, so the turn is retried.
+    if status in _GATEWAY_TIMEOUT_STATUSES or "stream_timeout" in codes or status == 529 or (
+        "overloaded_error" in codes or (status == 503 and "bad_response_status_code" in codes)
     ):
         return True
     seen: set[int] = set()
