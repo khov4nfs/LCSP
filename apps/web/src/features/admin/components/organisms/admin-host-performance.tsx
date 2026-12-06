@@ -32,25 +32,26 @@ const MetricChart = memo(function MetricChart({
 }) {
   const values = points.map(value);
   const max = maximum || Math.max(1, ...values.map((item) => item ?? 0));
+  // Plain loop state keeps gaps and stale spacing explicit without mutating captured variables.
+  const segments: string[] = [];
   let drawing = false;
   let last = start;
-  const path = points
-    .map((point, index) => {
-      const sample = values[index];
-      if (sample == null) {
-        drawing = false;
-        return null;
-      }
-      const timestamp = Date.parse(point.at);
-      const x = ((timestamp - start) / Math.max(1, end - start)) * 360;
-      const y = 96 - Math.min(1, sample / max) * 90;
-      const segment = `${drawing && timestamp - last <= 65000 ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`;
-      drawing = true;
-      last = timestamp;
-      return segment;
-    })
-    .filter(Boolean)
-    .join(" ");
+  for (const [index, point] of points.entries()) {
+    const sample = values[index];
+    if (sample == null) {
+      drawing = false;
+      continue;
+    }
+    const timestamp = Date.parse(point.at);
+    const x = ((timestamp - start) / Math.max(1, end - start)) * 360;
+    const y = 96 - Math.min(1, sample / max) * 90;
+    segments.push(
+      `${drawing && timestamp - last <= 65000 ? "L" : "M"}${x.toFixed(2)},${y.toFixed(2)}`,
+    );
+    drawing = true;
+    last = timestamp;
+  }
+  const path = segments.join(" ");
   const latest = values.at(-1);
   return (
     <section className="space-y-2 rounded-md border p-3">
