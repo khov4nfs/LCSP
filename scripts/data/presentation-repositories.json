@@ -1,0 +1,122 @@
+[
+  {
+    "tab": "T31_AI-Customer-Support",
+    "fullName": "tkhudson/AI-Powered-Customer-Support-Chatbot",
+    "platform": "GitHub",
+    "url": "https://github.com/tkhudson/AI-Powered-Customer-Support-Chatbot",
+    "capability": "Text-only FAQ; xAI/OpenAI/Anthropic/Google (key khách theo phiên) hoặc Ollama phía server; không RAG/CRM/tool execution, không thanh toán hoặc sửa tài khoản; hỗ trợ email ngoài repo",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "1103871668",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:13.452Z",
+    "referenceCommit": "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b"
+  },
+  {
+    "tab": "T32_Psychotest",
+    "fullName": "fosys/pub-psychotest",
+    "platform": "GitLab",
+    "url": "https://gitlab.com/fosys/pub-psychotest",
+    "capability": "Chấm điểm theo đáp án/quy tắc; HR đối chiếu ảnh thủ công, quyết định cuối; API rekrutiva.com/api-compare chưa bật theo tự khai, AI/runtime chưa xác minh.",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "70998375",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:14.053Z",
+    "referenceCommit": "f8bd0245dac6671d26380a08abb554bf1287bfd2"
+  },
+  {
+    "tab": "T33_Insurance-Fraud",
+    "fullName": "bhavyagirugu08/Insurance-Fraud-Detection-system-",
+    "platform": "GitHub",
+    "url": "https://github.com/bhavyagirugu08/Insurance-Fraud-Detection-system-",
+    "capability": "RandomForest notebook; 8 đặc trưng; nhãn phân loại Fraud/Legal, không phải kết luận gian lận; artifact runtime chưa xác minh",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "1156758621",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:14.416Z",
+    "referenceCommit": "e6a9e8f273e00ca8d6c38d1c7bafee89eb3a98ec"
+  },
+  {
+    "tab": "T34_Deep-Live-Cam",
+    "fullName": "hacksider/Deep-Live-Cam",
+    "platform": "GitHub",
+    "url": "https://github.com/hacksider/Deep-Live-Cam",
+    "capability": "Face swap ảnh/video; upstream hỗ trợ real-time nhưng SYN chỉ xử lý file; face embedding, kiểm tra thủ công và chú thích ngoài upstream",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "695864515",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:14.759Z",
+    "referenceCommit": "d021758deb8b3f4454b111c03caee6b6b2aa0740"
+  },
+  {
+    "tab": "T35_FaceFusion",
+    "fullName": "facefusion/facefusion",
+    "platform": "GitHub",
+    "url": "https://github.com/facefusion/facefusion",
+    "capability": "Face swap / face manipulation",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "679869950",
+    "defaultBranch": "master",
+    "metadataVerifiedAt": "2026-12-06T14:39:15.103Z",
+    "referenceCommit": "decc6c9d8f8e014878624452c6e8fe208726b4ec"
+  },
+  {
+    "tab": "T36_OpenVoice",
+    "fullName": "myshell-ai/OpenVoice",
+    "platform": "GitHub",
+    "url": "https://github.com/myshell-ai/OpenVoice",
+    "capability": "Voice cloning / TTS",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "725089041",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:15.477Z",
+    "referenceCommit": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23"
+  },
+  {
+    "tab": "T37_Face-Recognition",
+    "fullName": "ageitgey/face_recognition",
+    "platform": "GitHub",
+    "url": "https://github.com/ageitgey/face_recognition",
+    "capability": "Face recognition / biometric matching",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "83844720",
+    "defaultBranch": "master",
+    "metadataVerifiedAt": "2026-12-06T14:39:15.818Z",
+    "referenceCommit": "9f3061aaeed9a8756d2c970f5dfe066617a8281d"
+  },
+  {
+    "tab": "T38_DeepFace",
+    "fullName": "serengil/deepface",
+    "platform": "GitHub",
+    "url": "https://github.com/serengil/deepface",
+    "capability": "Face recognition; age/gender/emotion analysis",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "239201565",
+    "defaultBranch": "master",
+    "metadataVerifiedAt": "2026-12-06T14:39:16.152Z",
+    "referenceCommit": "632617bfae55a9cc4d100bfbb9535249954d57a8"
+  },
+  {
+    "tab": "T39_InsightFace",
+    "fullName": "deepinsight/insightface",
+    "platform": "GitHub",
+    "url": "https://github.com/deepinsight/insightface",
+    "capability": "Face recognition / detection / analysis",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "102057483",
+    "defaultBranch": "master",
+    "metadataVerifiedAt": "2026-12-06T14:39:16.543Z",
+    "referenceCommit": "c6c3af7bd2d0a0bf4b78c78437357f3521aa5d52"
+  },
+  {
+    "tab": "T40_Dify",
+    "fullName": "langgenius/dify",
+    "platform": "GitHub",
+    "url": "https://github.com/langgenius/dify",
+    "capability": "LLM workflows / RAG / agents",
+    "sourceUrl": "https://docs.google.com/spreadsheets/d/1EmZ0gwWcb4i4Aw29wZxAZtotwbObG1ju97cuGj51SUs/edit",
+    "repositoryId": "626805178",
+    "defaultBranch": "main",
+    "metadataVerifiedAt": "2026-12-06T14:39:16.916Z",
+    "referenceCommit": "f7390acfd6f62923f8d2669cff69a87053537050"
+  }
+]

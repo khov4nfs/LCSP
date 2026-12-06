@@ -536,3 +536,34 @@ test("AdminOperationalPrioritiesCard renders live operational counts without har
   assert.doesNotMatch(zeroText, /\b22\b/);
   zeroCleanup();
 });
+
+// A 90-day selection must not silently discard earlier buckets or invent activity for zero values.
+test("activity chart keeps all 14 buckets and scales nonzero bars to the observed peak", () => {
+  const points = Array.from({ length: 14 }, (_, index) => ({
+    date: `2026-11-${String(index + 1).padStart(2, "0")}`,
+    timestamp: new Date(Date.UTC(2026, 10, index + 1)).toISOString(),
+    startedCount: index === 0 ? 10 : 0,
+    completedCount: index === 0 ? 5 : 0,
+  }));
+  const { container, cleanup } = renderComponent(createElement(AdminAssessmentActivityCard, { points, periodDays: 90, endDate: "2026-11-15T00:00:00Z" }));
+  const labels = [...container.querySelectorAll<HTMLElement>("[aria-label]")].map(node => node.getAttribute("aria-label")!).filter(label => label.includes("2026-11-"));
+  assert.equal(new Set(labels).size, 14);
+  const bars = [...container.querySelectorAll<HTMLElement>("[style]")].filter(node => node.style.height.endsWith("%"));
+  assert.ok(bars.some(node => node.style.height === "100%"));
+  assert.ok(bars.some(node => node.style.height === "50%"));
+  assert.equal(bars.filter(node => parseFloat(node.style.height) > 0).length, 2);
+  cleanup();
+});
+
+test("activity tooltips describe the complete bucket interval and all-zero series stay empty", async () => {
+  const { projectAdminActivityChart } = await import("../src/features/admin/utils/admin-activity-chart.ts");
+  const points = [
+    { date: "2026-09-07", timestamp: "2026-09-07T00:00:00Z", startedCount: 0, completedCount: 0 },
+    { date: "2026-09-14", timestamp: "2026-09-14T00:00:00Z", startedCount: 0, completedCount: 0 },
+  ];
+  const projected = projectAdminActivityChart(points, "2026-09-21T00:00:00Z");
+  assert.equal(projected[0].dateRange, "2026-09-07 – 2026-09-13");
+  assert.equal(projected[1].dateRange, "2026-09-14 – 2026-09-20");
+  assert.ok(projected.every(point => point.startedHeight === 0 && point.completedHeight === 0));
+  assert.deepEqual(projectAdminActivityChart([]), []);
+});

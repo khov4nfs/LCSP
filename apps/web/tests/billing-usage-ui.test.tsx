@@ -138,19 +138,20 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     const enEl = renderNode(
       createElement(WalletBalanceCard, {
         locale: EN_LOCALE,
-        formattedAvailableBalance: "15,000,000 VND",
-        formattedReservedBalance: "0 VND",
+        formattedAvailableBalance: "15,000,000",
+        formattedReservedBalance: "0",
       }),
     );
-    assert.match(enEl.textContent ?? "", /15,000,000 VND/);
-    assert.match(enEl.textContent ?? "", /Reserved balance: 0 VND/);
+    assert.doesNotMatch(enEl.textContent ?? "", /VND|₫/);
+    assert.match(enEl.textContent ?? "", /15,000,000/);
+    assert.match(enEl.textContent ?? "", /Reserved credits: 0/);
     assert.equal(
       enEl.querySelector('[aria-labelledby="billing-balance-heading"] p')
         ?.textContent,
-      "15,000,000 VND",
+      "15,000,000",
     );
     // Do not mirror the same total in a second metric hidden from sight.
-    assert.equal((enEl.textContent?.match(/15,000,000 VND/g) ?? []).length, 1);
+    assert.equal((enEl.textContent?.match(/15,000,000/g) ?? []).length, 1);
 
     act(() => {
       activeRoot!.unmount();
@@ -161,11 +162,11 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     const viEl = renderNode(
       createElement(WalletBalanceCard, {
         locale: VI_LOCALE,
-        formattedAvailableBalance: "15.000.000 VND",
-        formattedReservedBalance: "0 VND",
+        formattedAvailableBalance: "15.000.000",
+        formattedReservedBalance: "0",
       }),
     );
-    assert.match(viEl.textContent ?? "", /15\.000\.000 VND/);
+    assert.match(viEl.textContent ?? "", /15\.000\.000/);
   });
 
   it("renders PaymentStatusBadge with semantic status tokens for pending, credited, and expired", () => {

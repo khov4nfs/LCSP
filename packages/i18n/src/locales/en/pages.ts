@@ -3773,8 +3773,8 @@ export const enPages = {
         errorDescription: "We could not load your wallet or billing history.",
         retry: "Retry",
         balanceTitle: "Prepaid balance",
-        availableBalance: "Available prepaid balance",
-        reservedBalance: "Reserved balance",
+        availableBalance: "Available credits",
+        reservedBalance: "Reserved credits",
         topUpTitle: "Top up balance",
         topUpDescription:
           "Create a payment order and transfer the exact VND amount shown below.",
@@ -3862,8 +3862,8 @@ export const enPages = {
         title: "AI token usage",
         // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Review model calls, token usage and confirmed wallet charges in VND.",
-        actualChargeVnd: "Charged (VND)",
+          "Review model calls, token usage and credits debited from your wallet.",
+        actualChargeVnd: "Credits debited",
         noRecordedCharge: "No recorded debit",
         creditUsage: "Credit usage",
         balance: "Current balance",
@@ -5007,6 +5007,8 @@ export const enPages = {
       recoveredLatencyInvocations:
         "Calls with latency recovered from runtime events",
 
+      // Domain labels distinguish a cohort filter from an individual email.
+      userEmailDomain: "User email domain",
       userEmail: "User email",
       assessmentUnavailable: "Assessment information unavailable",
       userUnavailable: "Account information unavailable",
@@ -5233,7 +5235,7 @@ export const enPages = {
       },
       assessmentActivity: {
         title: "Assessment activity",
-        subtitle: "Assessments started per day · last {days} days",
+        subtitle: "Starts and completions over time · last {days} days",
         started: "Started",
         completed: "completed",
         userAccounts: "User accounts",

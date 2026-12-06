@@ -109,3 +109,18 @@ test("AI settings stay clean on load, navigation, save and reverting an edit",as
  await dialog.getByLabel("Name",{exact:true}).fill("Renamed connection");
  await expect(page.getByTestId("ai-unsaved-notice")).toHaveCount(0);
 });
+
+// Tab selection is navigation state and must survive a document reload without saving settings.
+test('AI configuration preserves each tab on reload and rejects invalid tab values', async ({page}) => {
+ await authenticateBillingE2e(page,BILLING_E2E_TOKENS.admin);
+ const fixture=JSON.parse(await readFile('apps/web/src/public/assets/mocks/ai-provider-management.json','utf8'));
+ await page.route('**/api/admin/ai-configuration**', route=>route.fulfill({json:{ok:true,data:route.request().url().endsWith('/monitoring')?fixture.monitoring:fixture.configuration}}));
+ await page.goto('/admin/ai-configuration');
+ for(const tab of ['models','roles','monitoring','connections']){
+  await page.getByTestId(`ai-tab-${tab}`).click();
+  await page.reload();
+  await expect(page.getByTestId(`ai-tab-${tab}`)).toHaveAttribute('aria-selected','true');
+ }
+ await page.goto('/admin/ai-configuration?tab=INVALID');
+ await expect(page.getByTestId('ai-tab-connections')).toHaveAttribute('aria-selected','true');
+});

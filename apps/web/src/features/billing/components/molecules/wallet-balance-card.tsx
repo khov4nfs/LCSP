@@ -9,12 +9,12 @@ type WalletBalanceCardProps = {
 };
 
 /**
- * Business purpose: Display the workspace's authoritative prepaid VND balance and reserved balance in the Figma Financial & usage metric card.
+ * Business purpose: Display the workspace's authoritative prepaid credit balance and reserved balance in the Figma Financial & usage metric card.
  * Business rules:
  * - Displays only server-returned available and reserved balances; never fabricates or optimistically mutates wallet credits.
  * - Uses the Frame 32 wallet colors and exposes each balance once to assistive technology.
  * Execution flow:
- * 1. Show the localized available VND balance, followed by the amount currently reserved.
+ * 1. Show the localized available credit balance, followed by the amount currently reserved.
  * 2. Render container with decorative wallet artwork and authoritative balance presentation.
  * Failure cases:
  * - Missing or unformatted amounts are handled by the parent formatter before reaching this card.

@@ -271,8 +271,11 @@ export function AdminUsagePage() {
             {(query.from ?? data?.from)?.slice(0, 10)} —{" "}
             {(query.to ?? data?.to)?.slice(0, 10)} · UTC
           </span>
+          {/* Visible cohort scope explains changes in totals without changing stored billing. */}
+          {query.userEmailDomain ? <span className="text-sm font-medium">{m("userEmailDomain")}: {query.userEmailDomain}</span> : null}
           {query.userId ||
           query.userEmail ||
+          query.userEmailDomain ||
           query.runId ||
           query.model ||
           query.provider ||
@@ -288,6 +291,7 @@ export function AdminUsagePage() {
                   ...current,
                   userId: undefined,
                   userEmail: undefined,
+                  userEmailDomain: undefined,
                   runId: undefined,
                   model: undefined,
                   provider: undefined,

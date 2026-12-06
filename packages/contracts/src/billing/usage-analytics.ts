@@ -64,6 +64,8 @@ export const adminUsageQuerySchema = z
     userId: text.optional(),
     // Admin search accepts normalized email; authenticated Customer owner scope remains a separate AND condition.
     userEmail: z.string().trim().toLowerCase().pipe(z.email().max(254)).optional(),
+    // Exact domains select account cohorts without wildcard matching or weakening owner scope.
+    userEmailDomain: z.string().trim().toLowerCase().max(253).regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/).optional(),
     attemptStatus: z.enum(MODEL_ATTEMPT_STATUSES).optional(),
     operationType: text.optional(),
     minDurationMs: z.coerce.number().int().nonnegative().optional(),

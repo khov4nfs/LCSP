@@ -1,7 +1,6 @@
 import {
   customerUsageQuerySchema,
   formatMicrocreditsToDecimal,
-  PREPAID_BILLING_CONFIG,
 } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 
@@ -45,41 +44,6 @@ export function customerUsagePeriod(days = 30, now = new Date()) {
  */
 export function formatUsageCount(value: string | number, locale: Locale) {
   return new Intl.NumberFormat(locale).format(BigInt(value));
-}
-
-/**
- * Business purpose: Show a confirmed wallet debit as its exact VND service-value equivalent.
- * Business rules:
- * - The prepaid contract currently defines one credit per VND; preserve all six microcredit decimals without USD conversion or number rounding.
- * Execution flow: 1. Validate the configured parity. 2. Format the integer amount and append its exact localized fraction before the currency symbol.
- * Failure cases:
- * - Unsupported credit/VND parity or invalid amounts reject; callers handle missing settlements separately.
- * Side effects:
- * - Pure display formatting; no price calculation or wallet mutation.
- */
-export function formatUsageChargeVnd(value: string, locale: Locale): string {
-  if (PREPAID_BILLING_CONFIG.creditUnitsPerVnd !== "1")
-    throw new Error("Unsupported credit/VND parity");
-  const [whole, fraction] = formatMicrocreditsToDecimal(BigInt(value)).split(
-    ".",
-  );
-  const parts = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: PREPAID_BILLING_CONFIG.currency,
-    maximumFractionDigits: 0,
-  }).formatToParts(BigInt(whole!));
-  const lastInteger = parts.map((part) => part.type).lastIndexOf("integer");
-  const decimal = new Intl.NumberFormat(locale)
-    .formatToParts(1.1)
-    .find((part) => part.type === "decimal")!.value;
-  // Keep very large settled amounts and sub-VND charges exact; currency formatting must not silently round to zero.
-  return parts
-    .map(
-      (part, index) =>
-        part.value +
-        (index === lastInteger && fraction ? decimal + fraction : ""),
-    )
-    .join("");
 }
 
 /**

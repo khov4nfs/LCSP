@@ -310,7 +310,7 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
         } catch {
           return helpers.message({
             custom:
-              '"MODEL_USAGE_DEBIT=ON" requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod',
+              '"MODEL_USAGE_DEBIT=ON" requires an authorized PostgreSQL host and environment/database pair',
           });
         }
       }
@@ -483,12 +483,12 @@ function parseBoolean(
 }
 
 /**
- * Business purpose: Permit explicit debit on the authorized local test and server production databases.
+ * Business purpose: Permit explicit debit on the authorized local and production test databases.
  * Business rules:
- * - ON requires PostgreSQL on IPv4 loopback port 5432, paired as development/lcsp_local or production/lcsp_prod.
- * Execution flow: 1. Parse the target. 2. Match the environment and database pair. 3. Reject all other targets.
+ * - ON permits existing loopback targets and the explicitly authorized remote lcsp_prod database from development.
+ * Execution flow: 1. Parse the target. 2. Match the authorized environment, host and database. 3. Reject all other targets.
  * Failure cases:
- * - Throws a sanitized error for malformed URLs, remote hosts, other ports or unapproved environment/database pairs.
+ * - Throws a sanitized error for malformed URLs, other remote targets, ports or unapproved environment/database pairs.
  * Side effects:
  * - Pure validation; opens no connection and changes no configuration.
  */
@@ -505,19 +505,23 @@ export function assertLocalModelUsageDebitTarget(
       "MODEL_USAGE_DEBIT=ON requires a valid authorized datasource",
     );
   }
-  // Production opt-in is scoped to the user's named server database, not a blanket relaxation for arbitrary deployments.
-  // Both startup and runtime reuse this exact fence; explicit ON does not grant permission to any remote or differently named DB.
-  const permittedPair =
-    (nodeEnv === NODE_ENVS.development && target.pathname === "/lcsp_local") ||
-    (nodeEnv === NODE_ENVS.production && target.pathname === "/lcsp_prod");
+  // Permit the user's named production test database from dev without opening ON
+  // to unrelated remote databases; startup and runtime share this exact check.
+  const permittedLoopback =
+    target.hostname === "127.0.0.1" &&
+    ((nodeEnv === NODE_ENVS.development && target.pathname === "/lcsp_local") ||
+      (nodeEnv === NODE_ENVS.production && target.pathname === "/lcsp_prod"));
+  const permittedRemoteDev =
+    nodeEnv === NODE_ENVS.development &&
+    target.hostname === "163.61.183.129" &&
+    target.pathname === "/lcsp_prod";
   if (
-    !permittedPair ||
+    !(permittedLoopback || permittedRemoteDev) ||
     !["postgres:", "postgresql:"].includes(target.protocol) ||
-    target.hostname !== "127.0.0.1" ||
     target.port !== "5432"
   ) {
     throw new Error(
-      "MODEL_USAGE_DEBIT=ON requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod",
+      "MODEL_USAGE_DEBIT=ON requires an authorized PostgreSQL host and environment/database pair",
     );
   }
 }

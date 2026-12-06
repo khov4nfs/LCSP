@@ -17,9 +17,21 @@ import { AdminRecentActivityCard } from "../molecules/admin-recent-activity-card
 import { useAdminOverviewQuery } from "@/lib/api/admin-overview-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 
+/**
+ * Business purpose: Present current Admin operational metrics for the selected reporting window.
+ * Business rules:
+ * - New page visits start at seven days; an explicit selection controls all displayed period metrics.
+ * Execution flow:
+ * 1. Initialize the seven-day selection. 2. Load the matching overview. 3. Render metrics, activity and operational queues.
+ * Failure cases:
+ * - Query failures retain the existing error and retry surfaces rather than inventing metrics.
+ * Side effects:
+ * - Reads overview data through the query hook; period changes never mutate business records.
+ */
 export function AdminOverviewPage() {
   const [selectedPeriod, setSelectedPeriod] = useState<AdminOverviewPeriod>(
-    ADMIN_OVERVIEW_PERIODS.p30d,
+    // Start with recent operational activity while preserving the existing period selector.
+    ADMIN_OVERVIEW_PERIODS.p7d,
   );
 
   const { data, isLoading, isError, error, refetch } =

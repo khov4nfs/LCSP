@@ -9,7 +9,7 @@ import {
 } from "../../config/customer-usage.config";
 import type { CustomerUsageHistoryRowProps } from "../../types/customer-usage.types";
 import {
-  formatUsageChargeVnd,
+  formatUsageCredits,
   formatUsageCount,
   formatUsageDateTime,
 } from "../../utils/customer-usage";
@@ -17,7 +17,7 @@ import {
 /**
  * Business purpose: Let customers identify a model call and inspect its actual debit and reported tokens.
  * Business rules:
- * - Format only confirmed per-call debits in VND. A missing debit remains distinct from a confirmed zero.
+ * - Format only confirmed per-call debits in credits. A missing debit remains distinct from a confirmed zero.
  * - Reported token totals are independent of the input and output values. Missing measurements stay unknown.
  * Execution flow:
  * 1. Format the receipt timestamp, outcome, debit and reported token values.
@@ -36,13 +36,14 @@ export function CustomerUsageHistoryRow({
     locale,
     "pages.workspace.settingsHub.usage.unknown",
   );
+  // Usage receipts retain exact credit units; no cash conversion is applied.
   const charge =
     item.debitedMicrocredits === null
       ? resolveMessage(
           locale,
           "pages.workspace.settingsHub.usage.noRecordedCharge",
         )
-      : formatUsageChargeVnd(item.debitedMicrocredits, locale);
+      : formatUsageCredits(item.debitedMicrocredits, locale);
   const { attemptStatus } = item;
   const status = (
     <StatusBadge

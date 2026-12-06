@@ -21,6 +21,8 @@ export const adminUsageFiltersSchema = z
       z.string().trim().toLowerCase().pipe(z.email()),
       z.literal(""),
     ]),
+    // The shared API schema validates nonblank domains; blank means all accounts.
+    userEmailDomain: text,
     operationType: text,
     minDurationMs: z.string().regex(/^\d*$/),
     maxDurationMs: z.string().regex(/^\d*$/),

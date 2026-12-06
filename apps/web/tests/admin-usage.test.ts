@@ -144,3 +144,13 @@ test("Admin user filters use email rather than exposing opaque user or run IDs",
   assert.equal((USAGE_FILTER_FIELDS as readonly string[]).includes("runId"), false);
   assert.equal((USAGE_FILTER_FIELDS as readonly string[]).includes("userEmail"), true);
 });
+
+// Cohort scope is normalized by the API contract and survives reopening the filter dialog.
+test("email domain scope validates exact domains and restores the applied cohort", () => {
+  const query = adminUsageQuerySchema.parse({ userEmailDomain: " Workspace.Example " });
+  assert.equal(query.userEmailDomain, "workspace.example");
+  assert.equal(toUsageFilterDefaults(query).userEmailDomain, "workspace.example");
+  for (const domain of ["@workspace.example", "https://workspace.example", "*.example", "workspace", "bad domain.example"]) {
+    assert.equal(adminUsageQuerySchema.safeParse({ userEmailDomain: domain }).success, false);
+  }
+});

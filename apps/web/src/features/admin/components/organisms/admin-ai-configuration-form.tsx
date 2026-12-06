@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   FormProvider,
   useFieldArray,
@@ -90,9 +91,27 @@ export function AdminAiConfigurationForm({
     name: "connections",
   });
   const selectedModels = useWatch({ control: form.control, name: "models" });
-  const [activeTab, setActiveTab] = useState<string>(
-    AI_SETTINGS_TABS.connections,
-  );
+  // URL state survives reload and does not remount/reset the unsaved configuration form.
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = Object.values(AI_SETTINGS_TABS).find((tab) => tab === requestedTab) ?? AI_SETTINGS_TABS.connections;
+  /**
+   * Business purpose: Preserve Admin's selected configuration task across reloads and shared links.
+   * Business rules:
+   * - Only known tabs are accepted; navigation never submits or discards form edits.
+   * Execution flow:
+   * 1. Validate the tab. 2. Preserve existing URL parameters. 3. Replace the URL using Next-compatible history synchronization.
+   * Failure cases:
+   * - Invalid tab selections are ignored; invalid URL values render Connections by default.
+   * Side effects:
+   * - Updates browser navigation state without a server navigation or configuration mutation.
+   */
+  function setActiveTab(value: string) {
+    if (!Object.values(AI_SETTINGS_TABS).some((tab) => tab === value)) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", value);
+    window.history.replaceState(null, "", url);
+  }
   const [selectedConnection, setSelectedConnection] = useState<number | null>(
     null,
   );

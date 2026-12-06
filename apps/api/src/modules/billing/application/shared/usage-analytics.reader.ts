@@ -41,6 +41,7 @@ export class UsageAnalyticsReader {
    *   hiding unknown usage or incomplete reference costs.
    *
    * Business rules:
+   * - Exact email domains narrow every aggregate and history page in addition to authenticated owner restrictions.
    * - Apply the validated filters to both the overview and detail rows; default the inclusive
    *   time range to the last 30 days.
    * - Compute overview/group totals over all matching receipts, independently of pagination,
@@ -129,6 +130,11 @@ export class UsageAnalyticsReader {
       predicates.push(
         Prisma.sql`lower(person.email) = ${f.userEmail.toLowerCase()}`,
       );
+    // Domain is an additional bound equality, so unrelated accounts and subdomains remain outside this report.
+    if (f.userEmailDomain)
+      predicates.push(
+        Prisma.sql`split_part(lower(person.email), '@', 2) = ${f.userEmailDomain.toLowerCase()}`,
+      );
     // Joined metadata uses the same predicates for totals and page IDs, avoiding filter/count drift.
     if (f.operationType)
       predicates.push(Prisma.sql`${operation} = ${f.operationType}`);
@@ -186,6 +192,7 @@ export class UsageAnalyticsReader {
         const aggregates = await tx.$queryRaw<Aggregate[]>(aggregate);
         const items =
           f.userEmail ||
+          f.userEmailDomain ||
           f.operationType ||
           f.minDurationMs !== undefined ||
           f.maxDurationMs !== undefined
