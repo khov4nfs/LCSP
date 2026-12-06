@@ -63,6 +63,7 @@ import {
   BILLING_ROLLOUT_MODES,
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
+  MODEL_USAGE_OPERATIONAL_WARNINGS,
   PROVIDER_COMPLETION_STATES,
   PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
@@ -341,6 +342,454 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
   // -------------------------------------------------------------------------
   // RED Test D1a: Transaction Atomicity & Failure Rollback under DEBIT_ENABLED
   // -------------------------------------------------------------------------
+  it.each([
+    MODEL_USAGE_DEBIT_MODES.ON,
+    MODEL_USAGE_DEBIT_MODES.SHADOW,
+    MODEL_USAGE_DEBIT_MODES.OFF,
+  ])(
+    "Admin previews missing usage without writes and confirms it once across concurrent retries (%s)",
+    async (mode) => {
+      rolloutAuthority.setTestRolloutOverride({
+        debitMode: mode,
+        rolloutMode:
+          mode === MODEL_USAGE_DEBIT_MODES.ON
+            ? BILLING_ROLLOUT_MODES.DEBIT_ENABLED
+            : mode === MODEL_USAGE_DEBIT_MODES.SHADOW
+              ? BILLING_ROLLOUT_MODES.SHADOW_SETTLEMENT
+              : BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
+      });
+      const admission = await requestAdmissionHelper("admin-missing-usage");
+      await consumeAdmissionHelper(admission);
+      await httpRequest(app)
+        .post("/internal/billing/usage/settle")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({
+          admissionId: admission.admissionId,
+          invocationId: admission.invocationId,
+          capabilityToken: admission.capabilityToken,
+          attemptOrdinal: 1,
+          providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        });
+      const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow(
+        {
+          where: { id: admission.admissionId },
+        },
+      );
+      const login = await httpRequest(app).post("/auth/sign-in").send({
+        email: "nomembership@acme.test",
+        password: "NoMembership123!",
+      });
+      const token = successBody<{ session_token: string }>(login).session_token;
+      const path = `/admin/billing/reconciliation/cases/${stored.reconciliationCaseId}/settlement`;
+      const usage = {
+        inputTokens: 1000,
+        outputTokens: 500,
+        totalTokens: 1500,
+        providerResponseId: "provider-response-admin-1",
+        auditRationale: "Verified token counts from provider request log",
+      };
+      const before = await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      });
+      if (mode === MODEL_USAGE_DEBIT_MODES.ON) {
+        assert.equal(
+          (await httpRequest(app).post(`${path}/preview`).send(usage)).status,
+          401,
+        );
+        const customerLogin = await httpRequest(app)
+          .post("/auth/sign-in")
+          .send({
+            email: "manager@acme.test",
+            password: "CorrectHorseBatteryStaple!",
+          });
+        const customerToken = successBody<{ session_token: string }>(
+          customerLogin,
+        ).session_token;
+        assert.equal(
+          (
+            await httpRequest(app)
+              .post(`${path}/preview`)
+              .set("Authorization", `Bearer ${customerToken}`)
+              .send(usage)
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await httpRequest(app)
+              .post(`${path}/preview`)
+              .set("Authorization", `Bearer ${token}`)
+              .send({ ...usage, walletId: "other-wallet" })
+          ).status,
+          400,
+        );
+      }
+      const previewResponse = await httpRequest(app)
+        .post(`${path}/preview`)
+        .set("Authorization", `Bearer ${token}`)
+        .send(usage);
+      assert.equal(previewResponse.status, 200);
+      let preview = successBody<{
+        previewToken: string;
+        calculatedMicrocredits: string;
+        debitedMicrocredits: string;
+      }>(previewResponse);
+      assert.ok(BigInt(preview.calculatedMicrocredits) > 0n);
+      assert.equal(
+        preview.debitedMicrocredits,
+        mode === MODEL_USAGE_DEBIT_MODES.ON
+          ? preview.calculatedMicrocredits
+          : "0",
+      );
+      assert.equal(
+        (
+          await prisma.billingWallet.findUniqueOrThrow({
+            where: { id: customerWalletId },
+          })
+        ).balanceMicrocredits,
+        before.balanceMicrocredits,
+      );
+      assert.equal(
+        await prisma.modelUsageReceipt.count({
+          where: { admissionId: admission.admissionId },
+        }),
+        0,
+      );
+      const confirm = () =>
+        httpRequest(app)
+          .post(`${path}/confirm`)
+          .set("Authorization", `Bearer ${token}`)
+          .send({ ...usage, previewToken: preview.previewToken });
+      if (mode === MODEL_USAGE_DEBIT_MODES.ON) {
+        await prisma.billableInvocationAdmission.update({
+          where: { id: admission.admissionId },
+          data: { version: { increment: 1 } },
+        });
+        assert.equal((await confirm()).status, 409);
+        const refreshed = await httpRequest(app)
+          .post(`${path}/preview`)
+          .set("Authorization", `Bearer ${token}`)
+          .send(usage);
+        assert.equal(refreshed.status, 200);
+        preview = successBody(refreshed);
+        const rollback = await httpRequest(app)
+          .post(`${path}/confirm`)
+          .set("Authorization", `Bearer ${token}`)
+          .set("x-correlation-id", "fail-atomic-midway")
+          .send({ ...usage, previewToken: preview.previewToken });
+        assert.equal(rollback.status, 500);
+        assert.equal(
+          await prisma.modelUsageReceipt.count({
+            where: { admissionId: admission.admissionId },
+          }),
+          0,
+        );
+        assert.equal(
+          (
+            await prisma.billingWallet.findUniqueOrThrow({
+              where: { id: customerWalletId },
+            })
+          ).balanceMicrocredits,
+          before.balanceMicrocredits,
+        );
+      }
+      const results = await Promise.all([confirm(), confirm()]);
+      assert.deepEqual(
+        results.map((result) => result.status),
+        [200, 200],
+      );
+      assert.deepEqual(successBody(results[0]), successBody(results[1]));
+      assert.equal(
+        await prisma.modelUsageReceipt.count({
+          where: { admissionId: admission.admissionId },
+        }),
+        1,
+      );
+      assert.equal(
+        await prisma.creditLedgerEntry.count({
+          where: { admissionId: admission.admissionId },
+        }),
+        mode === MODEL_USAGE_DEBIT_MODES.ON ? 1 : 0,
+      );
+      assert.equal(
+        (
+          await prisma.billingWallet.findUniqueOrThrow({
+            where: { id: customerWalletId },
+          })
+        ).balanceMicrocredits,
+        before.balanceMicrocredits - BigInt(preview.debitedMicrocredits),
+      );
+      const after = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.admissionId },
+      });
+      assert.equal(after.state, ADMISSION_STATES.SETTLED);
+      assert.equal(
+        after.reconciliationState,
+        RECONCILIATION_CASE_STATES.SETTLED_WITH_USAGE,
+      );
+      assert.equal(
+        (
+          await httpRequest(app)
+            .post(`${path}/confirm`)
+            .set("Authorization", `Bearer ${token}`)
+            .send({
+              ...usage,
+              inputTokens: 2000,
+              totalTokens: 2500,
+              previewToken: preview.previewToken,
+            })
+        ).status,
+        409,
+      );
+    },
+  );
+
+  it("Admin preview never substitutes today's price when the original pin is missing", async () => {
+    const admission = await requestAdmissionHelper("admin-no-original-price");
+    await consumeAdmissionHelper(admission);
+    await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+      });
+    const stored = await prisma.billableInvocationAdmission.update({
+      where: { id: admission.admissionId },
+      data: { tariffSnapshotId: null },
+    });
+    const login = await httpRequest(app)
+      .post("/auth/sign-in")
+      .send({ email: "nomembership@acme.test", password: "NoMembership123!" });
+    const token = successBody<{ session_token: string }>(login).session_token;
+    const response = await httpRequest(app)
+      .post(
+        `/admin/billing/reconciliation/cases/${stored.reconciliationCaseId}/settlement/preview`,
+      )
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        inputTokens: 1000,
+        outputTokens: 500,
+        providerResponseId: "provider-no-price",
+        auditRationale:
+          "Verified usage cannot replace the missing original tariff",
+      });
+    assert.equal(response.status, 409);
+    assert.equal(
+      problemBody(response).code,
+      BILLING_ERROR_CODES.modelPricingIncompleteRates,
+    );
+    const after = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.admissionId },
+    });
+    assert.equal(after.version, stored.version);
+    assert.equal(after.state, ADMISSION_STATES.USAGE_PENDING);
+    assert.equal(after.settlementFingerprint, stored.settlementFingerprint);
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+  });
+
+  it("Admin cannot remove recorded priced buckets to reduce a pending charge", async () => {
+    const admission = await requestAdmissionHelper("admin-known-priced-usage");
+    await consumeAdmissionHelper(admission);
+    await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        inputTokens: 1000,
+        outputTokens: 500,
+        cachedInputTokens: 10,
+        providerResponseId: "original-provider-response",
+      });
+    const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.admissionId },
+    });
+    assert.equal(stored.state, ADMISSION_STATES.PRICING_PENDING);
+    const login = await httpRequest(app)
+      .post("/auth/sign-in")
+      .send({ email: "nomembership@acme.test", password: "NoMembership123!" });
+    const token = successBody<{ session_token: string }>(login).session_token;
+    const path = `/admin/billing/reconciliation/cases/${stored.reconciliationCaseId}/settlement/preview`;
+    const usage = {
+      inputTokens: 1000,
+      outputTokens: 500,
+      providerResponseId: "original-provider-response",
+      auditRationale: "Admin reviewed the original recorded provider evidence",
+    };
+    const changed = await httpRequest(app)
+      .post(path)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ ...usage, cachedInputTokens: 0 });
+    assert.equal(changed.status, 409);
+    const original = await httpRequest(app)
+      .post(path)
+      .set("Authorization", `Bearer ${token}`)
+      .send(usage);
+    assert.equal(original.status, 409);
+    assert.equal(
+      problemBody(original).code,
+      BILLING_ERROR_CODES.modelPricingIncompleteRates,
+    );
+    assert.equal(
+      (
+        await prisma.billableInvocationAdmission.findUniqueOrThrow({
+          where: { id: admission.admissionId },
+        })
+      ).version,
+      stored.version,
+    );
+  });
+
+  it.each([
+    MODEL_USAGE_DEBIT_MODES.ON,
+    MODEL_USAGE_DEBIT_MODES.SHADOW,
+    MODEL_USAGE_DEBIT_MODES.OFF,
+  ])(
+    "settles actual priced usage above its cost estimate as an operational warning (%s)",
+    async (mode) => {
+      rolloutAuthority.setTestRolloutOverride({
+        debitMode: mode,
+        rolloutMode:
+          mode === MODEL_USAGE_DEBIT_MODES.ON
+            ? BILLING_ROLLOUT_MODES.DEBIT_ENABLED
+            : mode === MODEL_USAGE_DEBIT_MODES.SHADOW
+              ? BILLING_ROLLOUT_MODES.SHADOW_SETTLEMENT
+              : BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
+      });
+      const admission = await requestAdmissionHelper("req-cost-warning", {
+        inputTokensUpperBound: 1,
+        outputTokensUpperBound: 1,
+      });
+      await consumeAdmissionHelper(admission);
+      const before = await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      });
+      const payload = {
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        inputTokens: 5000,
+        outputTokens: 1000,
+        totalTokens: 6000,
+      };
+      const post = () =>
+        httpRequest(app)
+          .post("/internal/billing/usage/settle")
+          .set("x-worker-api-key", WORKER_TEST_API_KEY)
+          .send(payload);
+      const response = await post();
+      assert.equal(response.status, 200);
+      const body = successBody<BillableInvocationSettlementResponse>(response);
+      assert.equal(body.settled, true);
+      assert.equal(body.slotReleased, true);
+      assert.ok(
+        BigInt(body.calculatedMicrocredits!) >
+          BigInt(admission.maximumExposureMicrocredits),
+      );
+      assert.equal(
+        body.debitedMicrocredits,
+        mode === MODEL_USAGE_DEBIT_MODES.ON ? body.calculatedMicrocredits : "0",
+      );
+      const after = await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      });
+      assert.equal(
+        after.balanceMicrocredits,
+        before.balanceMicrocredits - BigInt(body.debitedMicrocredits),
+      );
+      assert.deepEqual(successBody(await post()), body);
+      assert.equal(
+        await prisma.modelUsageReceipt.count({
+          where: { admissionId: admission.admissionId },
+        }),
+        1,
+      );
+      const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow(
+        { where: { id: admission.admissionId } },
+      );
+      assert.equal(stored.state, ADMISSION_STATES.SETTLED);
+      assert.equal(stored.reconciliationCaseId, null);
+      assert.equal(
+        stored.initialExposureMicrocredits!.toString(),
+        admission.maximumExposureMicrocredits,
+      );
+      // Admin warnings are derived from the original admission and settled receipt, independent of telemetry charges.
+      await createUsageTelemetry(prisma, {
+        userId: customerUserId,
+        invocationId: admission.invocationId,
+        provider: "anthropic",
+        model: "nghi/claude-sonnet-4.6",
+        inputTokens: 5000n,
+        outputTokens: 1000n,
+        totalTokens: 6000n,
+      });
+      const report = await new UsageAnalyticsReader(
+        prisma as unknown as PrismaService,
+      ).read({ userId: customerUserId, page: 1, pageSize: 20 });
+      assert.deepEqual(report.items[0].operationalWarnings, [
+        MODEL_USAGE_OPERATIONAL_WARNINGS.costAboveEstimate,
+        MODEL_USAGE_OPERATIONAL_WARNINGS.outputLimitReached,
+      ]);
+      assert.equal(
+        report.items[0].expectedCostMicrocredits,
+        admission.maximumExposureMicrocredits,
+      );
+      assert.equal(
+        report.items[0].calculatedMicrocredits,
+        body.calculatedMicrocredits,
+      );
+      assert.equal(
+        report.items[0].debitedMicrocredits,
+        body.debitedMicrocredits,
+      );
+      await requestAdmissionHelper("req-after-cost-warning");
+    },
+  );
+
+  it("settles an explicit output-limit response with valid usage without opening reconciliation", async () => {
+    const admission = await requestAdmissionHelper("req-output-warning");
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.MAX_TOKENS,
+        finishReason: "max_tokens",
+        inputTokens: 100,
+        outputTokens: 4096,
+        totalTokens: 4196,
+      });
+    assert.equal(response.status, 200);
+    assert.equal(
+      successBody<BillableInvocationSettlementResponse>(response).settled,
+      true,
+    );
+    const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.admissionId },
+    });
+    assert.equal(stored.reconciliationCaseId, null);
+    assert.equal(stored.state, ADMISSION_STATES.SETTLED);
+    await requestAdmissionHelper("req-after-output-warning");
+  });
+
   it("RED Test D1a: rolls back all 5 records completely if a failure occurs midway through atomic settlement", async () => {
     // Set isolated test authority override without touching process.env or bypassing startup gate
     rolloutAuthority.setTestRolloutOverride({

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_USAGE_OPERATIONAL_WARNINGS } from "./operational-warnings.ts";
 
 export const MODEL_ATTEMPT_STATUSES = {
   STARTED: "STARTED",
@@ -125,6 +126,11 @@ export const usageAnalyticsSummarySchema = z.object({
 });
 export type UsageAnalyticsSummary = z.infer<typeof usageAnalyticsSummarySchema>;
 export const adminUsageInvocationSchema = z.object({
+  // Operational notices are independent from attempt status and from financial reconciliation.
+  operationalWarnings: z.array(z.nativeEnum(MODEL_USAGE_OPERATIONAL_WARNINGS)).optional(),
+  expectedCostMicrocredits: count.nullable().optional(),
+  calculatedMicrocredits: count.nullable().optional(),
+  outputTokenLimit: z.number().int().positive().nullable().optional(),
   durationSource: z.enum(USAGE_METADATA_SOURCES).optional(),
   operationTypeSource: z.enum(USAGE_METADATA_SOURCES).optional(),
   userId: z.string().nullable().optional(),

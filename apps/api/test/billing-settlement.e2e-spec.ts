@@ -1071,110 +1071,47 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   });
 
   // -------------------------------------------------------------------------
-  // RED Test 2F: Usage Exceeding Admitted Maximum Exposure Routes to INTEGRITY_REVIEW
-  // -------------------------------------------------------------------------
-  it("RED Test 2F: usage exceeding admitted maximum exposure routes to INTEGRITY_REVIEW, retains exposure, and keeps slot blocked (ADR-028 Line 138)", async () => {
-    // Small token bounds keep the later usage above the admitted exposure. The
-    // server now includes the most expensive cache bucket when sizing that bound.
-    const admission = await requestAdmissionHelper(
-      "req-settle-excessive-usage",
-      {
-        inputTokensUpperBound: 100,
-        outputTokensUpperBound: 100,
-      },
-    );
-    await consumeAdmissionHelper(admission);
-
-    const initialAdm = await prisma.billableInvocationAdmission.findUnique({
-      where: { id: admission.admissionId },
+  // A forecast overrun is observable, but must not manufacture a financial reconciliation task.
+  it("settles usage above its original estimate without a reconciliation case or slot hold", async () => {
+    const admission = await requestAdmissionHelper("req-cost-estimate", {
+      inputTokensUpperBound: 100,
+      outputTokensUpperBound: 100,
     });
-    assert.ok(initialAdm);
-    const admittedExposure = initialAdm.maximumExposureMicrocredits;
-    assert.ok(admittedExposure > 0n && admittedExposure < 30_000n);
-
-    // Settle with 30,000 microcredits of usage, above the server-issued bound.
-    const settlePayload: BillableInvocationSettlementRequest = {
-      admissionId: admission.admissionId,
-      invocationId: admission.invocationId,
-      capabilityToken: admission.capabilityToken,
-      attemptOrdinal: 1,
-      providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
-      inputTokens: 5_000,
-      outputTokens: 1_000,
-      totalTokens: 6_000,
-      providerResponseId: "resp-excessive-1",
-    };
-
-    const settleRes = await httpRequest(app)
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
       .post("/internal/billing/usage/settle")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
-      .send(settlePayload);
-
-    assert.equal(settleRes.status, 200);
-    const body = successBody<BillableInvocationSettlementResponse>(settleRes);
-    assert.equal(body.settled, false);
-    assert.equal(body.state, ADMISSION_STATES.OUTCOME_UNKNOWN);
-    assert.equal(body.slotReleased, false);
-
-    // Verify reconciliation case routed to INTEGRITY_REVIEW with recorded anomaly
-    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
-      where: { invocationId: admission.invocationId },
-    });
-    assert.ok(reconCase, "BillingReconciliationCase must be created");
-    assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW);
-    assert.ok(
-      reconCase.conflictingPayload &&
-        typeof reconCase.conflictingPayload === "object" &&
-        !Array.isArray(reconCase.conflictingPayload),
-    );
-    const anomaly = reconCase.conflictingPayload as Record<string, unknown>;
-    assert.equal(anomaly.reason, "EXCESSIVE_USAGE_BEYOND_ADMITTED_EXPOSURE");
-    assert.equal(anomaly.calculatedMicrocredits, "30000");
-    assert.equal(
-      anomaly.maximumExposureMicrocredits,
-      admittedExposure.toString(),
-    );
-
-    // Concurrency slot must remain BLOCKED: next request fails with 429/409
-    await occupyOtherWalletSlots();
-    const blockedRes = await httpRequest(app)
-      .post("/internal/billing/admission/request")
-      .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send({
-        admissionRequestId: "req-blocked-by-excessive-usage-integrity-review",
-        logicalOperationId: "op-blocked-excessive-usage",
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
         attemptOrdinal: 1,
-        runId: defaultRunId,
-        assessmentId,
-        executionLeaseToken: defaultLeaseToken,
-        agentRole: "assessment-root",
-        operationType: "SYNTHESIS",
-        requestedProvider: "anthropic",
-        requestedModel: "nghi/claude-sonnet-4.6",
-        inputTokensUpperBound: 1000,
-        outputTokensUpperBound: 1000,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        inputTokens: 5000,
+        outputTokens: 1000,
+        totalTokens: 6000,
       });
-
-    assert.ok(
-      blockedRes.status === 429 || blockedRes.status === 409,
-      `Expected 429 or 409 due to retained exposure holding concurrency slot, got ${blockedRes.status}`,
-    );
-
-    // Verify admission exposure was NOT expanded beyond admitted ceiling
-    const dbAdm = await prisma.billableInvocationAdmission.findUnique({
+    const body = successBody<BillableInvocationSettlementResponse>(response);
+    assert.equal(body.settled, true);
+    assert.equal(body.slotReleased, true);
+    assert.equal(body.calculatedMicrocredits, "30000");
+    assert.equal(body.debitedMicrocredits, "0");
+    const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow({
       where: { id: admission.admissionId },
     });
-    assert.equal(dbAdm?.maximumExposureMicrocredits, admittedExposure);
-
-    // Verify zero ModelUsageReceipt persisted in SETTLED state
-    const receipt = await prisma.modelUsageReceipt.findUnique({
-      where: { invocationId: admission.invocationId },
-    });
+    assert.equal(stored.state, ADMISSION_STATES.SETTLED);
+    assert.equal(stored.reconciliationCaseId, null);
     assert.equal(
-      receipt,
-      null,
-      "Must not persist ModelUsageReceipt when usage exceeds admitted exposure",
+      stored.initialExposureMicrocredits!.toString(),
+      admission.maximumExposureMicrocredits,
     );
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      1,
+    );
+    await requestAdmissionHelper("req-after-estimate-overrun");
   });
 
   // -------------------------------------------------------------------------

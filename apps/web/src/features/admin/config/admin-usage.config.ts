@@ -1,5 +1,6 @@
 import {
   USAGE_TOKEN_FIELDS,
+  MODEL_USAGE_OPERATIONAL_WARNINGS,
   USAGE_INFERRED_FEATURES,
   USAGE_OPERATION_TYPES,
   USAGE_ANALYTICS_DIMENSIONS,
@@ -131,3 +132,9 @@ export const USAGE_LATENCY_FILTER_FIELDS = ["minDurationMs", "maxDurationMs"] as
 
 // Native selects mirror the Input primitive's shape and focus treatment, with one responsive height for every filter control.
 export const USAGE_FILTER_CONTROL_CLASS_NAME = "h-11 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-base text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 md:text-sm dark:bg-input/30";
+
+// Operational observations remain separate from failures and actionable financial reconciliation.
+export const USAGE_OPERATIONAL_WARNING_LABELS = {
+  [MODEL_USAGE_OPERATIONAL_WARNINGS.costAboveEstimate]: "costAboveEstimate",
+  [MODEL_USAGE_OPERATIONAL_WARNINGS.outputLimitReached]: "outputLimitReached",
+} as const;

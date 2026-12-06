@@ -492,6 +492,32 @@ def input_token_limit(model: Any) -> int:
     return declared
 
 
+def response_finish_reason(response: object) -> str | None:
+    """Business purpose: Preserve the provider's bounded stop reason for nonblocking Admin output-limit warnings.
+
+    Business rules:
+    - Read only the actual returned message metadata; never guess a timeout or infer a failure from a token cap.
+    Execution flow:
+    1. Unwrap returned model messages. 2. Select a nonempty stop/finish reason bounded by the billing contract.
+    Failure cases:
+    - Absent or malformed metadata returns None and creates no fabricated stop reason.
+    Side effects:
+    - Pure read of the returned response; no model calls or financial writes.
+    """
+    # Bind the live callback and crash replay to the same reason; do not persist model content in billing evidence.
+    messages = getattr(response, "result", None)
+    if messages is None and hasattr(response, "model_response"):
+        messages = getattr(response.model_response, "result", None)
+    for message in messages if messages is not None else [response]:
+        metadata = getattr(message, "response_metadata", None)
+        if not isinstance(metadata, dict):
+            continue
+        reason = metadata.get("stop_reason") or metadata.get("finish_reason")
+        if isinstance(reason, str) and 0 < len(reason.strip()) <= 100:
+            return reason.strip()
+    return None
+
+
 def response_shape(response: Any) -> list[dict[str, Any]]:
     """Structure of the answer(s) in a model response (names, sizes, stop reason); never argument values."""
     shapes = []
@@ -1820,6 +1846,8 @@ class UsageMeteringMiddleware(AgentMiddleware):
                     verified_evidence = None
                     invalid_tool_identity = True
 
+            finish_reason = response_finish_reason(response)
+            completion_metadata = {"finishReason": finish_reason} if finish_reason else {}
             tracker = getattr(request, "_lcsp_attempt_tracker", {}) or {}
             attempt_ordinal = tracker.get("ordinal", 1) or 1
 
@@ -1828,6 +1856,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 store.record_usage_evidence(invocation_id, {
                     "invocationId": invocation_id,
                     **verified_evidence,
+                    **completion_metadata,
                     "toolCallIds": tool_call_ids,
                 })
 
@@ -1839,6 +1868,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
                     "attemptOrdinal": attempt_ordinal,
                     "providerCompletionState": "COMPLETED",
                     **verified_evidence,
+                    **completion_metadata,
                     "toolCallIds": tool_call_ids,
                 }
                 settle_resp = client.settle_invocation_usage(settle_payload)
@@ -1870,13 +1900,14 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 # The provider returned a complete response, but token evidence is unavailable.
                 # Persist completion before RPC so restart replays this callback rather than redispatching or inventing usage.
                 if not invalid_tool_identity:
-                    store.record_usage_evidence(invocation_id, {"providerCompletionState": "COMPLETED"})
+                    store.record_usage_evidence(invocation_id, {"providerCompletionState": "COMPLETED", **completion_metadata})
                 settle_payload = {
                     "admissionId": admission["admissionId"],
                     "invocationId": invocation_id,
                     "capabilityToken": admission.get("capabilityToken", ""),
                     "attemptOrdinal": attempt_ordinal,
                     "providerCompletionState": "OUTCOME_UNKNOWN" if invalid_tool_identity else "COMPLETED",
+                    **completion_metadata,
                 }
                 settle_resp = client.settle_invocation_usage(settle_payload)
                 if response_replay_ready(settle_resp):

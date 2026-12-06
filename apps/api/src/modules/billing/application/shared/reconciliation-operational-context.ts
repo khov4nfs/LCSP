@@ -25,7 +25,11 @@ export async function loadReconciliationOperationalContext(
       user: { select: { displayName: true, email: true } },
       assessment: { select: { name: true } },
       usageReceipt: {
-        select: { totalTokens: true, debitedMicrocredits: true },
+        select: {
+          totalTokens: true,
+          debitedMicrocredits: true,
+          calculatedMicrocredits: true,
+        },
       },
     },
   });
@@ -44,6 +48,8 @@ export async function loadReconciliationOperationalContext(
       return [
         row.id,
         {
+          calculatedMicrocredits:
+            row.usageReceipt?.calculatedMicrocredits?.toString() ?? null,
           customerName: row.user?.displayName ?? null,
           customerEmail: row.user?.email ?? null,
           assessmentName: row.assessment?.name ?? null,

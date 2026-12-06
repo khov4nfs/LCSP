@@ -8,11 +8,15 @@ import {
   PrismaClient,
   AdmissionState,
   AdmissionFundingPrincipal,
+  CreditLedgerSource,
 } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   billingReconciliationCaseItemSchema,
   MODEL_USAGE_DEBIT_MODES,
+  MODEL_PRICING_SCOPES,
+  TOKEN_BUCKET_POLICIES,
+  CREDIT_LEDGER_SOURCES,
   RECONCILIATION_CASE_STATES,
   BILLING_ROLLOUT_MODES,
 } from "@lcsp/contracts/billing";
@@ -25,7 +29,7 @@ import { upsertReconciliation } from "../src/modules/billing/infrastructure/pers
  * - Do not change real users, wallet balances, receipts or ledger entries; repeat runs preserve prior demo decisions.
  * Execution flow:
  * 1. Validate the database and scenario asset. 2. Apply the additive pending-pricing migration locally.
- * 3. Create demo-only owners, assessments, empty wallets and invocation-owned cases in one transaction.
+ * 3. Create demo-only owners, assessments, demo wallets and invocation-owned cases with an explicit opening credit for the settlement rehearsal in one transaction.
  * Failure cases:
  * - Invalid target or fixture aborts before writes; transaction failure leaves no partial demo entities.
  * Side effects:
@@ -118,15 +122,65 @@ async function main() {
             failedLoginCount: 0,
           },
         });
+        // A dedicated local-only case has a real original price and an opening demo ledger credit for the manual flow.
+        const settlementDemo = row.caseId === "recon-demo-settlement";
+        const openingCredits = settlementDemo ? 1000n : 0n;
+        let demoSnapshotId: string | null = null;
+        if (settlementDemo) {
+          demoSnapshotId = "snapshot-recon-demo-settlement";
+          const rate = 2_010_000_000n;
+          await tx.customerModelTariffSnapshot.create({
+            data: {
+              id: demoSnapshotId,
+              scope: MODEL_PRICING_SCOPES.exactModel,
+              provider: row.provider,
+              resolvedModel: context.resolvedModel,
+              normalizedScopeKey: `EXACT_MODEL:${row.provider}:${context.resolvedModel}`,
+              version: 1,
+              accountingUnitVersion: 2,
+              inputMicrocreditsPerMillion: rate,
+              outputMicrocreditsPerMillion: rate,
+              reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+              cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
+              cachedInputMicrocreditsPerMillion: rate,
+              cacheWritePolicy: TOKEN_BUCKET_POLICIES.separateRate,
+              cacheWriteMicrocreditsPerMillion: rate,
+              cacheWrite5mMicrocreditsPerMillion: rate,
+              cacheWrite1hMicrocreditsPerMillion: rate,
+              idempotencyKey: "seed-recon-demo-settlement",
+              requestFingerprint: createHash("sha256")
+                .update("seed-recon-demo-settlement")
+                .digest("hex"),
+              publishedBy: "local-demo",
+              auditReason: "Local manual settlement demonstration only",
+            },
+          });
+        }
         await tx.billingWallet.create({
           data: {
             id: row.admission.walletId!,
             userId: row.admission.userId!,
-            availableCredits: BigInt(0),
-            balanceMicrocredits: BigInt(0),
+            availableCredits: openingCredits,
+            balanceMicrocredits: openingCredits * 1_000_000n,
             accountingUnitVersion: 2,
           },
         });
+        if (settlementDemo)
+          await tx.creditLedgerEntry.create({
+            data: {
+              userId: row.admission.userId!,
+              walletId: row.admission.walletId!,
+              idempotencyKey: "seed-recon-demo-settlement",
+              source: CREDIT_LEDGER_SOURCES.GOODWILL_CREDIT,
+              ledgerSource: CreditLedgerSource.GOODWILL_CREDIT,
+              deltaCredits: openingCredits,
+              deltaMicrocredits: openingCredits * 1_000_000n,
+              accountingUnitVersion: 2,
+              requestFingerprint: createHash("sha256")
+                .update("demo-opening-credit")
+                .digest("hex"),
+            },
+          });
         const assessmentId = `assessment-${row.caseId}`;
         await tx.assessment.create({
           data: {
@@ -161,8 +215,13 @@ async function main() {
             resolvedProvider: row.provider,
             resolvedModel: context.resolvedModel,
             runtimePolicyVersion: "LOCAL_DEMO",
-            rolloutMode: BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
-            debitMode: MODEL_USAGE_DEBIT_MODES.OFF,
+            rolloutMode: settlementDemo
+              ? BILLING_ROLLOUT_MODES.DEBIT_ENABLED
+              : BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
+            debitMode: settlementDemo
+              ? MODEL_USAGE_DEBIT_MODES.ON
+              : MODEL_USAGE_DEBIT_MODES.OFF,
+            tariffSnapshotId: demoSnapshotId,
             appliedMaxOutputTokens: 4096,
             maximumExposureMicrocredits: BigInt(
               noUsage ? "0" : row.admission.maximumExposureMicrocredits,
@@ -220,7 +279,7 @@ async function main() {
       }
     });
     console.log(
-      `Local demo ready: ${scenarios.length} scenarios, no provider calls or wallet charges.`,
+      `Local demo ready: ${scenarios.length} scenarios, no provider calls; only namespaced demo wallets and opening credit.`,
     );
   } finally {
     await prisma.$disconnect();

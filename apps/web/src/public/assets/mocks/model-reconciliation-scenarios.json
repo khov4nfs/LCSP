@@ -178,5 +178,41 @@
       "consumedAt": "2026-12-06T01:00:00.000Z",
       "expiresAt": "2026-12-06T01:05:00.000Z"
     }
+  },
+  {
+    "caseId": "recon-demo-settlement",
+    "invocationId": "inv-recon-demo-settlement",
+    "admissionId": "adm-recon-demo-settlement",
+    "state": "EVIDENCE_PENDING",
+    "provider": "anthropic",
+    "providerCorrelationId": "corr-recon-demo-settlement",
+    "providerLogArtifactId": null,
+    "coverageStart": null,
+    "coverageEnd": null,
+    "resolvedAt": null,
+    "resolvedBy": null,
+    "auditRationale": "Local demonstration",
+    "conflictDetectedAt": null,
+    "hasConflictingPayload": true,
+    "createdAt": "2026-12-06T01:00:00.000Z",
+    "updatedAt": "2026-12-06T01:00:00.000Z",
+    "operational": {
+      "customerName": "Demo · Bổ sung token",
+      "customerEmail": "reconciliation-demo-settlement@lcsp.local",
+      "assessmentName": "Demo · Đối soát cuộc gọi đã hoàn tất",
+      "resolvedModel": "local-demo-manual-settlement",
+      "reason": "MISSING_USAGE",
+      "totalTokens": null,
+      "debitedMicrocredits": null
+    },
+    "admission": {
+      "walletId": "wallet-recon-demo-settlement",
+      "userId": "user-recon-demo-settlement",
+      "maximumExposureMicrocredits": "120000000",
+      "state": "USAGE_PENDING",
+      "admittedAt": "2026-12-06T01:00:00.000Z",
+      "consumedAt": "2026-12-06T01:00:00.000Z",
+      "expiresAt": "2026-12-06T01:05:00.000Z"
+    }
   }
 ]

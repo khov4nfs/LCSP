@@ -324,6 +324,8 @@ export type ReconciliationQueueView = (typeof RECONCILIATION_QUEUE_VIEWS)[keyof 
 
 // Business labels are projected from persisted owners, assessments and receipts; absent evidence remains unknown.
 export const reconciliationOperationalContextSchema = z.object({
+  // The immutable receipt preserves the priced amount for resolved Admin review, independently from the debit mode.
+  calculatedMicrocredits: z.string().regex(/^\d+$/).nullable().optional(),
   customerName: z.string().nullable(), customerEmail: z.string().nullable(), assessmentName: z.string().nullable(),
   resolvedModel: z.string(), reason: z.string().nullable(), totalTokens: z.string().regex(/^\d+$/).nullable(),
   debitedMicrocredits: z.string().regex(/^\d+$/).nullable(),

@@ -1860,3 +1860,18 @@ def test_contradictory_usage_buckets_report_completion_without_fabricating_usage
     # Invariant 3: Server retains review; only acknowledged capability recovery is removed.
     retained = store.get_in_flight_admission("adm-recovery-test-01")
     assert retained is None, "Capability cleanup requires USAGE_PENDING acknowledgement"
+
+
+def test_output_limit_finish_reason_is_durable_and_forwarded_for_operational_warning(tmp_path, monkeypatch):
+    store = CapabilityRecoveryStore(tmp_path / "warning.db", WorkerEnvelopeKeyring(TEST_ACTIVE_KEY_ID, TEST_ACTIVE_KEY_BYTES))
+    client = MockSettlementApiClient()
+    # Keep evidence for inspection by simulating an unavailable settlement transport after the durable write.
+    def unavailable(payload):
+        client.settlement_requests.append(dict(payload))
+        raise RuntimeError("settlement unavailable")
+    client.settle_invocation_usage = unavailable
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *args, **kwargs: client)
+    response = SimpleNamespace(content="bounded answer", usage_metadata={"input_tokens": 10, "output_tokens": 20, "total_tokens": 30}, response_metadata={"stop_reason": "max_tokens"})
+    UsageMeteringMiddleware(recovery_store=store).wrap_model_call(_valid_model_request(), lambda _: response)
+    assert client.settlement_requests[0]["finishReason"] == "max_tokens"
+    assert store.get_usage_evidence("inv-recovery-test-01")["finishReason"] == "max_tokens"

@@ -591,3 +591,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Missing financial evidence was collapsed into OUTCOME_UNKNOWN; wallet admission also had a one-call pilot cap.
 - **Resolution & Invariant**: Persist USAGE_PENDING with the callback fingerprint, release only physical concurrency, retain EVIDENCE_PENDING without debit/receipt, and forbid same-operation redispatch. Recovery replays explicit completion only with its authenticated saved answer. Timeout/crash without completion and stronger integrity holds remain held. Wallet admission serializes at most three active invocations under the wallet lock.
 - **Verification**: RED worker missing-usage and contract cap tests plus PostgreSQL RED completion test; GREEN completion replay/no-debit/conflicting-callback tests, four-request race, held-slot sweeper coverage and Chromium desktop/mobile reconciliation inspection.
+
+### [2026-12-06] [BILLING/ESTIMATE-VS-INTEGRITY] Configuration thresholds are not reconciliation decisions
+- **Context / Symptom**: A correctly priced completed call above its original estimate held a wallet slot and created an integrity case; an explicit MAX_TOKENS response also remained unresolved.
+- **Root Cause**: Forecast variance and a provider output stop were treated as ambiguous execution or corrupt billing, while stop metadata was not preserved across settlement recovery.
+- **Resolution & Invariant**: Settle actual valid usage under the pinned tariff and issuance debit authority; classify cost/output limits as informational warnings from existing immutable admission/receipt evidence. Keep provider caps, identity checks, unknown outcomes, invalid usage and missing pricing separate. Persist finish reason before callback and replay it unchanged. Never compare cost against exposure after settlement clears it.
+- **Verification**: RED-to-GREEN PostgreSQL cases across ON/SHADOW/OFF plus MAX_TOKENS completion; exact bigint warning tests, analytics projection checks, saved-reason recovery and desktop/mobile Chromium History/Details flows.
+
+### 2026-12-06 — Recovered usage settlement and closed-case visibility
+- Incident: A resolved case without refundable balance disabled its Actions tab, hiding the completed settlement summary after refetch.
+- Root cause: Tab eligibility considered only legacy decisions and compensation, omitting the composed settlement surface.
+- Invariant: Keep a supplied settlement result accessible after case closure, including zero-debit OFF/SHADOW receipts. Financial authority remains server-side and requires an unchanged reviewed quote.
+- Verification: Chromium regression covers preview, editing evidence, confirmation and persisted success at desktop and mobile widths; PostgreSQL tests cover pinned prices, authorization, rollback and concurrent replay.

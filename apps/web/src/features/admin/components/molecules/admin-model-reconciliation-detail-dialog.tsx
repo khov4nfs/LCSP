@@ -31,8 +31,10 @@ import {
 import { AdminReconciliationImpact } from "./admin-reconciliation-impact";
 import { AdminModelReconciliationDecisionForm } from "./admin-model-reconciliation-decision-form";
 import { AdminModelReconciliationCompensationForm } from "./admin-model-reconciliation-compensation-form";
+import type { ReactNode } from "react";
 import { AdminReconciliationUsageEvidence } from "./admin-reconciliation-usage-evidence";
 type Props = {
+  settlementContent?: ReactNode;
   caseId: string | null;
   detail: BillingReconciliationCaseDetailResponse | undefined;
   isLoading: boolean;
@@ -160,7 +162,8 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                   </TabsTrigger>
                   <TabsTrigger
                     value={MODEL_RECONCILIATION_DETAIL_TABS.actions}
-                    disabled={!canDecide && !canCompensate}
+                    // Keep the settlement result reachable after the case closes, including zero-debit receipts.
+                    disabled={!canDecide && !canCompensate && !props.settlementContent}
                   >
                     {resolveAppMessage(
                       "pages.admin.modelReconciliation.workspace.actionsTab",
@@ -276,13 +279,16 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                   value={MODEL_RECONCILIATION_DETAIL_TABS.actions}
                   className="space-y-5"
                 >
+                  {props.settlementContent}
                   {canDecide ? (
+                    <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-medium">{resolveAppMessage("pages.admin.modelReconciliation.settlement.otherActions")}</summary><div className="mt-3">
                     <AdminModelReconciliationDecisionForm
                       key={detail.caseId}
                       detail={detail}
                       onSubmit={onDecide}
                       isSubmitting={isDeciding}
                     />
+                    </div></details>
                   ) : null}
                   {decisionError ? (
                     <p role="alert" className="text-sm text-destructive">
@@ -299,11 +305,13 @@ export function AdminModelReconciliationDetailDialog(props: Props) {
                     </p>
                   ) : null}
                   {canCompensate && detail.compensationPreview ? (
+                    <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer text-sm font-medium">{resolveAppMessage("pages.admin.modelReconciliation.settlement.compensate")}</summary><div className="mt-3">
                     <AdminModelReconciliationCompensationForm
                       preview={detail.compensationPreview}
                       onSubmit={onCompensate}
                       isSubmitting={isCompensating}
                     />
+                    </div></details>
                   ) : null}
                   {compensationError ? (
                     <p role="alert" className="text-destructive">

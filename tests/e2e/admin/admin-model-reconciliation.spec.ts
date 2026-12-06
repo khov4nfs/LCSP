@@ -29,7 +29,8 @@ test("pricing pending explains released concurrency and offers no false no-usage
  await expect(dialog).toBeVisible();
  const headingBox=await dialog.locator('[data-slot="dialog-title"]').boundingBox();
  const descriptionBox=await dialog.locator('[data-slot="dialog-description"]').boundingBox();
- expect(descriptionBox!.y).toBeGreaterThanOrEqual(headingBox!.y+headingBox!.height);
+ // Allow subpixel font/animation rounding while still rejecting overlapping text rows.
+ expect(descriptionBox!.y+1).toBeGreaterThanOrEqual(headingBox!.y+headingBox!.height);
  await expect(dialog.getByText("Waiting for pricing",{exact:true})).toBeVisible();
  await expect(dialog.getByText("4,000",{exact:true}).first()).toBeVisible();
  await dialog.getByRole("tab",{name:"Actions",exact:true}).click();
@@ -50,7 +51,8 @@ for(const width of [390,320]) test(`reconciliation detail remains usable at ${wi
  await expect(dialog).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
  await dialog.getByRole("tab",{name:"Actions",exact:true}).click();
- await expect(dialog.locator('[name="auditRationale"]')).toBeVisible();
+ await dialog.getByText("Other case actions",{exact:true}).click();
+ await expect(dialog.locator('[data-testid="model-reconciliation-decision-form"] [name="auditRationale"]')).toBeVisible();
  await expect(dialog.locator('option[value="CONFIRM_NO_USAGE"]')).toHaveCount(0);
 });
 
@@ -63,6 +65,7 @@ test("unknown outcomes keep manual investigation actions available",async({page}
  await expect(dialog.getByText(/does not suspend the account/)).toBeVisible();
  await expect(dialog.getByRole("tab",{name:"Details",exact:true})).toBeVisible();
  await dialog.getByRole("tab",{name:"Actions",exact:true}).click();
+ await dialog.getByText("Other case actions",{exact:true}).click();
  await expect(dialog.locator('option[value="MAINTAIN_EXPOSURE"]')).toHaveText("Keep pending");
  await expect(dialog.locator('option[value="FLAG_INTEGRITY_REVIEW"]')).toHaveText("Review usage and pricing");
  await expect(dialog.locator('option[value="ESCALATE"]')).toHaveText("Escalate case");

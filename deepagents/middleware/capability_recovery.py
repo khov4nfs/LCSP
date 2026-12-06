@@ -320,8 +320,13 @@ def recover_in_flight_capabilities(
                 verified_evidence["toolCallIds"] = tool_ids
         # Only the live completion path writes this exact marker. Partial legacy evidence alone remains unknown.
         # Require the authenticated saved answer as well; a timeout/crash without completion never frees its slot.
+        # Stop reason is advisory metadata, but must survive replay unchanged because it participates in callback identity.
+        finish_reason = raw_usage.get("finishReason") if isinstance(raw_usage, dict) else None
+        completion_metadata = {"finishReason": finish_reason} if isinstance(finish_reason, str) and 0 < len(finish_reason.strip()) <= 100 else {}
         completed_without_usage = (
-            raw_usage == {"providerCompletionState": "COMPLETED"}
+            isinstance(raw_usage, dict)
+            and set(raw_usage) <= {"providerCompletionState", "finishReason"}
+            and raw_usage.get("providerCompletionState") == "COMPLETED"
             and store.get_pending_model_response_record(adm_id, inv_id, admission["runId"]) is not None
         )
         if verified_evidence is not None or completed_without_usage:
@@ -333,6 +338,7 @@ def recover_in_flight_capabilities(
                 "attemptOrdinal": attempt_ordinal,
                 "providerCompletionState": "COMPLETED",
                 **(verified_evidence or {}),
+                **completion_metadata,
             }
             response = api_client.settle_invocation_usage(settle_payload)
             results.append(response)

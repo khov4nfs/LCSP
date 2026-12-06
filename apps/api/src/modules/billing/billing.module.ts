@@ -62,6 +62,7 @@ import { RequestBillableInvocationAdmissionHandler } from "./application/command
 import { ConsumeBillableInvocationAdmissionHandler } from "./application/commands/consume-billable-invocation-admission/consume-billable-invocation-admission.handler.js";
 import { HeartbeatBillableInvocationAdmissionHandler } from "./application/commands/heartbeat-billable-invocation-admission/heartbeat-billable-invocation-admission.handler.js";
 import { CancelBillableInvocationAdmissionHandler } from "./application/commands/cancel-billable-invocation-admission/cancel-billable-invocation-admission.handler.js";
+import { AdminReconciliationSettlementHandler } from "./application/commands/admin-reconciliation-settlement/admin-reconciliation-settlement.handler.js";
 import { SettleBillableInvocationUsageHandler } from "./application/commands/settle-billable-invocation-usage/settle-billable-invocation-usage.handler.js";
 import { SweepExpiredInvocationLeasesHandler } from "./application/commands/sweep-expired-invocation-leases/sweep-expired-invocation-leases.handler.js";
 import { CompensateBillingDebitHandler } from "./application/commands/compensate-billing-debit/compensate-billing-debit.handler.js";
@@ -132,6 +133,7 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     HeartbeatBillableInvocationAdmissionHandler,
     CancelBillableInvocationAdmissionHandler,
     SettleBillableInvocationUsageHandler,
+    AdminReconciliationSettlementHandler,
     SweepExpiredInvocationLeasesHandler,
     CompensateBillingDebitHandler,
     BillingReconciliationSweeperService,

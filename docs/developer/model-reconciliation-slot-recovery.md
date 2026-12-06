@@ -19,7 +19,17 @@ A fully returned response without valid usage enters `USAGE_PENDING`, releases i
 
 Each wallet permits **3 concurrent physical invocations**. Admission locks the wallet row before counting active states, so a fourth concurrent request is rejected. Unknown outcomes still occupy one of the three slots, rather than blocking every other call in that wallet. This does not change runtime worker capacity or add a new queue.
 
-Timeouts, failed requests without recognized quota refusal, malformed tool identities, wallet-integrity failures and exposure overruns keep their existing held-slot behavior. The accepted structured quota-refusal path remains unchanged. Admin metering retains its existing wallet-free receipt behavior.
+Timeouts, failed requests without recognized quota refusal, malformed tool identities, wallet-integrity failures keep their existing held-slot behavior. The accepted structured quota-refusal path remains unchanged. Admin metering retains its existing wallet-free receipt behavior.
+
+## Informational output and cost warnings
+
+An output-limit stop and an actual charge above the original estimate are configuration observations, not financial reconciliation reasons. When usage and the pinned tariff are valid, COMPLETED and explicit MAX_TOKENS responses settle normally and release the physical slot. ON debits the actual calculated amount exactly once; SHADOW and OFF retain their existing non-debit behavior. The provider-facing output cap remains enforced and is not automatically increased.
+
+The legacy fields `maximumExposureMicrocredits` / `initialExposureMicrocredits` retain their wire/storage names. The immutable initial value is now the cost estimate shown to Admin, not a hard spending ceiling. The mutable exposure still clears on settlement; reporting must never compare actual cost with that cleared zero. Existing signed-wallet accounting and the balance check before new admission remain unchanged.
+
+AI token usage History shows a configuration-warning indicator. Details show the original estimate versus actual cost, and the configured output limit versus measured output. Warnings derive from existing receipts and admissions; the existing settlement audit event also records them. No table, migration, environment variable or manual decision is added. Missing historical values are not reconstructed from today's configuration.
+
+The worker saves the provider stop reason before settlement so restart sends the same callback fingerprint. Timeout, unknown transport truncation, conflicting callbacks, missing usage and missing pricing retain their own handling. Historical unresolved cases are not bulk recharged or rewritten by this change.
 
 ## Deployment
 
@@ -38,9 +48,19 @@ Open `http://localhost:3001/admin/model-reconciliation`. The existing local Admi
 ## Local verification
 
 - RED reproductions confirmed the former one-call limit and held completed-missing-usage response before implementation.
-- Three disposable-PostgreSQL suites: 88 passed, one existing skip. These cover the four-request/three-admission race, retained timeout slot, exact callbacks, no redispatch, missing usage without receipt/debit, and completed pricing review.
-- Billing/API mapper unit tests: 228 passed across 40 suites; admission contract tests: seven passed.
-- Worker regression suites passed, including sync/async missing usage, replay after restart, and server-backed encrypted recovery without creating SQLite. The native checkpoint PostgreSQL rehearsal remains skipped when its test database URL is absent.
+- Three disposable-PostgreSQL suites: 92 passed, one existing skip. These cover the four-request/three-admission race, retained timeout slot, exact callbacks, no redispatch, missing usage without receipt/debit, and completed pricing review.
+- Billing/API mapper unit tests: 229 passed across 40 suites; admission and operational-warning contract tests: 14 passed.
+- Worker regression suites: 171 passed with one existing skip, including sync/async missing usage, replay after restart, and server-backed encrypted recovery without creating SQLite. The native checkpoint PostgreSQL rehearsal remains skipped when its test database URL is absent.
 - Reconciliation UI: 16 scoped tests and five Chromium flows passed. The running local database page was also verified at 1440/390/320px without submitting financial actions.
 - API/Web TypeScript, changed-file lint, business documentation checks/tests, import/contract checks and whitespace checks passed. Architecture checking reports zero errors and three existing compliance-rule-set warnings.
 - Both additive enum migrations are applied to lcsp_local. Only the isolated missing-usage demo was updated to USAGE_PENDING; production and real wallet balances were not touched. API and web remain running.
+
+Operational-warning verification: 25 scoped usage/reconciliation UI tests and three additional Chromium History/Details flows passed. ON, SHADOW and OFF estimate-overrun cases settle normally; explicit MAX_TOKENS completion releases the slot. No new database migration is needed for warnings.
+
+## Admin settlement with recovered usage
+
+Admin can enter provider-confirmed token counts and a request/response reference, review the server-calculated cost, then explicitly confirm settlement. Preview reads the original pinned tariff and original debit authority; it does not create a receipt, debit a wallet or call the provider. Missing original rates remain unresolved rather than falling back to current prices. Known recorded token buckets cannot be replaced with cheaper values.
+
+The confirmation token binds the reviewed evidence, actor, case version, tariff, debit mode and wallet balance. A stale review requires another preview. Confirmation uses the existing wallet/admission locks and atomic settlement transaction; exact concurrent retries return the same receipt and debit once. Original OFF/SHADOW invocations are not retroactively charged by current ON configuration. Worker callbacks cannot supply Admin authority.
+
+The local demonstration adds a sixth synthetic case, `recon-demo-settlement`, with its own 1,000-credit opening ledger entry. Entering 12,000 input and 1,500 output tokens at 2,010 credits per million tokens settles 27.135 credits and leaves 972.865 credits. No real customer balance or provider request is involved. Screenshots are under `reports/model-reconciliation-settlement/`.

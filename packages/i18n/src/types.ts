@@ -4366,6 +4366,12 @@ export type PagesMessages = {
       title: string;
       description: string;
       overview: string;
+      operationalWarnings: string;
+      costAboveEstimate: string;
+      outputLimitReached: string;
+      costEstimate: string;
+      actualCost: string;
+      outputTokenLimit: string;
       creditsUsed: string;
       notSettled: string;
       technicalDetails: string;
@@ -4879,6 +4885,45 @@ export type PagesMessages = {
       };
     };
     modelReconciliation: {
+      settlement: {
+        compensate: string;
+        title: string;
+        description: string;
+        inputTokens: string;
+        outputTokens: string;
+        totalTokens: string;
+        cachedInputTokens: string;
+        cacheWriteTokens: string;
+        cacheWrite5mTokens: string;
+        cacheWrite1hTokens: string;
+        reasoningTokens: string;
+        extraTokens: string;
+        providerResponseId: string;
+        auditRationale: string;
+        preview: string;
+        previewing: string;
+        confirm: string;
+        confirming: string;
+        back: string;
+        reviewTitle: string;
+        calculated: string;
+        debit: string;
+        debited: string;
+        balanceBefore: string;
+        balanceAfter: string;
+        debitMode: string;
+        onMode: string;
+        shadowMode: string;
+        offMode: string;
+        success: string;
+        successDescription: string;
+        done: string;
+        validationError: string;
+        priceError: string;
+        staleError: string;
+        error: string;
+        otherActions: string;
+      };
       workspace: {
         waitingOutcome: string;
         inProgress: string;
