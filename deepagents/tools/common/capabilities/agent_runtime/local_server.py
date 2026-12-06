@@ -727,7 +727,8 @@ class LocalAgentRuntime:
         physical_scope = PhysicalRunScope()
         physical_token = active_physical_run_scope.set(physical_scope)
         # Observe the physical native run; its nested agent instances come from graph callbacks.
-        observation = monitor.start(BOUNDARY_NAMES.get(context.get("system_boundary_name"), "NATIVE_RUN"))
+        boundary = context.get("system_boundary_name")
+        observation = monitor.start(BOUNDARY_NAMES.get(boundary, "NATIVE_RUN") if isinstance(boundary, str) else "NATIVE_RUN")
         workflow_token = active_workflow_callback.set(WorkflowCallbacks(monitor, observation))
         terminal_status = "error"
         try:
@@ -1154,8 +1155,12 @@ def _runtime_config(
     context: Mapping[str, Any],
 ) -> dict[str, Any]:
     runtime_config = agent_graph_config(config if isinstance(config, Mapping) else None)
-    # Callbacks are runtime-owned, never taken from serialized remote configuration.
-    runtime_config["callbacks"] = workflow_callbacks()
+    # Preserve existing runtime callback configuration; append the observer only for a live run.
+    observers = workflow_callbacks()
+    if observers:
+        from langchain_core.runnables.config import merge_configs
+
+        runtime_config = merge_configs(runtime_config, {"callbacks": observers})
     configurable = dict(runtime_config.get("configurable") or {})
     configurable["thread_id"] = thread_id
     for key, value in context.items():

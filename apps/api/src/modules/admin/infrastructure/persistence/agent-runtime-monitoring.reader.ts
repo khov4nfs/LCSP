@@ -41,7 +41,6 @@ export class AgentRuntimeMonitoringReader {
         headers: { "X-Worker-Api-Key": key },
         redirect: "error",
         signal: AbortSignal.timeout(2000),
-        cache: "no-store",
       });
       if (!response.ok) return null;
       const reader = response.body?.getReader();

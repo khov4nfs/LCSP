@@ -65,7 +65,7 @@ class WorkflowMonitor:
         Side effects: Updates process-local telemetry only.
         """
         with self.lock:
-            if parent is not None and parent not in self.nodes:
+            if parent is not None and (parent not in self.nodes or self.nodes[parent]["rootId"] not in self.active_roots):
                 self.truncated = True
                 return None
             if not self._make_room():

@@ -27,7 +27,6 @@ export class WorkflowMonitoringReader {
         headers: { "X-Worker-Api-Key": key },
         redirect: "error",
         signal: AbortSignal.timeout(2000),
-        cache: "no-store",
       });
       if (!response.ok || !response.body) return null;
       const reader = response.body.getReader();
