@@ -239,7 +239,7 @@ describe("assessment PDF response headers", () => {
     const controller = new AssessmentArtifactController(
       queries as never,
       renderer as never,
-      localization as never,
+      localization,
     );
     const response = { setHeader: jest.fn() };
     const request = {
