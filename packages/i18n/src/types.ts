@@ -1344,6 +1344,40 @@ export type PagesMessages = {
         impact: string;
         exposure: string;
         levels: { LOW: string; MEDIUM: string; HIGH: string; CRITICAL: string };
+        legalBasis: string;
+        rubricTitle: string;
+        rubricIntro: string;
+        rubricExposure: string;
+        rubricImpact: string;
+        rubricDimensions: { LOW: string; MEDIUM: string; HIGH: string };
+        rubricUnassessedNote: string;
+        findingsTableTitle: string;
+        findingsTableIntro: string;
+        findingsColumnCode: string;
+        findingsColumnRisk: string;
+        findingsColumnImpact: string;
+        findingsColumnExposure: string;
+        findingsColumnLevel: string;
+        findingsEmpty: string;
+        viewProvisionContent: string;
+        provisionSource: string;
+        provisionExcerpt: string;
+        provisionContentUnavailable: string;
+        predicatesTitle: string;
+        predicateColumnCriterion: string;
+        predicateColumnFinding: string;
+        predicateColumnRationale: string;
+        predicates: {
+          isAiSystem: string;
+          mediumRiskCondition: string;
+          mediumRiskExclusion: string;
+          catalogueMembership: string;
+        };
+        predicateFindings: {
+          ESTABLISHED: string;
+          REFUTED: string;
+          UNKNOWN: string;
+        };
       };
       sections: {
         result: string;
@@ -1362,23 +1396,36 @@ export type PagesMessages = {
         legalSource: string;
         ruleSet: string;
         total: string;
+        totalRules: string;
         compliant: string;
         nonCompliant: string;
         notApplicable: string;
         na: string;
         noFindings: string;
+        noNonCompliant: string;
+        nonCompliantPresent: string;
         conditions: string;
         facts: string;
         evidence: string;
         obligation: string;
+        provision: string;
+        derivedRule: string;
+        ruleQualifiers: string;
+        ruleInvestigationGoals: string;
+        obligations: string;
         rule: string;
         applicability: string;
+        applicabilityGuidance: string;
         compliance: string;
         rationale: string;
         legalBasis: string;
         observedFacts: string;
+        criteria: string;
         references: string;
         actions: string;
+        action: string;
+        issue: string;
+        prefix: string;
         limitations: string;
         unavailable: string;
         empty: string;
@@ -1414,7 +1461,18 @@ export type PagesMessages = {
           PARTIAL_COVERAGE_RECORDED: string;
           VISIBILITY_UNKNOWN: string;
         };
+        entireRepository: string;
+        scopeMode: string;
+        scopeVisibility: string;
+        contextRelationKinds: {
+          DEFINITION: string;
+          SCOPE: string;
+          QUALIFIER: string;
+          EXCEPTION: string;
+          CROSS_REFERENCE: string;
+        };
       };
+      disclaimer: string;
       v1Compatibility: string;
     };
     provenance: {
@@ -4280,7 +4338,20 @@ export type PagesMessages = {
     setupDisclaimer: string;
   };
   admin: {
-    actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
+    actions: {
+      saving: string;
+      checking: string;
+      copied: string;
+      copyFailed: string;
+      unsaved: string;
+      refreshing: string;
+      refreshed: string;
+      savedCheckHint: string;
+      usageFilters: string;
+      tokenDetails: string;
+      referenceCostHint: string;
+      resetFilters: string;
+    };
     usage: {
       context: string;
       allValues: string;
@@ -4993,7 +5064,25 @@ export type PagesMessages = {
       rolesTab: string;
       identifierHint: string;
       closeIdentifier: string;
-      settingsUi: { connectionsHint: string; modelsHint: string; identifier: string; newConnection: string; newModel: string; inheritDefault: string; saveHint: string; loadError: string; loadErrorHint: string; roleLabels: { root: string; assessmentRoot: string; repositoryResearcher: string; ruleSetPreparation: string; responseTransform: string; claimAuthor: string; }; };
+      settingsUi: {
+        connectionsHint: string;
+        modelsHint: string;
+        identifier: string;
+        newConnection: string;
+        newModel: string;
+        inheritDefault: string;
+        saveHint: string;
+        loadError: string;
+        loadErrorHint: string;
+        roleLabels: {
+          root: string;
+          assessmentRoot: string;
+          repositoryResearcher: string;
+          ruleSetPreparation: string;
+          responseTransform: string;
+          claimAuthor: string;
+        };
+      };
       applyNow: string;
       check: string;
       draftCheckHint: string;
@@ -5084,8 +5173,23 @@ export type PagesMessages = {
     pricing: {
       changePrice: string;
       addPrice: string;
-      workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
-      navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
+      workbench: {
+        models: string;
+        gaps: string;
+        assignments: string;
+        snapshots: string;
+        creditsPerMillion: string;
+        unitExplanation: string;
+        noAssignedPrice: string;
+        filtersApplied: string;
+      };
+      navigation: {
+        createPrice: string;
+        coverage: string;
+        assignments: string;
+        snapshots: string;
+        models: string;
+      };
       title: string;
       expiringAlertTitle: string;
       expiringAlertDescription: string;
@@ -5314,6 +5418,14 @@ export type PagesMessages = {
       findings: string;
       requests: string;
       sourceEvidence: string;
+      report: string;
+    };
+    report: {
+      emptyTitle: string;
+      emptyBody: string;
+      interimTitle: string;
+      interimBody: string;
+      openInterimReport: string;
     };
     overview: {
       resultsTitle: string;

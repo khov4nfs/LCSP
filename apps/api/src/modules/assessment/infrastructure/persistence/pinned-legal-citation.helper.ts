@@ -11,6 +11,7 @@ export interface PinnedProvenanceChunkInput {
     locator: string;
     content: string;
     contentSha256: string;
+    hierarchy?: unknown;
     sourceDocument: {
       id: string;
       legalSourceVersionId: string;
@@ -38,6 +39,7 @@ export interface VerifiedPinnedCitationProjection {
   effectiveDate: string | null;
   hasOriginal: boolean;
   rawContent: string | null;
+  articleHeading?: string | null;
   contentSha256: string;
   sourceSha256: string | null;
   provenanceVerified: boolean;
@@ -133,6 +135,17 @@ export function verifyAndProjectPinnedChunk(
     chunk.documentId === prov.documentId &&
     chunk.locator === prov.locator;
 
+  const rawHeading =
+    provenanceVerified &&
+    chunk.hierarchy &&
+    typeof chunk.hierarchy === "object" &&
+    "articleHeading" in chunk.hierarchy &&
+    typeof (chunk.hierarchy as { articleHeading?: unknown }).articleHeading ===
+      "string"
+      ? (chunk.hierarchy as { articleHeading: string }).articleHeading.trim() ||
+        null
+      : null;
+
   // Withhold sourceDocument links/metadata when sourceDoc identity does not match provenance
   // so another document is never presented as the original legal authority.
   return {
@@ -140,6 +153,7 @@ export function verifyAndProjectPinnedChunk(
     documentTitle: sourceDocMatches
       ? srcDoc.title || prov.documentId
       : prov.documentId,
+    ...(rawHeading ? { articleHeading: rawHeading } : {}),
     documentNumber: formatStatutoryDocumentNumber(
       prov.documentId,
       sourceDocMatches ? srcDoc.title : "",

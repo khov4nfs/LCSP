@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  TRACKING_FRESHNESS_STATUSES,
+  TRACKING_TRUST_STATUSES,
+} from "@lcsp/contracts/assessment-domain";
 
 import { DocumentGalleryCard } from "../src/components/molecules/document-gallery-card";
 import {
@@ -8,6 +13,12 @@ import {
   GalleryListToggle,
 } from "../src/components/molecules/gallery-list-toggle";
 import { DocumentCollection } from "../src/components/organisms/document-collection";
+import { TrackingReportsPage } from "../src/features/tracking/components/organisms/tracking-reports-page";
+import {
+  TrackingFreshnessBadge,
+  TrackingTrustBadge,
+} from "../src/features/tracking/components/molecules/tracking-status-badge";
+import { trackingKeys } from "../src/lib/api/tracking-queries";
 import { setAppLocale } from "../src/lib/locale";
 
 describe("Reports & shared DocumentCollection components (Frames 23, 27, 87)", () => {
@@ -110,5 +121,81 @@ describe("Reports & shared DocumentCollection components (Frames 23, 27, 87)", (
       />,
     );
     assert.match(errorHtml, /Failed to load/);
+  });
+
+  it("wraps long Vietnamese tracking badges inside gallery cards and links report opens to ?tab=report", () => {
+    setAppLocale("vi");
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(
+      trackingKeys.reports({
+        limit: 50,
+        offset: 0,
+        freshness: undefined,
+      }),
+      {
+        items: [
+          {
+            artifactId: "art-smoke-1",
+            assessmentId: "assess-smoke-1",
+            assessmentName: "Đánh giá smoke test",
+            repositoryOwner: "acme",
+            repositoryName: "demo-repo",
+            freshnessStatus: TRACKING_FRESHNESS_STATUSES.UNKNOWN,
+            trustStatus: TRACKING_TRUST_STATUSES.IN_PROGRESS,
+            createdAt: "2026-12-06T00:00:00Z",
+          },
+        ],
+        pagination: {
+          total: 1,
+          limit: 50,
+          offset: 0,
+          hasMore: false,
+        },
+      },
+    );
+
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <TrackingReportsPage />
+      </QueryClientProvider>,
+    );
+
+    // Header row and status/badge containers allow wrapping so multi-word badges never overflow cards.
+    assert.match(html, /flex-wrap items-start justify-between gap-2/);
+    assert.match(html, /whitespace-normal/);
+    assert.match(html, /Chưa xác minh mã nguồn/);
+    assert.match(html, /Đang thực hiện/);
+
+    // Both "Mở báo cáo" and "Xem báo cáo" point directly to /assessments/<id>?tab=report.
+    assert.match(
+      html,
+      /<a\b[^>]*href="\/assessments\/assess-smoke-1\?tab=report"[^>]*>Mở báo cáo<\/a>/,
+    );
+    assert.match(
+      html,
+      /<a\b(?=[^>]*data-report-action="view")(?=[^>]*href="\/assessments\/assess-smoke-1\?tab=report")[^>]*>[\s\S]*Xem báo cáo<\/a>/,
+    );
+    assert.doesNotMatch(
+      html,
+      /href="\/assessments\/assess-smoke-1\/report/,
+    );
+
+    // Standalone TrackingFreshnessBadge / TrackingTrustBadge keep wrapping classes.
+    const badgeHtml = renderToStaticMarkup(
+      <DocumentGalleryCard
+        title="Test card"
+        status={
+          <TrackingFreshnessBadge status={TRACKING_FRESHNESS_STATUSES.UNKNOWN} />
+        }
+        badges={<TrackingTrustBadge status={TRACKING_TRUST_STATUSES.IN_PROGRESS} />}
+        source="acme/demo-repo"
+        date="2026-12-06"
+        actionLabel="Xem báo cáo"
+        actionHref="/assessments/assess-smoke-1?tab=report"
+      />,
+    );
+    assert.match(badgeHtml, /whitespace-normal/);
   });
 });

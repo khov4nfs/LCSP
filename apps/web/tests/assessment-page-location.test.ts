@@ -28,6 +28,10 @@ describe("assessment page location (URL keeps the customer's place)", () => {
       ASSESSMENT_WORKSPACE_TABS.progress,
     );
     assert.equal(
+      parseAssessmentLocation(q("tab=report"), false).tab,
+      ASSESSMENT_WORKSPACE_TABS.report,
+    );
+    assert.equal(
       assessmentLocationQuery(q("tab=overview&view=select"), {
         tab: ASSESSMENT_WORKSPACE_TABS.select,
       }),

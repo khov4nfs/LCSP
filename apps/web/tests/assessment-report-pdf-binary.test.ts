@@ -90,3 +90,32 @@ test("PDF BFF route preserves an authorized binary response", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test("PDF BFF route forwards authoritative lcsp_locale cookie as x-lcsp-locale", async () => {
+  const originalFetch = globalThis.fetch;
+  const bytes = new Uint8Array([37, 80, 68, 70, 45, 49]);
+  let capturedLocaleHeader: string | null = null;
+  globalThis.fetch = async (_input, init) => {
+    capturedLocaleHeader = new Headers(init?.headers).get("x-lcsp-locale");
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": 'attachment; filename="assessment-a.pdf"',
+      },
+    });
+  };
+  try {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const response = await getPdf(
+      new NextRequest("http://localhost/api/report.pdf", {
+        headers: { cookie: "lcsp_session=session-token; lcsp_locale=en" },
+      }),
+      { params: Promise.resolve({ id, artifactId: id }) },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(capturedLocaleHeader, "en");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

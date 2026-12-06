@@ -146,6 +146,8 @@ export const ruleAuditCatalogSchema = z.strictObject({
                 locator: z.string().min(1),
                 documentRowId: z.uuid().nullable().optional(),
                 documentTitle: z.string().min(1).optional(),
+                // Verified article heading (e.g. "Điều 10. ...") derived from chunk hierarchy metadata.
+                articleHeading: z.string().min(1).nullable().optional(),
                 documentNumber: z.string().nullable().optional(),
                 legalSourceVersionId: z.uuid().nullable().optional(),
                 sourceUrl: z.string().nullable().optional(),

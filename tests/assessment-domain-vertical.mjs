@@ -1829,14 +1829,26 @@ try {
     const pdfParser = new PDFParse({ data: pdfBytes });
     const pdfText = await pdfParser.getText();
     await pdfParser.destroy();
-    for (const heading of [
-      "KẾT QUẢ ĐÁNH GIÁ",
-      "DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
-      "DANH MỤC NGHĨA VỤ ĐƯỢC ĐÁNH GIÁ",
-      "CHI TIẾT TỪNG NGHĨA VỤ",
-      "KẾ HOẠCH HÀNH ĐỘNG",
-      "PHẠM VI, GIỚI HẠN VÀ NGUỒN TRUY VẾT",
-    ]) {
+    const expectedHeadings = isV3
+      ? [
+          "I. Kết luận và tóm tắt điều hành",
+          "II. Đối tượng, phạm vi và phương pháp",
+          "III. Căn cứ pháp lý và khả năng áp dụng",
+          "IV. Phân loại rủi ro pháp lý của hệ thống AI",
+          "V. Phương pháp đánh giá rủi ro của nhận định",
+          "VI. Danh mục và nhận định theo nghĩa vụ pháp lý",
+          "VII. Kiến nghị và kế hoạch khắc phục",
+          "VIII. Kết luận và giới hạn đánh giá",
+        ]
+      : [
+          "KẾT QUẢ ĐÁNH GIÁ",
+          "DỮ KIỆN LIÊN QUAN ĐIỀU KIỆN ÁP DỤNG",
+          "DANH MỤC NGHĨA VỤ ĐƯỢC ĐÁNH GIÁ",
+          "CHI TIẾT TỪNG NGHĨA VỤ",
+          "KẾ HOẠCH HÀNH ĐỘNG",
+          "PHẠM VI, GIỚI HẠN VÀ NGUỒN TRUY VẾT",
+        ];
+    for (const heading of expectedHeadings) {
       ok(
         pdfText.text.includes(heading) ||
           pdfText.text.includes(
@@ -1845,8 +1857,33 @@ try {
         `PDF contains section ${heading}`,
       );
     }
-    for (const id of [A.id, artifact.id, "ER-RET", "LR-RET", "art-1", DOC])
-      ok(pdfText.text.includes(id), `PDF contains canonical identifier ${id}`);
+    if (isV3) {
+      const normalizedPdfText = pdfText.text.normalize("NFC").replace(/\s+/gu, " ");
+      for (const expectedText of [
+        "NV-01",
+        "PL-01",
+        "KN-01",
+        "Synthetic requirement 3",
+        "Điều 1",
+        DOC,
+        "chỉ mang tính tham khảo kỹ thuật",
+        "Trang 1 trên",
+      ]) {
+        ok(
+          normalizedPdfText.includes(expectedText),
+          `V3 PDF contains business-readable content: ${expectedText}`,
+        );
+      }
+      for (const hiddenId of [A.id, artifact.id, "ER-RET", "LR-RET"]) {
+        ok(
+          !normalizedPdfText.includes(hiddenId),
+          `V3 PDF omits raw technical identifier: ${hiddenId}`,
+        );
+      }
+    } else {
+      for (const id of [A.id, artifact.id, "ER-RET", "LR-RET", "art-1", DOC])
+        ok(pdfText.text.includes(id), `PDF contains canonical identifier ${id}`);
+    }
     eq(
       (
         await fetchWithDeadline(

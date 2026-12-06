@@ -1,6 +1,7 @@
 import { Query } from "@nestjs/cqrs";
 import type { AuthUserRole } from "@lcsp/contracts/auth";
 import type { CredentialProvider } from "@lcsp/contracts/github-integration";
+import type { ReportMetadata } from "../../../infrastructure/report/assessment-report-v3-pdf-html.js";
 
 export class GetAssessmentReportQuery extends Query<{
   artifactId: string;
@@ -12,6 +13,7 @@ export class GetAssessmentReportQuery extends Query<{
     canonicalRepositoryUrl: string;
     commitSha: string;
   } | null;
+  reportMeta?: ReportMetadata;
 }> {
   constructor(
     public readonly assessmentId: string,

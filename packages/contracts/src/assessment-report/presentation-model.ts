@@ -19,7 +19,10 @@ import {
   type AssessmentFinalReportV3,
 } from "./v3-schemas.ts";
 import type { AssessmentFinalReportV4 } from "./v4-schemas.ts";
-import { reportRiskPresentation, type ReportRiskAssessment } from "./risk-assessment.ts";
+import {
+  reportRiskPresentation,
+  type ReportRiskAssessment,
+} from "./risk-assessment.ts";
 
 export const ASSESSMENT_REPORT_SECTION_IDS = {
   result: "RESULT",
@@ -75,6 +78,8 @@ export type AssessmentReportV2Presentation = {
     priorityIssues: Array<{
       assessmentRuleId: string;
       obligation: string;
+      // Derived LCSP assessment rule label shown alongside the legal provision.
+      rule: string;
       issue: string;
       action: string;
     }>;
@@ -204,6 +209,7 @@ export type AssessmentReportV3Presentation = {
     ruleSetVersionId: string;
     ruleSetVersion: string;
     publicationState: typeof ASSESSMENT_REPORT_PUBLICATION_STATES.published;
+    publishedAt?: string | null;
     sourceScope: AssessmentFinalReportV3["sourceScope"];
   };
   sections: AssessmentReportSection[];
@@ -213,9 +219,12 @@ export type AssessmentReportV3Presentation = {
     applicableNonCompliant: number;
     notApplicable: number;
     statement: "NO_NON_COMPLIANT_FINDINGS" | "NON_COMPLIANT_FINDINGS_PRESENT";
+    narrativeSummary?: string;
     priorityIssues: Array<{
       assessmentRuleId: string;
       obligation: string;
+      // Derived LCSP assessment rule label shown alongside the legal provision.
+      rule: string;
       issue: string;
       action: string;
     }>;
@@ -573,7 +582,19 @@ function buildV2Presentation(
       rationale,
       legalReferences: rule.sourceRefs,
       decisionReferences: rule.decisionReferences,
-      criterionDecisions: rule.criteriaDecisions,
+      criterionDecisions: rule.criteriaDecisions.map((item) => {
+        const matched = (rule.criteria ?? []).find(
+          (criterion) => criterion.criterionId === item.criterionId,
+        );
+        const existingStatement =
+          "statement" in item && typeof item.statement === "string"
+            ? item.statement
+            : undefined;
+        return {
+          ...item,
+          statement: existingStatement ?? matched?.statement ?? "",
+        };
+      }),
       recommendations: rule.narrative.recommendations,
     };
   });
@@ -585,6 +606,8 @@ function buildV2Presentation(
     .map((detail) => ({
       assessmentRuleId: detail.assessmentRuleId,
       obligation: detail.legalRequirements.map((item) => item.title).join("; "),
+      // Expose the human-readable LCSP rule concept derived from the legal obligation.
+      rule: detail.concept || detail.legalIntent || detail.assessmentRuleId,
       issue: detail.rationale,
       action: detail.recommendations.join("; "),
     }));
@@ -757,7 +780,19 @@ function buildV3Presentation(
       decisionReferences: rule.decisionReferences,
       applicabilityBasisReferences: rule.applicabilityBasisReferences,
       factEvidenceReferences: rule.factEvidenceReferences,
-      criterionDecisions: rule.criteriaDecisions,
+      criterionDecisions: rule.criteriaDecisions.map((item) => {
+        const matched = (rule.criteria ?? []).find(
+          (criterion) => criterion.criterionId === item.criterionId,
+        );
+        const existingStatement =
+          "statement" in item && typeof item.statement === "string"
+            ? item.statement
+            : undefined;
+        return {
+          ...item,
+          statement: existingStatement ?? matched?.statement ?? "",
+        };
+      }),
       recommendations: rule.narrative.recommendations,
     };
   });
@@ -770,6 +805,8 @@ function buildV3Presentation(
     .map((detail) => ({
       assessmentRuleId: detail.assessmentRuleId,
       obligation: detail.legalRequirements.map((item) => item.title).join("; "),
+      // Expose the human-readable LCSP rule concept derived from the legal obligation.
+      rule: detail.concept || detail.legalIntent || detail.assessmentRuleId,
       issue: detail.rationale,
       action: detail.recommendations.join("; "),
     }));
@@ -796,6 +833,16 @@ function buildV3Presentation(
   return {
     // A compliance decision and recommendation priority are not a verified risk review.
     riskAssessment: reportRiskPresentation(artifact),
+    // Why: Standalone V3 artifacts can carry statutory AI risk snapshots just like multi-repo V4 reports.
+    // How: Preserve statutoryRiskClassification when present at runtime without assuming it on narrower V3 types.
+    // Invariant: Legacy V3 artifacts without statutory snapshots omit the optional field cleanly.
+    ...("statutoryRiskClassification" in artifact &&
+    artifact.statutoryRiskClassification
+      ? {
+          statutoryRiskClassification:
+            artifact.statutoryRiskClassification as AssessmentReportV3Presentation["statutoryRiskClassification"],
+        }
+      : {}),
     version: artifact.schemaVersion,
     header: {
       assessmentId: artifact.assessmentId,
@@ -809,6 +856,7 @@ function buildV3Presentation(
       ruleSetVersionId: artifact.pins.ruleSetVersionId,
       ruleSetVersion: artifact.pins.ruleSetVersion,
       publicationState: ASSESSMENT_REPORT_PUBLICATION_STATES.published,
+      publishedAt: artifact.publicationProvenance?.publishedAt ?? null,
       sourceScope: artifact.sourceScope,
     },
     sections: sections(),
@@ -818,6 +866,7 @@ function buildV3Presentation(
         artifact.outcomeSummary.applicableNonCompliant === 0
           ? "NO_NON_COMPLIANT_FINDINGS"
           : "NON_COMPLIANT_FINDINGS_PRESENT",
+      narrativeSummary: artifact.boundedNarrative?.summary,
       priorityIssues,
     },
     applicabilityFacts: details.map((detail) => ({
@@ -947,7 +996,9 @@ function buildV4Presentation(
     ...base,
     // Inspect all pinned repositories rather than the V3 primary-repository projection.
     riskAssessment: reportRiskPresentation(artifact),
-    ...(artifact.statutoryRiskClassification ? { statutoryRiskClassification: artifact.statutoryRiskClassification } : {}),
+    ...(artifact.statutoryRiskClassification
+      ? { statutoryRiskClassification: artifact.statutoryRiskClassification }
+      : {}),
     version: artifact.schemaVersion,
     header: {
       ...base.header,
