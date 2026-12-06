@@ -268,12 +268,14 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
                     "evidenceId": ev_id,
                     "type": "REPOSITORY_SOURCE",
                     "state": "ACCEPTED",
+                    "repositoryCommit": super().context()["repositoryCommit"],
                     "payload": {"path": ev_path, "claim": ev_claim},
                 },
                 {
                     "evidenceId": "ev-cov",
                     "type": "SEARCH_COVERAGE",
                     "state": "ACCEPTED",
+                    "repositoryCommit": super().context()["repositoryCommit"],
                     "payload": {"queries": [{"tool": "rg", "query": "bypass", "resultCount": 0, "truncated": False}], "knownGaps": []},
                 },
             ]

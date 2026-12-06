@@ -294,6 +294,10 @@ def _evaluate_candidate(corpus: dict[str, Any]) -> tuple[dict[str, Any], list[di
                     "repositoryCommit": case["evidenceSha"],
                 }
             }
+            # The frozen case describes whether counterevidence was checked;
+            # materialize that synthetic receipt using the current wire shape.
+            if case["evidenceType"] == "SEARCH_COVERAGE" and case["counterevidenceChecked"]:
+                ev_map["ev-1"]["payload"] = {"knownGaps": [], "queries": []}
             refs: list[dict[str, str]] = [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
             if case["counterevidenceChecked"] and case["evidenceType"] != "SEARCH_COVERAGE":
                 ev_map["ev-cov"] = {"type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": case["pinnedSha"], "payload": {"knownGaps": [], "queries": []}}

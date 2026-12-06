@@ -384,6 +384,11 @@ class _LiveScenarioClient(FakeClient):
         self.lifecycle_state = "ACTIVE"
         self.accepted_evidence: list[dict[str, Any]] = []
         self.accepted_facts: list[dict[str, Any]] = list(scenario.get("acceptedFacts") or [])
+        # Seed the case at the revision of its pre-existing accepted facts,
+        # as the real API would. Never change a fact's original revision.
+        self.case_revision = max(
+            [self.case_revision, *(int(f["caseRevision"]) for f in self.accepted_facts)]
+        )
         self.decisions_by_rule: dict[str, list[dict[str, Any]]] = {}
         self._ev_seq = 0
         self._fact_seq = 0

@@ -75,7 +75,8 @@ def test_autonomous_decision_benchmark_metrics() -> None:
         },
         evidence_by_id={
             "ev-1": {"type": "REPOSITORY_SOURCE", "state": "ACCEPTED"},
-            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED"},
+            "ev-cov": {"type": "SEARCH_COVERAGE", "state": "ACCEPTED",
+                       "payload": {"knownGaps": [], "queries": []}},
         },
         fact_by_id={},
     )

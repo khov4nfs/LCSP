@@ -200,9 +200,17 @@ def extract_proposition_identity(text: str) -> dict[str, str]:
     """
     profile = extract_semantic_profile(text)
     lowered = text.lower()
+    # An instrumental clause describes how a preceding action is performed;
+    # it does not replace that action with the generic USE predicate.
+    main_clause = re.split(r"\busing\b", lowered, maxsplit=1)[0].strip()
+    main_predicate = _match_canonical_group(main_clause, _PREDICATE_GROUPS)
+    predicate = (
+        main_predicate if main_predicate != "UNSPECIFIED"
+        else _match_canonical_group(lowered, _PREDICATE_GROUPS)
+    )
     return {
         "subject": _match_canonical_group(lowered, _SUBJECT_ACTOR_GROUPS),
-        "predicate": _match_canonical_group(lowered, _PREDICATE_GROUPS),
+        "predicate": predicate,
         "object": _match_canonical_group(lowered, _OBJECT_GROUPS),
         "purpose": _match_canonical_group(lowered, _PURPOSE_GROUPS),
         **profile,
@@ -443,6 +451,13 @@ def find_matching_accepted_fact(
             for key in ("subject", "predicate", "object", "purpose")
         ):
             continue
+        # An identical statement does not need a taxonomy label to identify
+        # itself. Keep punctuation within the proposition and preserve order,
+        # negation, quantities and all scope words (unlike a token-set score).
+        exact_statement = (
+            " ".join(query_text.casefold().strip().rstrip(".").split())
+            == " ".join(statement.casefold().strip().rstrip(".").split())
+        )
         prop_equiv = _propositions_equivalent(query_prop, fact_prop)
         # Lexical overlap retrieves candidates ONLY; require verified proposition equivalence
         # (canonical group match, or strict dimension alignment with high token overlap).
@@ -465,11 +480,23 @@ def find_matching_accepted_fact(
             and fact_prop["predicate"] == query_prop["predicate"]
             and query_prop["subject"] != "UNSPECIFIED"
             and query_prop["predicate"] != "UNSPECIFIED"
-            and any(query_prop[key] != "UNSPECIFIED" for key in ("object", "purpose"))
+            and (
+                any(query_prop[key] != "UNSPECIFIED" for key in ("object", "purpose"))
+                or (
+                    fact_prop["object"] != "UNSPECIFIED"
+                    and shared >= 3
+                    and query_tokens <= fact_tokens
+                )
+            )
         )
-        is_equivalent = prop_equiv or (strict_dims_match and shared >= 3 and score >= max(min_overlap, 0.75))
+        # Known contradictory dimensions and temporal/polarity mismatches
+        # have already been rejected. An unspecified query object may be
+        # refined only by a more specific fact containing every query token.
+        is_equivalent = exact_statement or prop_equiv or (
+            strict_dims_match and shared >= 3 and score >= max(min_overlap, 0.75)
+        )
         if is_equivalent:
-            effective_score = max(score, 0.85) if prop_equiv else score
+            effective_score = 1.0 if exact_statement else (max(score, 0.85) if prop_equiv else score)
             if best is None or effective_score > best.overlap_score:
                 best = FactResolutionMatch(
                     source_kind="RESOLVED_FACT_NEED" if fact_id in resolved_ids else "ACCEPTED_FACT",

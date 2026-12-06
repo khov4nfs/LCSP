@@ -1496,6 +1496,36 @@ def _repository_view(run: RootRun) -> dict[str, Any]:
     return unavailable
 
 
+def _hitl_repository_view(run: RootRun, evidence: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Business purpose: Read coverage metadata only when a human-necessity check can use it.
+
+    Business rules:
+    - No accepted, pinned search coverage means no coverage-based suppression of HITL.
+    - Source-pin conflicts still fail closed when relevant metadata is read.
+
+    Execution flow:
+    1. Find accepted coverage bound to the current single repository.
+    2. Read its verified runtime view, or return no completeness assertion.
+
+    Failure cases:
+    - Missing eligible coverage returns None; malformed runtime pins propagate.
+
+    Side effects:
+    - At most one read-only sandbox metadata lookup.
+    """
+    if run.multi:
+        return None
+    if not any(
+        isinstance(ev, dict) and ev.get("type") == "SEARCH_COVERAGE"
+        and ev.get("state") == "ACCEPTED"
+        and ev.get("repositoryCommit") == run.pins.get("repositoryCommit")
+        and isinstance(ev.get("payload"), dict)
+        for ev in evidence
+    ):
+        return None
+    return _repository_view(run)
+
+
 def _repository_view_of(run: RootRun, key: str) -> dict[str, Any]:
     """Business purpose: Disclose one pinned repository's source limitations before the investigator reasons from absence.
 
@@ -2834,8 +2864,10 @@ def build_root_tools(
         Side effects:
         - A successful API call persists the decision and coverage revision; the run caches that accepted revision.
         """
-        if assessment_rule_id not in run.rule_versions:
-            run.adopt_context(client.context())
+        # Snapshot the current authority before building the decision packet;
+        # a previously cached revision must not make accepted facts appear stale.
+        ctx_for_verify = client.context()
+        run.adopt_context(ctx_for_verify)
         args = SubmitDecisionArgs.model_validate(
             {
                 "assessment_rule_id": assessment_rule_id,
@@ -2890,7 +2922,6 @@ def build_root_tools(
         }
         # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
         # to the server gate. Never hardcode counterevidence_checked=True.
-        ctx_for_verify = client.context()
         # Production review fails closed on missing authoritative context rather
         # than silently bypassing the verifier. Scripted tool fixtures retain
         # the existing explicit no-review seam.
@@ -2973,6 +3004,9 @@ def build_root_tools(
                 authority = _read_assessment_rule(args.assessment_rule_id)
                 if authority.get("ok") is not True:
                     return authority
+                if run.case_revision != decision["caseRevision"]:
+                    return {"ok": False, "code": "STALE_CASE_REVISION",
+                            "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
             # The pinned rule read includes legal requirements, connectors,
             # applicability elements and exceptions, not the investigator's summary.
             rule_context = (
@@ -3605,6 +3639,7 @@ def build_root_tools(
         # Why: Evaluate materiality, repository observability, and existing accepted facts
         # before opening a human interrupt (Tasks 01, 04, 05, 10).
         pre_context = client.context()
+        run.adopt_context(pre_context)
         necessity = evaluate_hitl_necessity(
             question=question,
             unresolved_fact=unresolved_fact,
@@ -3615,7 +3650,7 @@ def build_root_tools(
             accepted_evidence=pre_context.get("evidence", []),
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
-            repository_view=_repository_view(run),
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
@@ -3706,6 +3741,7 @@ def build_root_tools(
                 validated_items.append(OpenHumanRequestArgs.model_validate(item))
 
         pre_context = client.context()
+        run.adopt_context(pre_context)
         prepared_payloads: list[dict[str, Any]] = []
         for item in validated_items:
             impact = anchored_impact(
@@ -3728,7 +3764,7 @@ def build_root_tools(
                 criterion_ids=item.criterion_ids,
                 condition_ref=item.condition_ref,
                 # Batch questions must use the same pins and revision as single requests.
-                repository_view=_repository_view(run),
+                repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
                 pinned_commit=run.pins.get("repositoryCommit"),
                 expected_case_revision=pre_context.get("caseRevision"),
                 authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
@@ -3845,6 +3881,7 @@ def build_root_tools(
         # Why: Evaluate materiality, repository observability, and existing accepted facts
         # before opening a human interrupt (Tasks 01, 04, 05, 10).
         pre_context = client.context()
+        run.adopt_context(pre_context)
         necessity = evaluate_hitl_necessity(
             question=question,
             unresolved_fact=unresolved_fact,
@@ -3855,7 +3892,7 @@ def build_root_tools(
             accepted_evidence=pre_context.get("evidence", []),
             criterion_ids=criterion_ids,
             condition_ref=condition_ref,
-            repository_view=_repository_view(run),
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
             pinned_commit=run.pins.get("repositoryCommit"),
             expected_case_revision=pre_context.get("caseRevision"),
             authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
