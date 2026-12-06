@@ -3315,6 +3315,10 @@ export type PagesMessages = {
         copied: string;
         copyReference: string;
         copyPaymentCode: string;
+        // Payment QR copy covers scanning, accessible image naming, and image-load fallback.
+        paymentQrHint: string;
+        paymentQrAlt: string;
+        paymentQrUnavailable: string;
         transferExactAmountNotice: string;
         awaitingConfirmationNotice: string;
         checkPaymentStatus: string;

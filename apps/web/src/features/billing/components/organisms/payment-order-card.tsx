@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 import { getBillingOrderPresentation } from "../../utils/billing-order-presentation";
 import { PaymentStatusBadge } from "../molecules/payment-status-badge";
+import { PaymentTransferQr } from "../molecules/payment-transfer-qr";
 
 type PaymentOrderCardProps = {
   locale: Locale;
@@ -25,14 +26,15 @@ type PaymentOrderCardProps = {
 /**
  * Business purpose: Show the selected order and guide the customer through its remaining payment action.
  * Business rules:
- * - Only pending-payment orders show transfer instructions or offer to copy the reference for payment.
+ * - Only pending-payment orders show the configured QR, transfer instructions, or the copy action.
  * - Reconciliation orders can be refreshed; terminal orders remain visible as a summary.
  * Execution flow:
  * 1. Resolve order presentation flags via getBillingOrderPresentation(order.status).
  * 2. Show amount, reference, and authoritative status.
- * 3. Show the configured recipient for a pending transfer or the reconciliation guidance, and offer status refresh for unresolved orders.
+ * 3. Show the configured QR and recipient for a pending transfer or the reconciliation guidance, and offer status refresh for unresolved orders.
  * Failure cases:
  * - When expiration is unavailable, omit the deadline while keeping the reported order state.
+ * - When the QR is missing or fails to load, keep the manual transfer details available.
  * Side effects:
  * - Invokes parent clipboard copy and status refetch callbacks when triggered.
  */
@@ -47,8 +49,9 @@ export function PaymentOrderCard({
   onRefreshStatus,
 }: PaymentOrderCardProps) {
   const presentation = getBillingOrderPresentation(order.status);
-  const { bankName, bankAccountNumber, accountHolder } =
+  const { bankName, bankAccountNumber, accountHolder, qrCodeUrl } =
     order.paymentInstructions;
+  const qrUrl = qrCodeUrl.trim();
   // Display only the server-configured destination and preserve account number text, including leading zeroes.
   const transferDestination = [
     {
@@ -154,27 +157,39 @@ export function PaymentOrderCard({
       {/* Divider */}
       {!presentation.isTerminal ? (
         <div className="mt-4 space-y-3 border-t border-border pt-4">
-          {presentation.showPendingPaymentHint &&
-          transferDestination.length > 0 ? (
-            <dl className="grid gap-3 rounded-lg bg-muted/50 p-3 @xl:grid-cols-3">
-              {transferDestination.map(({ label, value }) => (
-                <div key={label} className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 text-sm font-medium wrap-anywhere tabular-nums">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          {/* Transfer notice */}
+          {/* Pair the order's QR with the manual transfer details and stack them in narrow settings panes. */}
           {presentation.showPendingPaymentHint ? (
-            <p className="text-sm text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.transferExactAmountNotice",
-              )}
-            </p>
+            <div className="flex flex-col gap-4 @lg:flex-row @lg:items-start">
+              {qrUrl ? (
+                <PaymentTransferQr
+                  key={`${order.id}:${qrUrl}`}
+                  locale={locale}
+                  qrUrl={qrUrl}
+                />
+              ) : null}
+              <div className="min-w-0 flex-1 space-y-3">
+                {transferDestination.length > 0 ? (
+                  <dl className="grid gap-3 rounded-lg bg-muted/50 p-3 @2xl:grid-cols-3">
+                    {transferDestination.map(({ label, value }) => (
+                      <div key={label} className="min-w-0">
+                        <dt className="text-xs text-muted-foreground">
+                          {label}
+                        </dt>
+                        <dd className="mt-1 text-sm font-medium wrap-anywhere tabular-nums">
+                          {value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                <p className="text-sm text-muted-foreground">
+                  {resolveMessage(
+                    locale,
+                    "pages.workspace.settingsHub.billing.transferExactAmountNotice",
+                  )}
+                </p>
+              </div>
+            </div>
           ) : null}
 
           {/* Bottom action bar */}

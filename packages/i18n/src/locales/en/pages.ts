@@ -3711,6 +3711,11 @@ export const enPages = {
         copied: "Copied",
         copyReference: "Copy reference",
         copyPaymentCode: "Copy code",
+        // Keep the manual transfer available when the payment QR cannot load.
+        paymentQrHint: "Scan with your banking app",
+        paymentQrAlt: "Bank transfer QR code",
+        paymentQrUnavailable:
+          "Could not load the QR code. Use the transfer details to pay manually.",
         transferExactAmountNotice:
           "Transfer the exact amount with this reference; status is verified by SePay.",
         awaitingConfirmationNotice:
