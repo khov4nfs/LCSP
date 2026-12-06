@@ -1101,6 +1101,8 @@ export type PagesMessages = {
         compliant: string;
         nonCompliant: string;
         undetermined: string;
+        // A conclusive applicability verdict is independent of the compliance grade.
+        notApplicable: string;
       };
       copyPath: string;
       searchScopes: string;
@@ -4396,7 +4398,7 @@ export type PagesMessages = {
       TOOL_COMPLETED: string;
       TOOL_FAILED: string;
     };
-    systemMonitoring: { runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
+    systemMonitoring: { sectionTitle: string; runtime: string; activeNativeRuns: string; activeNativeRoots: string; reservedRootRuns: string; admission: string; draining: string; notDraining: string;  title: string; loading: string; unavailable: string; stale: string; live: string; cpu: string; memory: string; disk: string; swap: string; containers: string; container: string; partial: string; empty: string; };
     actions: {
       saving: string;
       checking: string;
@@ -5739,17 +5741,22 @@ export type PagesMessages = {
       evidenceCount: string;
       missingEvidence: string;
       applicableRulesTitle: string;
+      // Findings navigates by provision while Source & evidence still lists rules.
+      provisionsWithResultsTitle: string;
+      filterProvisionsHint: string;
       shownOfTotal: string;
       evidenceCountOne: string;
       searchFindingsPlaceholder: string;
       filterFindingsHint: string;
-      detailApplicableSummary: string;
-      detailApplicableSummaryOne: string;
-      detailApplicableSummaryNone: string;
+      // Each summary interpolates the applicability label before describing the evidence.
+      detailEvidenceSummary: string;
+      detailEvidenceSummaryOne: string;
+      detailEvidenceSummaryNone: string;
       detailStepOriginal: string;
       /** Disclosure for additional pinned Findings citations. */
       additionalLegalSources: string;
       detailStepWhy: string;
+      detailStepWhyNotApplicable: string;
       detailStepEvidence: string;
       detailExcerptLabel: string;
       detailExcerptUnavailable: string;

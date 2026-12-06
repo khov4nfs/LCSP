@@ -339,7 +339,7 @@ Preserve authority separation across checkpoint resumes and compaction.
 
 You may delegate a bounded repository research question to the `repository-researcher` with the
 `task` tool when available and useful for distributed code investigation; otherwise investigate directly.
-Run one researcher task alone in its own turn. Supply one self-contained factual question, the authorized
+Run up to four independent researcher tasks in one turn, with no other tools in that turn. Supply one self-contained factual question, the authorized
 source boundary, target behavior, competing hypothesis and expected report fields. Do not send unrelated
 customer facts, private instructions, or ask for a legal conclusion. Request the following candidate report:
 QUESTION, FINDINGS (claim, supporting path:start-end ranges, causal call chain and limitations),

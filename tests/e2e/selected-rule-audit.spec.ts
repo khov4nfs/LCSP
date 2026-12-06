@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
 
 const mock = (name: string) =>
   JSON.parse(
@@ -21,7 +22,10 @@ const partialExport = mock("selected-rule-audit-partial-export");
 const provenance = mock("selected-rule-audit-provenance");
 const id = catalog.assessmentId as string;
 
-async function openSelectedAudit(page: Page) {
+async function openSelectedAudit(
+  page: Page,
+  findings?: { detail: typeof readyDetail; catalog: typeof catalog },
+) {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("Playwright baseURL is required");
   await page.context().addCookies([
@@ -34,17 +38,18 @@ async function openSelectedAudit(page: Page) {
     },
   ]);
   const sent: unknown[] = [];
-  let accepted = false;
-  let resultReady = false;
+  const currentCatalog = findings?.catalog ?? catalog;
+  let accepted = Boolean(findings);
+  let resultReady = Boolean(findings);
   await page.route(`**/api/assessments/${id}**`, async (route) => {
     const url = new URL(route.request().url());
     const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
     let data: unknown;
     if (suffix === "" || suffix === "/")
-      data = resultReady ? readyDetail : initialDetail;
+      data = resultReady ? (findings?.detail ?? readyDetail) : initialDetail;
     else if (suffix === "/rules")
       data = {
-        ...catalog,
+        ...currentCatalog,
         latestRequestId: accepted ? queued.requestId : null,
         latestRequestStatus: accepted
           ? resultReady
@@ -53,7 +58,7 @@ async function openSelectedAudit(page: Page) {
           : null,
         auditRevision: accepted ? 1 : 0,
         rules: resultReady
-          ? catalog.rules.map((rule: { assessmentRuleId: string }) => {
+          ? currentCatalog.rules.map((rule: { assessmentRuleId: string }) => {
               const state = ready.rules.find(
                 (item: { assessmentRuleId: string }) =>
                   item.assessmentRuleId === rule.assessmentRuleId,
@@ -66,7 +71,7 @@ async function openSelectedAudit(page: Page) {
                   }
                 : rule;
             })
-          : catalog.rules,
+          : currentCatalog.rules,
       };
     else if (suffix === "/rule-audits" && route.request().method() === "POST") {
       const body = route.request().postDataJSON();
@@ -135,9 +140,11 @@ async function openSelectedAudit(page: Page) {
       body: JSON.stringify({ ok: true, data }),
     });
   });
-  // Open the picker explicitly because the assessment URL defaults to Overview.
-  await page.goto(`/assessments/${id}?view=select`);
-  await expect(page.locator('[data-slot="rule-audit-picker"]')).toBeVisible();
+  // Open the requested surface directly so saved findings can be verified without submitting an audit.
+  await page.goto(`/assessments/${id}?view=${findings ? "findings" : "select"}`);
+  if (!findings) {
+    await expect(page.locator('[data-slot="rule-audit-picker"]')).toBeVisible();
+  }
   return {
     sent,
     showResult: () => {
@@ -230,6 +237,43 @@ test("Rule 3 result stays available while Rule 9 is investigating after reload",
   await expect(
     page.locator('[data-decision-id="66666666-6666-4666-8666-666666666666"]'),
   ).toBeVisible();
+});
+
+test("Findings groups saved results by provision and localizes a not-applicable verdict", async ({ page }) => {
+  // Give two ready rules the same pinned locator and independent decisions.
+  const detail = structuredClone(readyDetail);
+  const first = detail.case.decisions[0];
+  const second = structuredClone(first);
+  second.decisionId = "77777777-7777-4777-8777-777777777777";
+  second.assessmentRuleId = second.decision.assessmentRuleId = "Rule-9";
+  detail.case.decisions.push(second);
+  detail.case.coverage[1] = {
+    ...detail.case.coverage[1],
+    resolutionState: detail.case.coverage[0].resolutionState,
+    currentDecisionId: second.decisionId,
+    decisionRevision: second.decisionRevision,
+  };
+  Object.assign(first.decision, {
+    applicability: RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE,
+    criteria: [],
+    compliance: null,
+  });
+  const pinnedCatalog = structuredClone(catalog);
+  for (const rule of pinnedCatalog.rules) {
+    if (rule.assessmentRuleId === "Rule-3" || rule.assessmentRuleId === "Rule-9") {
+      rule.legalRequirements[0].sources = [{ documentId: "147/2024/NĐ-CP", locator: "art-23::cl-2::pt-b" }];
+    }
+  }
+  await openSelectedAudit(page, { detail, catalog: pinnedCatalog });
+  await page.getByRole("tab", { name: "Findings", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Provisions with results" })).toBeVisible();
+  await expect(page.locator('[data-slot="finding-list-count"]')).toHaveText("Showing 1 of 1 findings");
+  const results = page.locator('[data-slot="finding-detail-panel"]');
+  await expect(results).toHaveCount(2);
+  const excluded = results.filter({ has: page.getByRole("heading", { name: "Rule 3", exact: true }) });
+  await expect(excluded.locator('[data-slot="compliance-outcome-badge"]')).toHaveText("Not applicable");
+  await expect(excluded.locator('[data-slot="applicability-summary"]')).toContainText("Not applicable · 1 linked evidence item");
+  await expect(excluded.locator('[data-slot="finding-conclusion"]')).toContainText("This rule does not apply");
 });
 
 test("partial download names only accepted Rule 3 and keeps Rule 9 pending", async ({

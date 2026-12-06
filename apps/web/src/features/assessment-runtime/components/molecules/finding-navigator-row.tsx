@@ -9,7 +9,8 @@ import { EvidenceCountText } from "./evidence-count-text";
 /**
  * Business purpose: Render one `ListRow` of the Figma `78` Findings navigator (`1789:13231`): rule name, legal reference, evidence count and outcome badge, with the selected row marked by the mint fill and brand rail.
  * Business rules:
- * - The reference line is shown only when a legal reference is known; evidence is always shown through `EvidenceCountText` so a gap stays visible.
+ * - The reference line can name the grouped rules; evidence is always shown through `EvidenceCountText` so a gap stays visible.
+ * - A provision with different recorded outcomes has no single outcome badge.
  * - Selection is exposed with `aria-current` and not by colour alone.
  * Execution flow:
  * 1. Render the name, optional reference and evidence lines on the left and the badge on the right.
@@ -34,7 +35,7 @@ export function FindingNavigatorRow({
   name: string;
   reference?: string | null;
   evidenceCount: number;
-  outcomeLabel: string;
+  outcomeLabel?: string;
   outcomeTone: StatusBadgeTone;
   selected: boolean;
   onSelect: () => void;
@@ -67,9 +68,11 @@ export function FindingNavigatorRow({
         ) : null}
         <EvidenceCountText evidenceCount={evidenceCount} className="text-xs" />
       </span>
-      <StatusBadge tone={outcomeTone} className="shrink-0">
-        {outcomeLabel}
-      </StatusBadge>
+      {outcomeLabel ? (
+        <StatusBadge tone={outcomeTone} className="shrink-0">
+          {outcomeLabel}
+        </StatusBadge>
+      ) : null}
     </button>
   );
 }

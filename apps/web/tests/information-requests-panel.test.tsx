@@ -197,6 +197,6 @@ it("explains that a saved answer still needs clarification", () => {
   );
   assert.match(
     root.querySelector('[role="status"]')?.textContent ?? "",
-    /Your answer was saved.*I don.t know/,
+    /Your answer was saved.*still.*open/i,
   );
 });

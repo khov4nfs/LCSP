@@ -111,7 +111,7 @@ provenance.pins.ruleSet.legalSourceVersion = "ver-147";
 function turn(
   assessmentRuleId: string,
   concept: string | null,
-  compliance: "COMPLIANT" | "NON_COMPLIANT",
+  compliance: "COMPLIANT" | "NON_COMPLIANT" | null,
   evidenceRefs: number,
 ) {
   const base = structuredClone(ready.case.decisions[0]);
@@ -119,6 +119,10 @@ function turn(
   base.assessmentRuleId = assessmentRuleId;
   base.decision.assessmentRuleId = assessmentRuleId;
   base.decision.compliance = compliance;
+  // A ruled-out applicability condition has no compliance result to display.
+  if (compliance === null) {
+    base.decision.applicability = RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+  }
   base.decision.references = Array.from(
     { length: evidenceRefs },
     (_, index) => ({
@@ -141,9 +145,9 @@ function turn(
 let stub: ReturnType<typeof installFetch> | null = null;
 
 /** Renders the findings with the rule catalog and the legal library answered; every other query fails quietly. */
-async function mount(turns: never[]) {
+async function mount(turns: never[], findingCatalog = catalog) {
   stub ??= installFetch({
-    [`GET /api/assessments/${ASSESSMENT_ID}/rules`]: catalog,
+    [`GET /api/assessments/${ASSESSMENT_ID}/rules`]: findingCatalog,
     "GET /api/legal-library": library,
     [`GET /api/assessments/${ASSESSMENT_ID}/provenance`]: provenance,
   });
@@ -180,6 +184,40 @@ const typeInto = (input: HTMLInputElement, value: string) =>
   });
 
 describe("Figma 78 findings navigator", () => {
+  it("groups rule results for the same provision and keeps another point separate", async () => {
+    const first = catalog.rules.find((rule: { assessmentRuleId: string }) => rule.assessmentRuleId === "Rule-1")!;
+    const source = first.legalRequirements[0]!.sources[0]!;
+    const sharedCatalog = {
+      ...catalog,
+      // Two rules share point b. A third rule cites point c of the same clause.
+      rules: catalog.rules.map((rule: typeof first) => {
+        if (rule.assessmentRuleId === "Rule-2") {
+          return { ...rule, legalRequirements: first.legalRequirements };
+        }
+        if (rule.assessmentRuleId !== "Rule-3") return rule;
+        return {
+          ...rule,
+          legalRequirements: [{
+            ...first.legalRequirements[0],
+            sources: [{ ...source, locator: "art-23::cl-2::pt-c" }],
+          }],
+        };
+      }),
+    };
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 1),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+      turn("Rule-3", "Another provision", "COMPLIANT", 0),
+    ], sharedCatalog);
+    assert.equal(rows(root).length, 2);
+    assert.match(rows(root)[0]?.textContent ?? "", /(?:Điểm|Point) b/i);
+    assert.equal(root.querySelectorAll('[data-slot="finding-detail-panel"]').length, 2);
+    assert.ok(root.querySelector('[data-slot="finding-detail-panel"][data-rule-id="Rule-2"]'));
+    click(rows(root)[1]!);
+    assert.equal(root.querySelectorAll('[data-slot="finding-detail-panel"]').length, 1);
+    assert.ok(root.querySelector('[data-slot="finding-detail-panel"][data-rule-id="Rule-3"]'));
+  });
+
   it("names each row by its rule concept (falling back to a neutral title, never the rule id) and shows the outcome beside it", async () => {
     const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
@@ -235,8 +273,8 @@ describe("Figma 78 findings navigator", () => {
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
     ]);
-    assert.ok(byText(root, "h2", /Rules with results/));
-    assert.match(root.textContent ?? "", /Filter by rule or outcome\./);
+    assert.ok(byText(root, "h2", /Provisions with results/));
+    assert.match(root.textContent ?? "", /Filter by provision, rule or outcome\./);
     const search = root.querySelector<HTMLInputElement>(
       'input[aria-label="Search findings…"]',
     );
@@ -358,6 +396,24 @@ describe("Figma 78 findings navigator", () => {
 });
 
 describe("Figma 78 result detail", () => {
+  it("shows a recorded not-applicable result consistently in the list and detail", async () => {
+    const root = await mount([turn("Rule-1", "Age suitability", null, 1)]);
+    const detail = detailOf(root);
+    assert.match(rows(root)[0]?.textContent ?? "", /Not applicable/);
+    assert.equal(
+      detail.querySelector('[data-slot="compliance-outcome-badge"]')?.textContent,
+      "Not applicable",
+    );
+    assert.match(
+      detail.querySelector('[data-slot="applicability-summary"]')?.textContent ?? "",
+      /Not applicable · 1 linked evidence item/,
+    );
+    assert.match(
+      detail.querySelector('[data-slot="finding-conclusion"]')?.textContent ?? "",
+      /This rule does not apply/,
+    );
+  });
+
   it("states the outcome with the Light status badge and keeps applicability distinct from compliance", async () => {
     const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
@@ -490,7 +546,7 @@ describe("Figma 78 result detail", () => {
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
     ]);
     const text = root.textContent ?? "";
-    assert.match(text, /Quy tắc đã có kết quả/);
+    assert.match(text, /Điều khoản đã có kết quả/);
     assert.match(text, /Yêu cầu pháp lý gốc/);
     assert.match(text, /Mở nguồn pháp lý/);
     assert.doesNotMatch(

@@ -1137,8 +1137,8 @@ export const viPages = {
       selectOneCount: "Chọn một · đã chọn {count}",
       selectMany: "Chọn tất cả những mục phù hợp",
       selectManyCount: "Chọn tất cả mục phù hợp · đã chọn {count}",
-      booleanHint:
-        "Chọn một đáp án. Nếu chưa thể xác minh, chọn Tôi không biết.",
+      // The answer form has only its Yes and No choices.
+      booleanHint: "Chọn một đáp án.",
       yes: "Có",
       no: "Không",
       typeSingle: "Chọn một đáp án",
@@ -1192,6 +1192,8 @@ export const viPages = {
         compliant: "Đáp ứng quy định này",
         nonCompliant: "Quy định này cần được khắc phục",
         undetermined: "Cần thêm thông tin để đánh giá quy định này",
+        // A rule outside the scope still has a conclusive applicability verdict.
+        notApplicable: "Quy tắc này không áp dụng",
       },
       copyPath: "Sao chép đường dẫn tệp",
       searchScopes: "Phạm vi tìm kiếm:",
@@ -5016,7 +5018,7 @@ export const viPages = {
       TOOL_COMPLETED: "Tool trả kết quả",
       TOOL_FAILED: "Tool lỗi",
     },
-    systemMonitoring: { runtime: "Agent runtime", activeNativeRuns: "Native run chưa kết thúc", activeNativeRoots: "Root đang thực thi", reservedRootRuns: "Slot Root đã giữ", admission: "Trạng thái tiếp nhận", draining: "Đang drain", notDraining: "Không drain",  title: "Giám sát hệ thống", loading: "Đang tải số liệu", unavailable: "Không có số liệu", stale: "Dữ liệu đã cũ", live: "Trực tiếp", cpu: "CPU", memory: "RAM", disk: "Ổ đĩa gốc", swap: "Swap", containers: "Docker container đang chạy", container: "Container", partial: "Số liệu container không khả dụng hoặc chưa đầy đủ", empty: "Không có container đang chạy" },
+    systemMonitoring: { sectionTitle: "Hạ tầng và runtime", runtime: "Agent runtime", activeNativeRuns: "Native run chưa kết thúc", activeNativeRoots: "Root đang thực thi", reservedRootRuns: "Slot Root đã giữ", admission: "Trạng thái tiếp nhận", draining: "Đang drain", notDraining: "Không drain",  title: "Giám sát hệ thống", loading: "Đang tải số liệu", unavailable: "Không có số liệu", stale: "Dữ liệu đã cũ", live: "Trực tiếp", cpu: "CPU", memory: "RAM", disk: "Ổ đĩa gốc", swap: "Swap", containers: "Docker container đang chạy", container: "Container", partial: "Số liệu container không khả dụng hoặc chưa đầy đủ", empty: "Không có container đang chạy" },
     actions: {
       saving: "Đang lưu",
       checking: "Đang kiểm tra",
@@ -6537,16 +6539,21 @@ export const viPages = {
       evidenceCountOne: "1 mục",
       missingEvidence: "Thiếu bằng chứng",
       applicableRulesTitle: "Quy tắc đã có kết quả",
+      // The Findings navigator lists legal provisions.
+      provisionsWithResultsTitle: "Điều khoản đã có kết quả",
+      filterProvisionsHint: "Lọc theo điều khoản, quy tắc hoặc kết quả.",
       shownOfTotal: "Hiển thị {shown} trên {total} kết luận",
       searchFindingsPlaceholder: "Tìm kết luận…",
       filterFindingsHint: "Lọc theo quy tắc hoặc kết quả.",
-      detailApplicableSummary: "Áp dụng · {count} bằng chứng liên kết",
-      detailApplicableSummaryOne: "Áp dụng · 1 bằng chứng liên kết",
-      detailApplicableSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
+      // Use the recorded applicability label with each evidence count.
+      detailEvidenceSummary: "{applicability} · {count} bằng chứng liên kết",
+      detailEvidenceSummaryOne: "{applicability} · 1 bằng chứng liên kết",
+      detailEvidenceSummaryNone: "{applicability} · chưa có bằng chứng liên kết",
       detailStepOriginal: "Yêu cầu pháp lý gốc",
       // The primary quote stays visible while secondary passages can be expanded.
       additionalLegalSources: "Nguồn pháp lý bổ sung",
       detailStepWhy: "Vì sao quy tắc này áp dụng",
+      detailStepWhyNotApplicable: "Vì sao quy tắc này không áp dụng",
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
       detailExcerptUnavailable: "Chưa có nguyên văn pháp lý cho yêu cầu này.",
@@ -6597,7 +6604,7 @@ export const viPages = {
       answerPendingReview:
         "Câu trả lời đã được lưu để xem xét. Yêu cầu này vẫn đang mở.",
       answerNeedsClarification:
-        "Câu trả lời đã được lưu, nhưng yêu cầu vẫn cần thông tin xác nhận. Hãy làm rõ câu trả lời hoặc chọn “Tôi không biết”.",
+        "Câu trả lời đã được lưu. Yêu cầu vẫn mở trong lúc thông tin được xem xét.",
       answeredNote:
         "Câu trả lời của bạn đã được ghi nhận và gắn với {rule}. Kết quả giữ nguyên cho đến khi quy tắc được đánh giá lại.",
       reviewFindings: "Xem kết quả",

@@ -52,8 +52,9 @@ test("the preview follows locale changes and uses friendly question and finding 
     }
     const question = view.querySelector('[data-slot="hitl-demo-boolean"]');
     assert.ok(question);
-    // Boolean questions render radios plus a submit button, so answer through "I don't know".
-    click(byText(question, "button", resolveMessage("vi", "pages.assessmentConversation.answer.unknown")));
+    // A Boolean reply is confirmed only after choosing an option and submitting it.
+    click(question.querySelector('[role="radio"]'));
+    click(byText(question, "button", resolveMessage("vi", "pages.assessmentConversation.answer.submitAnswer")));
     await settle();
     assert.ok(question.textContent?.includes(resolveMessage("vi", "pages.assessmentConversation.question.confirmed")));
     assert.equal(question.querySelectorAll("button").length, 0);

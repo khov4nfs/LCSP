@@ -16,6 +16,7 @@ import {
   HUMAN_RESOLUTION_CONTROL_TYPES,
 } from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import type { OutboxRepository } from "../../../../../platform/outbox/outbox.repository.js";
 import { AnswerHumanRequestCommand } from "./answer-human-request.command.js";
 import { AnswerHumanRequestHandler } from "./answer-human-request.handler.js";
 
@@ -166,7 +167,17 @@ function fixture(selectedRules = ["RULE-SELECTED"]) {
         .mockResolvedValue({ count: 1 }),
     },
   };
-  const outbox = { enqueue: jest.fn(() => Promise.resolve({})) };
+  // The fixture captures the real enqueue input and the same transaction double used by the handler.
+  const outbox = {
+    enqueue: jest
+      .fn<
+        (
+          command: Parameters<OutboxRepository["enqueue"]>[0],
+          transaction: typeof tx,
+        ) => ReturnType<OutboxRepository["enqueue"]>
+      >()
+      .mockResolvedValue("human-review-command"),
+  };
   const coordinator = {
     transitionVerifiedInTx: jest.fn(() => Promise.resolve({})),
   };
@@ -243,8 +254,12 @@ function fixture(selectedRules = ["RULE-SELECTED"]) {
 }
 
 describe("shared human answers inside a selected audit", () => {
-  it.each(["I do not know", "Tôi không biết"])(
-    "retains an uncertain ordinary answer as a proposal without accepting a fact: %s",
+  it.each([
+    "I do not know",
+    "Tôi không biết",
+    "Mã nguồn được công bố theo giấy phép MIT. Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế.",
+  ])(
+    "queues a checkpoint review for uncertain text without accepting a fact: %s",
     async (answer) => {
       const f = fixture();
       f.request.question = "Where are customer records hosted?";
@@ -259,7 +274,15 @@ describe("shared human answers inside a selected audit", () => {
         acceptedFactId: null,
         acceptedEvidenceId: null,
       });
-      expect(f.outbox.enqueue).not.toHaveBeenCalled();
+      expect(result.resumed).toBe(true);
+      expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
+      // Assert that the review command is written in the answer transaction.
+      expect(f.outbox.enqueue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          idempotencyKey: expect.stringMatching(/^human-review:/),
+        }),
+        f.tx,
+      );
     },
   );
   it("accepts a shared answer through its selected dependency and resumes without unrelated historical blockers", async () => {

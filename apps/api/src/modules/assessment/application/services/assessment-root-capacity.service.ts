@@ -29,6 +29,8 @@ import {
   ASSESSMENT_AUDIT_MODES,
   RULE_AUDIT_STATUSES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
   ROOT_CAPACITY_RESERVATION_LIST_LIMIT,
   rootCapacityPolicySchema,
   rootCapacityRuntimeMetricsSchema,
@@ -257,8 +259,8 @@ export class AssessmentRootCapacityService {
    * - Each pending admission must match the latest Root command for its own Assessment, even when the latest command is undeliverable.
    * - A matching completed terminal Root settles its older command even when a legacy writer omitted admission bookkeeping.
    * - Held physical slots still defer redelivery; newer or timestamp-ambiguous continuation commands remain eligible.
-   * - An interrupted UNKNOWN-answer review needs its exact durable review command, completed current checkpoint turn and current audit binding.
-   * - Every open request in that scope must have the latest UNKNOWN answer at its current revision and authorized answer checkpoint.
+   * - An interrupted answer review needs its exact durable command, completed checkpoint turn and current audit binding.
+   * - Each open request needs an explicit unknown or uncertainty-held proposal at its current revision and authorized checkpoint.
    * - Failed review recovery needs a fresh unconsumed command, the current completed advanced checkpoint and the exact saved review request set; it never revives the failed command.
    * - A blocked failed review must still reference an open dependency of the same current scope; partial, changed or foreign receipts cannot enter the fair queue.
    * - Initial review eligibility comes from persisted answers, never from a grant created only after admission; claim revalidates the complete answer schema.
@@ -380,8 +382,17 @@ export class AssessmentRootCapacityService {
                 AND human."resolvedFactId" IS NULL
                 AND human."requestRevision" > 0
                 AND jsonb_typeof(human."answers") = 'array'
-                AND (human."answers" -> -1)->'doesNotKnow' = 'true'::jsonb
-                AND (human."answers" -> -1)->'answer' = 'null'::jsonb
+                -- Admit qualified text only for the same checkpoint-bound review as explicit unknowns.
+                AND (
+                  ((human."answers" -> -1)->'doesNotKnow' = 'true'::jsonb
+                    AND (human."answers" -> -1)->'answer' = 'null'::jsonb)
+                  OR ((human."answers" -> -1)->'doesNotKnow' = 'false'::jsonb
+                    AND jsonb_typeof((human."answers" -> -1)->'answer') = 'string'
+                    AND length(btrim((human."answers" -> -1)->>'answer')) > 0
+                    AND jsonb_typeof((human."answers" -> -1)->'proposalId') = 'string'
+                    AND (human."answers" -> -1)->>'proposalStatus' = ${HUMAN_FACT_PROPOSAL_STATUSES.pendingReview}
+                    AND (human."answers" -> -1)->>'guardFailure' = ${HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW})
+                )
                 AND (human."answers" -> -1)->'requestRevision' = to_jsonb(human."requestRevision")
                 AND (human."answers" -> -1)->>'checkpointId' = human."checkpointId"::text
                 AND (r."executionState"::text <> ${Executions.FAILED} OR EXISTS (

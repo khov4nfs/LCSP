@@ -100,7 +100,7 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
     expect(ids).toBeNull();
   });
 
-  it("recovers published Root and Discovery commands once while their scoped work remains unclaimed", async () => {
+  it("recovers the latest published Root and retries it independently of Discovery", async () => {
     const ownerId = randomUUID();
     const assessmentId = randomUUID();
     await prisma.user.create({
@@ -158,6 +158,8 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
       const admittedRoot = await seed({
         ...discovery,
         eventType: root.eventType,
+        // A newer Root command supersedes an older one regardless of its admission receipt.
+        createdAt: new Date(root.createdAt.getTime() - 1000),
       });
       await prisma.assessmentRootAdmissionRequest.create({
         data: {
@@ -172,15 +174,28 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
         10,
         async (messages, tx) => {
           for (const message of messages) {
-            await repository.markPublished(tx, message.id, publishedAt, true);
+            await repository.markPublished(tx, message.id, new Date(), true);
           }
           return messages.map((message) => message.id);
         },
       );
       expect(ids?.sort()).toEqual([command.id, root.id].sort());
       expect(
-        await repository.withPendingBatch(10, async (messages) => messages),
+        await repository.withPendingBatch(10, (messages) =>
+          Promise.resolve(messages),
+        ),
       ).toBeNull();
+
+      // Both confirmations are old again; only Root can retry after its one-minute delay.
+      await prisma.outboxMessage.updateMany({
+        where: { id: { in: [command.id, root.id] } },
+        data: { publishedAt },
+      });
+      expect(
+        await repository.withPendingBatch(10, (messages) =>
+          Promise.resolve(messages.map((message) => message.id)),
+        ),
+      ).toEqual([root.id]);
 
       await prisma.assessmentDiscoveryRun.update({
         where: { runId },
@@ -203,7 +218,9 @@ describe("OutboxRepository (e2e, real Postgres)", () => {
         data: { commandId: cancelledRoot.id, assessmentId },
       });
       expect(
-        await repository.withPendingBatch(10, async (messages) => messages),
+        await repository.withPendingBatch(10, (messages) =>
+          Promise.resolve(messages),
+        ),
       ).toBeNull();
     } finally {
       await prisma.assessment.deleteMany({ where: { id: assessmentId } });

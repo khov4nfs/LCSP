@@ -126,9 +126,9 @@ export class OutboxRepository {
    * - Legacy publishers cannot select OWNED_PENDING; isolated Assessment events require their enrolled DB login.
    * - Every retry respects its UTC backoff and row locks remain held until the publication handler finishes.
    * - A published Discovery command without a prior retry has one recovery after five minutes if its run has never been claimed.
-   * - A published Root command without a prior retry has one recovery after five seconds if its assessment is active and its command has never received a slot.
+   * - Recover the latest published Root command after five seconds, then at one-minute intervals while the assessment is active and the runtime has no delivery or slot receipt.
    * Execution flow:
-   * 1. Lock a bounded, oldest-first batch of ordinary or authorized isolated deliveries with SKIP LOCKED.
+   * 1. Lock a bounded, oldest-first batch of ordinary, recovery or authorized isolated deliveries with SKIP LOCKED.
    * 2. Rehydrate and handle each event in that transaction, or return null for an empty batch.
    * Failure cases:
    * - A handler/DB failure rolls back publication state; redelivery retains the original idempotency identity.
@@ -165,13 +165,13 @@ export class OutboxRepository {
           )
           OR (
             -- A broker confirm does not guarantee a Discovery lease or Root slot.
-            -- Recover the original command only while it has no execution receipt.
+            -- A lost Root delivery stays eligible at a slower cadence until the runtime records receipt.
             status = ${OUTBOX_STATUSES.published}
-            AND attempts = 0
             AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 seconds'
             AND (
               (
                 "eventType" = ${ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED}
+                AND attempts = 0
                 AND "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '5 minutes'
                 AND EXISTS (
                   SELECT 1 FROM "AssessmentDiscoveryRun" discovery
@@ -184,6 +184,10 @@ export class OutboxRepository {
               )
               OR (
                 "eventType" = ${ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED}
+                AND (
+                  attempts = 0
+                  OR "publishedAt" <= (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 minute'
+                )
                 AND EXISTS (
                   SELECT 1 FROM "AssessmentRootAdmissionRequest" admission
                   JOIN "Assessment" assessment ON assessment.id = admission."assessmentId"
@@ -193,6 +197,14 @@ export class OutboxRepository {
                     AND admission."admittedRunId" IS NULL
                     AND admission."deliveredAt" IS NULL
                     AND admission."completedAt" IS NULL
+                    -- Match admission's canonical ordering so a newer command fences old retries.
+                    AND NOT EXISTS (
+                      SELECT 1 FROM "OutboxMessage" newer
+                      WHERE newer."aggregateType" = "OutboxMessage"."aggregateType"
+                        AND newer."aggregateId" = admission."assessmentId"
+                        AND newer."eventType" = "OutboxMessage"."eventType"
+                        AND (newer."createdAt", newer.id) > ("OutboxMessage"."createdAt", "OutboxMessage".id)
+                    )
                     AND NOT EXISTS (
                       SELECT 1 FROM "AssessmentRootExecutionSlot" slot
                       WHERE slot."commandId" = admission."commandId"
@@ -281,7 +293,7 @@ export class OutboxRepository {
   }
 
   /**
-   * Business purpose: Record broker confirmation without repeatedly recovering an unclaimed Assessment command.
+   * Business purpose: Timestamp broker confirmation so unclaimed Assessment commands respect their recovery cadence.
    * Business rules:
    * - Only an already published Discovery or Root command selected for recovery consumes an extra attempt on confirmation.
    * Execution flow:

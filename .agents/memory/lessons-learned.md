@@ -824,3 +824,27 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - Root cause: the preview subprocess loaded `.env` before checking `--apply`; local verification passed only because the workstation had that file, while clean CI failed with ENOENT.
 - Invariant: pure previews return before loading database configuration; the regression must run from an isolated directory without `.env` and preserve any existing manifest.
 - Verification: the isolated preview failed before moving environment loading and passed afterward; the locale regression also now asserts the approved seven-day overview default in both languages.
+
+## 2026-12-07 — Verify Root receipt after customer resolution
+- **Context / Symptom**: An accepted answer resolved the final human request while the audit still displayed the customer-wait state.
+- **Root Cause**: The Root resume command was broker-confirmed, but the assessment had no delivery receipt, slot or new execution lease. The point of loss before admission was unconfirmed.
+- **Resolution & Invariant**: Check the durable fact, lifecycle, command, admission and execution lease in order. A targeted replay must preserve the existing command identity and use canonical admission after confirming that the checkpoint is interrupted, no human blockers remain and no slot or lease is held.
+- **Verification**: One confirmed replay on Fogewise produced a delivery receipt, admitted run, RUNNING transition and subsequent assessment activity without editing domain rows.
+- **Local regression fix**: The outbox had exhausted its one automatic replay without a delivery receipt. Recover only the latest unreceived command while its Assessment is active, with a one-minute gap between repeat publications. The PostgreSQL regression starts from a previously recovered command and verifies throttling, supersession and stopping at admission.
+
+## 2026-12-07 — Review qualified human answers without promoting them to facts
+- **Context / Symptom**: A customer provided verifiable publication details with an explicit qualification about unconfirmed deployment. The answer was stored as pending and the Root had no review path for the text.
+- **Root Cause**: Checkpoint review eligibility required the explicit unknown action and rejected all saved text proposals.
+- **Resolution & Invariant**: Route only uncertainty-held text and explicit unknowns through the same exact request revision and checkpoint-bound review. Preserve the original answer, the open fact need and all contradiction guards. Remove the separate unknown action from the answer composer without changing historical answer rendering.
+- **Verification**: The authorization regression fails before the change. API and PostgreSQL cases verify review command and admission, native graph tests verify rewait without a new fact or duplicated question, and Chromium verifies the four answer modes omit the unknown action.
+
+## 2026-12-07 — Test Root concurrency across both runtime entry points
+- **Context / Symptom**: PR CI exposed failures in async tool execution and the cross-process SQLite resume fixture after enabling parallel researchers.
+- **Root Cause**: Root serialization only implemented the sync middleware hook, and the SQLite fixture shared one connection without serializing concurrent writes.
+- **Resolution & Invariant**: Cover both sync and async tool execution, serialize Root-owned tools in each mode, and protect each test SQLite transaction. Root outbox recovery fixtures must age superseded commands and use real confirmation timestamps for backoff.
+- **Verification**: Reproduced the CI failures locally. The async and sync compaction cases, cross-process resume and disposable PostgreSQL outbox suite passed after the fixes.
+
+### [2026-12-07] [WEB/ASSESSMENT-FINDINGS] Group findings by legal provision
+- **Context / Symptom**: The findings navigator repeated a provision for every rule result, and the detail called a settled non-applicable decision undetermined.
+- **Root Cause**: Row identity came from the rule ID, while the detail inferred its verdict from the compliance outcome alone.
+- **Resolution & Invariant**: Group by the pinned primary document, version, and exact locator, preserve per-rule verdicts in the detail, and give recorded applicability precedence when a rule is excluded. The regression suite exercises same-point grouping, distinct points, and non-applicable detail copy.

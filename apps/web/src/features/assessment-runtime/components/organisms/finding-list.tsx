@@ -20,7 +20,7 @@ import {
 import { RULE_FILTER_ALL } from "../../config/rule-selection.config";
 import type { DecisionTurn } from "../../types/conversation.types";
 import { copy } from "../../utils/conversation-copy";
-import { legalReferenceLabels } from "../../utils/rule-selection";
+import { groupFindingProvisions } from "../../utils/finding-provision-groups";
 import { FindingNavigatorFilters } from "../molecules/finding-navigator-filters";
 import { FindingNavigatorRow } from "../molecules/finding-navigator-row";
 import { FindingDetailPanel } from "./finding-detail-panel";
@@ -61,13 +61,12 @@ export function RuleOutputMessage({
 /**
  * Business purpose: Render the master-detail Findings view of Figma `78` (`Findings navigator` `1691:4545` and `Selected finding` `1691:4597`).
  * Business rules:
- * - Filters to `APPLICABLE` decision turns so non-applicable internal decisions are excluded from customer findings.
- * - Search and outcome filters only change which findings are listed; the legal reference comes from the pinned rule catalog and is never taken from the rationale.
- * - Shows missing evidence distinctly on each row when there are no evidence references.
- * - Shows a "shown of total" count only when some decisions are hidden because they are not applicable.
+ * - Findings group recorded decisions by the exact primary provision in the pinned rule catalog.
+ * - A matching rule name or outcome displays the entire provision, with each decision's own result.
+ * - The Source & evidence caller keeps its individual rule selection.
  * Execution flow:
- * 1. Filter current findings by search text and recorded outcome, including applicability decisions.
- * 2. Track the selected finding (optionally preselected by `initialRuleId`) and render the navigator beside `RuleOutputMessage`, or beside the caller's own detail (Source & evidence).
+ * 1. Group current decisions and filter the provision rows by search and recorded outcome.
+ * 2. Resolve selection by member rule ID and render all decisions under the selected provision.
  * Failure cases:
  * - Empty findings renders a clean `Empty` state; a filter without a match renders an empty list while the detail keeps the last valid finding.
  * Side effects:
@@ -90,15 +89,11 @@ export function FindingList({
   const [outcome, setOutcome] = useState(RULE_FILTER_ALL);
   const assessmentId = turns[0]?.record.assessmentId ?? "";
   const catalog = useRuleAuditCatalogQuery(assessmentId);
-  const referenceByRule = useMemo(
-    () =>
-      new Map(
-        (catalog.data?.rules ?? []).map((rule) => [
-          rule.assessmentRuleId,
-          legalReferenceLabels(rule).join("; "),
-        ]),
-      ),
-    [catalog.data],
+  // Only Findings combines rules; Source & evidence still opens a single rule's technical detail.
+  const groupByProvision = !renderDetail;
+  const groups = useMemo(
+    () => groupFindingProvisions(turns, catalog.data, groupByProvision),
+    [turns, catalog.data, groupByProvision],
   );
 
   if (turns.length === 0) {
@@ -128,24 +123,29 @@ export function FindingList({
     turn.concept?.trim() ||
     resolveAppMessage("pages.assessmentConversation.decision.missingRuleTitle");
   const term = search.trim().toLocaleLowerCase();
-  const visibleTurns = turns.filter((turn) => {
-    if (outcome !== RULE_FILTER_ALL && outcomeOf(turn) !== outcome)
+  const visibleGroups = groups.filter((group) => {
+    if (
+      outcome !== RULE_FILTER_ALL &&
+      !group.turns.some((turn) => outcomeOf(turn) === outcome)
+    ) {
       return false;
+    }
     if (!term) return true;
     return [
-      labelOf(turn),
-      referenceByRule.get(turn.record.assessmentRuleId) ?? "",
+      ...group.turns.map(labelOf),
+      group.reference ?? "",
     ].some((value) => value.toLocaleLowerCase().includes(term));
   });
   const outcomeOptions = [...new Set(turns.map(outcomeOf))].map(
     (value) => ({ value, label: copy(`decision.outcomes.${value}`) }),
   );
-  const activeTurn =
-    turns.find(
-      (turn) => turn.record.assessmentRuleId === selectedRuleId,
+  const activeGroup =
+    groups.find(
+      (group) =>
+        group.turns.some((turn) => turn.assessmentRuleId === selectedRuleId),
     ) ??
-    visibleTurns[0] ??
-    turns[0];
+    visibleGroups[0] ??
+    groups[0];
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,394px)_minmax(0,1fr)]">
@@ -159,12 +159,16 @@ export function FindingList({
           <div>
             <h2 className="text-lg font-semibold text-foreground">
               {resolveAppMessage(
-                "pages.assessmentWorkspace.findings.applicableRulesTitle",
+                groupByProvision
+                  ? "pages.assessmentWorkspace.findings.provisionsWithResultsTitle"
+                  : "pages.assessmentWorkspace.findings.applicableRulesTitle",
               )}
             </h2>
             <p className="text-xs text-muted-foreground">
               {resolveAppMessage(
-                "pages.assessmentWorkspace.findings.filterFindingsHint",
+                groupByProvision
+                  ? "pages.assessmentWorkspace.findings.filterProvisionsHint"
+                  : "pages.assessmentWorkspace.findings.filterFindingsHint",
               )}
             </p>
           </div>
@@ -178,51 +182,66 @@ export function FindingList({
         </div>
 
         <ul className="divide-y divide-border border-t border-border">
-          {visibleTurns.map((turn) => {
-            const evidenceCount = turn.record.decision.references.filter(
-              (ref) => ref.type.toLowerCase().includes("evidence"),
-            ).length;
-            const outcomeKey = outcomeOf(turn);
+          {visibleGroups.map((group) => {
+            const firstTurn = group.turns[0]!;
+            // Evidence shared by several rules belongs to the provision only once.
+            const evidenceCount = new Set(
+              group.turns.flatMap((turn) =>
+                turn.record.decision.references.flatMap((ref) =>
+                  "evidenceId" in ref ? [ref.evidenceId] : [],
+                ),
+              ),
+            ).size;
+            const outcomes = [...new Set(group.turns.map(outcomeOf))];
+            const outcomeKey = outcomes[0]!;
+            const names = [...new Set(group.turns.map(labelOf))].join(" · ");
             return (
-              <li key={turn.record.assessmentRuleId}>
+              <li key={group.key}>
                 <FindingNavigatorRow
-                  ruleId={turn.record.assessmentRuleId}
-                  name={labelOf(turn)}
-                  reference={referenceByRule.get(turn.record.assessmentRuleId)}
+                  ruleId={firstTurn.assessmentRuleId}
+                  name={group.locator ?? names}
+                  reference={
+                    group.locator
+                      ? [group.reference, names].filter(Boolean).join(" · ")
+                      : group.reference
+                  }
                   evidenceCount={evidenceCount}
-                  outcomeLabel={copy(`decision.outcomes.${outcomeKey}`)}
+                  outcomeLabel={
+                    outcomes.length === 1
+                      ? copy(`decision.outcomes.${outcomeKey}`)
+                      : undefined
+                  }
                   outcomeTone={
                     COMPLIANCE_OUTCOME_TONES[outcomeKey] ??
                     UNDETERMINED_OUTCOME_TONE
                   }
-                  selected={
-                    turn.record.assessmentRuleId ===
-                    activeTurn.record.assessmentRuleId
-                  }
-                  onSelect={() =>
-                    setSelectedRuleId(turn.record.assessmentRuleId)
-                  }
+                  selected={group.key === activeGroup?.key}
+                  onSelect={() => setSelectedRuleId(firstTurn.assessmentRuleId)}
                 />
               </li>
             );
           })}
         </ul>
-        {/* The footer reports how many findings the list shows out of all recorded decisions. */}
+        {/* Count the same provision rows the customer can select. */}
         <p
           data-slot="finding-list-count"
           className="border-t border-border px-3.5 py-3 text-xs text-muted-foreground"
         >
           {formatAppMessage("pages.assessmentWorkspace.findings.shownOfTotal", {
-            shown: visibleTurns.length.toLocaleString(appLocale),
-            total: turns.length.toLocaleString(appLocale),
+            shown: visibleGroups.length.toLocaleString(appLocale),
+            total: groups.length.toLocaleString(appLocale),
           })}
         </p>
       </section>
 
-      {renderDetail ? (
-        renderDetail(activeTurn)
+      {renderDetail && activeGroup ? (
+        renderDetail(activeGroup.turns[0]!)
       ) : (
-        <RuleOutputMessage turn={activeTurn} />
+        <div className="min-w-0 space-y-4">
+          {activeGroup?.turns.map((turn) => (
+            <RuleOutputMessage key={turn.decisionId} turn={turn} />
+          ))}
+        </div>
       )}
     </div>
   );

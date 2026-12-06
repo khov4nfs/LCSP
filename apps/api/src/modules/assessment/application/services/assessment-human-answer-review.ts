@@ -1,5 +1,9 @@
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
-import { humanAnswerAuditSchema } from "@lcsp/contracts/assessment-domain";
+import {
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
+  humanAnswerAuditSchema,
+} from "@lcsp/contracts/assessment-domain";
 import { z } from "zod";
 
 const humanAnswerReviewAuthorizationSchema = z.object({
@@ -30,11 +34,11 @@ export type ReviewableHumanRequest = {
 };
 
 /**
- * Business purpose: Authorize one Root review of unknown human responses at their exact durable wait checkpoint.
+ * Business purpose: Authorize one Root review of unresolved human responses at their exact durable wait checkpoint.
  *
  * Business rules:
- * - Every currently open dependency must have a valid latest UNKNOWN audit response bound to this assessment, thread and checkpoint.
- * - Unknown responses remain unresolved and never grant accepted fact or compliance authority.
+ * - Every open dependency needs either an explicit unknown response or a submitted proposal held for uncertainty, bound to this assessment, thread and checkpoint.
+ * - Both forms remain unresolved and never grant accepted fact or compliance authority.
  * - Legacy unbound answers, partial responses, changed revisions and responses from an earlier wait cannot authorize review.
  *
  * Execution flow:
@@ -77,13 +81,21 @@ export function buildHumanAnswerReviewAuthorization(
     const latest = humanAnswerAuditSchema.safeParse(request.answers.at(-1));
     if (
       !latest.success ||
-      !latest.data.doesNotKnow ||
-      latest.data.answer !== null ||
       latest.data.requestRevision !== request.requestRevision ||
       request.requestRevision < 1 ||
       latest.data.checkpointId !== binding.checkpointId
     )
       return null;
+    // Keep the submitted text available for review without widening the guard for contradictions.
+    const response = latest.data;
+    const unknown = response.doesNotKnow && response.answer === null;
+    const qualified =
+      !response.doesNotKnow &&
+      response.answer !== null &&
+      response.proposalStatus === HUMAN_FACT_PROPOSAL_STATUSES.pendingReview &&
+      response.guardFailure ===
+        HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW;
+    if (!unknown && !qualified) return null;
   }
   return {
     checkpointId: binding.checkpointId,
@@ -99,12 +111,12 @@ export function buildHumanAnswerReviewAuthorization(
  *
  * Business rules:
  * - Only the server-persisted review authorization can release an old checkpoint binding.
- * - The request must still be the exact unknown-response revision authorized at claim time.
+ * - The request must still be the exact unresolved response revision authorized at claim time.
  * - Ordinary checkpoint settlement and unrelated requests retain the existing strict binding checks.
  *
  * Execution flow:
  * 1. Validate the stored authorization shape and find the current request revision.
- * 2. Revalidate its unknown audit response against the authorized previous checkpoint.
+ * 2. Revalidate its audit response against the authorized previous checkpoint.
  *
  * Failure cases:
  * - Missing authorization, changed request history or a mismatched checkpoint returns false.

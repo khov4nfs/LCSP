@@ -1024,6 +1024,7 @@ def test_p19_r3_strict_production_contract_and_cross_pid_subprocess_restart(tmp_
     # Self-contained subprocess driver reusing test SQLite serializer over LangGraph BaseCheckpointSaver.
     driver_code = f'''
 import json, sqlite3, sys, uuid, hashlib
+from threading import Lock
 from pathlib import Path
 sys.path.insert(0, {str(DEEPAGENTS_ROOT)!r})
 from deepagents.backends import FilesystemBackend
@@ -1044,6 +1045,7 @@ class DiskSqliteSaver(BaseCheckpointSaver):
     def __init__(self, path: Path) -> None:
         super().__init__(serde=JsonPlusSerializer())
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
+        self._writes = Lock()
         self.conn.execute("CREATE TABLE IF NOT EXISTS ckpts (thread_id TEXT, ns TEXT, ckpt_id TEXT PRIMARY KEY, parent_id TEXT, ckpt_type TEXT, ckpt_blob BLOB, meta_type TEXT, meta_blob BLOB)")
         self.conn.execute("CREATE TABLE IF NOT EXISTS writes (thread_id TEXT, ns TEXT, ckpt_id TEXT, task_id TEXT, idx INTEGER, channel TEXT, val_type TEXT, val_blob BLOB, task_path TEXT)")
         self.conn.commit()
@@ -1080,8 +1082,9 @@ class DiskSqliteSaver(BaseCheckpointSaver):
         parent_id = cfg.get("checkpoint_id")
         ct, cb = self.serde.dumps_typed(checkpoint)
         mt, mb = self.serde.dumps_typed(get_checkpoint_metadata(config, metadata))
-        self.conn.execute("INSERT OR REPLACE INTO ckpts VALUES (?,?,?,?,?,?,?,?)", (tid, ns, ck_id, parent_id, ct, cb, mt, mb))
-        self.conn.commit()
+        # LangGraph can persist a checkpoint and pending writes on separate threads.
+        with self._writes, self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO ckpts VALUES (?,?,?,?,?,?,?,?)", (tid, ns, ck_id, parent_id, ct, cb, mt, mb))
         return {{"configurable": {{"thread_id": tid, "checkpoint_ns": ns, "checkpoint_id": ck_id}}}}
 
     def put_writes(self, config, writes, task_id, task_path=""):
@@ -1089,10 +1092,11 @@ class DiskSqliteSaver(BaseCheckpointSaver):
         tid = cfg["thread_id"]
         ns = cfg.get("checkpoint_ns", "")
         ck_id = cfg["checkpoint_id"]
-        for idx, (chan, val) in enumerate(writes):
-            vt, vb = self.serde.dumps_typed(val)
-            self.conn.execute("INSERT INTO writes VALUES (?,?,?,?,?,?,?,?,?)", (tid, ns, ck_id, task_id, idx, chan, vt, vb, task_path))
-        self.conn.commit()
+        # Keep one SQLite transaction per write batch on the shared test connection.
+        with self._writes, self.conn:
+            for idx, (chan, val) in enumerate(writes):
+                vt, vb = self.serde.dumps_typed(val)
+                self.conn.execute("INSERT INTO writes VALUES (?,?,?,?,?,?,?,?,?)", (tid, ns, ck_id, task_id, idx, chan, vt, vb, task_path))
 
 class DiskClient:
     def __init__(self) -> None:

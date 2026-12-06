@@ -328,7 +328,7 @@ test("Multi-select enforces mutually exclusive None of these and displays select
   assert.deepEqual(submitted, [{ doesNotKnow: false, answer: "none_of_these" }]);
 });
 
-test("Boolean mode treats false as valid explicit answer, keeps I don't know distinct, and preserves selection on failure", () => {
+test("Boolean mode submits a selected false answer without a separate unknown action", () => {
   const submitted: StructuredAnswer[] = [];
   const view = render(
     <StructuredAnswerControl
@@ -351,10 +351,9 @@ test("Boolean mode treats false as valid explicit answer, keeps I don't know dis
   click(radios[1]); // "No" -> "false"
   assert.equal(submitBtn.disabled, false);
   click(submitBtn);
-  click(byText(view, "button", "I don't know"));
+  assert.doesNotMatch(view.textContent ?? "", /I don't know/i);
   assert.deepEqual(submitted, [
     { doesNotKnow: false, answer: "false" },
-    { doesNotKnow: true },
   ]);
   assert.ok(view.querySelector('[role="alert"]'));
 });

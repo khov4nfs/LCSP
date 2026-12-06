@@ -1128,8 +1128,8 @@ export const enPages = {
       selectOneCount: "Select one · {count} selected",
       selectMany: "Select all that apply",
       selectManyCount: "Select all that apply · {count} selected",
-      booleanHint:
-        "Select one. If you cannot verify the fact, choose I don't know.",
+      // The answer form has only its Yes and No choices.
+      booleanHint: "Select one answer.",
       yes: "Yes",
       no: "No",
       typeSingle: "Single select",
@@ -1183,6 +1183,8 @@ export const enPages = {
         compliant: "Meets this requirement",
         nonCompliant: "This requirement needs attention",
         undetermined: "More information is needed to assess this requirement",
+        // A rule outside the scope still has a conclusive applicability verdict.
+        notApplicable: "This rule does not apply",
       },
       copyPath: "Copy file path",
       searchScopes: "Search scope:",
@@ -4994,7 +4996,7 @@ export const enPages = {
       TOOL_COMPLETED: "Tool returned",
       TOOL_FAILED: "Tool failed",
     },
-    systemMonitoring: { runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
+    systemMonitoring: { sectionTitle: "Runtime and infrastructure", runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
     actions: {
       saving: "Saving",
       checking: "Checking",
@@ -6512,16 +6514,21 @@ export const enPages = {
       evidenceCountOne: "1 item",
       missingEvidence: "Missing evidence",
       applicableRulesTitle: "Rules with results",
+      // The Findings navigator lists legal provisions.
+      provisionsWithResultsTitle: "Provisions with results",
+      filterProvisionsHint: "Filter by provision, rule or outcome.",
       shownOfTotal: "Showing {shown} of {total} findings",
       searchFindingsPlaceholder: "Search findings…",
       filterFindingsHint: "Filter by rule or outcome.",
-      detailApplicableSummary: "Applicable · {count} linked evidence items",
-      detailApplicableSummaryOne: "Applicable · 1 linked evidence item",
-      detailApplicableSummaryNone: "Applicable · no linked evidence",
+      // Use the recorded applicability label with each evidence count.
+      detailEvidenceSummary: "{applicability} · {count} linked evidence items",
+      detailEvidenceSummaryOne: "{applicability} · 1 linked evidence item",
+      detailEvidenceSummaryNone: "{applicability} · no linked evidence",
       detailStepOriginal: "Original legal requirement",
       // The primary quote stays visible while secondary passages can be expanded.
       additionalLegalSources: "Additional legal sources",
       detailStepWhy: "Why this rule applies",
+      detailStepWhyNotApplicable: "Why this rule does not apply",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
       detailExcerptUnavailable:
@@ -6570,7 +6577,7 @@ export const enPages = {
       answerPendingReview:
         "Your answer was saved for review. This request remains open.",
       answerNeedsClarification:
-        "Your answer was saved, but this request still needs a confirmed fact. Clarify your answer or select “I don’t know”.",
+        "Your answer was saved. This request is still open while the information is reviewed.",
       answeredNote:
         "Your answer is recorded and linked to {rule}. The result stays as it is until the rule is evaluated again.",
       reviewFindings: "Review findings",

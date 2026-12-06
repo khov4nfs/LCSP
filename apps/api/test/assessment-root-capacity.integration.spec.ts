@@ -16,6 +16,8 @@ import {
   ASSESSMENT_ROOT_BOUNDARY,
   ASSESSMENT_ROOT_COMMAND_TYPES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
   ROOT_CAPACITY_ID,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
@@ -190,6 +192,66 @@ integration(
         expectedVersion: (await service.registration()).version,
       });
     }
+
+    it("recovers the latest confirmed Root command until the runtime records delivery", async () => {
+      const demand = await enqueue();
+      const repository = new OutboxRepository(first as PrismaService);
+      const commandId = `fixture-command:${demand.assessmentId}`;
+      const overdue = new Date(Date.now() - 120_000);
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue, attempts: 1 },
+      });
+      // A stale, unreceived command for the same assessment must never be replayed.
+      const supersededId = `${commandId}:superseded`;
+      await first.outboxMessage.create({
+        data: {
+          id: supersededId,
+          aggregateType: OutboxAggregateType.ASSESSMENT,
+          aggregateId: demand.assessmentId,
+          eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+          status: OutboxStatus.PUBLISHED,
+          payload: {
+            assessmentId: demand.assessmentId,
+            idempotencyKey: supersededId,
+          },
+          createdAt: overdue,
+          publishedAt: overdue,
+        },
+      });
+      await first.assessmentRootAdmissionRequest.create({
+        data: {
+          commandId: supersededId,
+          assessmentId: demand.assessmentId,
+          requestedAt: overdue,
+        },
+      });
+
+      const publish = async () =>
+        repository.withPendingBatch(10, async (messages, tx) => {
+          for (const message of messages) {
+            await repository.markPublished(tx, message.id, new Date(), true);
+          }
+          return messages.map((message) => message.id);
+        });
+
+      expect(await publish()).toEqual([commandId]);
+      expect(await publish()).toBeNull();
+
+      // Another lost publication is still recoverable after the retry delay.
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue },
+      });
+      expect(await publish()).toEqual([commandId]);
+      await first.outboxMessage.update({
+        where: { id: commandId },
+        data: { publishedAt: overdue },
+      });
+      expect(await a.reserve(demand)).toMatchObject({ admitted: true });
+      expect(await publish()).toBeNull();
+      await a.release(demand);
+    });
 
     it("keeps live Root slots during DLQ replay and reopens only quiescent intent", async () => {
       const one = await enqueue();
@@ -820,7 +882,23 @@ integration(
       });
     });
 
-    it("requires every current open dependency to have a newest UNKNOWN response", async () => {
+    it("admits a saved uncertainty proposal for review at its exact checkpoint", async () => {
+      const review = await enqueueHumanReview({
+        latest: {
+          doesNotKnow: false,
+          answer: "The source is public. We cannot confirm who operates it.",
+          proposalId: randomUUID(),
+          proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
+          guardFailure:
+            HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW,
+        },
+      });
+      expect(await a.reserve(review.reservation)).toMatchObject({
+        admitted: true,
+      });
+    });
+
+    it("requires every current open dependency to have a newest reviewable response", async () => {
       const review = await enqueueHumanReview({ answered: false });
       expect(await a.reserve(review.reservation)).toMatchObject({
         admitted: false,

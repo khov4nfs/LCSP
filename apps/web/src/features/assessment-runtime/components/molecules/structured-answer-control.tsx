@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SendHorizontalIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, SendHorizontalIcon } from "lucide-react";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { CHOICE_BUTTON_LIMIT } from "../../config/structured-answer";
@@ -108,33 +109,21 @@ export function toggleMultiSelectChoice(
  * - Never preselects demo answers.
  * - Displays selection count for Single-select and Multi-select.
  * - Enforces mutually exclusive "None of these" in Multi-select.
- * - Treats Boolean `false` as a valid explicit answer, distinct from "I don't know".
+ * - Treats Boolean `false` as a valid explicit answer.
  * - Preserves unsent user input on submission failure or stale conflict.
  *
  * Execution flow:
  * 1. Dispatch to `ChoiceAnswer`, `MultiChoiceAnswer`, `BooleanAnswer`, or `TextAnswer` by `mode`.
- * 2. Provide an explicit `"I don't know"` action alongside explicit submit.
- * 3. Render `staleConflict` or `failed` alert banners when flagged.
+ * 2. Render `staleConflict` or `failed` alert banners when flagged.
  *
  * Failure cases:
  * - Empty or invalid selections keep the Submit button disabled.
  *
  * Side effects:
- * - Invokes `onSubmit(answer)` only on explicit user submission or "I don't know" click.
+ * - Invokes `onSubmit(answer)` only on explicit user submission.
  */
 export function StructuredAnswerControl(props: StructuredAnswerControlProps) {
-  const unavailable = props.disabled || props.pending;
-  const unknown = (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      disabled={unavailable}
-      onClick={() => props.onSubmit({ doesNotKnow: true })}
-    >
-      {t("pages.assessmentConversation.answer.unknown")}
-    </Button>
-  );
+  // This control submits only the selected or typed answer. Historical unknown responses remain readable.
   return (
     <div
       data-slot="structured-answer-control"
@@ -143,13 +132,13 @@ export function StructuredAnswerControl(props: StructuredAnswerControlProps) {
       className="flex flex-col gap-2.5"
     >
       {props.mode === STRUCTURED_ANSWER_MODES.CHOICE ? (
-        <ChoiceAnswer {...props} unknown={unknown} />
+        <ChoiceAnswer {...props} />
       ) : props.mode === STRUCTURED_ANSWER_MODES.MULTI_CHOICE ? (
-        <MultiChoiceAnswer {...props} unknown={unknown} />
+        <MultiChoiceAnswer {...props} />
       ) : props.mode === STRUCTURED_ANSWER_MODES.BOOLEAN ? (
-        <BooleanAnswer {...props} unknown={unknown} />
+        <BooleanAnswer {...props} />
       ) : (
-        <TextAnswer {...props} unknown={unknown} />
+        <TextAnswer {...props} />
       )}
       {props.staleConflict ? (
         <p role="alert" className="text-xs text-amber-600 dark:text-amber-400">
@@ -164,11 +153,7 @@ export function StructuredAnswerControl(props: StructuredAnswerControlProps) {
   );
 }
 
-type ShapeProps = StructuredAnswerControlProps & {
-  unknown: React.ReactNode;
-};
-
-function ChoiceAnswer(props: ShapeProps) {
+function ChoiceAnswer(props: StructuredAnswerControlProps) {
   const [picked, setPicked] = useState("");
   const unavailable = props.disabled || props.pending;
   const selectedCount = picked === "" ? 0 : 1;
@@ -216,7 +201,6 @@ function ChoiceAnswer(props: ShapeProps) {
           >
             {t("pages.assessmentConversation.answer.submitAnswer")}
           </Button>
-          {props.unknown}
         </div>
         <p className="text-xs text-muted-foreground">
           {t("pages.assessmentConversation.answer.linkedNote")}
@@ -270,7 +254,6 @@ function ChoiceAnswer(props: ShapeProps) {
         >
           {t("pages.assessmentConversation.answer.submitAnswer")}
         </Button>
-        {props.unknown}
       </div>
       <p className="text-xs text-muted-foreground">
         {t("pages.assessmentConversation.answer.linkedNote")}
@@ -279,7 +262,7 @@ function ChoiceAnswer(props: ShapeProps) {
   );
 }
 
-function BooleanAnswer(props: ShapeProps) {
+function BooleanAnswer(props: StructuredAnswerControlProps) {
   const [picked, setPicked] = useState("");
   const unavailable = props.disabled || props.pending;
   const booleanChoices: readonly StructuredAnswerChoice[] =
@@ -334,7 +317,6 @@ function BooleanAnswer(props: ShapeProps) {
         >
           {t("pages.assessmentConversation.answer.submitAnswer")}
         </Button>
-        {props.unknown}
       </div>
       <p className="text-xs text-muted-foreground">
         {t("pages.assessmentConversation.answer.linkedNote")}
@@ -343,7 +325,7 @@ function BooleanAnswer(props: ShapeProps) {
   );
 }
 
-function MultiChoiceAnswer(props: ShapeProps) {
+function MultiChoiceAnswer(props: StructuredAnswerControlProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const unavailable = props.disabled || props.pending;
   const toggle = (choice: StructuredAnswerChoice) =>
@@ -403,7 +385,6 @@ function MultiChoiceAnswer(props: ShapeProps) {
         >
           {t("pages.assessmentConversation.answer.submitAnswer")}
         </Button>
-        {props.unknown}
       </div>
       <p className="text-xs text-muted-foreground">
         {t("pages.assessmentConversation.answer.linkedNote")}
@@ -412,11 +393,28 @@ function MultiChoiceAnswer(props: ShapeProps) {
   );
 }
 
-function TextAnswer(props: ShapeProps) {
+function TextAnswer(props: StructuredAnswerControlProps) {
   const form = useForm<TextAnswerFormValues>({
     resolver: zodResolver(textAnswerFormSchema),
     defaultValues: { answer: "" },
   });
+  const answer = useWatch({ control: form.control, name: "answer" });
+  const { ref: registerAnswer, ...answerField } = form.register("answer");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const resizeLabel = t(expanded ? "pages.appShell.chatCollapse" : "pages.appShell.chatExpand");
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea || expanded) return;
+    // Measure wrapping as well as edits so the control appears only when the draft needs more room.
+    const measure = () => setOverflowing(textarea.scrollHeight > textarea.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [answer, expanded]);
   const unavailable = props.disabled || props.pending;
   const id = `${props.idBase}-text`;
   const invalid = Boolean(form.formState.errors.answer);
@@ -430,18 +428,26 @@ function TextAnswer(props: ShapeProps) {
       }}
       className="flex flex-col gap-2"
     >
-      <div className="flex items-end gap-2 rounded-2xl border border-input bg-card p-2 focus-within:ring-2 focus-within:ring-ring">
+      {/* Keep the same input mounted through resize so the draft, selection and validation stay intact. */}
+      <div className="relative min-w-0 rounded-2xl border border-input bg-card p-1.5 focus-within:ring-2 focus-within:ring-ring">
         <label htmlFor={id} className="sr-only">
           {t("pages.assessmentConversation.answer.textLabel")}
         </label>
         <Textarea
           id={id}
-          rows={2}
+          rows={1}
           disabled={unavailable}
           aria-invalid={invalid}
           placeholder={t("pages.assessmentConversation.answer.textLabel")}
-          className="min-h-12 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
-          {...form.register("answer")}
+          className={cn(
+            "field-sizing-content min-h-9 resize-none overflow-y-auto border-0 bg-transparent pl-3 pr-12 shadow-none focus-visible:ring-0 dark:bg-transparent",
+            expanded ? "h-[min(55dvh,36rem)]" : "max-h-48",
+          )}
+          {...answerField}
+          ref={(node) => {
+            textareaRef.current = node;
+            registerAnswer(node);
+          }}
           onKeyDown={(event) => {
             if (
               event.key === "Enter" &&
@@ -453,9 +459,34 @@ function TextAnswer(props: ShapeProps) {
             }
           }}
         />
+        {overflowing || expanded ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={resizeLabel}
+                  aria-controls={id}
+                  aria-expanded={expanded}
+                  className="absolute right-2 top-2"
+                  onClick={() => {
+                    setExpanded(!expanded);
+                    textareaRef.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  {expanded ? <Minimize2Icon aria-hidden="true" /> : <Maximize2Icon aria-hidden="true" />}
+                </Button>
+              }
+            />
+            <TooltipContent>{resizeLabel}</TooltipContent>
+          </Tooltip>
+        ) : null}
         <Button
           type="submit"
-          size="icon"
+          size="icon-sm"
+          className="absolute bottom-2 right-2"
           disabled={unavailable}
           aria-label={t(
             props.pending
@@ -475,7 +506,6 @@ function TextAnswer(props: ShapeProps) {
           {t("pages.assessmentConversation.answer.required")}
         </p>
       ) : null}
-      <div>{props.unknown}</div>
     </form>
   );
 }
