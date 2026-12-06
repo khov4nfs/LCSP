@@ -693,3 +693,196 @@ test("multi-group catalog shows group selector first, preselects Discovery sugge
     queryClient.clear();
   }
 });
+
+test("PROGRESS mode restores failed rules individually or as a failed-only batch without re-running completed rules", async () => {
+  const id = catalog.assessmentId as string;
+  const partialFailedRequest = {
+    ...trackedRequest,
+    status: RULE_AUDIT_STATUSES.FAILED,
+    ready: 1,
+    requested: 3,
+    rules: [
+      {
+        assessmentRuleId: "Rule-1",
+        assessmentRuleVersion: "v1",
+        ordinal: 0,
+        progress: "RESULT_READY",
+        decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        previousCompliance: "COMPLIANT",
+      },
+      {
+        assessmentRuleId: "Rule-2",
+        assessmentRuleVersion: "v1",
+        ordinal: 1,
+        progress: "FAILED",
+        decisionId: null,
+        previousCompliance: null,
+      },
+      {
+        assessmentRuleId: "Rule-3",
+        assessmentRuleVersion: "v1",
+        ordinal: 2,
+        progress: "FAILED",
+        decisionId: null,
+        previousCompliance: null,
+      },
+    ],
+  };
+  const partialFailedCatalog = {
+    ...trackedCatalog,
+    latestRequestStatus: RULE_AUDIT_STATUSES.FAILED,
+    rules: trackedCatalog.rules.map((rule: { assessmentRuleId: string }) =>
+      rule.assessmentRuleId === "Rule-1"
+        ? {
+            ...rule,
+            progress: "RESULT_READY",
+            decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            previousCompliance: "COMPLIANT",
+          }
+        : rule.assessmentRuleId === "Rule-2" || rule.assessmentRuleId === "Rule-3"
+          ? { ...rule, progress: "FAILED", decisionId: null }
+          : rule,
+    ),
+  };
+  const { view, fetchStub, done } = mountTracked(
+    { mode: RULE_AUDIT_PICKER_MODES.PROGRESS },
+    {
+      [`GET /api/assessments/${id}/rules`]: partialFailedCatalog,
+      [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]:
+        partialFailedRequest,
+      [`POST /api/assessments/${id}/rule-audits`]: {
+        ...trackedRequest,
+        requestId: "99999999-9999-4999-8999-999999999999",
+      },
+    },
+  );
+  try {
+    await settle();
+    const retryButtons = [...view.querySelectorAll("li")].map((li) => ({
+      text: li.textContent ?? "",
+      button: byText<HTMLButtonElement>(li, "button", /Retry/),
+    }));
+    // Ready rule keeps Review result (no Retry button); each failed rule gets a per-rule Retry button.
+    assert.equal(retryButtons[0]?.button, null);
+    assert.ok(retryButtons[1]?.button, "Rule-2 exposes per-rule Retry");
+    assert.ok(retryButtons[2]?.button, "Rule-3 exposes per-rule Retry");
+
+    click(retryButtons[1]!.button);
+    await settle();
+    const postsAfterSingle = fetchStub.calls.filter(
+      (call) => call.method === "POST" && call.url.endsWith("/rule-audits"),
+    );
+    assert.equal(postsAfterSingle.length, 1);
+    assert.deepEqual(JSON.parse(postsAfterSingle[0]!.body ?? "{}").rules, [
+      { assessmentRuleId: "Rule-2", assessmentRuleVersion: "v1" },
+    ]);
+
+    const retryAllFailed = byText<HTMLButtonElement>(
+      view,
+      "button",
+      resolveAppMessage("pages.assessmentConversation.ruleAudit.retryFailedRules"),
+    );
+    assert.ok(retryAllFailed, "header exposes Retry failed rules action");
+    click(retryAllFailed);
+    await settle();
+    const postsAfterBatch = fetchStub.calls.filter(
+      (call) => call.method === "POST" && call.url.endsWith("/rule-audits"),
+    );
+    assert.equal(postsAfterBatch.length, 2);
+    const batchBody = JSON.parse(postsAfterBatch[1]!.body ?? "{}");
+    assert.equal(batchBody.scopeMode, "SELECTED_RULES");
+    assert.deepEqual(batchBody.rules, [
+      { assessmentRuleId: "Rule-2", assessmentRuleVersion: "v1" },
+      { assessmentRuleId: "Rule-3", assessmentRuleVersion: "v1" },
+    ]);
+  } finally {
+    done();
+  }
+});
+
+test("SELECT mode exposes Retry failed rules and submits only failed rules", async () => {
+  const id = catalog.assessmentId as string;
+  const partialFailedCatalog = {
+    ...trackedCatalog,
+    latestRequestStatus: RULE_AUDIT_STATUSES.FAILED,
+    rules: trackedCatalog.rules.map((rule: { assessmentRuleId: string }) =>
+      rule.assessmentRuleId === "Rule-1"
+        ? {
+            ...rule,
+            progress: "RESULT_READY",
+            decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            previousCompliance: "COMPLIANT",
+          }
+        : rule.assessmentRuleId === "Rule-2" || rule.assessmentRuleId === "Rule-3"
+          ? { ...rule, progress: "FAILED", decisionId: null }
+          : rule,
+    ),
+  };
+  const partialFailedRequest = {
+    ...trackedRequest,
+    status: RULE_AUDIT_STATUSES.FAILED,
+    ready: 1,
+    requested: 3,
+    rules: [
+      {
+        assessmentRuleId: "Rule-1",
+        assessmentRuleVersion: "v1",
+        ordinal: 0,
+        progress: "RESULT_READY",
+        decisionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        previousCompliance: "COMPLIANT",
+      },
+      {
+        assessmentRuleId: "Rule-2",
+        assessmentRuleVersion: "v1",
+        ordinal: 1,
+        progress: "FAILED",
+        decisionId: null,
+        previousCompliance: null,
+      },
+      {
+        assessmentRuleId: "Rule-3",
+        assessmentRuleVersion: "v1",
+        ordinal: 2,
+        progress: "FAILED",
+        decisionId: null,
+        previousCompliance: null,
+      },
+    ],
+  };
+  const { view, fetchStub, done } = mountTracked(
+    { mode: RULE_AUDIT_PICKER_MODES.SELECT },
+    {
+      [`GET /api/assessments/${id}/rules`]: partialFailedCatalog,
+      [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]:
+        partialFailedRequest,
+      [`POST /api/assessments/${id}/rule-audits`]: {
+        ...trackedRequest,
+        requestId: "99999999-9999-4999-8999-999999999999",
+      },
+    },
+  );
+  try {
+    await settle();
+    const retryFailed = byText<HTMLButtonElement>(
+      view,
+      "button",
+      resolveAppMessage("pages.assessmentConversation.ruleAudit.retryFailedRules"),
+    );
+    assert.ok(retryFailed, "SELECT toolbar exposes Retry failed rules");
+    click(retryFailed);
+    await settle();
+    const posts = fetchStub.calls.filter(
+      (call) => call.method === "POST" && call.url.endsWith("/rule-audits"),
+    );
+    assert.equal(posts.length, 1);
+    const body = JSON.parse(posts[0]!.body ?? "{}");
+    assert.equal(body.scopeMode, "SELECTED_RULES");
+    assert.deepEqual(body.rules, [
+      { assessmentRuleId: "Rule-2", assessmentRuleVersion: "v1" },
+      { assessmentRuleId: "Rule-3", assessmentRuleVersion: "v1" },
+    ]);
+  } finally {
+    done();
+  }
+});

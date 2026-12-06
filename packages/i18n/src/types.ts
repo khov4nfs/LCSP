@@ -939,6 +939,7 @@ export type PagesMessages = {
       auditSelected: string;
       auditAll: string;
       retry: string;
+      retryFailedRules: string;
       retryFailed: string;
       viewResult: string;
       viewActivity: string;

@@ -1022,6 +1022,7 @@ export const viPages = {
       auditSelected: "Đánh giá quy tắc đã chọn",
       auditAll: "Đánh giá tất cả quy tắc",
       retry: "Thử lại yêu cầu đánh giá",
+      retryFailedRules: "Chạy lại các quy tắc lỗi",
       retryFailed: "Không thể chạy lại yêu cầu. Hãy tải lại và thử lại.",
       viewResult: "Xem kết quả",
       viewActivity: "Xem hoạt động",
