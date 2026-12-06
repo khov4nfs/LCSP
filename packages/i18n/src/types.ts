@@ -4992,6 +4992,8 @@ export type PagesMessages = {
         otherActions: string;
       };
       workspace: {
+        // Match the EN/VI interrupted-call notice so clean runtime-package builds accept the key.
+        interruptedHint: string;
         waitingOutcome: string;
         inProgress: string;
         resolvedStatus: string;

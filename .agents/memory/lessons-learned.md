@@ -684,3 +684,10 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Sandbox reuse checks compare the configured image reference with the stored container label, so a reference change can recreate the container and its workspace on resume.
 - **Resolution & Invariant**: Pull and verify the digest before drain and switch the stable runtime alias at cutover. Advance last-good and previous tags only after service and admission checks pass.
 - **Verification**: Bootstrap fixtures cover pull failure, revision mismatch, and low disk after pull. Deploy fixtures cover stable alias activation and preserving last-good when the runtime admission check fails.
+
+
+## 2026-12-06 — Validate shared locale types through the package build
+- **Context / Symptom**: PR #729 failed across API, web and worker jobs before tests because interruptedHint was absent from the shared locale shape.
+- **Root Cause**: Locale objects were extended without updating packages/i18n/src/types.ts; app-only type checks did not establish a successful shared-package build.
+- **Resolution & Invariant**: Add new locale keys to the shared shape and both locale dictionaries. Require an exit-zero build:runtime-packages result before considering downstream application checks sufficient; do not continue past a failed build as if it passed.
+- **Verification**: The original i18n build reproduces TS2353 before the type correction; the same forced package build and workspace typecheck must pass afterward.
