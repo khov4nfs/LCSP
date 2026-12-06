@@ -13,6 +13,9 @@ describe("GetOAuthIdentitiesHandler", () => {
       .mockResolvedValue([]);
     const mockRepo: OAuthIdentityRepository = {
       // Reading linked identities must never provision a customer.
+      // Listing identities does not perform automatic linking.
+      linkVerifiedGmailAccount:
+        jest.fn<OAuthIdentityRepository["linkVerifiedGmailAccount"]>(),
       createCustomerWithIdentity:
         jest.fn<OAuthIdentityRepository["createCustomerWithIdentity"]>(),
       findByProviderAccount:
@@ -53,6 +56,9 @@ describe("GetOAuthIdentitiesHandler", () => {
       .mockResolvedValue([identity]);
     const mockRepo: OAuthIdentityRepository = {
       // Keep provisioning outside the read-only query.
+      // Listing identities does not perform automatic linking.
+      linkVerifiedGmailAccount:
+        jest.fn<OAuthIdentityRepository["linkVerifiedGmailAccount"]>(),
       createCustomerWithIdentity:
         jest.fn<OAuthIdentityRepository["createCustomerWithIdentity"]>(),
       findByProviderAccount:

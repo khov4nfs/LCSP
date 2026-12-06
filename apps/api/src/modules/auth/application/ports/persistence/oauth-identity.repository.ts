@@ -19,6 +19,11 @@ export interface OAuthIdentityRepository {
     provider: string,
     providerAccountId: string,
   ): Promise<boolean>;
+  // Rechecks account eligibility and Google identity ownership in one transaction.
+  linkVerifiedGmailAccount(
+    email: string,
+    providerAccountId: string,
+  ): Promise<User | null>;
   linkToUser(
     provider: string,
     providerAccountId: string,

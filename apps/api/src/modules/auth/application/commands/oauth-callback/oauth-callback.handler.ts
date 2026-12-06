@@ -67,23 +67,23 @@ export class OAuthCallbackHandler implements ICommandHandler<OAuthCallbackComman
   ) {}
 
   /**
-   * Business purpose: Sign in an eligible OAuth user, provisioning a customer on first Google sign-in.
+   * Business purpose: Sign in an eligible OAuth user, linking an existing account or provisioning a customer on first Google sign-in.
    *
    * Business rules:
    * - A single-use login state and valid provider claims are required before looking up or creating an account.
-   * - Existing identities resolve only by provider and subject. Provisioning requires a verified Google email and a new account.
+   * - Existing identities resolve by provider and subject. First sign-in may link an eligible account by verified Gmail or create a customer by verified Google email.
    * - Only active users with verified LCSP email receive sessions. The normal MFA policy applies.
    *
    * Execution flow:
    * 1. Consume and validate login state, then exchange the code and validate provider claims.
-   * 2. Load the linked user or try to provision a verified customer with the Google identity.
+   * 2. Load the linked user, link an eligible matching Gmail account, or provision a verified customer.
    * 3. Check account access, issue a session, and return its MFA requirements.
    *
    * Failure cases:
    * - Invalid state or claims, an unsupported provider, an unavailable eligible account, or suspended access rejects sign-in.
    *
    * Side effects:
-   * - Consumes OAuth state, may persist a customer and identity, creates a session on success, and audits the outcome.
+   * - Consumes OAuth state, may link an identity or persist a customer with its identity, creates a session on success, and audits the outcome.
    */
   async execute(command: OAuthCallbackCommand): Promise<OAuthCallbackSuccess> {
     const { payload, requestMeta } = command;
@@ -164,10 +164,10 @@ export class OAuthCallbackHandler implements ICommandHandler<OAuthCallbackComman
       oauthState.provider,
       claims.providerAccountId,
     );
-    // Only an authenticated provider subject can select an existing LCSP account.
+    // Resolve established Google identities first so an email change cannot redirect returning sign-ins.
     const user = identity
       ? await users.findById(identity.userId)
-      : await this.provisionGoogleCustomer(oauthState.provider, claims);
+      : await this.resolveFirstGoogleSignIn(oauthState.provider, claims);
     if (!user || !user.emailVerified) {
       await this.recordFailure(
         correlationId,
@@ -217,24 +217,24 @@ export class OAuthCallbackHandler implements ICommandHandler<OAuthCallbackComman
   }
 
   /**
-   * Business purpose: Enable first-time Google users to enter LCSP as verified customers.
+   * Business purpose: Sign in a new Google identity through an eligible existing Gmail account or a new LCSP customer.
    *
    * Business rules:
-   * - Only a verified, valid email from Google can provision a customer here.
+   * - Only a verified Google email can provision a customer. Only verified Gmail ownership can link an active, verified account by exact registered email, preserving its role.
    * - Email uniqueness protects existing accounts. A conflict can resolve only through the same provider subject.
    *
    * Execution flow:
-   * 1. Validate the provider and its email claim, and prepare a customer with an undisclosed random credential.
-   * 2. Commit the customer and OAuth identity together.
+   * 1. Validate and normalize the Google email claim, then try to link an eligible Gmail account.
+   * 2. If no account was linked, provision a customer and OAuth identity together.
    * 3. On conflict, reload by provider subject to recover a concurrent sign-in or explicit link.
    *
    * Failure cases:
    * - Ineligible claims or a conflict without a matching identity return no account. Unexpected storage failures propagate.
    *
    * Side effects:
-   * - May persist a new customer and its identity. A failed insert leaves neither record behind.
+   * - May add a Google identity to an existing account or atomically create a customer and its identity.
    */
-  private async provisionGoogleCustomer(
+  private async resolveFirstGoogleSignIn(
     provider: string,
     claims: OAuthCallbackClaims,
   ): Promise<User | null> {
@@ -247,9 +247,20 @@ export class OAuthCallbackHandler implements ICommandHandler<OAuthCallbackComman
       return null;
     }
 
+    const email = EmailAddress.create(claims.email).toString();
+    // Google is authoritative for Gmail. Match LCSP's normalized address without folding aliases.
+    if (email.endsWith("@gmail.com")) {
+      const existingAccount =
+        await this.oauthIdentities.linkVerifiedGmailAccount(
+          email,
+          claims.providerAccountId,
+        );
+      if (existingAccount) return existingAccount;
+    }
+
     // User requires a password hash. Hash a fresh secret that is never disclosed or used as a password.
     const user = new User({
-      email: claims.email,
+      email,
       emailVerified: true,
       passwordHash: await hashSecret(issueOpaqueToken()),
       role: AUTH_USER_ROLES.customer,
