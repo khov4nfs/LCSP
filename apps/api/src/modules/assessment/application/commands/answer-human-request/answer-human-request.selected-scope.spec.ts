@@ -265,10 +265,12 @@ describe("shared human answers inside a selected audit", () => {
       });
       expect(result.resumed).toBe(true);
       expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
-      expect(f.outbox.enqueue.mock.calls[0]?.[0]).toEqual(
+      // Inspect the actual command and transaction without indexing the mock's zero-argument signature.
+      expect(f.outbox.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({
           idempotencyKey: expect.stringMatching(/^human-review:/),
         }),
+        f.tx,
       );
     },
   );

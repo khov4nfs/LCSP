@@ -18,7 +18,9 @@ import {
 } from "@/features/assessment-runtime/types/conversation.types";
 import type { StructuredAnswer } from "@/features/assessment-runtime/types/structured-answer.types";
 import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
+import { assessmentDomainKeys } from "@/lib/api/assessment-domain-queries";
 import { LEGAL_SOURCE_QUERY_KEYS } from "@/lib/api/legal-source-queries";
+import { ruleAuditKeys } from "@/lib/api/rule-audit-queries";
 
 /**
  * Business purpose: Preview compliance findings and customer questions in the selected language.
@@ -35,15 +37,12 @@ export default function PreviewCompliancePage() {
       defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } },
     });
     const assessmentId = mockData.detail.assessment_id;
-    // Seed React Query cache
-    queryClient.setQueryData(["assessment", assessmentId, "detail", "vi"], mockData.detail);
-    queryClient.setQueryData(["assessment", assessmentId, "detail", "en"], mockData.detail);
-    queryClient.setQueryData(["assessment", assessmentId, "repository-setup"], mockData.repositorySetup);
-    queryClient.setQueryData(["assessment", assessmentId, "provenance"], mockData.provenance);
-    queryClient.setQueryData(["assessment", assessmentId, "rule-audit-catalog", "vi"], mockData.catalog);
-    queryClient.setQueryData(["assessment", assessmentId, "rule-audit-catalog", "en"], mockData.catalog);
-    queryClient.setQueryData(["assessment", assessmentId, "human-requests", "vi"], mockData.requests);
-    queryClient.setQueryData(["assessment", assessmentId, "human-requests", "en"], mockData.requests);
+    // Use the same keys as the workspace hooks so preview reads stay on fixtures.
+    queryClient.setQueryData(assessmentDomainKeys.detail(assessmentId), mockData.detail);
+    queryClient.setQueryData(assessmentDomainKeys.setup(assessmentId), mockData.repositorySetup);
+    queryClient.setQueryData(assessmentDomainKeys.provenance(assessmentId), mockData.provenance);
+    queryClient.setQueryData(ruleAuditKeys.catalog(assessmentId), mockData.catalog);
+    queryClient.setQueryData(assessmentDomainKeys.requests(assessmentId), mockData.requests);
     queryClient.setQueryData(LEGAL_SOURCE_QUERY_KEYS.library, mockData.library);
     queryClient.setQueryData(
       [...LEGAL_SOURCE_QUERY_KEYS.libraryChunks("doc-row-nd-147"), 1, 50],

@@ -227,13 +227,12 @@ test("Human Resolution is an inline assistant question with a structured control
   const radios = [...question.querySelectorAll('[role="radio"]')];
   assert.equal(radios.length, 2);
   const labels = buttons(question).map((button) => button.textContent?.trim());
-  assert.deepEqual(labels, ["Submit answer", "I don't know"]);
+  assert.deepEqual(labels, ["Submit answer"]);
   // Selecting a radio option does not auto-submit.
   click(radios[0]);
   assert.equal(answers.length, 0);
   click(byText(question, "button", "Submit answer"));
-  click(byText(question, "button", "I don't know"));
-  assert.deepEqual(answers, [{ doesNotKnow: false, answer: "yes" }, { doesNotKnow: true }]);
+  assert.deepEqual(answers, [{ doesNotKnow: false, answer: "yes" }]);
 });
 
 test("a free-text request renders a composer-style field, a multi-choice one explicit selectable options", async () => {
@@ -242,7 +241,8 @@ test("a free-text request renders a composer-style field, a multi-choice one exp
   );
   assert.equal(text.querySelectorAll("textarea").length, 1);
   assert.ok(text.querySelector('button[type="submit"]'));
-  assert.ok(byText(text, "button", "I don't know"));
+  // The text composer offers submission without a separate unknown action.
+  assert.equal(byText(text, "button", "I don't know"), null);
 
   const multi = conversation(
     projection({ lifecycle: LIFE.WAITING_FOR_HUMAN, execution: EXEC.PAUSED, events: [...ACTIVITY, events.humanOpened(6, 14)], requests: [request("OPEN", { controlType: "MULTI_SELECT", choices: [{ value: "eu", label: "EU" }, { value: "us", label: "US" }, { value: "vn", label: "VN" }] })] }),
