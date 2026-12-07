@@ -53,6 +53,8 @@ module.exports = {
         ...commonEnv,
         // API reads an atomic private snapshot; Docker access remains outside HTTP handlers.
         LCSP_MONITORING_SNAPSHOT: `${APP}/.cache/system-monitoring/snapshot.json`,
+        // Root PM2 cannot use Chromium's sandbox. Scope the override to the API PDF renderer.
+        LCSP_PDF_DISABLE_CHROMIUM_SANDBOX: process.getuid?.() === 0 ? "1" : "0",
         PORT: "8080"
       },
 

@@ -476,6 +476,30 @@ export type AssessmentPinnedLegalSourceChunksResponse = z.infer<
   typeof assessmentPinnedLegalSourceChunksResponseSchema
 >;
 
+// Historical rows predate replay metadata. Accept their exact shape for reads
+// while keeping write/replay validation on the full humanAnswerAuditSchema.
+const legacyHumanAnswerViewShape = {
+  answeredAt: z.iso.datetime(),
+  proposalStatus: z.never().optional(),
+  selectedChoice: z.never().optional(),
+};
+const legacyHumanAnswerViewSchema = z.discriminatedUnion("doesNotKnow", [
+  z.strictObject({
+    ...legacyHumanAnswerViewShape,
+    doesNotKnow: z.literal(false),
+    // Preserve the stored customer wording, including surrounding whitespace.
+    answer: z
+      .string()
+      .min(1)
+      .max(ASSESSMENT_DOMAIN_LIMITS.MAX_STATEMENT_LENGTH),
+  }),
+  z.strictObject({
+    ...legacyHumanAnswerViewShape,
+    doesNotKnow: z.literal(true),
+    answer: z.null().default(null),
+  }),
+]);
+
 export const assessmentHumanRequestViewSchema = z.strictObject({
   ...openHumanResolutionRequestSchema.omit({ expectedCaseRevision: true })
     .shape,
@@ -485,7 +509,9 @@ export const assessmentHumanRequestViewSchema = z.strictObject({
   status: humanResolutionRequestStatusSchema,
   checkpointId: uuidSchema.nullable(),
   resolvedFactId: uuidSchema.nullable(),
-  answers: z.array(humanAnswerAuditSchema),
+  answers: z.array(
+    z.union([humanAnswerAuditSchema, legacyHumanAnswerViewSchema]),
+  ),
   dependencies: z.array(assessmentHumanRequestDependencySchema).default([]),
   factNeed: factNeedViewSchema.nullable().optional(),
   legalCitations: z.array(humanRequestLegalCitationSchema).optional(),

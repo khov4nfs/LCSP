@@ -1,5 +1,6 @@
 # NestJS Backend Agent Instructions (`apps/api`)
 
+- For human-request reads, test historical and audited answers together. Preserve the original answer and reject partial replay metadata. Keep write and replay validation on the full audit schema.
 - For enriched pinned citations, verify the strict HTTP view accepts emitted fields from a verified chunk and still reads historical citations without those fields.
 - Pricing verification: omitted secondary token prices are intentionally free, including legacy UNSUPPORTED buckets; settlement must retain nonzero usage and charge configured buckets without opening a case solely for omitted rates. Missing model tariffs, malformed usage and conflicting replay still retain their existing guards.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { inflateSync } from "node:zlib";
 import { PDFParse } from "pdf-parse";
+import { chromium } from "playwright";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
   ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
@@ -273,6 +274,25 @@ describe("AssessmentPdfRenderer", () => {
       await renderer.onModuleDestroy();
     }
   };
+
+  it("renders a PDF when the PM2 browser sandbox override is enabled", async () => {
+    // Match the production PM2 override while exercising the real Chromium process.
+    const env = jest.replaceProperty(process, "env", {
+      ...process.env,
+      LCSP_PDF_DISABLE_CHROMIUM_SANDBOX: "1",
+    });
+    const launch = jest.spyOn(chromium, "launch");
+    try {
+      const bytes = await render(fixture());
+      expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+      expect(launch).toHaveBeenCalledWith(
+        expect.objectContaining({ chromiumSandbox: false }),
+      );
+    } finally {
+      launch.mockRestore();
+      env.restore();
+    }
+  });
 
   it("renders a valid non-empty PDF from the shared V2 projection", async () => {
     const bytes = await render(fixture());
