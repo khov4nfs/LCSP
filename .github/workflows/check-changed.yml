@@ -21,9 +21,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       api: ${{ steps.filter.outputs.api }}
-      api_files: ${{ steps.filter.outputs.api_files }}
       web: ${{ steps.filter.outputs.web }}
-      web_files: ${{ steps.filter.outputs.web_files }}
       python: ${{ steps.filter.outputs.python }}
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +48,8 @@ jobs:
           # the checked-out git history instead so transient GitHub API 5xx
           # responses cannot fail change detection.
           token: ""
-          list-files: shell
+          # Only booleans are exposed as job outputs: on a release-sized diff a
+          # changed-file list exceeds the 1 MiB job-output limit and fails the job.
           # Bộ lọc phạm vi: Chỉ kích hoạt kiểm tra/autofix mã nguồn khi có thay đổi code thực tế
           # Loại trừ tài liệu markdown (!**/*.md) và chính file workflow để tránh kích hoạt autofix vô ích khi chỉ sửa doc/CI
           filters: |
@@ -92,6 +91,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
@@ -127,23 +128,29 @@ jobs:
         if: needs.changes.outputs.api == 'true'
         continue-on-error: true
         env:
-          CHANGED_API_FILES: ${{ needs.changes.outputs.api_files }}
+          BASE_REF: ${{ github.base_ref }}
+        # Why: The changed-file list is derived here instead of passed as a job output, so a
+        # release-sized diff cannot exceed the 1 MiB job-output limit. xargs batches the paths
+        # so a large list cannot overflow the argument limit either.
         run: |
-          files="$(printf '%s\n' "$CHANGED_API_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/api\/.*\.(ts|tsx)$/ { sub("^apps/api/", ""); print }' | while IFS= read -r file; do if [ -f "apps/api/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/api exec eslint $files --fix
-          fi
+          if [ -z "$BASE_REF" ]; then exit 0; fi
+          git fetch --no-tags origin "$BASE_REF"
+          git diff --name-only --diff-filter=ACMR -z "origin/$BASE_REF" HEAD -- 'apps/api/*.ts' 'apps/api/*.tsx' \
+            | sed -z 's#^apps/api/##' \
+            | xargs -0 -r pnpm --dir apps/api exec eslint --fix
 
       - name: Auto-fix web lint
         if: needs.changes.outputs.web == 'true'
         continue-on-error: true
         env:
-          CHANGED_WEB_FILES: ${{ needs.changes.outputs.web_files }}
+          BASE_REF: ${{ github.base_ref }}
+        # Why: Same as the API step; keep the file list out of job outputs.
         run: |
-          files="$(printf '%s\n' "$CHANGED_WEB_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/web\/.*\.(ts|tsx)$/ { sub("^apps/web/", ""); print }' | while IFS= read -r file; do if [ -f "apps/web/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/web exec eslint $files --fix
-          fi
+          if [ -z "$BASE_REF" ]; then exit 0; fi
+          git fetch --no-tags origin "$BASE_REF"
+          git diff --name-only --diff-filter=ACMR -z "origin/$BASE_REF" HEAD -- 'apps/web/*.ts' 'apps/web/*.tsx' \
+            | sed -z 's#^apps/web/##' \
+            | xargs -0 -r pnpm --dir apps/web exec eslint --fix
 
       - name: Resolve autofix Jira key
         id: autofix_ticket
