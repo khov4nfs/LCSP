@@ -6569,11 +6569,17 @@ export const viPages = {
     report: {
       emptyTitle: "Chưa tạo báo cáo cuối cùng",
       emptyBody:
-        "Báo cáo đánh giá và các tệp tải về PDF/JSON sẽ hiển thị tại đây sau khi đánh giá hoàn tất.",
-      interimTitle: "Đã có báo cáo tạm thời",
+        "Báo cáo đánh giá và các tệp tải về PDF/JSON sẽ khả dụng tại đây ngay khi có ít nhất một quy tắc được đánh giá hoặc khi đánh giá hoàn tất.",
+      interimTitle: "Đã có kết quả đánh giá để tạo báo cáo",
       interimBody:
-        "Đã có kết quả đánh giá quy tắc để xem trước trước khi phát hành báo cáo cuối cùng.",
+        "Bạn có thể tạo báo cáo và xuất PDF/JSON từ các quy tắc đã hoàn thành mà không cần đợi tất cả các quy tắc được chọn hoàn tất.",
       openInterimReport: "Xem báo cáo tạm thời",
+      generateReport: "Tạo báo cáo",
+      generatingReport: "Đang tạo báo cáo...",
+      refreshReport: "Cập nhật báo cáo",
+      partialNotice:
+        "Báo cáo này tổng hợp các quy tắc đã có kết quả tại thời điểm tạo. Bạn có thể cập nhật lại khi có thêm quy tắc hoàn tất.",
+      generateFailed: "Không thể tạo báo cáo lúc này. Vui lòng thử lại.",
     },
     overview: {
       resultsTitle: "Kết quả đánh giá",

@@ -18,6 +18,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -33,6 +35,7 @@ import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { CompleteRepositorySetupCommand } from "../../application/commands/complete-repository-setup/complete-repository-setup.command.js";
 import { CreateAssessmentCommand } from "../../application/commands/create-assessment/create-assessment.command.js";
+import { GenerateAssessmentFinalReportCommand } from "../../application/commands/generate-assessment-final-report/generate-assessment-final-report.command.js";
 import { RemoveAssessmentRepositoryCommand } from "../../application/commands/remove-assessment-repository/remove-assessment-repository.command.js";
 import { DeleteAssessmentCommand } from "../../application/commands/delete-assessment/delete-assessment.command.js";
 import { RenameAssessmentCommand } from "../../application/commands/rename-assessment/rename-assessment.command.js";
@@ -220,6 +223,32 @@ export class AssessmentController {
     return resultEnvelope(
       await this.queryBus.execute(
         new GetAssessmentQuery(
+          assessmentId,
+          request.rbacContext.userId,
+          request.rbacContext.role,
+          request.correlationId || randomUUID(),
+        ),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Generate or refresh the customer's ACTIVE FINAL_REPORT artifact from evaluated rules.
+   * Business rules: Available to the owning customer once at least one rule decision has resolved, including partial runs.
+   * Execution flow: 1. Validate assessment ID and customer RBAC context. 2. Execute GenerateAssessmentFinalReportCommand.
+   * Failure cases: Returns 404/403 on ownership/capability denial and 409 when no resolved decisions are ready.
+   * Side effects: Persists report bytes to storage and upserts the ACTIVE FINAL_REPORT artifact record.
+   */
+  @Post(":assessmentId/final-report")
+  @HttpCode(HttpStatus.OK)
+  @RequireRoles(AUTH_USER_ROLES.customer)
+  async generateFinalReport(
+    @Param("assessmentId", idPipe()) assessmentId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.commandBus.execute(
+        new GenerateAssessmentFinalReportCommand(
           assessmentId,
           request.rbacContext.userId,
           request.rbacContext.role,
