@@ -59,6 +59,7 @@ import { CompleteRepositorySetupHandler } from "./application/commands/complete-
 import { CreateAssessmentHandler } from "./application/commands/create-assessment/create-assessment.handler.js";
 import { DeleteAssessmentHandler } from "./application/commands/delete-assessment/delete-assessment.handler.js";
 import { FinishAssessmentRootHandler } from "./application/commands/finish-assessment-root/finish-assessment-root.handler.js";
+import { GenerateAssessmentFinalReportHandler } from "./application/commands/generate-assessment-final-report/generate-assessment-final-report.handler.js";
 import { HeartbeatAssessmentRootHandler } from "./application/commands/heartbeat-assessment-root/heartbeat-assessment-root.handler.js";
 import { OpenHumanRequestHandler } from "./application/commands/open-human-request/open-human-request.handler.js";
 import { OpenHumanRequestsBatchHandler } from "./application/commands/open-human-request/open-human-requests-batch.handler.js";
@@ -180,6 +181,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AcceptAssessmentFactHandler,
     ClaimAssessmentRootHandler,
     FinishAssessmentRootHandler,
+    GenerateAssessmentFinalReportHandler,
     RequestAssessmentFinalizationHandler,
     SubmitAssessmentFinalReportHandler,
     HeartbeatAssessmentRootHandler,

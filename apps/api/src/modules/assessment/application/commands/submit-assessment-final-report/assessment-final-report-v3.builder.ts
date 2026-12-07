@@ -372,6 +372,7 @@ export interface BuildAssessmentFinalReportV3Input {
   artifactId: string;
   request: SubmitAssessmentFinalReportRequest;
   snapshot: AssessmentFinalizationSnapshot;
+  allowPartial?: boolean;
 }
 
 /**
@@ -513,7 +514,7 @@ export interface ReportRepositoryParts {
 export async function buildAssessmentFinalReportParts(
   input: BuildAssessmentFinalReportV3Input,
 ) {
-  const { tx, assessmentId, request, snapshot } = input;
+  const { tx, assessmentId, request, snapshot, allowPartial = false } = input;
 
   const ruleSet = await tx.complianceRuleSetVersion.findUnique({
     where: { id: snapshot.pins.ruleSetVersionId },
@@ -813,16 +814,35 @@ export async function buildAssessmentFinalReportParts(
       };
     });
 
-  const ruleDetails = rules.map((rule) => {
+  // Why: Partial reports compile only rules that already have an accepted, verified decision,
+  //   instead of failing when pending, paused, failed, or unselected rules have not completed.
+  // How: Filter `rules` to `decisionByRule` entries when `allowPartial` is true, falling back to
+  //   each decision's canonical rationale if no separate finding narrative was submitted.
+  // Invariant: Strict full-report mode (`allowPartial === false`) preserves exact 1:1 coverage enforcement.
+  const targetRules = allowPartial
+    ? rules.filter((rule) => decisionByRule.has(rule.assessmentRuleId))
+    : rules;
+  if (allowPartial && targetRules.length === 0) {
+    throw new FinalReportAssemblyError(
+      "No resolved rule decisions available for partial final report",
+    );
+  }
+
+  const ruleDetails = targetRules.map((rule) => {
     const decision = decisionByRule.get(rule.assessmentRuleId);
-    const narrative: Narrative | undefined = narrativeByRule.get(
+    const authoredNarrative: Narrative | undefined = narrativeByRule.get(
       rule.assessmentRuleId,
     );
-    if (!decision || !narrative) {
+    if (!decision || (!allowPartial && !authoredNarrative)) {
       throw new FinalReportAssemblyError(
         "Canonical rule coverage and narrative diverged",
       );
     }
+    const narrative: Narrative = authoredNarrative ?? {
+      assessmentRuleId: rule.assessmentRuleId,
+      summary: decision.decision.rationale,
+      recommendations: [],
+    };
     const sourceRefs = sourceChunkIds(rule.contract).map((chunkId) => {
       const chunk = chunkById.get(chunkId);
       if (!chunk || chunk.legalSourceVersionId !== source.id) {
@@ -1145,6 +1165,7 @@ export async function buildAssessmentFinalReportParts(
     repositories,
     legalRequirements,
     ruleDetails,
+    totalRuleCount: rules.length,
     factIndex,
     evidenceIndex,
     outcomeSummary,

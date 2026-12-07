@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, FileTextIcon } from "lucide-react";
 import {
   ARTIFACT_LIFECYCLE_STATES,
   RULE_DECISION_APPLICABILITIES,
@@ -28,14 +28,16 @@ import {
   type CredentialProvider,
 } from "@lcsp/contracts/github-integration";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingText } from "@/components/atoms/loading-text";
 import {
   useAssessmentDetailQuery,
   useAssessmentReportQuery,
+  useGenerateAssessmentFinalReportMutation,
   useRepositorySetupQuery,
 } from "@/lib/api/assessment-domain-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import {
   copy,
   formatReportEnum,
@@ -1535,11 +1537,11 @@ function V3Report({
 }
 
 /**
- * Business purpose: Show the authorized immutable final report with provider-correct source citations.
- * Business rules: Source links require exact agreement between the report snapshot/commit and the owner-authorized repository setup projection; historical report content remains visible when link context is absent.
- * Execution flow: 1. Load assessment, report and repository setup metadata. 2. Validate snapshot-bound link context. 3. Render the selected report schema and its safe evidence links.
+ * Business purpose: Show the authorized final report or allow generating one directly when evaluated rule decisions already exist.
+ * Business rules: Source links require exact agreement between the report snapshot/commit and the owner-authorized repository setup projection; partial assessments with resolved decisions can generate an ACTIVE report directly instead of failing on a missing artifact.
+ * Execution flow: 1. Load assessment, report and repository setup metadata. 2. Offer on-demand report generation when no artifact exists yet but decisions do. 3. Validate snapshot-bound link context and render the selected report schema.
  * Failure cases: Query or report validation failures use the existing report error state; incomplete repository metadata suppresses only external links.
- * Side effects: Reads cached report/setup queries and renders links; no report or evidence is modified.
+ * Side effects: Reads cached report/setup queries; optional user-triggered generation invokes `POST /api/assessments/:id/final-report`.
  */
 export function AssessmentReportView({
   assessmentId,
@@ -1553,6 +1555,7 @@ export function AssessmentReportView({
   const detail = useAssessmentDetailQuery(assessmentId);
   const repositorySetup = useRepositorySetupQuery(assessmentId);
   const ruleAuditCatalog = useRuleAuditCatalogQuery(assessmentId);
+  const generateReport = useGenerateAssessmentFinalReportMutation(assessmentId);
   const artifact = detail.data?.case?.artifacts.find(
     (item) =>
       item.kind === ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT &&
@@ -1585,6 +1588,53 @@ export function AssessmentReportView({
         <LoadingText text={copy("loading")} />
       </p>
     );
+  // Why: Direct `/assessments/:id/report` navigation before full completion used to display a failure alert even when evaluated decisions existed.
+  // How: Offer the same customer-initiated generation trigger whenever `decisions.length > 0` and no ACTIVE artifact exists yet.
+  // Invariant: Zero-decision or query-error states continue failing cleanly without masking genuine fetch errors.
+  if (
+    !detail.isError &&
+    !artifact &&
+    (detail.data?.case?.decisions.length ?? 0) > 0
+  ) {
+    return (
+      <div
+        className={embedded ? "flex flex-col gap-3" : "flex flex-col gap-4 p-6"}
+      >
+        {back}
+        <div className="space-y-3 rounded-xl border border-border bg-card p-6">
+          <h2 className="text-lg font-semibold">
+            {resolveAppMessage("pages.assessmentWorkspace.report.interimTitle")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {resolveAppMessage("pages.assessmentWorkspace.report.interimBody")}
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            disabled={generateReport.isPending}
+            onClick={() => generateReport.mutate()}
+            data-report-action="generate-partial"
+          >
+            <FileTextIcon aria-hidden="true" />
+            {resolveAppMessage(
+              generateReport.isPending
+                ? "pages.assessmentWorkspace.report.generatingReport"
+                : "pages.assessmentWorkspace.report.generateReport",
+            )}
+          </Button>
+          {generateReport.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {resolveAppMessage(
+                  "pages.assessmentWorkspace.report.generateFailed",
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
   if (detail.isError || !artifact || report.isError || !report.data)
     return (
       <div

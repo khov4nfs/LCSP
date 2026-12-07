@@ -5781,6 +5781,11 @@ export type PagesMessages = {
       interimTitle: string;
       interimBody: string;
       openInterimReport: string;
+      generateReport: string;
+      generatingReport: string;
+      refreshReport: string;
+      partialNotice: string;
+      generateFailed: string;
     };
     overview: {
       resultsTitle: string;

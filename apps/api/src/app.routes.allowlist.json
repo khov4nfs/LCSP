@@ -188,6 +188,7 @@
   "POST /assessments/:assessmentId/discovery-runs",
   "POST /assessments/:assessmentId/discovery-runs/:runId/context-answers",
   "POST /assessments/:assessmentId/discovery-runs/:runId/context-answers/:proposalId/review",
+  "POST /assessments/:assessmentId/final-report",
   "POST /assessments/:assessmentId/human-requests/:requestId/answers",
   "POST /assessments/:assessmentId/reconcile-orphaned",
   "POST /assessments/:assessmentId/repository-connection",

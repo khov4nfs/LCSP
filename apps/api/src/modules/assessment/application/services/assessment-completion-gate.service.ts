@@ -139,24 +139,29 @@ export class AssessmentCompletionGate {
   constructor(private readonly support: AssessmentCaseSupport) {}
 
   /**
-   * Business purpose: Determine whether a Customer Assessment is eligible for finalization.
+   * Business purpose: Determine whether a Customer Assessment is eligible for finalization or partial customer report generation.
    * Business rules:
-   * - Every pinned rule requires a currently supported accepted decision and valid provenance; human requests, stopped executions, stale evidence and broken source pins block completion.
+   * - In strict completion mode (`allowPartial !== true`), every pinned rule requires a currently supported accepted decision and valid provenance; human requests, stopped executions, stale evidence and broken source pins block completion.
+   * - When `allowPartial === true`, lifecycle/runtime/open-HITL/incomplete-rule readiness blockers are skipped, while pin integrity, legal provenance, and per-decision evidence validation remain strictly enforced for every resolved rule included in the snapshot (at least one resolved decision required).
    * - An older immutable decision survives an unrelated case revision only when its normalized dependency ledger exactly matches its packet and every referenced fact/evidence remains valid.
    * - Decision validation uses the immutable scope from the same owned snapshot and commit;
-   *   missing or malformed source scope blocks completion instead of widening access.
+   *   missing or malformed source scope blocks instead of widening access.
    * Execution flow:
-   * 1. Read the case, pins, coverage, decisions, evidence and facts; validate each persisted
-   *   decision and assemble a report snapshot only if no blockers remain.
+   * 1. Read the case, pins, coverage, decisions, evidence and facts.
+   * 2. Validate runtime/lifecycle readiness unless partial mode is enabled.
+   * 3. Validate each persisted resolved decision against pinned evidence, facts, and source scope.
+   * 4. Assemble the report snapshot when no integrity blockers remain (and at least one resolved decision exists in partial mode).
    * Failure cases:
-   * - Missing or stale records produce typed blockers; database errors propagate.
+   * - Missing pins, broken provenance/snapshots, or zero resolved decisions in partial mode produce typed blockers; database errors propagate.
    * Side effects:
    * - Read-only transaction; this gate never manufactures decisions or evidence.
    */
   async inspectInTx(
     tx: Prisma.TransactionClient,
     assessmentId: string,
+    options: { allowPartial?: boolean } = {},
   ): Promise<AssessmentCompletionInspection> {
+    const allowPartial = options.allowPartial === true;
     const assessment = await tx.assessment.findUnique({
       where: { id: assessmentId },
       select: {
@@ -188,47 +193,56 @@ export class AssessmentCompletionGate {
       reference: string,
     ) => blockers.push({ code, reference: reference.slice(0, 200) });
 
-    if (
-      assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
-      assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.FINALIZING
-    ) {
-      add(
-        assessment.lifecycleState ===
-          ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_REQUIRED_INPUT
-          ? ASSESSMENT_COMPLETION_BLOCKER_CODES.REQUIRED_INPUT_UNRESOLVED
-          : ASSESSMENT_COMPLETION_BLOCKER_CODES.ASSESSMENT_NOT_ACTIVE,
-        assessment.lifecycleState,
-      );
-    }
-    if (assessment.blockerReason) {
-      add(
-        REQUIRED_INPUT_BLOCKER_REASONS.has(assessment.blockerReason)
-          ? ASSESSMENT_COMPLETION_BLOCKER_CODES.REQUIRED_INPUT_UNRESOLVED
-          : ASSESSMENT_COMPLETION_BLOCKER_CODES.ASSESSMENT_BLOCKED,
-        assessment.blockerReason,
-      );
-    }
-    if (
-      assessment.runtime?.executionState !== AGENT_EXECUTION_STATES.RUNNING ||
-      !assessment.runtime.currentExecutionId
-    ) {
-      add(ASSESSMENT_COMPLETION_BLOCKER_CODES.EXECUTION_FAILURE, assessmentId);
-    }
-
-    if (assessment.runtime?.currentExecutionId) {
-      const control = await tx.assessmentRuntimeTurn.findFirst({
-        where: {
-          id: assessment.runtime.currentExecutionId,
-          assessmentId,
-          boundary: ASSESSMENT_ROOT_BOUNDARY,
-        },
-        select: { state: true },
-      });
-      if (control?.state === Controls.stopRequested) {
+    // Why: Customer partial report generation is allowed mid-run, while paused, or with open HITL requests,
+    //   whereas strict finalization requires an active/finalizing assessment with an active running turn and no blockers.
+    // How: Gate lifecycle/runtime/stop checks behind `!allowPartial`.
+    // Invariant: Pin integrity, provenance, and evidence verification still execute identically in both modes.
+    if (!allowPartial) {
+      if (
+        assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
+        assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.FINALIZING
+      ) {
         add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.RUNTIME_STOP_REQUESTED,
-          assessment.runtime.currentExecutionId,
+          assessment.lifecycleState ===
+            ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_REQUIRED_INPUT
+            ? ASSESSMENT_COMPLETION_BLOCKER_CODES.REQUIRED_INPUT_UNRESOLVED
+            : ASSESSMENT_COMPLETION_BLOCKER_CODES.ASSESSMENT_NOT_ACTIVE,
+          assessment.lifecycleState,
         );
+      }
+      if (assessment.blockerReason) {
+        add(
+          REQUIRED_INPUT_BLOCKER_REASONS.has(assessment.blockerReason)
+            ? ASSESSMENT_COMPLETION_BLOCKER_CODES.REQUIRED_INPUT_UNRESOLVED
+            : ASSESSMENT_COMPLETION_BLOCKER_CODES.ASSESSMENT_BLOCKED,
+          assessment.blockerReason,
+        );
+      }
+      if (
+        assessment.runtime?.executionState !== AGENT_EXECUTION_STATES.RUNNING ||
+        !assessment.runtime.currentExecutionId
+      ) {
+        add(
+          ASSESSMENT_COMPLETION_BLOCKER_CODES.EXECUTION_FAILURE,
+          assessmentId,
+        );
+      }
+
+      if (assessment.runtime?.currentExecutionId) {
+        const control = await tx.assessmentRuntimeTurn.findFirst({
+          where: {
+            id: assessment.runtime.currentExecutionId,
+            assessmentId,
+            boundary: ASSESSMENT_ROOT_BOUNDARY,
+          },
+          select: { state: true },
+        });
+        if (control?.state === Controls.stopRequested) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.RUNTIME_STOP_REQUESTED,
+            assessment.runtime.currentExecutionId,
+          );
+        }
       }
     }
 
@@ -483,49 +497,61 @@ export class AssessmentCompletionGate {
             add,
           })
         : null;
-    for (const request of openRequests) {
-      add(
-        ASSESSMENT_COMPLETION_BLOCKER_CODES.OPEN_HUMAN_REQUEST,
-        request.requestId,
-      );
-    }
-    for (const artifact of artifacts) {
-      add(
-        ASSESSMENT_COMPLETION_BLOCKER_CODES.INVALID_ARTIFACT_PREREQUISITE,
-        artifact.artifactId,
-      );
+    // Why: Customer partial reports may be generated while HITL questions remain open or when refreshing an existing FINAL_REPORT artifact.
+    // How: Only enforce open-request and existing-artifact prerequisites in strict Root finalization mode.
+    // Invariant: Existing FINAL_REPORT uniqueness still prevents concurrent Root finalization races.
+    if (!allowPartial) {
+      for (const request of openRequests) {
+        add(
+          ASSESSMENT_COMPLETION_BLOCKER_CODES.OPEN_HUMAN_REQUEST,
+          request.requestId,
+        );
+      }
+      for (const artifact of artifacts) {
+        add(
+          ASSESSMENT_COMPLETION_BLOCKER_CODES.INVALID_ARTIFACT_PREREQUISITE,
+          artifact.artifactId,
+        );
+      }
     }
 
     const coverageByRule = new Map(
       coverage.map((row) => [row.assessmentRuleId, row]),
     );
     const ruleIds = new Set(rules.map((rule) => rule.assessmentRuleId));
+    const validResolvedRuleIds = new Set<string>();
     for (const rule of rules) {
       const row = coverageByRule.get(rule.assessmentRuleId);
       if (!row) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.MISSING_RULE_COVERAGE,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.MISSING_RULE_COVERAGE,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       if (
         row.ruleSetVersionId !== pins.ruleSetVersionId ||
         row.assessmentRuleVersion !== rule.assessmentRuleVersion
       ) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       if (row.resolutionState !== DECISION_RESOLUTION_STATES.RESOLVED) {
-        add(
-          row.resolutionState === DECISION_RESOLUTION_STATES.INVALIDATED
-            ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION
-            : ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            row.resolutionState === DECISION_RESOLUTION_STATES.INVALIDATED
+              ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION
+              : ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       const accepted = decisions.filter(
@@ -534,10 +560,12 @@ export class AssessmentCompletionGate {
           item.state === ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
       );
       if (accepted.length !== 1 || !row.currentDecisionId) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       const record = accepted[0];
@@ -554,25 +582,31 @@ export class AssessmentCompletionGate {
         }) ||
         record.caseRevision > assessmentCase.caseRevision
       ) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       const parsed = ruleDecisionSchema.safeParse(record.decision);
       if (!parsed.success) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       if (parsed.data.assessmentRuleId !== rule.assessmentRuleId) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       const historicalDependencyGraphComplete =
@@ -582,10 +616,12 @@ export class AssessmentCompletionGate {
         record.caseRevision < assessmentCase.caseRevision &&
         !historicalDependencyGraphComplete
       ) {
-        add(
-          ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
-          rule.assessmentRuleId,
-        );
+        if (!allowPartial) {
+          add(
+            ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+            rule.assessmentRuleId,
+          );
+        }
         continue;
       }
       if (!snapshot || !snapshotPinsValid || !repositories) continue;
@@ -607,29 +643,35 @@ export class AssessmentCompletionGate {
         ...context,
         allowHistoricalCaseRevision: historicalDependencyGraphComplete,
       });
-      for (const failure of failures) {
-        const code =
-          failure.code ===
-            DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_EVIDENCE_REFERENCE ||
-          failure.code ===
-            DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_NOT_ACCEPTED ||
-          failure.code ===
-            DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH ||
-          failure.code ===
-            DECISION_VALIDATION_FAILURE_CODES.SEARCH_COVERAGE_INCOMPLETE ||
-          failure.code ===
-            DECISION_VALIDATION_FAILURE_CODES.FACT_EVIDENCE_MISSING
-            ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_EVIDENCE
-            : failure.code ===
-                  DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_FACT_REFERENCE ||
-                failure.code ===
-                  DECISION_VALIDATION_FAILURE_CODES.FACT_NOT_ACCEPTED ||
-                failure.code ===
-                  DECISION_VALIDATION_FAILURE_CODES.FACT_REVISION_MISMATCH
-              ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_FACT
-              : ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION;
-        add(code, failure.ref);
+      if (failures.length > 0) {
+        if (!allowPartial) {
+          for (const failure of failures) {
+            const code =
+              failure.code ===
+                DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_EVIDENCE_REFERENCE ||
+              failure.code ===
+                DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_NOT_ACCEPTED ||
+              failure.code ===
+                DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH ||
+              failure.code ===
+                DECISION_VALIDATION_FAILURE_CODES.SEARCH_COVERAGE_INCOMPLETE ||
+              failure.code ===
+                DECISION_VALIDATION_FAILURE_CODES.FACT_EVIDENCE_MISSING
+                ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_EVIDENCE
+                : failure.code ===
+                      DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_FACT_REFERENCE ||
+                    failure.code ===
+                      DECISION_VALIDATION_FAILURE_CODES.FACT_NOT_ACCEPTED ||
+                    failure.code ===
+                      DECISION_VALIDATION_FAILURE_CODES.FACT_REVISION_MISMATCH
+                  ? ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_FACT
+                  : ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION;
+            add(code, failure.ref);
+          }
+        }
+        continue;
       }
+      validResolvedRuleIds.add(rule.assessmentRuleId);
     }
     for (const row of coverage) {
       if (!ruleIds.has(row.assessmentRuleId)) {
@@ -649,6 +691,9 @@ export class AssessmentCompletionGate {
     }
 
     const resolvedDecisions = rules.flatMap((rule) => {
+      if (!validResolvedRuleIds.has(rule.assessmentRuleId)) {
+        return [];
+      }
       const row = coverageByRule.get(rule.assessmentRuleId);
       const record = decisions.find(
         (item) => item.decisionId === row?.currentDecisionId,
@@ -677,6 +722,13 @@ export class AssessmentCompletionGate {
           ]
         : [];
     });
+    // Require at least one valid resolved decision before allowing partial report assembly.
+    if (allowPartial && resolvedDecisions.length === 0) {
+      add(
+        ASSESSMENT_COMPLETION_BLOCKER_CODES.DECISION_UNRESOLVED,
+        assessmentId,
+      );
+    }
 
     const evidenceById = new Map(evidence.map((row) => [row.evidenceId, row]));
     const factSnapshots = facts

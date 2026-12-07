@@ -13,6 +13,7 @@ import {
   assessmentProvenanceArtifactSchema,
   assessmentRepositorySetupSchema,
   reconcileOrphanedAssessmentResultSchema,
+  generateAssessmentFinalReportResultSchema,
   answerAssessmentHumanRequestSchema,
   answerAssessmentHumanRequestResultSchema,
   type AnswerAssessmentHumanRequest,
@@ -414,5 +415,63 @@ export function useAssessmentProvenanceQuery(
         assessmentProvenanceArtifactSchema,
       ),
     enabled: Boolean(id),
+  });
+}
+
+/**
+ * Business purpose: Generate or refresh the customer's ACTIVE FINAL_REPORT artifact from evaluated rules.
+ *
+ * Business rules:
+ * - Enables generating a schema-valid FINAL_REPORT (and PDF/JSON export) as soon as at least one rule decision is ready, even when other selected rules have not finished.
+ * - On success, invalidate cached assessment detail, report artifacts, and event timeline so the Report tab renders immediately.
+ *
+ * Execution flow:
+ * 1. Register a TanStack mutation posting to `/api/assessments/:id/final-report`.
+ * 2. Invalidate detail, report, and event caches on completion.
+ *
+ * Failure cases:
+ * - Backend 403/404/409/422/503 problems propagate via `apiValidated` for inline UI error display.
+ *
+ * Side effects:
+ * - Registers the client mutation hook and invalidates assessment caches upon mutation success.
+ */
+export function useGenerateAssessmentFinalReportMutation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Dispatch the customer's on-demand FINAL_REPORT generation POST request.
+     * Business rules:
+     * - Validate response strictly against `generateAssessmentFinalReportResultSchema`.
+     * Execution flow:
+     * 1. Call `apiValidated` with `POST` on the scoped BFF route.
+     * Failure cases:
+     * - Network, auth, or API problem responses reject with typed error metadata.
+     * Side effects:
+     * - Triggers upstream report generation and artifact upsert.
+     */
+    mutationFn: () =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/final-report`,
+        generateAssessmentFinalReportResultSchema,
+        { method: "POST" },
+      ),
+    /**
+     * Business purpose: Refresh cached workspace assessment, report, and timeline queries after generating a report.
+     * Business rules:
+     * - Invalidate detail, report, and events so the Report tab and downloads reflect the new active artifact immediately.
+     * Execution flow:
+     * 1. Invalidate all three React Query keys in parallel.
+     * Failure cases:
+     * - Cache invalidation rejections propagate cleanly to TanStack Query.
+     * Side effects:
+     * - Schedules active React Query refetches without mutating server state.
+     */
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.detail(id) }),
+        client.invalidateQueries({ queryKey: ["assessment", id, "report"] }),
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.events(id) }),
+      ]);
+    },
   });
 }

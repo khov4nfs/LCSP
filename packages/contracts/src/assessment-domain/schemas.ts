@@ -51,6 +51,8 @@ import {
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_FACT_KINDS,
   ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
   ASSESSMENT_PROVENANCE_SCHEMA_VERSION,
   ASSESSMENT_RECORD_STATES,
   CITATION_ROLES,
@@ -896,6 +898,26 @@ export const assessmentFinalReportResultSchema = z.strictObject({
 });
 export type AssessmentFinalReportResult = z.infer<
   typeof assessmentFinalReportResultSchema
+>;
+
+// Why: Customer-triggered report generation supports compiling already-evaluated rules without
+//   waiting for unfinished rules in selected or full assessments.
+// How: Validate artifact ID, digest, schema version, evaluated/total rule counts, and partial flag.
+// Invariant: Exposes bounded metadata only; never marks unfinished assessments COMPLETE.
+export const generateAssessmentFinalReportResultSchema = z.strictObject({
+  artifactId: uuidSchema,
+  contentSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  sizeBytes: z.number().int().positive(),
+  schemaVersion: z.enum([
+    ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
+    ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
+  ]),
+  evaluatedRulesCount: z.number().int().nonnegative(),
+  totalRulesCount: z.number().int().nonnegative(),
+  isPartial: z.boolean(),
+});
+export type GenerateAssessmentFinalReportResult = z.infer<
+  typeof generateAssessmentFinalReportResultSchema
 >;
 
 export const rootActivityRequestSchema = z.strictObject({

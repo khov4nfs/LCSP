@@ -6544,11 +6544,17 @@ export const enPages = {
     report: {
       emptyTitle: "Final report not generated yet",
       emptyBody:
-        "The compliance report and downloadable PDF and JSON artifacts will appear here once the assessment completes.",
-      interimTitle: "Interim report available",
+        "The compliance report and downloadable PDF and JSON artifacts will appear here once at least one rule has been evaluated or the assessment completes.",
+      interimTitle: "Evaluated rule results are ready for report generation",
       interimBody:
-        "Evaluated rule outcomes are ready to preview before the final report artifact is published.",
+        "Generate a compliance report and export PDF or JSON from the rules evaluated so far, even before all selected rules finish.",
       openInterimReport: "View interim report",
+      generateReport: "Generate report",
+      generatingReport: "Generating report...",
+      refreshReport: "Update report",
+      partialNotice:
+        "This report reflects the rules that have completed evaluation so far. Update it again as more rules finish.",
+      generateFailed: "Unable to generate the report right now. Please try again.",
     },
     overview: {
       resultsTitle: "Assessment results",

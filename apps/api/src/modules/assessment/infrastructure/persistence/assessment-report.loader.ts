@@ -56,13 +56,13 @@ export class AssessmentReportLoader {
    * Business purpose: Return a customer-owned ACTIVE final report after proving its immutable integrity.
    *
    * Business rules:
-   * - Only the owning Customer may read a report and the Assessment must already be COMPLETE.
-   * - Only ACTIVE artifacts are served; BUILDING, INVALID, and SUPERSEDED artifacts never reach storage.
+   * - Only the owning Customer may read an ACTIVE FINAL_REPORT artifact once an assessment has entered execution/results (including mid-run or partial-rule assessments).
+   * - Pre-run assessments (`CREATED`, `PREPARING`) are excluded, and only ACTIVE artifacts are served; BUILDING, INVALID, and SUPERSEDED artifacts never reach storage.
    * - Manifest, schema, pins, decision fingerprint, hash, size, and frozen case identity must agree.
    *
    * Execution flow:
    * 1. Load the artifact with its Assessment ownership and lifecycle authority.
-   * 2. Enforce owner, role, COMPLETE, ACTIVE, and storage-reference guards.
+   * 2. Enforce owner, role, ACTIVE artifact, non-pre-run assessment lifecycle, and storage-reference guards.
    * 3. Reconstruct and validate immutable bytes plus authoritative rule-set and snapshot pins.
    * 4. Return the verified original bytes and their digest.
    *
@@ -125,9 +125,15 @@ export class AssessmentReportLoader {
         }
       }
       const domainCase = artifact.assessmentCase;
+      // Why: Allow reading customer-generated ACTIVE FINAL_REPORT artifacts for partial/in-progress assessments
+      //   (e.g. ACTIVE, PAUSED, WAITING_FOR_REQUIRED_INPUT, FAILED, FINALIZING) as well as COMPLETE assessments.
+      // How: Reject pre-execution states (`CREATED`, `PREPARING`) and any non-ACTIVE artifact lifecycle state.
+      // Invariant: BUILDING, INVALID, and SUPERSEDED artifacts still fail closed without touching storage.
       if (
-        domainCase.assessment.lifecycleState !==
-          ASSESSMENT_LIFECYCLE_STATES.COMPLETE ||
+        domainCase.assessment.lifecycleState ===
+          ASSESSMENT_LIFECYCLE_STATES.CREATED ||
+        domainCase.assessment.lifecycleState ===
+          ASSESSMENT_LIFECYCLE_STATES.PREPARING ||
         artifact.lifecycleState !== ARTIFACT_LIFECYCLE_STATES.ACTIVE ||
         !artifact.storageRef
       ) {
