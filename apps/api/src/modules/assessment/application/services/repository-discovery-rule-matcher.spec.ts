@@ -67,7 +67,7 @@ function range(
   overrides: Partial<WorkerRange> = {},
 ): WorkerRange {
   return {
-    ...media.sourceRanges[index % media.sourceRanges.length]!,
+    ...media.sourceRanges[index % media.sourceRanges.length],
     rangeId: `sha256:${index.toString(16).padStart(64, "0")}`,
     path: `src/fixture-${index}.ts`,
     symbol: null,
@@ -160,7 +160,7 @@ describe("buildRepositoryDiscoveryRuleCandidates", () => {
     const sourceRanges = Array.from({ length: 4_000 }, (_, index) =>
       range(index, {
         explanation:
-          media.sourceRanges[index % media.sourceRanges.length]!.explanation,
+          media.sourceRanges[index % media.sourceRanges.length].explanation,
       }),
     );
     const rules = Array.from({ length: 100 }, (_, index) =>
@@ -233,7 +233,7 @@ describe("discovery range ranking", () => {
       path: "a.ts",
       explanation: "Source invocation.",
     });
-    const direct = range(2, { path: "z.ts", useCaseIds: [useCase!.useCaseId] });
+    const direct = range(2, { path: "z.ts", useCaseIds: [useCase.useCaseId] });
     const unrelated = range(3, {
       path: "b.ts",
       explanation: "Unrelated code.",
@@ -243,7 +243,7 @@ describe("discovery range ranking", () => {
       sourceRanges: [linked, unrelated, direct],
       aiUseCases: [
         {
-          ...useCase!,
+          ...useCase,
           invocationRangeIds: [linked.rangeId],
           inputRangeIds: [],
           outputRangeIds: [],
@@ -251,7 +251,7 @@ describe("discovery range ranking", () => {
         },
       ],
     });
-    const rankedIds = result.ruleCandidates[0]!.supportingRangeIds;
+    const rankedIds = result.ruleCandidates[0].supportingRangeIds;
     expect([...rankedIds].sort()).toEqual(
       [linked.rangeId, direct.rangeId].sort(),
     );
@@ -260,10 +260,10 @@ describe("discovery range ranking", () => {
 
   it("is invariant to sourceRanges and pinned rule order", () => {
     // Force varied ranking and use-case link order, including two distinct linked use cases.
-    const read = media.aiUseCases[0]!;
+    const read = media.aiUseCases[0];
     const write = {
       ...read,
-      useCaseId: chat.aiUseCases[0]!.useCaseId,
+      useCaseId: chat.aiUseCases[0].useCaseId,
     };
     const sourceRanges = [
       range(1, { useCaseIds: [write.useCaseId], explanation: "Audit." }),
@@ -285,10 +285,10 @@ describe("discovery range ranking", () => {
         {
           ...discovery,
           sourceRanges: [
-            sourceRanges[2]!,
-            sourceRanges[1]!,
-            sourceRanges[3]!,
-            sourceRanges[0]!,
+            sourceRanges[2],
+            sourceRanges[1],
+            sourceRanges[3],
+            sourceRanges[0],
           ],
         },
         [...rules].reverse(),
@@ -341,7 +341,7 @@ describe("discovery range ranking", () => {
         ],
       );
       const topTen = result.ruleCandidates[0]?.supportingRangeIds.slice(0, 10);
-      for (const span of gold[repo]!) {
+      for (const span of gold[repo]) {
         const expected = fixture.sourceRanges.find(
           (item) =>
             item.path === span.path &&
