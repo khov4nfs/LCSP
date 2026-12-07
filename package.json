@@ -57,7 +57,7 @@
     "@lcsp/contracts": "workspace:*",
     "@lcsp/i18n": "workspace:*",
     "@lcsp/web": "workspace:*",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tanstack/ai": "^0.14.0",
     "@types/node": "^22.20.5",
     "dependency-cruiser": "^18.8.0",
@@ -68,7 +68,7 @@
     "knip": "^6.45.1",
     "likec4": "^1.61.1",
     "pdf-parse": "2.4.5",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^5.8.0"
   }
