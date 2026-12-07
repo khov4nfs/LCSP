@@ -52,6 +52,31 @@ atomic paid-call admission remains the per-call authority. Unknown usage outcome
 and unknown tokens prevent expansion; missing usage is never zero. Run-owned
 budget refusal stops expansion without cancelling another customer's funded work.
 
+## Fogewise rollout from four to five slots
+
+The proposed first increase is one slot. Apply it only after the current deploy
+has finished, telemetry is fresh, backlog persists while all four slots are in
+use, and the approved provider concurrent/RPM/TPM limits plus measured host,
+checkpoint and database headroom support five. Idle RAM and disk alone do not
+establish that a fifth Root can run alongside the existing workload.
+
+1. Capture the effective runtime settings and the versioned policy from Admin
+   Capacity. Confirm unresolved model outcomes have cleared through normal
+   reconciliation. Keep the previous runtime values and policy for rollback.
+2. Drain the current Agent Server with the existing procedure below. In the
+   server-managed `.env.pm2`, set `LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS`,
+   `LCSP_AGENT_SERVER_MAX_CONCURRENT_JOBS`, and
+   `LCSP_AGENT_RUNTIME_RABBITMQ_PREFETCH` to `5`. Replace the existing runtime
+   through PM2 and verify fresh telemetry reports both physical limits as five.
+   The previous database policy still caps admission at four during this step.
+3. In Admin Capacity, save the verified provider limits, keep `initial: 4`, set
+   `maximum: 5` and enable adaptive mode. Keep the existing safety thresholds.
+   Read the current policy version at save time and record the reason for the change.
+4. Verify five overlapping Root executions under representative demand and record
+   admission delay, provider rejections, checkpoint latency and host pressure.
+   If the rollout exceeds the approved envelope, restore the previous policy,
+   let admitted work drain, and restore the previous PM2 values.
+
 ## Operator interface
 
 `GET /admin/assessment-root-capacity` requires the existing ADMIN session/RBAC.
