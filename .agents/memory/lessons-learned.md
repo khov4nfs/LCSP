@@ -858,3 +858,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: A status snapshot could not explain whether model, tool or child-agent work had actually crossed an execution boundary.
 - **Root Cause**: Per-node trails had no invocation cursor shared across callback types or reconnects.
 - **Resolution & Invariant**: Correlate safe callback metadata by invocation UUID, scope sequence to runtime identity and baseline a fresh stream. Missing callback ancestry, retention gaps and unavailable host counters stay explicit.
+
+### [2026-12-07] [API/HUMAN-ANSWERS] Read historical answers without inventing audit metadata
+- **Context / Symptom**: Listing an assessment's human requests returned HTTP 500 when stored answers had the historical three-field shape.
+- **Root Cause**: The shared view required the five replay authority fields even though the presentation enrichment writer only stored the original answer, unknown flag, and timestamp.
+- **Resolution & Invariant**: Accept the strict historical shape in the shared read contract. Preserve answer text and order, reject partially populated audit metadata, and keep write and replay authority on the full audit schema.
+- **Verification**: A focused test reproduced all five missing-field errors before the change and passed afterward.

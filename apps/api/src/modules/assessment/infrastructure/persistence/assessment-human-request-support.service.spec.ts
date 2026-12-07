@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { humanAnswerAuditSchema } from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   AssessmentFactNeedEnvironment,
@@ -78,6 +79,51 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     createdAt: new Date("2026-10-13T10:00:00Z"),
     resolvedAt: null,
   };
+
+  it("returns a historical answer verbatim without inventing audit metadata", async () => {
+    // Older presentation assessments stored the original answer and timestamp only.
+    const answer = {
+      doesNotKnow: false,
+      answer: "  Dữ liệu được lưu ở Việt Nam.  ",
+      answeredAt: "2026-10-13T11:00:00.000Z",
+    };
+    const view = await service.view({
+      ...canonicalRow,
+      status: "RESOLVED",
+      answers: [answer],
+    });
+    expect(view.answers).toStrictEqual([answer]);
+    expect(humanAnswerAuditSchema.safeParse(answer).success).toBe(false);
+  });
+
+  it("keeps mixed answer history ordered and rejects incomplete audit entries", async () => {
+    // Legacy unknowns and current audited answers can share the same read history.
+    const unknown = {
+      doesNotKnow: true,
+      answeredAt: "2026-10-13T11:00:00.000Z",
+    };
+    const audited = {
+      doesNotKnow: false,
+      answer: "Confirmed",
+      answeredAt: "2026-10-13T12:00:00.000Z",
+      actorId: "customer-owner",
+      requestDigest: "a".repeat(64),
+      idempotencyKey: "answer-001",
+      caseRevision: 3,
+      requestRevision: 2,
+    };
+    const row = { ...canonicalRow, answers: [unknown, audited] };
+    expect((await service.view(row)).answers).toStrictEqual([
+      { ...unknown, answer: null },
+      audited,
+    ]);
+    expect(() =>
+      service.view({
+        ...row,
+        answers: [{ ...unknown, actorId: audited.actorId }],
+      }),
+    ).toThrow();
+  });
 
   it("projects all rule dependencies while retaining the original primary rule", async () => {
     const view = await service.view({

@@ -682,10 +682,10 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
     this.browserPromise = undefined;
   }
   /**
-   * Business purpose: Reuse one controlled headless browser for bounded V1 and V2 PDF rendering.
+   * Business purpose: Reuse one controlled headless browser for bounded assessment PDF rendering.
    *
    * Business rules:
-   * - Launch Chromium headlessly with the configured startup timeout and sandbox enabled; clear failed or disconnected instances for safe later recovery.
+   * - Launch Chromium with the configured startup timeout and sandbox enabled by default. The root PM2 runtime may explicitly override the sandbox setting; the restricted rendering context still applies. Clear failed or disconnected instances for safe later recovery.
    *
    * Execution flow:
    * 1. Return the current browser launch promise when one exists.
@@ -701,7 +701,8 @@ export class AssessmentPdfRenderer implements OnModuleDestroy {
     if (!this.browserPromise) {
       const launch = chromium.launch({
         headless: true,
-        chromiumSandbox: true,
+        // Root PM2 cannot launch sandboxed Chromium. Other deployments keep the sandbox by default.
+        chromiumSandbox: process.env.LCSP_PDF_DISABLE_CHROMIUM_SANDBOX !== "1",
         ignoreDefaultArgs: ["--disable-dev-shm-usage"],
         timeout: START_TIMEOUT,
       });
