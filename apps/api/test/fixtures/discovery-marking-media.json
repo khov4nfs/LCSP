@@ -1,0 +1,257 @@
+{
+  "repositoryId": "fixture-media",
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "sourcePathPrefix": null,
+  "scannerVersion": "LCSP_PRE_SCAN_V1",
+  "discoveryVersion": "LCSP_DISCOVERY_V1",
+  "scannerSignature": "sha256:055ff07f3c9a46a335e6a36a175a53cb699a3918f715a99e9da3dca290328806",
+  "graphIndexVersion": "UNAVAILABLE",
+  "cacheIdentity": "sha256:69f844de6c08672201885ec5646b63cadcc0e80d330fcd98a892626ba5e6dfb7",
+  "sourceRanges": [
+    {
+      "rangeId": "sha256:8e71f60a4b02d6a4d1bd8446c442608419e2b15d7b4cb9b16c64eb4cc8f0b6ed",
+      "path": "generate.py",
+      "startLine": 3,
+      "endLine": 3,
+      "sourceDigest": "sha256:5f590cf50bbd55840546ec3baf4385fe6e3b5531614de2a11caa3af008b7dd34",
+      "symbol": "generate_marked_image",
+      "signalType": "AI_SDK_CALL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "OBSERVED_SOURCE_FACT",
+      "technologyRelevance": [
+        "AI_INVOCATION"
+      ],
+      "useCaseIds": [
+        "sha256:92d6a07f3846969b689109fc2666cffe9366d9857c04f950bf81cb0ec611f782"
+      ],
+      "ruleRelevance": [],
+      "evidenceStrength": "DIRECT_SOURCE",
+      "explanation": "Static source contains a candidate invocation of an unresolved AI provider.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:81982f0ed1d59d46f049d482525717ffb4f31a9624da9fac9e7efc0a7928a425",
+      "path": "export.py",
+      "startLine": 2,
+      "endLine": 2,
+      "sourceDigest": "sha256:3bb55ecc73373c562d69c1a2838e50835d4353d0ef014146d3c671049b7ece88",
+      "symbol": null,
+      "signalType": "CONTROL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "RELATED_LOGIC"
+      ],
+      "useCaseIds": [],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Source contains a TRANSPARENCY_MARKING signal that may be relevant to rule-specific investigation; it is not proof of AI use or compliance.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:e35cfb75e9c9fe1c3d94d778dfcf2a881382423b26f4c2d159543d019ad57717",
+      "path": "export.py",
+      "startLine": 3,
+      "endLine": 3,
+      "sourceDigest": "sha256:1797cbdac5e4f86fb2ae29f96b8ea0e14e057ca14ddd3e03eac15cdd4b6b27bf",
+      "symbol": null,
+      "signalType": "CONTROL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "RELATED_LOGIC"
+      ],
+      "useCaseIds": [],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Source contains a TRANSPARENCY_MARKING signal that may be relevant to rule-specific investigation; it is not proof of AI use or compliance.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:cb563d5afc0bb59b8be2e9b8eb232efb95e79dd725cf6f6fe3dc09a9e26365fb",
+      "path": "generate.py",
+      "startLine": 2,
+      "endLine": 2,
+      "sourceDigest": "sha256:f766e2223193a8e7b8ef48be405823fe971464a6fa1cb795c16ebab21de6a7c7",
+      "symbol": "generate_marked_image",
+      "signalType": "DATA_FLOW",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "AI_DATA_FLOW"
+      ],
+      "useCaseIds": [
+        "sha256:92d6a07f3846969b689109fc2666cffe9366d9857c04f950bf81cb0ec611f782"
+      ],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Nearby source contains a AI_DATA_FLOW signal relevant to the candidate AI invocation.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:7d1a247f3408da6fd13ff458417fb80b32ea859e8450e1fff639ae64eb4f6a50",
+      "path": "generate.py",
+      "startLine": 4,
+      "endLine": 4,
+      "sourceDigest": "sha256:ff2492ebcef86f75fdf0e58c9ddb52788f9f276dacea62fb652dbfaf9277c609",
+      "symbol": "generate_marked_image",
+      "signalType": "CONTROL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "AI_CONTROL"
+      ],
+      "useCaseIds": [
+        "sha256:92d6a07f3846969b689109fc2666cffe9366d9857c04f950bf81cb0ec611f782"
+      ],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Nearby source contains a TRANSPARENCY_MARKING signal relevant to the candidate AI invocation.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:5c5aef569a4ed5e5cf2709967b520277403b103095c41af4f70b56453edf3746",
+      "path": "sign.py",
+      "startLine": 2,
+      "endLine": 2,
+      "sourceDigest": "sha256:c577243579c7051676b9a0882676a6241212a434b9dbbc62f9581c4f05d71113",
+      "symbol": null,
+      "signalType": "CONTROL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "RELATED_LOGIC"
+      ],
+      "useCaseIds": [],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Source contains a TRANSPARENCY_MARKING signal that may be relevant to rule-specific investigation; it is not proof of AI use or compliance.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    },
+    {
+      "rangeId": "sha256:c34f1e0e1b90347d1e91178cc0278b5088ece96423943e00a4c8b0e0fb5692db",
+      "path": "ui.tsx",
+      "startLine": 2,
+      "endLine": 2,
+      "sourceDigest": "sha256:dd2936a807b50e6216aac2faf1508eac684688a024d873987f327b24e10cc52c",
+      "symbol": null,
+      "signalType": "CONTROL",
+      "sourceClassification": "PRODUCTION_CANDIDATE",
+      "reachability": "NOT_ESTABLISHED",
+      "observationStatus": "CANDIDATE_FINDING",
+      "technologyRelevance": [
+        "RELATED_LOGIC"
+      ],
+      "useCaseIds": [],
+      "ruleRelevance": [],
+      "evidenceStrength": "HEURISTIC",
+      "explanation": "Source contains a TRANSPARENCY_MARKING signal that may be relevant to rule-specific investigation; it is not proof of AI use or compliance.",
+      "callers": [],
+      "callees": [],
+      "unresolvedEdges": [
+        "Static discovery did not resolve runtime callers or dependency-injection edges."
+      ],
+      "coverageGaps": [],
+      "expansionState": "PERMITTED"
+    }
+  ],
+  "aiUseCases": [
+    {
+      "useCaseId": "sha256:92d6a07f3846969b689109fc2666cffe9366d9857c04f950bf81cb0ec611f782",
+      "name": "Candidate AI use in generate.py",
+      "observationStatus": "CANDIDATE_FINDING",
+      "providerOrFramework": null,
+      "invocationRangeIds": [
+        "sha256:8e71f60a4b02d6a4d1bd8446c442608419e2b15d7b4cb9b16c64eb4cc8f0b6ed"
+      ],
+      "inputRangeIds": [
+        "sha256:cb563d5afc0bb59b8be2e9b8eb232efb95e79dd725cf6f6fe3dc09a9e26365fb"
+      ],
+      "outputRangeIds": [],
+      "controlRangeIds": [
+        "sha256:7d1a247f3408da6fd13ff458417fb80b32ea859e8450e1fff639ae64eb4f6a50"
+      ],
+      "unresolvedQuestions": [
+        "What product workflow is this AI feature designed to support?",
+        "How should the application use the AI output in that workflow?"
+      ]
+    }
+  ],
+  "ruleCandidates": [],
+  "knownGaps": [],
+  "unsupportedLanguages": [],
+  "skippedPaths": [],
+  "unresolvedCalls": [
+    "generate.py: runtime entry point, dependency-injection path, async/event reachability, and dynamic configuration were not resolved by static discovery."
+  ],
+  "resourceLedger": {
+    "budget": {
+      "maxFiles": 10000,
+      "maxBytes": 67108864,
+      "maxRanges": 10000
+    },
+    "usage": {
+      "filesScanned": 5,
+      "bytesInspected": 904,
+      "rangesProduced": 7
+    },
+    "remaining": {
+      "files": 9995,
+      "bytes": 67107960,
+      "ranges": 9993
+    },
+    "coverageImpact": {
+      "knownGapCount": 0,
+      "unresolvedCallCount": 1,
+      "unsupportedLanguageCount": 0,
+      "truncated": false
+    },
+    "expansionHistory": []
+  },
+  "scannedFileCount": 5,
+  "discoveryId": "sha256:4e4e9049a712c1fde1586b903144d1df6e37b79d74d3dede1aa5aa1cce116c32",
+  "contentDigest": "sha256:4e4e9049a712c1fde1586b903144d1df6e37b79d74d3dede1aa5aa1cce116c32",
+  "generatedAt": "2026-12-07T08:23:36.969517Z"
+}

@@ -93,6 +93,7 @@ def sandbox_backend_factory(
     from tools.common.capabilities.platform.repository_scanner import (
         ensure_repository_discovery,
         ensure_repository_profile,
+        repository_discovery_scanner_signature,
     )
 
     def repository_id_of(pin) -> str:
@@ -158,22 +159,24 @@ def sandbox_backend_factory(
     # A separate customer-authorized Discovery may already have completed on this
     # immutable snapshot. The server validates persisted integrity and Root lease
     # before returning its metadata; the worker independently checks every source
-    # coordinate and current graph stamp before avoiding another content scan.
+    # coordinate, graph stamp, and scanner signature before avoiding another scan.
     graph_stamp = graph_identity.index_stamp if graph_identity is not None else "UNAVAILABLE"
+    scanner_signature = repository_discovery_scanner_signature() if discovery_lookup is not None else None
 
     def reusable_discovery(pin, previous_summary) -> bool:
         """Business purpose: Decide whether a repository's earlier governed discovery can be reused instead of scanning it again.
 
         Business rules:
         - Only an available, well-formed summary can be reused; a malformed one fails the run.
-        - Reuse requires the exact pinned snapshot, repository, commit, source scope and current graph index.
+        - Reuse requires the exact pinned snapshot, repository, commit, source scope, current graph index and scanner signature.
 
         Execution flow:
         1. Validate the summary shape.
-        2. Compare every pinned coordinate and the graph index version.
+        2. Compare every pinned coordinate, the graph index version and the scanner signature.
 
         Failure cases:
         - A summary that is not an object, or is available without metadata, raises RuntimeError before model investigation.
+        - An absent or outdated scanner signature requires a scan, just like outdated source pins.
 
         Side effects:
         - Pure comparison: nothing is scanned or submitted.
@@ -191,6 +194,7 @@ def sandbox_backend_factory(
             and str(previous.get("repositoryCommit", "")).lower() == str(pin.commit_sha).lower()
             and previous.get("sourcePathPrefix") == pin.source_path_prefix
             and previous.get("graphIndexVersion") == graph_stamp
+            and previous.get("scannerSignature") == scanner_signature
         )
 
     if not layout.multi:

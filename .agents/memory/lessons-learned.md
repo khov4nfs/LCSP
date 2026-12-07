@@ -864,3 +864,21 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared view required the five replay authority fields even though the presentation enrichment writer only stored the original answer, unknown flag, and timestamp.
 - **Resolution & Invariant**: Accept the strict historical shape in the shared read contract. Preserve answer text and order, reject partially populated audit metadata, and keep write and replay authority on the full audit schema.
 - **Verification**: A focused test reproduced all five missing-field errors before the change and passed afterward.
+
+### [2026-12-07] [ASSESSMENT/DISCOVERY] Check the scanner signature on both reuse paths
+- **Context / Symptom**: Assessment Root skipped Discovery after an output-marking scanner update when an earlier pre-scope artifact was available.
+- **Root Cause**: Runtime cache validation compared scanner signatures, but Root could return early based on API metadata after comparing only repository and graph pins.
+- **Resolution & Invariant**: Bind both reuse decisions and newly emitted artifacts to the exact trusted scanner bytes. A missing or different signature on an otherwise exact API artifact follows the normal scan and submission path.
+- **Verification**: Root's stale and missing signature cases failed before the fix and passed afterward. A valid old runtime artifact was independently rejected and replaced with current marking observations.
+
+### [2026-12-07] [API/DISCOVERY] Count matcher work in CI
+- **Context / Symptom**: The 100-rule, 4,000-range matcher test returned the expected candidates but failed CI's 1,500 ms assertion.
+- **Root Cause**: Elapsed time includes time spent waiting for CPU while Jest workers compete for resources.
+- **Resolution & Invariant**: Verify once-per-range normalization using observable reads of input metadata, accounting for the output copy. Measure elapsed time in a controlled benchmark.
+- **Verification**: The previous time assertion failed with competing processes pinned to one CPU. All matcher tests passed with the work-count assertion under the same load.
+
+### [2026-12-07] [DEEPAGENTS/DISCOVERY] Verify the operator script inventory
+- **Context / Symptom**: The Python worker shard failed when the Discovery dump and benchmark scripts appeared under `deepagents/scripts`.
+- **Root Cause**: The project layout test compares the directory with an explicit inventory that still listed only the existing operator entry points.
+- **Resolution & Invariant**: Update the inventory alongside script additions or removals. Keep every listed script subject to the native runner isolation checks.
+- **Verification**: A clean checkout reproduced the two missing inventory entries. The layout, fixture, scanner and Discovery boundary tests all passed after the update.
