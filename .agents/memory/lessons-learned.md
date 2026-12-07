@@ -864,3 +864,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The shared view required the five replay authority fields even though the presentation enrichment writer only stored the original answer, unknown flag, and timestamp.
 - **Resolution & Invariant**: Accept the strict historical shape in the shared read contract. Preserve answer text and order, reject partially populated audit metadata, and keep write and replay authority on the full audit schema.
 - **Verification**: A focused test reproduced all five missing-field errors before the change and passed afterward.
+
+### [2026-12-07] [ASSESSMENT/DISCOVERY] Check the scanner signature on both reuse paths
+- **Context / Symptom**: Assessment Root skipped Discovery after an output-marking scanner update when an earlier pre-scope artifact was available.
+- **Root Cause**: Runtime cache validation compared scanner signatures, but Root could return early based on API metadata after comparing only repository and graph pins.
+- **Resolution & Invariant**: Bind both reuse decisions and newly emitted artifacts to the exact trusted scanner bytes. A missing or different signature on an otherwise exact API artifact follows the normal scan and submission path.
+- **Verification**: Root's stale and missing signature cases failed before the fix and passed afterward. A valid old runtime artifact was independently rejected and replaced with current marking observations.

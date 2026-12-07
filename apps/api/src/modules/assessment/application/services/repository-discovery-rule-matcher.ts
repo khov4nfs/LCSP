@@ -12,6 +12,8 @@ import {
 const MAX_CANDIDATES = 10_000;
 const MAX_STRING_LEAVES = 500;
 const MAX_MATCHED_TERMS = 100;
+// Apply the existing candidate range cap after ranking; the full set still informs coverage.
+const MAX_SUPPORTING_RANGES = 1_000;
 const MAX_RULE_RELEVANCE_PER_RANGE = 1_000;
 
 /** Narrow, controlled engineering synonyms for candidate prioritization only.
@@ -217,16 +219,46 @@ function normalizedTerms(values: readonly string[]): string[] {
 }
 
 /**
+ * Business purpose: Prepare the permitted source-range metadata for comparison with all pinned rules.
+ *
+ * Business rules:
+ * - Only existing scanner metadata contributes match terms.
+ * - Use the same tokenization and aliases as rule hints and never inspect raw source.
+ *
+ * Execution flow:
+ * 1. Collect path, symbol, signal type, explanation and technology relevance.
+ * 2. Normalize that metadata once into a membership set.
+ *
+ * Failure cases:
+ * - Metadata without usable tokens produces an empty set.
+ *
+ * Side effects:
+ * - Pure normalization without persistence or assessment authorization.
+ */
+function observedTermsOf(
+  range: RepositoryDiscovery["sourceRanges"][number],
+): ReadonlySet<string> {
+  return new Set(
+    normalizedTerms([
+      range.path,
+      range.symbol ?? "",
+      range.signalType,
+      range.explanation,
+      ...range.technologyRelevance,
+    ]),
+  );
+}
+
+/**
  * Business purpose: Find stable shared technical terms between a rule and one discovery or accepted-fact text surface.
  *
  * Business rules:
  * - Only terms already normalized from the pinned rule may match.
- * - Output is bounded to the candidate contract maximum and retains deterministic rule-term order.
+ * - Return every shared term in rule-term order so the rarity score can account for every match.
  *
  * Execution flow:
- * 1. Normalize the comparison text.
- * 2. Build a membership set for the observed terms.
- * 3. Return the bounded intersection in rule-term order.
+ * 1. Compare rule terms to the normalized observation set.
+ * 2. Return the intersection for scoring and apply output limits only in the relevant projection.
  *
  * Failure cases:
  * - Text with no shared technical terms returns an empty match.
@@ -236,12 +268,67 @@ function normalizedTerms(values: readonly string[]): string[] {
  */
 function intersectTerms(
   ruleTerms: readonly string[],
-  observedText: readonly string[],
+  observed: ReadonlySet<string>,
 ): string[] {
-  const observed = new Set(normalizedTerms(observedText));
-  return ruleTerms
-    .filter((term) => observed.has(term))
-    .slice(0, MAX_MATCHED_TERMS);
+  return ruleTerms.filter((term) => observed.has(term));
+}
+
+/**
+ * Business purpose: Prioritize ranges with engineering terms that distinguish their pinned rule.
+ *
+ * Business rules:
+ * - Count each normalized term once per rule, including rules with no repository match.
+ * - Rules with no hints do not participate. Rarity influences ordering only.
+ *
+ * Execution flow:
+ * 1. Count eligible rules and each term's document frequency within that rule set.
+ * 2. Compute the smoothed inverse-document-frequency weight for every observed rule term.
+ *
+ * Failure cases:
+ * - A rule set without hints returns an empty weight map.
+ *
+ * Side effects:
+ * - Pure calculation without persistence, rule selection, or assessment authorization.
+ */
+function termWeightsOf(
+  ruleTermLists: readonly (readonly string[])[],
+): ReadonlyMap<string, number> {
+  const frequencies = new Map<string, number>();
+  let ruleCount = 0;
+  for (const terms of ruleTermLists) {
+    // Normalization has already deduplicated each list, so repeated hints cannot inflate frequency.
+    if (terms.length === 0) continue;
+    ruleCount += 1;
+    for (const term of terms) {
+      frequencies.set(term, (frequencies.get(term) ?? 0) + 1);
+    }
+  }
+  return new Map(
+    [...frequencies].map(([term, frequency]) => [
+      term,
+      Math.log((ruleCount + 1) / (frequency + 1)) + 1,
+    ]),
+  );
+}
+
+/**
+ * Business purpose: Resolve equal-ranking text keys consistently across worker locale settings.
+ *
+ * Business rules:
+ * - Compare canonical path strings, identifiers, and terms in exact string order.
+ *
+ * Execution flow:
+ * 1. Return the relative comparison result, preserving equality for identical strings.
+ *
+ * Failure cases:
+ * - Equal keys defer to the caller's next tie-breaker.
+ *
+ * Side effects:
+ * - Pure ordering without mutating artifacts.
+ */
+function compareRankingText(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 }
 
 /**
@@ -254,11 +341,13 @@ function intersectTerms(
  * - Coverage gaps, unresolved reachability, and rule conditions force NEEDS_CONTEXT; only accepted, scoped FactNeeds may satisfy a scanner question.
  * - Every candidate retains authorizesAssessment=false regardless of question resolution.
  * - Rule relevance is an investigation priority only and is bounded per source range.
+ * - Supporting ranges rank by total shared-term rarity, then path, line and ID. Use-case-only ranges have zero score.
+ * - Keep the full matched range and use-case sets for state and relevance before capping the candidate's references.
  *
  * Execution flow:
  * 1. Extract explicit engineering fields from each pinned rule and normalize their technical terms.
- * 2. Match those terms against discovered use cases, source ranges, accepted facts, and verified resolution identities for source questions.
- * 3. Build bounded candidate explanations and attach rule-specific priorities to supporting ranges.
+ * 2. Normalize each source range once and reuse its terms as rules match ranges, use cases and accepted facts.
+ * 3. Rank candidate references before capping them and attach the existing rule relevance to all supporting ranges.
  * 4. Record truncation as an explicit coverage gap, then normalize the artifact through the stored discovery contract.
  * 5. Recompute the immutable content digest and discovery identity from that normalized artifact, so the digest covers exactly the persisted content that every later read re-verifies (the contract trims strings, e.g. a 1,000-character rule text cut at a space).
  *
@@ -279,6 +368,11 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
   const rangeById = new Map(
     input.discovery.sourceRanges.map((range) => [range.rangeId, range]),
   );
+  // Pair metadata with its terms once so every rule sees the original observation without repeating tokenization.
+  const observedRanges = input.discovery.sourceRanges.map((range) => ({
+    range,
+    terms: observedTermsOf(range),
+  }));
   const rangeRelevance = new Map<
     string,
     RepositoryDiscovery["sourceRanges"][number]["ruleRelevance"]
@@ -298,11 +392,8 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       left.assessmentRuleId.localeCompare(right.assessmentRuleId),
   );
 
-  for (const rule of orderedRules) {
-    if (candidates.length >= MAX_CANDIDATES) {
-      candidateTruncated = true;
-      break;
-    }
+  // Prepare the whole pinned rule set first because non-matching rules still affect term rarity.
+  const preparedRules = orderedRules.map((rule) => {
     const contract = asRecord(rule.contract);
     const engineeringValues = collectStringLeaves([
       contract.keywords,
@@ -318,42 +409,58 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       rule.criteria,
       rule.concept,
     ]);
-    const ruleTerms = normalizedTerms(engineeringValues);
+    return { rule, contract, ruleTerms: normalizedTerms(engineeringValues) };
+  });
+  const termWeights = termWeightsOf(
+    preparedRules.map(({ ruleTerms }) => ruleTerms),
+  );
+
+  for (const { rule, contract, ruleTerms } of preparedRules) {
+    if (candidates.length >= MAX_CANDIDATES) {
+      candidateTruncated = true;
+      break;
+    }
     if (ruleTerms.length === 0) continue;
 
     const matchedTermSet = new Set<string>();
-    const directRangeIds = new Set<string>();
+    const relevanceTermSet = new Set<string>();
+    const directRangeScores = new Map<string, number>();
     const supportingUseCaseIds = new Set<string>();
 
-    for (const range of input.discovery.sourceRanges) {
-      const terms = intersectTerms(ruleTerms, [
-        range.path,
-        range.symbol ?? "",
-        range.signalType,
-        range.explanation,
-        ...range.technologyRelevance,
-      ]);
+    for (const { range, terms: observed } of observedRanges) {
+      const terms = intersectTerms(ruleTerms, observed);
       if (terms.length === 0) continue;
-      directRangeIds.add(range.rangeId);
-      for (const term of terms) matchedTermSet.add(term);
+      let score = 0;
+      for (const [index, term] of terms.entries()) {
+        matchedTermSet.add(term);
+        score += termWeights.get(term) ?? 0;
+        // Preserve the previous per-observation term cap in source-range relevance explanations.
+        if (index < MAX_MATCHED_TERMS) relevanceTermSet.add(term);
+      }
+      directRangeScores.set(range.rangeId, score);
       for (const useCaseId of range.useCaseIds) {
         supportingUseCaseIds.add(useCaseId);
       }
     }
 
     for (const useCase of input.discovery.aiUseCases) {
-      const terms = intersectTerms(ruleTerms, [
-        useCase.name,
-        useCase.providerOrFramework ?? "",
-      ]);
+      const terms = intersectTerms(
+        ruleTerms,
+        new Set(
+          normalizedTerms([useCase.name, useCase.providerOrFramework ?? ""]),
+        ),
+      );
       if (terms.length === 0) continue;
       supportingUseCaseIds.add(useCase.useCaseId);
-      for (const term of terms) matchedTermSet.add(term);
+      for (const [index, term] of terms.entries()) {
+        matchedTermSet.add(term);
+        if (index < MAX_MATCHED_TERMS) relevanceTermSet.add(term);
+      }
     }
 
     if (matchedTermSet.size === 0) continue;
 
-    const supportingRangeIds = new Set(directRangeIds);
+    const supportingRangeIds = new Set(directRangeScores.keys());
     for (const useCase of input.discovery.aiUseCases) {
       if (!supportingUseCaseIds.has(useCase.useCaseId)) continue;
       for (const rangeId of [
@@ -367,7 +474,9 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
     }
 
     const supportingFacts = input.acceptedFacts.filter(
-      (fact) => intersectTerms(ruleTerms, [fact.statement]).length > 0,
+      (fact) =>
+        intersectTerms(ruleTerms, new Set(normalizedTerms([fact.statement])))
+          .length > 0,
     );
     const unresolvedConditions = collectStringLeaves(
       contract.unresolvedConditions,
@@ -405,8 +514,24 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
         ? DISCOVERY_RULE_CANDIDATE_STATES.needsContext
         : DISCOVERY_RULE_CANDIDATE_STATES.candidate;
     const matchedTerms = [...matchedTermSet]
-      .sort((left, right) => left.localeCompare(right))
+      .sort(
+        (left, right) =>
+          (termWeights.get(right) ?? 0) - (termWeights.get(left) ?? 0) ||
+          compareRankingText(left, right),
+      )
       .slice(0, MAX_MATCHED_TERMS);
+    // Rank the projection after coverage checks so lower-ranked observations still inform state.
+    const rankedRangeIds = relevantRanges
+      .sort(
+        (left, right) =>
+          (directRangeScores.get(right.rangeId) ?? 0) -
+            (directRangeScores.get(left.rangeId) ?? 0) ||
+          compareRankingText(left.path, right.path) ||
+          left.startLine - right.startLine ||
+          compareRankingText(left.rangeId, right.rangeId),
+      )
+      .slice(0, MAX_SUPPORTING_RANGES)
+      .map((range) => range.rangeId);
     const evidenceNeed = collectStringLeaves(contract.requiredEvidence)[0];
     const limitations = [
       "Deterministic engineering relevance prioritizes investigation; it is not a legal applicability or compliance conclusion.",
@@ -427,8 +552,9 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       assessmentRuleId: rule.assessmentRuleId,
       assessmentRuleVersion: rule.assessmentRuleVersion,
       state,
-      supportingUseCaseIds: [...supportingUseCaseIds].slice(0, 500),
-      supportingRangeIds: [...supportingRangeIds].slice(0, 1_000),
+      // Range iteration may discover the same linked use cases in a different order.
+      supportingUseCaseIds: [...supportingUseCaseIds].sort().slice(0, 500),
+      supportingRangeIds: rankedRangeIds,
       supportingFactIds: supportingFacts
         .map((fact) => fact.factId)
         .slice(0, 500),
@@ -440,6 +566,15 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       authorizesAssessment: false,
     });
 
+    const relevanceTerms = [...relevanceTermSet]
+      .sort((left, right) => left.localeCompare(right))
+      .slice(0, MAX_MATCHED_TERMS);
+    // Reuse the existing unranked explanation throughout the full supporting set.
+    const relevanceRationale =
+      `Matched rule engineering terms: ${relevanceTerms.join(", ")}. This is an investigation priority, not a legal conclusion.`.slice(
+        0,
+        2_000,
+      );
     for (const rangeId of supportingRangeIds) {
       const current = rangeRelevance.get(rangeId) ?? [];
       if (current.length >= MAX_RULE_RELEVANCE_PER_RANGE) {
@@ -449,11 +584,7 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       current.push({
         assessmentRuleId: rule.assessmentRuleId,
         evidenceNeed: evidenceNeed ?? null,
-        rationale:
-          `Matched rule engineering terms: ${matchedTerms.join(", ")}. This is an investigation priority, not a legal conclusion.`.slice(
-            0,
-            2_000,
-          ),
+        rationale: relevanceRationale,
       });
       rangeRelevance.set(rangeId, current);
     }
@@ -501,9 +632,10 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
     discoveryId: input.discovery.discoveryId,
   });
   const contentDigest = computeRepositoryDiscoveryDigest(normalized);
-  return repositoryDiscoverySchema.parse({
+  // The generated SHA-256 fits both validated identity fields. Reuse the parsed payload to avoid validating every enriched range twice.
+  return {
     ...normalized,
     contentDigest,
     discoveryId: contentDigest,
-  });
+  };
 }

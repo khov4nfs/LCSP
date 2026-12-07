@@ -882,6 +882,8 @@ def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_
     ("override", "should_scan"),
     [
         ({}, False),
+        ({"scannerSignature": "sha256:" + "f" * 64}, True),
+        ({"scannerSignature": None}, True),
         ({"repositoryCommit": "b" * 40}, True),
         ({"sourcePathPrefix": "other-service"}, True),
         ({"graphIndexVersion": "old-graph"}, True),
@@ -891,7 +893,7 @@ def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_
 def test_root_reuses_only_current_governed_discovery(
     tmp_path, monkeypatch, override: dict[str, Any], should_scan: bool
 ) -> None:
-    """A completed pre-scope artifact skips another scan only when exact repository and graph pins match."""
+    """A completed pre-scope artifact skips another scan only with current source, graph and scanner pins."""
     from types import SimpleNamespace
     from assessment_root.boundary import sandbox_backend_factory
     from tools.common.capabilities.platform import codebase_memory, repository_sandbox
@@ -923,6 +925,8 @@ def test_root_reuses_only_current_governed_discovery(
         "repositoryCommit": context["repositoryCommit"],
         "sourcePathPrefix": context.get("sourcePathPrefix"),
         "graphIndexVersion": "current-graph",
+        # Compute the actual file signature so the reuse case is valid across scanner revisions.
+        "scannerSignature": "sha256:" + hashlib.sha256(Path(repository_scanner.__file__).read_bytes()).hexdigest(),
     }
     expected.update(override)
     submitted: list[dict[str, Any]] = []
