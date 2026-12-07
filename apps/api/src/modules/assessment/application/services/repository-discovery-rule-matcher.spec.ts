@@ -29,16 +29,20 @@ function loadDiscovery(name: string) {
 const media = loadDiscovery("media");
 const chat = loadDiscovery("chat");
 type WorkerRange = SubmitRepositoryDiscovery["sourceRanges"][number];
-const gold: Record<string, { path: string; start: number; end: number }[]> =
-  JSON.parse(
-    readFileSync(
-      new URL(
-        "../../../../../../../deepagents/tests/fixtures/discovery_marking/gold.json",
-        import.meta.url,
-      ),
-      "utf8",
+// The scanner fixture test verifies this gold file against the fixture source lines.
+type GoldLocations = Record<
+  string,
+  { path: string; start: number; end: number }[]
+>;
+const gold = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../../../../deepagents/tests/fixtures/discovery_marking/gold.json",
+      import.meta.url,
     ),
-  );
+    "utf8",
+  ),
+) as GoldLocations;
 
 // Strip fixture coverage noise so tests can control every input to candidate state and matching.
 const emptyDiscovery: SubmitRepositoryDiscovery = {
@@ -155,14 +159,20 @@ describe("buildRepositoryDiscoveryRuleCandidates", () => {
     },
   );
 
-  it("matches 100 rules against 4,000 ranges in under 1,500 ms", () => {
-    // Keep fixture-style text and incidental matches so timing includes candidate output and hashing.
-    const sourceRanges = Array.from({ length: 4_000 }, (_, index) =>
-      range(index, {
-        explanation:
-          media.sourceRanges[index % media.sourceRanges.length].explanation,
-      }),
-    );
+  it("reuses normalized range text across 100 rules and 4,000 ranges", () => {
+    // Count reads on each input range to detect repeated normalization under any CI load.
+    const explanationReads = Array<number>(4_000).fill(0);
+    const sourceRanges = explanationReads.map((_, index): WorkerRange => {
+      const fixtureRange =
+        media.sourceRanges[index % media.sourceRanges.length];
+      return {
+        ...range(index),
+        get explanation() {
+          explanationReads[index] += 1;
+          return fixtureRange.explanation;
+        },
+      };
+    });
     const rules = Array.from({ length: 100 }, (_, index) =>
       rule(
         [
@@ -175,11 +185,10 @@ describe("buildRepositoryDiscoveryRuleCandidates", () => {
         index,
       ),
     );
-    const start = performance.now();
     const result = match({ ...emptyDiscovery, sourceRanges }, rules);
-    const elapsedMs = performance.now() - start;
     expect(result.ruleCandidates).toHaveLength(50);
-    expect(elapsedMs).toBeLessThan(1_500);
+    // Each explanation is read once for normalization and once for the output copy.
+    expect(new Set(explanationReads)).toEqual(new Set([2]));
   }, 15_000);
 });
 
