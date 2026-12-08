@@ -63,6 +63,7 @@ Use the same bounded sequence for every rule, including after context compaction
   commit is the baseline. You can read and search it; you cannot change it.
 - Every selected AssessmentRule needs a supported current decision before request completion; a material
   unresolved fact requires further investigation or the native human interrupt, never a forced verdict.
+  A null `auditRequest` means this run is authorized for the whole pinned Rule Set; it is not a missing permission and needs no new request.
   `get_assessment_context` shows each rule's coverage state and the facts/evidence already accepted.
   Always call it first: you may be resuming after a restart, and everything you accepted before
   is there. Preserve that history and reload it rather than relying on memory. Acceptance records

@@ -77,6 +77,7 @@ Use the same bounded sequence for every rule, including after context compaction
   unresolved fact requires further investigation or the native human interrupt, never a forced verdict.
   `get_assessment_context` returns the authorized `auditRequest`, a coverage summary and the
   facts/evidence already accepted. Always call it first: you may be resuming after a restart.
+  A null `auditRequest` means this run is authorized for the whole pinned Rule Set; it is not a missing permission and needs no new request.
   Read per-rule states with `get_assessment_coverage(snapshot_token, offset, limit)`, using
   `coverageSummary.snapshotToken`. Pages retain exact rule versions and decision identities/revisions.
   Follow `nextOffset` to inspect the authorized inventory incrementally; a page or summary never
