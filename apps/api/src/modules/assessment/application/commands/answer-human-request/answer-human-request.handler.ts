@@ -19,6 +19,7 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   HUMAN_FACT_PROPOSAL_STATUSES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_RESOLUTION_BOOLEAN_VALUES,
   HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR,
   humanAnswerAuditSchema,
   type AnswerAssessmentHumanRequestResult,
@@ -230,8 +231,16 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       const choices = z
         .array(z.object({ value: z.string(), label: z.string() }))
         .parse(row.choices);
+      // Stored requests can have no choices. The customer then gets true/false for BOOLEAN
+      // and free text for MULTI_SELECT, so accept exactly those answers.
+      const offeredValues =
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN &&
+        choices.length === 0
+          ? Object.values<string>(HUMAN_RESOLUTION_BOOLEAN_VALUES)
+          : choices.map((choice) => choice.value);
       const multiSelect =
-        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT;
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT &&
+        choices.length > 0;
       const selectedValues =
         answer === null
           ? []
@@ -248,7 +257,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       if (
         structured &&
         answer !== null &&
-        selectedChoices.length !== selectedValues.length
+        (new Set(selectedValues).size !== selectedValues.length ||
+          !selectedValues.every((value) => offeredValues.includes(value)))
       ) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,

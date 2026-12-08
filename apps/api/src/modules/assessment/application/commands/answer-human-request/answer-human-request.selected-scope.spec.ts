@@ -606,6 +606,32 @@ describe("shared human answers inside a selected audit", () => {
     expect(f.tx.assessmentCaseFact.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, "true"],
+    [HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, "false"],
+    [HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT, "Web and email"],
+  ])(
+    "accepts an answer to a stored %s request without choices: %s",
+    async (controlType, answer) => {
+      const f = fixture();
+      Object.assign(f.request, { controlType, choices: [] });
+      const result = await f.handler.execute(f.input(false, answer));
+      expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    },
+  );
+
+  it("rejects a non-boolean answer to a boolean request without choices", async () => {
+    const f = fixture();
+    Object.assign(f.request, {
+      controlType: HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN,
+      choices: [],
+    });
+    await expect(
+      f.handler.execute(f.input(false, "maybe")),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(f.tx.assessmentCaseFact.create).not.toHaveBeenCalled();
+  });
+
   it("persists only the chosen multiple options as the customer fact", async () => {
     const f = fixture();
     Object.assign(f.request, {
