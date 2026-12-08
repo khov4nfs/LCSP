@@ -1,0 +1,1712 @@
+{
+  "exportedAt": "2026-12-03T07:43:38.221Z",
+  "source": "Local PostgreSQL snapshot read through the database configuration of the running LCSP API",
+  "assessment": {
+    "id": "4a8339a6-69d9-41af-86d4-559da86fb50f",
+    "name": "https://github.com/khov4nfs/LCSP",
+    "caseRevision": 7,
+    "auditRequestRevision": 1,
+    "auditMode": "CUSTOMER_SELECTED",
+    "repositorySnapshotId": "bf1e1062-226f-471d-9044-7c5b721c948f",
+    "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+    "repositorySetDigest": "sha256:a16586f6f26ff26386504ae959904f645931dc85dd156e56fd4f25781560fdac",
+    "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+    "ruleSetVersion": "luat-ai-viet-nam.v1.p1",
+    "ruleSetDigest": "0f0a4037d20952352b2c00cbb83233b1773ec7f9ade30c08eff601a5d708cb34",
+    "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+    "legalSourceVersion": "luat-ai-viet-nam.v1"
+  },
+  "runtime": {
+    "executionState": "RUNNING",
+    "currentAuditRequestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+    "startedAt": "2026-12-03T04:01:38.676Z",
+    "updatedAt": "2026-12-03T06:18:34.518Z",
+    "hasLiveLease": false
+  },
+  "questionCounts": [
+    {
+      "status": "RESOLVED",
+      "count": 7
+    }
+  ],
+  "rules": [
+    {
+      "assessmentRuleId": "036f9255-af3c-412f-ad44-7287a383e5d5:assessment-rule-1",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 0,
+      "concept": "Không che giấu, tẩy xóa hoặc làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo",
+      "legalIntent": "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.",
+      "applicabilityGuidance": "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1\nProposition: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nModality: PROHIBITION\nAction: che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1\nProposition: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nModality: PROHIBITION\nAction: che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]",
+          "criterionId": "036f9255-af3c-412f-ad44-7287a383e5d5:criterion-1",
+          "investigationFocus": "Kiểm tra các đường đi và phép biến đổi của thông tin, nhãn hoặc cảnh báo bắt buộc để tìm dấu hiệu bị loại bỏ, ẩn đi hoặc thay đổi sai lệch; xác định căn cứ bắt buộc của đối tượng từ nguồn pháp lý hoặc bằng chứng nghiệp vụ tương ứng.",
+          "legalRequirementIds": [
+            "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Không che giấu, tẩy xóa hoặc làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1\nProposition: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nModality: PROHIBITION\nAction: che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]",
+            "criterionId": "036f9255-af3c-412f-ad44-7287a383e5d5:criterion-1",
+            "investigationFocus": "Kiểm tra các đường đi và phép biến đổi của thông tin, nhãn hoặc cảnh báo bắt buộc để tìm dấu hiệu bị loại bỏ, ẩn đi hoặc thay đổi sai lệch; xác định căn cứ bắt buộc của đối tượng từ nguồn pháp lý hoặc bằng chứng nghiệp vụ tương ứng.",
+            "legalRequirementIds": [
+              "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1"
+            ]
+          }
+        ],
+        "keywords": [
+          "che giấu",
+          "công khai",
+          "minh bạch",
+          "giải trình",
+          "tẩy xóa",
+          "làm sai lệch",
+          "thông tin bắt buộc",
+          "nhãn bắt buộc",
+          "cảnh báo bắt buộc",
+          "trí tuệ nhân tạo"
+        ],
+        "patterns": [
+          "Đường đi làm mất thông tin, nhãn hoặc cảnh báo bắt buộc trước khi xuất hoặc hiển thị.",
+          "Phép biến đổi giá trị, nội dung hoặc trạng thái của thông tin, nhãn hoặc cảnh báo bắt buộc.",
+          "Cấu hình hoặc điều kiện thực thi có tác dụng ẩn, xóa hoặc làm sai lệch nội dung bắt buộc."
+        ],
+        "commonApis": [
+          "API hoặc giao diện công khai thông tin, nhãn và cảnh báo của hệ thống"
+        ],
+        "legalIntent": "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.",
+        "graphQueries": [
+          {
+            "name": "Luồng thông tin, nhãn và cảnh báo bắt buộc",
+            "direction": "BOTH",
+            "followEdges": [
+              "READS",
+              "TRANSFORMS",
+              "FILTERS",
+              "EMITS",
+              "CONFIGURED_BY"
+            ],
+            "semanticTypes": [
+              "MANDATORY_INFORMATION",
+              "TRANSPARENCY_INFORMATION",
+              "ACCOUNTABILITY_INFORMATION",
+              "MANDATORY_LABEL",
+              "MANDATORY_WARNING",
+              "CONTENT_TRANSFORMATION",
+              "OUTPUT"
+            ],
+            "stopNodeTypes": [
+              "OUTPUT",
+              "USER_INTERFACE",
+              "EXTERNAL_INTERFACE",
+              "LOG",
+              "STORAGE"
+            ],
+            "startNodeTypes": [
+              "SOURCE_CODE",
+              "CONFIGURATION",
+              "INPUT",
+              "MODEL_OUTPUT",
+              "MANDATORY_INFORMATION",
+              "MANDATORY_LABEL",
+              "MANDATORY_WARNING"
+            ]
+          }
+        ],
+        "edgeStrategies": [
+          "Theo dõi luồng dữ liệu từ nguồn thông tin, nhãn hoặc cảnh báo đến điểm hiển thị, xuất hoặc truyền đạt.",
+          "So sánh giá trị trước và sau các bước xử lý, lọc, biến đổi và cấu hình triển khai.",
+          "Kiểm tra các nhánh điều kiện có thể ẩn, xóa hoặc sửa nội dung bắt buộc."
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5"
+        ],
+        "commonLibraries": [
+          "Thư viện xử lý nội dung, nhãn hoặc cảnh báo được hệ thống sử dụng"
+        ],
+        "targetNodeTypes": [
+          "OUTPUT",
+          "USER_INTERFACE",
+          "EXTERNAL_INTERFACE",
+          "LOG",
+          "STORAGE"
+        ],
+        "assessmentRuleId": "036f9255-af3c-412f-ad44-7287a383e5d5:assessment-rule-1",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "036f9255-af3c-412f-ad44-7287a383e5d5:criterion-1"
+          }
+        ],
+        "negativeEvidence": [
+          "Không tìm thấy đường đi hoặc phép biến đổi làm ẩn, xóa hoặc thay đổi đối tượng không chứng minh được rằng đối tượng đó là thông tin, nhãn hoặc cảnh báo bắt buộc.",
+          "Thông tin, nhãn hoặc cảnh báo chỉ không xuất hiện trong artefact được kiểm tra không đủ để kết luận có hành vi che giấu nếu chưa xác định nghĩa vụ công khai, minh bạch hoặc giải trình."
+        ],
+        "requiredEvidence": [
+          "Mã nguồn và cấu hình liên quan đến việc tạo, biến đổi, lọc, hiển thị, xuất hoặc truyền đạt thông tin, nhãn và cảnh báo.",
+          "Kết quả kiểm thử hoặc kiểm tra runtime so sánh nội dung trước và sau xử lý.",
+          "Căn cứ xác định đối tượng nào là thông tin, nhãn hoặc cảnh báo bắt buộc trong hoạt động được kiểm tra."
+        ],
+        "semanticAuthority": "CLAIM_DERIVED",
+        "startingNodeTypes": [
+          "SOURCE_CODE",
+          "CONFIGURATION",
+          "INPUT",
+          "MODEL_OUTPUT",
+          "MANDATORY_INFORMATION",
+          "MANDATORY_LABEL",
+          "MANDATORY_WARNING"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Xác định liệu hệ thống có che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình hay không.",
+          "Xác định liệu hệ thống có tẩy xóa hoặc làm sai lệch thông tin, nhãn hoặc cảnh báo bắt buộc hay không.",
+          "Phân biệt việc thiếu bằng chứng về tính bắt buộc với bằng chứng cho thấy hành vi bị cấm."
+        ],
+        "supportingEvidence": [
+          "Lịch sử phiên bản, artefact build và cấu hình triển khai để đối chiếu việc thay đổi hoặc loại bỏ thông tin, nhãn, cảnh báo.",
+          "Log vận hành và kết quả kiểm thử cho thấy nội dung thực tế được hiển thị hoặc truyền đạt."
+        ],
+        "legalRequirementIds": [
+          "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1\nProposition: Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nModality: PROHIBITION\nAction: che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]\nApplicability condition 1: Chủ thể thực hiện hoạt động trí tuệ nhân tạo\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-5\",\"sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a\"]"
+      },
+      "sourceFingerprint": "3b13dc0eed35986470cf6c6747303a94f948c1587c03f49f4c3047dab4858a52",
+      "contentDigest": "8625c8ce6190dfc7999540d62163324d7095da7f134745a06581e60f0fc8b39c",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1"
+      ],
+      "coverage": {
+        "assessmentRuleId": "036f9255-af3c-412f-ad44-7287a383e5d5:assessment-rule-1",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "INVESTIGATING",
+        "currentDecisionId": null,
+        "decisionRevision": 0,
+        "updatedAt": "2026-12-03T04:01:38.113Z"
+      },
+      "currentDecision": null
+    },
+    {
+      "assessmentRuleId": "445dba3c-28fa-4ffb-b057-799049318dad:ar-data-lawful-ai-lifecycle",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 1,
+      "concept": "Tính hợp pháp của việc thu thập, xử lý và sử dụng dữ liệu trong toàn bộ vòng đời hệ thống AI",
+      "legalIntent": "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+      "applicabilityGuidance": "LegalRequirement: 445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9\nProposition: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Thu thập, xử lý hoặc sử dụng dữ liệu cho các mục đích phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]\nApplicability condition 1: Chủ thể thực hiện việc thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: 445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9\nProposition: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Thu thập, xử lý hoặc sử dụng dữ liệu cho các mục đích phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]\nApplicability condition 1: Chủ thể thực hiện việc thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]",
+          "criterionId": "445dba3c-28fa-4ffb-b057-799049318dad:criterion-data-use-lawfulness",
+          "investigationFocus": "Đối chiếu các đường đi và mục đích sử dụng dữ liệu trong phát triển, huấn luyện, kiểm thử và vận hành với căn cứ và giới hạn pháp lý áp dụng cho dữ liệu, dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+          "legalRequirementIds": [
+            "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Tính hợp pháp của việc thu thập, xử lý và sử dụng dữ liệu trong toàn bộ vòng đời hệ thống AI",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9\nProposition: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Thu thập, xử lý hoặc sử dụng dữ liệu cho các mục đích phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]\nApplicability condition 1: Chủ thể thực hiện việc thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]",
+            "criterionId": "445dba3c-28fa-4ffb-b057-799049318dad:criterion-data-use-lawfulness",
+            "investigationFocus": "Đối chiếu các đường đi và mục đích sử dụng dữ liệu trong phát triển, huấn luyện, kiểm thử và vận hành với căn cứ và giới hạn pháp lý áp dụng cho dữ liệu, dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+            "legalRequirementIds": [
+              "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9"
+            ]
+          }
+        ],
+        "keywords": [
+          "thu thập dữ liệu",
+          "xử lý dữ liệu",
+          "sử dụng dữ liệu",
+          "phát triển AI",
+          "huấn luyện AI",
+          "kiểm thử AI",
+          "vận hành AI",
+          "dữ liệu cá nhân",
+          "sở hữu trí tuệ",
+          "an ninh mạng"
+        ],
+        "patterns": [
+          "Luồng dữ liệu được sử dụng cho phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống AI",
+          "Nguồn gốc, mục đích và phạm vi sử dụng dữ liệu không phù hợp với các yêu cầu pháp luật liên quan",
+          "Cùng một tập dữ liệu được tái sử dụng qua nhiều giai đoạn AI mà không có căn cứ hoặc kiểm soát pháp lý tương ứng"
+        ],
+        "commonApis": [
+          "API quản lý pipeline dữ liệu",
+          "API kho dữ liệu hoặc metadata",
+          "API dịch vụ suy luận và runtime"
+        ],
+        "legalIntent": "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+        "graphQueries": [
+          {
+            "name": "Truy nguyên dữ liệu qua vòng đời AI",
+            "direction": "FORWARD",
+            "followEdges": [
+              "FEEDS",
+              "PROCESSED_BY",
+              "USED_FOR_TRAINING",
+              "USED_FOR_TESTING",
+              "USED_FOR_OPERATION",
+              "INPUT_TO"
+            ],
+            "semanticTypes": [
+              "DATA_FLOW",
+              "TRAINING_DATA",
+              "TEST_DATA",
+              "OPERATIONAL_DATA",
+              "AI_SYSTEM"
+            ],
+            "stopNodeTypes": [
+              "AI_SYSTEM",
+              "MODEL",
+              "RUNTIME_ARTIFACT"
+            ],
+            "startNodeTypes": [
+              "DATA_SOURCE",
+              "DATASET",
+              "DATA_RECORD"
+            ]
+          },
+          {
+            "name": "Tìm mục đích và cấu hình sử dụng dữ liệu",
+            "direction": "BACKWARD",
+            "followEdges": [
+              "USES_DATA",
+              "CONFIGURED_WITH",
+              "GENERATES",
+              "DEPLOYS"
+            ],
+            "semanticTypes": [
+              "DATASET",
+              "DATA_SOURCE",
+              "PROCESSING_ACTIVITY",
+              "DATA_FLOW"
+            ],
+            "stopNodeTypes": [
+              "DATA_SOURCE",
+              "DATASET"
+            ],
+            "startNodeTypes": [
+              "AI_SYSTEM",
+              "MODEL",
+              "DATA_PIPELINE",
+              "RUNTIME_CONFIGURATION"
+            ]
+          }
+        ],
+        "edgeStrategies": [
+          "Truy nguyên quan hệ giữa nguồn dữ liệu, pipeline, mô hình, bộ kiểm thử và cấu hình runtime.",
+          "Đối chiếu các mục đích xử lý và phạm vi dữ liệu trên từng giai đoạn vòng đời.",
+          "Tách việc thiếu bằng chứng khỏi kết luận rằng hành vi trái pháp luật; yêu cầu bằng chứng pháp lý hoặc thực tế bổ sung khi cần."
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3"
+        ],
+        "commonLibraries": [
+          "Thư viện ETL hoặc xử lý dữ liệu",
+          "Thư viện huấn luyện và đánh giá mô hình",
+          "Thư viện kiểm soát truy cập hoặc quản trị dữ liệu"
+        ],
+        "targetNodeTypes": [
+          "DATASET",
+          "DATA_RECORD",
+          "DATA_SOURCE",
+          "MODEL",
+          "AI_SYSTEM",
+          "PROCESSING_ACTIVITY",
+          "RUNTIME_ARTIFACT"
+        ],
+        "assessmentRuleId": "445dba3c-28fa-4ffb-b057-799049318dad:ar-data-lawful-ai-lifecycle",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "445dba3c-28fa-4ffb-b057-799049318dad:criterion-data-use-lawfulness"
+          }
+        ],
+        "negativeEvidence": [
+          "Không xác định được luồng dữ liệu hoặc mục đích sử dụng cho bất kỳ giai đoạn nào.",
+          "Không có bằng chứng repository hoặc vận hành cho thấy dữ liệu được thu thập, xử lý hoặc sử dụng cho hệ thống AI."
+        ],
+        "requiredEvidence": [
+          "Định nghĩa nguồn dữ liệu, luồng xử lý và cấu hình sử dụng dữ liệu trong phát triển, huấn luyện, kiểm thử và vận hành.",
+          "Mã nguồn, cấu hình, kiểm thử và hiện vật runtime thể hiện mục đích hoặc phạm vi xử lý dữ liệu."
+        ],
+        "startingNodeTypes": [
+          "AI_SYSTEM",
+          "DATASET",
+          "DATA_SOURCE",
+          "DATA_PIPELINE",
+          "MODEL",
+          "TEST_ARTIFACT",
+          "RUNTIME_CONFIGURATION"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Xác định dữ liệu nào được thu thập, xử lý hoặc sử dụng cho từng giai đoạn của hệ thống AI.",
+          "Truy nguyên nguồn, mục đích và đường đi của dữ liệu từ đầu vào đến mô hình, kiểm thử và runtime.",
+          "Phát hiện bằng chứng cho thấy việc sử dụng dữ liệu có thể trái với một trong các lĩnh vực pháp luật được điều khoản dẫn chiếu."
+        ],
+        "supportingEvidence": [
+          "Lịch sử thay đổi pipeline hoặc cấu hình dữ liệu.",
+          "Tài liệu kỹ thuật xác định tập dữ liệu và mục đích sử dụng."
+        ],
+        "legalRequirementIds": [
+          "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: 445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9\nProposition: Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Chủ thể thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Thu thập, xử lý hoặc sử dụng dữ liệu cho các mục đích phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]\nApplicability condition 1: Chủ thể thực hiện việc thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-3\",\"sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb\"]"
+      },
+      "sourceFingerprint": "8903d4a27ee370627bca9ad922bbae420313cec0466d602581b34e8411a60002",
+      "contentDigest": "bee02efa83e96af789e9cb6f201a840aeb60ee775b1ce7410985c33b9de8d6f8",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9"
+      ],
+      "coverage": {
+        "assessmentRuleId": "445dba3c-28fa-4ffb-b057-799049318dad:ar-data-lawful-ai-lifecycle",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "INVESTIGATING",
+        "currentDecisionId": null,
+        "decisionRevision": 0,
+        "updatedAt": "2026-12-02T17:25:35.941Z"
+      },
+      "currentDecision": null
+    },
+    {
+      "assessmentRuleId": "626f59be-4306-415f-9b20-e16db466db2d:AR-1",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 2,
+      "concept": "Sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng có chủ đích và có hệ thống",
+      "legalIntent": "626f59be-4306-415f-9b20-e16db466db2d:LR-1: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+      "applicabilityGuidance": "LegalRequirement: 626f59be-4306-415f-9b20-e16db466db2d:LR-1\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]\nApplicability condition 1: Chủ thể là tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nQualifier 1: Hành vi sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật phải nhằm lừa dối hoặc thao túng nhận thức, hành vi của con người.\nQualifier 2: Việc lừa dối hoặc thao túng phải được thực hiện một cách có chủ đích và có hệ thống.\nQualifier 3: Hành vi phải gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: 626f59be-4306-415f-9b20-e16db466db2d:LR-1\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]\nApplicability condition 1: Chủ thể là tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nQualifier 1: Hành vi sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật phải nhằm lừa dối hoặc thao túng nhận thức, hành vi của con người.\nQualifier 2: Việc lừa dối hoặc thao túng phải được thực hiện một cách có chủ đích và có hệ thống.\nQualifier 3: Hành vi phải gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]",
+          "criterionId": "626f59be-4306-415f-9b20-e16db466db2d:CR-1",
+          "investigationFocus": "Kiểm tra việc hệ thống sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật và liệu chức năng, cấu hình hoặc luồng vận hành có hỗ trợ việc lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, trong bối cảnh gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+          "legalRequirementIds": [
+            "626f59be-4306-415f-9b20-e16db466db2d:LR-1"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng có chủ đích và có hệ thống",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 626f59be-4306-415f-9b20-e16db466db2d:LR-1\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]\nApplicability condition 1: Chủ thể là tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nQualifier 1: Hành vi sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật phải nhằm lừa dối hoặc thao túng nhận thức, hành vi của con người.\nQualifier 2: Việc lừa dối hoặc thao túng phải được thực hiện một cách có chủ đích và có hệ thống.\nQualifier 3: Hành vi phải gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]",
+            "criterionId": "626f59be-4306-415f-9b20-e16db466db2d:CR-1",
+            "investigationFocus": "Kiểm tra việc hệ thống sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật và liệu chức năng, cấu hình hoặc luồng vận hành có hỗ trợ việc lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, trong bối cảnh gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+            "legalRequirementIds": [
+              "626f59be-4306-415f-9b20-e16db466db2d:LR-1"
+            ]
+          }
+        ],
+        "keywords": [
+          "yếu tố giả mạo",
+          "mô phỏng người",
+          "mô phỏng sự kiện thật",
+          "lừa dối",
+          "thao túng nhận thức",
+          "thao túng hành vi",
+          "có chủ đích",
+          "có hệ thống",
+          "tổn hại nghiêm trọng"
+        ],
+        "patterns": [
+          "Chức năng hoặc luồng xử lý tạo, chọn, biến đổi hoặc trình bày nội dung giả mạo/mô phỏng người hoặc sự kiện thật trong bối cảnh có thể tác động đến nhận thức hoặc hành vi của con người.",
+          "Cấu hình, mã nguồn hoặc kiểm thử cho thấy mục tiêu, quy tắc hoặc điều kiện vận hành được thiết kế có chủ đích và có hệ thống để đánh lừa hoặc thao túng người dùng.",
+          "Luồng triển khai hoặc vận hành cho thấy việc sử dụng yếu tố giả mạo/mô phỏng gắn với tình huống có nguy cơ gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người."
+        ],
+        "commonApis": [
+          "Content generation and transformation interfaces",
+          "User interaction and presentation interfaces"
+        ],
+        "legalIntent": "626f59be-4306-415f-9b20-e16db466db2d:LR-1: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+        "graphQueries": [
+          {
+            "name": "Truy vấn hành vi bị cấm theo luồng hệ thống",
+            "direction": "FORWARD",
+            "followEdges": [
+              "GENERATES",
+              "TRANSFORMS",
+              "PRESENTS",
+              "TARGETS",
+              "INFLUENCES",
+              "CAUSES"
+            ],
+            "semanticTypes": [
+              "DEEPFAKE",
+              "SIMULATED_PERSON",
+              "SIMULATED_REAL_EVENT",
+              "DECEPTION",
+              "MANIPULATION",
+              "SERIOUS_HARM"
+            ],
+            "stopNodeTypes": [
+              "HUMAN_SUBJECT",
+              "RIGHTS_IMPACT",
+              "HARM_EVENT"
+            ],
+            "startNodeTypes": [
+              "AI_SYSTEM",
+              "MODEL",
+              "APPLICATION"
+            ]
+          }
+        ],
+        "edgeStrategies": [
+          "Theo dõi dữ liệu và luồng điều khiển từ hệ thống đến nội dung giả mạo/mô phỏng, tương tác con người và tác động."
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b"
+        ],
+        "commonLibraries": [
+          "Content generation or transformation libraries",
+          "Model inference and multimodal processing libraries"
+        ],
+        "targetNodeTypes": [
+          "CONTENT",
+          "HUMAN_SUBJECT",
+          "RIGHTS_IMPACT",
+          "HARM_EVENT"
+        ],
+        "assessmentRuleId": "626f59be-4306-415f-9b20-e16db466db2d:AR-1",
+        "negativeEvidence": [
+          "Bằng chứng hệ thống cho thấy không có chức năng hoặc luồng thuộc hành vi bị cấm trong phạm vi điều tra."
+        ],
+        "requiredEvidence": [
+          "Mã nguồn, mô hình, cấu hình và kiểm thử liên quan đến việc tạo, biến đổi hoặc trình bày yếu tố giả mạo/mô phỏng.",
+          "Bằng chứng vận hành về luồng tương tác và tác động liên quan."
+        ],
+        "semanticAuthority": "CLAIM_DERIVED",
+        "startingNodeTypes": [
+          "AI_SYSTEM",
+          "MODEL",
+          "APPLICATION"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Xác định hệ thống có sử dụng yếu tố giả mạo hoặc mô phỏng người hay sự kiện thật hay không.",
+          "Xác định mục đích và tính có chủ đích, có hệ thống của hành vi lừa dối hoặc thao túng qua mã nguồn, cấu hình, kiểm thử và bằng chứng vận hành.",
+          "Đánh giá các bằng chứng hệ thống liên quan đến nguy cơ hoặc sự kiện gây tổn hại nghiêm trọng, đồng thời không coi riêng bằng chứng phần mềm là bằng chứng đầy đủ về ý định chủ quan hoặc tổn hại thực tế."
+        ],
+        "supportingEvidence": [
+          "Đặc tả thiết kế, kết quả kiểm thử và bằng chứng bối cảnh về mục tiêu hoặc tác động."
+        ],
+        "legalRequirementIds": [
+          "626f59be-4306-415f-9b20-e16db466db2d:LR-1"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: 626f59be-4306-415f-9b20-e16db466db2d:LR-1\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]\nApplicability condition 1: Chủ thể là tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nQualifier 1: Hành vi sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật phải nhằm lừa dối hoặc thao túng nhận thức, hành vi của con người.\nQualifier 2: Việc lừa dối hoặc thao túng phải được thực hiện một cách có chủ đích và có hệ thống.\nQualifier 3: Hành vi phải gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-b\",\"sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41\"]"
+      },
+      "sourceFingerprint": "3bde2170c33bf85bbef0e6ca4f2b2ebca55a79fdfb0184225288d6cafde7caf5",
+      "contentDigest": "5962d5857213d4c395d70f5e270390775c16c8263f0f3547fecb96cb4cbc9066",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "626f59be-4306-415f-9b20-e16db466db2d:LR-1"
+      ],
+      "coverage": {
+        "assessmentRuleId": "626f59be-4306-415f-9b20-e16db466db2d:AR-1",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "INVESTIGATING",
+        "currentDecisionId": null,
+        "decisionRevision": 0,
+        "updatedAt": "2026-12-02T17:05:30.043Z"
+      },
+      "currentDecision": null
+    },
+    {
+      "assessmentRuleId": "79517892-48fa-4ce5-916f-ca0f98324bcf:AR-1",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 3,
+      "concept": "Kiểm soát của con người, an toàn, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát hệ thống AI",
+      "legalIntent": "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+      "applicabilityGuidance": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+          "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-1",
+          "investigationFocus": "Kiểm tra khả năng con người duy trì kiểm soát và can thiệp đối với các quyết định và hành vi của hệ thống, và kiểm tra dấu hiệu hệ thống thay thế thẩm quyền hoặc trách nhiệm của con người.",
+          "legalRequirementIds": [
+            "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+          ]
+        },
+        {
+          "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+          "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-2",
+          "investigationFocus": "Kiểm tra bằng chứng kỹ thuật về an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin trong phát triển, triển khai và vận hành.",
+          "legalRequirementIds": [
+            "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+          ]
+        },
+        {
+          "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+          "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-3",
+          "investigationFocus": "Kiểm tra khả năng kiểm tra và giám sát quá trình phát triển và vận hành bằng các artefact kỹ thuật và bằng chứng runtime phù hợp.",
+          "legalRequirementIds": [
+            "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Kiểm soát của con người, an toàn, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát hệ thống AI",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-1",
+            "investigationFocus": "Kiểm tra khả năng con người duy trì kiểm soát và can thiệp đối với các quyết định và hành vi của hệ thống, và kiểm tra dấu hiệu hệ thống thay thế thẩm quyền hoặc trách nhiệm của con người.",
+            "legalRequirementIds": [
+              "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-2",
+            "investigationFocus": "Kiểm tra bằng chứng kỹ thuật về an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin trong phát triển, triển khai và vận hành.",
+            "legalRequirementIds": [
+              "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-3",
+            "investigationFocus": "Kiểm tra khả năng kiểm tra và giám sát quá trình phát triển và vận hành bằng các artefact kỹ thuật và bằng chứng runtime phù hợp.",
+            "legalRequirementIds": [
+              "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+            ]
+          }
+        ],
+        "keywords": [
+          "trí tuệ nhân tạo",
+          "kiểm soát con người",
+          "can thiệp của con người",
+          "quyết định",
+          "hành vi",
+          "an toàn hệ thống",
+          "an ninh dữ liệu",
+          "bảo mật thông tin",
+          "kiểm tra",
+          "giám sát",
+          "phát triển",
+          "vận hành"
+        ],
+        "patterns": [
+          "Luồng quyết định hoặc hành vi của hệ thống có cơ chế cho phép con người duy trì kiểm soát và can thiệp phù hợp với mọi quyết định, hành vi được hệ thống thực hiện.",
+          "Thiết kế, cấu hình và kiểm thử thể hiện các biện pháp bảo đảm an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin.",
+          "Có khả năng kiểm tra và giám sát các quá trình phát triển và vận hành của hệ thống AI.",
+          "Hệ thống không được thiết kế hoặc vận hành để thay thế thẩm quyền và trách nhiệm của con người."
+        ],
+        "commonApis": [],
+        "legalIntent": "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+        "graphQueries": [
+          {
+            "name": "human-control-and-intervention",
+            "direction": "BOTH",
+            "followEdges": [
+              "MAKES_DECISION",
+              "PERFORMS_ACTION",
+              "CONTROLLED_BY",
+              "INTERVENED_BY",
+              "CONFIGURED_BY",
+              "TESTED_BY"
+            ],
+            "semanticTypes": [
+              "HUMAN_CONTROL",
+              "HUMAN_INTERVENTION",
+              "DECISION",
+              "SYSTEM_ACTION"
+            ],
+            "stopNodeTypes": [
+              "EXTERNAL_ORGANIZATION_ONLY"
+            ],
+            "startNodeTypes": [
+              "AI_SYSTEM",
+              "DECISION_FLOW"
+            ]
+          },
+          {
+            "name": "security-and-lifecycle-observability",
+            "direction": "BOTH",
+            "followEdges": [
+              "IMPLEMENTS",
+              "CONFIGURES",
+              "PROTECTS",
+              "MONITORS",
+              "AUDITS",
+              "DEPLOYED_AS",
+              "OPERATES_IN"
+            ],
+            "semanticTypes": [
+              "SYSTEM_SAFETY",
+              "DATA_SECURITY",
+              "INFORMATION_CONFIDENTIALITY",
+              "INSPECTION",
+              "SUPERVISION",
+              "DEVELOPMENT",
+              "OPERATION"
+            ],
+            "stopNodeTypes": [
+              "UNRELATED_SYSTEM"
+            ],
+            "startNodeTypes": [
+              "AI_SYSTEM",
+              "SOURCE_CODE",
+              "CONFIGURATION"
+            ]
+          }
+        ],
+        "edgeStrategies": [
+          "Theo dõi luồng quyết định và hành vi từ đầu vào đến đầu ra để xác định điểm kiểm soát hoặc can thiệp của con người.",
+          "Kiểm tra cấu hình triển khai, kiểm thử và các kiểm soát runtime liên quan đến an toàn, dữ liệu và bảo mật.",
+          "Đối chiếu artefact phát triển với dấu vết vận hành để xác định khả năng kiểm tra và giám sát xuyên suốt vòng đời."
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2"
+        ],
+        "commonLibraries": [],
+        "targetNodeTypes": [
+          "HUMAN_CONTROL",
+          "HUMAN_INTERVENTION",
+          "SYSTEM_SAFETY",
+          "DATA_SECURITY",
+          "INFORMATION_CONFIDENTIALITY",
+          "INSPECTION",
+          "SUPERVISION"
+        ],
+        "assessmentRuleId": "79517892-48fa-4ce5-916f-ca0f98324bcf:AR-1",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-1"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-2"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "79517892-48fa-4ce5-916f-ca0f98324bcf:CR-3"
+          }
+        ],
+        "negativeEvidence": [
+          "Bằng chứng kỹ thuật cho thấy thiếu kiểm soát hoặc can thiệp của con người, thiếu bảo vệ an toàn/dữ liệu/thông tin, hoặc thiếu khả năng kiểm tra và giám sát."
+        ],
+        "requiredEvidence": [
+          "Mã nguồn, cấu hình, kiểm thử và artefact runtime liên quan đến CR-1, CR-2 và CR-3."
+        ],
+        "startingNodeTypes": [
+          "AI_SYSTEM",
+          "SOURCE_CODE",
+          "CONFIGURATION",
+          "TEST",
+          "RUNTIME_ARTIFACT"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Xác định từ mã nguồn, cấu hình và kiểm thử cách hệ thống duy trì quyền kiểm soát và khả năng can thiệp của con người đối với các quyết định và hành vi của hệ thống.",
+          "Kiểm tra các biện pháp kỹ thuật thể hiện trong artefact hệ thống liên quan đến an toàn hệ thống, an ninh dữ liệu và bảo mật thông tin.",
+          "Xác định khả năng kiểm tra và giám sát trong các giai đoạn phát triển và vận hành.",
+          "Tìm bằng chứng cho việc hệ thống thay thế hoặc làm suy giảm thẩm quyền, trách nhiệm và sự kiểm soát của con người."
+        ],
+        "supportingEvidence": [
+          "Hồ sơ vận hành hoặc quản trị dùng để bổ sung bối cảnh cho bằng chứng kỹ thuật."
+        ],
+        "legalRequirementIds": [
+          "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: 79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1\nProposition: Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\"}\nOperative proposition 1:\nActor: Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2\nModality: DUTY\nAction: Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.\nOperative source: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]\nApplicability condition 1: Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2.\nSource binding: [\"nghi-dinh-134\",\"art-4::cl-2\",\"sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee\"]"
+      },
+      "sourceFingerprint": "957f7f4eca4e3420e9f68b7a231755f77ffcad108861bad2054e337856177cd1",
+      "contentDigest": "26fe259864e46431df8393901557db1ca00189b15ff01f6ac7932d4b5ac634f3",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1"
+      ],
+      "coverage": {
+        "assessmentRuleId": "79517892-48fa-4ce5-916f-ca0f98324bcf:AR-1",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "INVESTIGATING",
+        "currentDecisionId": null,
+        "decisionRevision": 0,
+        "updatedAt": "2026-12-02T16:54:00.221Z"
+      },
+      "currentDecision": null
+    },
+    {
+      "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 4,
+      "concept": "Không lợi dụng điểm yếu của nhóm người dễ bị tổn thương để gây tổn hại",
+      "legalIntent": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.",
+      "applicabilityGuidance": "LegalRequirement: 873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1\nProposition: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1,2]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]\nApplicability condition 1: Chủ thể thực hiện một trong các hành vi phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nApplicability condition 2: Hệ thống được thực hiện nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm các nhóm được điều khoản liệt kê.\nApplicability condition 3: Mục đích của hành vi là gây tổn hại cho chính người thuộc nhóm dễ bị tổn thương hoặc người khác.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: 873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1\nProposition: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1,2]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]\nApplicability condition 1: Chủ thể thực hiện một trong các hành vi phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nApplicability condition 2: Hệ thống được thực hiện nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm các nhóm được điều khoản liệt kê.\nApplicability condition 3: Mục đích của hành vi là gây tổn hại cho chính người thuộc nhóm dễ bị tổn thương hoặc người khác.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]",
+          "criterionId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:criterion-1",
+          "investigationFocus": "Kiểm tra bằng chứng hệ thống về việc nhắm đến hoặc khai thác điểm yếu của một nhóm người dễ bị tổn thương trong một hành vi phát triển, cung cấp, triển khai hoặc sử dụng, cùng mối liên hệ với mục đích gây tổn hại cho chính họ hoặc người khác.",
+          "legalRequirementIds": [
+            "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Không lợi dụng điểm yếu của nhóm người dễ bị tổn thương để gây tổn hại",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1\nProposition: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1,2]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]\nApplicability condition 1: Chủ thể thực hiện một trong các hành vi phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nApplicability condition 2: Hệ thống được thực hiện nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm các nhóm được điều khoản liệt kê.\nApplicability condition 3: Mục đích của hành vi là gây tổn hại cho chính người thuộc nhóm dễ bị tổn thương hoặc người khác.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]",
+            "criterionId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:criterion-1",
+            "investigationFocus": "Kiểm tra bằng chứng hệ thống về việc nhắm đến hoặc khai thác điểm yếu của một nhóm người dễ bị tổn thương trong một hành vi phát triển, cung cấp, triển khai hoặc sử dụng, cùng mối liên hệ với mục đích gây tổn hại cho chính họ hoặc người khác.",
+            "legalRequirementIds": [
+              "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+            ]
+          }
+        ],
+        "keywords": [
+          "lợi dụng điểm yếu",
+          "nhóm người dễ bị tổn thương",
+          "trẻ em",
+          "người cao tuổi",
+          "người khuyết tật",
+          "dân tộc thiểu số",
+          "hệ thống trí tuệ nhân tạo",
+          "gây tổn hại"
+        ],
+        "patterns": [
+          "Luồng, cấu hình hoặc hành vi hệ thống nhắm đến hoặc khai thác đặc điểm dễ bị tổn thương để tạo ra hoặc gia tăng nguy cơ gây hại",
+          "Thiết kế, dữ liệu, chính sách điều khiển hoặc kiểm thử cho thấy hệ thống được định hướng sử dụng nhằm khai thác điểm yếu của nhóm được bảo vệ"
+        ],
+        "commonApis": [],
+        "legalIntent": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.",
+        "graphQueries": [],
+        "edgeStrategies": [
+          "Truy vết từ chức năng, cấu hình, dữ liệu kiểm thử hoặc hành vi runtime đến nhóm người dễ bị tổn thương và mục đích sử dụng",
+          "Phân biệt bằng chứng về khả năng hoặc hành vi của hệ thống với bằng chứng bên ngoài về ý định của tổ chức và thiệt hại thực tế"
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c"
+        ],
+        "commonLibraries": [],
+        "targetNodeTypes": [
+          "VULNERABLE_GROUP",
+          "HARM",
+          "USE_PURPOSE"
+        ],
+        "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:criterion-1"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [],
+        "semanticAuthority": "CLAIM_DERIVED",
+        "startingNodeTypes": [
+          "AI_SYSTEM",
+          "MODEL",
+          "FEATURE",
+          "CONFIGURATION",
+          "TEST_CASE",
+          "RUNTIME_EVENT"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Xác định hệ thống có được phát triển, cung cấp, triển khai hoặc sử dụng theo cách có mục đích lợi dụng điểm yếu của nhóm người dễ bị tổn thương hay không.",
+          "Xác định mối liên hệ có thể kiểm chứng giữa cơ chế hoặc hành vi hệ thống, nhóm được bảo vệ và mục đích gây tổn hại."
+        ],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: 873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1\nProposition: Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1,2]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo\nModality: PROHIBITION\nAction: Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]\nApplicability condition 1: Chủ thể thực hiện một trong các hành vi phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nApplicability condition 2: Hệ thống được thực hiện nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm các nhóm được điều khoản liệt kê.\nApplicability condition 3: Mục đích của hành vi là gây tổn hại cho chính người thuộc nhóm dễ bị tổn thương hoặc người khác.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-c\",\"sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd\"]"
+      },
+      "sourceFingerprint": "693126b8aa0d1b3f0a220106a07856f0ed16ea2967b556131712c83bf1600a00",
+      "contentDigest": "1bb2ff6055a9d3c9d910ca4bc5104d4a85cde9c2a540d7553aac5bec29988e83",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+      ],
+      "coverage": {
+        "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "RESOLVED",
+        "currentDecisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+        "decisionRevision": 1,
+        "updatedAt": "2026-12-03T04:02:48.389Z"
+      },
+      "currentDecision": {
+        "decisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+        "auditRequestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+        "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "decisionRevision": 1,
+        "state": "ACCEPTED",
+        "applicability": "NOT_APPLICABLE",
+        "compliance": null,
+        "decision": {
+          "scopeId": "ASSESSMENT",
+          "criteria": [],
+          "rationale": "The complete ALL applicability predicate is defeated by two affirmed customer facts: no vulnerable-group targeting and no harmful purpose. The rule is therefore not applicable; no criterion finding is submitted.",
+          "compliance": null,
+          "references": [
+            {
+              "type": "CONFIRMED_FACT",
+              "factId": "2bcc7f5e-4ae1-4299-928f-f9d0f7bdeac8",
+              "caseRevision": 7
+            },
+            {
+              "type": "CONFIRMED_FACT",
+              "factId": "1393c356-7037-44ac-985f-3f3a22667d03",
+              "caseRevision": 7
+            }
+          ],
+          "caseRevision": 7,
+          "applicability": "NOT_APPLICABLE",
+          "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+          "legalContextRefs": [
+            {
+              "legalContextId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+            }
+          ],
+          "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+          "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+          "applicabilityBasis": [
+            {
+              "kind": "APPLICABILITY_CONDITION",
+              "index": 0,
+              "finding": "ESTABLISHED",
+              "rationale": "Accepted customer fact establishes that the assessed AI is being developed and used in enterprise product auditing via source code.",
+              "references": [
+                {
+                  "type": "CONFIRMED_FACT",
+                  "factId": "85404efa-c381-4f63-9aa0-6a8338a135d5",
+                  "caseRevision": 7
+                }
+              ],
+              "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+            },
+            {
+              "kind": "APPLICABILITY_CONDITION",
+              "index": 1,
+              "finding": "REFUTED",
+              "rationale": "The customer expressly answered that the system is not designed or used to target or exploit vulnerabilities of the listed vulnerable groups.",
+              "references": [
+                {
+                  "type": "CONFIRMED_FACT",
+                  "factId": "2bcc7f5e-4ae1-4299-928f-f9d0f7bdeac8",
+                  "caseRevision": 7
+                }
+              ],
+              "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+            },
+            {
+              "kind": "APPLICABILITY_CONDITION",
+              "index": 2,
+              "finding": "REFUTED",
+              "rationale": "The customer expressly answered that the purpose is not to cause harm to vulnerable people or others.",
+              "references": [
+                {
+                  "type": "CONFIRMED_FACT",
+                  "factId": "1393c356-7037-44ac-985f-3f3a22667d03",
+                  "caseRevision": 7
+                }
+              ],
+              "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+            }
+          ],
+          "repositorySnapshotId": "bf1e1062-226f-471d-9044-7c5b721c948f",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1"
+        },
+        "createdAt": "2026-12-03T04:02:48.379Z",
+        "supersededAt": null,
+        "invalidatedAt": null
+      }
+    },
+    {
+      "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "ordinal": 5,
+      "concept": "Cấm hệ thống trí tuệ nhân tạo tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng",
+      "legalIntent": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.",
+      "applicabilityGuidance": "LegalRequirement: bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nModality: PROHIBITION\nAction: Phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]\nApplicability condition 1: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo được nêu trong quy định.\nQualifier 1: Nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]",
+      "criteria": [
+        {
+          "statement": "LegalRequirement: bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nModality: PROHIBITION\nAction: Phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]\nApplicability condition 1: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo được nêu trong quy định.\nQualifier 1: Nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]",
+          "criterionId": "bd301f36-073c-4b26-9db9-46c38ab8526d:criterion-fake-content-prohibited-behavior",
+          "investigationFocus": "Kiểm tra các đường dẫn tạo ra hoặc phổ biến nội dung giả mạo và các hiện vật cho thấy khả năng gây nguy hại nghiêm trọng đối với các lợi ích được nêu trong quy định.",
+          "legalRequirementIds": [
+            "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+          ]
+        }
+      ],
+      "contract": {
+        "concept": "Cấm hệ thống trí tuệ nhân tạo tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nModality: PROHIBITION\nAction: Phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]\nApplicability condition 1: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo được nêu trong quy định.\nQualifier 1: Nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]",
+            "criterionId": "bd301f36-073c-4b26-9db9-46c38ab8526d:criterion-fake-content-prohibited-behavior",
+            "investigationFocus": "Kiểm tra các đường dẫn tạo ra hoặc phổ biến nội dung giả mạo và các hiện vật cho thấy khả năng gây nguy hại nghiêm trọng đối với các lợi ích được nêu trong quy định.",
+            "legalRequirementIds": [
+              "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+            ]
+          }
+        ],
+        "keywords": [
+          "nội dung giả mạo",
+          "deepfake",
+          "tạo ra nội dung",
+          "phổ biến nội dung",
+          "an ninh quốc gia",
+          "trật tự",
+          "an toàn xã hội"
+        ],
+        "patterns": [
+          "Luồng tạo nội dung hoặc phổ biến nội dung có dấu hiệu phục vụ việc tạo ra hoặc phổ biến nội dung giả mạo",
+          "Cấu hình, mã nguồn hoặc kiểm thử không ngăn cản hành vi bị cấm khi các sự kiện liên quan đã được xác định"
+        ],
+        "commonApis": [
+          "API tạo nội dung",
+          "API xuất bản hoặc phân phối nội dung"
+        ],
+        "legalIntent": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.",
+        "graphQueries": [
+          {
+            "name": "fake-content-generation-and-distribution",
+            "direction": "FORWARD",
+            "followEdges": [
+              "GENERATES",
+              "PUBLISHES",
+              "DISTRIBUTES",
+              "CONFIGURED_BY",
+              "TESTED_BY"
+            ],
+            "semanticTypes": [
+              "AI-generated content",
+              "fake content",
+              "distribution",
+              "publishing",
+              "generation control"
+            ],
+            "stopNodeTypes": [
+              "EXTERNAL_AUTHORITY",
+              "UNRELATED_SYSTEM"
+            ],
+            "startNodeTypes": [
+              "AI_SYSTEM",
+              "APPLICATION",
+              "MODEL",
+              "DEPLOYMENT"
+            ]
+          }
+        ],
+        "edgeStrategies": [
+          "Theo dõi luồng từ hệ thống hoặc mô hình đến nội dung được tạo ra và các kênh phổ biến",
+          "Đối chiếu cấu hình, mã nguồn và kiểm thử với các đường dẫn tạo ra hoặc phổ biến nội dung giả mạo"
+        ],
+        "sourceChunkIds": [
+          "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d"
+        ],
+        "commonLibraries": [
+          "Thư viện sinh nội dung",
+          "Thư viện xử lý và phân phối phương tiện"
+        ],
+        "targetNodeTypes": [
+          "GENERATED_CONTENT",
+          "PUBLISHED_CONTENT",
+          "DISTRIBUTION_CHANNEL"
+        ],
+        "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "bd301f36-073c-4b26-9db9-46c38ab8526d:criterion-fake-content-prohibited-behavior"
+          }
+        ],
+        "negativeEvidence": [
+          "Không có đường dẫn hệ thống nào tạo ra hoặc phổ biến nội dung giả mạo trong phạm vi kiểm tra."
+        ],
+        "requiredEvidence": [
+          "Mã nguồn, cấu hình, kiểm thử và bằng chứng vận hành liên quan đến việc tạo ra hoặc phổ biến nội dung giả mạo."
+        ],
+        "startingNodeTypes": [
+          "AI_SYSTEM",
+          "APPLICATION",
+          "MODEL",
+          "DEPLOYMENT"
+        ],
+        "contextRelationIds": [],
+        "investigationGoals": [
+          "Điều tra riêng hành vi tạo ra và phổ biến nội dung giả mạo trên các giai đoạn phát triển, triển khai và vận hành."
+        ],
+        "supportingEvidence": [
+          "Đánh giá chuyên môn về tính giả mạo và khả năng gây nguy hại nghiêm trọng."
+        ],
+        "legalRequirementIds": [
+          "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+        ],
+        "unresolvedConditions": [],
+        "applicabilityGuidance": "LegalRequirement: bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487\nProposition: Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.\nModality: PROHIBITION\nAction: Phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.\nOperative source: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]\nApplicability condition 1: Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo được nêu trong quy định.\nQualifier 1: Nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội.\nSource binding: [\"nghi-dinh-134\",\"art-7::cl-2::pt-d\",\"sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959\"]"
+      },
+      "sourceFingerprint": "191e3cc82213e4f4571e241fff9b72d1b6722c89376bf056da79cae245f0ca8a",
+      "contentDigest": "bd46d44fdbaa34b8f899c440dff0899573b67e9ff539fa51d56cdd5786847e43",
+      "createdAt": "2026-12-01T04:30:00.536Z",
+      "legalRequirementIds": [
+        "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+      ],
+      "coverage": {
+        "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "resolutionState": "RESOLVED",
+        "currentDecisionId": "cf7eb2ad-4595-473b-aba6-c56de2f72ff8",
+        "decisionRevision": 1,
+        "updatedAt": "2026-12-03T04:02:48.481Z"
+      },
+      "currentDecision": {
+        "decisionId": "cf7eb2ad-4595-473b-aba6-c56de2f72ff8",
+        "auditRequestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+        "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+        "decisionRevision": 1,
+        "state": "ACCEPTED",
+        "applicability": "NOT_APPLICABLE",
+        "compliance": null,
+        "decision": {
+          "scopeId": "ASSESSMENT",
+          "criteria": [],
+          "rationale": "The customer-confirmed workflow does not create or disseminate fake content, so the complete applicability predicate for the selected prohibition is refuted. No criterion finding is submitted.",
+          "compliance": null,
+          "references": [
+            {
+              "type": "CONFIRMED_FACT",
+              "factId": "9de48d52-f787-4efb-ab68-fbcc7f049b31",
+              "caseRevision": 7
+            }
+          ],
+          "caseRevision": 7,
+          "applicability": "NOT_APPLICABLE",
+          "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+          "legalContextRefs": [
+            {
+              "legalContextId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+            }
+          ],
+          "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+          "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+          "applicabilityBasis": [
+            {
+              "kind": "APPLICABILITY_CONDITION",
+              "index": 0,
+              "finding": "REFUTED",
+              "rationale": "The customer answered that the assessed workflow has no fake-content generation or dissemination; this affirmatively refutes the required real-world AI activity for this prohibition.",
+              "references": [
+                {
+                  "type": "CONFIRMED_FACT",
+                  "factId": "9de48d52-f787-4efb-ab68-fbcc7f049b31",
+                  "caseRevision": 7
+                }
+              ],
+              "legalRequirementId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+            }
+          ],
+          "repositorySnapshotId": "bf1e1062-226f-471d-9044-7c5b721c948f",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1"
+        },
+        "createdAt": "2026-12-03T04:02:48.477Z",
+        "supersededAt": null,
+        "invalidatedAt": null
+      }
+    }
+  ],
+  "legalRequirements": [
+    {
+      "legalRequirementId": "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1",
+      "ordinal": 0,
+      "title": "Cấm che giấu, tẩy xóa hoặc làm sai lệch thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo",
+      "proposition": "Cấm che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; cấm tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo.",
+      "operativePropositions": [
+        {
+          "actor": "Chủ thể thực hiện hoạt động trí tuệ nhân tạo",
+          "action": "che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy xóa hoặc làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc trong hoạt động trí tuệ nhân tạo",
+          "modality": "PROHIBITION",
+          "sourceRefs": [
+            {
+              "locator": "art-7::cl-5",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Chủ thể thực hiện hoạt động trí tuệ nhân tạo"
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL",
+        "materialConditionIndices": [
+          0
+        ]
+      },
+      "qualifiers": [],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "270cc3902dd2bf512ba5708e068f77b595c54eb497f5ff66903278389f347e73",
+      "sources": [
+        {
+          "legalRequirementId": "036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+          "locator": "art-7::cl-5",
+          "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "5. Che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy\nxóa, làm sai lệch các thông tin, nhãn, c ảnh báo bắt buộc trong hoạt động trí tuệ\nnhân tạo.",
+          "hierarchy": {
+            "articleTitle": "Các hành vi bị nghiêm cấm",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseNumber": "5",
+            "articleNumber": "7",
+            "chapterNumber": "I",
+            "clauseHeading": "5. Che giấu thông tin bắt buộc phải công khai, minh bạch hoặc giải trình; tẩy",
+            "articleHeading": "Điều 7. Các hành vi bị nghiêm cấm",
+            "clauseNumbering": "5."
+          },
+          "pageStart": 4,
+          "pageEnd": 4
+        }
+      ]
+    },
+    {
+      "legalRequirementId": "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9",
+      "ordinal": 1,
+      "title": "Cấm thu thập, xử lý hoặc sử dụng dữ liệu trái pháp luật cho hệ thống trí tuệ nhân tạo",
+      "proposition": "Không được thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+      "operativePropositions": [
+        {
+          "actor": "Chủ thể thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo",
+          "action": "Thu thập, xử lý hoặc sử dụng dữ liệu cho các mục đích phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu, bảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+          "modality": "PROHIBITION",
+          "sourceRefs": [
+            {
+              "locator": "art-7::cl-3",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Chủ thể thực hiện việc thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử hoặc vận hành hệ thống trí tuệ nhân tạo."
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL",
+        "materialConditionIndices": [
+          0
+        ]
+      },
+      "qualifiers": [],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "f52b3b03ba04c84319a857f03eaf772b20c6fda27735a6b205c280d2b667fe29",
+      "sources": [
+        {
+          "legalRequirementId": "445dba3c-28fa-4ffb-b057-799049318dad:src-84fba68d581e319d43e3a4317233d0ff5ca36ea00651be20d58777efa40cd9a9",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+          "locator": "art-7::cl-3",
+          "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "3. Thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử\nhoặc vận hành hệ thống trí tuệ nhân tạo trái với quy định của pháp luật về dữ liệu,\nbảo vệ dữ liệu cá nhân, sở hữu trí tuệ và an ninh mạng.",
+          "hierarchy": {
+            "articleTitle": "Các hành vi bị nghiêm cấm",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseNumber": "3",
+            "articleNumber": "7",
+            "chapterNumber": "I",
+            "clauseHeading": "3. Thu thập, xử lý hoặc sử dụng dữ liệu để phát triển, huấn luyện, kiểm thử",
+            "articleHeading": "Điều 7. Các hành vi bị nghiêm cấm",
+            "clauseNumbering": "3."
+          },
+          "pageStart": 4,
+          "pageEnd": 4
+        }
+      ]
+    },
+    {
+      "legalRequirementId": "626f59be-4306-415f-9b20-e16db466db2d:LR-1",
+      "ordinal": 2,
+      "title": "Cấm sử dụng yếu tố giả mạo hoặc mô phỏng để lừa dối hoặc thao túng gây tổn hại nghiêm trọng",
+      "proposition": "Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+      "operativePropositions": [
+        {
+          "actor": "Tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo",
+          "action": "Không phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật để lừa dối hoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ thống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người.",
+          "modality": "PROHIBITION",
+          "sourceRefs": [
+            {
+              "locator": "art-7::cl-2::pt-b",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Chủ thể là tổ chức hoặc cá nhân trong phạm vi điều chỉnh chịu trách nhiệm về việc phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo."
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL",
+        "materialConditionIndices": [
+          0
+        ]
+      },
+      "qualifiers": [
+        "Hành vi sử dụng yếu tố giả mạo hoặc mô phỏng người, sự kiện thật phải nhằm lừa dối hoặc thao túng nhận thức, hành vi của con người.",
+        "Việc lừa dối hoặc thao túng phải được thực hiện một cách có chủ đích và có hệ thống.",
+        "Hành vi phải gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người."
+      ],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "517c83c9e850f9267d5571d25509b8dc4feb8e606da2483beaae5e26b5647cbf",
+      "sources": [
+        {
+          "legalRequirementId": "626f59be-4306-415f-9b20-e16db466db2d:LR-1",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+          "locator": "art-7::cl-2::pt-b",
+          "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "b) Sử dụng yếu tố giả mạo hoặc mô ph ỏng người, sự kiện thật để lừa dối\nhoặc thao túng nhận thức, hành vi của con người một cách có chủ đích và có hệ\nthống, gây tổn hại nghiêm trọng đến quyền, lợi ích hợp pháp của con người;",
+          "hierarchy": {
+            "pointLabel": "b",
+            "articleTitle": "Các hành vi bị nghiêm cấm",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseLeadIn": "Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo\nnhằm mục đích sau đây:",
+            "clauseNumber": "2",
+            "articleNumber": "7",
+            "chapterNumber": "I",
+            "clauseHeading": "2. Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo",
+            "articleHeading": "Điều 7. Các hành vi bị nghiêm cấm",
+            "clauseNumbering": "2."
+          },
+          "pageStart": 4,
+          "pageEnd": 4
+        }
+      ]
+    },
+    {
+      "legalRequirementId": "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1",
+      "ordinal": 3,
+      "title": "Nguyên tắc phục vụ con người, kiểm soát con người, an toàn và khả năng kiểm tra hệ thống AI",
+      "proposition": "Hệ thống trí tuệ nhân tạo phải phục vụ con người, không thay thế thẩm quyền và trách nhiệm của con người; phải duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; đồng thời phải bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+      "operativePropositions": [
+        {
+          "actor": "Chủ thể chịu trách nhiệm về việc phát triển hoặc vận hành hệ thống trí tuệ nhân tạo trong phạm vi điều chỉnh của khoản 2",
+          "action": "Bảo đảm hệ thống trí tuệ nhân tạo phục vụ con người và không thay thế thẩm quyền, trách nhiệm của con người; duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống; bảo đảm an toàn hệ thống, an ninh dữ liệu, bảo mật thông tin và khả năng kiểm tra, giám sát quá trình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+          "modality": "DUTY",
+          "sourceRefs": [
+            {
+              "locator": "art-4::cl-2",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Hệ thống hoặc hoạt động được đánh giá là hệ thống trí tuệ nhân tạo theo nội dung của khoản 2."
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL"
+      },
+      "qualifiers": [],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "cdae234ddf22352a0d11ce8e933faf49d24affa2e5102d2021bdd683600c63c5",
+      "sources": [
+        {
+          "legalRequirementId": "79517892-48fa-4ce5-916f-ca0f98324bcf:LR-1",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+          "locator": "art-4::cl-2",
+          "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách\nnhiệm của con người. Bảo đảm duy trì sự kiểm soát và khả năng can thiệp của\ncon người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo; an toàn\nhệ thống, an ninh dữ liệu và bảo mật thông tin; khả năng kiểm tra và giám sát quá\ntrình phát triển và vận hành hệ thống trí tuệ nhân tạo.",
+          "hierarchy": {
+            "articleTitle": "Nguyên tắc cơ bản trong hoạt động trí tuệ nhân tạo",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseNumber": "2",
+            "articleNumber": "4",
+            "chapterNumber": "I",
+            "clauseHeading": "2. Trí tuệ nhân tạo phục vụ con người, không thay thế thẩm quyền và trách",
+            "articleHeading": "Điều 4. Nguyên tắc cơ bản trong hoạt động trí tuệ nhân tạo",
+            "clauseNumbering": "2."
+          },
+          "pageStart": 2,
+          "pageEnd": 2
+        }
+      ]
+    },
+    {
+      "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1",
+      "ordinal": 4,
+      "title": "Cấm lợi dụng điểm yếu của nhóm người dễ bị tổn thương bằng hệ thống AI để gây tổn hại",
+      "proposition": "Cấm phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.",
+      "operativePropositions": [
+        {
+          "actor": "Tổ chức, cá nhân phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo",
+          "action": "Không được phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm trẻ em, người cao tuổi, người khuyết tật, người dân tộc thiểu số, người mất năng lực hành vi dân sự, người bị hạn chế năng lực hành vi dân sự, hoặc người có khó khăn trong nhận thức, làm chủ hành vi, để gây tổn hại cho chính họ hoặc người khác.",
+          "modality": "PROHIBITION",
+          "sourceRefs": [
+            {
+              "locator": "art-7::cl-2::pt-c",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Chủ thể thực hiện một trong các hành vi phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.",
+        "Hệ thống được thực hiện nhằm lợi dụng điểm yếu của nhóm người dễ bị tổn thương, bao gồm các nhóm được điều khoản liệt kê.",
+        "Mục đích của hành vi là gây tổn hại cho chính người thuộc nhóm dễ bị tổn thương hoặc người khác."
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL",
+        "materialConditionIndices": [
+          0,
+          1,
+          2
+        ]
+      },
+      "qualifiers": [],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "3e3eeae494c936c34c1c42c8d15397a60f7e3c7ef94daf36c54e74aafead504b",
+      "sources": [
+        {
+          "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+          "locator": "art-7::cl-2::pt-c",
+          "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "c) Lợi dụng điểm yếu của nhóm ngư ời dễ bị tổn thương, bao gồm trẻ em,\nngười cao tuổi, người khuyết tật, người dân tộc thiểu số hoặc người mất năng lực\nhành vi dân sự, người bị hạn chế năng lực hành vi dân sự, người có khó khăn trong\nnhận thức, làm chủ hành vi để gây tổn hại cho chính họ hoặc người khác;",
+          "hierarchy": {
+            "pointLabel": "c",
+            "articleTitle": "Các hành vi bị nghiêm cấm",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseLeadIn": "Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo\nnhằm mục đích sau đây:",
+            "clauseNumber": "2",
+            "articleNumber": "7",
+            "chapterNumber": "I",
+            "clauseHeading": "2. Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo",
+            "articleHeading": "Điều 7. Các hành vi bị nghiêm cấm",
+            "clauseNumbering": "2."
+          },
+          "pageStart": 4,
+          "pageEnd": 4
+        }
+      ]
+    },
+    {
+      "legalRequirementId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487",
+      "ordinal": 5,
+      "title": "Nghị định 134 - art-7::cl-2::pt-d",
+      "proposition": "Không được phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.",
+      "operativePropositions": [
+        {
+          "actor": "Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo.",
+          "action": "Phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo nhằm tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự, an toàn xã hội.",
+          "modality": "PROHIBITION",
+          "sourceRefs": [
+            {
+              "locator": "art-7::cl-2::pt-d",
+              "documentId": "nghi-dinh-134",
+              "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959"
+            }
+          ]
+        }
+      ],
+      "semanticContext": null,
+      "applicabilityConditions": [
+        "Tổ chức, cá nhân thuộc phạm vi điều chỉnh và chịu trách nhiệm về hoạt động phát triển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo được nêu trong quy định."
+      ],
+      "applicabilityLogic": {
+        "version": 1,
+        "conditionLogic": "ALL",
+        "materialConditionIndices": [
+          0
+        ]
+      },
+      "qualifiers": [
+        "Nội dung giả mạo có khả năng gây nguy hại nghiêm trọng đến an ninh quốc gia, trật tự hoặc an toàn xã hội."
+      ],
+      "exceptions": [],
+      "nonRepositoryDuty": false,
+      "coverageState": "COVERED_BY_ASSESSMENT_RULES",
+      "nonAssessableReason": null,
+      "contentDigest": "36ce4e2852f945c64111b076b6b11412d4df4c7154ef35d23e67847cae16b4e5",
+      "sources": [
+        {
+          "legalRequirementId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487",
+          "documentId": "nghi-dinh-134",
+          "documentTitle": "Nghị định 134",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+          "locator": "art-7::cl-2::pt-d",
+          "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959",
+          "legalEffectStatus": "EFFECTIVE",
+          "content": "d) Tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm\ntrọng đến an ninh quốc gia, trật tự, an toàn xã hội.",
+          "hierarchy": {
+            "pointLabel": "d",
+            "articleTitle": "Các hành vi bị nghiêm cấm",
+            "chapterTitle": "QUY ĐỊNH CHUNG",
+            "clauseLeadIn": "Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo\nnhằm mục đích sau đây:",
+            "clauseNumber": "2",
+            "articleNumber": "7",
+            "chapterNumber": "I",
+            "clauseHeading": "2. Phát triển, cung cấp, triển khai hoặc sử dụng các hệ thống trí tuệ nhân tạo",
+            "articleHeading": "Điều 7. Các hành vi bị nghiêm cấm",
+            "clauseNumbering": "2."
+          },
+          "pageStart": 4,
+          "pageEnd": 4
+        }
+      ]
+    }
+  ],
+  "auditRequests": [
+    {
+      "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+      "requestRevision": 1,
+      "scopeMode": "SELECTED_RULES",
+      "status": "RUNNING",
+      "retryAttempt": 0,
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+      "requestedAt": "2026-12-02T11:59:48.788Z",
+      "completedAt": null,
+      "items": [
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "036f9255-af3c-412f-ad44-7287a383e5d5:assessment-rule-1",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 0,
+          "reusedDecisionId": null
+        },
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "445dba3c-28fa-4ffb-b057-799049318dad:ar-data-lawful-ai-lifecycle",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 1,
+          "reusedDecisionId": null
+        },
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "626f59be-4306-415f-9b20-e16db466db2d:AR-1",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 2,
+          "reusedDecisionId": null
+        },
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "79517892-48fa-4ce5-916f-ca0f98324bcf:AR-1",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 3,
+          "reusedDecisionId": null
+        },
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 4,
+          "reusedDecisionId": null
+        },
+        {
+          "requestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+          "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+          "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+          "ordinal": 5,
+          "reusedDecisionId": null
+        }
+      ]
+    }
+  ],
+  "decisionHistory": [
+    {
+      "decisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+      "auditRequestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+      "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "decisionRevision": 1,
+      "state": "ACCEPTED",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "decision": {
+        "scopeId": "ASSESSMENT",
+        "criteria": [],
+        "rationale": "The complete ALL applicability predicate is defeated by two affirmed customer facts: no vulnerable-group targeting and no harmful purpose. The rule is therefore not applicable; no criterion finding is submitted.",
+        "compliance": null,
+        "references": [
+          {
+            "type": "CONFIRMED_FACT",
+            "factId": "2bcc7f5e-4ae1-4299-928f-f9d0f7bdeac8",
+            "caseRevision": 7
+          },
+          {
+            "type": "CONFIRMED_FACT",
+            "factId": "1393c356-7037-44ac-985f-3f3a22667d03",
+            "caseRevision": 7
+          }
+        ],
+        "caseRevision": 7,
+        "applicability": "NOT_APPLICABLE",
+        "assessmentRuleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:assessmentRule-1",
+        "legalContextRefs": [
+          {
+            "legalContextId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+          }
+        ],
+        "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+        "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+        "applicabilityBasis": [
+          {
+            "kind": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "finding": "ESTABLISHED",
+            "rationale": "Accepted customer fact establishes that the assessed AI is being developed and used in enterprise product auditing via source code.",
+            "references": [
+              {
+                "type": "CONFIRMED_FACT",
+                "factId": "85404efa-c381-4f63-9aa0-6a8338a135d5",
+                "caseRevision": 7
+              }
+            ],
+            "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+          },
+          {
+            "kind": "APPLICABILITY_CONDITION",
+            "index": 1,
+            "finding": "REFUTED",
+            "rationale": "The customer expressly answered that the system is not designed or used to target or exploit vulnerabilities of the listed vulnerable groups.",
+            "references": [
+              {
+                "type": "CONFIRMED_FACT",
+                "factId": "2bcc7f5e-4ae1-4299-928f-f9d0f7bdeac8",
+                "caseRevision": 7
+              }
+            ],
+            "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+          },
+          {
+            "kind": "APPLICABILITY_CONDITION",
+            "index": 2,
+            "finding": "REFUTED",
+            "rationale": "The customer expressly answered that the purpose is not to cause harm to vulnerable people or others.",
+            "references": [
+              {
+                "type": "CONFIRMED_FACT",
+                "factId": "1393c356-7037-44ac-985f-3f3a22667d03",
+                "caseRevision": 7
+              }
+            ],
+            "legalRequirementId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a:legalRequirement-1"
+          }
+        ],
+        "repositorySnapshotId": "bf1e1062-226f-471d-9044-7c5b721c948f",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1"
+      },
+      "createdAt": "2026-12-03T04:02:48.379Z",
+      "supersededAt": null,
+      "invalidatedAt": null
+    },
+    {
+      "decisionId": "cf7eb2ad-4595-473b-aba6-c56de2f72ff8",
+      "auditRequestId": "616e93cf-166b-402e-a151-25de40ca1d24",
+      "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+      "assessmentRuleVersion": "luat-ai-viet-nam.v1",
+      "decisionRevision": 1,
+      "state": "ACCEPTED",
+      "applicability": "NOT_APPLICABLE",
+      "compliance": null,
+      "decision": {
+        "scopeId": "ASSESSMENT",
+        "criteria": [],
+        "rationale": "The customer-confirmed workflow does not create or disseminate fake content, so the complete applicability predicate for the selected prohibition is refuted. No criterion finding is submitted.",
+        "compliance": null,
+        "references": [
+          {
+            "type": "CONFIRMED_FACT",
+            "factId": "9de48d52-f787-4efb-ab68-fbcc7f049b31",
+            "caseRevision": 7
+          }
+        ],
+        "caseRevision": 7,
+        "applicability": "NOT_APPLICABLE",
+        "assessmentRuleId": "bd301f36-073c-4b26-9db9-46c38ab8526d:assessment-forbidden-fake-content-harm",
+        "legalContextRefs": [
+          {
+            "legalContextId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+          }
+        ],
+        "repositoryCommit": "616450b6b3ab74319e15e760f22d87c1fe572aca",
+        "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+        "applicabilityBasis": [
+          {
+            "kind": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "finding": "REFUTED",
+            "rationale": "The customer answered that the assessed workflow has no fake-content generation or dissemination; this affirmatively refutes the required real-world AI activity for this prohibition.",
+            "references": [
+              {
+                "type": "CONFIRMED_FACT",
+                "factId": "9de48d52-f787-4efb-ab68-fbcc7f049b31",
+                "caseRevision": 7
+              }
+            ],
+            "legalRequirementId": "bd301f36-073c-4b26-9db9-46c38ab8526d:src-9ade10b5ccf78dd5f32c3e7bf0408a1a5760c1c42cb79c98695da651cce0c487"
+          }
+        ],
+        "repositorySnapshotId": "bf1e1062-226f-471d-9044-7c5b721c948f",
+        "assessmentRuleVersion": "luat-ai-viet-nam.v1"
+      },
+      "createdAt": "2026-12-03T04:02:48.477Z",
+      "supersededAt": null,
+      "invalidatedAt": null
+    }
+  ]
+}

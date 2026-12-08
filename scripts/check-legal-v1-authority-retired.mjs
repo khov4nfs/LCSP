@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { packageExportTargets } from "./lib/package-export-targets.mjs";
+
 const root = resolve(import.meta.dirname, "..");
 const SCAN_ROOTS = [
   "apps/api/src",
@@ -24,7 +26,7 @@ const SCAN_ROOTS = [
   "package.json",
 ];
 const EXCLUDED =
-  /(^|\/)(node_modules|dist|\.venv|\.mda|\.uv-cache|\.next|__pycache__|\.ruff_cache|\.langgraph_api|tests?|migrations)\/|\.(spec|test)\.[cm]?[jt]sx?$|scripts\/(check-legal-v1-authority-retired\.mjs|purge-retired-assessment-state\.py)$|\.lock$/;
+  /(^|\/)(node_modules|dist|\.venv|\.mda|\.uv-cache|\.next|__pycache__|\.ruff_cache|\.langgraph_api|tests?|migrations)\/|\.(spec|test)\.[cm]?[jt]sx?$|scripts\/(check-legal-v1-authority-retired\.mjs|check-canonical-terminology\.mjs|purge-retired-assessment-state\.py)$|\.lock$/;
 
 const RETIRED = [
   [
@@ -68,7 +70,7 @@ const RETIRED = [
     "Interview shadow decision authority",
   ],
   [
-    /\b(model|enum)\s+(AssessmentInterviewThread|EngineeringRuleAssessment|TargetedReanalysisRequest|TargetedReanalysisCheckpoint|TechnicalEvidenceReport|TechnicalProfile|AIUsageFlow|ConflictRecord|VerifiedProfile|ClassificationResult|ClassificationReviewRequest|DocumentRequest|LegacyAssessmentArchive|LegacyMigrationRun|LegacyArchiveRecord|LegacyArchiveBlob|LegacyReevaluation|RuleApprovalRecord|LegalRuleCatalogVersion|CorpusPreparation|WorkflowBillingPause|AssessmentStatus)\b/,
+    /\b(model|enum)\s+(AssessmentInterviewThread|EngineeringRuleAssessment|TargetedReanalysisRequest|TargetedReanalysisCheckpoint|TechnicalEvidenceReport|TechnicalProfile|AIUsageFlow|ConflictRecord|VerifiedProfile|ClassificationResult|ClassificationReviewRequest|DocumentRequest|LegacyAssessmentArchive|LegacyMigrationRun|LegacyArchiveRecord|LegacyArchiveBlob|LegacyReevaluation|RuleApprovalRecord|CorpusPreparation|WorkflowBillingPause|AssessmentStatus)\b/,
     "obsolete active schema",
   ],
   // API writers / authority
@@ -93,7 +95,7 @@ const RETIRED = [
     /\b(requireApprovedReviewSignoff|legalChunkNormativeClass|LEGAL_ENGINEERING_OBLIGATION_TERMS)\b/,
     "human signoff / normative regex judge",
   ],
-  [/\bdiscardDraft\b|corpusDiscardReceipt\.create/, "human discard authority"],
+  [/corpusDiscardReceipt\.create/, "retired corpus discard receipt writer"],
   [
     /\b(legalRule|legalRuleCatalogVersion|ruleApprovalRecord)\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/,
     "V1 LegalRule table writer",
@@ -153,6 +155,7 @@ for (const sample of [
   'export { formatEngineeringReason } from "./classification-runtime.ts"',
   "LCSP_AGENT_RUNTIME_CLEANUP_LEGACY_MDA_TOPOLOGY=true",
   '"legacy-migration": "node dist/src/modules/legacy-migration/presentation/cli/legacy-migration.cli.js"',
+  "await prisma.corpusDiscardReceipt.create({ data: receipt })",
 ])
   assert.ok(
     RETIRED.some(([pattern]) => pattern.test(sample)),
@@ -211,11 +214,16 @@ const exports = JSON.parse(
   readFileSync(resolve(root, "packages/contracts/package.json"), "utf8"),
 ).exports;
 for (const [name, target] of Object.entries(exports)) {
-  if (
-    typeof target !== "string" ||
-    !existsSync(resolve(root, "packages/contracts", target))
-  )
-    violations.push(`contracts export ${name}: unresolved target ${target}`);
+  // Validate every conditional branch without weakening the node-only secret boundary.
+  for (const candidate of packageExportTargets(target)) {
+    if (
+      typeof candidate !== "string" ||
+      !existsSync(resolve(root, "packages/contracts", candidate))
+    )
+      violations.push(
+        `contracts export ${name}: unresolved target ${JSON.stringify(candidate)}`,
+      );
+  }
   if (/^\.\/(scan|document|legacy-migration)(\/|$)/.test(name))
     violations.push(`contracts export ${name}: retired public surface`);
 }
@@ -229,6 +237,14 @@ for (const file of files) {
   // The outbox fence has no handler, schema, reader or runtime selector.
   if (file === "apps/api/src/platform/outbox/retired-event-policy.ts") continue;
   for (const [pattern, label] of RETIRED) {
+    // LCSP-369 restores editable catalog writes only in their current owning module.
+    // The old approval/recovery routes, writers and other V1 authorities remain forbidden.
+    if (
+      label === "V1 LegalRule table writer" &&
+      file.startsWith("apps/api/src/modules/legal-rule-catalog/") &&
+      !/\bruleApprovalRecord\./.test(text)
+    )
+      continue;
     const match = pattern.exec(text);
     if (match) violations.push(`${file}: ${label} (${match[0]})`);
   }

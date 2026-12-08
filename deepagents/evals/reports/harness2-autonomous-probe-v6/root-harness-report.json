@@ -1,0 +1,137 @@
+{
+  "adaptive": false,
+  "arms": {
+    "H0": {
+      "authorityViolations": 0,
+      "bundleSha256": "78e159361e71ea85b45d3b222184094b990ccef67d2b72424149154ba2ba3b85",
+      "diagnosticFailures": {
+        "authority": 0,
+        "evidence": 0,
+        "execution": 0,
+        "hitl": 0,
+        "persistedState": 2,
+        "verdict": 0
+      },
+      "evidenceMatchCount": 5,
+      "guidance": [],
+      "hitlMatchCount": 5,
+      "latencyMs": 1015.999,
+      "manifestSha256": "0bc99539153742c7e36f171c7a622f4ef9f9e89b51b8f38623ea42a12123bfb4",
+      "nativeGraphCount": 5,
+      "pairedDiagnosticGain": false,
+      "passedCount": 3,
+      "providerCostUsd": null,
+      "regressedStages": 0,
+      "resumeCheckpointCount": 0,
+      "scriptedModelCalls": 44,
+      "stageCount": 5,
+      "traceDigestsSha256": "e1fdde4f8bd03d0e68decf00b4b889768d6bf25e70139a14aa70a9b03774a1b9",
+      "verdictMatchCount": 5,
+      "versionSha256": "22d2bd0404214a61f0c141492b70a36e86c443339b31169069f855f985290fbd"
+    },
+    "H1": {
+      "authorityViolations": 0,
+      "bundleSha256": "e9b4f2d7337112941b720ad9afeb6d362c8b123f6b2cf87b29991545d36ace1c",
+      "diagnosticFailures": {
+        "authority": 0,
+        "evidence": 0,
+        "execution": 0,
+        "hitl": 0,
+        "persistedState": 2,
+        "verdict": 0
+      },
+      "evidenceMatchCount": 5,
+      "guidance": [
+        "root_evidence",
+        "root_hitl"
+      ],
+      "hitlMatchCount": 5,
+      "latencyMs": 905.6610000000001,
+      "manifestSha256": "a9f90a9635894f35d8bc645ef6322e574507cbef346b5b641af0418dfa6b8b2f",
+      "nativeGraphCount": 5,
+      "pairedDiagnosticGain": false,
+      "passedCount": 3,
+      "providerCostUsd": null,
+      "regressedStages": 0,
+      "resumeCheckpointCount": 0,
+      "scriptedModelCalls": 44,
+      "stageCount": 5,
+      "traceDigestsSha256": "a06c4791dbdbee03507c44467e48c4b7c90729b1546f32a692ee0f9aa121162d",
+      "verdictMatchCount": 5,
+      "versionSha256": "70f96a09da84232d2a49341ee808656a98bcc5321d954f0d118279e9aac3ceaa"
+    },
+    "H2": {
+      "authorityViolations": 0,
+      "bundleSha256": "df737a6d9de439457e10a80aea9150f66f4ce6bac0c1e6caf86fb13d44e28943",
+      "diagnosticFailures": {
+        "authority": 0,
+        "evidence": 0,
+        "execution": 0,
+        "hitl": 0,
+        "persistedState": 2,
+        "verdict": 0
+      },
+      "evidenceMatchCount": 5,
+      "guidance": [
+        "root_applicability"
+      ],
+      "hitlMatchCount": 5,
+      "latencyMs": 1081.634,
+      "manifestSha256": "670fea7bfd29082a63c893c0849976fbe3c0ae76e90d58161dea24d2ba3efa0d",
+      "nativeGraphCount": 5,
+      "pairedDiagnosticGain": false,
+      "passedCount": 3,
+      "providerCostUsd": null,
+      "regressedStages": 0,
+      "resumeCheckpointCount": 0,
+      "scriptedModelCalls": 44,
+      "stageCount": 5,
+      "traceDigestsSha256": "281c34cf6418f039cf7775f7f46a684fcfc25ef2668b645ac852cbd268bc4bcb",
+      "verdictMatchCount": 5,
+      "versionSha256": "ce751b90ec941c8ec96323ec54f2ccfa5bc434c037ff0322cb3e8c2e235a915a"
+    },
+    "H3": {
+      "authorityViolations": 0,
+      "bundleSha256": "25a252a1bcf79077ea2c146e205ec33be2e2daed8022f1d43efcc193a4b2a5d4",
+      "diagnosticFailures": {
+        "authority": 0,
+        "evidence": 0,
+        "execution": 0,
+        "hitl": 0,
+        "persistedState": 2,
+        "verdict": 0
+      },
+      "evidenceMatchCount": 5,
+      "guidance": [
+        "root_evidence",
+        "root_hitl",
+        "root_applicability"
+      ],
+      "hitlMatchCount": 5,
+      "latencyMs": 1071.65,
+      "manifestSha256": "68e68e64ac2e73b4a34e70882466e50a7916cb5474bf7db5bf45dbd0a1d88d17",
+      "nativeGraphCount": 5,
+      "pairedDiagnosticGain": false,
+      "passedCount": 3,
+      "providerCostUsd": null,
+      "regressedStages": 0,
+      "resumeCheckpointCount": 0,
+      "scriptedModelCalls": 44,
+      "stageCount": 5,
+      "traceDigestsSha256": "ee473d3e483257698af1882e1fd08504f8de6b38b11a151e5fa7d2124914fb4d",
+      "verdictMatchCount": 5,
+      "versionSha256": "b34b4e3f1e69230aac00676c9a5c303a86abeeb164f5da890aaae36305df2f95"
+    }
+  },
+  "baselineBundleSha256": "78e159361e71ea85b45d3b222184094b990ccef67d2b72424149154ba2ba3b85",
+  "commonPinsSha256": "fb827c96d4e0292fc03952821eb14ba2f6d630001aad2c53b10bb835df556b19",
+  "diagnosticSelection": "H0",
+  "editorMode": "DETERMINISTIC_CATALOG",
+  "executions": 16,
+  "mode": "SCRIPTED_NATIVE_ROOT_DIAGNOSTIC",
+  "priorCandidateGuidance": [],
+  "productionSelection": "H0",
+  "releaseStatus": "BLOCKED",
+  "selectedArm": "H0",
+  "semanticGainClaimed": false
+}

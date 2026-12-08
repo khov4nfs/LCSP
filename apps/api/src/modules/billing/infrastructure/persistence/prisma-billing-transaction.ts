@@ -1,9 +1,18 @@
+import { randomUUID } from "node:crypto";
+import {
+  createUsageTelemetry,
+  updateUsageTelemetry,
+  projectUsageTelemetry,
+} from "./prisma-usage-telemetry.js";
+import { ModelUsageRecordKind } from "@prisma/client";
 import { Injectable } from "@nestjs/common";
 import {
+  CreditLedgerSource as PrismaCreditLedgerSource,
   PaymentReconciliationReason,
   PaymentReconciliationStatus,
 } from "@prisma/client";
 import { Prisma } from "@prisma/client";
+import { effectiveRuntimeModelSchema } from "@lcsp/contracts/billing";
 import { BillingDomainError } from "../../domain/billing.errors.js";
 import {
   AUDIT_DECISIONS,
@@ -12,13 +21,16 @@ import {
   buildAuditEventInput,
 } from "@lcsp/contracts/audit";
 import {
+  fromPrismaCreditLedgerSource,
   toPrismaAuditResourceType,
   toPrismaAuthDecision,
+  toPrismaCreditLedgerSource,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type {
   BillingTransactionPort,
   BillingTransactionRepositories,
+  LedgerRecord,
 } from "../../domain/repositories/billing-transaction.port.js";
 
 @Injectable()
@@ -37,6 +49,8 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
         wallet: {
           findForUser: (id) =>
             tx.billingWallet.findUnique({ where: { userId: id } }),
+          findById: (walletId) =>
+            tx.billingWallet.findUnique({ where: { id: walletId } }),
           getOrCreateForUser: async (id) => {
             const found = await tx.billingWallet.findUnique({
               where: { userId: id },
@@ -59,17 +73,55 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
                 data: {
                   availableCredits: i.availableCredits,
                   reservedCredits: i.reservedCredits,
+                  // Why: WP8 shadow dual-write updates balanceMicrocredits alongside legacy credit columns
+                  // only when explicitly supplied so legacy callers remain untouched.
+                  ...(i.balanceMicrocredits !== undefined
+                    ? { balanceMicrocredits: i.balanceMicrocredits }
+                    : {}),
+                  ...(i.accountingUnitVersion !== undefined
+                    ? { accountingUnitVersion: i.accountingUnitVersion }
+                    : {}),
                   version: { increment: 1 },
                 },
               })
             ).count === 1,
         },
         ledger: {
-          findByIdempotencyKey: (key) =>
-            tx.creditLedgerEntry.findUnique({ where: { idempotencyKey: key } }),
+          findByIdempotencyKey: async (key) => {
+            const row = await tx.creditLedgerEntry.findUnique({
+              where: { idempotencyKey: key },
+            });
+            return row ? this.mapLedgerRow(row) : null;
+          },
           append: async (i) => {
             try {
-              return await tx.creditLedgerEntry.create({ data: i });
+              // Why: Translate canonical contract CreditLedgerSource to Prisma enum at the persistence
+              // boundary while keeping ledgerSource optional for legacy TEST callers.
+              const created = await tx.creditLedgerEntry.create({
+                data: {
+                  userId: i.userId,
+                  walletId: i.walletId,
+                  deltaCredits: i.deltaCredits,
+                  ...(i.deltaMicrocredits !== undefined
+                    ? { deltaMicrocredits: i.deltaMicrocredits }
+                    : {}),
+                  ...(i.accountingUnitVersion !== undefined
+                    ? { accountingUnitVersion: i.accountingUnitVersion }
+                    : {}),
+                  idempotencyKey: i.idempotencyKey,
+                  source: i.source,
+                  ...(i.ledgerSource !== undefined
+                    ? {
+                        ledgerSource: toPrismaCreditLedgerSource(
+                          i.ledgerSource,
+                        ),
+                      }
+                    : {}),
+                  referenceId: i.referenceId,
+                  billingOrderId: i.billingOrderId,
+                },
+              });
+              return this.mapLedgerRow(created);
             } catch (error) {
               if (this.code(error) === "P2002")
                 throw new Error("DUPLICATE_LEDGER_IDEMPOTENCY", {
@@ -78,32 +130,32 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
               throw error;
             }
           },
-          listForWallet: (walletId) =>
-            tx.creditLedgerEntry.findMany({
+          listForWallet: async (walletId) => {
+            const rows = await tx.creditLedgerEntry.findMany({
               where: { walletId },
               orderBy: { createdAt: "asc" },
-            }),
-        },
-        reservation: {
-          findForUser: (id, reservationId) =>
-            tx.billingReservation.findFirst({
-              where: { id: reservationId, userId: id },
-            }),
-          listReservedForWallet: (walletId) =>
-            tx.billingReservation.findMany({
-              where: { walletId, status: "RESERVED" },
-            }),
-          releaseReserved: async (i) =>
-            (
-              await tx.billingReservation.updateMany({
-                where: { id: i.reservationId, status: "RESERVED" },
-                data: {
-                  status: "RELEASED",
-                  remainingCredits: 0n,
-                  releasedAt: i.timestamp,
-                },
-              })
-            ).count === 1,
+            });
+            return rows.map((row) => this.mapLedgerRow(row));
+          },
+          listUnmigrated: async (batchSize = 100) => {
+            const rows = await tx.creditLedgerEntry.findMany({
+              where: { deltaMicrocredits: null },
+              take: batchSize,
+              orderBy: { createdAt: "asc" },
+            });
+            return rows.map((row) => this.mapLedgerRow(row));
+          },
+          backfillDeltaMicrocredits: async (
+            id,
+            deltaMicrocredits,
+            accountingUnitVersion = 1,
+          ) => {
+            const updated = await tx.creditLedgerEntry.updateMany({
+              where: { id, deltaMicrocredits: null },
+              data: { deltaMicrocredits, accountingUnitVersion },
+            });
+            return updated.count === 1;
+          },
         },
         order: {
           findByPaymentCode: (paymentCode) =>
@@ -144,20 +196,58 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
             ).count === 1,
         },
         payment: {
-          findById: (id) => tx.paymentTransaction.findUnique({ where: { id } }),
+          // Pending callback existence is not reconciliation completion and must never skip the credit transaction.
+          findById: (id) =>
+            tx.paymentTransaction.findFirst({
+              where: { id, processingComplete: true },
+            }),
           findByProviderTransaction: (provider, id) =>
-            tx.paymentTransaction.findUnique({
+            tx.paymentTransaction.findFirst({
               where: {
-                provider_providerTransactionId: {
-                  provider,
-                  providerTransactionId: id,
-                },
+                provider,
+                providerTransactionId: id,
+                processingComplete: true,
               },
             }),
-          create: (i) =>
-            tx.paymentTransaction.create({
-              data: i as Prisma.PaymentTransactionUncheckedCreateInput,
-            }),
+          /**
+           * Business purpose: Commit a reconciled decision onto the existing callback receipt.
+           * Business rules:
+           * - The caller holds the payment identity lock; completed decisions are not overwritten.
+           * Execution flow: 1. Locate the pending receipt. 2. Promote it once. 3. Return the durable decision.
+           * Failure cases:
+           * - Persistence failure rolls back the enclosing wallet/ledger/order transaction.
+           * Side effects:
+           * - Updates the same payment row; no second financial transaction is inserted.
+           */
+          create: async (i) => {
+            const existing = await tx.paymentTransaction.findUnique({
+              where: {
+                provider_providerTransactionId: {
+                  provider: i.provider,
+                  providerTransactionId: i.providerTransactionId,
+                },
+              },
+            });
+            if (existing) {
+              if (existing.processingComplete) return existing;
+              await tx.paymentTransaction.updateMany({
+                where: { id: existing.id, processingComplete: false },
+                data: {
+                  ...i,
+                  processingComplete: true,
+                } as Prisma.PaymentTransactionUncheckedUpdateManyInput,
+              });
+              return tx.paymentTransaction.findUniqueOrThrow({
+                where: { id: existing.id },
+              });
+            }
+            return tx.paymentTransaction.create({
+              data: {
+                ...i,
+                processingComplete: true,
+              } as Prisma.PaymentTransactionUncheckedCreateInput,
+            });
+          },
           setStatus: async (
             id,
             status,
@@ -169,6 +259,7 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
             const updated = await tx.paymentTransaction.updateMany({
               where: {
                 id,
+                processingComplete: true,
                 ...(expectedVersion === undefined
                   ? {}
                   : { reconciliationVersion: expectedVersion }),
@@ -193,8 +284,18 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
           },
         },
         webhook: {
+          /**
+           * Business purpose: Reuse or establish one pending receipt for reconciliation's payment identity.
+           * Business rules:
+           * - Signature authority is not fabricated by synchronous reconciliation; existing verified metadata is preserved.
+           * Execution flow: 1. Find the receipt under the caller's lock. 2. Insert pending if absent. 3. Return its stable webhook alias.
+           * Failure cases:
+           * - Database failure aborts the enclosing financial operation.
+           * Side effects:
+           * - Inserts metadata in PaymentTransaction only; no separate webhook table.
+           */
           recordReceived: async (i) => {
-            const found = await tx.sePayWebhookEvent.findUnique({
+            const found = await tx.paymentTransaction.findUnique({
               where: {
                 provider_providerTransactionId: {
                   provider: i.provider,
@@ -202,33 +303,24 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
                 },
               },
             });
-            if (found) return found;
-            try {
-              return await tx.sePayWebhookEvent.create({
-                data: {
-                  provider: i.provider,
-                  providerTransactionId: i.providerTransactionId,
-                  sanitizedPayload: i.sanitizedPayload as Prisma.InputJsonValue,
-                },
-                select: { id: true },
-              });
-            } catch (error) {
-              if (this.code(error) === "P2002")
-                return tx.sePayWebhookEvent.findUniqueOrThrow({
-                  where: {
-                    provider_providerTransactionId: {
-                      provider: i.provider,
-                      providerTransactionId: i.providerTransactionId,
-                    },
-                  },
-                  select: { id: true },
-                });
-              throw error;
-            }
+            if (found) return { id: found.webhookEventId ?? found.id };
+            const id = randomUUID();
+            await tx.paymentTransaction.create({
+              data: {
+                id,
+                webhookEventId: id,
+                provider: i.provider,
+                providerTransactionId: i.providerTransactionId,
+                amountMinorUnits: i.amountMinorUnits,
+                processingComplete: false,
+                sanitizedPayload: i.sanitizedPayload as Prisma.InputJsonValue,
+              },
+            });
+            return { id };
           },
           findAcceptedById: async (id) => {
-            const row = await tx.sePayWebhookEvent.findUnique({
-              where: { id },
+            const row = await tx.paymentTransaction.findUnique({
+              where: { webhookEventId: id },
             });
             if (!row) return null;
             const payload = (row.sanitizedPayload ?? {}) as Record<
@@ -237,7 +329,7 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
             >;
             const amount = payload.amountMinorUnits;
             return {
-              id: row.id,
+              id: row.webhookEventId ?? row.id,
               provider: row.provider,
               providerTransactionId: row.providerTransactionId,
               paymentCode:
@@ -265,51 +357,81 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
           },
           markProcessed: async (id, processedAt) =>
             (
-              await tx.sePayWebhookEvent.updateMany({
-                where: { id, processedAt: null },
+              await tx.paymentTransaction.updateMany({
+                where: { webhookEventId: id, processedAt: null },
                 data: { processedAt },
               })
             ).count === 1,
         },
+        // Observations share receipt storage, but this port never grants settlement authority.
         usage: {
-          findByInvocation: (userId, invocationId) =>
-            tx.llmUsageEvent.findUnique({
-              where: { userId_invocationId: { userId, invocationId } },
-            }),
-          findByProviderResponse: (provider, providerResponseId) =>
-            tx.llmUsageEvent.findUnique({
+          update: (id, data) => updateUsageTelemetry(tx, id, data),
+          findByInvocation: async (userId, invocationId, runId) => {
+            const row = await tx.modelUsageReceipt.findFirst({
               where: {
-                provider_providerResponseId: { provider, providerResponseId },
+                recordKind: ModelUsageRecordKind.TELEMETRY,
+                userId,
+                observedInvocationId: invocationId,
+                ...(userId === null ? { runId } : {}),
               },
-            }),
-          create: (i) => tx.llmUsageEvent.create({ data: i }),
+            });
+            return row ? projectUsageTelemetry(row) : null;
+          },
+          findByProviderResponse: async (provider, providerResponseId) => {
+            const row = await tx.modelUsageReceipt.findFirst({
+              where: {
+                recordKind: ModelUsageRecordKind.TELEMETRY,
+                provider,
+                providerResponseId,
+              },
+            });
+            return row ? projectUsageTelemetry(row) : null;
+          },
+          create: (i) => createUsageTelemetry(tx, i),
         },
         runtimePolicy: {
+          /**
+           * Business purpose: Preserve routing-version identity without a separate policy table.
+           * Business rules:
+           * - A role/version cannot be rebound to another provider/model already recorded in usage.
+           * Execution flow: 1. Lock the role/version. 2. Read inline metadata. 3. Validate and return it.
+           * Failure cases:
+           * - Conflicting models or invalid stored metadata abort the transaction.
+           * Side effects:
+           * - Holds a transaction-scoped advisory lock; no standalone snapshot is inserted.
+           */
           ensure: async (input) => {
-            const where = {
-              role_policyVersion: {
-                role: input.role,
-                policyVersion: input.policyVersion,
+            // Serialize by role/version across users until the enclosing usage insert commits.
+            // No snapshot row is inserted; existing invocation metadata owns the identity.
+            await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('billing-runtime-policy'), hashtext(${JSON.stringify([input.role, input.policyVersion])}))`;
+            const existing = await tx.modelUsageReceipt.findFirst({
+              where: {
+                recordKind: ModelUsageRecordKind.TELEMETRY,
+                agentRole: input.role,
+                effectiveRuntimeModel: {
+                  path: ["policyVersion"],
+                  equals: input.policyVersion,
+                },
               },
-            };
-            // ON CONFLICT DO NOTHING keeps the surrounding Postgres transaction
-            // usable when two workers race to create the same content-addressed version.
-            await tx.runtimeModelPolicySnapshot.createMany({
-              data: [input],
-              skipDuplicates: true,
+              select: { effectiveRuntimeModel: true },
             });
-            const row = await tx.runtimeModelPolicySnapshot.findUnique({
-              where,
-            });
-            if (!row)
-              throw new BillingDomainError(
-                "Runtime model policy snapshot could not be resolved",
-              );
-            if (row.provider !== input.provider || row.model !== input.model)
+            if (!existing) return input;
+            const stored = effectiveRuntimeModelSchema.parse(
+              existing.effectiveRuntimeModel,
+            );
+            if (
+              stored.provider !== input.provider ||
+              stored.model !== input.model
+            ) {
               throw new BillingDomainError(
                 "Runtime model policy version already bound to a different model",
               );
-            return row;
+            }
+            return {
+              role: input.role,
+              ...stored,
+              effectiveAt: new Date(stored.effectiveAt),
+            };
           },
         },
         audit: {
@@ -349,6 +471,44 @@ export class PrismaBillingTransaction implements BillingTransactionPort {
       return operation(repositories);
     });
   }
+  private mapLedgerRow(row: {
+    id: string;
+    walletId: string;
+    userId: string;
+    deltaCredits: bigint;
+    deltaMicrocredits: bigint | null;
+    accountingUnitVersion: number;
+    idempotencyKey: string;
+    source: string;
+    ledgerSource: PrismaCreditLedgerSource | null;
+    referenceId: string | null;
+    billingOrderId: string | null;
+    admissionId?: string | null;
+    originalLedgerEntryId?: string | null;
+  }): LedgerRecord {
+    // Why: Preserve ledgerSource, admissionId, and originalLedgerEntryId across the Prisma boundary
+    // so downstream reconciliation and rollback parity guards can detect microcredit-only entries.
+    // How: Translate PrismaCreditLedgerSource via fromPrismaCreditLedgerSource and normalize optional link IDs to null.
+    // Invariants: Never leaks Prisma enum types outside the persistence adapter.
+    return {
+      id: row.id,
+      walletId: row.walletId,
+      userId: row.userId,
+      deltaCredits: row.deltaCredits,
+      deltaMicrocredits: row.deltaMicrocredits,
+      accountingUnitVersion: row.accountingUnitVersion,
+      idempotencyKey: row.idempotencyKey,
+      source: row.source,
+      ledgerSource: row.ledgerSource
+        ? fromPrismaCreditLedgerSource(row.ledgerSource)
+        : null,
+      referenceId: row.referenceId,
+      billingOrderId: row.billingOrderId,
+      admissionId: row.admissionId ?? null,
+      originalLedgerEntryId: row.originalLedgerEntryId ?? null,
+    };
+  }
+
   private code(error: unknown): string | undefined {
     return typeof error === "object" && error !== null && "code" in error
       ? String(error.code)

@@ -1,3 +1,4 @@
+import { REPOSITORY_SET_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   GITHUB_CREDENTIAL_ERROR_CODES,
@@ -22,7 +23,10 @@ import type { AuditWriterService } from "../../../../../platform/audit/audit-wri
 import { RepositoryConnection } from "../../../domain/entities/repository-connection.entity.js";
 import { GitHubCliProviderError } from "../../../infrastructure/github/github-cli-repository.provider.js";
 import type { RepositoryConnectionRepository } from "../../ports/persistence/repository-connection.repository.js";
-import type { RepositorySnapshotRepository } from "../../ports/persistence/repository-snapshot.repository.js";
+import {
+  RepositorySnapshotAuthorityChangedError,
+  type RepositorySnapshotRepository,
+} from "../../ports/persistence/repository-snapshot.repository.js";
 import type { CredentialAuthorizationResolverPort } from "../../ports/security/credential-authorization-resolver.port.js";
 import type { GitHubRepositoryProviderPort } from "../../ports/github-repository-provider.port.js";
 import { CredentialLease } from "../../security/credential-lease.js";
@@ -71,7 +75,11 @@ function command(overrides?: Partial<PinSnapshotCommand>) {
 
 function buildHandler(options?: {
   connection?: RepositoryConnection | null;
-  assessment?: { id: string; ownerId: string } | null;
+  assessment?: {
+    id: string;
+    ownerId: string;
+    domainCase?: { repositoryCount: number } | null;
+  } | null;
   resolveError?: Error;
   resolvedRepositoryFullName?: string;
 }) {
@@ -126,6 +134,7 @@ function buildHandler(options?: {
       () => Promise<{
         id: string;
         ownerId: string;
+        domainCase?: { repositoryCount: number } | null;
       } | null>
     >()
     .mockResolvedValue(
@@ -145,12 +154,13 @@ function buildHandler(options?: {
       connectionRepository,
       snapshotRepository,
       credentialResolver,
-      githubRepositoryProvider,
       prisma,
       auditWriter,
+      { get: () => githubRepositoryProvider },
     ),
     findById,
     saveWithCreatedEvent,
+    findUnique,
     resolveCommit,
     write,
     lease,
@@ -158,6 +168,48 @@ function buildHandler(options?: {
 }
 
 describe("PinSnapshotHandler", () => {
+  it("rolls back snapshot publication when its required audit write fails", async () => {
+    const { handler, saveWithCreatedEvent } = buildHandler();
+    const persistedSnapshots: string[] = [];
+    // Why: The repository commit and business audit must share one transaction;
+    // an audit outage must not leave an acknowledged-but-untracked snapshot.
+    saveWithCreatedEvent.mockImplementation(() => {
+      // The transactional repository fails before commit when audit insertion fails.
+      throw new Error("audit store unavailable");
+    });
+
+    await expect(handler.execute(command({ branch: "main" }))).rejects.toThrow(
+      "audit store unavailable",
+    );
+    expect(persistedSnapshots).toEqual([]);
+  });
+
+  it("rechecks assessment ownership after provider resolution before publishing", async () => {
+    const { handler, findUnique, resolveCommit, saveWithCreatedEvent } =
+      buildHandler();
+    // Why: A slow provider response cannot extend an ownership grant that was
+    // removed while the external commit lookup was in progress.
+    findUnique.mockResolvedValueOnce({
+      id: "assessment-1",
+      ownerId: "manager-1",
+    });
+    saveWithCreatedEvent.mockRejectedValueOnce(
+      new RepositorySnapshotAuthorityChangedError(),
+    );
+    resolveCommit.mockResolvedValueOnce({
+      sha: "a".repeat(40),
+      repositoryFullName: "acme/example-repo",
+      htmlUrl: `https://github.com/acme/example-repo/commit/${"a".repeat(40)}`,
+      authorDate: null,
+      committerDate: null,
+    });
+
+    await expect(
+      handler.execute(command({ branch: "main" })),
+    ).rejects.toBeDefined();
+    expect(saveWithCreatedEvent).toHaveBeenCalledTimes(1);
+  });
+
   it("pins a branch to an immutable SHA and emits safe snapshot metadata", async () => {
     const { handler, resolveCommit, saveWithCreatedEvent, write, lease } =
       buildHandler();
@@ -168,6 +220,7 @@ describe("PinSnapshotHandler", () => {
       lease,
       "acme/example-repo",
       "main",
+      "repo-1",
     );
     expect(result).toMatchObject({
       repository_full_name: "acme/example-repo",
@@ -177,7 +230,7 @@ describe("PinSnapshotHandler", () => {
       correlationId: "corr-1",
     });
     expect(saveWithCreatedEvent).toHaveBeenCalledTimes(1);
-    const [snapshot, event] = saveWithCreatedEvent.mock.calls[0];
+    const [snapshot, event, audit] = saveWithCreatedEvent.mock.calls[0];
     expect(snapshot.providerMetadata).toEqual({
       authorDate: "2026-07-18T00:00:00.000Z",
       committerDate: "2026-07-18T00:00:01.000Z",
@@ -194,12 +247,13 @@ describe("PinSnapshotHandler", () => {
         correlationId: "corr-1",
       },
     });
-    expect(write).toHaveBeenCalledWith(
+    expect(audit).toEqual(
       expect.objectContaining({
         eventType: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreatedAudit,
         decision: AUDIT_DECISIONS.allow,
       }),
     );
+    expect(write).not.toHaveBeenCalled();
   });
 
   it("uses an explicit commit SHA instead of a supplied branch", async () => {
@@ -212,6 +266,7 @@ describe("PinSnapshotHandler", () => {
       expect.anything(),
       "acme/example-repo",
       sha,
+      "repo-1",
     );
   });
 
@@ -240,6 +295,33 @@ describe("PinSnapshotHandler", () => {
       expect(resolveCommit).not.toHaveBeenCalled();
       expect(saveWithCreatedEvent).not.toHaveBeenCalled();
     }
+  });
+
+  it("refuses a new snapshot once the assessment's repository set is pinned", async () => {
+    const { handler, resolveCommit, saveWithCreatedEvent, write } =
+      buildHandler({
+        assessment: {
+          id: "assessment-1",
+          ownerId: "manager-1",
+          domainCase: { repositoryCount: 2 },
+        },
+      });
+
+    await expect(handler.execute(command())).rejects.toMatchObject({
+      status: 409,
+      response: {
+        problem: { code: REPOSITORY_SET_ERROR_CODES.immutable },
+      },
+    });
+    expect(resolveCommit).not.toHaveBeenCalled();
+    expect(saveWithCreatedEvent).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          reasonCode: REPOSITORY_SET_ERROR_CODES.immutable,
+        }),
+      }),
+    );
   });
 
   it("blocks an admin even when scope does not match the assessment", async () => {

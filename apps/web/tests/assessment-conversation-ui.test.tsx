@@ -13,11 +13,15 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   AGENT_EXECUTION_STATES as EXEC,
+  ASSESSMENT_ACTIVITY_OUTCOMES,
+  ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
   ASSESSMENT_LIFECYCLE_STATES as LIFE,
 } from "@lcsp/contracts/assessment";
 import { HUMAN_RESOLUTION_CONTROL_TYPES } from "@lcsp/contracts/assessment-domain";
+import { resolveMessage } from "@lcsp/i18n";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AssessmentConversation } from "../src/features/assessment-runtime/components/organisms/assessment-conversation.tsx";
+import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
 import { AssessmentContextPanel } from "../src/features/assessment-runtime/components/organisms/assessment-context-panel.tsx";
 import { AssessmentInteractionBar } from "../src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx";
 import { customerAssessmentState } from "../src/features/assessment-runtime/utils/customer-assessment-state.ts";
@@ -75,12 +79,14 @@ function conversation(
   onAnswer: (answer: StructuredAnswer) => void = noop,
 ) {
   return render(
-    <AssessmentConversation
-      projection={value}
-      answerPending={false}
-      answerFailed={false}
-      onAnswer={onAnswer}
-    />,
+    withClient(
+      <AssessmentConversation
+        projection={value}
+        answerPending={false}
+        answerFailed={false}
+        onAnswer={onAnswer}
+      />,
+    ),
   );
 }
 
@@ -102,8 +108,8 @@ test("the conversation owns the chronological activity: compact work disclosure,
   const disclosure = view.querySelector<HTMLDetailsElement>('[data-slot="work-disclosure"]');
   assert.ok(disclosure);
   assert.equal(disclosure.open, true, "an in-flight turn is expanded");
-  assert.match(disclosure.textContent ?? "", /Working…/);
-  assert.match(disclosure.textContent ?? "", /Inspecting repository evidence… ×2/);
+  assert.match(disclosure.textContent ?? "", /Working/);
+  assert.match(disclosure.textContent ?? "", /Inspecting repository evidence ×2/);
   assert.match(disclosure.textContent ?? "", /Investigated assessment rules/);
   const technical = view.querySelector<HTMLDetailsElement>('[data-slot="technical-details"]');
   assert.ok(technical);
@@ -114,6 +120,29 @@ test("the conversation owns the chronological activity: compact work disclosure,
   assert.doesNotMatch(outside.textContent ?? "", /ACTIVITY_RECORDED|assessment\.activity\./);
 });
 
+test("the output timeline shows public text and omits raw repository activity", () => {
+  const value = projection();
+  const work = value.turns.find((turn) => turn.kind === CONVERSATION_TURN_KINDS.WORK);
+  assert.ok(work);
+  const event = work.technical[0];
+  assert.ok(event);
+  work.technical = [
+    ...work.technical,
+    { ...event, eventId: "read", detail: {
+      toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      target: "src/policy.ts",
+    } },
+    { ...event, eventId: "summary", summary: "The policy filters incoming records." },
+  ];
+  const view = render(<AssessmentConversation projection={value} answerPending={false}
+    answerFailed={false} onAnswer={noop} outputTimeline />);
+  assert.doesNotMatch(view.textContent ?? "", /src\/policy\.ts/);
+  assert.ok(byText(view, "p", "The policy filters incoming records."));
+  assert.equal(view.querySelector('[data-slot="technical-details"]'), null);
+  assert.equal(view.querySelectorAll("time").length, 1);
+});
+
 test("a settled turn collapses to 'Worked for …' with no spinner anywhere", () => {
   const view = conversation(projection({ lifecycle: LIFE.PAUSED, execution: EXEC.PAUSED, events: [...ACTIVITY, events.execution(6, 14, EXEC.RUNNING, EXEC.PAUSED)] }));
   const disclosure = view.querySelector<HTMLDetailsElement>('[data-slot="work-disclosure"]');
@@ -122,7 +151,7 @@ test("a settled turn collapses to 'Worked for …' with no spinner anywhere", ()
   assert.match(disclosure.textContent ?? "", /Worked for 10s/);
   assert.equal(view.querySelectorAll(".animate-spin").length, 0);
   assert.equal(view.querySelectorAll('[data-slot="work-spinner"]').length, 0);
-  assert.match(view.textContent ?? "", /Paused\. Continue when you're ready\./);
+  assert.match(view.textContent ?? "", /The assessment stopped at its current progress\./);
 });
 
 test("the right sidebar is context only: state, rule set, progress, usage and report, never the activity", async () => {
@@ -195,11 +224,15 @@ test("Human Resolution is an inline assistant question with a structured control
   assert.ok(question);
   assert.match(question.textContent ?? "", /Is the service publicly accessible\?/);
   assert.equal(view.querySelectorAll("textarea").length, 0);
+  const radios = [...question.querySelectorAll('[role="radio"]')];
+  assert.equal(radios.length, 2);
   const labels = buttons(question).map((button) => button.textContent?.trim());
-  assert.deepEqual(labels, ["Yes", "No", "I don't know"]);
-  click(byText(question, "button", "Yes"));
-  click(byText(question, "button", "I don't know"));
-  assert.deepEqual(answers, [{ doesNotKnow: false, answer: "yes" }, { doesNotKnow: true }]);
+  assert.deepEqual(labels, ["Submit answer"]);
+  // Selecting a radio option does not auto-submit.
+  click(radios[0]);
+  assert.equal(answers.length, 0);
+  click(byText(question, "button", "Submit answer"));
+  assert.deepEqual(answers, [{ doesNotKnow: false, answer: "yes" }]);
 });
 
 test("a free-text request renders a composer-style field, a multi-choice one explicit selectable options", async () => {
@@ -208,17 +241,17 @@ test("a free-text request renders a composer-style field, a multi-choice one exp
   );
   assert.equal(text.querySelectorAll("textarea").length, 1);
   assert.ok(text.querySelector('button[type="submit"]'));
-  assert.ok(byText(text, "button", "I don't know"));
+  // The text composer offers submission without a separate unknown action.
+  assert.equal(byText(text, "button", "I don't know"), null);
 
   const multi = conversation(
     projection({ lifecycle: LIFE.WAITING_FOR_HUMAN, execution: EXEC.PAUSED, events: [...ACTIVITY, events.humanOpened(6, 14)], requests: [request("OPEN", { controlType: "MULTI_SELECT", choices: [{ value: "eu", label: "EU" }, { value: "us", label: "US" }, { value: "vn", label: "VN" }] })] }),
   );
-  const boxes = [...multi.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+  const boxes = [...multi.querySelectorAll('[role="checkbox"]')];
   assert.equal(boxes.length, 3);
-  const submit = byText(multi, "button", "Submit") as HTMLButtonElement | null;
+  const submit = byText(multi, "button", "Submit answer") as HTMLButtonElement | null;
   assert.ok(submit);
   assert.equal(submit.disabled, true, "nothing selected yet");
-  boxes.forEach((box) => assert.equal(box.type, "checkbox"));
 });
 
 test("the accepted answer stays in the thread, coherent after a reload", () => {
@@ -246,20 +279,30 @@ test("the accepted answer stays in the thread, coherent after a reload", () => {
   const bubble = first.querySelector('[data-role="user"]');
   assert.ok(bubble);
   assert.equal(bubble.textContent?.trim(), "YouYes");
-  assert.equal(first.querySelectorAll("button").length, 0, "no stale answer control after the answer");
-  assert.equal(reloaded.innerHTML, first.innerHTML, "live view and reload share one projection");
+  assert.equal([...first.querySelectorAll("button")].filter((button) => !button.closest('[data-slot="technical-details"]')).length, 0, "no stale answer control after the answer");
+  // Compare the rendered order and content. Accessible controls generate per-mount DOM IDs.
+  const transcript = (view: HTMLElement) =>
+    Array.from(view.querySelectorAll("[data-turn-kind]"), (turn) => ({
+      kind: turn.getAttribute("data-turn-kind"),
+      text: turn.textContent,
+    }));
+  assert.deepEqual(transcript(reloaded), transcript(first), "live view and reload share one projection");
 });
 
-test("an accepted decision reads as assistant output with evidence and technical details behind expanders", () => {
+test("an accepted decision reads as assistant output with supporting evidence behind a disclosure", () => {
   const view = conversation(projection({ decisions: true, events: [...ACTIVITY, events.decision(6, 14)] }));
-  const decision = view.querySelector('[data-turn-kind="DECISION"]');
+  const decision = view.querySelector('[data-slot="legal-rule-output"]');
   assert.ok(decision);
   assert.match(decision.textContent ?? "", /Notice retention/);
   assert.match(decision.textContent ?? "", /Non-compliant/);
   assert.match(decision.textContent ?? "", /Deletion is based on the draft timestamp/);
-  const expanders = [...decision.querySelectorAll<HTMLDetailsElement>("details")];
-  assert.ok(expanders.length >= 3);
-  assert.ok(expanders.every((item) => !item.open));
+  const evidence = byText(decision, "button", /View evidence/);
+  assert.ok(evidence);
+  const section = decision.querySelector('[data-slot="evidence-gap"]')?.closest("section")?.parentElement;
+  assert.ok(section);
+  assert.ok(section.classList.contains("hidden"));
+  click(evidence);
+  assert.ok(section.classList.contains("block"));
 });
 
 test("Stop is an interaction-bar action: it posts the stop for the CURRENT execution", async () => {
@@ -273,7 +316,7 @@ test("Stop is an interaction-bar action: it posts the stop for the CURRENT execu
       withClient(<AssessmentInteractionBar assessment={running} state={customerAssessmentState(running.lifecycle, running.runtime)} onRefresh={noop} />),
     );
     await settle();
-    assert.match(view.textContent ?? "", /Assessment Root is working…/);
+    assert.ok(view.textContent?.includes(resolveMessage("en", "pages.assessmentConversation.bar.working")));
     const stop = view.querySelector('[data-runtime-action="stop"]');
     assert.ok(stop);
     click(stop);
@@ -282,6 +325,90 @@ test("Stop is an interaction-bar action: it posts the stop for the CURRENT execu
     assert.ok(post, "Stop must actually be sent");
     assert.match(post.url, /\/runtime\/stop$/);
     assert.match(post.body ?? "", new RegExp(EXECUTION_ID));
+  } finally {
+    stub.restore();
+  }
+});
+
+test("an ACTIVE queued assessment without an execution offers canonical orphan reconciliation", async () => {
+  const queued = detail({ execution: EXEC.QUEUED });
+  const orphan = {
+    ...queued,
+    runtime: {
+      ...queued.runtime!,
+      currentExecutionId: null,
+      checkpointId: null,
+    },
+  };
+  const stub = installFetch({
+    [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: null,
+    [`POST /api/assessments/${ASSESSMENT_ID}/reconcile-orphaned`]: {
+      assessmentId: ASSESSMENT_ID,
+      state: LIFE.CANCELLED,
+      reconciled: true,
+    },
+  });
+  try {
+    const view = render(
+      withClient(
+        <AssessmentInteractionBar
+          assessment={orphan}
+          state={customerAssessmentState(orphan.lifecycle, orphan.runtime)}
+          onRefresh={noop}
+        />,
+      ),
+    );
+    await settle();
+    assert.equal(view.querySelectorAll(".animate-spin").length, 0);
+    const reconcile = view.querySelector(
+      '[data-runtime-action="reconcile-orphaned"]',
+    );
+    assert.ok(reconcile);
+    click(reconcile);
+    await settle();
+    assert.match(
+      stub.calls.find((call) => call.method === "POST")?.url ?? "",
+      /\/reconcile-orphaned$/,
+    );
+  } finally {
+    stub.restore();
+  }
+});
+
+test("a failed execution in an ACTIVE assessment shows failure and Refresh without a spinner or automatic retry", async () => {
+  const failed = detail({ lifecycle: LIFE.ACTIVE, execution: EXEC.FAILED });
+  const stub = installFetch({
+    [`GET /api/assessments/${ASSESSMENT_ID}`]: failed,
+    [`GET /api/assessments/${ASSESSMENT_ID}/repository-setup`]: null,
+    [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: null,
+  });
+  let refreshed = 0;
+  try {
+    const view = render(
+      withClient(
+        <>
+          <AssessmentContextPanel assessmentId={ASSESSMENT_ID} />
+          <AssessmentInteractionBar
+            assessment={failed}
+            state={customerAssessmentState(failed.lifecycle, failed.runtime)}
+            onRefresh={() => refreshed++}
+          />
+        </>,
+      ),
+    );
+    await settle();
+    const bar = view.querySelector('[data-slot="chat-interaction-bar"]');
+    const panel = view.querySelector('[data-slot="assessment-context"]');
+    assert.ok(bar && panel);
+    assert.match(bar.textContent ?? "", /This assessment run failed\./);
+    assert.doesNotMatch(panel.textContent ?? "", /Working/);
+    assert.equal(view.querySelectorAll(".animate-spin").length, 0);
+    assert.equal(view.querySelectorAll("[data-runtime-action]").length, 0);
+    click(byText(bar, "button", "Refresh"));
+    await settle();
+    assert.equal(refreshed, 1);
+    assert.equal(stub.calls.filter((call) => call.method === "POST").length, 0);
+    assert.equal(failed.lifecycle?.state, LIFE.ACTIVE);
   } finally {
     stub.restore();
   }
@@ -353,7 +480,7 @@ test("COMPLETE: one completion message with the summary and report actions, no s
     const download = turn.querySelector<HTMLAnchorElement>('[data-report-action="download"]');
     assert.equal(download?.getAttribute("href"), `/api/assessments/${ASSESSMENT_ID}/artifacts/${ARTIFACT_ID}/download`);
     const viewLink = turn.querySelector<HTMLAnchorElement>('[data-report-action="view"]');
-    assert.equal(viewLink?.getAttribute("href"), `/assessments/${ASSESSMENT_ID}/report`);
+    assert.equal(viewLink?.getAttribute("href"), `/assessments/${ASSESSMENT_ID}/report?artifactId=${ARTIFACT_ID}`);
     assert.equal(view.querySelectorAll(".animate-spin").length, 0);
     assert.match(view.querySelector('[data-slot="chat-interaction-bar"]')?.textContent ?? "", /Assessment complete/);
   } finally {
@@ -385,9 +512,138 @@ test("the layout stays a readable, contained chat column on desktop, tablet and 
   assert.match(transcript, /max-w-3xl min-w-0/);
   assert.match(transcript, /overflow-x-hidden/);
   assert.match(slots, /w-80 shrink-0[^"]*xl:flex/, "compact context panel only on wide screens");
-  assert.match(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "context is a sheet on tablet and phone");
-  assert.match(shell, /className="xl:hidden"/);
+  assert.doesNotMatch(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "the runtime context sheet is gone (Figma has no side panel)");
   assert.match(bar, /sticky bottom-0/);
   assert.match(view, /aria-live="polite" className="sr-only"/, "a status region speaks; the log stays quiet");
   assert.doesNotMatch(`${slots}${bar}`, /(?:min-|max-)?w-\[\d{3,}px\]/);
 });
+
+test("request deep-link target renders as a focusable element with tabIndex=-1 and disables transcript auto-scroll", () => {
+  const req1Id = "11111111-1111-4111-8111-111111111111";
+  const req2Id = "22222222-2222-4222-8222-222222222222";
+  const req1 = request("OPEN", {
+    requestId: req1Id,
+    question: "First question?",
+  });
+  const req2 = request("OPEN", {
+    requestId: req2Id,
+    question: "Second question?",
+  });
+  const proj = projectConversation({
+    assessmentId: ASSESSMENT_ID,
+    events: ACTIVITY,
+    detail: detail(),
+    requests: [req1, req2],
+    repository: REPOSITORY,
+  });
+
+  const view = render(
+    <AssessmentConversation
+      projection={proj}
+      answerPending={false}
+      answerFailed={false}
+      onAnswer={noop}
+      targetRequestId={req2Id}
+    />,
+  );
+
+  const targetEl = view.querySelector<HTMLElement>(
+    `[data-human-request="${req2Id}"]`,
+  );
+  assert.ok(targetEl, "target request element must exist");
+  assert.equal(
+    targetEl.getAttribute("tabindex"),
+    "-1",
+    "target request must be focusable via tabIndex=-1",
+  );
+  assert.ok(
+    targetEl.className.includes("focus-visible:ring-2"),
+    "must have focus-visible styling",
+  );
+
+  const otherEl = view.querySelector<HTMLElement>(
+    `[data-human-request="${req1Id}"]`,
+  );
+  assert.ok(otherEl, "other request element also renders");
+  assert.equal(otherEl.getAttribute("tabindex"), "-1");
+});
+
+test("multiple open human requests route submission strictly to their own request ID", async () => {
+  const req1Id = "11111111-1111-4111-8111-111111111111";
+  const req2Id = "22222222-2222-4222-8222-222222222222";
+    const req1 = request("OPEN", {
+      requestId: req1Id,
+      question: "First question?",
+      choices: [{ label: "Choice A", value: "val-a" }],
+    });
+    const req2 = request("OPEN", {
+      requestId: req2Id,
+      question: "Second question?",
+      choices: [{ label: "Choice B", value: "val-b" }],
+    });
+    const proj = projectConversation({
+      assessmentId: ASSESSMENT_ID,
+      events: ACTIVITY,
+      detail: detail(),
+      requests: [req1, req2],
+      repository: REPOSITORY,
+    });
+
+    const submitted: Array<{ answer: StructuredAnswer; requestId: string }> = [];
+    const handleAnswer = (
+      answer: StructuredAnswer,
+      req: { requestId: string },
+    ) => {
+      submitted.push({ answer, requestId: req.requestId });
+    };
+
+    const view = render(
+      <AssessmentConversation
+        projection={proj}
+        answerPending={false}
+        answerFailed={false}
+        onAnswer={handleAnswer as unknown as Parameters<typeof AssessmentConversation>[0]["onAnswer"]}
+        targetRequestId={req2Id}
+      />,
+    );
+
+    // Select choice A under Question 1 and explicitly submit
+    const req1El = view.querySelector<HTMLElement>(
+      `[data-human-request="${req1Id}"]`,
+    );
+    assert.ok(req1El, "request 1 container exists");
+    const radio1 = req1El.querySelector('[role="radio"]');
+    assert.ok(radio1, "choice radio A exists");
+    click(radio1);
+    const submit1 = byText<HTMLButtonElement>(req1El, "button", /Submit answer/);
+    assert.ok(submit1);
+    click(submit1);
+
+    assert.equal(submitted.length, 1);
+    assert.equal(
+      submitted[0].requestId,
+      req1Id,
+      "submitting question 1 must write to request 1, even if deep-linked to request 2",
+    );
+    assert.equal(submitted[0].answer.doesNotKnow, false);
+
+    // Select choice B under Question 2 and explicitly submit
+    const req2El = view.querySelector<HTMLElement>(
+      `[data-human-request="${req2Id}"]`,
+    );
+    assert.ok(req2El, "request 2 container exists");
+    const radio2 = req2El.querySelector('[role="radio"]');
+    assert.ok(radio2, "choice radio B exists");
+    click(radio2);
+    const submit2 = byText<HTMLButtonElement>(req2El, "button", /Submit answer/);
+    assert.ok(submit2);
+    click(submit2);
+
+    assert.equal(submitted.length, 2);
+    assert.equal(
+      submitted[1].requestId,
+      req2Id,
+      "submitting question 2 must write to request 2",
+    );
+});
+

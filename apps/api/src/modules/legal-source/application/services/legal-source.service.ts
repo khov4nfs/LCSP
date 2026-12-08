@@ -50,6 +50,9 @@ import type {
   LegalSourceDocumentInput,
 } from "../contracts/legal-source.contract.js";
 
+import { LegalSourceAuthorityService } from "./legal-source-authority.service.js";
+import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
+
 const SAFE_MANIFEST_REF = /^[a-z][a-z0-9-]{0,63}:[A-Za-z0-9._:-]{1,180}$/;
 const LEGAL_SOURCE_ACTIVATION_SERVICE = "legal-source-activation-service";
 const LEGAL_SOURCE_CHANGE_MODES = {
@@ -64,8 +67,24 @@ export class LegalSourceService {
     private readonly prisma: PrismaService,
     private readonly outboxRepository: OutboxRepository,
     private readonly auditWriter: AuditWriterService,
+    private readonly authority: LegalSourceAuthorityService = new LegalSourceAuthorityService(),
   ) {}
 
+  /**
+   * Business purpose: Persist a worker-validated corpus as the library's open draft.
+   * Business rules:
+   * - Persist only structurally eligible legal chunks from a mechanically trusted source.
+   * - A matching empty draft can be hydrated; a different open draft belongs to its existing authoring flow.
+   * Execution flow:
+   * 1. Validate the proposed corpus and return the current active version when the contents match.
+   * 2. Check whether the requested version can be created or hydrated.
+   * 3. Write the version, documents, and chunks as one transaction.
+   * Failure cases:
+   * - Invalid source input returns 422. A used version label or the occupied draft slot returns the canonical ingest conflict.
+   * - A persistence failure rolls back the entire draft write.
+   * Side effects:
+   * - Writes a complete draft corpus and its ingestion provenance. A no-change replay performs no writes.
+   */
   async ingestDraft(input: IngestLegalSourceRequest) {
     const selectedInput = this.selectDatabaseLegalChunks(input);
     this.validateIngest(selectedInput);
@@ -124,41 +143,69 @@ export class LegalSourceService {
       changeSet,
     };
 
-    return this.prisma.$transaction(async (tx) => {
-      const legalSource = canHydratePreparation
-        ? await tx.legalSourceVersion.update({
-            where: { id: existing.id },
-            data: { sourceManifest: enrichedManifest },
-          })
-        : await tx.legalSourceVersion.create({
-            data: {
-              version: selectedInput.version,
-              sourceManifest: enrichedManifest,
-              status: toPrismaLegalSourceLifecycleStatus(
-                LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
-              ),
-            },
-          });
+    return this.prisma
+      .$transaction(async (tx) => {
+        const legalSource = canHydratePreparation
+          ? await tx.legalSourceVersion.update({
+              where: { id: existing.id },
+              data: { sourceManifest: enrichedManifest },
+            })
+          : await tx.legalSourceVersion.create({
+              data: {
+                version: selectedInput.version,
+                sourceManifest: enrichedManifest,
+                status: toPrismaLegalSourceLifecycleStatus(
+                  LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+                ),
+              },
+            });
 
-      for (const document of selectedInput.documents) {
-        await this.createDocument(tx, legalSource.id, document);
-      }
+        for (const document of selectedInput.documents) {
+          await this.createDocument(tx, legalSource.id, document);
+        }
 
-      return {
-        id: legalSource.id,
-        version: legalSource.version,
-        status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
-        documentCount: selectedInput.documents.length,
-        chunkCount: selectedInput.documents.reduce(
-          (count, document) => count + document.chunks.length,
-          0,
-        ),
-        noChanges: false,
-        changeSet,
-      };
-    });
+        return {
+          id: legalSource.id,
+          version: legalSource.version,
+          status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+          documentCount: selectedInput.documents.length,
+          chunkCount: selectedInput.documents.reduce(
+            (count, document) => count + document.chunks.length,
+            0,
+          ),
+          noChanges: false,
+          changeSet,
+        };
+      })
+      .catch((error: unknown) => {
+        // The database arbitrates draft creation across worker ingestion and the admin flow.
+        // Translate only version-owned uniqueness errors after the failed write has rolled back.
+        if (!isDraftCreationRace(error)) throw error;
+        throw problemException(
+          LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
+          "legal-source-ingest",
+          {
+            status: HttpStatus.CONFLICT,
+            meta: { version: selectedInput.version },
+          },
+        );
+      });
   }
 
+  /**
+   * Business purpose: Activate only a validated and product-authorized official legal corpus.
+   * Business rules:
+   * - Existing committed activation replays remain historical; a new activation requires a DRAFT with complete chunks and a valid pinned retrieval index.
+   * - Every document in the new version must bind to a product-approved managed original, not a claimed URL or a client-supplied hash.
+   * Execution flow:
+   * 1. Validate request and replay identity, then read the DRAFT and its retrieval validation.
+   * 2. Acquire the lifecycle lock, fence the DRAFT with the conditional update, and verify the current original corpus under that fence.
+   * 3. Supersede the previous source and persist the activation record, audit and outbox event atomically.
+   * Failure cases:
+   * - Missing, stale, structurally invalid or non-authorized source fails with a typed problem; a concurrent or failed transaction retains the prior active version.
+   * Side effects:
+   * - Writes source lifecycle state, activation evidence and the existing governed outbox only after source admission.
+   */
   async activateValidatedLegalSourceVersion(input: {
     legalSourceVersionId: string;
     integrityManifestRef: string;
@@ -176,7 +223,16 @@ export class LegalSourceService {
       include: { legalSourceVersion: true },
     });
     if (replay) {
-      if (replay.legalSourceVersionId !== input.legalSourceVersionId) {
+      // Why: An idempotency key identifies one activation decision, including its pinned evidence and scope.
+      // How: Compare every persisted authority field before returning the original response.
+      // Invariant: A replay cannot silently authorize a changed manifest or scope without a new audit/outbox event.
+      if (
+        replay.legalSourceVersionId !== input.legalSourceVersionId ||
+        replay.integrityManifestRef !== input.integrityManifestRef ||
+        replay.retrievalValidationRef !== input.retrievalValidationRef ||
+        replay.scopeDescription !== input.scopeDescription ||
+        replay.comments !== input.comments
+      ) {
         throw problemException(
           LEGAL_SOURCE_ERROR_CODES.legalSourceVersionAlreadyActivated,
           input.correlationId,
@@ -198,7 +254,10 @@ export class LegalSourceService {
       );
     }
 
-    const legalSource = await this.prisma.legalSourceVersion.findUnique({
+    // Why: Preserve the existing 404/422 response for a draft that is already invalid on entry.
+    // How: Check the initial authority, then recheck it under the version lock before any activation write.
+    // Invariant: A corpus or index removed between these reads is a 409 conflict, never an activation success.
+    const initialVersion = await this.prisma.legalSourceVersion.findUnique({
       where: { id: input.legalSourceVersionId },
       include: {
         documents: { include: { chunks: true } },
@@ -207,76 +266,36 @@ export class LegalSourceService {
         },
       },
     });
-    if (!legalSource) {
-      throw problemException(
-        LEGAL_SOURCE_ERROR_CODES.legalSourceVersionNotFound,
-        input.correlationId,
-        { status: HttpStatus.NOT_FOUND },
-      );
-    }
-    if (
-      legalSource.status !==
-      toPrismaLegalSourceLifecycleStatus(LEGAL_SOURCE_LIFECYCLE_STATUSES.draft)
-    ) {
-      throw problemException(
-        LEGAL_SOURCE_ERROR_CODES.legalSourceVersionAlreadyActivated,
-        input.correlationId,
-        {
-          status: HttpStatus.CONFLICT,
-          meta: {
-            reason:
-              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.legalSourceVersionNotDraft,
-          },
-        },
-      );
-    }
-    if (
-      legalSource.documents.length === 0 ||
-      legalSource.documents.some((document) => document.chunks.length === 0)
-    ) {
-      throw problemException(
-        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
-        input.correlationId,
-        { status: HttpStatus.UNPROCESSABLE_ENTITY },
-      );
-    }
-
-    const retrievalIndex = legalSource.retrievalIndexes.find(
-      (index) => index.validationManifestRef === input.retrievalValidationRef,
-    );
-    if (!retrievalIndex) {
-      throw problemException(
-        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
-        input.correlationId,
-        {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
-          meta: {
-            reason:
-              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.retrievalValidationMissing,
-          },
-        },
-      );
-    }
-    if (retrievalIndex.status !== "VALID" || !retrievalIndex.validatedAt) {
-      throw problemException(
-        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
-        input.correlationId,
-        {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
-          meta: {
-            reason:
-              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.retrievalIndexNotValid,
-          },
-        },
-      );
-    }
+    this.validateActivationAuthority(initialVersion, input, false);
 
     const activatedAt = new Date();
+    let activatedVersion = "";
     let activationRecordId = "";
     let outboxEventId = "";
     await this.prisma.$transaction(
       async (tx) => {
         await acquireLegalSourceLifecycleLock(tx);
+        // Why: Document mutations serialize on the version row, not the global lifecycle advisory lock.
+        // How: Lock that row before reading its corpus and index inside this transaction.
+        // Invariant: The activation decision cannot rely on a snapshot loaded before a competing document mutation.
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM "LegalSourceVersion" WHERE id = ${input.legalSourceVersionId} FOR UPDATE`,
+        );
+        const lockedVersion = await tx.legalSourceVersion.findUnique({
+          where: { id: input.legalSourceVersionId },
+          include: {
+            documents: { include: { chunks: true } },
+            retrievalIndexes: {
+              orderBy: [{ validatedAt: "desc" }, { createdAt: "desc" }],
+            },
+          },
+        });
+        const legalSource = this.validateActivationAuthority(
+          lockedVersion,
+          input,
+          true,
+        );
+        activatedVersion = legalSource.version;
         const claimed = await tx.legalSourceVersion.updateMany({
           where: {
             id: legalSource.id,
@@ -302,6 +321,13 @@ export class LegalSourceService {
             },
           );
         }
+        // The claimed version row is now fenced against draft document changes.
+        // Failure rolls back the status update and never supersedes the active corpus.
+        await this.authority.requireVersion(
+          tx,
+          legalSource.id,
+          input.correlationId,
+        );
         const previousActive =
           typeof tx.legalSourceVersion.findFirst === "function"
             ? await tx.legalSourceVersion.findFirst({
@@ -429,18 +455,34 @@ export class LegalSourceService {
           );
         }
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Why: Serializable fixes its snapshot at the advisory-lock query, before a blocked version lock is acquired.
+      // How: ReadCommitted gives the post-lock corpus/index query the latest committed view.
+      // Invariant: The lifecycle advisory lock and version row lock still serialize competing activations and document mutations.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
 
     return this.toActivationResponse(
-      legalSource.id,
-      legalSource.version,
+      input.legalSourceVersionId,
+      activatedVersion,
       input.correlationId,
       activationRecordId,
       outboxEventId,
     );
   }
 
+  /**
+   * Business purpose: Register a validated retrieval index for a specific Legal Source version.
+   * Business rules:
+   * - A version key identifies one immutable source, validation manifest, configuration hash and content hash.
+   * - An explicit validation timestamp must match on replay; an omitted timestamp does not constrain the original server timestamp.
+   * Execution flow:
+   * 1. Validate the request and source version.
+   * 2. Return an exact existing registration or create a new VALID index.
+   * Failure cases:
+   * - Missing source returns 404; changed replay fields return 409; database writes propagate failure.
+   * Side effects:
+   * - Creates one retrieval index for a new version key; exact replay is read-only.
+   */
   async registerValidatedRetrievalIndex(input: {
     legalSourceVersionId: string;
     version: string;
@@ -472,12 +514,24 @@ export class LegalSourceService {
         version: true,
         status: true,
         validationManifestRef: true,
+        configHash: true,
+        contentHash: true,
+        validatedAt: true,
       },
     });
     if (existing) {
+      // Why: A VALID index for different bytes or configuration cannot authorize the current request.
+      // How: Compare the stored immutable fields and any caller-supplied validation time.
+      // Invariant: Replaying the key never changes indexed content or its provenance.
       if (
         existing.legalSourceVersionId !== input.legalSourceVersionId ||
-        existing.validationManifestRef !== input.validationManifestRef
+        existing.validationManifestRef !== input.validationManifestRef ||
+        existing.configHash !== input.configHash ||
+        existing.contentHash !== input.contentHash ||
+        (input.validatedAt !== undefined &&
+          input.validatedAt !== null &&
+          existing.validatedAt?.toISOString() !==
+            new Date(input.validatedAt).toISOString())
       ) {
         throw problemException(
           LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
@@ -516,6 +570,102 @@ export class LegalSourceService {
       status: index.status,
       validationManifestRef: index.validationManifestRef,
     };
+  }
+
+  /**
+   * Business purpose: Decide whether one stored Legal Source Version has sufficient authority to activate.
+   * Business rules:
+   * - The version must be DRAFT, every document must have chunks, and the requested validated index must exist.
+   * Execution flow:
+   * 1. Check existence and lifecycle.
+   * 2. Check corpus and the matching validated retrieval index.
+   * Failure cases:
+   * - Reject missing/non-draft authority; invalid initial input returns the existing 404/422 contract, while a changed locked authority returns 409.
+   * Side effects:
+   * - Pure validation; the caller controls transaction and persistence.
+   */
+  private validateActivationAuthority<
+    T extends {
+      id: string;
+      version: string;
+      status: string;
+      documents: readonly { chunks: readonly unknown[] }[];
+      retrievalIndexes: readonly {
+        validationManifestRef: string | null;
+        status: string;
+        validatedAt: Date | null;
+      }[];
+    },
+  >(
+    version: T | null,
+    input: { retrievalValidationRef: string; correlationId: string },
+    stale: boolean,
+  ): T {
+    if (!version) {
+      throw problemException(
+        LEGAL_SOURCE_ERROR_CODES.legalSourceVersionNotFound,
+        input.correlationId,
+        { status: stale ? HttpStatus.CONFLICT : HttpStatus.NOT_FOUND },
+      );
+    }
+    if (
+      version.status !==
+      toPrismaLegalSourceLifecycleStatus(LEGAL_SOURCE_LIFECYCLE_STATUSES.draft)
+    ) {
+      throw problemException(
+        LEGAL_SOURCE_ERROR_CODES.legalSourceVersionAlreadyActivated,
+        input.correlationId,
+        {
+          status: HttpStatus.CONFLICT,
+          meta: {
+            reason:
+              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.legalSourceVersionNotDraft,
+          },
+        },
+      );
+    }
+    if (
+      version.documents.length === 0 ||
+      version.documents.some((document) => document.chunks.length === 0)
+    ) {
+      throw problemException(
+        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
+        input.correlationId,
+        {
+          status: stale ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY,
+        },
+      );
+    }
+    const retrievalIndex = version.retrievalIndexes.find(
+      (index) => index.validationManifestRef === input.retrievalValidationRef,
+    );
+    if (!retrievalIndex) {
+      throw problemException(
+        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
+        input.correlationId,
+        {
+          status: stale ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY,
+          meta: {
+            reason:
+              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.retrievalValidationMissing,
+          },
+        },
+      );
+    }
+    if (retrievalIndex.status !== "VALID" || !retrievalIndex.validatedAt) {
+      throw problemException(
+        LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
+        input.correlationId,
+        {
+          status: stale ? HttpStatus.CONFLICT : HttpStatus.UNPROCESSABLE_ENTITY,
+          meta: {
+            reason:
+              ACTIVATE_VALIDATED_LEGAL_SOURCE_VERSION_LIMITATION_CODES.retrievalIndexNotValid,
+          },
+        },
+      );
+    }
+    return version;
   }
 
   private validateActivationInput(input: {
@@ -622,6 +772,23 @@ export class LegalSourceService {
     };
   }
 
+  /**
+   * Business purpose: Provide the exact stored chunks and provenance for an active Legal Source Version to authorized downstream consumers.
+   *
+   * Business rules:
+   * - The requested version identifier must resolve to a version whose lifecycle is ACTIVE.
+   * - Chunk content, locator, hashes, status, and legal-status source references are returned from that version without interpretation.
+   *
+   * Execution flow:
+   * 1. Find the requested ACTIVE version and load its chunks in stable identifier order.
+   * 2. Return the version identity and the stored chunk fields required for source-backed retrieval.
+   *
+   * Failure cases:
+   * - Missing or non-active versions raise `activeLegalSourceNotFound` with HTTP 404.
+   *
+   * Side effects:
+   * - None beyond read-only Prisma access; this method neither activates a version nor changes chunk provenance.
+   */
   async getActiveChunks(legalSourceVersionId: string) {
     const legalSource = await this.prisma.legalSourceVersion.findFirst({
       where: {
@@ -650,6 +817,8 @@ export class LegalSourceService {
         contentSha256: chunk.contentSha256,
         hierarchy: chunk.hierarchy,
         legalStatus: chunk.legalStatus,
+        legalEffectStatus: chunk.legalEffectStatus,
+        legalStatusSourceRef: chunk.legalStatusSourceRef,
         pageStart: chunk.pageStart,
         pageEnd: chunk.pageEnd,
       })),

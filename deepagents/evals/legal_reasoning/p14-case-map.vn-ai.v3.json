@@ -1,0 +1,253 @@
+{
+  "caseMappings": [
+    {
+      "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-archive-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "archive-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+    },
+    {
+      "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-archive-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-archive-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "archive-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-assist-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "assist-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE"
+    },
+    {
+      "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-assist-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-assist-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "assist-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-assist-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+    },
+    {
+      "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+    },
+    {
+      "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-capture-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "capture-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-RISK-DOSSIER-RETENTION"
+    },
+    {
+      "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-capture-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-capture-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "capture-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-capture-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+    },
+    {
+      "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-lattice-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "lattice-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE"
+    },
+    {
+      "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-lattice-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-lattice-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-lattice-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+    },
+    {
+      "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-prototype-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "prototype-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+    },
+    {
+      "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-prototype-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "prototype-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
+    },
+    {
+      "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-prototype-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-studio-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "studio-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-SOURCE-CODE-EXCLUSION"
+    },
+    {
+      "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-studio-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "studio-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-ONGOING-TRANSPARENCY"
+    },
+    {
+      "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-studio-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "studio-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-studio-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
+    },
+    {
+      "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
+      "cohortCaseId": "p14-vn-ai-workbench-vn-ai-risk-version",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "workbench-VN-AI-RISK-VERSION",
+      "p14RuleId": "VN-AI-RISK-DOSSIER-RETENTION"
+    },
+    {
+      "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
+      "cohortCaseId": "p14-vn-ai-workbench-vn-ai-interaction-disclosure",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
+      "p14RuleId": "VN-AI-ONGOING-TRANSPARENCY"
+    },
+    {
+      "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
+      "cohortCaseId": "p14-vn-ai-workbench-vn-ai-media-mark",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "WAITING_FOR_HUMAN",
+      "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
+      "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION"
+    },
+    {
+      "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
+      "cohortCaseId": "p14-vn-ai-workbench-vn-ai-open-mark-enablement",
+      "evaluationStage": "ASSESSMENT_ROOT",
+      "lifecycleStage": "INITIAL",
+      "p14CaseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
+      "p14RuleId": "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
+    }
+  ],
+  "mappingPolicy": "EXACT_OFFICIAL_SOURCE_AND_SAME_P14_CASE_IDENTITY; NO LEGAL CROSSWALK",
+  "mappingVersion": "LCSP-400-P14-CASE-MAP-V3",
+  "pinnedInputs": {
+    "candidateDatasetSha256": "2094c7affae1123a9a649b34474d3d48957d1563ca3843fe22c7223f80943ecc",
+    "p14CasesDatasetSha256": "d1c6932d28f7376e8b5edcd9535719c8b8aeb0ef56fe849980429e0b3179ef34",
+    "sharedCohortSha256": "a1ab7bd5ea1e595a3c9ac5c03edaa182e0969b2f2e911c7a6e43fc17fa5e24fc",
+    "sourcePinsSha256": "1504185d2a13e40ff857bde3725a39ff302633a97ab612786cb657245bcf8a7a",
+    "splitManifestSha256": "09e9cdd53c3826c242d385b6ff8d1038b5330b29ef762bae75d16e877c37e42c"
+  }
+}

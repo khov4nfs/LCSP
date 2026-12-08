@@ -47,6 +47,7 @@ export function SidebarAccountMount({
             open={open}
             userInitial={userInitial}
             userName={userName}
+            userEmail={accountEmail}
           />
         }
       />

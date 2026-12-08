@@ -7,6 +7,11 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+# Tối ưu hóa CI: Tự động hủy các lần chạy cũ khi có commit mới được push lên cùng branch/PR
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: read
@@ -15,10 +20,14 @@ jobs:
   changes:
     name: Detect test areas
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Phân loại phạm vi thay đổi: Chỉ kích hoạt các job kiểm thử liên quan đến code được chỉnh sửa
     outputs:
       api: ${{ steps.filter.outputs.api }}
       web: ${{ steps.filter.outputs.web }}
       python: ${{ steps.filter.outputs.python }}
+      docker: ${{ steps.filter.outputs.docker }}
+      windows: ${{ steps.filter.outputs.windows }}
       release_gate: ${{ steps.filter.outputs.release_gate }}
     steps:
       - uses: actions/checkout@v4
@@ -30,45 +39,93 @@ jobs:
         with:
           token: ""
           list-files: shell
+          # Bộ lọc phạm vi kiểm thử (Scoped Paths Filtering)
+          # Tối ưu hóa:
+          # 1. Loại trừ toàn bộ các file tài liệu Markdown (!**/*.md) để việc sửa đổi tài liệu/AGENTS.md không kích hoạt test nặng
+          # 2. Không kích hoạt docker/windows VM/python worker khi chỉ sửa file test.yml cấu hình
           filters: |
             api:
-              - '.github/workflows/test.yml'
               - 'apps/api/**'
+              - '!apps/api/**/*.md'
               - 'packages/contracts/**'
+              - '!packages/contracts/**/*.md'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'tsconfig*.json'
             web:
-              - '.github/workflows/test.yml'
               - 'apps/web/**'
+              - '!apps/web/**/*.md'
               - 'packages/contracts/**'
+              - '!packages/contracts/**/*.md'
               - 'packages/i18n/**'
+              - '!packages/i18n/**/*.md'
               - 'tests/**'
+              - '!tests/**/*.md'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
               - 'tsconfig*.json'
             python:
-              - '.github/workflows/test.yml'
               - 'deepagents/**'
+              - '!deepagents/**/*.md'
               - 'deepagents-langgraph/**'
+              - '!deepagents-langgraph/**/*.md'
               - 'scripts/dev-entry.mjs'
               - 'scripts/dev-stop.test.mjs'
               - 'scripts/prepare-cli.mjs'
               - 'scripts/run*.mjs'
               - 'package.json'
+            # Keep Docker E2E aligned with the release-image inventory and its direct runtime contracts.
+            # Exact suite and source paths schedule candidate builds; markdown and unrelated UI changes stay scoped.
+            docker:
+              - '.dockerignore'
+              - 'Dockerfile*'
+              - 'deepagents/Dockerfile*'
+              - 'deepagents-langgraph/Dockerfile*'
+              - 'tests/release-images.py'
+              # Run the Docker job when the context regression test itself changes.
+              - 'tests/test_release_docker_context.py'
+              - 'scripts/*docker*'
+              - 'deepagents/tests/integration/test_codebase_memory_runtime_e2e.py'
+              - 'deepagents/tests/integration/test_docker_sandbox_e2e.py'
+              - 'deepagents/tests/integration/test_local_agent_runtime_e2e.py'
+              - 'deepagents/tests/integration/test_production_agent_server_image_e2e.py'
+              - 'deepagents/tests/integration/test_repository_scanner_docker_e2e.py'
+              - 'deepagents/tests/test_repository_workspace_archives.py'
+              - 'deepagents/tests/test_snapshot_service_client.py'
+              - 'deepagents/tools/common/capabilities/platform/docker_sandbox.py'
+              - 'deepagents/tools/common/capabilities/platform/repository_sandbox.py'
+              - 'deepagents/tools/common/capabilities/platform/repository_workspace.py'
+              - 'deepagents/tools/common/capabilities/platform/repository_snapshot_client.py'
+              - 'deepagents/tools/common/capabilities/agent_runtime/agent_server_client.py'
+              - 'deepagents/tools/common/capabilities/agent_runtime/local_server.py'
+            # Bộ lọc riêng cho Windows: Chỉ chạy khi sửa đổi launchers của Windows
+            windows:
+              - 'fogewise-dev-launchers/**'
+              - 'scripts/*windows*'
+              - 'scripts/dev-entry-command.test.mjs'
+              - 'scripts/local-infra-launcher.test.mjs'
             release_gate:
               - '.dockerignore'
+              - 'operator/**'
               - '.github/workflows/test.yml'
+              - 'fogewise-dev-launchers/**'
               - 'apps/api/**'
+              - '!apps/api/**/*.md'
               - 'apps/web/**'
+              - '!apps/web/**/*.md'
               - 'deepagents/**'
+              - '!deepagents/**/*.md'
               - 'deepagents-langgraph/**'
+              - '!deepagents-langgraph/**/*.md'
               - 'packages/contracts/**'
+              - '!packages/contracts/**/*.md'
               - 'packages/i18n/**'
+              - '!packages/i18n/**/*.md'
               - 'scripts/**'
               - 'tests/**'
+              - '!tests/**/*.md'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -78,6 +135,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.release_gate == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
     steps:
@@ -96,14 +154,26 @@ jobs:
       - name: Typecheck workspace
         run: pnpm run typecheck
 
+      - name: Test business documentation checker
+        run: pnpm run test:business-logic-docs
+
+      - name: Check business logic documentation
+        run: pnpm run check:business-logic-docs
+
       - name: Check import policy
         run: pnpm run check:imports
+
+      - name: Check API unit test isolation
+        run: node --test scripts/check-unit-test-isolation.test.mjs && node scripts/check-unit-test-isolation.mjs
 
       - name: Prove physical legacy authority absence
         run: pnpm run check:legal-v1-retired
 
       - name: Check contract literals
         run: pnpm run check:contracts
+
+      - name: Test assessment report contracts and historical readers
+        run: pnpm run test:assessment-report
 
       - name: Check billing production data sources
         run: pnpm run check:billing-release-gate
@@ -114,10 +184,14 @@ jobs:
       - name: Test staging answer selection security
         run: node --test tests/literal-answer-choice.test.mjs
 
+      - name: Test semantic regression oracle (no provider calls)
+        run: node --test tests/assessment-semantic-oracle.test.mjs
+
   decision-pr-review-triage:
     name: PR review shadow triage packet
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -157,8 +231,10 @@ jobs:
   web-production-build:
     name: Web lint and production build
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến frontend (apps/web hoặc packages dùng chung)
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -175,14 +251,27 @@ jobs:
       - name: Lint web
         run: pnpm --filter @lcsp/web lint
 
+      # Tối ưu hóa: Tái sử dụng build cache từ kho mây GitHub Actions để tăng tốc Next.js compilation (giảm 2-3 phút)
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('pnpm-lock.yaml') }}-
+
       - name: Build web
         run: pnpm --filter @lcsp/web build
 
   api-unit:
     name: API unit tests
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
-    runs-on: ubuntu-latest
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến backend (apps/api hoặc contracts)
+    if: needs.changes.outputs.api == 'true'
+    # Ubuntu 24.04's default AppArmor policy blocks Chromium's user-namespace sandbox.
+    # Keep the browser tests on 22.04 so the renderer runs with its sandbox enabled.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
     env:
       LCSP_TEST_POSTGRES_PORT: 55435
       LCSP_TEST_POSTGRES_DB: lcsp_api_test
@@ -202,6 +291,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium for PDF renderer tests
+        run: pnpm --filter @lcsp/api exec playwright install --with-deps chromium
+
       - name: Generate Prisma client
         run: pnpm --filter @lcsp/api prisma:generate
 
@@ -214,11 +312,96 @@ jobs:
       - name: Test API
         run: pnpm --filter @lcsp/api test
 
+      # Audit export version allocation and rollback require the migrated disposable PostgreSQL service.
+      - name: Test Audit export PostgreSQL integrity
+        env:
+          LCSP_AUDIT_POSTGRES_TEST: "1"
+          NODE_OPTIONS: --experimental-vm-modules
+        run: pnpm --filter @lcsp/api exec jest --config ./jest.config.ts --runInBand --runTestsByPath src/modules/audit/application/commands/export-audit-trail/export-audit-trail.postgres.spec.ts
+
+  root-capacity-integration:
+    name: Adaptive Root global admission PostgreSQL integration
+    needs: changes
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến backend API / DB migrations
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5678:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lcsp364_capacity
+        ports:
+          - "5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lcsp364_capacity"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      LCSP_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5678/%2F
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure integration service endpoints
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          printf '%s\n' \
+            "PGPORT=$PGPORT" \
+            "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp364_capacity?schema=public" \
+            "LCSP_TEST_CAPACITY_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp364_capacity?schema=public" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepagents/pyproject.toml
+      - name: Install broker and Agent Server regression dependencies
+        working-directory: deepagents
+        run: python -m pip install -e ".[dev]"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:runtime-packages
+      - run: pnpm --filter @lcsp/api prisma:generate
+      - run: pnpm --filter @lcsp/api prisma:migrate:deploy
+      - name: Concurrent replicas, 10001-command broker deferral, fencing and quiescence
+        run: pnpm --filter @lcsp/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.ts --runInBand --runTestsByPath test/assessment-root-capacity.integration.spec.ts
+      - name: Build actual API kernel and publisher for mixed-version canary regression
+        run: pnpm --filter @lcsp/api exec nest build
+      # Preparation journal tests need their own migrated database for persistence and isolation.
+      - name: Preparation journal PostgreSQL workflows
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ env.PGPORT }}/lcsp_preparation_observability_test?schema=public
+          LCSP_TEST_PREPARATION_OBSERVABILITY_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:${{ env.PGPORT }}/lcsp_preparation_observability_test?schema=public
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d postgres -c 'CREATE DATABASE lcsp_preparation_observability_test'
+          pnpm --filter @lcsp/api prisma:migrate:deploy
+          pnpm --filter @lcsp/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.ts --runInBand --runTestsByPath test/preparation-observability.integration.spec.ts
+      - name: Isolated writer, old publisher, real broker and test ledger accounting
+        run: node --test scripts/lcsp364-acceptance.integration.test.mjs
+
   api-e2e:
     name: API e2e tests
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến backend API
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -246,14 +429,49 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The billing admission E2E launches the Python worker from this exact venv path.
+      # Install it before Jest so cross-runtime tests exercise the real worker entry point.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepagents/pyproject.toml
+
+      - name: Install Python worker for API E2E
+        working-directory: deepagents
+        run: |
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
+
+      # Extract the pinned official Vietnamese PDF independently in the corpus regression.
+      - name: Install PDF text extraction for official corpus regression
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Test API e2e
         run: pnpm --filter @lcsp/api test:e2e
+
+      - name: P10 COREQQA PostgreSQL & HTTP E2E acceptance (disposable lcsp_p10_test)
+        # Rationale ("Why"): pinned-legal-citation.postgres.integration.spec.ts globally supersedes
+        # active rule sets and verifies immutable provenance, so it must run on a fresh disposable
+        # migrated lcsp_p10_test database rather than sharing lcsp_api_test state.
+        # Mechanism ("How"): Provisions lcsp_p10_test on the job's Postgres 16 service, deploys
+        # Prisma migrations, and runs the P10 official-corpus Postgres + HTTP E2E spec non-skipped.
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_p10_test?schema=public
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS lcsp_p10_test;'
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE lcsp_p10_test;'
+          pnpm --filter @lcsp/api prisma:migrate:deploy
+          pnpm --filter @lcsp/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.config.ts --runInBand --runTestsByPath src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts
 
   web:
     name: Web tests
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến frontend (apps/web)
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -271,11 +489,26 @@ jobs:
         run: pnpm run test:web
 
   python:
-    name: Python worker tests
+    name: Python worker tests (${{ matrix.shard }}/2)
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến deepagents/python
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
       postgres:
         image: postgres:16
         env:
@@ -283,19 +516,46 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: lcsp_worker_test
         ports:
-          - 55436:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U postgres -d lcsp_worker_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    env:
-      LCSP_TEST_CHECKPOINT_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test
     defaults:
       run:
         working-directory: deepagents
     steps:
       - uses: actions/checkout@v4
+
+      # Bind checkpoint fixtures to the PostgreSQL service port allocated for this matrix job.
+      - name: Configure isolated Python service endpoints
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          RABBITPORT: ${{ job.services.rabbitmq.ports['5672'] }}
+        run: |
+          printf '%s\n' \
+            "LCSP_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:$RABBITPORT" \
+            "LCSP_CI_CHECKPOINT_TEST_PORT=$PGPORT" \
+            "LCSP_TEST_CHECKPOINT_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test" \
+            "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test?schema=public" >> "$GITHUB_ENV"
+
+      - name: Provision pinned P18 and R4 provenance files
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE_COMMIT="427fcb2ba7348c4427e3ed64833e349a0f649d58"
+          HEAD_BEFORE="$(git rev-parse HEAD)"
+          if ! git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "${BASELINE_COMMIT}"
+          fi
+          git cat-file -e "${BASELINE_COMMIT}^{commit}"
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json"
+          # R4 evidence checks the frozen source and candidate even when active guidance has changed.
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/vi/tool-schema-guidance.json"
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/candidates/r4/tools.schema-guidance.txt"
+          test "$(git rev-parse HEAD)" = "${HEAD_BEFORE}"
 
       - uses: actions/setup-python@v5
         with:
@@ -304,11 +564,36 @@ jobs:
           cache-dependency-path: deepagents/pyproject.toml
 
       - name: Install dependencies
-        run: python -m pip install -e ".[dev]"
+        # Why: Lock all Python worker dependencies (including langgraph & pypdf) to uv.lock so PyPI releases cannot drift CI.
+        run: |
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      # Python/API parity tests run the API's TypeScript domain code through `pnpm exec tsx`.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install Node dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile
+
+      - name: Build runtime packages and Prisma client
+        working-directory: .
+        run: |
+          pnpm run build:runtime-packages
+          pnpm --filter @lcsp/api prisma:generate
 
       - name: Validate LangGraph Agent Runtime config
+        if: matrix.shard == 1
         env:
           OPENAI_API_KEY: ci-import-only
+          # The default route is Mirai, whose key is never inherited from another provider.
+          MIRAI_API_KEY: ci-import-only
           LANGSMITH_TRACING: "false"
           LANGCHAIN_TRACING_V2: "false"
         run: |
@@ -325,14 +610,73 @@ jobs:
           assert agent.agent is not None
           PY
 
-      - name: Test Python workers
-        run: pytest
+      - name: Preparation semantic negative-control gate (280 mutations)
+        if: matrix.shard == 1
+        run: |
+          python -m pytest -q \
+            tests/test_preparation_behavior_mutation_bank.py \
+            tests/test_preparation_semantic_eval_oracle.py \
+            tests/test_reviewed_eval_gate.py \
+            tests/test_assessment_tool_workflows.py
+
+      - name: Test P19 PostgreSQL checkpoint durability
+        if: matrix.shard == 1
+        env:
+          # Scope the worker database to P19. Paid-response acknowledgement tests require their own database.
+          LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL: ${{ env.LCSP_TEST_CHECKPOINT_DATABASE_URL }}
+        run: pytest -q tests/test_context_retention_p19.py::test_p19_r3_postgres_durable_checkpoint_roundtrip
+
+      - name: Test Python workers (shard ${{ matrix.shard }}/2)
+        # Why: Balance the 2 shards by actual CI duration: `test_legal_reasoning_pm_followup.py` alone takes ~585s,
+        # which equals the combined runtime (~540s) of all remaining 239 test files.
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+        run: |
+          python - <<'PY'
+          import os, subprocess, sys
+          from pathlib import Path
+
+          heavy_isolated = "tests/test_legal_reasoning_pm_followup.py"
+          excluded = {
+              "tests/test_preparation_behavior_mutation_bank.py",
+              "tests/test_preparation_semantic_eval_oracle.py",
+              "tests/test_reviewed_eval_gate.py",
+              "tests/test_assessment_tool_workflows.py",
+              heavy_isolated,
+          }
+          if os.environ["SHARD_INDEX"] == "2":
+              selected = [heavy_isolated]
+          else:
+              selected = sorted(
+                  p.as_posix()
+                  for p in Path("tests").rglob("test_*.py")
+                  if p.as_posix() not in excluded
+              )
+          print(f"Running {len(selected)} test file(s) in shard {os.environ['SHARD_INDEX']}/2")
+          subprocess.run([sys.executable, "-m", "pytest", *selected], check=True)
+          PY
+
+      # Publish the local-only P14 smoke evidence tied to this exact CI revision.
+      - name: Generate Vietnamese policy baseline and P14 smoke artifacts
+        if: matrix.shard == 1
+        run: python -m evals.cli policy-baseline --output-dir "$RUNNER_TEMP/lcsp-policy-baseline"
+
+      - name: Upload policy baseline and P14 smoke artifacts
+        if: matrix.shard == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcsp-policy-baseline-${{ github.sha }}
+          path: ${{ runner.temp }}/lcsp-policy-baseline/
+          if-no-files-found: error
+          retention-days: 30
 
   docker-sandbox-e2e:
     name: Docker sandbox E2E
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    # Tối ưu hóa: Chỉ build Docker image khi có thay đổi Dockerfile/scripts, hoặc khi merge vào nhánh chính
+    if: needs.changes.outputs.docker == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -350,6 +694,15 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Show Docker environment
+        run: |
+          docker --version
+          docker compose version
+
+      # Catch nested instruction files in the Docker context before building release images.
+      - name: Test release Docker context exclusions
+        run: python tests/test_release_docker_context.py
+
       - name: Candidate builds, merged-rootfs absence and Docker integrations
         run: python tests/release-images.py
 
@@ -364,9 +717,22 @@ jobs:
   assessment-domain-vertical:
     name: Assessment Root vertical
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
-    runs-on: ubuntu-latest
+    # Tối ưu hóa: Chỉ chạy kiểm thử vertical khi có thay đổi ở API hoặc Python runtime
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true'
+    # The PDF endpoint launches the same sandboxed Playwright Chromium as API unit tests.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
     services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5678:5672
+          - 15678:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
       postgres:
         image: postgres:16
         env:
@@ -384,6 +750,7 @@ jobs:
       LCSP_TEST_PG_PORT: 55437
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55437/postgres?schema=public
       NODE_ENV: test
+      AUDIT_EXPORT_DOWNLOAD_SIGNING_SECRET: test-audit-export-signing-secret-32-bytes-minimum
     steps:
       - uses: actions/checkout@v4
 
@@ -402,6 +769,15 @@ jobs:
 
       - name: Install Node dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium for report PDF vertical
+        run: pnpm --filter @lcsp/api exec playwright install --with-deps chromium
 
       - name: Install Python dependencies
         working-directory: deepagents
@@ -433,13 +809,24 @@ jobs:
           retention-days: 7
 
       - name: Compliance Rule Set vertical
-        run: node tests/compliance-rule-set-vertical.mjs
+        run: |
+          node --test tests/source-document-provenance.integration.mjs
+          node tests/compliance-rule-set-vertical.mjs
 
       - name: Assessment Root and same-thread Human Resolution verticals
+        env:
+          LCSP_TEST_CHECKPOINT_DATABASE: lcsp_assessment_checkpoint_vertical
         run: |
           node tests/assessment-domain-vertical.mjs
           node tests/assessment-hitl-vertical.mjs
           node tests/assessment-hitl-vertical.mjs --unresolvable-only
+
+      - name: Phase 2 shared human review and populated upgrade
+        env:
+          PGPASSWORD: postgres
+        run: |
+          node tests/assessment-hitl-phase2-upgrade.mjs
+          node tests/assessment-hitl-phase2-vertical.mjs
 
       - name: Upload assessment deletion evidence
         if: always()
@@ -450,11 +837,42 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  admin-playwright-e2e:
-    name: Billing and Admin Playwright E2E release gate
+  # Why: Split adaptive capacity & fault recovery into a parallel job to cut Assessment Root vertical wall-clock time from ~15m to ~7m.
+  assessment-capacity-vertical:
+    name: Assessment Root capacity and fault recovery
     needs: changes
-    if: needs.changes.outputs.release_gate == 'true'
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5678:5672
+          - 15678:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 55437:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      LCSP_TEST_PG_PORT: 55437
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55437/postgres?schema=public
+      NODE_ENV: test
+      AUDIT_EXPORT_DOWNLOAD_SIGNING_SECRET: test-audit-export-signing-secret-32-bytes-minimum
     steps:
       - uses: actions/checkout@v4
 
@@ -465,42 +883,110 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepagents/pyproject.toml
+
+      - name: Install Node dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install chromium
+      - name: Install Python dependencies
+        working-directory: deepagents
+        run: |
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
 
-      - name: Build runtime packages
-        run: pnpm run build:runtime-packages
+      - name: Build contracts and API
+        run: |
+          pnpm --filter @lcsp/api prisma:generate
+          pnpm --filter @lcsp/contracts build
+          pnpm --filter @lcsp/api build
 
-      - name: Run Billing and Admin Playwright E2E tests
-        run: pnpm run test:billing:e2e
+      - name: Adaptive native Root load 1/2/4/8 with two real broker consumers
+        env:
+          LCSP_TEST_CAPACITY_LOAD: "1"
+        run: |
+          mkdir -p reports/lcsp364-adaptive-capacity
+          node --test scripts/drain-agent-runtime.test.mjs
+          node tests/assessment-domain-vertical.mjs
 
-      - name: Upload Playwright failure artifacts
-        if: failure()
+      - name: Active native Root failure, fencing and audited operator recovery
+        env:
+          LCSP_TEST_CAPACITY_FAULTS: "1"
+          LCSP_ASSESSMENT_TEST_DATABASE: lcsp_assessment_active_faults
+          LCSP_ASSESSMENT_TEST_API_PORT: "3433"
+          LCSP_TEST_CHECKPOINT_DATABASE: lcsp_assessment_active_fault_checkpoints
+        run: node tests/assessment-domain-vertical.mjs
+
+      - name: Upload adaptive capacity measurements
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
-          path: test-results/
+          name: lcsp364-provider-free-native-capacity
+          path: |
+            reports/lcsp364-adaptive-capacity/final-native-load.json
+            reports/lcsp364-adaptive-capacity/final-active-faults.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
+
+  windows-dev-launcher:
+    name: Windows dev launcher security tests
+    needs: changes
+    # Tối ưu hóa: Bỏ qua máy ảo windows-latest (tránh chờ queue 2-4 phút) trừ khi sửa scripts Windows hoặc merge vào nhánh chính
+    if: needs.changes.outputs.windows == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Verify Windows runner and Corepack pnpm
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_OS -ne "Windows") { throw "Windows runner required" }
+          node --version
+          pnpm --version
+
+      - name: Run Windows launcher security tests
+        run: node --test scripts/dev-entry-command.test.mjs scripts/local-infra-launcher.test.mjs
+
+      - name: Validate PowerShell syntax and mocked launcher boundaries
+        shell: pwsh
+        run: ./scripts/test-local-infra-windows.ps1
+
+      - name: Validate Windows PowerShell 5.1 launcher boundaries
+        shell: powershell
+        run: ./scripts/test-local-infra-windows.ps1
 
   v2-release-gate:
     name: V2 required release gate
     if: always()
+    # Why: Billing and Admin Playwright E2E release gate (`admin-playwright-e2e`) was removed from CI per user request.
+    # How: Dropped the job and its `needs` dependency so `v2-release-gate` evaluates all remaining required suites without waiting on a removed job.
+    # Invariant: All static, build, unit, API E2E, Python worker, and assessment vertical gates remain enforced.
     needs:
       - changes
       - release-gate-static
       - web-production-build
       - api-unit
       - api-e2e
+      - root-capacity-integration
       - web
       - python
       - docker-sandbox-e2e
       - assessment-domain-vertical
-      - admin-playwright-e2e
+      - assessment-capacity-vertical
+      - windows-dev-launcher
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require every applicable V2 production suite
         env:
@@ -512,7 +998,9 @@ jobs:
           import json, os
           assert os.environ["CHANGE_RESULT"] == "success", "change detection must succeed"
           jobs = json.loads(os.environ["JOB_RESULTS"])
+          # Tối ưu hóa Gate: Cho phép các job được 'skipped' hợp lệ (khi không sửa code vùng đó) mà không bị tính là lỗi
+          # Gate chỉ thất bại khi có job nào đó thật sự rơi vào trạng thái 'failure' hoặc 'cancelled'
           if os.environ["RELEASE_CHANGED"] == "true":
-              failed = {name: job["result"] for name, job in jobs.items() if job["result"] != "success"}
-              assert not failed, failed
+              failed = {name: job["result"] for name, job in jobs.items() if job["result"] not in ("success", "skipped")}
+              assert not failed, f"Failed or cancelled jobs: {failed}"
           PYTHON

@@ -151,14 +151,41 @@ describe("RbacPreflightService", () => {
     });
   });
 
-  it("does not throw when the decision-log write fails", async () => {
-    const { service } = makeService({
-      appendImpl: () => Promise.reject(new Error("db down")),
-    });
+  it("allows when the repository reports a durable fallback as a successful append", async () => {
+    const { service } = makeService();
 
     await expect(service.evaluate(makeInput())).resolves.toEqual({
       decision: "ALLOW",
       reasonCode: null,
+      correlationId: "corr-1",
+    });
+  });
+
+  it("keeps worker preflight fail-closed when an ALLOW has no durable audit", async () => {
+    const { service } = makeService({
+      appendImpl: () => Promise.reject(new Error("audit store unavailable")),
+    });
+
+    // Why: This stricter worker preflight invariant is separate from superseded ASM-RBAC-02.
+    // How: An ALLOW without durable decision evidence becomes DENY at this boundary.
+    // Invariant: The replacement ASM-RBAC-02 test below still requires DENY to remain DENY.
+    await expect(service.evaluate(makeInput())).resolves.toEqual({
+      decision: "DENY",
+      reasonCode: RBAC_REASON_CODES.loadError,
+      correlationId: "corr-1",
+    });
+  });
+
+  it("[ASM-RBAC-02] preserves DENY when decision auditing also fails", async () => {
+    const { service } = makeService({
+      appendImpl: () => Promise.reject(new Error("audit sinks unavailable")),
+    });
+
+    await expect(
+      service.evaluate(makeInput({ requiredRoles: [AUTH_USER_ROLES.admin] })),
+    ).resolves.toEqual({
+      decision: "DENY",
+      reasonCode: RBAC_REASON_CODES.denied,
       correlationId: "corr-1",
     });
   });

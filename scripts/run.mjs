@@ -1,10 +1,19 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  statSync,
+} from "node:fs";
 import net from "node:net";
+import { hostname } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "dotenv";
 import { expand } from "dotenv-expand";
+import { dockerSocketGroupArgs } from "./docker-socket-access.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,10 +25,6 @@ const workerPython =
   process.platform === "win32"
     ? path.join(workerRoot, ".venv", "Scripts", "python.exe")
     : path.join(workerRoot, ".venv", "bin", "python");
-const workerLangGraph =
-  process.platform === "win32"
-    ? path.join(workerRoot, ".venv", "Scripts", "langgraph.exe")
-    : path.join(workerRoot, ".venv", "bin", "langgraph");
 const rootEnv = loadDotEnv(path.join(repoRoot, ".env"));
 const defaultPhoenixTracing =
   process.env.PHOENIX_TRACING ?? rootEnv.PHOENIX_TRACING ?? "true";
@@ -41,20 +46,74 @@ const agentRuntimePythonPath = ".";
 const dockerAgentRuntimePythonPath = "/app/deepagents";
 const agentRuntimeEventsModule =
   "tools.common.capabilities.agent_runtime.rabbitmq_consumer";
+// Give local LangGraph one job slot per broker worker unless explicitly overridden.
 const agentRuntimeJobsPerWorker = resolvePositiveInteger(
   process.env.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
     rootEnv.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
-    "1",
+    process.env.LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS ??
+    rootEnv.LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS ??
+    "2",
+  "LCSP_AGENT_RUNTIME_JOBS_PER_WORKER",
+);
+// Docker worker capacity. A wallet admits one in-flight billable call (ADR-028), so a single
+// developer account should set LCSP_AGENT_RUNTIME_JOBS_PER_WORKER=1 to queue runs instead of
+// failing the extra ones with BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED. Default stays 8.
+const dockerJobsPerWorker = resolvePositiveInteger(
+  process.env.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
+    rootEnv.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
+    "8",
   "LCSP_AGENT_RUNTIME_JOBS_PER_WORKER",
 );
 const isDarwin = process.platform === "darwin";
 const devMemoryLimits = {
-  dev: "2400M",
+  // Leave space for Root admission to reserve worker memory and headroom after the dev services start.
+  dev: "8G",
   dev_app: "2800M",
   dev_docker: "1500M",
   agent_runtime: "2400M",
 };
-const devSandboxMemory = "512m";
+// Codebase Memory sizes its indexing budget at a quarter of the sandbox's RAM limit, so 512m (a 128 MB
+// budget) cannot index a multi-repository set; 1g gives it 256 MB.
+const devSandboxMemory = "1g";
+
+// Declared before `targets`: dockerAgentRuntimeTarget() reads it while `targets` is built.
+// Model routes ship in the worker image (deepagents/config/model_routes.yaml). Only an
+// operator override file (LCSP_MODEL_ROUTES_FILE) is bind-mounted, read-only; the worker
+// validates it fail-closed.
+const dockerModelRoutesTarget =
+  "/app/deepagents/config/model_routes.override.yaml";
+
+// Why: Local dev (both `./scripts/dev-full-local.sh` and `pnpm dev`) should auto-reload edited
+// instructions/skills AND restart the Python worker on `.py` changes without manual restarts.
+const isDevRuntime =
+  (process.env.NODE_ENV ?? rootEnv.NODE_ENV ?? "development") !== "production";
+const reloadInstructions =
+  process.env.LCSP_DEV_RELOAD_INSTRUCTIONS ??
+  rootEnv.LCSP_DEV_RELOAD_INSTRUCTIONS ??
+  (isDevRuntime ? "true" : "false");
+const reloadPythonWorker =
+  (process.env.LCSP_DEV_RELOAD_PYTHON ??
+    rootEnv.LCSP_DEV_RELOAD_PYTHON ??
+    (isDevRuntime ? "true" : "false")) === "true";
+const workerEntryCommand = existsSync(workerPython)
+  ? `${JSON.stringify(workerPython)} entrypoint.py`
+  : "python entrypoint.py";
+const watchfilesArgs = [
+  "-m",
+  "watchfiles",
+  "--filter",
+  "python",
+  "--ignore-paths",
+  ".venv,tmp,__pycache__,.pytest_cache,evals,tests,sandbox",
+  "--sigint-timeout",
+  "10",
+  "--sigkill-timeout",
+  "5",
+  "--target-type",
+  "command",
+  workerEntryCommand,
+  ".",
+];
 
 const targets = {
   proxy: {
@@ -141,17 +200,22 @@ const targets = {
     oneshot: true,
   },
   api: {
+    // Only NestJS is allowed to receive the AI credential encryption master.
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
-    env: rootEnv,
+    env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode",
+    // A second Nest watch process would write to the same build output.
+    healthPort: Number(rootEnv.PORT ?? process.env.PORT ?? "3000"),
   },
   api_docker_workers: {
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
-    env: rootEnv,
+    env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode for Docker-hosted agent tools",
   },
   web: {
@@ -163,6 +227,8 @@ const targets = {
       PORT: rootEnv.NEXT_PORT ?? "3000",
     },
     description: "Start Next.js web app in dev mode",
+    // Refuse a duplicate web launcher before it can start another Nest watch.
+    healthPort: Number(rootEnv.NEXT_PORT ?? "3000"),
   },
   phoenix: {
     cwd: repoRoot,
@@ -186,35 +252,35 @@ const targets = {
   },
   agent_runtime: {
     cwd: workerRoot,
-    cmd: existsSync(workerLangGraph) && !isWindows ? workerLangGraph : "uv",
-    args:
-      existsSync(workerLangGraph) && !isWindows
-        ? [
-            "dev",
-            "--no-browser",
-            "--no-reload",
-            "--allow-blocking",
-            "--n-jobs-per-worker",
-            String(agentRuntimeJobsPerWorker),
-          ]
-        : [
-            "run",
-            "--extra",
-            "dev",
-            "langgraph",
-            "dev",
-            "--no-browser",
-            "--no-reload",
-            "--allow-blocking",
-            "--n-jobs-per-worker",
-            String(agentRuntimeJobsPerWorker),
-          ],
+    // The combined runtime registers Root capacity before its bridge consumes work.
+    // In local dev, wrap `entrypoint.py` with `watchfiles` so `.py` edits auto-reload the worker.
+    cmd: existsSync(workerPython) ? workerPython : "uv",
+    args: reloadPythonWorker
+      ? existsSync(workerPython)
+        ? watchfilesArgs
+        : ["run", "--extra", "dev", "python", ...watchfilesArgs]
+      : existsSync(workerPython)
+        ? ["entrypoint.py"]
+        : ["run", "--extra", "dev", "python", "entrypoint.py"],
     env: {
       ...rootEnv,
       PYTHONPATH: agentRuntimePythonPath,
       UV_CACHE_DIR: rootEnv.UV_CACHE_DIR ?? "/tmp/uv-cache",
       UV_LINK_MODE: rootEnv.UV_LINK_MODE ?? "copy",
-      LCSP_LOCAL_GRAPH_DEV: "1",
+      // Use real checkpoint persistence and capacity on the host's loopback network.
+      LCSP_AGENT_RUNTIME_MODE: "production",
+      LCSP_AGENT_RUNTIME_ROLE: "combined",
+      LCSP_AGENT_RUNTIME_HOST: "127.0.0.1",
+      PORT: "2024",
+      LCSP_DEV_RELOAD_INSTRUCTIONS: reloadInstructions,
+      LANGGRAPH_CHECKPOINT_DATABASE_URL:
+        process.env.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        rootEnv.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        process.env.DATABASE_URL ??
+        rootEnv.DATABASE_URL,
+      LCSP_HOST_CAPACITY_FALLBACK:
+        process.env.LCSP_HOST_CAPACITY_FALLBACK ??
+        rootEnv.LCSP_HOST_CAPACITY_FALLBACK ?? "1",
       LCSP_AGENT_RUNTIME_JOBS_PER_WORKER: String(agentRuntimeJobsPerWorker),
       LCSP_REPOSITORY_SANDBOX_MEMORY:
         process.env.LCSP_REPOSITORY_SANDBOX_MEMORY ??
@@ -225,25 +291,8 @@ const targets = {
       PHOENIX_PROJECT: defaultPhoenixProject,
     },
     scrubVirtualEnv: true,
-    description: "Start LCSP LangGraph Deep Agent runtime",
-  },
-  agent_runtime_events: {
-    cwd: workerRoot,
-    cmd: existsSync(workerPython) ? workerPython : "uv",
-    args: existsSync(workerPython)
-      ? ["-m", agentRuntimeEventsModule]
-      : ["run", "python", "-m", agentRuntimeEventsModule],
-    env: {
-      ...rootEnv,
-      PYTHONPATH: agentRuntimePythonPath,
-      UV_CACHE_DIR: rootEnv.UV_CACHE_DIR ?? "/tmp/uv-cache",
-      UV_LINK_MODE: rootEnv.UV_LINK_MODE ?? "copy",
-      PHOENIX_TRACING: defaultPhoenixTracing,
-      PHOENIX_COLLECTOR_ENDPOINT: defaultPhoenixCollectorEndpoint,
-      PHOENIX_PROJECT: defaultPhoenixProject,
-    },
-    scrubVirtualEnv: true,
-    description: "Start LCSP Agent Runtime RabbitMQ event bridge",
+    description: "Start LCSP Agent Runtime and RabbitMQ bridge",
+    healthPort: 2024,
   },
   docker_worker_build: {
     cwd: repoRoot,
@@ -268,11 +317,15 @@ const groups = {
   fogewise_reset: ["proxy_reset", "infra_reset"],
   dev_app: ["api", "web"],
   dev_docker: ["api_docker_workers", "web", "agent_runtime_docker"],
-  dev: ["api", "web", "agent_runtime", "agent_runtime_events", "phoenix"],
+  dev: ["api", "web", "agent_runtime", "phoenix"],
 };
 
 const selection = process.argv[2] ?? "help";
-if (process.platform === "linux" && devMemoryLimits[selection] && !process.env.LCSP_DEV_MEMORY_SCOPE) {
+if (
+  process.platform === "linux" &&
+  devMemoryLimits[selection] &&
+  !process.env.LCSP_DEV_MEMORY_SCOPE
+) {
   const result = spawnSync(
     "systemd-run",
     [
@@ -288,7 +341,10 @@ if (process.platform === "linux" && devMemoryLimits[selection] && !process.env.L
     ],
     { cwd: repoRoot, env: process.env, stdio: "inherit", shell: false },
   );
-  if (result.error) console.error(`[run] Cannot enforce development memory limit: ${result.error.message}`);
+  if (result.error)
+    console.error(
+      `[run] Cannot enforce development memory limit: ${result.error.message}`,
+    );
   process.exit(result.status ?? 1);
 }
 await main();
@@ -307,6 +363,12 @@ async function main() {
   if (selection === "dev_stop") {
     stopDevProcesses();
     process.exit(0);
+  }
+
+  // Let the full launcher reject duplicate services before running build steps.
+  if (selection === "dev_preflight") {
+    assertPortsAvailable(groups.dev);
+    return;
   }
 
   if (selection in groups) {
@@ -393,6 +455,7 @@ function stopDevProcesses() {
     `uv run python -m ${agentRuntimeEventsModule}`,
     "langgraph dev --no-browser --no-reload --allow-blocking",
     "langgraph dev",
+    "-m watchfiles",
     "python entrypoint.py",
     "uv run --with langgraph-cli[inmem]",
     "pnpm --dir apps/api start:dev",
@@ -600,6 +663,7 @@ function runTarget(name) {
 }
 
 async function runGroup(name) {
+  // Native runs restored by LangGraph can call Nest before the broker readiness check runs.
   const members = groups[name];
   const children = [];
   const longRunningMembers = [];
@@ -615,14 +679,26 @@ async function runGroup(name) {
     }
   }
 
+  // Reject occupied ports before stale-process cleanup can affect the running stack.
+  assertPortsAvailable(longRunningMembers);
+
   if (longRunningMembers.includes("agent_runtime")) {
     prepareAgentRuntime();
   }
 
-  assertPortsAvailable(longRunningMembers);
-
   for (const member of longRunningMembers) {
     const target = targets[member];
+    if (member === "agent_runtime") {
+      if (longRunningMembers.includes("api")) {
+        const apiPort = targets.api.healthPort;
+        try {
+          await waitForPort("127.0.0.1", apiPort, "NestJS API", 90_000);
+        } catch (error) {
+          shutdown(children.map(({ child }) => child));
+          throw error;
+        }
+      }
+    }
     cleanupDockerWorkerContainer(target);
     console.log(`[run] Starting ${member}: ${target.description}`);
     children.push({
@@ -673,15 +749,34 @@ function spawnTarget(target) {
   });
 }
 
+/**
+ * Business purpose: Prepare the configured environment for one development child process.
+ * Business rules:
+ * - Preserve caller/target settings while applying existing tracing and virtualenv isolation.
+ * - Inject the socket TOS preload only on Darwin with explicit LCSP_NODE_DARWIN_TOS_COMPAT=1.
+ * - Preserve existing Node options and quote the preload path; repeated preparation must not duplicate it.
+ * Execution flow:
+ * 1. Merge defined environment values and apply tracing controls.
+ * 2. Remove an inherited virtualenv when requested by the target.
+ * 3. Append the opted-in Darwin preload once and return the child environment.
+ * Failure cases:
+ * - Disabled compatibility or other platforms leave NODE_OPTIONS unchanged.
+ * Side effects:
+ * - Returns a new environment object without mutating process.env or launching a process; strips the AI encryption master from worker targets.
+ */
 function buildSpawnEnv(target) {
   const env = Object.fromEntries(
     Object.entries({ ...process.env, ...target.env }).filter(
       ([, value]) => value !== undefined && value !== null,
     ),
   );
+  // Browser tooling and workers do not decrypt the database credential envelopes.
+  if (!target.keepAiEncryptionKey) delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
   hardenLangSmithEnv(env);
 
   if (target.scrubVirtualEnv) {
+    // The provider-key encryption master belongs to NestJS, never the worker environment.
+    delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
     const virtualEnv = env.VIRTUAL_ENV;
     delete env.VIRTUAL_ENV;
 
@@ -693,6 +788,16 @@ function buildSpawnEnv(target) {
       env.PATH = env.PATH.split(path.delimiter)
         .filter((entry) => path.resolve(entry) !== virtualEnvBin)
         .join(path.delimiter);
+    }
+  }
+
+  if (isDarwin && env.LCSP_NODE_DARWIN_TOS_COMPAT === "1") {
+    const macFixPath = path.join(repoRoot, "scripts", "node-mac-fix.cjs");
+    const macFixOption = `--require=${JSON.stringify(macFixPath)}`;
+    if (!(env.NODE_OPTIONS ?? "").includes(macFixOption)) {
+      env.NODE_OPTIONS = [env.NODE_OPTIONS, macFixOption]
+        .filter(Boolean)
+        .join(" ");
     }
   }
 
@@ -750,19 +855,26 @@ function cleanupDockerWorkerContainer(target) {
   }
 }
 
-// Model routes ship in the worker image (deepagents/config/model_routes.yaml). Only an
-// operator override file (LCSP_MODEL_ROUTES_FILE) is bind-mounted, read-only; the worker
-// validates it fail-closed.
-const dockerModelRoutesTarget = "/app/deepagents/config/model_routes.override.yaml";
-
 function dockerModelRoutesFile() {
-  const file = process.env.LCSP_MODEL_ROUTES_FILE ?? rootEnv.LCSP_MODEL_ROUTES_FILE;
+  const file =
+    process.env.LCSP_MODEL_ROUTES_FILE ?? rootEnv.LCSP_MODEL_ROUTES_FILE;
   return file ? path.resolve(repoRoot, file) : "";
 }
 
 function dockerAgentRuntimeTarget() {
   const containerName = "lcsp-agent-runtime";
   mkdirSync(dockerGraphStorageRoot, { recursive: true });
+  // Match the host owner for the graph-storage bind mount without granting root in the image.
+  // Docker access still needs the mounted socket's actual group, which varies by host.
+  const hostUid = process.getuid?.();
+  const hostGid = process.getgid?.();
+  // Windows has no host socket to stat; Docker Desktop exposes it to containers as root:root 0660.
+  const socketGroupArgs = dockerSocketGroupArgs({
+    platform: process.platform,
+    hostSocketGid: existsSync("/var/run/docker.sock")
+      ? statSync("/var/run/docker.sock").gid
+      : null,
+  });
   return {
     cwd: repoRoot,
     cmd: "docker",
@@ -771,12 +883,22 @@ function dockerAgentRuntimeTarget() {
       "--rm",
       "--name",
       containerName,
+      ...(hostUid && hostGid !== undefined
+        ? ["--user", `${hostUid}:${hostGid}`]
+        : []),
+      ...socketGroupArgs,
       "--memory",
       "768m",
+      "-p",
+      "127.0.0.1:2024:2024",
       "--add-host",
       "host.docker.internal:host-gateway",
       "--mount",
       `type=bind,source=${dockerGraphStorageRoot},target=/app/deepagents/tmp`,
+      // Repository scans run in sibling sandbox containers (docker_sandbox.py), so the
+      // worker needs the host Docker daemon. Local development only.
+      "--mount",
+      "type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
       ...(dockerModelRoutesFile()
         ? [
             "--mount",
@@ -809,17 +931,24 @@ function dockerWorkerEnv() {
     ? ["LLM_PROVIDER_TIMEOUT_SECONDS"]
     : [];
   const selectedKeys = [
+    // Workers select the Admin authority without receiving provider keys through launcher configuration.
+    "AI_CONFIGURATION_SOURCE",
     "LOG_LEVEL",
     "NODE_ENV",
     "ORCHESTRATION_DEBUG",
     "LCSP_DEV_UNSAFE_TRACE",
     "RBAC_PREFLIGHT_TIMEOUT_SECONDS",
+    // Startup capability recovery decrypts in-flight state and refuses to start without the keyring.
+    "WORKER_ENVELOPE_ENCRYPTION_KEY",
+    "WORKER_ENVELOPE_RETIRED_KEYS",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
+    "ANTHROPIC_BASE_URL",
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
     // Every provider key list is forwarded whole: the worker rotates across the
     // comma-separated slots, so each configured provider needs its own variable.
+    "MIRAI_API_KEY",
     "INCEPTION_API_KEY",
     "INCEPTION_BASE_URL",
     "APX_API_KEY",
@@ -852,6 +981,15 @@ function dockerWorkerEnv() {
     NESTJS_API_BASE_URL: apiBaseUrl,
     LCSP_API_BASE_URL: apiBaseUrl,
     WORKER_API_KEY: process.env.WORKER_API_KEY ?? rootEnv.WORKER_API_KEY ?? "",
+    LANGGRAPH_CHECKPOINT_DATABASE_URL: dockerizeLocalhost(
+      process.env.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        rootEnv.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        rootEnv.DATABASE_URL ??
+        "",
+    ),
+    DATABASE_URL: dockerizeLocalhost(
+      process.env.DATABASE_URL ?? rootEnv.DATABASE_URL ?? "",
+    ),
     // Docker dev does not start a Phoenix collector.  Keep tracing opt-in here
     // so the worker does not repeatedly send spans to an unavailable host port.
     PHOENIX_TRACING: defaultDockerPhoenixTracing,
@@ -870,6 +1008,39 @@ function dockerWorkerEnv() {
       rootEnv.LCSP_LANGSMITH_TRACING ??
       "false",
     LCSP_GRAPH_STORAGE_PATH: "/app/deepagents/tmp",
+    // Root executions are admitted only for a server that registered capacity with the API, which is the
+    // LCSP local agent server (production mode), not `langgraph dev`. The entrypoint defaults to it when
+    // no server command is configured. Docker Desktop on cgroup v1 has no PSI, so the explicit development
+    // host-capacity fallback supplies the missing pressure metrics.
+    LCSP_AGENT_RUNTIME_MODE: "production",
+    PORT: "2024",
+    LCSP_AGENT_RUNTIME_JOBS_PER_WORKER: String(dockerJobsPerWorker),
+    LCSP_HOST_CAPACITY_FALLBACK: "1",
+    // Some Anthropic-compatible gateways report no usage on a cold-cache call. Billing then keeps the wallet's
+    // single slot as unverified and the next model call fails. Local development settles a logged estimate
+    // instead; set LCSP_DEV_ESTIMATE_MISSING_USAGE=0 to restore strict behavior. Ignored in production.
+    LCSP_DEV_ESTIMATE_MISSING_USAGE:
+      process.env.LCSP_DEV_ESTIMATE_MISSING_USAGE ??
+      rootEnv.LCSP_DEV_ESTIMATE_MISSING_USAGE ??
+      "1",
+    // A malformed tool-call sample is re-sampled for the same graph step; the local recovery store keeps the
+    // newest answer instead of failing on its one-answer-per-step rule (the API honors the same flag).
+    LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE:
+      process.env.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      rootEnv.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      "1",
+    // The API compiles in watch mode alongside the worker; allow for its cold start.
+    LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS: "300",
+    // Why: an existing local capacity registry is fenced to the worker identity in deepagents/.env.
+    // How: reuse that configured identity before deriving a new dev identity from the current hostname.
+    // Invariant: the API still rejects a genuinely different host; this only keeps the same local worker stable.
+    LCSP_MACHINE_ID:
+      process.env.LCSP_MACHINE_ID ??
+      rootEnv.LCSP_MACHINE_ID ??
+      loadDotEnv(path.join(workerRoot, ".env")).LCSP_MACHINE_ID ??
+      dockerDevMachineId(),
+    LCSP_AGENT_SERVER_GENERATION_URL: "http://127.0.0.1:2024",
+    LCSP_AGENT_SERVER_GENERATION_STARTED_AT: new Date().toISOString(),
     ...(dockerModelRoutesFile()
       ? { LCSP_MODEL_ROUTES_FILE: dockerModelRoutesTarget }
       : {}),
@@ -878,6 +1049,29 @@ function dockerWorkerEnv() {
       rootEnv.LCSP_REPOSITORY_SANDBOX_MEMORY ??
       devSandboxMemory,
   };
+}
+
+/**
+ * Development API environment: a malformed tool-call sample is discarded and re-sampled by the Agent
+ * Runtime, which production billing refuses once the first (paid) attempt is SETTLED. Local development
+ * allows that re-sample; set LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=0 for strict billing. Ignored in production.
+ */
+function devApiEnv(base) {
+  return {
+    ...base,
+    LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE:
+      process.env.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      base.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      "1",
+  };
+}
+
+/** Stable 32-hex host identity for the Root capacity registry (the container has no /etc/machine-id). */
+function dockerDevMachineId() {
+  return createHash("sha256")
+    .update(`lcsp-dev-${hostname()}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 function dockerEnvArgs(env) {

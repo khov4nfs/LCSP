@@ -1,0 +1,59 @@
+{
+  "executedTreeProvenance": {
+    "note": "Retained SCRIPTED manifests record gitCommitSha 51075ffcdde1d5e97191d3ffc999e921f27ed3ae with exact current-package input digests committed at d2a4384b64b2bf17e0bdf70b87424fd38ef7a541.",
+    "recordedGitCommitSha": "51075ffcdde1d5e97191d3ffc999e921f27ed3ae",
+    "treeState": "DIRTY_WORKING_TREE_WITH_CURRENT_R11_PACKAGE_INPUTS_PRIOR_TO_COMMIT_d2a4384b"
+  },
+  "packagePins": {
+    "candidateDatasetSha256": "06d94a562f5237aa6a9e980ab14d120f32ea82e68b6aeda6cc49bc15b54ab780",
+    "p14CasesDatasetSha256": "b7301bf153166512b444e94f9b2c8e7d1da23ca50302bce316c3dbd311ceb643",
+    "sharedCohortSha256": "5f64a3c8622cf196138ed060e6591b5ed3ede82efe8db66c5413a7f960697468",
+    "sourcePinsSha256": "2cfb03e1a4e58998400012304003ec84ee782a64eb01d6e91af18c7ded0a815c",
+    "splitManifestSha256": "a31a4eb7831ceaa9509ecf6cfcc3b16e10e4034ac39e2f5ab2f60e8c30e1a2e6"
+  },
+  "runs": {
+    "ALL": {
+      "artifactValidationStatus": "VALIDATED",
+      "distinctCases": 30,
+      "executionErrors": 0,
+      "manifestPath": "deepagents/evals/legal_reasoning/reports/r11/official-vn-scripted-all/manifest.json",
+      "manifestSha256": "dbf435b26843fa61d7234ff0b304be84cf8e79268dd86a335688056b67a31d53",
+      "missingOutputs": 0,
+      "pinsMatchCurrentPackage": true,
+      "reportPath": "deepagents/evals/legal_reasoning/reports/official-vn-scripted-all-report.json",
+      "runId": "official-vn-scripted-all",
+      "scoringEligibility": "NOT_ELIGIBLE_NO_REVIEWED_GOLD",
+      "scoringStatus": "NOT_SCORED",
+      "trialCount": 60
+    },
+    "DEV": {
+      "artifactValidationStatus": "VALIDATED",
+      "distinctCases": 17,
+      "executionErrors": 0,
+      "manifestPath": "deepagents/evals/legal_reasoning/reports/r11/official-vn-scripted-dev/manifest.json",
+      "manifestSha256": "d87cedc74cffd70df0c8aaefccded2f548e0c604d730e512fcefb363b1aae9e0",
+      "missingOutputs": 0,
+      "pinsMatchCurrentPackage": true,
+      "reportPath": "deepagents/evals/legal_reasoning/reports/official-vn-scripted-dev-report.json",
+      "runId": "official-vn-scripted-dev",
+      "scoringEligibility": "NOT_ELIGIBLE_NO_REVIEWED_GOLD",
+      "scoringStatus": "NOT_SCORED",
+      "trialCount": 34
+    },
+    "HOLDOUT": {
+      "artifactValidationStatus": "VALIDATED",
+      "distinctCases": 13,
+      "executionErrors": 0,
+      "manifestPath": "deepagents/evals/legal_reasoning/reports/r11/official-vn-scripted-holdout/manifest.json",
+      "manifestSha256": "02a78253d2de17e5a518747b61f54d0fa0eeb60954bd9cf5e19088f1cebae96e",
+      "missingOutputs": 0,
+      "pinsMatchCurrentPackage": true,
+      "reportPath": "deepagents/evals/legal_reasoning/reports/official-vn-scripted-holdout-report.json",
+      "runId": "official-vn-scripted-holdout",
+      "scoringEligibility": "NOT_ELIGIBLE_NO_REVIEWED_GOLD",
+      "scoringStatus": "NOT_SCORED",
+      "trialCount": 26
+    }
+  },
+  "summaryVersion": "LCSP-400-R11-EXECUTION-SUMMARY-V1"
+}

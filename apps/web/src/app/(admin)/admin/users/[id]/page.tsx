@@ -2,7 +2,6 @@
 
 import { use, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
 import {
   ADMIN_ACCOUNT_ERRORS,
@@ -10,20 +9,21 @@ import {
 } from "@lcsp/contracts/auth";
 import { accountMutationErrorKey } from "@/features/admin/config/account-mutation-error";
 
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AdminPageHeader } from "@/features/admin/components/molecules/admin-page-header";
-import { AdminStatusBadge } from "@/features/admin/components/atoms/admin-status-badge";
+import { AdminUserIdentityHero } from "@/features/admin/components/molecules/admin-user-identity-hero";
 import { AdminAccountDetailsCard } from "@/features/admin/components/organisms/admin-account-details-card";
 import { AdminAdministrativeActionsCard } from "@/features/admin/components/organisms/admin-administrative-actions-card";
 import { AdminUsageSummary } from "@/features/admin/components/organisms/admin-usage-summary";
+import { AdminRecentAssessmentCard } from "@/features/admin/components/molecules/admin-recent-assessment-card";
 import { AdminSuspendModal } from "@/features/admin/components/organisms/admin-suspend-modal";
 import {
   useAdminSuspendUserMutation,
   useAdminRestoreUserMutation,
   useAdminUserDetailQuery,
 } from "@/lib/api/admin-users-queries";
+import { formatLocaleDateTime } from "@/lib/date-format";
 import { resolveAppMessage } from "@/lib/i18n";
+import { useAdminBreadcrumbTrail } from "@/features/admin/hooks/use-admin-breadcrumb-trail";
 
 export default function AdminUserDetailPage({
   params,
@@ -33,7 +33,7 @@ export default function AdminUserDetailPage({
   const { id } = use(params);
   const router = useRouter();
 
-  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"suspend" | "restore" | null>(null);
   const [actionError, setActionError] = useState<MessageKey | null>(null);
   const attempts = useRef(new Map<string, string>());
   function requestKey(payload: unknown) {
@@ -47,29 +47,26 @@ export default function AdminUserDetailPage({
   }
 
   const { data: user, isLoading, error } = useAdminUserDetailQuery(id);
+  // Why: /admin/users/:id is one level below the user list but the header only showed the list.
+  // How: appends the account name (or email) as the current crumb once the account is loaded.
+  useAdminBreadcrumbTrail(
+    10,
+    user ? [{ key: "user", label: user.fullName || user.email }] : null,
+  );
   const suspendUserMutation = useAdminSuspendUserMutation(id);
   const restoreUserMutation = useAdminRestoreUserMutation(id);
 
-  const pageTitle = resolveAppMessage(
-    "pages.admin.userDetail.title" as MessageKey,
-  );
-  const pageDescription = resolveAppMessage(
-    "pages.admin.userDetail.description" as MessageKey,
-  );
-  const backToUsersLabel = resolveAppMessage(
-    "pages.admin.userDetail.backToUsers" as MessageKey,
-  );
   const defaultSuspendReason = resolveAppMessage(
     "pages.admin.suspendModal.defaultReason" as MessageKey,
   );
 
-  const handleConfirmSuspend = async () => {
+  const handleConfirmSuspend = async (reason?: string) => {
     setActionError(null);
     try {
       if (user?.version === undefined)
         throw new Error(ADMIN_ACCOUNT_ERRORS.staleVersion);
       const input = {
-        reason: defaultSuspendReason,
+        reason: reason?.trim() || defaultSuspendReason,
         expectedVersion: user.version,
       };
       await suspendUserMutation.mutateAsync({
@@ -80,13 +77,13 @@ export default function AdminUserDetailPage({
         }),
       });
       attempts.current.clear();
-      setIsSuspendModalOpen(false);
+      setModalMode(null);
     } catch (error) {
       setActionError(accountMutationErrorKey(error));
     }
   };
 
-  const handleRestore = async () => {
+  const handleConfirmRestore = async () => {
     setActionError(null);
     try {
       if (user?.version === undefined)
@@ -100,6 +97,7 @@ export default function AdminUserDetailPage({
         }),
       });
       attempts.current.clear();
+      setModalMode(null);
     } catch (error) {
       setActionError(accountMutationErrorKey(error));
     }
@@ -124,78 +122,103 @@ export default function AdminUserDetailPage({
         <p className="text-base font-semibold text-foreground">
           {resolveAppMessage("pages.admin.usersList.errorTitle" as MessageKey)}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/admin/users")}
-          className="mt-4 rounded-lg"
-        >
-          {backToUsersLabel}
-        </Button>
+        {/* Why: the "back to users" button duplicated the header breadcrumb, whose "Tài khoản người dùng" crumb already links to the list. */}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col space-y-6 pb-12">
-      {/* Page Header */}
-      <AdminPageHeader title={pageTitle} description={pageDescription} />
-
-      {/* Back Button */}
-      <div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push("/admin/users")}
-          className="h-9.5 w-auto px-3.5 rounded-lg border-border bg-secondary text-[12.5px] font-semibold text-secondary-foreground hover:bg-secondary/80 shadow-xs"
-        >
-          <ArrowLeftIcon className="size-4 mr-1.5" />
-          {backToUsersLabel}
-        </Button>
-      </div>
-
-      {/* User Identity Header + Status Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6 shadow-xs">
-        <div className="flex flex-col space-y-1">
-          <h2 className="text-2xl font-semibold text-foreground tracking-tight">
-            {user.fullName}
-          </h2>
-          <span className="text-[12.5px] text-muted-foreground">
-            {user.email}
-          </span>
+    <div
+      data-figma-node="1662:3090"
+      data-figma-name="46 Admin · User account detail"
+      className="flex flex-col space-y-6 pb-12"
+    >
+      {/* Page header. Why: the right-aligned "Back to users" button was removed because the shell
+          breadcrumb (Tài khoản người dùng > account) already provides that navigation. */}
+      <div className="flex flex-col gap-4">
+        <div>
+          <h1 className="text-[30px] font-semibold text-foreground tracking-tight leading-tight">
+            {resolveAppMessage("pages.admin.userDetail.title" as MessageKey)}
+          </h1>
+          <p className="text-[14px] text-muted-foreground mt-1">
+            {resolveAppMessage(
+              "pages.admin.userDetail.description" as MessageKey,
+            )}
+          </p>
         </div>
-
-        {/* Status Pill */}
-        <AdminStatusBadge status={user.status} size="md" />
       </div>
+
+      {/* User Identity Hero Banner */}
+      <AdminUserIdentityHero
+        fullName={user.fullName}
+        email={user.email}
+        role={user.role}
+        status={user.status}
+      />
 
       {actionError && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="text-destructive text-sm font-medium">
           {resolveAppMessage(actionError)}
         </p>
       )}
-      {/* Two Details / Actions Cards */}
+
+      {/* Two Details and Actions Cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <AdminAccountDetailsCard user={user} />
         <AdminAdministrativeActionsCard
           key={`${user.id}:${user.version}`}
           user={user}
-          onRestore={handleRestore}
+          onRestore={async () => {
+            setActionError(null);
+            setModalMode("restore");
+          }}
           isRestoring={restoreUserMutation.isPending}
-          onOpenSuspendModal={() => setIsSuspendModalOpen(true)}
+          onOpenSuspendModal={() => {
+            setActionError(null);
+            setModalMode("suspend");
+          }}
         />
       </div>
 
       {/* Usage Summary */}
       <AdminUsageSummary usageSummary={user.usageSummary} />
 
-      {/* Suspend Confirmation Modal */}
+      {/* Recent Assessment Activity Card */}
+      <AdminRecentAssessmentCard
+        assessmentName={
+          user.usageSummary?.lastAssessmentAt
+            ? resolveAppMessage(
+                "pages.admin.userDetail.usageSummary.metrics.lastAssessment" as MessageKey,
+              )
+            : resolveAppMessage(
+                "pages.admin.userDetail.recentAssessment.noActivity" as MessageKey,
+              )
+        }
+        timestamp={
+          user.usageSummary?.lastAssessmentAt
+            ? formatLocaleDateTime(user.usageSummary.lastAssessmentAt)
+            : undefined
+        }
+        onViewAssessment={() => router.push("/admin/tracking")}
+      />
+
+      {/* Suspend / Restore Confirmation Modal */}
       <AdminSuspendModal
-        isOpen={isSuspendModalOpen}
+        isOpen={modalMode !== null}
+        mode={modalMode ?? "suspend"}
         user={user}
-        onClose={() => setIsSuspendModalOpen(false)}
-        onConfirm={handleConfirmSuspend}
-        isPending={suspendUserMutation.isPending}
+        onClose={() => {
+          setActionError(null);
+          setModalMode(null);
+        }}
+        onConfirm={
+          modalMode === "restore" ? handleConfirmRestore : handleConfirmSuspend
+        }
+        isPending={
+          modalMode === "restore"
+            ? restoreUserMutation.isPending
+            : suspendUserMutation.isPending
+        }
         errorMessage={actionError ? resolveAppMessage(actionError) : undefined}
       />
     </div>

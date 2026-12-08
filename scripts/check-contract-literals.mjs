@@ -3,6 +3,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
+import { isSvgPresentationLiteral } from "./lib/contract-literal-context.mjs";
 
 import {
   ASSESSMENT_ERROR_CODES,
@@ -18,8 +19,15 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   DECISION_VALIDATION_FAILURE_CODES,
   SEARCH_COVERAGE_SCOPE_KINDS,
+  TRACKING_ACTION_REASONS,
+  TRACKING_ANOMALY_TYPES,
+  TRACKING_CHANGE_TYPES,
+  TRACKING_FRESHNESS_STATUSES,
+  TRACKING_IMPACT_REASONS,
+  TRACKING_TRUST_STATUSES,
+  TRACKING_UNTRUSTED_REASONS,
 } from "@lcsp/contracts/assessment-domain";
-import { AUDIT_DECISIONS } from "@lcsp/contracts/audit";
+import { AUDIT_DECISIONS, AUDIT_EVENT_RESULTS } from "@lcsp/contracts/audit";
 import {
   AUTH_AUDIT_EVENT_TYPES,
   AUTH_ERROR_CODES,
@@ -65,6 +73,7 @@ const canonicalValues = new Set(
     ASSESSMENT_RECORD_STATES,
     ASSESSMENT_ROOT_COMMAND_TYPES,
     AUDIT_DECISIONS,
+    AUDIT_EVENT_RESULTS,
     AUTH_AUDIT_EVENT_TYPES,
     AUTH_ERROR_CODES,
     AUTH_LEGACY_AUDIT_EVENT_TYPES,
@@ -87,6 +96,13 @@ const canonicalValues = new Set(
     REQUIRED_ACTIONS,
     SEARCH_COVERAGE_SCOPE_KINDS,
     SERVICE_HEALTH_STATUSES,
+    TRACKING_ACTION_REASONS,
+    TRACKING_ANOMALY_TYPES,
+    TRACKING_CHANGE_TYPES,
+    TRACKING_FRESHNESS_STATUSES,
+    TRACKING_IMPACT_REASONS,
+    TRACKING_TRUST_STATUSES,
+    TRACKING_UNTRUSTED_REASONS,
     WORKSPACE_CAPABILITY_SOURCES,
   ].flatMap(Object.values),
 );
@@ -127,7 +143,8 @@ for (const sourceRoot of sourceRoots) {
       if (
         (ts.isStringLiteral(node) ||
           ts.isNoSubstitutionTemplateLiteral(node)) &&
-        canonicalValues.has(node.text)
+        canonicalValues.has(node.text) &&
+        !isSvgPresentationLiteral(node)
       ) {
         if (!(
           isTestFile &&

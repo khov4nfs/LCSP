@@ -9,6 +9,7 @@ const eventPolicy = JSON.parse(
   ),
 ) as { retired: string[]; retained: string[] };
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_ROOT_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
 import {
   OUTBOX_STATUSES,
   OUTBOX_AGGREGATE_TYPES,
@@ -48,10 +49,21 @@ function makeTx() {
 }
 
 function makePrismaWithCreate() {
-  const upsert = jest.fn<CreateFn>().mockResolvedValue(undefined);
+  const upsert = jest
+    .fn<CreateFn>()
+    .mockResolvedValue({ createdAt: new Date("2026-10-29T12:00:00Z") });
+  const admission = jest.fn<CreateFn>().mockResolvedValue({});
+  const tx = {
+    outboxMessage: { upsert },
+    assessmentRootAdmissionRequest: { upsert: admission },
+  };
   return {
-    prisma: { outboxMessage: { upsert } } as unknown as PrismaService,
+    prisma: {
+      ...tx,
+      $transaction: (work: (client: unknown) => unknown) => work(tx),
+    } as unknown as PrismaService,
     upsert,
+    admission,
   };
 }
 
@@ -138,6 +150,31 @@ describe("OutboxRepository", () => {
   });
 
   describe("enqueue", () => {
+    it("atomically records Root demand and preserves its original age on duplicate enqueue", async () => {
+      const { prisma, upsert, admission } = makePrismaWithCreate();
+      const repository = new OutboxRepository(prisma);
+      const input = {
+        aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+        aggregateId: "assessment-1",
+        eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+        idempotencyKey: "root:assessment-1",
+        payload: { assessmentId: "assessment-1" },
+      };
+      const id = await repository.enqueue(input);
+      expect(await repository.enqueue(input)).toBe(id);
+      expect(upsert).toHaveBeenCalledTimes(2);
+      expect(admission).toHaveBeenCalledTimes(2);
+      expect(admission).toHaveBeenLastCalledWith({
+        where: { commandId: id },
+        update: {},
+        create: {
+          commandId: id,
+          assessmentId: "assessment-1",
+          requestedAt: new Date("2026-10-29T12:00:00Z"),
+        },
+      });
+    });
+
     it("creates a pending OutboxMessage row with the given aggregate/event/payload", async () => {
       const { prisma, upsert } = makePrismaWithCreate();
       const repository = new OutboxRepository(prisma);
@@ -253,6 +290,116 @@ describe("OutboxRepository", () => {
           update: {},
         }),
       );
+    });
+  });
+
+  describe("DLQ repository methods", () => {
+    it("acquireRootCapacityLock executes capacity upsert and row lock", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const $executeRaw = jest.fn<() => Promise<number>>().mockResolvedValue(1);
+      const $queryRaw = jest
+        .fn<() => Promise<unknown[]>>()
+        .mockResolvedValue([{ id: "singleton" }]);
+      const tx = {
+        $executeRaw,
+        $queryRaw,
+      } as unknown as Prisma.TransactionClient;
+
+      await repository.acquireRootCapacityLock(tx);
+
+      expect($executeRaw).toHaveBeenCalled();
+      expect($queryRaw).toHaveBeenCalled();
+    });
+
+    it("lockAndGetDlqMessage returns locked row when found and null when absent", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const mockRow = {
+        id: "msg-1",
+        status: OUTBOX_STATUSES.dlq,
+        eventType: "event.test",
+        aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+        aggregateId: "asmt-1",
+        errorMessage: "failure",
+      };
+      const $queryRaw = jest
+        .fn<() => Promise<unknown[]>>()
+        .mockResolvedValueOnce([mockRow])
+        .mockResolvedValueOnce([]);
+      const tx = { $queryRaw } as unknown as Prisma.TransactionClient;
+
+      const found = await repository.lockAndGetDlqMessage("msg-1", tx);
+      expect(found).toEqual(mockRow);
+
+      const notFound = await repository.lockAndGetDlqMessage("msg-2", tx);
+      expect(notFound).toBeNull();
+    });
+
+    it("resetRootAdmissionIntent returns true when update succeeds and false when 0 rows updated", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const $executeRaw = jest
+        .fn<() => Promise<number>>()
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      const tx = { $executeRaw } as unknown as Prisma.TransactionClient;
+
+      const success = await repository.resetRootAdmissionIntent(
+        "cmd-1",
+        "asmt-1",
+        tx,
+      );
+      expect(success).toBe(true);
+
+      const failed = await repository.resetRootAdmissionIntent(
+        "cmd-2",
+        "asmt-1",
+        tx,
+      );
+      expect(failed).toBe(false);
+    });
+
+    it("transitionDlqToPending returns true when transitioned and false when not in DLQ", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const $executeRaw = jest
+        .fn<() => Promise<number>>()
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      const tx = { $executeRaw } as unknown as Prisma.TransactionClient;
+
+      const success = await repository.transitionDlqToPending("msg-1", tx);
+      expect(success).toBe(true);
+
+      const failed = await repository.transitionDlqToPending("msg-2", tx);
+      expect(failed).toBe(false);
+    });
+
+    it("cancelDlqMessage returns true when cancelled and false when not found", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const $executeRaw = jest
+        .fn<() => Promise<number>>()
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      const tx = { $executeRaw } as unknown as Prisma.TransactionClient;
+
+      const success = await repository.cancelDlqMessage("msg-1", tx);
+      expect(success).toBe(true);
+
+      const failed = await repository.cancelDlqMessage("msg-2", tx);
+      expect(failed).toBe(false);
+    });
+
+    it("deleteDlqMessage returns true when deleted and false when not found", async () => {
+      const repository = new OutboxRepository({} as PrismaService);
+      const $executeRaw = jest
+        .fn<() => Promise<number>>()
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0);
+      const tx = { $executeRaw } as unknown as Prisma.TransactionClient;
+
+      const success = await repository.deleteDlqMessage("msg-1", tx);
+      expect(success).toBe(true);
+
+      const failed = await repository.deleteDlqMessage("msg-2", tx);
+      expect(failed).toBe(false);
     });
   });
 });

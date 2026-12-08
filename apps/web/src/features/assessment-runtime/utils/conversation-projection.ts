@@ -2,11 +2,15 @@ import {
   AGENT_EXECUTION_STATES,
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   ARTIFACT_LIFECYCLE_STATES,
+  ASSESSMENT_ACTIVITY_OUTCOMES,
   ASSESSMENT_LIFECYCLE_STATES,
+  DECISION_RESOLUTION_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
+  isRuntimeFailureReason,
   type AssessmentEvent,
+  type RuntimeFailureReason,
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_DECISION_RECORD_STATES,
@@ -25,6 +29,7 @@ import {
   type ConversationInput,
   type ConversationNoticeKind,
   type ConversationProjection,
+  type DecisionTurn,
   type ConversationTurn,
   type TechnicalEvent,
   type UsageTotals,
@@ -65,6 +70,17 @@ function stepOf(label: string | null) {
   );
 }
 
+/**
+ * Business purpose: Preserve event trace identity and the API-localized authored activity summary.
+ * Business rules:
+ * - Label keys and execution/tool correlation remain canonical; this projection never translates event data.
+ * Execution flow:
+ * 1. Copy structural event fields, the optional activity summary and the bounded activity detail into the work disclosure.
+ * Failure cases:
+ * - Non-activity events have no authored summary; invalid events are rejected by the API contract.
+ * Side effects:
+ * - Pure projection; persisted events and accepted facts remain unchanged.
+ */
 function technicalOf(
   event: AssessmentEvent,
   invocation: { invocationId: string; usage: UsageTotals } | null,
@@ -84,6 +100,19 @@ function technicalOf(
     toolCallId: event.toolCallId ?? null,
     invocationId: invocation?.invocationId ?? null,
     usage: invocation?.usage ?? null,
+    summary:
+      event.eventType === AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED
+        ? (event.payload.summary ?? null)
+        : null,
+    detail:
+      event.eventType === AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED
+        ? (event.payload.detail ?? null)
+        : null,
+    // Rule id of a rule-investigation event; the concept is attached later from case coverage.
+    assessmentRuleId:
+      event.eventType === AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED
+        ? (event.payload.assessmentRuleId ?? null)
+        : null,
   };
 }
 
@@ -120,10 +149,59 @@ function finishWork(
 }
 
 /**
- * The one deterministic projection of canonical state into the conversation:
- * events + human requests + accepted answers + decisions + lifecycle/runtime + usage -> turns.
- * Live updates and reloads render the SAME function over the SAME inputs. It reads no clock,
- * so equal inputs always give equal turns.
+ * Business purpose: Let the work disclosure name each investigated rule by its customer-visible concept instead of an internal id.
+ *
+ * Business rules:
+ * - Only events that carry a rule id are annotated; a rule id missing from case coverage gets no concept so the UI uses generic wording.
+ * - The concept comes from the accepted case coverage, never from event text.
+ *
+ * Execution flow:
+ * 1. Visit every work turn's technical events.
+ * 2. Set the concept of each event that names a rule from the coverage lookup.
+ *
+ * Failure cases:
+ * - A rule id absent from case coverage resolves to a null concept; nothing throws.
+ *
+ * Side effects:
+ * - Updates only the freshly built projection objects passed in; no persisted state changes.
+ */
+function attachRuleConcepts(
+  turns: readonly ConversationTurn[],
+  concepts: ReadonlyMap<string, string | null>,
+): void {
+  for (const turn of turns) {
+    if (turn.kind !== CONVERSATION_TURN_KINDS.WORK) continue;
+    for (const event of turn.technical) {
+      if (event.assessmentRuleId)
+        event.ruleConcept = concepts.get(event.assessmentRuleId) ?? null;
+    }
+  }
+}
+
+/**
+ * Business purpose:
+ * Project canonical assessment state into an ordered, coherent timeline of conversation turns.
+ *
+ * Business rules:
+ * - Deterministic: given identical inputs, produces identical turns without reading the system clock.
+ * - Collapses consecutive activities into aggregated work turns.
+ * - Respects strict ordering: questions appear before answers, and work turns pause during human interrupts.
+ * - A succeeded run adds a completion marker; consecutive failed runs merge into one notice with their count and latest bounded reason.
+ * - A failed-run notice followed by a later completion is marked superseded.
+ *
+ * Execution flow:
+ * 1. Normalize events and determine active runtime state.
+ * 2. Initialize work tracking and sort pending human answers.
+ * 3. Process events chronologically, flushing answers and creating question, work, notice, and decision turns.
+ * 4. Append opening, completion, and outstanding question turns as needed.
+ * 5. Project current findings from accepted decisions in coverage, even when their events are outside the timeline window.
+ *
+ * Failure cases:
+ * - Missing or malformed events are handled gracefully via fallback turns.
+ * - Stale or out-of-order events do not corrupt chronological display.
+ *
+ * Side effects:
+ * - Pure projection function; produces no mutations, network calls, or side effects.
  */
 export function projectConversation(
   input: ConversationInput,
@@ -132,7 +210,8 @@ export function projectConversation(
   const events = normalizeEvents(input.events);
   const lifecycle = detail?.lifecycle ?? null;
   const runtime = detail?.runtime ?? null;
-  const running = isRuntimeRunning(lifecycle, runtime);
+  // Pass detail?.case so customer-selected audit mode can properly gate pre-submission queued state.
+  const running = isRuntimeRunning(lifecycle, runtime, detail?.case);
   const decisions = new Map(
     (detail?.case?.decisions ?? []).map((record) => [
       record.decisionId,
@@ -183,6 +262,10 @@ export function projectConversation(
       repositoryFullName: input.repository?.fullName ?? null,
       commit:
         input.repository?.commit ?? detail?.case?.repositoryCommit ?? null,
+      repositories: (input.repositories ?? []).map((repository) => ({
+        fullName: repository.fullName,
+        commit: repository.commit,
+      })),
       ruleSetVersion: detail?.case?.ruleSet?.version ?? null,
     });
   }
@@ -192,18 +275,46 @@ export function projectConversation(
     turns.push(finishWork(state.work, endedAt, false));
     state.work = null;
   };
+  /**
+   * Business purpose:
+   * Record a lifecycle or execution event (pause, resume, block, failure, completion) as a single notice turn in the customer-visible timeline, with a bounded customer-safe failure reason when a run failed.
+   *
+   * Business rules:
+   * - Any in-progress work block is closed first at the event time, so a notice always follows the work of the run it ends and never appears above it.
+   * - Only truly consecutive notices of the same kind never repeat: a repeated failure folds into the previous notice, which counts the failed runs and keeps the latest failure reason; any other repeated kind is dropped. Work between two notices makes them distinct.
+   * - Only bounded RuntimeFailureReason values and blocker reasons are carried; no raw error text enters the timeline.
+   *
+   * Execution flow:
+   * 1. Close the active work block, if any, at the event timestamp.
+   * 2. Compare the new notice with the last turn; when it is the same notice kind, fold or ignore it and stop.
+   * 3. Append a NOTICE turn identified by the event sequence, with a failed-run count of one for failures and no supersession.
+   *
+   * Failure cases:
+   * - A duplicate of the immediately preceding notice is silently absorbed instead of producing a second turn; no error is raised.
+   *
+   * Side effects:
+   * - Mutates the local turns list and the work state of the projection being built; no persistence, network or notifications.
+   */
   const pushNotice = (
     notice: ConversationNoticeKind,
     event: AssessmentEvent,
     blockerReason: string | null = null,
+    failureReason: RuntimeFailureReason | null = null,
   ) => {
+    // Close open work first so the notice follows it and only truly consecutive notices merge.
+    closeWork(event.timestamp);
     const previous = turns.at(-1);
     if (
       previous?.kind === CONVERSATION_TURN_KINDS.NOTICE &&
       previous.notice === notice
-    )
+    ) {
+      // Consecutive failed runs read as one notice that counts them and keeps the latest reason.
+      if (notice === CONVERSATION_NOTICE_KINDS.FAILED) {
+        previous.failedRuns += 1;
+        if (failureReason) previous.failureReason = failureReason;
+      }
       return;
-    closeWork(event.timestamp);
+    }
     turns.push({
       kind: CONVERSATION_TURN_KINDS.NOTICE,
       id: `notice:${event.sequence}`,
@@ -211,8 +322,31 @@ export function projectConversation(
       at: event.timestamp,
       notice,
       blockerReason,
+      failureReason,
+      failedRuns: notice === CONVERSATION_NOTICE_KINDS.FAILED ? 1 : 0,
+      superseded: false,
     });
   };
+  /**
+   * Business purpose:
+   * Drain pending customer answers into chronological conversation turns up to a given timestamp.
+   *
+   * Business rules:
+   * - An answer turn must never precede its corresponding question turn.
+   * - Resolves matching choice label from request options to support typed human answers.
+   *
+   * Execution flow:
+   * 1. Check if pending answer has a corresponding rendered question turn.
+   * 2. Close active work up to answer timestamp.
+   * 3. Resolve matching choice label from request metadata.
+   * 4. Append ANSWER turn to turns array.
+   *
+   * Failure cases:
+   * - If question turn is not yet in conversation, defers flushing until question appears.
+   *
+   * Side effects:
+   * - Mutates local turns and pendingAnswers arrays; no external state modified.
+   */
   const flushAnswers = (until: string | null) => {
     while (
       pendingAnswers.length > 0 &&
@@ -231,6 +365,13 @@ export function projectConversation(
         return;
       }
       closeWork(answer.answeredAt);
+      const matchingRequest = input.requests.find(
+        (request) => request.requestId === answer.requestId,
+      );
+      const matchingChoice =
+        !answer.doesNotKnow && answer.answer && matchingRequest?.choices
+          ? matchingRequest.choices.find((c) => c.value === answer.answer)
+          : null;
       turns.push({
         kind: CONVERSATION_TURN_KINDS.ANSWER,
         id: `answer:${answer.requestId}:${answer.index}`,
@@ -238,6 +379,7 @@ export function projectConversation(
         at: answer.answeredAt,
         requestId: answer.requestId,
         answer: answer.doesNotKnow ? null : answer.answer,
+        selectedLabel: matchingChoice?.label ?? null,
         doesNotKnow: answer.doesNotKnow,
       });
     }
@@ -266,6 +408,14 @@ export function projectConversation(
         }
         const builder: WorkBuilder = state.work;
         builder.lastAt = event.timestamp;
+        // A failed tool call is real activity the customer should see, but it is not inspected
+        // evidence: list it in the technical details without counting it toward a step.
+        if (
+          event.payload.detail?.outcome === ASSESSMENT_ACTIVITY_OUTCOMES.FAILED
+        ) {
+          builder.technical.push(technicalOf(event, invocation));
+          break;
+        }
         builder.touchCounter += 1;
         builder.lastKind = step.kind;
         const accumulator = builder.steps.get(step.kind) ?? {
@@ -309,7 +459,16 @@ export function projectConversation(
         )
           pushNotice(CONVERSATION_NOTICE_KINDS.RESUMED, event);
         else if (toState === AGENT_EXECUTION_STATES.FAILED)
-          pushNotice(CONVERSATION_NOTICE_KINDS.FAILED, event);
+          pushNotice(
+            CONVERSATION_NOTICE_KINDS.FAILED,
+            event,
+            null,
+            isRuntimeFailureReason(event.payload.reason)
+              ? event.payload.reason
+              : null,
+          );
+        else if (toState === AGENT_EXECUTION_STATES.SUCCEEDED)
+          pushNotice(CONVERSATION_NOTICE_KINDS.COMPLETED, event);
         break;
       }
       case AGENTIC_ASSESSMENT_EVENT_TYPES.ASSESSMENT_LIFECYCLE_CHANGED: {
@@ -328,6 +487,10 @@ export function projectConversation(
           pushNotice(CONVERSATION_NOTICE_KINDS.FINALIZING, event);
         else if (change.toState === ASSESSMENT_LIFECYCLE_STATES.FAILED)
           pushNotice(CONVERSATION_NOTICE_KINDS.FAILED, event);
+        else if (change.toState === ASSESSMENT_LIFECYCLE_STATES.CANCELLED) {
+          closeWork(event.timestamp);
+          pushNotice(CONVERSATION_NOTICE_KINDS.CANCELLED, event);
+        }
         else if (
           change.toState === ASSESSMENT_LIFECYCLE_STATES.COMPLETE &&
           !completionEmitted
@@ -366,7 +529,11 @@ export function projectConversation(
         const record = decisions.get(event.payload.decisionId);
         const invocation = takeUsage(event, seenInvocations);
         void invocation;
-        if (record) {
+        if (
+          record &&
+          record.decision.applicability ===
+            RULE_DECISION_APPLICABILITIES.APPLICABLE
+        ) {
           closeWork(event.timestamp);
           turns.push({
             kind: CONVERSATION_TURN_KINDS.DECISION,
@@ -438,8 +605,38 @@ export function projectConversation(
   const openRequest = input.requests.find(
     (request) => request.status === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
   );
+  // A failed run followed later by a completed run is history, not an action item.
+  let completedLater = false;
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const turn = turns[index];
+    if (turn.kind !== CONVERSATION_TURN_KINDS.NOTICE) continue;
+    if (turn.notice === CONVERSATION_NOTICE_KINDS.COMPLETED)
+      completedLater = true;
+    else if (turn.notice === CONVERSATION_NOTICE_KINDS.FAILED && completedLater)
+      turn.superseded = true;
+  }
+  // Resolve rule concepts last so every work turn's technical events are already built.
+  attachRuleConcepts(turns, concepts);
+  // A persisted current decision can be available before its event is in the client's timeline.
+  const findings = (detail?.case?.coverage ?? []).flatMap((row): DecisionTurn[] => {
+    const record = decisions.get(row.currentDecisionId ?? "");
+    if (row.resolutionState === DECISION_RESOLUTION_STATES.INVALIDATED ||
+        record?.state !== ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED ||
+        record.assessmentRuleId !== row.assessmentRuleId) return [];
+    return [{
+      kind: CONVERSATION_TURN_KINDS.DECISION,
+      id: `decision:${record.decisionId}`,
+      sequence: lastSequence,
+      at: record.createdAt,
+      decisionId: record.decisionId,
+      assessmentRuleId: row.assessmentRuleId,
+      concept: row.concept,
+      record,
+    }];
+  });
   return {
     turns,
+    findings,
     running,
     openRequestId: openRequest?.requestId ?? null,
     followKey: [

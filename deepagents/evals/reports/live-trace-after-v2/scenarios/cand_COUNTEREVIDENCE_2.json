@@ -1,0 +1,40 @@
+{
+  "id": "COUNTEREVIDENCE_2",
+  "group": "COUNTEREVIDENCE_CONFLICT",
+  "passed": false,
+  "classification": "EXECUTION_TIMEOUT",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 5,
+  "latencyMs": 210004.2,
+  "error": "TimeoutError: exceeded 210s",
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 210s",
+      "latencyMs": 210003.2,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    },
+    {
+      "attempt": 2,
+      "passed": false,
+      "classification": "EXECUTION_TIMEOUT",
+      "timedOut": true,
+      "error": "TimeoutError: exceeded 210s",
+      "latencyMs": 210004.2,
+      "triggeredHitl": false,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 5
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after-v2/traces/cand_COUNTEREVIDENCE_2.json"
+}

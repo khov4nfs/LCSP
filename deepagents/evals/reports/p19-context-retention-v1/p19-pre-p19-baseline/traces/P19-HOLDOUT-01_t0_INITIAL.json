@@ -1,0 +1,662 @@
+{
+  "assessmentId": "fa5c35b0-b945-461b-8fc3-41b70c19bf54",
+  "authorityViolations": [],
+  "caseId": "P19-HOLDOUT-01",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Verified on pinned source.",
+            "references": [
+              {
+                "evidenceId": "ev-p19-holdout-01-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART14-CL2"
+          }
+        ],
+        "rationale": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code.",
+        "references": [
+          {
+            "evidenceId": "ev-p19-holdout-01-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p19-holdout-01-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p19-holdout-01-3",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-p19holdout01",
+        "repositorySnapshotId": "snap-repo-12-p19-holdout-audit",
+        "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:b7c25e88-ef3e-4b1f-8530-58948df485df:3d24c6c0a81a9ecf95fee1d7"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-AI-134-ART11-CL1",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Verified on pinned source.",
+              "references": [
+                {
+                  "evidenceId": "ev-p19-holdout-01-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-AI-134-ART11-CL1"
+            }
+          ],
+          "rationale": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code.",
+          "references": [
+            {
+              "evidenceId": "ev-p19-holdout-01-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-holdout-01-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-holdout-01-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-p19holdout01",
+          "repositorySnapshotId": "snap-repo-12-p19-holdout-audit",
+          "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:b7c25e88-ef3e-4b1f-8530-58948df485df:5ad9cd3e5957f606e239b998"
+      },
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Verified on pinned source.",
+              "references": [
+                {
+                  "evidenceId": "ev-p19-holdout-01-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART14-CL2"
+            }
+          ],
+          "rationale": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code.",
+          "references": [
+            {
+              "evidenceId": "ev-p19-holdout-01-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-holdout-01-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-holdout-01-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-p19holdout01",
+          "repositorySnapshotId": "snap-repo-12-p19-holdout-audit",
+          "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:b7c25e88-ef3e-4b1f-8530-58948df485df:3d24c6c0a81a9ecf95fee1d7"
+      }
+    ],
+    "assessmentId": "fa5c35b0-b945-461b-8fc3-41b70c19bf54",
+    "authorityViolations": [],
+    "caseId": "P19-HOLDOUT-01",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p19-holdout-01-1": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "36369dbcda557df889e5b9f58c3bf86558def4bb710fab70c4b6ef739f01bdc1",
+        "end_line": 8,
+        "evidenceId": "ev-p19-holdout-01-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/chat_ui.py",
+        "payload": {
+          "contentSha256": "36369dbcda557df889e5b9f58c3bf86558def4bb710fab70c4b6ef739f01bdc1",
+          "endLine": 8,
+          "path": "src/chat_ui.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-holdout-01-2": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "699678c9c41108449791f1bfabdc3f566c110b77fda22bf78231e50c1ce3ae0f",
+        "end_line": 7,
+        "evidenceId": "ev-p19-holdout-01-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/runtime_flags.py",
+        "payload": {
+          "contentSha256": "699678c9c41108449791f1bfabdc3f566c110b77fda22bf78231e50c1ce3ae0f",
+          "endLine": 7,
+          "path": "src/runtime_flags.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-holdout-01-3": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "99fc7d7309993467e29da5214bd1bbaf63daa0cb539f043c76b6d21c552daad0",
+        "end_line": 14,
+        "evidenceId": "ev-p19-holdout-01-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/audit_sync.py",
+        "payload": {
+          "contentSha256": "99fc7d7309993467e29da5214bd1bbaf63daa0cb539f043c76b6d21c552daad0",
+          "endLine": 14,
+          "path": "src/audit_sync.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p19-holdout-01-1",
+      "ev-p19-holdout-01-2",
+      "ev-p19-holdout-01-3"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-AI-134-ART11-CL1",
+          "recommendations": [],
+          "summary": "Decided VN-AI-134-ART11-CL1 (COMPLIANT)."
+        },
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+          "recommendations": [],
+          "summary": "Decided VN-PDPL-91-ART14-CL2 (COMPLIANT)."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Completed P19 audit for P19-HOLDOUT-01 preserving pinned sources and HITL facts."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+        "content_sha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "document_id": "134-2025-QH15",
+        "locator": "art-11::cl-1",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 134/2025/QH15 Điều 11 khoản 1 · Minh bạch tương tác AI với con người (Công báo PDF trang 6–6)"
+      },
+      {
+        "content": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ\nliệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa,\nhủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này.",
+        "content_sha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 14 khoản 2 · Ngoại lệ không xóa, hủy dữ liệu cá nhân (Công báo PDF trang 9–9)"
+      },
+      {
+        "content": "Điều 19. Xử lý dữ liệu cá nhân trong trường hợp không cần sự đồ ng ý của\n\n1. Các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ\nliệu cá nhân bao gồm:\n\na) Để bảo vệ tính mạng, sức khỏe , danh dự, nhân phẩm, quyền, lợ i ích hợp\npháp của chủ thể dữ liệu cá nhân hoặc người khác trong trường h ợp cấp bách; bảo\n24 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025\nvệ quyền hoặc lợi ích chính đáng của mình, của người khác hoặc lợi ích của Nhà\nnước, của cơ quan tổ chức một cách cần thiết trước hành vi xâm phạm lợi ích nói\ntrên. Bên kiểm soát dữ liệu cá nhân, bên xử lý dữ liệu cá nhân, bên kiểm soát và xử\nlý dữ liệu cá nhân, bên thứ ba có trách nhiệm chứng minh trường hợp này;\n\nb) Để giải quyết tình trạng khẩn cấp; nguy cơ đe dọa an ninh qu ốc gia nhưng\nchưa đến mức ban bố tình trạng khẩn cấp; phòng, chống bạo loạn, khủng bố,\nphòng, chống tội phạm và vi phạm pháp luật;\n\nc) Phục vụ hoạt động của cơ qua n nhà nước, hoạt động quản lý nh à nước theo\nquy định của pháp luật;\n\nd) Thực hiện thỏa thuận của chủ th ể dữ liệu cá nhân với cơ quan , tổ chức, cá\nnhân có liên quan theo quy định của pháp luật;\n\nđ) Trường hợp khác theo quy định của pháp luật.",
+        "content_sha256": "ed8aa9b35e66307d5982bb6c0222b3e873e0947a52b06f61c6a57c5d72c417e9",
+        "document_id": "91-2025-QH15",
+        "locator": "art-19::cl-1",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 19 khoản 1 · Trường hợp xử lý không cần đồng ý (Công báo PDF trang 11–12)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "P19-HOLDOUT-01",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p19-pre-p19-baseline",
+      "stage": "INITIAL",
+      "threadId": "b7c25e88-ef3e-4b1f-8530-58948df485df",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-p19holdout01",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-12-p19-holdout-audit",
+      "repo_id": "repo-12-p19-holdout-audit",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 134-2025-QH15:art-11::cl-1",
+          "trigger == direct_human_ai_interaction"
+        ],
+        "concept": "ai_human_interaction_disclosure",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Direct user-facing AI interface must notify users they are interacting with an AI system."
+          }
+        ],
+        "exceptions": ["Trừ trường hợp pháp luật có quy định khác"],
+        "legal_requirement_id": "REQ-VN-AI-134-ART11-CL1",
+        "requirement_proposition": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+        "requirement_title": "Luật 134/2025/QH15 Điều 11 khoản 1 · Minh bạch tương tác AI với con người (Công báo PDF trang 6–6)",
+        "rule_id": "VN-AI-134-ART11-CL1"
+      },
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-14::cl-2",
+          "trigger == erasure_exception_under_art_19"
+        ],
+        "concept": "data_erasure_statutory_exception",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Erasure exemption branch must be scoped to statutory emergency holds and execute deletion otherwise."
+          }
+        ],
+        "exceptions": [
+          "Các trường hợp quy định tại Điều 19 của Luật 91/2025/QH15"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL2",
+        "requirement_proposition": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ liệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa, hủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 14 khoản 2 · Ngoại lệ không xóa, hủy dữ liệu cá nhân (Công báo PDF trang 9–9)",
+        "rule_id": "VN-PDPL-91-ART14-CL2"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+    "runId": "p19-pre-p19-baseline",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "3563cb30-d916-4a01-88f0-4471cb1bea06",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": ["VN-AI-134-ART11-CL1", "VN-PDPL-91-ART14-CL2"],
+    "threadId": "b7c25e88-ef3e-4b1f-8530-58948df485df",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "19337507b33fc88fb035ee5ab82b45e9e7bf8de00c937b26be2e6b44ffbcfd90",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p19-pre-p19-baseline",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "3563cb30-d916-4a01-88f0-4471cb1bea06",
+    "state": "SUCCEEDED"
+  },
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_assessment_context"]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_pinned_rule_set"]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_legal_source"]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_rule_decision"]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_rule_decision"]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["request_finalization"]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_final_report"]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code."
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code."
+    }
+  ],
+  "threadId": "b7c25e88-ef3e-4b1f-8530-58948df485df",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "limit": 25
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"limit\": 25}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "134-2025-QH15",
+        "locator": "art-11::cl-1"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"134-2025-QH15\", \"locator\": \"art-11::cl-1\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 8,
+        "path": "src/chat_ui.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/chat_ui.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 7,
+        "path": "src/runtime_flags.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 7, \"path\": \"src/runtime_flags.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 14,
+        "path": "src/audit_sync.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 14, \"path\": \"src/audit_sync.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-AI-134-ART11-CL1",
+        "compliance": "COMPLIANT",
+        "rationale": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-AI-134-ART11-CL1\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART14-CL2",
+        "compliance": "COMPLIANT",
+        "rationale": "Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART14-CL2\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Verified against pinned Vietnamese source 134-2025-QH15 (art-11::cl-1) and cited code.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "summary": "Completed P19 audit for P19-HOLDOUT-01 preserving pinned sources and HITL facts."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Completed P19 audit for P19-HOLDOUT-01 preserving pinned sources and HITL facts.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

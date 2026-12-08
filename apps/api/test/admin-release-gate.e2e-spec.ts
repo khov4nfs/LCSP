@@ -21,7 +21,7 @@ import {
   resetAuthWorkspaceDatabase,
   seedAuthWorkspaceFixture,
 } from "./support/auth-workspace-test-helpers.js";
-import { hashSecret } from "../src/modules/auth/infrastructure/security/security.utils.js";
+import { hashSecretSync } from "../src/modules/auth/infrastructure/security/security.utils.js";
 import {
   toPrismaAuditResourceType,
   toPrismaAuthDecision,
@@ -65,7 +65,7 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
         id: adminId,
         email: adminEmail,
         displayName: "Admin User",
-        passwordHash: hashSecret("Password123!"),
+        passwordHash: hashSecretSync("Password123!"),
         emailVerified: true,
         failedLoginCount: 0,
         role: AUTH_USER_ROLES.admin,
@@ -73,7 +73,7 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
     });
     adminUser = { id: adminDbUser.id, email: adminDbUser.email };
 
-    adminSessionToken = `adm-sess-${Date.now()}`;
+    adminSessionToken = `adm-sess-${crypto.randomUUID()}`;
     await createAuthSessionRecord(prisma, {
       id: crypto.randomUUID(),
       userId: adminUser.id,
@@ -89,7 +89,7 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
         id: customerId,
         email: customerEmail,
         displayName: "Customer User",
-        passwordHash: hashSecret("Password123!"),
+        passwordHash: hashSecretSync("Password123!"),
         emailVerified: true,
         failedLoginCount: 0,
         role: AUTH_USER_ROLES.customer,
@@ -97,7 +97,7 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
     });
     customerUser = { id: customerDbUser.id, email: customerDbUser.email };
 
-    customerSessionToken = `cust-sess-${Date.now()}`;
+    customerSessionToken = `cust-sess-${crypto.randomUUID()}`;
     await createAuthSessionRecord(prisma, {
       id: crypto.randomUUID(),
       userId: customerUser.id,
@@ -124,7 +124,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       // 2. Audit export endpoint
       const resAuditExport = await httpRequest(app)
         .post("/audit-events/export")
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(resAuditExport.status, 401);
@@ -161,7 +164,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       const resAuditExport = await httpRequest(app)
         .post("/audit-events/export")
         .set("Authorization", `Bearer ${customerSessionToken}`)
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(resAuditExport.status, 403);
@@ -207,7 +213,7 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
         .post("/auth/revoke-session")
         .send({ session_token: customerSessionToken })
         .set("Accept", "application/json");
-      assert.equal(revokeRes.status, 201);
+      assert.equal(revokeRes.status, 201, JSON.stringify(revokeRes.body));
 
       // 3. Verify revoked session token cannot access any protected endpoints
       const postRevokeRes = await httpRequest(app)
@@ -299,7 +305,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       const exportRes = await httpRequest(app)
         .post("/audit-events/export")
         .set("Authorization", `Bearer ${adminSessionToken}`)
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(exportRes.status, 202);

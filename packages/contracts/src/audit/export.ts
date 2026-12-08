@@ -18,4 +18,26 @@ export const AUDIT_ERROR_CODES = {
 
 export const AUDIT_EVENT_TYPES = {
   exportGenerated: "AUDIT_EXPORT_GENERATED",
+  // Signed downloads are recorded before bytes leave the API, without storing bearer tokens.
+  exportDownloaded: "AUDIT_EXPORT_DOWNLOADED",
+  sessionExported: "ASSESSMENT_SESSION_EXPORTED",
+  // Source-level writers are retired. Keep the canonical event names for historical audit records.
+  legalSourceCreated: "LEGAL_SOURCE_CREATED",
+  legalSourceUpdated: "LEGAL_SOURCE_UPDATED",
+  legalSourceDeleted: "LEGAL_SOURCE_DELETED",
+  // Audit each library draft creation with the stable version-level event identity.
+  legalSourceVersionCreated: "LEGAL_SOURCE_VERSION_CREATED",
+  // A discard audit is keyed by the version resource after its row is removed.
+  legalSourceVersionDiscarded: "LEGAL_SOURCE_VERSION_DISCARDED",
+  // A confirm or reject decision on a derived legal relation changes legal effect and is always audited.
+  legalSourceRelationReviewed: "LEGAL_SOURCE_RELATION_REVIEWED",
+  // Finalising a draft applies auto-confirmed repeals without any administrator click, so the outcome is audited.
+  legalSourceRelationEffectsApplied: "LEGAL_SOURCE_RELATION_EFFECTS_APPLIED",
 } as const;
+
+/** Published audit export formats recorded in the audit ledger. */
+export const AUDIT_EXPORT_KINDS = {
+  sessionJson: "SESSION_JSON",
+} as const;
+export type AuditExportKind =
+  (typeof AUDIT_EXPORT_KINDS)[keyof typeof AUDIT_EXPORT_KINDS];

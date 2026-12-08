@@ -1,0 +1,788 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "analysis": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12000
+    },
+    "legalRequirements": {
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "legalRequirementId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "applicabilityMode": {
+            "type": "string",
+            "enum": [
+              "UNCONDITIONAL",
+              "CONDITIONAL"
+            ]
+          },
+          "claimInventoryRevision": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "claimBindings": {
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "claimId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "OPERATIVE_PROPOSITION",
+                    "APPLICABILITY_CONDITION",
+                    "QUALIFIER",
+                    "EXCEPTION",
+                    "CONTEXT",
+                    "DEFINITION"
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "claimId",
+                "role",
+                "index"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "semanticContext": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "proposition": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "operativePropositions": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "actor": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000,
+                  "description": "The source's actual addressee/subject, including a defined role's criteria. Non-repository and public-body duties still have an actor."
+                },
+                "modality": {
+                  "type": "string",
+                  "enum": [
+                    "DUTY",
+                    "PROHIBITION",
+                    "PERMISSION"
+                  ],
+                  "description": "Agent's interpretation of the normative force, not repository assessability."
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000,
+                  "description": "The operative action and object/scope: what must, must not, or may be done. Preserve distinct propositions; do not describe citation coverage or generic context."
+                },
+                "sourceRefs": {
+                  "default": [],
+                  "description": "Optional exact legacy retrieval citations, also declared in the owning LegalRequirement sourceRefs. Claim bindings to immutable source nodes are the canonical provenance; use [] when a structural node has no legacy chunk.",
+                  "maxItems": 64,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "documentId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                      },
+                      "locator": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "contentSha256": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "documentId",
+                      "locator",
+                      "contentSha256"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "actor",
+                "modality",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Required for new Rule Set authoring, including NON_ASSESSABLE duties: at least one explicit actor/modality/action with pinned source bindings. Multiple propositions may be aggregated in one LegalRequirement. Context-only sources belong in typed contextRelations, never a placeholder requirement. Missing structure returns OPERATIVE_PROPOSITION_REQUIRED."
+          },
+          "applicabilityConditions": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Whom or what the source applies this provision to and what triggers it, as facts that evidence can establish or refute, in the source's own terms (any-of / all-of exactly as written). When the source names a role, class, category, status, threshold or sector and defines or enumerates its criteria, unpack those criteria here and cite the defining provision in sourceRefs; a label is never its own explanation. Required (at least one) when assessment rules cover the requirement; if the source adds no further condition, state the addressee it names."
+          },
+          "applicabilityLogic": {
+            "description": "Source-authored versioned connector for applicabilityConditions, never inferred by the runtime. ALL requires every condition; ANY permits alternatives. Material indices name independently required conditions. Omit when the source expression cannot be represented; unresolved legacy conditions then cannot establish applicability.",
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "number",
+                "const": 1
+              },
+              "conditionLogic": {
+                "type": "string",
+                "enum": [
+                  "ALL",
+                  "ANY"
+                ]
+              },
+              "materialConditionIndices": {
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            "required": [
+              "version",
+              "conditionLogic"
+            ],
+            "additionalProperties": false
+          },
+          "qualifiers": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Timing, actor, modality or degree limits the source places on the duty itself."
+          },
+          "exceptions": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "description": "Each exemption, exclusion or carve-out the source gives for THIS duty, with its own limiting words and the facts that would establish it. Empty when the source gives none."
+          },
+          "nonRepositoryDuty": {
+            "type": "boolean",
+            "description": "Whether the duty requires organizational, human, physical or external action that repository/software evidence cannot establish. A software record of an action does not establish performance of that action or create a software obligation absent from the source."
+          },
+          "sourceRefs": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "contentSha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "documentId",
+                "locator",
+                "contentSha256"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "COVERED_BY_ASSESSMENT_RULES",
+                  "NON_ASSESSABLE"
+                ],
+                "description": "COVERED_BY_ASSESSMENT_RULES requires at least one AssessmentRule legalRequirementIds reference; NON_ASSESSABLE requires none. The model decides legal assessability."
+              },
+              "nonAssessableReason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 8000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Must be null when state is COVERED_BY_ASSESSMENT_RULES; must be a non-blank reason when state is NON_ASSESSABLE."
+              }
+            },
+            "required": [
+              "state",
+              "nonAssessableReason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "legalRequirementId",
+          "title",
+          "proposition",
+          "operativePropositions",
+          "applicabilityConditions",
+          "qualifiers",
+          "exceptions",
+          "nonRepositoryDuty",
+          "sourceRefs",
+          "coverage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "assessmentRules": {
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "assessmentRuleId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "evidenceBindings": {
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "REQUIRED",
+                    "SUPPORTING",
+                    "NEGATIVE"
+                  ]
+                }
+              },
+              "required": [
+                "criterionId",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "semanticAuthority": {
+            "type": "string",
+            "const": "CLAIM_DERIVED"
+          },
+          "legalRequirementIds": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            },
+            "description": "LegalRequirement IDs covered by this AssessmentRule; never reference a LegalRequirement declared NON_ASSESSABLE."
+          },
+          "concept": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "legalIntent": {
+            "description": "Omit. Server derives intent from linked parent propositions; supplied contradictions return APPLICABILITY_BINDING_MISMATCH.",
+            "type": "string",
+            "minLength": 1
+          },
+          "contextRelationIds": {
+            "description": "Canonical inherited directed context dependency IDs, including incorporation. Omit to derive; supplied omissions or reversals return APPLICABILITY_BINDING_MISMATCH.",
+            "maxItems": 20000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+            }
+          },
+          "unresolvedConditionBindings": {
+            "description": "Select parent context facts that require external/customer evidence using stable requirement ID, field and zero-based index. The server renders unresolvedConditions from these facts; no independently paraphrased actor, trigger, qualifier or exception.",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "legalRequirementId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "field": {
+                  "type": "string",
+                  "enum": [
+                    "APPLICABILITY_CONDITION",
+                    "QUALIFIER",
+                    "EXCEPTION"
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "legalRequirementId",
+                "field",
+                "index"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "applicabilityGuidance": {
+            "description": "Omit this field. The server derives guidance from all linked legalRequirementIds, preserving their actors, direction, conditions, qualifiers and exceptions. Supplied text must equal that canonical rendering or returns APPLICABILITY_BINDING_MISMATCH; it is never silently replaced.",
+            "type": "string",
+            "minLength": 1
+          },
+          "criteria": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "criterionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "legalRequirementIds": {
+                  "description": "Required for new authoring: parent LegalRequirement IDs whose complete normative propositions this criterion evaluates. Must be a subset of the AssessmentRule legalRequirementIds. All parent scope, purpose, conditions and exceptions are inherited; never independently rewrite a broader obligation.",
+                  "minItems": 1,
+                  "maxItems": 64,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  }
+                },
+                "statement": {
+                  "description": "Omit this field. The server derives the complete normative statement from this criterion's legalRequirementIds, retaining purpose/scope restrictions, conditions and exceptions. Supplied text must equal that rendering or returns APPLICABILITY_BINDING_MISMATCH. Put a narrower technical evidence focus in investigationFocus.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "investigationFocus": {
+                  "description": "Optional narrower evidence focus within the inherited normative statement, such as one storage surface or control. An investigation strategy, never a replacement legal predicate or a new obligation, exception or threshold.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                }
+              },
+              "required": [
+                "criterionId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "investigationGoals": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "keywords": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "commonApis": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "commonLibraries": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "patterns": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "requiredEvidence": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "negativeEvidence": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "unresolvedConditions": {
+            "description": "Omit. Select unresolvedConditionBindings instead; server renders the exact parent facts. An empty binding list means no separate unresolved facts, not unconditional applicability; complete parent context remains mandatory.",
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "sourceRefs": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "locator": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "contentSha256": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "documentId",
+                "locator",
+                "contentSha256"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "mainGroup": {
+            "description": "Presentation group declared by an Assessment Rule import document. Omit in agent output; ungrouped rules render as a flat list.",
+            "type": "string",
+            "enum": [
+              "CONSENT_AND_NOTICE",
+              "DATA_SUBJECT_RIGHTS",
+              "DATA_SHARING_AND_TRANSFER",
+              "DATA_MODEL_LIFECYCLE",
+              "CYBERSECURITY_TECHNICAL_CONTROLS",
+              "INCIDENT_AND_BREACH_RESPONSE",
+              "AI_RISK_MANAGEMENT_ASSURANCE",
+              "USER_FACING_TRANSPARENCY",
+              "HUMAN_OVERSIGHT_INTERVENTION",
+              "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+              "AUDIT_TRACEABILITY_ACCOUNTABILITY"
+            ]
+          }
+        },
+        "required": [
+          "assessmentRuleId",
+          "legalRequirementIds",
+          "concept",
+          "criteria",
+          "investigationGoals",
+          "keywords",
+          "commonApis",
+          "commonLibraries",
+          "patterns",
+          "requiredEvidence",
+          "negativeEvidence",
+          "sourceRefs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "contextRelations": {
+      "default": [],
+      "maxItems": 256,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "relationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "DEFINITION",
+              "SCOPE",
+              "QUALIFIER",
+              "EXCEPTION",
+              "CROSS_REFERENCE"
+            ]
+          },
+          "fromLegalRequirementId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "toLegalRequirementId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Target an independently operative LegalRequirement only. For a context-only provision use toSourceRef and set this field to explicit JSON null; never create a LegalRequirement merely as a relation target."
+          },
+          "toSourceRef": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "documentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "locator": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "contentSha256": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "documentId",
+                  "locator",
+                  "contentSha256"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exact pinned source reference for a context-only definition, scope, qualifier, exception or cross-reference. Set toLegalRequirementId to explicit JSON null. When targeting an independently operative LegalRequirement, this field is explicit JSON null."
+          }
+        },
+        "required": [
+          "relationId",
+          "kind",
+          "fromLegalRequirementId",
+          "toLegalRequirementId",
+          "toSourceRef"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "semanticValidation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "PASSED",
+            "FAILED"
+          ]
+        },
+        "verifier": {
+          "type": "string",
+          "const": "DEEP_AGENT_SEMANTIC_VALIDATOR"
+        },
+        "checks": {
+          "minItems": 1,
+          "maxItems": 256,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "assessmentRuleId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "legalRequirementId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "GROUNDED",
+                  "UNGROUNDED",
+                  "CONTRADICTORY",
+                  "UNCERTAIN"
+                ]
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "sourceRefs": {
+                "minItems": 1,
+                "maxItems": 64,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "documentId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                    },
+                    "locator": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "contentSha256": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "documentId",
+                    "locator",
+                    "contentSha256"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "assessmentRuleId",
+              "legalRequirementId",
+              "verdict",
+              "rationale",
+              "sourceRefs"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "verifier",
+        "checks"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "analysis",
+    "legalRequirements",
+    "assessmentRules"
+  ],
+  "additionalProperties": false,
+  "title": "SelectedPreparationRuleResult"
+}

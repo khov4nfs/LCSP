@@ -1,0 +1,30 @@
+{
+  "splitVersion": "LCSP-400-DEV-HOLDOUT-SPLIT-V2",
+  "splitId": "lcsp400-legal-reasoning-v2-frozen",
+  "assignmentRule": "SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; otherwise DEV; mapped P14 execution cases inherit their candidate group",
+  "candidateDatasetSha256": "b574067f16fd85ad8f63019045ff4ef5669e62e5bcbe4ad8ffc44bf2c0166511",
+  "sharedCohortSha256": "751d9d5c390a9edd669d5491d67f6992035b6204f42f498d00243087cd31f261",
+  "candidateCaseCount": 2,
+  "sharedCohortCaseCount": 2,
+  "groups": [
+    {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_TECHNICAL_MARKING",
+      "split": "DEV",
+      "caseIds": [
+        "p14-vn-official-mark-resume-final",
+        "p14-vn-official-mark-waiting-for-human",
+        "vn-official-mark-resume-final",
+        "vn-official-mark-waiting-for-human"
+      ]
+    }
+  ],
+  "splitCaseCounts": {
+    "DEV": 4,
+    "HOLDOUT": 0
+  },
+  "splitGroupCounts": {
+    "DEV": 1,
+    "HOLDOUT": 0
+  },
+  "splitDigest": "f352c3a11da5c6898f12e2987b734791328523343c864cf5a067c00aba122531"
+}

@@ -5,8 +5,8 @@ import {
   billingLlmUsageReportSchema,
   type BillingLlmUsageReportRequest,
 } from "@lcsp/contracts/billing";
-import { ZodValidationPipe } from "../../../../common/pipes/zod-validation.pipe.ts";
-import { WorkerApiKeyGuard } from "../../../../common/guards/worker-api-key.guard.js";
+import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.ts";
+import { WorkerApiKeyGuard } from "../../../../platform/rbac/guards/worker-api-key.guard.js";
 import { resultEnvelope } from "../../../../platform/http/filters/error.factory.js";
 import { RecordLlmUsageCommand } from "../../application/commands/record-llm-usage/record-llm-usage.command.js";
 import { ResolveBillingAssessmentOwnerQuery } from "../../application/queries/resolve-billing-assessment-owner/resolve-billing-assessment-owner.query.js";
@@ -35,7 +35,21 @@ export class BillingUsageController {
   ) {
     try {
       const userId = await this.queryBus.execute(
-        new ResolveBillingAssessmentOwnerQuery(body.assessmentId),
+        new ResolveBillingAssessmentOwnerQuery(
+          body.assessmentId,
+          body.preparationRunId,
+          body.attemptStatus
+            ? {
+                assessmentId: body.assessmentId,
+                preparationRunId: body.preparationRunId,
+                runId: body.runId,
+                invocationId: body.invocationId,
+                agentRole: body.agentRole,
+                provider: body.provider,
+                model: body.model,
+              }
+            : undefined,
+        ),
       );
       const result = await this.commandBus.execute(
         new RecordLlmUsageCommand(toLlmUsageRecordInput(body, userId)),

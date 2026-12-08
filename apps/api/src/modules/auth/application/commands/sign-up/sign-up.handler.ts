@@ -1,146 +1,112 @@
-import { lockAccountLifecycle } from "../../../infrastructure/persistence/account-lifecycle.lock.js";
+import { randomUUID } from "node:crypto";
+
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import {
   AUTH_AUDIT_EVENT_TYPES,
   AUTH_USER_ROLES,
   SIGN_UP_ERROR_CODES,
 } from "@lcsp/contracts/auth";
-import { HttpStatus } from "@nestjs/common";
-import * as crypto from "node:crypto";
-
+import { Inject } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
-import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.ts";
-import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import {
-  AUTH_RECORD_TYPES,
-  authRecordLookupKey,
-} from "../../../infrastructure/persistence/auth-record.persistence.ts";
+  AUTH_FAILURE_REASONS,
+  authFailure,
+} from "../../errors/auth-application.error.ts";
+import { User } from "../../../domain/entities/user.entity.ts";
 import {
   createCorrelationId,
   fingerprintToken,
   hashSecret,
   issueOpaqueToken,
-} from "../../../infrastructure/security/security.utils.ts";
+} from "../../../../../platform/security/crypto.utils.js";
 import type { SignUpResponse } from "../../contracts/auth/sign-up.contract.ts";
+import {
+  AUTH_EMAIL_VERIFICATION_NOTIFIER,
+  type EmailVerificationNotifier,
+} from "../../ports/notification/email-verification-notifier.ts";
+import {
+  AUTH_SIGN_UP_PERSISTENCE,
+  type SignUpPersistence,
+} from "../../ports/persistence/sign-up.persistence.ts";
 import { AuthAuditService } from "../../services/auth/auth-audit.service.ts";
 import { SignUpCommand } from "./sign-up.command.ts";
 
-const SESSION_TTL_MS = 8 * 60 * 60_000;
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60_000;
 
-/**
- * Handles new customer account registration.
- *
- * Enforces:
- * 1. Email uniqueness pre-check and atomic database duplicate constraint handling.
- * 2. Secure password hashing with scrypt.
- * 3. Atomic transaction creating user record, initial authenticated session, and audit log.
- * 4. Account lifecycle advisory locking to serialize user creation operations.
- * 5. Returns issued session token and expiration timestamp.
- */
+/** Orchestrates self-service sign-up with mandatory email verification before first sign-in. */
 @CommandHandler(SignUpCommand)
 export class SignUpHandler implements ICommandHandler<SignUpCommand> {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject(AUTH_SIGN_UP_PERSISTENCE)
+    private readonly signUps: SignUpPersistence,
     private readonly authAudit: AuthAuditService,
+    @Inject(AUTH_EMAIL_VERIFICATION_NOTIFIER)
+    private readonly notifier: EmailVerificationNotifier,
   ) {}
 
   /**
-   * Executes user registration and initial session issuance.
+   * Business purpose: Register a new customer account in an unverified state and trigger email ownership verification before granting workspace access.
    *
-   * @param command - Contains normalized email, display name, password, and correlation ID.
-   * @returns User ID, opaque session token, and session expiration timestamp.
+   * Business rules:
+   * - Self-registered accounts start with `emailVerified = false` and never receive an authenticated session prior to verifying their email.
+   * - Duplicate normalized email addresses are rejected with `EMAIL_ALREADY_EXISTS`.
+   * - Verification tokens are single-use, cryptographically opaque, time-bounded (24 hours), hashed with scrypt, and sent exclusively out-of-band.
+   *
+   * Execution flow:
+   * 1. Normalize the submitted email and reject immediately if an account already uses that email.
+   * 2. Hash the password and a fresh opaque email verification token asynchronously before opening a DB lock.
+   * 3. Create the unverified `User`, persist the `EMAIL_VERIFICATION` `AuthRecord`, and record `AUTH_SIGN_UP_SUCCESS` atomically.
+   * 4. Deliver the verification link out-of-band via `EmailVerificationNotifier` and return verification-required metadata.
+   *
+   * Failure cases:
+   * - Duplicate emails or race-condition `P2002` unique violations throw `EMAIL_ALREADY_EXISTS` with a denied audit event.
+   * - Persistence or audit failures roll back the transaction so no orphan account exists.
+   *
+   * Side effects:
+   * - Creates an unverified user, an `EMAIL_VERIFICATION` token record, an audit event, and sends a verification email.
+   *
+   * @param command - Registration input, originating web origin, and correlation context.
+   * @returns The created user ID, `verification_required: true`, token expiration, and correlation ID.
    */
   async execute(command: SignUpCommand): Promise<SignUpResponse> {
-    const { email, displayName, password } = command.input;
+    const { email, displayName, password, appOrigin } = command.input;
     const correlationId = command.input.correlationId ?? createCorrelationId();
-
     const normalizedEmail = email.trim().toLowerCase();
-    const trimmedDisplayName = displayName.trim();
-    const sessionToken = issueOpaqueToken();
-    const sessionExpiresAt = new Date(Date.now() + SESSION_TTL_MS);
-    const role = AUTH_USER_ROLES.customer;
-    const newUserId = crypto.randomUUID();
-    const newSessionId = crypto.randomUUID();
-    const tokenFingerprint = fingerprintToken(sessionToken);
 
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email: normalizedEmail },
-    });
-    if (existingUser) {
+    if (await this.signUps.emailExists(normalizedEmail)) {
       await this.recordFailure(
         correlationId,
         SIGN_UP_ERROR_CODES.emailAlreadyExists,
       );
-      throw problemException(
-        SIGN_UP_ERROR_CODES.emailAlreadyExists,
-        correlationId,
-        { status: HttpStatus.CONFLICT },
-      );
+      throw authFailure(SIGN_UP_ERROR_CODES.emailAlreadyExists, correlationId, {
+        reason: AUTH_FAILURE_REASONS.resourceAlreadyExists,
+      });
     }
 
-    let userId = "";
-    let sessionId = "";
+    // Rationale (Why): Compute scrypt hashes asynchronously before opening a PostgreSQL transaction lock.
+    // Mechanism (How): Generate both password hash and verification token hash concurrently/sequentially off the lock.
+    // Invariants (What): Raw verification token is held only in memory for email delivery and never persisted in plaintext.
+    const passwordHash = await hashSecret(password);
+    const verificationToken = issueOpaqueToken();
+    const verificationTokenHash = await hashSecret(verificationToken);
+    const verificationExpiresAt = Date.now() + EMAIL_VERIFICATION_TTL_MS;
+    const user = new User({
+      email: normalizedEmail,
+      displayName: displayName.trim(),
+      passwordHash,
+      emailVerified: false,
+      role: AUTH_USER_ROLES.customer,
+    });
+
     try {
-      await this.prisma.$transaction(async (tx) => {
-        await lockAccountLifecycle(tx);
-        const user = await tx.user.create({
-          data: {
-            id: newUserId,
-            email: normalizedEmail,
-            passwordHash: hashSecret(password),
-            // Per UC-M01-04 (Create Account), self-registered users onboard immediately
-            // and are active without a mandatory email verification step.
-            emailVerified: true,
-            failedLoginCount: 0,
-            lockUntil: null,
-            displayName: trimmedDisplayName,
-            role,
-          },
-        });
-        userId = user.id;
-
-        const session = await tx.authRecord.create({
-          data: {
-            id: newSessionId,
-            userId,
-            type: AUTH_RECORD_TYPES.session,
-            lookupKey: authRecordLookupKey(
-              AUTH_RECORD_TYPES.session,
-              tokenFingerprint,
-            ),
-            secretHash: hashSecret(sessionToken),
-            expiresAt: sessionExpiresAt,
-            revokedAt: null,
-            metadata: {
-              tokenFingerprint,
-              mfaVerifiedAt: null,
-              sensitiveActionVerifiedAt: null,
-            },
-          },
-        });
-        sessionId = session.id;
-
-        await this.authAudit.writeInTx(
-          {
-            eventType: AUTH_AUDIT_EVENT_TYPES.authSignUpSuccess,
-            actorId: userId,
-            resourceType: AUDIT_RESOURCE_TYPES.authSession,
-            resourceId: sessionId,
-            decision: AUDIT_DECISIONS.allow,
-            correlationId,
-            sessionId,
-            payload: {
-              event_type: AUTH_AUDIT_EVENT_TYPES.authSignUpSuccess,
-              actor_id: userId,
-              decision: AUDIT_DECISIONS.allow,
-              correlationId,
-              session_id: sessionId,
-              role,
-            },
-          },
-          tx,
-        );
+      await this.signUps.createPendingVerificationAndAudit({
+        user,
+        verificationRecordId: randomUUID(),
+        verificationTokenHash,
+        tokenFingerprint: fingerprintToken(verificationToken),
+        verificationExpiresAt,
+        correlationId,
       });
     } catch (error) {
       if (isUniqueConstraintViolation(error)) {
@@ -148,24 +114,37 @@ export class SignUpHandler implements ICommandHandler<SignUpCommand> {
           correlationId,
           SIGN_UP_ERROR_CODES.emailAlreadyExists,
         );
-        throw problemException(
+        throw authFailure(
           SIGN_UP_ERROR_CODES.emailAlreadyExists,
           correlationId,
-          { status: HttpStatus.CONFLICT },
+          { reason: AUTH_FAILURE_REASONS.resourceAlreadyExists },
         );
       }
       throw error;
     }
 
+    // Rationale (Why): Dispatch verification mail only after the transaction commits so users never receive links for rolled-back accounts.
+    await this.notifier.notify({
+      userId: user.id,
+      email: user.email.toString(),
+      displayName: user.displayName,
+      token: verificationToken,
+      correlationId,
+      appOrigin,
+    });
+
     return {
-      user_id: userId,
-      session_token: sessionToken,
-      expires_at: sessionExpiresAt.toISOString(),
+      user_id: user.id,
+      verification_required: true,
+      expires_at: new Date(verificationExpiresAt).toISOString(),
       correlationId,
     };
   }
 
-  private recordFailure(correlationId: string, reasonCode: string) {
+  private recordFailure(
+    correlationId: string,
+    reasonCode: string,
+  ): Promise<void> {
     return this.authAudit.write({
       eventType: AUTH_AUDIT_EVENT_TYPES.authSignUpFailed,
       actorId: null,

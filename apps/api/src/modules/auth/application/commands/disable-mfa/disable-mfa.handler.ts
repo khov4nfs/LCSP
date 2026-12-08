@@ -1,23 +1,13 @@
-import { AUDIT_DECISIONS } from "@lcsp/contracts/audit";
-import {
-  AUTH_ERROR_CODES,
-  AUTH_LEGACY_AUDIT_EVENT_TYPES,
-} from "@lcsp/contracts/auth";
-
+import { AUTH_ERROR_CODES } from "@lcsp/contracts/auth";
 import { Inject } from "@nestjs/common";
+
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
-import { problemException } from "../../../../../platform/http/filters/error.factory.js";
+import { authFailure } from "../../errors/auth-application.error.ts";
 import type { DisableMfaSuccess } from "../../contracts/auth/mfa.contract.ts";
 import {
-  AUTH_MFA_ENROLLMENT_REPOSITORY,
-  AUTH_MFA_RECOVERY_CODE_REPOSITORY,
-  AUTH_SESSION_REPOSITORY,
-  AUTH_USER_REPOSITORY,
-  type MfaEnrollmentRepository,
-  type MfaRecoveryCodeRepository,
-  type SessionRepository,
-  type UserRepository,
+  AUTH_SECURITY_PERSISTENCE,
+  type AuthSecurityPersistence,
 } from "../../ports/persistence/index.ts";
 import { AuthSupportService } from "../../services/auth/auth-support.service.ts";
 import { DisableMfaCommand } from "./disable-mfa.command.ts";
@@ -36,21 +26,29 @@ import { DisableMfaCommand } from "./disable-mfa.command.ts";
 export class DisableMfaHandler implements ICommandHandler<DisableMfaCommand> {
   constructor(
     private readonly support: AuthSupportService,
-    @Inject(AUTH_SESSION_REPOSITORY)
-    private readonly sessions: SessionRepository,
-    @Inject(AUTH_MFA_ENROLLMENT_REPOSITORY)
-    private readonly mfaEnrollments: MfaEnrollmentRepository,
-    @Inject(AUTH_MFA_RECOVERY_CODE_REPOSITORY)
-    private readonly mfaRecoveryCodes: MfaRecoveryCodeRepository,
-    @Inject(AUTH_USER_REPOSITORY)
-    private readonly users: UserRepository,
+    @Inject(AUTH_SECURITY_PERSISTENCE)
+    private readonly security: AuthSecurityPersistence,
   ) {}
 
   /**
-   * Executes MFA disabling.
+   * Business purpose: Disable MFA without leaving usable recovery codes or elevated sessions.
    *
-   * @param command - Contains userId, sessionId, and request correlation metadata.
-   * @returns Success response with correlation ID.
+   * Business rules:
+   * - Requires active, unexpired session belonging to user.
+   * - Initiator must present current-generation verified MFA proof.
+   * - Must present fresh password re-authentication proof (sensitive-action step-up).
+   * - Deletes TOTP enrollment, revokes recovery codes, clears session MFA proofs and resets mfaRequired.
+   *
+   * Execution flow:
+   * 1. Validate session and user IDs.
+   * 2. Execute atomic disable operation in security persistence with User lock.
+   * 3. Return success correlation.
+   *
+   * Failure cases:
+   * - Invalid session, unverified MFA, or expired password re-auth rejects disable.
+   *
+   * Side effects:
+   * - Clears credentials and active proofs, records security audit event.
    */
   async execute(command: DisableMfaCommand): Promise<DisableMfaSuccess> {
     const { userId, sessionId, requestMeta } = command;
@@ -58,48 +56,18 @@ export class DisableMfaHandler implements ICommandHandler<DisableMfaCommand> {
       requestMeta?.correlationId ?? this.support.createCorrelationId();
 
     if (!userId || !sessionId) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.sessionInvalid, correlationId);
     }
 
-    const session = await this.sessions.findById(sessionId);
-    if (
-      !session ||
-      !session.isActive(this.support.now()) ||
-      session.userId !== userId
-    ) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
-    }
-
-    if (!session.isMfaVerified()) {
-      throw problemException(AUTH_ERROR_CODES.mfaRequired, correlationId);
-    }
-
-    const enrollment = await this.mfaEnrollments.findByUserId(userId);
-    if (!enrollment) {
-      return { ok: true, correlationId: correlationId };
-    }
-
-    const user = await this.users.findById(userId);
-    if (!user) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
-    }
-
-    const now = this.support.now();
-    await this.mfaEnrollments.deleteByUserId(userId);
-    await this.mfaRecoveryCodes.revokeActiveForUser(userId, now);
-    user.mfaRequired = false;
-    await this.users.save(user);
-
-    session.mfaVerifiedAt = null;
-    await this.sessions.save(session);
-
-    await this.support.recordAudit({
-      event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.mfaDisabled,
-      actor_id: userId,
-      decision: AUDIT_DECISIONS.allow,
-      correlationId: correlationId,
-      session_id: sessionId ?? null,
+    const result = await this.security.disableMfa({
+      userId,
+      sessionId,
+      now: this.support.now(),
+      correlationId,
     });
+    if (!result.ok) {
+      throw authFailure(result.code, correlationId);
+    }
 
     return { ok: true, correlationId: correlationId };
   }

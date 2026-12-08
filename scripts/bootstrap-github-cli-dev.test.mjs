@@ -17,11 +17,9 @@ import {
   bootstrapLocalGitHubCli,
   bootstrapLocalGitLabCli,
   bootstrapLocalBitbucketCli,
-  bootstrapLocalAzureDevOpsCli,
   SUPPORTED_GITHUB_CLI_VERSION,
   SUPPORTED_GITLAB_CLI_VERSION,
   SUPPORTED_BITBUCKET_CLI_VERSION,
-  SUPPORTED_AZURE_DEVOPS_CLI_VERSION,
 } from "./bootstrap-github-cli-dev.mjs";
 
 async function withTempEnv(callback) {
@@ -68,7 +66,7 @@ test("first bootstrap discovers gh and creates one local KEK", () =>
     });
   }));
 
-test("GitLab bootstrap enables the provider for local development", () =>
+test("GitLab bootstrap persists its CLI path without retired provider flags", () =>
   withTempEnv(async (root, envFilePath) => {
     const executablePath = path.join(root, "glab.exe");
     writeFileSync(executablePath, "fake-glab", "utf8");
@@ -83,13 +81,12 @@ test("GitLab bootstrap enables the provider for local development", () =>
       envFilePath,
       spawnSyncImpl,
     });
-    assert.equal(
-      parse(readFileSync(envFilePath)).GITLAB_PROVIDER_ENABLED,
-      "true",
-    );
+    assert.deepEqual(parse(readFileSync(envFilePath)), {
+      GITLAB_CLI_EXECUTABLE_PATH: "glab.exe",
+    });
   }));
 
-test("Bitbucket bootstrap enables the provider for local development", () =>
+test("Bitbucket bootstrap persists its CLI path without retired provider flags", () =>
   withTempEnv(async (root, envFilePath) => {
     const executablePath = path.join(root, "bb.exe");
     writeFileSync(executablePath, "fake-bb", "utf8");
@@ -110,37 +107,9 @@ test("Bitbucket bootstrap enables the provider for local development", () =>
       envFilePath,
       spawnSyncImpl,
     });
-    assert.equal(
-      parse(readFileSync(envFilePath)).BITBUCKET_PROVIDER_ENABLED,
-      "true",
-    );
-  }));
-
-test("Azure DevOps bootstrap enables the provider for local development", () =>
-  withTempEnv(async (root, envFilePath) => {
-    const executablePath = path.join(root, "az.exe");
-    writeFileSync(executablePath, "fake-az", "utf8");
-    const spawnSyncImpl = (_command, args) =>
-      args[0] === "version"
-        ? {
-            status: 0,
-            stdout: `azure-cli ${SUPPORTED_AZURE_DEVOPS_CLI_VERSION} (test)\n`,
-          }
-        : { status: 0, stdout: `${executablePath}\n` };
-    await bootstrapLocalAzureDevOpsCli({
-      repoRoot: root,
-      env: {
-        NODE_ENV: "development",
-        AZURE_DEVOPS_CLI_EXECUTABLE_PATH: executablePath,
-      },
-      platform: "win32",
-      envFilePath,
-      spawnSyncImpl,
+    assert.deepEqual(parse(readFileSync(envFilePath)), {
+      BITBUCKET_CLI_EXECUTABLE_PATH: "bb.exe",
     });
-    assert.equal(
-      parse(readFileSync(envFilePath)).AZURE_DEVOPS_PROVIDER_ENABLED,
-      "true",
-    );
   }));
 
 test("second bootstrap reuses the existing local KEK", () =>

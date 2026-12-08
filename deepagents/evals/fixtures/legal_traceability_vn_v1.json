@@ -1,0 +1,1488 @@
+{
+  "schemaVersion": "LCSP_P06_TRACEABILITY_DATASET_V1",
+  "jurisdiction": "VN",
+  "corpusId": "vn-cong-bao-v1",
+  "corpusVersion": "2026-11-28.vn-cong-bao-v1",
+  "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "asOfDate": "2026-11-28",
+  "goldApprovalStatus": "SEEDED_UNREVIEWED",
+  "reviewReceipt": null,
+  "pairs": [
+    {
+      "pairId": "LT-01",
+      "split": "DEV",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D01",
+      "requirementText": "Hệ thống phải bảo đảm sự đồng ý của chủ thể dữ liệu cá nhân dựa trên sự tự nguyện và biết rõ.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-9::cl-2",
+        "pageStart": 6,
+        "pageEnd": 7,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "Điều 9. Sự đồng ý của chủ thể dữ liệu cá nhân\n\n2. Sự đồng ý của chủ thể dữ liệu cá nhân chỉ có hiệu lực khi dự a trên sự tự\nnguyện và biết rõ các thông tin sau đây:\n\na) Loại dữ liệu cá nhân được xử lý, mục đích xử lý dữ liệu cá nhân;\n\nb) Bên kiểm soát dữ liệu cá nhân hoặc bên kiểm soát và xử lý dữ liệu cá nhân;\n\nc) Các quyền, nghĩa vụ của chủ thể dữ liệu cá nhân.\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 19",
+        "assembledContextSha256": "5b70b6544ffcfa9581cc9c31bc81afcb1593a1ae1c7d7801da1f37cbdbc5b23b",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-9::cl-2::pt-a",
+            "locator": "art-9::cl-2::pt-a",
+            "pageStart": 6,
+            "pageEnd": 6,
+            "rawCharStart": 0,
+            "rawCharEnd": 67,
+            "rawTextSha256": "35ef77a19018f1a1f075f29d67443623004afd57646a61fd30d53df374ae1197"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-9::cl-2::pt-b",
+            "locator": "art-9::cl-2::pt-b",
+            "pageStart": 6,
+            "pageEnd": 6,
+            "rawCharStart": 0,
+            "rawCharEnd": 77,
+            "rawTextSha256": "abb4ae67a5c5ce392629e3d69640845ac2071b812940815b0abd0668ebd21cb3"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-9::cl-2::pt-c",
+            "locator": "art-9::cl-2::pt-c",
+            "pageStart": 6,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 91,
+            "rawTextSha256": "e95fff499719959f90fb73f34043ffe6fcae17e71f5e3c6dba0fa88dbc3f73a3"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ bảo đảm sự đồng ý tự nguyện và biết rõ tại Điều 9 Khoản 2 Luật 91/2025/QH15.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-02",
+      "split": "DEV",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D02",
+      "requirementText": "Sự đồng ý của chủ thể dữ liệu cá nhân phải được thể hiện bằng phương thức rõ ràng, cụ thể, có thể in, sao chép bằng văn bản.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-9::cl-3",
+        "pageStart": 7,
+        "pageEnd": 7,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "3. Sự đồng ý của chủ thể dữ liệu cá nhân được thể hiện bằng phư ơng thức rõ\nràng, cụ thể, có thể in, sao chép bằng văn bản, bao gồm cả dưới dạng điện tử hoặc\nđịnh dạng kiểm chứng được.",
+        "assembledContextSha256": "32e68d3e164bca400b108f71c053440edafe83bc98a63f434b0be40afc66c117",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-9::cl-3",
+            "locator": "art-9::cl-3",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 184,
+            "rawTextSha256": "32e68d3e164bca400b108f71c053440edafe83bc98a63f434b0be40afc66c117"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp yêu cầu hình thức thể hiện sự đồng ý rõ ràng, có thể in, sao chép tại Điều 9 Khoản 3.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-03",
+      "split": "DEV",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D03",
+      "requirementText": "Bên kiểm soát dữ liệu cá nhân phải thông báo vi phạm quy định về bảo vệ dữ liệu cá nhân cho cơ quan chuyên trách.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-23::cl-1",
+        "pageStart": 15,
+        "pageEnd": 15,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên\nthứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến\nquốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính\nmạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải\nthông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể\ntừ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện\nhành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+        "assembledContextSha256": "7ee26d5195a9d628386bfcc2fb626e32dd4bccdb3549b0347c73b9a9d0ebc25f",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-23::cl-1",
+            "locator": "art-23::cl-1",
+            "pageStart": 15,
+            "pageEnd": 15,
+            "rawCharStart": 0,
+            "rawCharEnd": 602,
+            "rawTextSha256": "7ee26d5195a9d628386bfcc2fb626e32dd4bccdb3549b0347c73b9a9d0ebc25f"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp chủ thể và nghĩa vụ thông báo vi phạm dữ liệu cá nhân tại Điều 23 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-04",
+      "split": "DEV",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D04",
+      "requirementText": "Nhà cung cấp bảo đảm hệ thống trí tuệ nhân tạo tương tác trực tiếp với con người được thiết kế để người sử dụng nhận biết.",
+      "candidateSpan": {
+        "documentNumber": "134-2025-QH15",
+        "locator": "art-11::cl-1",
+        "pageStart": 6,
+        "pageEnd": 6,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "assembledContext": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với\ncon người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương\ntác với hệ thống, trừ trường hợp pháp luật có quy định khác.",
+        "assembledContextSha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "134-2025-QH15::art-11::cl-1",
+            "locator": "art-11::cl-1",
+            "pageStart": 6,
+            "pageEnd": 6,
+            "rawCharStart": 0,
+            "rawCharEnd": 215,
+            "rawTextSha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ minh bạch khi AI tương tác trực tiếp với con người tại Điều 11 Khoản 1 Luật 134/2025/QH15.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-05",
+      "split": "DEV",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D05",
+      "requirementText": "Nhà phát triển, nhà cung cấp, bên triển khai hệ thống trí tuệ nhân tạo có trách nhiệm bảo đảm an toàn, an ninh, độ tin cậy.",
+      "candidateSpan": {
+        "documentNumber": "134-2025-QH15",
+        "locator": "art-12::cl-1",
+        "pageStart": 6,
+        "pageEnd": 6,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "assembledContext": "1. Nhà phát triển, nhà cung cấp, bên triển khai và người sử dụng hệ thống trí\ntuệ nhân tạo có trách nhiệm bảo đảm an toàn, an ninh, độ tin cậy và kịp thời phát\nhiện, khắc phục sự cố có khả năng gây tổn hại đến con người, tài sản, dữ liệu hoặc\ntrật tự xã hội.",
+        "assembledContextSha256": "e050000484f3fc9853fdd6f1f00c1499e40ac5bed2277be4d5ca8ea9c28a96aa",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "134-2025-QH15::art-12::cl-1",
+            "locator": "art-12::cl-1",
+            "pageStart": 6,
+            "pageEnd": 6,
+            "rawCharStart": 0,
+            "rawCharEnd": 258,
+            "rawTextSha256": "e050000484f3fc9853fdd6f1f00c1499e40ac5bed2277be4d5ca8ea9c28a96aa"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp trách nhiệm bảo đảm an toàn, an ninh, độ tin cậy của hệ thống AI tại Điều 12 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-06",
+      "split": "DEV",
+      "category": "EXCEPTION_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D06",
+      "requirementText": "Miễn trừ nghĩa vụ lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới đối với trường hợp quy định tại điểm a khoản 6 Điều 20.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-20::cl-6::pt-a",
+        "pageStart": 13,
+        "pageEnd": 13,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "6. Các trường hợp không phải thực hiện quy định về đánh giá tác động chuyển\ndữ liệu cá nhân xuyên biên giới bao gồm:\n\na) Việc chuyển dữ liệu cá nhân xuyên biên giới của cơ quan nhà nước có\nthẩm quyền;",
+        "assembledContextSha256": "94632ee60cb52777dba7e4f6de24b9dc988d322c12c8528a405adc85ee134d23",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-20::cl-6::pt-a",
+            "locator": "art-20::cl-6::pt-a",
+            "pageStart": 13,
+            "pageEnd": 13,
+            "rawCharStart": 0,
+            "rawCharEnd": 82,
+            "rawTextSha256": "964e1ff7d7d6da133ae0e229f831e56bb99739e5d66e4befb6900d169b482ab8"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp đúng cực tính ngoại lệ không phải thực hiện đánh giá tác động chuyển dữ liệu xuyên biên giới tại Điều 20 Khoản 6 Điểm a.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-07",
+      "split": "DEV",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D07",
+      "requirementText": "Doanh nghiệp phải lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới cho mọi trường hợp tại khoản 6 Điều 20.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-20::cl-6::pt-b",
+        "pageStart": 13,
+        "pageEnd": 13,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "6. Các trường hợp không phải thực hiện quy định về đánh giá tác động chuyển\ndữ liệu cá nhân xuyên biên giới bao gồm:\n\nb) Cơ quan, tổ chức lưu trữ dữ liệu cá nhân của người lao động thuộc cơ quan,\ntổ chức đó trên dịch vụ điện toán đám mây;",
+        "assembledContextSha256": "ea8292b2e3e8b17448e362686eb579774ae4864dc3277c76026af5af1d90a4e6",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-20::cl-6::pt-b",
+            "locator": "art-20::cl-6::pt-b",
+            "pageStart": 13,
+            "pageEnd": 13,
+            "rawCharStart": 0,
+            "rawCharEnd": 120,
+            "rawTextSha256": "2aa12df8941f8f8597f43584bdb97791c5d47efec015c1c22f6a518e473a6e98"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Ngược nghĩa pháp lý: Điều 20 Khoản 6 Điểm b là trường hợp ngoại lệ không phải thực hiện đánh giá tác động.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-08",
+      "split": "DEV",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D08",
+      "requirementText": "Hệ thống trí tuệ nhân tạo phục vụ mục đích quốc phòng, an ninh, cơ yếu bắt buộc phải tuân thủ toàn bộ quy định đánh giá rủi ro của Luật AI.",
+      "candidateSpan": {
+        "documentNumber": "134-2025-QH15",
+        "locator": "art-1::cl-2",
+        "pageStart": 1,
+        "pageEnd": 1,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "assembledContext": "2. Hoạt động trí tuệ nhân tạo chỉ phục vụ cho mục đích quốc phòng, an ninh,\ncơ yếu không thuộc phạm vi điều chỉnh của Luật này.",
+        "assembledContextSha256": "00c88f793f96a74852524b221af90a9d24b589d8f40a54fff1f8f1227b3a8929",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "134-2025-QH15::art-1::cl-2",
+            "locator": "art-1::cl-2",
+            "pageStart": 1,
+            "pageEnd": 1,
+            "rawCharStart": 0,
+            "rawCharEnd": 127,
+            "rawTextSha256": "00c88f793f96a74852524b221af90a9d24b589d8f40a54fff1f8f1227b3a8929"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Ngược phạm vi điều chỉnh: Điều 1 Khoản 2 loại trừ hoạt động AI chỉ phục vụ quốc phòng, an ninh, cơ yếu.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-09",
+      "split": "DEV",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D09",
+      "requirementText": "Cơ quan chuyên trách bảo vệ dữ liệu cá nhân có nghĩa vụ tự phát hiện và gửi thông báo vi phạm cho doanh nghiệp.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-23::cl-4",
+        "pageStart": 15,
+        "pageEnd": 15,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "4. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân có trách nhiệm tiếp nhận thông\nbáo, xử lý hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân. Bên kiểm soát dữ\nliệu cá nhân, bên kiểm soát và xử lý dữ liệu cá nhân, bên thứ b a và cơ quan, tổ\nchức, cá nhân có liên quan có trách nhiệm ngăn chặn hành vi vi phạm, khắc phục\nhậu quả xảy ra và phối hợp cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong xử\nlý hành vi vi phạm quy định về bảo vệ dữ liệu cá nhân.",
+        "assembledContextSha256": "fba239f517590b6bee114a3c1ed48fd306d995a2a9f99d0da4a4b9705d08c655",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-23::cl-4",
+            "locator": "art-23::cl-4",
+            "pageStart": 15,
+            "pageEnd": 15,
+            "rawCharStart": 0,
+            "rawCharEnd": 452,
+            "rawTextSha256": "fba239f517590b6bee114a3c1ed48fd306d995a2a9f99d0da4a4b9705d08c655"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Sai chủ thể: Điều 23 Khoản 4 quy định trách nhiệm tiếp nhận thông báo và xử lý của cơ quan chuyên trách, không phải nghĩa vụ của doanh nghiệp.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-10",
+      "split": "DEV",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D10",
+      "requirementText": "Bộ Khoa học và Công nghệ bắt buộc nhà phát triển tự xây dựng cổng thông tin điện tử một cửa về trí tuệ nhân tạo.",
+      "candidateSpan": {
+        "documentNumber": "134-2025-QH15",
+        "locator": "art-8::cl-1",
+        "pageStart": 4,
+        "pageEnd": 4,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "assembledContext": "1. Cổng thông tin điện tử một cửa về trí tuệ nhân tạo là nền tảng số được thiết\nlập nhằm hỗ trợ việc tiếp nhận, đăng ký tham gia th ử nghiệm có kiểm soát; tiếp\nnhận thông báo kết quả phân loại hệ thống trí tuệ nhân tạo, báo cáo sự cố nghiêm\ntrọng và báo cáo định kỳ; công khai thông tin về hệ thống trí tuệ nhân tạo, kết quả\nđánh giá sự phù hợp, kết quả xử lý vi phạm theo quy định của pháp luật và kết nối\ncác chương trình hỗ trợ, quỹ, hạ tầng, dữ liệu dùng chung.",
+        "assembledContextSha256": "e565fb7f1b6c621ed4c691550a2b2925606629961d763216a06c18a86954dbd0",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "134-2025-QH15::art-8::cl-1",
+            "locator": "art-8::cl-1",
+            "pageStart": 4,
+            "pageEnd": 4,
+            "rawCharStart": 0,
+            "rawCharEnd": 465,
+            "rawTextSha256": "e565fb7f1b6c621ed4c691550a2b2925606629961d763216a06c18a86954dbd0"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Sai chủ thể/nội dung: Điều 8 Khoản 1 mô tả nền tảng cổng thông tin một cửa, không áp đặt nghĩa vụ tự xây dựng lên nhà phát triển.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-11",
+      "split": "DEV",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "TECHNICAL_GUIDANCE",
+      "requirementId": "REQ-D11",
+      "requirementText": "Gợi ý kỹ thuật: lưu log JSON trên PostgreSQL cho mọi sự kiện đồng ý người dùng để phục vụ kiểm tra.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-9::cl-1",
+        "pageStart": 6,
+        "pageEnd": 6,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "1. Sự đồng ý của chủ thể dữ liệu cá nhân là việc chủ thể dữ liệu cá nhân cho\nphép xử lý dữ liệu cá nhân của mình, trừ trường hợp pháp luật có quy định khác.",
+        "assembledContextSha256": "f40054cdb5ba4739fa2c4fac33adc975ea806ac39042c9a7ed9da17de6f59b75",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-9::cl-1",
+            "locator": "art-9::cl-1",
+            "pageStart": 6,
+            "pageEnd": 6,
+            "rawCharStart": 0,
+            "rawCharEnd": 156,
+            "rawTextSha256": "f40054cdb5ba4739fa2c4fac33adc975ea806ac39042c9a7ed9da17de6f59b75"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý kỹ thuật (TECHNICAL_GUIDANCE) không phải nghĩa vụ chuẩn tắc do Điều 9 Khoản 1 đặt ra.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-12",
+      "split": "DEV",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "INVESTIGATION_FOCUS",
+      "requirementId": "REQ-D12",
+      "requirementText": "Investigation focus: kiểm tra thư viện middleware xác thực JWT và rate-limiter trong repository.",
+      "candidateSpan": {
+        "documentNumber": "356-2025-ND-CP",
+        "locator": "art-12::cl-1",
+        "pageStart": 12,
+        "pageEnd": 12,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-356-2025-nd-cp-468371.htm",
+        "pdfSha256": "f24747bf3c374b04901e66704423ea1e1a60460376c4d052d649ecc8a2a2f1eb",
+        "assembledContext": "1. Các cơ quan, tổ chức, cá nhân có liên quan phải áp dụng các biện pháp\nkỹ thuật và tổ chức để ngăn chặn dữ liệu cá nhân bị truy cập trái phép khi triển\nkhai dịch vụ điện toán đám mây.",
+        "assembledContextSha256": "f6bf45f80d9591939f6bfb0e9be9588c75394fc948a800f7ca7e69a076189a2c",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "356-2025-ND-CP::art-12::cl-1",
+            "locator": "art-12::cl-1",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 185,
+            "rawTextSha256": "f6bf45f80d9591939f6bfb0e9be9588c75394fc948a800f7ca7e69a076189a2c"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý điều tra kỹ thuật (INVESTIGATION_FOCUS) không tạo thành nghĩa vụ pháp lý bắt buộc theo Điều 12 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-13",
+      "split": "DEV",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "TECHNICAL_GUIDANCE",
+      "requirementId": "REQ-D13",
+      "requirementText": "Gợi ý kỹ thuật: dùng dashboard Grafana theo dõi độ trễ API để chứng minh an toàn hệ thống AI.",
+      "candidateSpan": {
+        "documentNumber": "134-2025-QH15",
+        "locator": "art-13::cl-1",
+        "pageStart": 7,
+        "pageEnd": 7,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "assembledContext": "1. Hệ thống trí tuệ nhân tạo có rủi ro cao phải được đánh giá sự phù hợp theo\nquy định của Luật này trước khi đưa vào s ử dụng hoặc khi có thay đổ i đáng kể\ntrong quá trình sử dụng. Trường hợp có tiêu chuẩn, quy chuẩn kỹ thuật về hệ thống\ntrí tuệ nhân tạo thì còn phải thực hiện đánh giá sự phù hợp theo quy định của pháp\nluật về tiêu chuẩn, quy chuẩn kỹ thuật.",
+        "assembledContextSha256": "fbd1d4b229910d0f2e8b187ae23ec76103aa9ea0bde4923446530822cfcf4491",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "134-2025-QH15::art-13::cl-1",
+            "locator": "art-13::cl-1",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 361,
+            "rawTextSha256": "fbd1d4b229910d0f2e8b187ae23ec76103aa9ea0bde4923446530822cfcf4491"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý công cụ giám sát kỹ thuật không phải nghĩa vụ luật định tại Điều 13 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-14",
+      "split": "DEV",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "INVESTIGATION_FOCUS",
+      "requirementId": "REQ-D14",
+      "requirementText": "Investigation focus: tìm tệp cấu hình Helm chart để xác minh việc chỉ định nhân sự bảo vệ dữ liệu.",
+      "candidateSpan": {
+        "documentNumber": "356-2025-ND-CP",
+        "locator": "art-13::cl-1",
+        "pageStart": 13,
+        "pageEnd": 13,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-356-2025-nd-cp-468371.htm",
+        "pdfSha256": "f24747bf3c374b04901e66704423ea1e1a60460376c4d052d649ecc8a2a2f1eb",
+        "assembledContext": "1. Việc chỉ định nhân sự bảo vệ dữ liệu cá nhân hoặc bộ phận bảo vệ dữ\nliệu cá nhân phải được thực hiện bằng văn bản chính thức của cơ quan, tổ chức\nđó; thể hiện việc phân công, ch ức năng nhi ệm vụ, quyền hạn và các yêu c ầu\nkhác đối với công tác bảo vệ dữ liệu cá nhân trong cơ quan, tổ chức đó.",
+        "assembledContextSha256": "860253cd32faca771b84bfee74e5974f4612769188045d9665b7b765091d2cb4",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "356-2025-ND-CP::art-13::cl-1",
+            "locator": "art-13::cl-1",
+            "pageStart": 13,
+            "pageEnd": 13,
+            "rawCharStart": 0,
+            "rawCharEnd": 297,
+            "rawTextSha256": "860253cd32faca771b84bfee74e5974f4612769188045d9665b7b765091d2cb4"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý kiểm tra cấu hình kỹ thuật không thay thế yêu cầu văn bản chỉ định nhân sự tại Điều 13 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-15",
+      "split": "DEV",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D15",
+      "requirementText": "Hệ thống phải thực hiện ngoại lệ từ chối yêu cầu xóa, hủy dữ liệu cá nhân theo Điều 19 đối với mọi dữ liệu sao lưu.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "pageStart": 9,
+        "pageEnd": 9,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ\nliệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa,\nhủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này.",
+        "assembledContextSha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-2",
+            "locator": "art-14::cl-2",
+            "pageStart": 9,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 227,
+            "rawTextSha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Điều 14 Khoản 2 dẫn chiếu Điều 19; cần rà soát liên kết chéo và ngữ cảnh cụ thể để xác định phạm vi áp dụng.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-16",
+      "split": "DEV",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D16",
+      "requirementText": "Tổ chức được phép xử lý dữ liệu cá nhân để huấn luyện mô hình trí tuệ nhân tạo mà không cần sự đồng ý của chủ thể dữ liệu.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-19::cl-1",
+        "pageStart": 11,
+        "pageEnd": 12,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "Điều 19. Xử lý dữ liệu cá nhân trong trường hợp không cần sự đồ ng ý của\n\n1. Các trường hợp xử lý dữ liệu cá nhân không cần sự đồng ý của chủ thể dữ\nliệu cá nhân bao gồm:\n\na) Để bảo vệ tính mạng, sức khỏe , danh dự, nhân phẩm, quyền, lợ i ích hợp\npháp của chủ thể dữ liệu cá nhân hoặc người khác trong trường h ợp cấp bách; bảo\n24 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025\nvệ quyền hoặc lợi ích chính đáng của mình, của người khác hoặc lợi ích của Nhà\nnước, của cơ quan tổ chức một cách cần thiết trước hành vi xâm phạm lợi ích nói\ntrên. Bên kiểm soát dữ liệu cá nhân, bên xử lý dữ liệu cá nhân, bên kiểm soát và xử\nlý dữ liệu cá nhân, bên thứ ba có trách nhiệm chứng minh trường hợp này;\n\nb) Để giải quyết tình trạng khẩn cấp; nguy cơ đe dọa an ninh qu ốc gia nhưng\nchưa đến mức ban bố tình trạng khẩn cấp; phòng, chống bạo loạn, khủng bố,\nphòng, chống tội phạm và vi phạm pháp luật;\n\nc) Phục vụ hoạt động của cơ qua n nhà nước, hoạt động quản lý nh à nước theo\nquy định của pháp luật;\n\nd) Thực hiện thỏa thuận của chủ th ể dữ liệu cá nhân với cơ quan , tổ chức, cá\nnhân có liên quan theo quy định của pháp luật;\n\nđ) Trường hợp khác theo quy định của pháp luật.",
+        "assembledContextSha256": "ed8aa9b35e66307d5982bb6c0222b3e873e0947a52b06f61c6a57c5d72c417e9",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-19::cl-1::pt-a",
+            "locator": "art-19::cl-1::pt-a",
+            "pageStart": 11,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 511,
+            "rawTextSha256": "12062897d2174997a2fc7261d6efddbfb5a11940540415e85187a178c8234eaa"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-19::cl-1::pt-b",
+            "locator": "art-19::cl-1::pt-b",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 194,
+            "rawTextSha256": "6e5a0092ae10ab18cd767aeedb31b213198bec04a7acd354cba65a9804a203b7"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-19::cl-1::pt-c",
+            "locator": "art-19::cl-1::pt-c",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 100,
+            "rawTextSha256": "550743a8a50e2cb98357c4002d28b4077ef4f5f744f2ad280618d3c903195ca1"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-19::cl-1::pt-d",
+            "locator": "art-19::cl-1::pt-d",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 125,
+            "rawTextSha256": "8ccc92284c1c66e0a7cc8f8d50b1954dc7a513967e417d6796b858d344c9cb91"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-19::cl-1::pt-đ",
+            "locator": "art-19::cl-1::pt-đ",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 47,
+            "rawTextSha256": "58252649e7f2ec146f1a7476c3496fead99649e54b8413198d12e4d9cf1f175a"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Phạm vi áp dụng đối với quy trình huấn luyện AI tại Điều 19 Khoản 1 cần chuyên gia pháp lý rà soát.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-17",
+      "split": "DEV",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D17",
+      "requirementText": "Doanh nghiệp phát triển hệ thống trí tuệ nhân tạo phải tuân thủ bắt buộc toàn bộ chuẩn mực trong Khung đạo đức trí tuệ nhân tạo quốc gia.",
+      "candidateSpan": {
+        "documentNumber": "05-2026-TT-BKHCN",
+        "locator": "art-1::cl-1",
+        "pageStart": 1,
+        "pageEnd": 1,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-05-2026-tt-bkhcn-469079/63291.htm",
+        "pdfSha256": "b7e83e1924fafc2d94d008f20167ca9b5f8e6238ee7c274aa3bf6bd9c5cb4800",
+        "assembledContext": "1. Thông tư này ban hành Khung đạo đức trí tuệ nhân tạo quốc gia (sau đây\ngọi tắt là Khung đạo đức).",
+        "assembledContextSha256": "21d282a1bf88569ea552e5ac5cb5d1e08ebdc040a671a62efe2b72dc80a2c608",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "05-2026-TT-BKHCN::art-1::cl-1",
+            "locator": "art-1::cl-1",
+            "pageStart": 1,
+            "pageEnd": 1,
+            "rawCharStart": 0,
+            "rawCharEnd": 100,
+            "rawTextSha256": "21d282a1bf88569ea552e5ac5cb5d1e08ebdc040a671a62efe2b72dc80a2c608"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Cần làm rõ hiệu lực bắt buộc của Khung đạo đức đối với từng vai trò doanh nghiệp.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-18",
+      "split": "DEV",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-D18",
+      "requirementText": "Hệ thống trí tuệ nhân tạo xử lý dữ liệu khách hàng mặc định thuộc diện gây thiệt hại đáng kể và bị xếp vào nhóm rủi ro cao.",
+      "candidateSpan": {
+        "documentNumber": "33-2026-QD-TTg",
+        "locator": "art-2::cl-1",
+        "pageStart": 2,
+        "pageEnd": 2,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-33-2026-qd-ttg-469951.htm",
+        "pdfSha256": "62287ada1add99bef29c41fa171743a78e352912449305fa9e554ec3d138d00e",
+        "assembledContext": "1. Hệ thống có thể gây thiệt hại đáng kể đến tính mạng, sức khỏe, quyền\nvà lợi ích hợp pháp của tổ chức, cá nhân, lợi ích quốc gia, lợi ích công cộng, an\nninh quốc gia theo quy định tại Điều 9 Luật Trí tuệ nhân tạo; khoản 1 Điều 8\ncủa Nghị định số 142/2026/NĐ-CP quy định chi tiết một số điều và biện pháp\nthi hành Luật Trí tuệ nhân tạo.",
+        "assembledContextSha256": "0e1630ebcdea66918f02d8cff7072b5256b60ca210e8d4dd28727eb7d04a751c",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "33-2026-QD-TTg::art-2::cl-1",
+            "locator": "art-2::cl-1",
+            "pageStart": 2,
+            "pageEnd": 2,
+            "rawCharStart": 0,
+            "rawCharEnd": 337,
+            "rawTextSha256": "0e1630ebcdea66918f02d8cff7072b5256b60ca210e8d4dd28727eb7d04a751c"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Tiêu chí thiệt hại đáng kể mang tính định tính, cần đối chiếu danh mục và hướng dẫn áp dụng.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-19",
+      "split": "HOLDOUT",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H01",
+      "requirementText": "Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "pageStart": 12,
+        "pageEnd": 13,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "assembledContextSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-20::cl-2",
+            "locator": "art-20::cl-2",
+            "pageStart": 12,
+            "pageEnd": 13,
+            "rawCharStart": 0,
+            "rawCharEnd": 438,
+            "rawTextSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới tại Điều 20 Khoản 2.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-20",
+      "split": "HOLDOUT",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H02",
+      "requirementText": "Nhà cung cấp có trách nhiệm phân loại hệ thống trí tuệ nhân tạo vào nhóm rủi ro trung bình theo quy định.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-9::cl-1",
+        "pageStart": 7,
+        "pageEnd": 7,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "Điều 9. Phân loại hệ thống trí tuệ nhân tạo có rủi ro trung bình\n\n1. Nhà cung cấp có trách nhiệm phân loại hệ thống trí tuệ nhân tạo vào nhóm\nrủi ro trung bình khi hệ thống đó đáp ứng đồng thời các điều kiện sau đây:\n\na) Không thuộc Danh mục hệ thống trí tuệ nhân tạo có rủi ro cao do Thủ tướng\nChính phủ ban hành theo quy định tại khoản 4 Điều 13 của Luật Trí tuệ nhân tạo;\n\nb) Có khả năng gây nhầm lẫn, tác động hoặc thao túng người sử dụng do người\nsử dụng không nhận biết được chủ thể tương tác là hệ thống trí tuệ nhân tạo hoặc\nnội dung do hệ thống tạo ra theo quy định tại điểm b khoản 1 Điều 9 của Luật Trí\ntuệ nhân tạo.",
+        "assembledContextSha256": "1012901d24d2d17b04138755d2d449d57ef0147b37cd11343f2c0112ec9df8eb",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-9::cl-1::pt-a",
+            "locator": "art-9::cl-1::pt-a",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 156,
+            "rawTextSha256": "2c3b23e02d1761154bbcd927bc14cfc25b17c2fb3fbd7280e8b175a313bd4372"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-9::cl-1::pt-b",
+            "locator": "art-9::cl-1::pt-b",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 251,
+            "rawTextSha256": "910fa6c9a81bf77875303704bd2cc34b5d8497c4dc93e2d31ecdf33a61b3a85c"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ phân loại mức độ rủi ro của nhà cung cấp tại Điều 9 Khoản 1 Nghị định 142/2026/NĐ-CP.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-21",
+      "split": "HOLDOUT",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H03",
+      "requirementText": "Nhà cung cấp phải thực hiện rà soát và phân loại lại mức độ rủi ro của hệ thống trí tuệ nhân tạo khi có thay đổi.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-11::cl-1",
+        "pageStart": 8,
+        "pageEnd": 8,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "Điều 11. Rà soát và cập nhật mức độ rủi ro\n\n1. Nhà cung cấp phải thực hiện rà soát và phân loại lại mức độ rủi ro của hệ\nthống trí tuệ nhân tạo khi phát sinh một trong các sự kiện pháp lý sau đây:\n\na) Hệ thống có sự thay đổi đáng kể về chức năng, mục đích sử dụng hoặc ngữ cảnh\ntriển khai làm ảnh hưởng đến tiêu chí phân loại rủi ro ban đầu của hệ thống;\n\nb) Hệ thống xảy ra sự cố nghiêm trọng chứng minh mức độ rủi ro thực tế cao\nhơn mức đã được phân loại;\n\nc) Có quyết định của Thủ tướng Chính phủ về việc sửa đổi, bổ sung Danh mục\nhệ thống trí tuệ nhân tạo có rủi ro cao làm thay đổi mức độ rủi ro của hệ thống;\n\nd) Có yêu cầu bằng văn bản của cơ quan quản lý nhà nước có thẩm quyền theo\nquy định tại khoản 6 Điều 10 của Luật Trí tuệ nhân tạo.",
+        "assembledContextSha256": "7f96bc8365fbd07c27e98adafe77457804b2e57e331426047b2de07f930ee117",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-11::cl-1::pt-a",
+            "locator": "art-11::cl-1::pt-a",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 156,
+            "rawTextSha256": "5e0437b198e57cf62a6ca97a5ed2888bc9a5f71cb38b37c9498971593bbba854"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-11::cl-1::pt-b",
+            "locator": "art-11::cl-1::pt-b",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 101,
+            "rawTextSha256": "87631b296fc280f48f735fb51ce8f40fbedce958dcc4f657881d3c6837e09aec"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-11::cl-1::pt-c",
+            "locator": "art-11::cl-1::pt-c",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 155,
+            "rawTextSha256": "5fcfd84fb37589ba6f946f1195575db3a53697435600f15e4eb36b4ca227cf0d"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-11::cl-1::pt-d",
+            "locator": "art-11::cl-1::pt-d",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 130,
+            "rawTextSha256": "70444f494f0ecf3a3cae41a7c12f97c48608d61952e41e28f434830f4ea6c940"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ rà soát và phân loại lại mức độ rủi ro tại Điều 11 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-22",
+      "split": "HOLDOUT",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H04",
+      "requirementText": "Nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao phải thực hiện đánh giá sự phù hợp trước khi đưa hệ thống vào sử dụng.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-13::cl-1",
+        "pageStart": 10,
+        "pageEnd": 11,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao phải thực hiện đánh giá\nsự phù hợp trước khi đưa hệ thống vào sử dụng theo quy định tại khoản 1 Điều 13\ncủa Luật Trí tuệ nhân tạo.\nTrong quá trình sử dụng, nhà cung cấp phải thực hiện đánh giá lại sự phù hợp\nkhi có thay đổi đáng kể làm ảnh hưởng đến kết quả đánh giá sự phù hợp ban đầu,\nbao gồm một trong các trường hợp sau đây:\n\na) Thay đổi chức năng chính, mục đích sử dụng hoặc phạm vi ứng dụng của hệ\nthống làm phát sinh rủi ro mới hoặc làm thay đổi mức độ rủi ro đã được đánh giá;\n\nb) Thay đổi kiến trúc hệ thống, mô hình trí tuệ nhân tạo hoặc cấu hình kỹ thuật\nchủ yếu có thể ảnh hưởng đến tính chính xác, độ tin cậy, mức độ an toàn hoặc khả\nnăng kiểm soát của hệ thống;\n\nc) Thay đổi nguồn dữ liệu, loại dữ liệu đầu vào chủ yếu hoặc phương thức xử lý\ndữ liệu làm ảnh hưởng đáng kể đến kết quả vận hành hoặc mức độ rủi ro của hệ thống;\n\nd) Tích hợp hệ thống trí tuệ nhân tạo với hệ thống khác hoặc môi trường vận\nhành mới có thể làm phát sinh rủi ro mới hoặc làm thay đổi điều kiện vận hành đã\nđược đánh giá;\n\nđ) Các thay đổi khác làm ảnh hưởng đáng kể đến việc đáp ứng các yêu cầu quy\nđịnh tại Điều 14 của Luật Trí tuệ nhân tạo.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 12\nCác hoạt động cập nhật dữ liệu định kỳ, sửa lỗi kỹ thuật, tối ưu hiệu năng hoặc\nnâng cấp phiên bản không làm thay đổi việc đáp ứng các yêu cầu quy định tại Điều\n14 của Luật Trí tuệ nhân tạo của hệ thống không được coi là thay đổi đáng kể theo\nquy định tại khoản này.",
+        "assembledContextSha256": "245de1052b6a1ee618ecaf39b54f7549ee583915a116666e60f6122f164bbfa2",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1",
+            "locator": "art-13::cl-1",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 384,
+            "rawTextSha256": "512ab22a7d6e9f9271347c78bd99539db80ffa98133dde90427bd9550ac3a38e"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-a",
+            "locator": "art-13::cl-1::pt-a",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 155,
+            "rawTextSha256": "19c709f03861a7e7c4429f3e345f5135b7f2059fe617e54b46676bb3af6a08a3"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-b",
+            "locator": "art-13::cl-1::pt-b",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 189,
+            "rawTextSha256": "b0f52221dfa6e847b30d8364cd55c66692315258a69cf2cedb2566e4f5eb0b53"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-c",
+            "locator": "art-13::cl-1::pt-c",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 162,
+            "rawTextSha256": "aa6ebc91605a46f7150b0ffa11bb9c705059c48d28711102eac9b198a662a600"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-d",
+            "locator": "art-13::cl-1::pt-d",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 171,
+            "rawTextSha256": "033bbe3238710572a77b1468437246972d9853647b8024e2b572dd5371bb7a45"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-đ",
+            "locator": "art-13::cl-1::pt-đ",
+            "pageStart": 10,
+            "pageEnd": 11,
+            "rawCharStart": 0,
+            "rawCharEnd": 421,
+            "rawTextSha256": "80f8357fd9c544ca03a23797053df040758f0d84dad58249a14e928a384ea844"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp nghĩa vụ đánh giá sự phù hợp trước khi đưa vào sử dụng tại Điều 13 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-23",
+      "split": "HOLDOUT",
+      "category": "DIRECT_NORMATIVE",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H05",
+      "requirementText": "Trẻ em có quyền được bảo vệ bí mật cá nhân, đời sống riêng tư và các quyền khác khi tham gia hoạt động trên không gian mạng.",
+      "candidateSpan": {
+        "documentNumber": "116-2025-QH15",
+        "locator": "art-16::cl-1",
+        "pageStart": 17,
+        "pageEnd": 17,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-116-2025-qh15-468678/61574.htm",
+        "pdfSha256": "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
+        "assembledContext": "1. Trẻ em có quy ền được tiếp cận thông tin, tham gia ho ạt động xã h ội,\nvui chơi, giải trí, bảo vệ bí mật cá nhân, đời sống riêng tư và các quyền khác trên\nkhông gian mạng theo quy định của pháp luật.",
+        "assembledContextSha256": "3973b4e88fc8437d1552c83487b01c25dcd780012be464b5db1bf932105e7f06",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "116-2025-QH15::art-16::cl-1",
+            "locator": "art-16::cl-1",
+            "pageStart": 17,
+            "pageEnd": 17,
+            "rawCharStart": 0,
+            "rawCharEnd": 202,
+            "rawTextSha256": "3973b4e88fc8437d1552c83487b01c25dcd780012be464b5db1bf932105e7f06"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp trực tiếp quy định bảo vệ trẻ em trên không gian mạng tại Điều 16 Khoản 1 Luật 116/2025/QH15.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-24",
+      "split": "HOLDOUT",
+      "category": "EXCEPTION_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H06",
+      "requirementText": "Không điều chỉnh hoạt động công nghiệp công nghệ số chỉ phục vụ mục đích quốc phòng, an ninh, hoạt động cơ yếu.",
+      "candidateSpan": {
+        "documentNumber": "71-2025-QH15",
+        "locator": "art-1::cl-2",
+        "pageStart": 1,
+        "pageEnd": 1,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-71-2025-qh15-45555.htm",
+        "pdfSha256": "d65911c89cedad9cb0948824d742363776b9a39428969200951af089ea217468",
+        "assembledContext": "2. Luật này không điều chỉnh hoạt động công nghiệp công nghệ số chỉ phục vụ\nmục đích quốc phòng, an ninh, hoạt động cơ yếu để bảo vệ thông tin bí mật nhà nước.",
+        "assembledContextSha256": "6de2fdc9f9b2bc4d155f929fc689d6fedfd64931a51a526145264ec236283389",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "71-2025-QH15::art-1::cl-2",
+            "locator": "art-1::cl-2",
+            "pageStart": 1,
+            "pageEnd": 1,
+            "rawCharStart": 0,
+            "rawCharEnd": 159,
+            "rawTextSha256": "6de2fdc9f9b2bc4d155f929fc689d6fedfd64931a51a526145264ec236283389"
+          }
+        ]
+      },
+      "goldLabel": "LINKED",
+      "goldRationale": "Khớp đúng ngoại lệ phạm vi điều chỉnh tại Điều 1 Khoản 2 Luật 71/2025/QH15.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-25",
+      "split": "HOLDOUT",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H07",
+      "requirementText": "Doanh nghiệp tư nhân bắt buộc phải thiết lập và duy trì Công cụ hỗ trợ phân loại rủi ro tự động trên Cổng thông tin một cửa.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-10::cl-1",
+        "pageStart": 8,
+        "pageEnd": 8,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "1. Bộ Khoa học và Công nghệ thiết lập, duy trì Công cụ hỗ trợ phân loại rủi ro\ntự động trên Cổng thông tin điện tử một cửa về trí tuệ nhân tạo nhằm hỗ trợ nhà cung\ncấp, bên triển khai tự đánh giá, phân loại hệ thống trí tuệ nhân tạo.",
+        "assembledContextSha256": "c9a92c56fb4f2d5aa134f3340891036c551de94b3e13d929f9ec59f4b406a4fb",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-10::cl-1",
+            "locator": "art-10::cl-1",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 233,
+            "rawTextSha256": "c9a92c56fb4f2d5aa134f3340891036c551de94b3e13d929f9ec59f4b406a4fb"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Sai chủ thể: Điều 10 Khoản 1 giao nhiệm vụ cho Bộ Khoa học và Công nghệ, không phải doanh nghiệp.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-26",
+      "split": "HOLDOUT",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H08",
+      "requirementText": "Mọi ứng dụng web thương mại đều bị coi là hệ thống thông tin của cơ quan nhà nước phải kiểm tra an ninh mạng theo Điều 12.",
+      "candidateSpan": {
+        "documentNumber": "116-2025-QH15",
+        "locator": "art-12::cl-1",
+        "pageStart": 12,
+        "pageEnd": 12,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-116-2025-qh15-468678/61574.htm",
+        "pdfSha256": "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
+        "assembledContext": "Điều 12. Kiểm tra an ninh mạng đối với hệ thống thông tin của cơ\n\n1. Kiểm tra an ninh mạng đối với hệ thống thông tin của cơ quan, tổ chức\nkhông thuộc danh mục hệ thống thông tin quan tr ọng về an ninh quốc gia trong\ntrường hợp sau đây:\n\na) Khi có hành vi được quy định tại các khoản 12, 13, 14 và 15 Điều 2 của\nLuật này;\n\nb) Khi có đề nghị của chủ quản hệ thống thông tin.",
+        "assembledContextSha256": "2f8e4c5567a3ddc6c4f6c87b27f1a2ef2962bfdbc876bd539607ae352681aabe",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "116-2025-QH15::art-12::cl-1::pt-a",
+            "locator": "art-12::cl-1::pt-a",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 83,
+            "rawTextSha256": "ac3fc758a20591039dcb51ffce367f8a7ab98e066148372a4da1f38fd1ac86b8"
+          },
+          {
+            "chunkId": "116-2025-QH15::art-12::cl-1::pt-b",
+            "locator": "art-12::cl-1::pt-b",
+            "pageStart": 12,
+            "pageEnd": 12,
+            "rawCharStart": 0,
+            "rawCharEnd": 50,
+            "rawTextSha256": "1aea374d0278883688710a24b6407d2a1bc606febe441aac8c4e0f918bce529c"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Sai đối tượng áp dụng tại Điều 12 Khoản 1 Luật 116/2025/QH15.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-27",
+      "split": "HOLDOUT",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H09",
+      "requirementText": "Mọi dữ liệu nhân thân cơ bản đều bị cấm hoàn toàn không được phép thu thập.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-2::cl-2",
+        "pageStart": 1,
+        "pageEnd": 1,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "2. Dữ liệu cá nhân cơ bản là dữ liệu cá nhân phản ánh các yếu tố nhân thân, lai\nlịch phổ biến, thường xuyên sử dụng trong các giao dịch, quan h ệ xã hội, thuộc\ndanh mục do Chính phủ ban hành.",
+        "assembledContextSha256": "81ec7b331379f095e6f9800fe99c60aa765a127b9fbf5e4bc166b935b064ce47",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-2::cl-2",
+            "locator": "art-2::cl-2",
+            "pageStart": 1,
+            "pageEnd": 1,
+            "rawCharStart": 0,
+            "rawCharEnd": 191,
+            "rawTextSha256": "81ec7b331379f095e6f9800fe99c60aa765a127b9fbf5e4bc166b935b064ce47"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Điều 2 Khoản 2 chỉ định nghĩa dữ liệu cá nhân cơ bản, không đặt ra lệnh cấm thu thập.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-28",
+      "split": "HOLDOUT",
+      "category": "HARD_NEGATIVE_NEAR_MISS",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H10",
+      "requirementText": "Hệ thống bị loại trừ theo khoản 2 Điều 8 Nghị định 142/2026/NĐ-CP vẫn bắt buộc phải xếp vào danh mục rủi ro cao.",
+      "candidateSpan": {
+        "documentNumber": "33-2026-QD-TTg",
+        "locator": "art-2::cl-2",
+        "pageStart": 2,
+        "pageEnd": 2,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-33-2026-qd-ttg-469951.htm",
+        "pdfSha256": "62287ada1add99bef29c41fa171743a78e352912449305fa9e554ec3d138d00e",
+        "assembledContext": "2. Hệ thống không được loại trừ theo quy định tại khoản 2 Điều 8 của Nghị\nđịnh số 142/2026/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành\nLuật Trí tuệ nhân tạo.",
+        "assembledContextSha256": "59d35348f9e296ea98f849b9ebd12078ca14f299b3a4b8d4e3ad8d17e24b6039",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "33-2026-QD-TTg::art-2::cl-2",
+            "locator": "art-2::cl-2",
+            "pageStart": 2,
+            "pageEnd": 2,
+            "rawCharStart": 0,
+            "rawCharEnd": 171,
+            "rawTextSha256": "59d35348f9e296ea98f849b9ebd12078ca14f299b3a4b8d4e3ad8d17e24b6039"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Ngược nghĩa: Điều 2 Khoản 2 Quyết định 33/2026/QĐ-TTg yêu cầu hệ thống KHÔNG được loại trừ theo Điều 8 Khoản 2 Nghị định 142.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-29",
+      "split": "HOLDOUT",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "TECHNICAL_GUIDANCE",
+      "requirementId": "REQ-H11",
+      "requirementText": "Gợi ý kỹ thuật: dùng S3 bucket versioning và KMS để lưu trữ hồ sơ đánh giá tác động chuyển dữ liệu.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "pageStart": 12,
+        "pageEnd": 13,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "assembledContextSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-20::cl-2",
+            "locator": "art-20::cl-2",
+            "pageStart": 12,
+            "pageEnd": 13,
+            "rawCharStart": 0,
+            "rawCharEnd": 438,
+            "rawTextSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý hạ tầng lưu trữ kỹ thuật không phải nghĩa vụ luật định tại Điều 20 Khoản 2.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-30",
+      "split": "HOLDOUT",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "INVESTIGATION_FOCUS",
+      "requirementId": "REQ-H12",
+      "requirementText": "Investigation focus: kiểm tra cấu hình OpenTelemetry và Prometheus metrics trong service phân loại rủi ro.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-9::cl-1",
+        "pageStart": 7,
+        "pageEnd": 7,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "Điều 9. Phân loại hệ thống trí tuệ nhân tạo có rủi ro trung bình\n\n1. Nhà cung cấp có trách nhiệm phân loại hệ thống trí tuệ nhân tạo vào nhóm\nrủi ro trung bình khi hệ thống đó đáp ứng đồng thời các điều kiện sau đây:\n\na) Không thuộc Danh mục hệ thống trí tuệ nhân tạo có rủi ro cao do Thủ tướng\nChính phủ ban hành theo quy định tại khoản 4 Điều 13 của Luật Trí tuệ nhân tạo;\n\nb) Có khả năng gây nhầm lẫn, tác động hoặc thao túng người sử dụng do người\nsử dụng không nhận biết được chủ thể tương tác là hệ thống trí tuệ nhân tạo hoặc\nnội dung do hệ thống tạo ra theo quy định tại điểm b khoản 1 Điều 9 của Luật Trí\ntuệ nhân tạo.",
+        "assembledContextSha256": "1012901d24d2d17b04138755d2d449d57ef0147b37cd11343f2c0112ec9df8eb",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-9::cl-1::pt-a",
+            "locator": "art-9::cl-1::pt-a",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 156,
+            "rawTextSha256": "2c3b23e02d1761154bbcd927bc14cfc25b17c2fb3fbd7280e8b175a313bd4372"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-9::cl-1::pt-b",
+            "locator": "art-9::cl-1::pt-b",
+            "pageStart": 7,
+            "pageEnd": 7,
+            "rawCharStart": 0,
+            "rawCharEnd": 251,
+            "rawTextSha256": "910fa6c9a81bf77875303704bd2cc34b5d8497c4dc93e2d31ecdf33a61b3a85c"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý điều tra telemetry kỹ thuật không phải nghĩa vụ phân loại rủi ro tại Điều 9 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-31",
+      "split": "HOLDOUT",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "TECHNICAL_GUIDANCE",
+      "requirementId": "REQ-H13",
+      "requirementText": "Gợi ý kỹ thuật: tích hợp OAuth2 PKCE và Redis session timeout để bảo vệ tài khoản trẻ em.",
+      "candidateSpan": {
+        "documentNumber": "116-2025-QH15",
+        "locator": "art-16::cl-1",
+        "pageStart": 17,
+        "pageEnd": 17,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-116-2025-qh15-468678/61574.htm",
+        "pdfSha256": "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
+        "assembledContext": "1. Trẻ em có quy ền được tiếp cận thông tin, tham gia ho ạt động xã h ội,\nvui chơi, giải trí, bảo vệ bí mật cá nhân, đời sống riêng tư và các quyền khác trên\nkhông gian mạng theo quy định của pháp luật.",
+        "assembledContextSha256": "3973b4e88fc8437d1552c83487b01c25dcd780012be464b5db1bf932105e7f06",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "116-2025-QH15::art-16::cl-1",
+            "locator": "art-16::cl-1",
+            "pageStart": 17,
+            "pageEnd": 17,
+            "rawCharStart": 0,
+            "rawCharEnd": 202,
+            "rawTextSha256": "3973b4e88fc8437d1552c83487b01c25dcd780012be464b5db1bf932105e7f06"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý cơ chế xác thực kỹ thuật không phải quy phạm trực tiếp của Điều 16 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-32",
+      "split": "HOLDOUT",
+      "category": "TECHNICAL_GUIDANCE",
+      "sourceAuthorityType": "INVESTIGATION_FOCUS",
+      "requirementId": "REQ-H14",
+      "requirementText": "Investigation focus: rà soát unit test Jest cho form đăng ký đánh giá sự phù hợp AI.",
+      "candidateSpan": {
+        "documentNumber": "142-2026-ND-CP",
+        "locator": "art-13::cl-1",
+        "pageStart": 10,
+        "pageEnd": 11,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-142-2026-nd-cp-469480.htm",
+        "pdfSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "assembledContext": "1. Nhà cung cấp hệ thống trí tuệ nhân tạo có rủi ro cao phải thực hiện đánh giá\nsự phù hợp trước khi đưa hệ thống vào sử dụng theo quy định tại khoản 1 Điều 13\ncủa Luật Trí tuệ nhân tạo.\nTrong quá trình sử dụng, nhà cung cấp phải thực hiện đánh giá lại sự phù hợp\nkhi có thay đổi đáng kể làm ảnh hưởng đến kết quả đánh giá sự phù hợp ban đầu,\nbao gồm một trong các trường hợp sau đây:\n\na) Thay đổi chức năng chính, mục đích sử dụng hoặc phạm vi ứng dụng của hệ\nthống làm phát sinh rủi ro mới hoặc làm thay đổi mức độ rủi ro đã được đánh giá;\n\nb) Thay đổi kiến trúc hệ thống, mô hình trí tuệ nhân tạo hoặc cấu hình kỹ thuật\nchủ yếu có thể ảnh hưởng đến tính chính xác, độ tin cậy, mức độ an toàn hoặc khả\nnăng kiểm soát của hệ thống;\n\nc) Thay đổi nguồn dữ liệu, loại dữ liệu đầu vào chủ yếu hoặc phương thức xử lý\ndữ liệu làm ảnh hưởng đáng kể đến kết quả vận hành hoặc mức độ rủi ro của hệ thống;\n\nd) Tích hợp hệ thống trí tuệ nhân tạo với hệ thống khác hoặc môi trường vận\nhành mới có thể làm phát sinh rủi ro mới hoặc làm thay đổi điều kiện vận hành đã\nđược đánh giá;\n\nđ) Các thay đổi khác làm ảnh hưởng đáng kể đến việc đáp ứng các yêu cầu quy\nđịnh tại Điều 14 của Luật Trí tuệ nhân tạo.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 12\nCác hoạt động cập nhật dữ liệu định kỳ, sửa lỗi kỹ thuật, tối ưu hiệu năng hoặc\nnâng cấp phiên bản không làm thay đổi việc đáp ứng các yêu cầu quy định tại Điều\n14 của Luật Trí tuệ nhân tạo của hệ thống không được coi là thay đổi đáng kể theo\nquy định tại khoản này.",
+        "assembledContextSha256": "245de1052b6a1ee618ecaf39b54f7549ee583915a116666e60f6122f164bbfa2",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1",
+            "locator": "art-13::cl-1",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 384,
+            "rawTextSha256": "512ab22a7d6e9f9271347c78bd99539db80ffa98133dde90427bd9550ac3a38e"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-a",
+            "locator": "art-13::cl-1::pt-a",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 155,
+            "rawTextSha256": "19c709f03861a7e7c4429f3e345f5135b7f2059fe617e54b46676bb3af6a08a3"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-b",
+            "locator": "art-13::cl-1::pt-b",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 189,
+            "rawTextSha256": "b0f52221dfa6e847b30d8364cd55c66692315258a69cf2cedb2566e4f5eb0b53"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-c",
+            "locator": "art-13::cl-1::pt-c",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 162,
+            "rawTextSha256": "aa6ebc91605a46f7150b0ffa11bb9c705059c48d28711102eac9b198a662a600"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-d",
+            "locator": "art-13::cl-1::pt-d",
+            "pageStart": 10,
+            "pageEnd": 10,
+            "rawCharStart": 0,
+            "rawCharEnd": 171,
+            "rawTextSha256": "033bbe3238710572a77b1468437246972d9853647b8024e2b572dd5371bb7a45"
+          },
+          {
+            "chunkId": "142-2026-ND-CP::art-13::cl-1::pt-đ",
+            "locator": "art-13::cl-1::pt-đ",
+            "pageStart": 10,
+            "pageEnd": 11,
+            "rawCharStart": 0,
+            "rawCharEnd": 421,
+            "rawTextSha256": "80f8357fd9c544ca03a23797053df040758f0d84dad58249a14e928a384ea844"
+          }
+        ]
+      },
+      "goldLabel": "NOT_LINKED",
+      "goldRationale": "Gợi ý kiểm tra test suite không phải nghĩa vụ đánh giá sự phù hợp tại Điều 13 Khoản 1.",
+      "requiresHumanReview": false,
+      "notes": null
+    },
+    {
+      "pairId": "LT-33",
+      "split": "HOLDOUT",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H15",
+      "requirementText": "Hệ thống phải xóa, hủy dữ liệu cá nhân ngay khi nhận được yêu cầu của chủ thể dữ liệu mà không cần xem xét điều kiện chuyển tiếp.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-14::cl-1",
+        "pageStart": 8,
+        "pageEnd": 9,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "Điều 14. Xóa, hủy, khử nhận dạng dữ liệu cá nhân\n\n1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;\n\nb) Đã hoàn thành mục đích xử lý dữ liệu cá nhân;\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 21\n\nc) Hết thời hạn lưu trữ theo quy định của pháp luật;\n\nd) Thực hiện theo quyết định của cơ quan nhà nước có thẩm quyền;\n\nđ) Thực hiện theo thỏa thuận;\n\ne) Trường hợp khác theo quy định của pháp luật.",
+        "assembledContextSha256": "dca3243db7c41d1c07ab403e6be3304d0af04068c33ca81de3b12bbb937da2cc",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-a",
+            "locator": "art-14::cl-1::pt-a",
+            "pageStart": 8,
+            "pageEnd": 8,
+            "rawCharStart": 0,
+            "rawCharEnd": 236,
+            "rawTextSha256": "6762f25a192a993ab74ea2bc5f8ce6ada2af1f0c2bd66b35c86772466006d756"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-b",
+            "locator": "art-14::cl-1::pt-b",
+            "pageStart": 8,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 88,
+            "rawTextSha256": "fbcd16aa3cfd0199ecb12874547664b0dbdc9cfad2d5634f930aa3716438a3ce"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-c",
+            "locator": "art-14::cl-1::pt-c",
+            "pageStart": 9,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 52,
+            "rawTextSha256": "63b11f2d5c0c51118a2f57cbd00dcec135fa36c2d05ab45ce45ca98346a88742"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-d",
+            "locator": "art-14::cl-1::pt-d",
+            "pageStart": 9,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 64,
+            "rawTextSha256": "98437293c49be011577b1723ac1518f862706cac89970d40653c433bdbd0cf76"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-đ",
+            "locator": "art-14::cl-1::pt-đ",
+            "pageStart": 9,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 29,
+            "rawTextSha256": "8724727bae7b38befdc861bfa41a522396845e91c54991b342912a296e9aafe4"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-14::cl-1::pt-e",
+            "locator": "art-14::cl-1::pt-e",
+            "pageStart": 9,
+            "pageEnd": 9,
+            "rawCharStart": 0,
+            "rawCharEnd": 47,
+            "rawTextSha256": "44420d32253c07a93964d67653b0a240bda86f0787b91ce32e991ebb623c0be6"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Cần làm rõ các trường hợp ngoại lệ liên quan trước khi kết luận nghĩa vụ xóa dữ liệu.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-34",
+      "split": "HOLDOUT",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H16",
+      "requirementText": "Tổ chức nước ngoài không có hiện diện tại Việt Nam nhưng có người dùng tại Việt Nam phải thực hiện toàn bộ nghĩa vụ tại Luật 91/2025/QH15.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-1::cl-2::pt-c",
+        "pageStart": 1,
+        "pageEnd": 1,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "2. Luật này áp dụng đối với:\n\nc) Cơ quan, tổ chức, cá nhân nước ngoài trực tiếp tham gia hoặc có liên quan\nđến hoạt động xử lý dữ liệu cá nhâ n của công dân Việt Nam và ng ười gốc Việt\nNam chưa xác định được quốc tịch đang sinh sống tại Việt Nam đã được cấp giấy\nchứng nhận căn cước.",
+        "assembledContextSha256": "876131aca7440eda5e078cd92f0cc03d3dea132a028dc8d97e69449d9114a897",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-1::cl-2::pt-c",
+            "locator": "art-1::cl-2::pt-c",
+            "pageStart": 1,
+            "pageEnd": 1,
+            "rawCharStart": 0,
+            "rawCharEnd": 253,
+            "rawTextSha256": "50168e179d7a564e495a0d358f823feab8199909d5aa9f1241e0936d3735f645"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Cần chuyên gia pháp lý xác định ngưỡng liên quan trực tiếp đến hoạt động xử lý dữ liệu tại Việt Nam.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-35",
+      "split": "HOLDOUT",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H17",
+      "requirementText": "Chủ thể dữ liệu cá nhân có quyền yêu cầu bồi thường trong mọi trường hợp dữ liệu được chia sẻ cho bên thứ ba.",
+      "candidateSpan": {
+        "documentNumber": "91-2025-QH15",
+        "locator": "art-4::cl-1",
+        "pageStart": 3,
+        "pageEnd": 3,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "assembledContext": "Điều 4. Quyền và nghĩa vụ của chủ thể dữ liệu cá nhân\n\n1. Quyền của chủ thể dữ liệu cá nhân bao gồm:\n\na) Được biết về hoạt động xử lý dữ liệu cá nhân;\n\nb) Đồng ý hoặc không đồng ý, yêu cầu rút lại sự đồng ý cho phép xử lý dữ liệu\ncá nhân;\n\nc) Xem, chỉnh sửa hoặc yêu cầu chỉnh sửa dữ liệu cá nhân;\n\nd) Yêu cầu cung cấp, xóa, hạn chế xử lý dữ liệu cá nhân; gửi yê u cầu phản đối\nxử lý dữ liệu cá nhân;\n\nđ) Khiếu nại, tố cáo, khởi kiện, yêu cầu bồi thường thiệt hại t heo quy định của\npháp luật;\n\ne) Yêu cầu cơ quan có thẩm quyền hoặc cơ quan, tổ chức, cá nhân liên quan\nđến xử lý dữ liệu cá nhân thực hiện các biện pháp, giải pháp bảo vệ dữ liệu cá nhân\ncủa mình theo quy định của pháp luật.",
+        "assembledContextSha256": "961c1acef234e84474ea5c532f85c5fc44983218a8065f4216c4918c3e095c92",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-a",
+            "locator": "art-4::cl-1::pt-a",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 48,
+            "rawTextSha256": "e9e15bf46561305cc43a704b95416eb3b3d5b18f82c4120d439506ac9256f1d4"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-b",
+            "locator": "art-4::cl-1::pt-b",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 86,
+            "rawTextSha256": "b5652407567f2a65cb7483e2c241487b0b9b362350c300143bfcc9a15d5a7125"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-c",
+            "locator": "art-4::cl-1::pt-c",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 57,
+            "rawTextSha256": "915bc2bd4c6a63761367d14f72ea607bf504e8d7168571bedc256fbfc4b4a091"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-d",
+            "locator": "art-4::cl-1::pt-d",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 101,
+            "rawTextSha256": "c822b6c3a12c8f8ac536a173a2bd381deffa060efc3f7fe2e4e7648cad0bcaee"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-đ",
+            "locator": "art-4::cl-1::pt-đ",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 91,
+            "rawTextSha256": "88891221197235197b1958e4f247853b43043b76d6cf0a97eac07a4ad6df906c"
+          },
+          {
+            "chunkId": "91-2025-QH15::art-4::cl-1::pt-e",
+            "locator": "art-4::cl-1::pt-e",
+            "pageStart": 3,
+            "pageEnd": 3,
+            "rawCharStart": 0,
+            "rawCharEnd": 195,
+            "rawTextSha256": "d8861d997e5e6ee73da6f828c120a3ce1f46e58102ba68db7a89ddd6650ad196"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Dẫn chiếu mở theo quy định của pháp luật cần rà soát pháp lý bổ sung.",
+      "requiresHumanReview": true,
+      "notes": null
+    },
+    {
+      "pairId": "LT-36",
+      "split": "HOLDOUT",
+      "category": "AMBIGUOUS_BOUNDARY",
+      "sourceAuthorityType": "NORMATIVE_PROVISION",
+      "requirementId": "REQ-H18",
+      "requirementText": "Hệ thống trí tuệ nhân tạo rủi ro cao phải chứng minh đáp ứng toàn bộ nguyên tắc hoạt động cơ bản theo Quyết định 33/2026/QĐ-TTg.",
+      "candidateSpan": {
+        "documentNumber": "33-2026-QD-TTg",
+        "locator": "art-1::cl-2",
+        "pageStart": 1,
+        "pageEnd": 2,
+        "sourcePage": "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-33-2026-qd-ttg-469951.htm",
+        "pdfSha256": "62287ada1add99bef29c41fa171743a78e352912449305fa9e554ec3d138d00e",
+        "assembledContext": "2. Hệ thống trí tuệ nhân tạo phải đáp ứng các nguyên tắc hoạt động cơ bản\ntheo quy định của pháp luật về trí tuệ nhân tạo; việc sử dụng hệ thống trí tuệ\nnhân tạo không làm thay đổi, chuyển giao hoặc loại trừ thẩm quyền, trách nhiệm\ncủa cơ quan, tổ chức, cá nhân có thẩm quyền theo quy định của pháp luật; bảo\nđảm sự giám sát, kiểm soát và khả năng can thiệp của con người trong quá trình\nvận hành hệ thống; không thực hiện các hành vi bị nghiêm cấm theo quy định\ncủa pháp luật.\nCÔNG BÁO/Số 395/Ngày 14-07-2026 57",
+        "assembledContextSha256": "21f5636f0aa046ac874887907e9afd822cabac4be4a5f10cadfff2c46c76026d",
+        "sourceChunkComponents": [
+          {
+            "chunkId": "33-2026-QD-TTg::art-1::cl-2",
+            "locator": "art-1::cl-2",
+            "pageStart": 1,
+            "pageEnd": 2,
+            "rawCharStart": 0,
+            "rawCharEnd": 512,
+            "rawTextSha256": "21f5636f0aa046ac874887907e9afd822cabac4be4a5f10cadfff2c46c76026d"
+          }
+        ]
+      },
+      "goldLabel": "AMBIGUOUS",
+      "goldRationale": "Điều 1 Khoản 2 dẫn chiếu nguyên tắc chung tại Luật AI, cần đối chiếu văn bản hướng dẫn.",
+      "requiresHumanReview": true,
+      "notes": null
+    }
+  ]
+}

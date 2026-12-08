@@ -28,11 +28,26 @@ export class MailService {
   }
 
   /**
-   * Sends an email using the lazily created Nodemailer SMTP transporter.
+   * Business purpose: Transmit an application email over the configured SMTP transport.
    *
-   * @param options - Message recipients, content, subject, and optional sender override.
+   * Business rules:
+   * - Requires complete SMTP host and sender configuration from runtime `ConfigService`.
+   * - Forwards optional inline MIME attachments (such as Content-ID brand images) only when supplied.
+   *
+   * Execution flow:
+   * 1. Validate normalized SMTP configuration via `readConfig()`.
+   * 2. Acquire or lazily initialize the cached Nodemailer transporter.
+   * 3. Invoke `transporter.sendMail` with sender, recipient, subject, text/html bodies, and optional attachments.
+   *
+   * Failure cases:
+   * - Throws `"SMTP is not configured"` when host or default sender is missing.
+   * - Propagates Nodemailer transport failures to callers for retry or error handling.
+   *
+   * Side effects:
+   * - Dispatches an outbound SMTP message over the network and caches the Nodemailer transporter instance.
+   *
+   * @param options - Message recipients, content, subject, optional sender override, and optional attachments.
    * @returns Delivery metadata returned by Nodemailer.
-   * @throws When SMTP is not configured.
    */
   async send(options: MailMessage): Promise<MailSendResult> {
     const config = this.readConfig();
@@ -47,6 +62,7 @@ export class MailService {
       subject: options.subject,
       text: options.text,
       html: options.html,
+      ...(options.attachments ? { attachments: options.attachments } : {}),
     });
   }
 
@@ -79,14 +95,31 @@ export class MailService {
   }
 
   /**
-   * Reads and normalizes SMTP settings from application configuration.
+   * Business purpose: Read and normalize SMTP transport settings from runtime application configuration.
+   *
+   * Business rules:
+   * - Both SMTP host and default sender from address are mandatory for a valid transport configuration.
+   * - Missing or empty optional credentials (user and password) must normalize to null to allow unauthenticated relays.
+   * - Port must default to 587 if not explicitly provided or invalid.
+   *
+   * Execution flow:
+   * 1. Retrieve the email configuration segment from ConfigService.
+   * 2. Safely trim host and sender addresses, returning null immediately if either is missing or blank.
+   * 3. Normalize port number, TLS secure flag, and optional authentication credentials.
+   * 4. Return the consolidated SmtpConfig object.
+   *
+   * Failure cases:
+   * - Returns null when email configuration is undefined, empty, or missing required host/from fields.
+   *
+   * Side effects:
+   * - Read-only configuration extraction with no external persistence or network mutations.
    *
    * @returns Normalized SMTP configuration, or null when required settings are absent.
    */
   private readConfig(): SmtpConfig | null {
     const emailConfig = this.configService.get<AppConfig["email"]>("email");
-    const host = emailConfig?.smtpHost.trim();
-    const from = emailConfig?.smtpFrom.trim();
+    const host = emailConfig?.smtpHost?.trim();
+    const from = emailConfig?.smtpFrom?.trim();
     if (!host || !from) {
       return null;
     }
@@ -98,12 +131,19 @@ export class MailService {
       host,
       port: Number.isFinite(port) ? port : 587,
       secure,
-      user: emailConfig?.smtpUser.trim() || null,
-      password: emailConfig?.smtpPass.trim() || null,
+      user: emailConfig?.smtpUser?.trim() || null,
+      password: emailConfig?.smtpPass?.trim() || null,
       from,
     };
   }
 }
+
+export type MailAttachment = {
+  filename: string;
+  content: Buffer | string;
+  cid?: string;
+  contentType?: string;
+};
 
 export type MailMessage = {
   from?: string;
@@ -111,6 +151,7 @@ export type MailMessage = {
   subject: string;
   text: string;
   html: string;
+  attachments?: MailAttachment[];
 };
 
 export type MailSendResult = {

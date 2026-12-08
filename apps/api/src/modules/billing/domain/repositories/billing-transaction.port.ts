@@ -1,6 +1,10 @@
 import type {
   BILLING_ORDER_STATUSES,
+  CreditLedgerSource,
   LlmUsageStatus,
+  ModelAttemptStatus,
+  ReferenceCostSnapshot,
+  EffectiveRuntimeModel,
 } from "@lcsp/contracts/billing";
 
 export type WalletRecord = {
@@ -8,6 +12,8 @@ export type WalletRecord = {
   userId: string;
   availableCredits: bigint;
   reservedCredits: bigint;
+  balanceMicrocredits?: bigint;
+  accountingUnitVersion?: number;
   version: number;
 };
 export type LedgerRecord = {
@@ -15,21 +21,20 @@ export type LedgerRecord = {
   walletId: string;
   userId: string;
   deltaCredits: bigint;
+  deltaMicrocredits?: bigint | null;
+  accountingUnitVersion?: number;
   idempotencyKey: string;
   source: string;
+  ledgerSource?: CreditLedgerSource | null;
   referenceId: string | null;
   billingOrderId: string | null;
+  // Why: Expose microcredit-only linkage columns so cutover/rollback parity guards can detect
+  // admission-bound debits or compensations even when ledgerSource is absent in legacy mocks.
+  // How: Optional nullable fields preserve backwards compatibility with existing test fixtures.
+  // Invariants: Mirrors CreditLedgerEntry.admissionId and CreditLedgerEntry.originalLedgerEntryId.
+  admissionId?: string | null;
+  originalLedgerEntryId?: string | null;
 };
-/** Held-credit row created before model use stopped debiting; only drained, never created. */
-export type LegacyReservationRecord = {
-  id: string;
-  userId: string;
-  walletId: string;
-  remainingCredits: bigint;
-  assessmentId: string | null;
-  status: string;
-};
-
 export type OrderRecord = {
   id: string;
   userId: string;
@@ -59,27 +64,35 @@ export type PaymentRecord = {
 };
 export type UsageRecord = {
   id: string;
-  userId: string;
+  userId: string | null;
   assessmentId: string | null;
   runId: string | null;
   agentRole: string;
+  operationType?: string | null;
+  durationMs?: number | null;
   provider: string;
   model: string;
   invocationId: string;
   status: string;
   availabilityReason: string | null;
   providerResponseId: string | null;
+  attemptStatus?: ModelAttemptStatus | null;
+  failureClass?: string | null;
+  referenceCostSnapshot?: unknown;
+  inputTokensIncludingCache?: bigint | null;
+  cacheWrite5mTokens?: bigint | null;
+  cacheWrite1hTokens?: bigint | null;
+  visibleOutputTokens?: bigint | null;
   inputTokens: bigint | null;
   cachedInputTokens: bigint | null;
   cacheWriteTokens: bigint | null;
   outputTokens: bigint | null;
   totalTokens: bigint | null;
   reasoningTokens: bigint | null;
-  runtimePolicySnapshotId: string | null;
+  effectiveRuntimeModel?: unknown;
   occurredAt: Date;
 };
 export type RuntimeModelPolicyRecord = {
-  id: string;
   role: string;
   provider: string;
   model: string;
@@ -89,12 +102,15 @@ export type RuntimeModelPolicyRecord = {
 
 export interface BillingWalletPort {
   findForUser(userId: string): Promise<WalletRecord | null>;
+  findById(walletId: string): Promise<WalletRecord | null>;
   getOrCreateForUser(userId: string): Promise<WalletRecord>;
   compareAndSetProjection(input: {
     walletId: string;
     expectedVersion: number;
     availableCredits: bigint;
     reservedCredits: bigint;
+    balanceMicrocredits?: bigint;
+    accountingUnitVersion?: number;
   }): Promise<boolean>;
 }
 export interface CreditLedgerPort {
@@ -103,23 +119,21 @@ export interface CreditLedgerPort {
     userId: string;
     walletId: string;
     deltaCredits: bigint;
+    deltaMicrocredits?: bigint;
+    accountingUnitVersion?: number;
     idempotencyKey: string;
     source: string;
+    ledgerSource?: CreditLedgerSource;
     referenceId?: string;
     billingOrderId?: string;
   }): Promise<LedgerRecord>;
   listForWallet(walletId: string): Promise<LedgerRecord[]>;
-}
-export interface LegacyReservationPort {
-  findForUser(
-    userId: string,
+  listUnmigrated?(batchSize?: number): Promise<LedgerRecord[]>;
+  backfillDeltaMicrocredits?(
     id: string,
-  ): Promise<LegacyReservationRecord | null>;
-  listReservedForWallet(walletId: string): Promise<LegacyReservationRecord[]>;
-  releaseReserved(input: {
-    reservationId: string;
-    timestamp: Date;
-  }): Promise<boolean>;
+    deltaMicrocredits: bigint,
+    accountingUnitVersion?: number,
+  ): Promise<boolean>;
 }
 export interface BillingOrderPort {
   findByPaymentCode(paymentCode: string): Promise<OrderRecord | null>;
@@ -187,6 +201,7 @@ export interface WebhookEventPort {
   recordReceived(input: {
     provider: string;
     providerTransactionId: string;
+    amountMinorUnits: bigint;
     sanitizedPayload?: unknown;
   }): Promise<{ id: string }>;
   findAcceptedById(id: string): Promise<{
@@ -205,18 +220,30 @@ export interface WebhookEventPort {
 }
 export interface LlmUsagePort {
   findByInvocation(
-    userId: string,
+    userId: string | null,
     invocationId: string,
+    runId?: string,
   ): Promise<UsageRecord | null>;
   findByProviderResponse(
     provider: string,
     responseId: string,
   ): Promise<UsageRecord | null>;
+  update(id: string, input: UsageUpdate): Promise<UsageRecord>;
   create(input: {
-    userId: string;
+    userId: string | null;
     assessmentId?: string;
     runId?: string;
+    attemptStatus?: ModelAttemptStatus;
+    failureClass?: string;
+    referenceCostSnapshot?: ReferenceCostSnapshot;
+    inputTokensIncludingCache?: bigint;
+    cacheWrite5mTokens?: bigint;
+    cacheWrite1hTokens?: bigint;
+    visibleOutputTokens?: bigint;
     agentRole: string;
+    // Persist observed operations separately from the agent identity.
+    operationType?: string;
+    durationMs?: number;
     provider: string;
     model: string;
     invocationId: string;
@@ -227,16 +254,16 @@ export interface LlmUsagePort {
     outputTokens?: bigint;
     reasoningTokens?: bigint;
     totalTokens?: bigint;
-    runtimePolicySnapshotId?: string;
+    effectiveRuntimeModel?: EffectiveRuntimeModel;
     status: LlmUsageStatus;
-    availabilityReason?: string;
+    availabilityReason?: string | null;
     occurredAt: Date;
   }): Promise<UsageRecord>;
 }
 export interface RuntimeModelPolicyPort {
   /**
-   * Get-or-create the immutable snapshot for (role, policyVersion). A version that
-   * already exists with a different provider/model is rejected; rows are never updated.
+   * Verify role/version against inline usage metadata under a transaction lock.
+   * A different provider/model is rejected; this does not create another table row.
    */
   ensure(input: {
     role: string;
@@ -259,7 +286,6 @@ export interface BillingAuditPort {
 export type BillingTransactionRepositories = {
   wallet: BillingWalletPort;
   ledger: CreditLedgerPort;
-  reservation: LegacyReservationPort;
   order: BillingOrderPort;
   payment: PaymentTransactionPort;
   webhook: WebhookEventPort;
@@ -276,3 +302,5 @@ export interface BillingTransactionPort {
 }
 
 export const BILLING_TRANSACTION_PORT = Symbol("BILLING_TRANSACTION_PORT");
+
+export type UsageUpdate = Partial<Parameters<LlmUsagePort["create"]>[0]>;

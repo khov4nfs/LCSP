@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "recipientUserId": "usr_customer_mock",
+      "type": "HUMAN_INPUT_REQUIRED",
+      "assessmentId": "asmt_mock_01",
+      "assessmentName": "Payments Compliance Review",
+      "humanRequestId": "22222222-2222-4222-8222-222222222222",
+      "batchKey": "batch-mock-1",
+      "resolutionState": "OPEN",
+      "questionCountInBatch": 1,
+      "deepLinkPath": "/assessments/asmt_mock_01?requestId=22222222-2222-4222-8222-222222222222",
+      "createdAt": "2026-12-04T10:00:00.000Z",
+      "readAt": null,
+      "resolvedAt": null
+    }
+  ],
+  "total": 1,
+  "unreadCount": 1,
+  "openCount": 1,
+  "hasMore": false,
+  "preferences": {
+    "inAppEnabled": true,
+    "emailEnabled": true,
+    "desktopEnabled": false,
+    "locale": "vi"
+  }
+}

@@ -1,7 +1,9 @@
-import { randomUUID } from "node:crypto";
 import {
   AGENTIC_ASSESSMENT_EVENT_TYPES,
   ASSESSMENT_EVENT_ACTOR_TYPES,
+  DECISION_RESOLUTION_STATES,
+  decisionDependencyIds,
+  HUMAN_RESOLUTION_REQUEST_STATUSES,
   ruleDecisionSchema,
   type RuleDecision,
 } from "@lcsp/contracts/assessment";
@@ -16,19 +18,21 @@ import {
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import { HttpStatus } from "@nestjs/common";
-import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
-import { validateRuleDecision } from "../../../domain/decision-validator.js";
-import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
+import { randomUUID } from "node:crypto";
+import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
+import { evaluateRuleDecisionGate } from "../../../domain/autonomous-decision-gate.js";
+import { canonicalJson, sha256Hex } from "../../../domain/domain-ids.js";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
-import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   AssessmentCaseSupport,
   ROOT_AUDIT_ACTOR,
 } from "../../../infrastructure/persistence/assessment-case-support.service.js";
+import { humanRequestScopeWhere } from "../../../infrastructure/persistence/assessment-human-request-scope.js";
+import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
+import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import {
   SubmitRuleDecisionCommand,
   type SubmitRuleDecisionResult,
@@ -44,6 +48,25 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
     private readonly audit: AuditWriterService,
   ) {}
 
+  /**
+   * Business purpose: Accept one Root-authored rule decision only when its current case and source authority validate.
+   *
+   * Business rules:
+   * - The leased Root owns the semantic finding; pins, source-addressed scope, references and revisions must validate.
+   * - A selected request authorizes writes only for its immutable members; prior coverage and replay keys cannot widen that set.
+   * - Exact native replays retain their original identity but cannot bypass current validation or revive invalidated work.
+   *
+   * Execution flow:
+   * 1. Authorize and lock the case, then verify replay identity and current validation context.
+   * 2. Return an eligible replay, or compare revisions and atomically persist the next decision, its exact support dependency ledger, and coverage.
+   * 3. Append domain and audit records for a newly accepted effect.
+   *
+   * Failure cases:
+   * - Invalid authority, conflicting idempotency, stale revisions or unsupported references reject without partial writes.
+   *
+   * Side effects:
+   * - New decisions supersede prior accepted records and update immutable dependency edges, coverage, events, and audit in one transaction; valid replays write nothing.
+   */
   async execute(
     input: SubmitRuleDecisionCommand,
   ): Promise<SubmitRuleDecisionResult> {
@@ -52,6 +75,12 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
     const requestDigest = sha256Hex(canonicalJson(request));
     return this.prisma.$transaction(async (tx) => {
       const run = await this.authority.authorizeInTx(tx, input);
+      await this.authority.requireSelectedRuleMembershipInTx(
+        tx,
+        run,
+        decision.assessmentRuleId,
+        input.correlationId,
+      );
       const pins = await this.support.loadPins(
         tx,
         input.assessmentId,
@@ -85,11 +114,8 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             { status: HttpStatus.CONFLICT },
           );
         }
-        return {
-          decisionId: replay.decisionId,
-          decisionRevision: replay.decisionRevision,
-          replayed: true,
-        };
+        // A stored effect is still historical truth, but must satisfy current pins and validation
+        // before native replay presents it as a currently supported decision.
       }
 
       const coverage = await this.support.requireCoverage(
@@ -98,13 +124,82 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
         decision.assessmentRuleId,
         input.correlationId,
       );
+      if (
+        coverage.resolutionState ===
+        DECISION_RESOLUTION_STATES.WAITING_FOR_INPUT
+      ) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+          input.correlationId,
+          { status: HttpStatus.CONFLICT },
+        );
+      }
+      const openHumanDependency = await tx.assessmentHumanRequest.findFirst({
+        where: {
+          ...humanRequestScopeWhere(input.assessmentId, [
+            decision.assessmentRuleId,
+          ]),
+          status: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+        },
+        select: { requestId: true },
+      });
+      if (openHumanDependency) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+          input.correlationId,
+          { status: HttpStatus.CONFLICT },
+        );
+      }
+      const auditMember = run.auditRequestId
+        ? await tx.assessmentRuleAuditItem.findUnique({
+            where: {
+              requestId_assessmentRuleId: {
+                requestId: run.auditRequestId,
+                assessmentRuleId: decision.assessmentRuleId,
+              },
+            },
+            select: { reusedDecisionId: true },
+          })
+        : null;
+      if (
+        auditMember?.reusedDecisionId != null &&
+        auditMember.reusedDecisionId === coverage.currentDecisionId &&
+        !replay
+      ) {
+        const reusedDecision = await tx.assessmentRuleDecision.findUnique({
+          where: { decisionId: auditMember.reusedDecisionId },
+          select: { state: true },
+        });
+        if (
+          coverage.resolutionState === DECISION_RESOLUTION_STATES.RESOLVED &&
+          reusedDecision?.state === ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED
+        ) {
+          throw problemException(
+            ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+            input.correlationId,
+            { status: HttpStatus.CONFLICT },
+          );
+        }
+      }
       const context = await this.support.buildValidationContext(tx, {
         assessmentId: input.assessmentId,
         pins,
         decision,
       });
-      const failures = validateRuleDecision(decision, context);
-      if (failures.length > 0) {
+      // Why: Enforce the Server-Owned Autonomous Decision Gate invariant (Req 1).
+      // How: A decision with gateResult.accepted === false MUST NEVER be persisted as accepted,
+      // advance coverage to RESOLVED, or emit DECISION_ACCEPTED.
+      const gateResult = evaluateRuleDecisionGate(decision, context);
+      if (!gateResult.accepted) {
+        const failureTokens = [
+          ...gateResult.validationFailures.map(
+            (failure) => `${failure.code}:${failure.ref}`,
+          ),
+          ...gateResult.semanticFailures,
+          ...gateResult.sufficiency.failedCriteria.map(
+            (c) => `SUFFICIENCY_${c}`,
+          ),
+        ];
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_VALIDATION_FAILED,
           input.correlationId,
@@ -112,13 +207,18 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             status: HttpStatus.UNPROCESSABLE_ENTITY,
             // Meta values are scalar; each entry is "<FAILURE_CODE>:<ref>".
             meta: {
-              failures: failures
-                .map((failure) => `${failure.code}:${failure.ref}`)
-                .join(",")
-                .slice(0, 2000),
+              failures: failureTokens.join(",").slice(0, 2000),
             },
           },
         );
+      }
+
+      if (replay) {
+        return {
+          decisionId: replay.decisionId,
+          decisionRevision: replay.decisionRevision,
+          replayed: true,
+        };
       }
 
       const previous = await tx.assessmentRuleDecision.findFirst({
@@ -152,10 +252,12 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
       }
       const decisionId = randomUUID();
       const decisionRevision = latestRevision + 1;
+      const dependencies = decisionDependencyIds(decision);
       await tx.assessmentRuleDecision.create({
         data: {
           decisionId,
           assessmentId: input.assessmentId,
+          auditRequestId: run.auditRequestId,
           ruleSetVersionId: pins.ruleSetVersionId,
           assessmentRuleId: decision.assessmentRuleId,
           assessmentRuleVersion: decision.assessmentRuleVersion,
@@ -164,10 +266,40 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
           applicability: decision.applicability,
           compliance: decision.compliance,
           repositoryCommit: pins.repositoryCommit,
+          repositorySetDigest: pins.repositorySetDigest,
           caseRevision: pins.caseRevision,
           idempotencyKey: request.idempotencyKey,
           requestDigest,
           decision: decision,
+          dependencyGraphComplete: true,
+        },
+      });
+      if (dependencies.evidenceIds.length > 0) {
+        await tx.assessmentDecisionEvidenceDependency.createMany({
+          data: dependencies.evidenceIds.map((evidenceId) => ({
+            assessmentId: input.assessmentId,
+            decisionId,
+            evidenceId,
+          })),
+        });
+      }
+      if (dependencies.factIds.length > 0) {
+        await tx.assessmentDecisionFactDependency.createMany({
+          data: dependencies.factIds.map((factId) => ({
+            assessmentId: input.assessmentId,
+            decisionId,
+            factId,
+          })),
+        });
+      }
+      // Why: Ensure accepted decisions and their verification traces are transactionally consistent (Req 4).
+      // How: Persist AssessmentDecisionTrace unconditionally inside the same transaction.
+      await tx.assessmentDecisionTrace.create({
+        data: {
+          traceId: randomUUID(),
+          assessmentId: input.assessmentId,
+          decisionId,
+          ...gateResult.traceRecord,
         },
       });
       await this.support.advanceCoverageToResolved(tx, {
@@ -206,6 +338,7 @@ export class SubmitRuleDecisionHandler implements ICommandHandler<SubmitRuleDeci
             assessmentRuleId: decision.assessmentRuleId,
             decisionRevision,
             applicability: decision.applicability,
+            decisionTrace: gateResult.traceRecord,
           },
         },
         tx,

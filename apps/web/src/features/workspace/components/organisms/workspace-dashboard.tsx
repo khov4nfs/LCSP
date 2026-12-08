@@ -1,27 +1,41 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { canCreateAssessment } from "@/lib/api/workspace-client";
-import {
-  useAssessmentsQuery,
-  useWorkspaceQuery,
-} from "@/lib/api/workspace-queries";
-
+import { useWorkspaceQuery } from "@/lib/api/workspace-queries";
 import { appLocale } from "@/lib/locale";
 import type { WorkspaceErrorOutcome } from "../../types/workspace.types";
-import { WorkspaceHeader } from "../molecules/workspace-header";
-import { WorkspaceOverview } from "./workspace-overview";
-import { useWorkspaceRuntime } from "./workspace-runtime-provider";
+import { TrackingDashboard } from "@/features/tracking/components/organisms/tracking-dashboard";
 
+/**
+ * Business purpose:
+ * Host the customer workspace overview page with Frame 15 header actions
+ * ("All assessments", "New assessment") and the Bento Intelligence Dashboard.
+ *
+ * Business rules:
+ * - Redirect when the workspace query returns a redirect outcome (e.g. unauthenticated or workspace selection).
+ * - Gate the "New assessment" CTA by `canCreateAssessment(workspace.user.role)`.
+ *
+ * Execution flow:
+ * 1. Load workspace session context and handle redirect outcomes.
+ * 2. Render page title, subtitle, and contextual navigation actions.
+ * 3. Mount `TrackingDashboard` for live compliance coverage, action queue, and recent assessments.
+ *
+ * Failure cases:
+ * - Surface workspace error outcomes in a destructive Alert without hiding tracking fallback.
+ *
+ * Side effects:
+ * - Navigates on redirect outcome or CTA clicks.
+ */
 export function WorkspaceDashboard() {
   const router = useRouter();
-  const workspaceRuntime = useWorkspaceRuntime();
   const workspaceQuery = useWorkspaceQuery();
-  const assessmentsQuery = useAssessmentsQuery();
 
   useEffect(() => {
     if (workspaceQuery.data?.kind === "redirect") {
@@ -33,17 +47,9 @@ export function WorkspaceDashboard() {
     workspaceQuery.data?.kind === "loaded"
       ? workspaceQuery.data.workspace
       : null;
-  const assessments =
-    assessmentsQuery.data?.kind === "loaded"
-      ? assessmentsQuery.data.assessments
-      : [];
-  const workspaceError = isWorkspaceErrorOutcome(workspaceQuery.data)
+  const error = isWorkspaceErrorOutcome(workspaceQuery.data)
     ? workspaceQuery.data
     : null;
-  const assessmentsError = isWorkspaceErrorOutcome(assessmentsQuery.data)
-    ? assessmentsQuery.data
-    : null;
-  const error = workspaceError ?? assessmentsError;
 
   return (
     <main className="flex flex-1 flex-col gap-6 px-4 py-6 text-foreground lg:px-6">
@@ -57,37 +63,44 @@ export function WorkspaceDashboard() {
           </Alert>
         ) : null}
 
-        {workspace ? (
-          <WorkspaceHeader
-            title={resolveMessage(appLocale, "pages.workspace.pageTitle")}
-            description={resolveMessage(
-              appLocale,
-              "pages.workspace.pageDescription",
-            )}
-            organizationLabel={resolveMessage(
-              appLocale,
-              "pages.workspace.organizationLabel" as MessageKey,
-            )}
-            organizationName={workspace.user.display_name}
-            membershipRoleLabel={resolveMessage(
-              appLocale,
-              "pages.workspace.membershipRoleLabel" as MessageKey,
-            )}
-            membershipRole={workspace.user.role}
-            createAssessmentLabel={resolveMessage(
-              appLocale,
-              "pages.workspace.createAssessment",
-            )}
-            showCreateAssessment={canCreateAssessment(workspace.user.role)}
-            onCreateAssessment={() => router.push("/assessments/new")}
-          />
-        ) : null}
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.tracking.overviewTitle" as MessageKey,
+              )}
+            </h1>
+            {/* Why: Omit the secondary bentoSubtitle line directly below the overview heading per UI cleanup request. */}
+          </div>
 
-        <WorkspaceOverview
-          assessments={assessments}
-          canonicalAssessments={workspaceRuntime.canonicalAssessmentByAssessmentId}
-          connectionState={workspaceRuntime.connectionState}
-        />
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+            <Button
+              render={<Link href="/assessments" />}
+              variant="outline"
+              nativeButton={false}
+            >
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.tracking.allAssessments" as MessageKey,
+              )}
+            </Button>
+            {workspace && canCreateAssessment(workspace.user.role) ? (
+              <Button
+                type="button"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={() => router.push("/assessments/new")}
+              >
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.tracking.newAssessment" as MessageKey,
+                )}
+              </Button>
+            ) : null}
+          </div>
+        </header>
+
+        <TrackingDashboard />
       </div>
     </main>
   );

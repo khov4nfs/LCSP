@@ -21,7 +21,7 @@ from assessment_root.agent import create_assessment_root_agent, root_permissions
 from assessment_root.client import AssessmentApiError
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
-from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, build_root_tools
+from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, _activity_target, build_root_tools
 from test_native_researcher_task_preparation import ScriptedModel
 
 ASSESSMENT = "11111111-1111-4111-8111-111111111111"
@@ -46,6 +46,13 @@ def _call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
     return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}])
 
 
+def complete_root_messages():
+    return [
+        _call("request_finalization", {}, "finalize"),
+        _call("submit_final_report", {"summary": "Verified report.", "findings": [{"assessment_rule_id": "ER-1", "summary": "Verified rule."}]}, "report"),
+    ]
+
+
 class FakeClient:
     """In-memory stand-in for the API tool plane; records every governed call."""
 
@@ -54,8 +61,11 @@ class FakeClient:
         self.lease_token: str | None = None
         self.assessment_id: str | None = None
         self.case_revision = 0
+        self.lifecycle_state = "ACTIVE"
         self.open_requests = open_requests or []
         self.reject_decision: AssessmentApiError | None = None
+        self.rule_set_override: dict[str, Any] | None = None
+        self.legal_texts: dict[tuple[str, str], dict[str, Any]] = {}
 
     def claim(self, assessment_id: str) -> dict[str, Any]:
         self.assessment_id = assessment_id
@@ -79,11 +89,12 @@ class FakeClient:
         return {
             "assessmentId": self.assessment_id,
             "threadId": THREAD,
-            "lifecycleState": "ACTIVE",
+            "lifecycleState": self.lifecycle_state,
             "lifecycleRevision": 2,
             "caseRevision": self.case_revision,
             "decisionScopeId": "ASSESSMENT",
             "repositoryScanJobId": "job-1",
+            "repositoryId": "repository-123",
             "coverage": [
                 {
                     "assessmentRuleId": "ER-1",
@@ -96,11 +107,94 @@ class FakeClient:
             "facts": [],
             "evidence": [],
             "openHumanRequestIds": self.open_requests,
+            "budgetState": {
+                "status": "ADMITTED",
+                "limits": {"maxModelCalls": 100, "maxTotalTokens": 2000000},
+                "cumulativeUsage": {"modelCalls": 0, "totalTokens": 0, "consecutiveTurnsWithoutProgress": 0},
+            },
             **PINS,
+        }
+
+    def legal_source_text(self, document_id: str, locator: str) -> dict[str, Any]:
+        self.calls.append(("legal_text", (document_id, locator)))
+        found = self.legal_texts.get((document_id, locator))
+        if found is None:
+            raise AssessmentApiError(404, "ASSESSMENT_DOMAIN_REQUEST_INVALID", {"reason": "LEGAL_SOURCE_PROVISION_NOT_FOUND"})
+        return found
+
+    def legal_source_search(self, query: str) -> dict[str, Any]:
+        self.calls.append(("legal_search", query))
+        words = query.lower().split()
+        matches = [
+            {"documentId": doc, "locator": loc, "contentSha256": text["contentSha256"], "snippet": text["content"][:80]}
+            for (doc, loc), text in self.legal_texts.items()
+            if all(word in text["content"].lower() for word in words)
+        ]
+        return {"matches": matches, "truncated": False}
+
+    def repository_discovery_summary(self, repository_key: str | None = None) -> dict[str, Any]:
+        self.calls.append(("discovery_summary", repository_key))
+        return {"available": False, "discovery": None}
+
+    def repository_discovery_ranges(
+        self, record_id: str, *, offset: int = 0, limit: int = 25
+    ) -> dict[str, Any]:
+        self.calls.append(("discovery_ranges", (record_id, offset, limit)))
+        return {
+            "recordId": record_id,
+            "contentDigest": "sha256:" + "1" * 64,
+            "total": 0,
+            "offset": offset,
+            "limit": limit,
+            "nextOffset": None,
+            "ranges": [],
+        }
+
+    def repository_discovery_details(
+        self,
+        record_id: str,
+        collection: str,
+        *,
+        offset: int = 0,
+        limit: int = 25,
+    ) -> dict[str, Any]:
+        self.calls.append(
+            ("discovery_details", (record_id, collection, offset, limit))
+        )
+        return {
+            "recordId": record_id,
+            "contentDigest": "sha256:" + "1" * 64,
+            "collection": collection,
+            "total": 0,
+            "offset": offset,
+            "limit": limit,
+            "nextOffset": None,
+            "items": [],
+        }
+
+    def post_repository_discovery(self, body: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("discovery", body))
+        return {
+            "recordId": "66666666-6666-4666-8666-666666666666",
+            "cacheIdentity": body["cacheIdentity"],
+            "contentDigest": body["contentDigest"],
+            "replayed": False,
+        }
+
+    def post_repository_discovery_expansion(
+        self, body: dict[str, Any]
+    ) -> dict[str, Any]:
+        self.calls.append(("discovery_expansion", body))
+        return {
+            "expansionId": "77777777-7777-4777-8777-777777777777",
+            "idempotencyKey": body["idempotencyKey"],
+            "replayed": False,
         }
 
     def rule_set(self) -> dict[str, Any]:
         self.calls.append(("rule_set", None))
+        if self.rule_set_override is not None:
+            return self.rule_set_override
         return {
             "ruleSetVersionId": PINS["ruleSetVersionId"],
             "legalRequirements": [{"legalRequirementId": "LR-1", "title": "t", "proposition": "p"}],
@@ -135,9 +229,32 @@ class FakeClient:
             raise self.reject_decision
         return {"decisionId": "88888888-8888-4888-8888-888888888888", "decisionRevision": 1, "replayed": False}
 
+    def request_finalization(self, body=None):
+        self.calls.append(("finalization", body))
+        self.lifecycle_state = "FINALIZING"
+        return {"lifecycleState": self.lifecycle_state, "blockers": []}
+
+    def post_final_report(self, body):
+        assert self.lifecycle_state == "FINALIZING"
+        self.calls.append(("final_report", body))
+        self.lifecycle_state = "COMPLETE"
+        return {"lifecycleState": self.lifecycle_state, "artifactId": "server-report"}
+
     def post_human_request(self, body: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("human", body))
         return {"requestId": "99999999-9999-4999-8999-999999999999", "caseRevision": self.case_revision, "requestRevision": 0}
+
+    def post_human_requests_batch(self, body: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append(("human_batch", body))
+        requests = []
+        for i, req in enumerate(body.get("requests", [])):
+            req_id = req.get("sourceRequestId") or f"99999999-9999-4999-8999-{i:012d}"
+            requests.append({
+                "requestId": req_id,
+                "caseRevision": self.case_revision,
+                "requestRevision": 0,
+            })
+        return {"requests": requests}
 
     def post_activity(self, body: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("activity", body))
@@ -211,16 +328,87 @@ def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypa
     assert trace.snapshot_and_reset() == ([], 0)
 
 
-def test_repository_tool_activity_never_exposes_arguments_or_source(monkeypatch) -> None:
+def test_repository_tool_activity_exposes_only_the_bounded_target(monkeypatch) -> None:
     events = []
     monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
     trace = SearchTrace()
-    trace.on_tool_start({"name": "read_file"}, "private-path", run_id="call-a", inputs={"file_path": "/private-path"})
+    trace.on_tool_start(
+        {"name": "read_file"}, "private-input", run_id="call-a",
+        inputs={"file_path": "/src/app.py", "content": "private customer source"},
+    )
     trace.on_tool_end("private customer source", run_id="call-a")
-    assert events == [("TOOL_RESULT", {"tool_name": "read_file", "tool_call_id": "call-a", "status": "COMPLETED"})]
+    kind, fields = events[0]
+    assert kind == "TOOL_RESULT"
+    assert {key: fields[key] for key in ("tool_name", "tool_call_id", "status")} == {
+        "tool_name": "read_file", "tool_call_id": "call-a", "status": "COMPLETED",
+    }
+    assert set(fields["data"]) == {"result_count", "duration_ms", "target"}
+    assert fields["data"]["target"] == "/src/app.py"
     trace.on_tool_start({"name": "grep"}, "private query", run_id="call-b")
     trace.on_tool_error(RuntimeError("private failure"), run_id="call-b")
-    assert len(events) == 1
+    assert [fields["status"] for _, fields in events] == ["COMPLETED", "FAILED"]
+    assert "target" not in events[1][1]["data"]
+    assert "private" not in repr(events)
+
+
+def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> None:
+    events = []
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
+    trace = SearchTrace()
+    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "retention days"})
+    trace.on_tool_end('{"results":[1,2,3]}', run_id="a")
+    trace.on_tool_start({"name": "grep"}, "", run_id="b")
+    trace.on_tool_end('{"hasMore":true,"results":[1]}', run_id="b")
+    trace.on_tool_start({"name": "read_file"}, "", run_id="c")
+    trace.on_tool_end("Codebase Memory index is unavailable: boom", run_id="c")
+    trace.on_tool_start({"name": "ls"}, "", run_id="d")
+    trace.on_tool_error(RuntimeError("private"), run_id="d")
+
+    assert [(fields["tool_name"], fields["status"]) for _, fields in events] == [
+        ("grep", "COMPLETED"), ("grep", "TRUNCATED"), ("read_file", "FAILED"), ("ls", "FAILED"),
+    ]
+    assert [fields["data"]["result_count"] for _, fields in events] == [3, 1, 0, 0]
+    assert all(isinstance(fields["data"]["duration_ms"], int) and fields["data"]["duration_ms"] >= 0 for _, fields in events)
+    assert [fields["data"].get("target") for _, fields in events] == ["retention days", None, None, None]
+    assert "private" not in repr(events)
+
+
+def test_activity_target_picks_the_one_displayable_argument_per_tool() -> None:
+    assert _activity_target("read_file", {"file_path": "/src/a.py"}) == "/src/a.py"
+    assert _activity_target("read_file", {"path": "src/a.py"}) == "src/a.py"
+    assert _activity_target("ls", {"path": "/src"}) == "/src"
+    assert _activity_target("glob", {"pattern": "**/*.py"}) == "**/*.py"
+    assert _activity_target("grep", {"pattern": "retention"}) == "retention"
+    assert _activity_target("search_code_text", {"pattern": "notice"}) == "notice"
+    for tool in ("search_code_graph", "trace_call_path", "get_repository_architecture", "task"):
+        assert _activity_target(tool, {"pattern": "x", "file_path": "y"}) is None
+
+
+def test_activity_target_is_one_bounded_line_or_nothing() -> None:
+    assert _activity_target("grep", {"pattern": "  notice \n\t retention "}) == "notice retention"
+    long = _activity_target("grep", {"pattern": "a" * 500})
+    assert long is not None and len(long) == 160 and long.endswith("…")
+    for args in (None, "grep", {}, {"pattern": ""}, {"pattern": "   "}, {"pattern": 7}, {"pattern": ["a"]}):
+        assert _activity_target("grep", args) is None
+
+
+@pytest.mark.parametrize("target", [
+    "Bearer samplecredential123",
+    "token=samplecredential123",
+    "a" * 155 + " Bearer samplecredential123",
+])
+def test_activity_target_omits_credentials_before_stream_redaction_and_truncation(target: str) -> None:
+    # Generic stream redaction removes matched text, so reject the whole target before it runs.
+    assert _activity_target("grep", {"pattern": target}) is None
+
+
+def test_tool_result_events_do_not_change_trace_entries(monkeypatch) -> None:
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: None)
+    trace = SearchTrace()
+    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "notice"})
+    trace.on_tool_end('{"results":[1]}', run_id="a")
+    entries, _ = trace.snapshot_and_reset()
+    assert set(entries[0]) == {"tool", "args", "input", "resultCount", "truncated", "failed"}
 
 
 @pytest.mark.parametrize(
@@ -296,17 +484,60 @@ def test_tool_schemas_expose_no_identity_pin_or_lifecycle_fields(tmp_path) -> No
 
 
 def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(tmp_path) -> None:
-    client = FakeClient()
-    tools = _tools(_run(tmp_path, client))
     evidence = "66666666-6666-4666-8666-666666666666"
+    coverage = "55555555-5555-4555-8555-555555555555"
+
+    class SeededClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self._decision_revision = 0
+
+        def post_decision(self, body: dict[str, Any]) -> dict[str, Any]:
+            res = super().post_decision(body)
+            self._decision_revision += 1
+            return {**res, "decisionRevision": self._decision_revision}
+
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            out["coverage"][0]["decisionRevision"] = self._decision_revision
+            # Provide accepted source + bounded search coverage so local semantic verification passes before testing server pin binding.
+            out["evidence"] = [
+                {
+                    "evidenceId": evidence,
+                    "type": "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {"path": "app.py", "startLine": 1, "endLine": 5, "content": "register_duty = True"},
+                },
+                {
+                    "evidenceId": coverage,
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "grep", "pattern": "register_duty", "scope": ".", "result_count": 1, "truncated": False}],
+                        "inspectedPaths": ["app.py"],
+                        "knownGaps": [],
+                    },
+                },
+            ]
+            return out
+
+    client = SeededClient()
+    tools = _tools(_run(tmp_path, client))
     args = {
         "assessment_rule_id": "ER-1",
         "applicability": "APPLICABLE",
         "rationale": "The duty applies.",
         "legal_context_ids": ["LR-1"],
-        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}],
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage}],
         "criteria": [
-            {"criterion_id": "C-1", "outcome": "MET", "rationale": "Seen.", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}]}
+            {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "Seen.",
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": evidence}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage}],
+            }
         ],
         "compliance": "COMPLIANT",
     }
@@ -330,7 +561,39 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
 
 
 def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
-    client = FakeClient()
+    coverage = "55555555-5555-4555-8555-555555555555"
+
+    class RejectingClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            # Seed valid fact + bounded search coverage so the proposal clears local semantic verification and reaches client.post_decision.
+            out["facts"] = [
+                {
+                    "factId": "77777777-7777-4777-8777-777777777777",
+                    "caseRevision": 0,
+                    "kind": "FACT",
+                    "state": "ACCEPTED",
+                    "authority": "HUMAN_PROVIDED",
+                    "statement": "System is out of scope.",
+                    "evidenceIds": [],
+                }
+            ]
+            out["evidence"] = [
+                {
+                    "evidenceId": coverage,
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 0, "truncated": False}],
+                        "inspectedPaths": ["README.md"],
+                        "knownGaps": [],
+                    },
+                }
+            ]
+            return out
+
+    client = RejectingClient()
     client.reject_decision = AssessmentApiError(
         422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
     )
@@ -342,7 +605,10 @@ def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_pat
                 "applicability": "NOT_APPLICABLE",
                 "rationale": "Out of scope.",
                 "legal_context_ids": ["LR-9"],
-                "references": [{"type": "CONFIRMED_FACT", "id": "77777777-7777-4777-8777-777777777777"}],
+                "references": [
+                    {"type": "CONFIRMED_FACT", "id": "77777777-7777-4777-8777-777777777777"},
+                    {"type": "ASSESSMENT_EVIDENCE", "id": coverage},
+                ],
             }
         )
     )
@@ -432,6 +698,118 @@ def test_failed_search_is_recorded_as_a_coverage_gap(tmp_path) -> None:
     assert body["knownGaps"] == ["The search_code_graph search did not return a usable result."]
 
 
+def test_assessment_context_preserves_explicit_discovery_absence(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+
+    context = json.loads(tools["get_assessment_context"].invoke({}))
+
+    assert context["repositoryDiscovery"] == {
+        "available": False,
+        "discovery": None,
+    }
+    assert ("discovery_summary", None) in client.calls
+
+
+def test_repository_discovery_pages_are_reused_as_non_authoritative_priorities(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+
+    ranges = json.loads(tools["get_repository_discovery_ranges"].invoke({
+        "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
+        "offset": 25,
+        "limit": 10,
+    }))
+    details = json.loads(tools["get_repository_discovery_details"].invoke({
+        "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
+        "collection": "KNOWN_GAPS",
+        "offset": 0,
+        "limit": 5,
+    }))
+
+    assert ranges["ok"] is True and ranges["ranges"] == []
+    assert details["ok"] is True and details["items"] == []
+    assert ("discovery_ranges", ("7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", 25, 10)) in client.calls
+    assert (
+        "discovery_details",
+        ("7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "KNOWN_GAPS", 0, 5),
+    ) in client.calls
+
+
+def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
+    tmp_path,
+) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    raw_query = "customer-secret-notice"
+    run.trace.on_tool_start(
+        {"name": "grep"},
+        "",
+        run_id="expanded-search",
+        inputs={"pattern": raw_query, "path": "/src"},
+    )
+    run.trace.on_tool_end(
+        '{"results":[{"path":"src/retention.py"}],"hasMore":true}',
+        run_id="expanded-search",
+    )
+
+    result = json.loads(
+        tools["record_repository_discovery_expansion"].invoke(
+            {
+                "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
+                "content_digest": "sha256:" + "1" * 64,
+                "reason_code": "COUNTER_EVIDENCE_SEARCH",
+                "reason": "The ranked ranges did not cover the contradictory path.",
+                "assessment_rule_ids": ["ER-1"],
+                "priority_range_ids": ["range-1"],
+            }
+        )
+    )
+
+    assert result["ok"] is True
+    body = next(body for kind, body in client.calls if kind == "discovery_expansion")
+    assert body["trace"]["queries"] == [
+        {
+            "tool": "GREP",
+            "queryDigest": "sha256:"
+            + hashlib.sha256(raw_query.encode("utf-8")).hexdigest(),
+            "resultCount": 1,
+            "truncated": True,
+            "failed": False,
+        }
+    ]
+    assert body["trace"]["inspectedPaths"] == ["src"]
+    assert raw_query not in json.dumps(body)
+    assert body["idempotencyKey"].startswith("discovery-expansion:")
+
+    coverage = json.loads(tools["record_search_coverage"].invoke({}))
+    assert coverage["ok"] is True
+    coverage_body = next(body for kind, body in client.calls if kind == "evidence")
+    assert coverage_body["queries"][0]["query"] == raw_query
+
+
+def test_repository_discovery_expansion_rejects_untraced_model_claims(tmp_path) -> None:
+    client = FakeClient()
+    tools = _tools(_run(tmp_path, client))
+
+    result = json.loads(
+        tools["record_repository_discovery_expansion"].invoke(
+            {
+                "record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5",
+                "content_digest": "sha256:" + "1" * 64,
+                "reason_code": "MISSING_SUPPORT",
+                "reason": "The model says it searched another path.",
+            }
+        )
+    )
+
+    assert result["code"] == "NO_SEARCH_ACTIVITY"
+    assert not any(kind == "discovery_expansion" for kind, _ in client.calls)
+
+
 # ---- the agent graph ------------------------------------------------------------------------------
 
 
@@ -442,6 +820,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     repo = _repo(tmp_path)
     sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
     monkeypatch.setattr(repository_sandbox, "REPOSITORY_ROOT", "/repo")
+    monkeypatch.setattr(repository_sandbox, "REPOSITORY_AGENT_STATE", "/repo/.lcsp/agent")
     monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
     monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
     client = FakeClient()
@@ -454,8 +833,8 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     model = RootScriptedModel(responses=[
         _call("read_file", {"file_path": "/src/retention.py"}, "read"),
         _call("write_file", {"file_path": "/src/new.py", "content": "forbidden"}, "deny"),
-        _call("write_file", {"file_path": "/.lcsp/scratch.txt", "content": "scratch"}, "scratch"),
-        AIMessage(content="done"),
+        _call("write_file", {"file_path": "/.lcsp/agent/scratch.txt", "content": "scratch"}, "scratch"),
+        *complete_root_messages(),
     ])
     agent = create_assessment_root_agent(run=run, model=model, governance=(), graph_tools=[])
     with activation:
@@ -465,7 +844,7 @@ def test_production_root_filesystem_backend_keeps_permissions_without_shell(tmp_
     assert "keep_days = 7" in replies["read"]
     assert "denied" in replies["deny"].lower()
     assert not (repo / "src" / "new.py").exists()
-    assert (repo / ".lcsp" / "scratch.txt").read_text() == "scratch"
+    assert (repo / ".lcsp" / "agent" / "scratch.txt").read_text() == "scratch"
     assert "execute" not in model.bound_tool_names[0]
     assert repository_sandbox.current_repository_backend() is None
 
@@ -484,10 +863,111 @@ def test_root_backend_factory_indexes_the_hydrated_snapshot_for_graph_tools(tmp_
         lambda backend, **_kwargs: order.append(("index", backend is sandbox)),
     )
     client = FakeClient()
+    submitted: list[dict[str, Any]] = []
 
-    sandbox_backend_factory(client.claim(ASSESSMENT), client.context())
+    sandbox_backend_factory(
+        client.claim(ASSESSMENT),
+        client.context(),
+        discovery_sink=submitted.append,
+    )
 
     assert order == ["hydrate", ("index", True)]
+    assert len(submitted) == 1
+    assert submitted[0]["repositoryId"] == "repository-123"
+    assert submitted[0]["contentDigest"] == submitted[0]["discoveryId"]
+
+
+
+@pytest.mark.parametrize(
+    ("override", "should_scan"),
+    [
+        ({}, False),
+        ({"scannerSignature": "sha256:" + "f" * 64}, True),
+        ({"scannerSignature": None}, True),
+        ({"repositoryCommit": "b" * 40}, True),
+        ({"sourcePathPrefix": "other-service"}, True),
+        ({"graphIndexVersion": "old-graph"}, True),
+        ({"repositorySnapshotId": "stale-snapshot"}, True),
+    ],
+)
+def test_root_reuses_only_current_governed_discovery(
+    tmp_path, monkeypatch, override: dict[str, Any], should_scan: bool
+) -> None:
+    """A completed pre-scope artifact skips another scan only with current source, graph and scanner pins."""
+    from types import SimpleNamespace
+    from assessment_root.boundary import sandbox_backend_factory
+    from tools.common.capabilities.platform import codebase_memory, repository_sandbox
+    from tools.common.capabilities.platform import repository_scanner
+
+    sandbox = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: sandbox)
+    monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda _backend, **_pins: None)
+    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda _backend: None)
+    monkeypatch.setattr(
+        codebase_memory,
+        "active_codebase_memory_index",
+        lambda: SimpleNamespace(index_stamp="current-graph"),
+    )
+    scan_calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        repository_scanner,
+        "ensure_repository_discovery",
+        lambda *_a, **kw: (scan_calls.append(kw) or {"repositoryId": "repository-123"}),
+    )
+
+    client = FakeClient()
+    claim = client.claim(ASSESSMENT)
+    context = client.context()
+    expected = {
+        "repositorySnapshotId": context["repositorySnapshotId"],
+        "repositoryId": context["repositoryId"],
+        "repositoryCommit": context["repositoryCommit"],
+        "sourcePathPrefix": context.get("sourcePathPrefix"),
+        "graphIndexVersion": "current-graph",
+        # Compute the actual file signature so the reuse case is valid across scanner revisions.
+        "scannerSignature": "sha256:" + hashlib.sha256(Path(repository_scanner.__file__).read_bytes()).hexdigest(),
+    }
+    expected.update(override)
+    submitted: list[dict[str, Any]] = []
+    messages: list[str] = []
+    sandbox_backend_factory(
+        claim,
+        context,
+        discovery_lookup=lambda: {"available": True, "discovery": expected},
+        discovery_sink=submitted.append,
+        discovery_progress=messages.append,
+    )
+    assert any("source index" in message for message in messages)
+    assert any("Looking for AI features" in message for message in messages) is should_scan
+    assert bool(scan_calls) is should_scan
+    assert bool(submitted) is should_scan
+
+
+def test_root_missing_discovery_falls_back_without_hiding_scan_errors(
+    tmp_path, monkeypatch
+) -> None:
+    """When an exact pre-scope result does not exist, the previous pinned scan path remains live."""
+    from tools.common.capabilities.platform import codebase_memory, repository_sandbox, repository_scanner
+    from assessment_root.boundary import sandbox_backend_factory
+
+    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    monkeypatch.setattr(repository_sandbox, "resolve_repository_thread_backend", lambda _config: backend)
+    monkeypatch.setattr(repository_sandbox, "hydrate_repository", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(codebase_memory, "ensure_codebase_memory_index", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(codebase_memory, "active_codebase_memory_index", lambda: None)
+    monkeypatch.setattr(repository_scanner, "ensure_repository_profile", lambda *_args, **_kwargs: {})
+    scans: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        repository_scanner,
+        "ensure_repository_discovery",
+        lambda *_args, **kwargs: (scans.append(kwargs) or {"ok": True}),
+    )
+    client = FakeClient()
+    claim = client.claim(ASSESSMENT)
+    context = client.context()
+    sandbox_backend_factory(claim, context, discovery_lookup=lambda: {"available": False}, discovery_sink=lambda _: None)
+    assert len(scans) == 1
 
 
 def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_tools(tmp_path) -> None:
@@ -497,7 +977,7 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
         responses=[
             _call("task", {"description": "Where is keep_days used?", "subagent_type": RESEARCHER_NAME}, "t1"),
             AIMessage(content="candidate findings: src/retention.py:3"),  # researcher answer
-            AIMessage(content="root done"),
+            *complete_root_messages(),
         ]
     )
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
@@ -512,13 +992,17 @@ def test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_t
     # The researcher is the only task target and holds no governed assessment tool at all.
     assert not (child_tools & set(ROOT_TOOL_NAMES))
     assert "task" not in child_tools
-    task_tool = next(t for bound in model.bound_tools[:1] for t in bound if getattr(t, "name", "") == "task")
+    model_task_tool = next(t["function"] for bound in model.bound_tools[:1] for t in bound if t.get("function", {}).get("name") == "task")
+    assert RESEARCHER_NAME in model_task_tool["description"]
+    assert model_task_tool["parameters"]["properties"]["subagent_type"]
+    # Registration owns delegate execution; the model receives a concise description copy.
+    task_tool = agent.get_graph().nodes["tools"].data.tools_by_name["task"]
     agent_types = task_tool.description.split("Available agent types", 1)[1].split("Specify subagent_type", 1)[0]
     listed = [line[2:].split(":")[0] for line in agent_types.splitlines() if line.startswith("- ")]
     assert listed == [RESEARCHER_NAME]  # no general-purpose delegate
     # The pinned repository is read-only for Root and researcher alike; only scratch is writable.
     rules = [(p.operations, p.paths, p.mode) for p in root_permissions()]
-    assert rules[-1] == (["write"], ["/**"], "deny")
+    assert rules[-1] == (["write"], ["/.lcsp/**", "/**"], "deny")
 
 
 def test_runner_acknowledges_already_complete_recovery_without_model_or_repository_work() -> None:
@@ -541,7 +1025,7 @@ def test_root_reads_shared_generic_learning_through_its_native_store_only(tmp_pa
     store = InMemoryStore()
     heuristic = promote_reviewed_heuristic(store, PROPOSAL, signature(PROPOSAL), REVIEW_KEY)
     client = FakeClient()
-    model = RootScriptedModel(responses=[_call("retrieve_shared_heuristics", {"query": "search coverage"}, "learning-1"), AIMessage(content="Investigate source; guidance is not evidence.")])
+    model = RootScriptedModel(responses=[_call("retrieve_shared_heuristics", {"query": "search coverage"}, "learning-1"), *complete_root_messages()])
     agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(), checkpointer=InMemorySaver(), store=store, graph_tools=[])
     output = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config={"configurable": {"thread_id": THREAD}})
     messages = [message.content for message in output["messages"] if getattr(message, "name", None) == "retrieve_shared_heuristics"]
@@ -567,7 +1051,7 @@ def test_runner_binds_the_server_thread_and_settles_the_execution(tmp_path) -> N
     model = RootScriptedModel(
         responses=[
             _call("get_assessment_context", {}, "c1"),
-            AIMessage(content="all rules covered"),
+            *complete_root_messages(),
         ]
     )
     result = run_assessment_root(
@@ -625,7 +1109,7 @@ def test_task_delegation_is_reported_as_subagent_activity_with_root_lineage(tmp_
         responses=[
             _call("task", {"description": "look", "subagent_type": RESEARCHER_NAME}, "task-call-1"),
             AIMessage(content="findings"),
-            AIMessage(content="done"),
+            *complete_root_messages(),
         ]
     )
     run_assessment_root(
@@ -658,6 +1142,44 @@ def test_boundary_is_registered_once_and_rejects_malformed_commands() -> None:
     boundary = AssessmentRootBoundary(SimpleNamespace(nestjs_api_base_url="http://x", worker_api_key="k"), client=FakeClient())
     with pytest.raises(NonRetryableAgentBoundaryError):
         boundary.handle({}, "corr")
+
+
+def test_boundary_propagates_command_correlation_to_runtime_client(monkeypatch) -> None:
+    """[RED][ASM-TRACE-01] The outbox trace must survive the Python execution boundary."""
+    import contextlib
+    from types import SimpleNamespace
+
+    from assessment_root.boundary import AssessmentRootBoundary
+
+    constructed = []
+
+    class CapturingRuntimeClient:
+        def __init__(self, base_url, worker_key, *, correlation_id=None):  # noqa: ANN001
+            constructed.append((base_url, worker_key, correlation_id))
+
+        def post_repository_discovery(self, body):  # noqa: ANN001
+            return body
+
+        def repository_discovery_summary(self):
+            return {}
+
+    monkeypatch.setattr("assessment_root.boundary.AssessmentRuntimeClient", CapturingRuntimeClient)
+    monkeypatch.setattr(
+        "assessment_root.boundary.postgres_checkpointer",
+        lambda: contextlib.nullcontext(InMemorySaver()),
+    )
+    monkeypatch.setattr("assessment_root.boundary.get_store", lambda: None)
+    monkeypatch.setattr("assessment_root.execution_policy.root_runner_options", lambda message, client: {})
+
+    boundary = AssessmentRootBoundary(
+        SimpleNamespace(nestjs_api_base_url="http://api", worker_api_key="worker-secret"),
+        runner=lambda client, assessment_id, **kwargs: {"state": "COMPLETED"},
+    )
+
+    boundary.handle({"assessmentId": ASSESSMENT}, "root-command-correlation")
+
+    # The boundary already owns the canonical ID; the client must not replace it.
+    assert constructed == [("http://api", "worker-secret", "root-command-correlation")]
 
 
 def test_boundary_skips_a_held_lease_and_a_stale_delivery_without_error(monkeypatch) -> None:
@@ -694,7 +1216,8 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
         "assessment_rule_id": "ER-1", "question": "Who owns the operational policy?",
         "unresolved_fact": "Operational policy owner", "decision_impact": ["Determines responsibility"],
         "resolution_attempts": ["Reviewed the available sources and accepted facts"],
-    }, "human-call"), AIMessage(content="Investigating the confirmed owner.")])
+        "criterion_ids": ["C-1"],
+    }, "human-call"), *complete_root_messages()])
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
     config = {"configurable": {"thread_id": THREAD}}
     result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
@@ -707,6 +1230,199 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
     calls = [body for kind, body in client.calls if kind == "human"]
     assert len(calls) == 2 and calls[0]["idempotencyKey"] == calls[1]["idempotencyKey"]
     assert run.case_revision == 1 and not agent.get_state(config).next
+
+
+def test_legacy_root_human_batch_checkpoint_replays_under_single_question_policy(tmp_path, monkeypatch) -> None:
+    from langgraph.types import Command
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    class BatchHumanClient(FakeClient):
+        def post_human_requests_batch(self, body):
+            result = super().post_human_requests_batch(body)
+            if self.case_revision == 0:
+                self.open_requests = [r["requestId"] for r in result["requests"]]
+            return result
+
+    client = BatchHumanClient()
+    run = _run(tmp_path, client)
+    saver = InMemorySaver()
+
+    batch_requests = [
+        {
+            "assessment_rule_id": "ER-1",
+            "criterion_ids": ["C-1"],
+            "question": "Who owns the operational policy?",
+            "unresolved_fact": "Operational policy owner",
+            "decision_impact": ["Determines responsibility"],
+            "resolution_attempts": ["Reviewed the repository documentation"],
+        },
+        {
+            "assessment_rule_id": "ER-1",
+            "criterion_ids": ["C-1"],
+            "question": "What is the retention duration?",
+            "unresolved_fact": "Data retention duration",
+            "decision_impact": ["Determines compliance with retention limits"],
+            "resolution_attempts": ["Searched codebase for retention constants"],
+            "dependencies": [
+                {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"]}
+            ],
+        },
+    ]
+
+    model = RootScriptedModel(responses=[
+        _call("open_human_requests_batch", {"requests": batch_requests}, "batch-call"),
+        *complete_root_messages(),
+    ])
+    config = {"configurable": {"thread_id": THREAD}}
+    # Reproduce a saved multi-question checkpoint created before the new admission policy.
+    with monkeypatch.context() as legacy:
+        legacy.setattr(AssessmentCompletionMiddleware, "after_model", lambda self, state, runtime: None)
+        old_agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
+        result = old_agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+
+    # Verifies atomic native interrupt containing all open request IDs
+    interrupt_reqs = result["__interrupt__"][0].value["requestIds"]
+    assert set(interrupt_reqs) == set(client.open_requests)
+    assert len(interrupt_reqs) == 2
+
+    # Resume once resolved
+    client.open_requests = []
+    client.case_revision = 1
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
+    agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
+
+    # Verifies crash/replay idempotency: exact same idempotency keys generated
+    batch_calls = [body for kind, body in client.calls if kind == "human_batch"]
+    assert len(batch_calls) == 2
+    assert [r["idempotencyKey"] for r in batch_calls[0]["requests"]] == [r["idempotencyKey"] for r in batch_calls[1]["requests"]]
+    assert run.case_revision == 1 and not agent.get_state(config).next
+
+
+def test_root_human_batch_tool_validates_anchors_and_bounds(tmp_path) -> None:
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+
+    # Empty batch rejected
+    empty_res = json.loads(tools["open_human_requests_batch"].invoke({"requests": []}))
+    assert empty_res["code"] in {"INVALID_TOOL_ARGUMENTS", "HUMAN_REQUEST_INVALID"}
+
+    # Unanchored item in batch rejected before any API call
+    bad_batch = [
+        {
+            "assessment_rule_id": "ER-1",
+            "question": "Unanchored question?",
+            "unresolved_fact": "Unanchored fact",
+            "decision_impact": ["None"],
+            "resolution_attempts": ["None"],
+        }
+    ]
+    unanchored_res = json.loads(tools["open_human_requests_batch"].invoke({"requests": bad_batch}))
+    assert unanchored_res["code"] == "HUMAN_REQUEST_NOT_ANCHORED"
+    assert not any(kind == "human_batch" for kind, _ in client.calls)
+
+
+def test_root_human_batch_tool_stale_revision_conflict(tmp_path) -> None:
+    class StaleClient(FakeClient):
+        def post_human_requests_batch(self, body):
+            raise AssessmentApiError(409, "CASE_REVISION_STALE", {"currentCaseRevision": 5})
+
+    client = StaleClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+
+    res = json.loads(tools["open_human_requests_batch"].invoke({
+        "requests": [
+            {
+                "assessment_rule_id": "ER-1",
+                "criterion_ids": ["C-1"],
+                "question": "Who owns the policy?",
+                "unresolved_fact": "Policy owner",
+                "decision_impact": ["Owner"],
+                "resolution_attempts": ["Searched docs"],
+            }
+        ]
+    }))
+    assert res["ok"] is False
+    assert res["code"] == "CASE_REVISION_STALE"
+
+
+def test_root_human_batch_tool_unknown_response(tmp_path) -> None:
+    request_id_1 = "99999999-9999-4999-8999-000000000000"
+    request_id_2 = "99999999-9999-4999-8999-000000000001"
+
+    class UnknownBatchClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.requests = [
+                {
+                    "requestId": request_id_1,
+                    "requestRevision": 0,
+                    "status": "OPEN",
+                    "assessmentRuleId": "ER-1",
+                    "resolvedFactId": None,
+                    "checkpointId": "chk-1",
+                    "answers": [{"doesNotKnow": True, "answer": None, "checkpointId": "chk-1", "requestRevision": 0}],
+                },
+                {
+                    "requestId": request_id_2,
+                    "requestRevision": 0,
+                    "status": "RESOLVED",
+                    "assessmentRuleId": "ER-1",
+                    "resolvedFactId": "fact-2",
+                    "checkpointId": "chk-1",
+                    "answers": [{"doesNotKnow": False, "answer": "7 days", "checkpointId": "chk-1", "requestRevision": 0}],
+                },
+            ]
+            self.open_requests = []
+
+        def post_human_requests_batch(self, body):
+            super().post_human_requests_batch(body)
+            return {
+                "requests": [
+                    {"requestId": request_id_1, "caseRevision": self.case_revision, "requestRevision": 0},
+                    {"requestId": request_id_2, "caseRevision": self.case_revision, "requestRevision": 0},
+                ]
+            }
+
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+
+    client = UnknownBatchClient()
+    run = _run(tmp_path, client)
+    run.human_answer_review_checkpoint_id = "chk-1"
+    run.human_answer_review_request_ids = {request_id_1}
+
+    tools = _tools(run)
+    res = json.loads(tools["open_human_requests_batch"].invoke({
+        "requests": [
+            {
+                "assessment_rule_id": "ER-1",
+                "criterion_ids": ["C-1"],
+                "question": "Question 1?",
+                "unresolved_fact": "Fact 1",
+                "decision_impact": ["Impact 1"],
+                "resolution_attempts": ["Attempt 1"],
+                "source_request_id": request_id_1,
+            },
+            {
+                "assessment_rule_id": "ER-1",
+                "criterion_ids": ["C-1"],
+                "question": "Question 2?",
+                "unresolved_fact": "Fact 2",
+                "decision_impact": ["Impact 2"],
+                "resolution_attempts": ["Attempt 2"],
+                "source_request_id": request_id_2,
+            },
+        ]
+    }))
+
+    assert res["ok"] is True
+    assert res["allResolved"] is True
+    req1 = next(r for r in res["requests"] if r["requestId"] == request_id_1)
+    req2 = next(r for r in res["requests"] if r["requestId"] == request_id_2)
+    assert req1["resolved"] is True
+    assert req2["resolved"] is True
 
 
 @pytest.mark.parametrize("rejected", [False, True])
@@ -733,9 +1449,10 @@ def test_unresolvable_fact_tool_blocks_then_resumes_without_reapplying_the_claim
         "assessment_rule_id": "ER-1", "question": "Who owned the historical operational policy?",
         "unresolved_fact": "Historical policy owner", "decision_impact": ["Determines responsibility"],
         "resolution_attempts": ["Reviewed all accepted sources"],
+        "criterion_ids": ["C-1"],
         "unavailability_rationale": "The records were permanently destroyed and no other source exists under the contract.",
         "evidence_ids": ["66666666-6666-4666-8666-666666666666"],
-    }, "blocked-call"), AIMessage(content="Investigating newly recovered facts.")])
+    }, "blocked-call"), *complete_root_messages()])
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
     config = {"configurable": {"thread_id": THREAD}}
     result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
@@ -758,6 +1475,30 @@ def test_production_root_requires_a_durable_checkpointer(monkeypatch) -> None:
     with pytest.raises(RuntimeError, match="required"):
         with postgres_checkpointer():
             pass
+
+
+def test_root_checkpointer_drops_the_prisma_schema_query_parameter(monkeypatch) -> None:
+    """Production: the shared DATABASE_URL ends in ?schema=public and psycopg rejected it on the first Root run."""
+    import contextlib
+    from unittest.mock import MagicMock
+
+    from assessment_root.boundary import postgres_checkpointer
+    from langgraph.checkpoint.postgres import PostgresSaver
+
+    monkeypatch.setenv("LANGGRAPH_CHECKPOINT_DATABASE_URL", "postgresql://u:p@db:5432/lcsp?schema=public&sslmode=disable")
+    opened = []
+
+    def fake_from_conn_string(url):
+        opened.append(url)
+        return contextlib.nullcontext(MagicMock())
+
+    monkeypatch.setattr(PostgresSaver, "from_conn_string", staticmethod(fake_from_conn_string))
+    with postgres_checkpointer():
+        pass
+    from psycopg.conninfo import conninfo_to_dict
+    assert len(opened) == 1
+    assert conninfo_to_dict(opened[0]) == {"user": "u", "password": "p", "dbname": "lcsp", "host": "db", "port": "5432",
+        "sslmode": "disable", "application_name": "lcsp-assessment-root-checkpoint"}
 
 
 def test_root_stop_uses_native_checkpoint_and_same_execution_resume(tmp_path):
@@ -785,7 +1526,7 @@ def test_root_stop_uses_native_checkpoint_and_same_execution_resume(tmp_path):
     client = ControlledClient()
     saver = InMemorySaver()
     backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
-    model = RootScriptedModel(responses=[AIMessage(content="Done")])
+    model = RootScriptedModel(responses=[*complete_root_messages()])
     first = run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (backend, None), model=model, checkpointer=saver, governance=())
     assert first["state"] == "PAUSED"
     assert first["threadId"] == THREAD
@@ -796,10 +1537,204 @@ def test_root_stop_uses_native_checkpoint_and_same_execution_resume(tmp_path):
     replacement = ControlledClient()
     replacement.control = "RUNNING"
     replacement.checkpoint = first["checkpointId"]
-    resumed = run_assessment_root(replacement, ASSESSMENT, backend_factory=lambda *_: (backend, None), model=RootScriptedModel(responses=[AIMessage(content="Done")]), checkpointer=saver, governance=())
+    resumed = run_assessment_root(replacement, ASSESSMENT, backend_factory=lambda *_: (backend, None), model=RootScriptedModel(responses=[*complete_root_messages()]), checkpointer=saver, governance=())
     assert resumed["state"] == "SUCCEEDED"
     assert resumed["threadId"] == first["threadId"]
     assert resumed["executionId"] == first["executionId"]
+
+
+def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeypatch, tmp_path):
+    checkpoint_id = "44444444-4444-4444-8444-444444444444"
+
+    class RetryClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.finishes = []
+
+        def finish(self, state, **metadata):
+            self.finishes.append((state, metadata))
+            return super().finish(state, **metadata)
+
+    class SavedState:
+        def __init__(self, checkpoint, next_nodes=()):
+            configurable = {"thread_id": THREAD}
+            if checkpoint:
+                configurable["checkpoint_id"] = checkpoint
+            self.config = {"configurable": configurable}
+            self.tasks = []
+            self.next = next_nodes
+
+    class FailingAgent:
+        current_checkpoint = None
+
+        def get_state(self, _config):
+            return SavedState(self.current_checkpoint)
+
+        def invoke(self, _packet, *, config, context, durability=None):
+            self.current_checkpoint = checkpoint_id
+            raise RuntimeError("model step failed after graph checkpoint")
+
+    client = RetryClient()
+    agent = FailingAgent()
+    monkeypatch.setattr(
+        "assessment_root.runner.create_assessment_root_agent",
+        lambda **_kwargs: agent,
+    )
+
+    result = run_assessment_root(
+        client,
+        ASSESSMENT,
+        backend_factory=lambda *_: (object(), None),
+        checkpointer=object(),
+        governance=(),
+    )
+
+    assert result["state"] == "FAILED"
+    assert result["checkpointId"] == checkpoint_id
+    assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": "INTERNAL_ERROR"})
+
+
+@pytest.mark.parametrize(
+    ("server_checkpoint", "pending_nodes"),
+    [
+        (None, ("agent",)),
+        ("66666666-6666-4666-8666-666666666666", ("agent",)),
+        (None, ()),
+    ],
+    ids=[
+        "missing-server-checkpoint",
+        "mismatched-server-checkpoint",
+        "unbound-checkpoint-without-pending-work",
+    ],
+)
+def test_failed_claim_does_not_resume_a_checkpoint_the_server_did_not_bind(
+    monkeypatch, tmp_path, server_checkpoint, pending_nodes
+):
+    checkpoint_id = "55555555-5555-4555-8555-555555555555"
+
+    class RetryClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.context_calls = 0
+            self.finishes = []
+
+        def claim(self, assessment_id):
+            return {
+                **super().claim(assessment_id),
+                "resumeCheckpointId": server_checkpoint,
+                "recoveredExecution": False,
+            }
+
+        def context(self):
+            self.context_calls += 1
+            value = super().context()
+            value["lifecycleState"] = (
+                "ACTIVE" if self.context_calls == 1 else "COMPLETE"
+            )
+            return value
+
+        def finish(self, state, **metadata):
+            self.finishes.append((state, metadata))
+            return super().finish(state, **metadata)
+
+    class SavedState:
+        config = {"configurable": {"thread_id": THREAD, "checkpoint_id": checkpoint_id}}
+        tasks = []
+        next = pending_nodes
+
+    class PendingAgent:
+        def __init__(self):
+            self.invocations = []
+
+        def get_state(self, _config):
+            return SavedState()
+
+        def invoke(self, packet, *, config, context, durability=None):
+            self.invocations.append(packet)
+            return {"__interrupt__": ()}
+
+    client = RetryClient()
+    agent = PendingAgent()
+    monkeypatch.setattr(
+        "assessment_root.runner.create_assessment_root_agent",
+        lambda **_kwargs: agent,
+    )
+
+    result = run_assessment_root(
+        client,
+        ASSESSMENT,
+        backend_factory=lambda *_: (object(), None),
+        checkpointer=object(),
+        governance=(),
+    )
+
+    assert result["state"] == "FAILED"
+    assert result["checkpointId"] is None
+    assert agent.invocations == []
+    assert client.finishes[-1] == ("FAILED", {"reason": "CHECKPOINT_NOT_AUTHORIZED"})
+
+
+@pytest.mark.parametrize("lifecycle", ["WAITING_FOR_HUMAN", "BLOCKED"])
+@pytest.mark.parametrize("has_open_request", [True, False])
+def test_human_request_crash_before_interrupt_replays_only_with_server_human_wait(
+    monkeypatch, tmp_path, lifecycle, has_open_request
+):
+    from types import SimpleNamespace
+
+    request_id = "77777777-7777-4777-8777-777777777777"
+    checkpoint_id = "88888888-8888-4888-8888-888888888888"
+
+    class HumanWaitClient(FakeClient):
+        def __init__(self):
+            super().__init__(open_requests=[request_id] if has_open_request else [])
+            self.lifecycle_state = lifecycle
+            self.finishes = []
+
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "lifecycleState": lifecycle}
+
+        def finish(self, state, **metadata):
+            self.finishes.append((state, metadata))
+            return super().finish(state, **metadata)
+
+    class PendingHumanTool:
+        def __init__(self):
+            self.invocations = []
+
+        def get_state(self, _config):
+            return SimpleNamespace(
+                config={"configurable": {"thread_id": THREAD, "checkpoint_id": checkpoint_id}},
+                metadata={
+                    "assessment_id": ASSESSMENT,
+                    "rule_set_version_id": PINS["ruleSetVersionId"],
+                    "repository_snapshot_id": PINS["repositorySnapshotId"],
+                    "repository_commit": PINS["repositoryCommit"],
+                    "source_path_prefix": None,
+                    "assessment_root_audit_request_id": None,
+                },
+                tasks=[], next=("tools",),
+            )
+
+        def invoke(self, packet, *, config, context, durability=None):
+            self.invocations.append(packet)
+            return {"__interrupt__": [SimpleNamespace(value={"requestIds": [request_id]})]}
+
+    client = HumanWaitClient()
+    agent = PendingHumanTool()
+    monkeypatch.setattr("assessment_root.runner.create_assessment_root_agent", lambda **_kwargs: agent)
+    result = run_assessment_root(
+        client, ASSESSMENT, backend_factory=lambda *_: (object(), None),
+        checkpointer=object(), governance=(),
+    )
+
+    if has_open_request:
+        assert result["state"] == "INTERRUPTED"
+        assert agent.invocations == [None]
+        assert client.finishes == [("INTERRUPTED", {"checkpoint_id": checkpoint_id, "request_ids": [request_id]})]
+    else:
+        assert result["state"] == "FAILED"
+        assert result["checkpointId"] is None
+        assert agent.invocations == []
 
 
 def test_stop_arriving_during_model_response_pauses_before_tool_effects(tmp_path):
@@ -839,11 +1774,1796 @@ def test_stop_arriving_during_model_response_pauses_before_tool_effects(tmp_path
     assert len(model.prompts) == 1
     assert not any(kind == "fact" for kind, _ in client.calls)
     client.control = "RUNNING"
-    resumed_model = RootScriptedModel(responses=[AIMessage(content="Done")])
+    resumed_model = RootScriptedModel(responses=[*complete_root_messages()])
     resumed = run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (backend, None),
                                   model=resumed_model, checkpointer=saver, governance=())
     assert resumed["state"] == "SUCCEEDED"
     assert resumed["threadId"] == first["threadId"] == THREAD
     assert resumed["executionId"] == first["executionId"] == EXECUTION
-    assert len(resumed_model.prompts) == 1
+    assert len(resumed_model.prompts) == 2
     assert sum(kind == "fact" for kind, _ in client.calls) == 1
+
+
+def test_invalid_tool_arguments_come_back_as_feedback_and_do_not_end_the_run(tmp_path) -> None:
+    """A fact cited without evidence is a correction for the Root; it used to end the whole run."""
+    from middleware.model_governance import StopSchemaRepairMiddleware
+
+    client = FakeClient()
+    model = RootScriptedModel(responses=[
+        _call("accept_case_fact", {"kind": "USE_CASE", "statement": "A system.", "evidence_ids": []}, "no-evidence"),
+        *complete_root_messages(),
+    ])
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+
+    result = run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (backend, None),
+                                 model=model, checkpointer=InMemorySaver(), governance=(StopSchemaRepairMiddleware(),))
+
+    assert result["state"] == "SUCCEEDED"
+    assert not any(kind == "fact" for kind, _ in client.calls)
+    feedback = json.loads(next(m.content for m in model.prompts[1] if getattr(m, "name", None) == "accept_case_fact"))
+    assert feedback["code"] == "INVALID_TOOL_ARGUMENTS"
+    assert feedback["problems"][0].startswith("evidence_ids:")
+
+
+# ---- legal-source-driven applicability --------------------------------------------------------------------
+
+SOURCE_A = {  # one synthetic legal source ...
+    "requirement": "LR-A",
+    "conditions": ["Applies to a keeper of a public register.", "The register is kept in electronic form."],
+    "exceptions": ["Does not apply to a register kept for private use."],
+    "source": ("DOC-A", "art-2::cl-1"),
+}
+SOURCE_B = {  # ... and an unrelated one, in another language and vocabulary
+    "requirement": "LR-B",
+    "conditions": ["Gilt für Betreiber von Anlagen mit mehr als 50 Beschäftigten."],
+    "exceptions": [],
+    "source": ("DOC-B", "par-7"),
+}
+
+
+def _source_rule_set(spec: dict[str, Any]) -> dict[str, Any]:
+    doc, loc = spec["source"]
+    source = {"documentId": doc, "locator": loc, "contentSha256": "sha256:" + "a" * 64}
+    return {
+        "ruleSetVersionId": PINS["ruleSetVersionId"],
+        "legalRequirements": [{
+            "legalRequirementId": spec["requirement"], "title": "t", "proposition": "p",
+            "applicabilityConditions": spec["conditions"], "qualifiers": [], "exceptions": spec["exceptions"],
+            "sources": [source],
+        }],
+        "assessmentRules": [{
+            "assessmentRuleId": "ER-1", "assessmentRuleVersion": "v1", "concept": "c",
+            "legalRequirementIds": [spec["requirement"]], "criteria": [{"criterionId": "C-1", "statement": "s"}],
+            "sources": [source],
+        }],
+        "contextRelations": [],
+    }
+
+
+@pytest.mark.parametrize("source", [SOURCE_A, SOURCE_B], ids=["register-keepers", "betreiber"])
+def test_get_assessment_rule_exposes_each_legal_source_own_elements_and_sources(tmp_path, source) -> None:
+    client = FakeClient()
+    client.rule_set_override = _source_rule_set(source)
+    tools = _tools(_run(tmp_path, client))
+
+    out = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_id": "ER-1"}))
+
+    texts = [(item["kind"], item["index"], item["text"]) for item in out["applicabilityElements"]]
+    expected = [("APPLICABILITY_CONDITION", i, t) for i, t in enumerate(source["conditions"])] + [
+        ("EXCEPTION", i, t) for i, t in enumerate(source["exceptions"])
+    ]
+    assert texts == expected
+    assert {item["legalRequirementId"] for item in out["applicabilityElements"]} == {source["requirement"]}
+    assert [(s["documentId"], s["locator"]) for s in out["legalSources"]] == [source["source"]]
+
+
+def test_the_pinned_legal_source_is_read_and_searched_through_the_governed_tools(tmp_path) -> None:
+    client = FakeClient()
+    client.legal_texts[("DOC-A", "art-1")] = {
+        "documentId": "DOC-A", "locator": "art-1", "contentSha256": "sha256:" + "b" * 64,
+        "content": "In this instrument a keeper means whoever maintains a public register.",
+    }
+    tools = _tools(_run(tmp_path, client))
+
+    read = json.loads(tools["read_legal_source"].invoke({"document_id": "DOC-A", "locator": "art-1"}))
+    found = json.loads(tools["search_legal_source"].invoke({"query": "keeper register"}))
+    missing = json.loads(tools["read_legal_source"].invoke({"document_id": "DOC-A", "locator": "art-9"}))
+
+    assert read["ok"] and "whoever maintains a public register" in read["content"]
+    assert [(m["documentId"], m["locator"]) for m in found["matches"]] == [("DOC-A", "art-1")]
+    assert missing["ok"] is False and missing["code"] == "ASSESSMENT_DOMAIN_REQUEST_INVALID"
+
+
+def test_submit_rule_decision_carries_the_element_by_element_basis_only_when_given(tmp_path) -> None:
+    reference = {"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}
+    coverage = {"type": "ASSESSMENT_EVIDENCE", "id": "55555555-5555-4555-8555-555555555555"}
+
+    class BasisClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            # Seed accepted source and bounded search coverage so both NOT_APPLICABLE submissions clear local semantic verification.
+            out["evidence"] = [
+                {
+                    "evidenceId": reference["id"],
+                    "type": "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {"path": "storage.py", "startLine": 1, "endLine": 5, "content": "register_public = False"},
+                },
+                {
+                    "evidenceId": coverage["id"],
+                    "type": "SEARCH_COVERAGE",
+                    "state": "ACCEPTED",
+                    "repositoryCommit": COMMIT,
+                    "payload": {
+                        "queries": [{"tool": "grep", "pattern": "register_public", "scope": ".", "result_count": 1, "truncated": False}],
+                        "inspectedPaths": ["storage.py"],
+                        "knownGaps": [],
+                    },
+                },
+            ]
+            return out
+
+    client = BasisClient()
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    base = {
+        "assessment_rule_id": "ER-1", "applicability": "NOT_APPLICABLE", "rationale": "Refuted for this rule.",
+        "legal_context_ids": ["LR-1"], "references": [reference, coverage],
+    }
+
+    tools["submit_rule_decision"].invoke(base)
+    tools["submit_rule_decision"].invoke({**base, "applicability_basis": [{
+        "legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0, "finding": "REFUTED",
+        "rationale": "The cited code shows the register is private.", "references": [reference],
+    }]})
+
+    plain, with_basis = [body for kind, body in client.calls if kind == "decision"]
+    assert "applicabilityBasis" not in plain["decision"]
+    assert with_basis["decision"]["applicabilityBasis"] == [{
+        "legalRequirementId": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0, "finding": "REFUTED",
+        "rationale": "The cited code shows the register is private.",
+        "references": [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "66666666-6666-4666-8666-666666666666"}],
+    }]
+
+
+def test_a_human_question_must_hang_on_a_legal_source_element_or_a_criterion(tmp_path) -> None:
+    client = FakeClient()
+    client.rule_set_override = _source_rule_set(SOURCE_A)
+    run = _run(tmp_path, client)
+    tools = _tools(run)
+    ask = {
+        "assessment_rule_id": "ER-1", "question": "Is the register kept in electronic form?",
+        "unresolved_fact": "Form in which the register is kept", "decision_impact": ["Settles one condition"],
+        "resolution_attempts": ["Searched the repository for storage code"],
+    }
+
+    unanchored = json.loads(tools["open_human_request"].invoke(ask))
+    unknown = json.loads(tools["open_human_request"].invoke({**ask, "condition_ref": {
+        "legal_requirement_id": "LR-A", "kind": "APPLICABILITY_CONDITION", "index": 9,
+    }}))
+
+    assert unanchored["code"] == "HUMAN_REQUEST_NOT_ANCHORED"
+    assert unknown["code"] == "UNKNOWN_APPLICABILITY_ELEMENT"
+    assert not any(kind == "human" for kind, _ in client.calls)  # nothing reached the API
+
+
+def test_an_anchored_human_question_carries_the_legal_source_wording_of_its_element(tmp_path) -> None:
+    from langgraph.types import Command
+
+    class AskingClient(FakeClient):
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            if self.case_revision == 0:
+                self.open_requests = [result["requestId"]]
+            return result
+
+    client = AskingClient()
+    client.rule_set_override = _source_rule_set(SOURCE_A)
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(responses=[_call("open_human_request", {
+        "assessment_rule_id": "ER-1", "question": "Is the register kept in electronic form?",
+        "unresolved_fact": "Form in which the register is kept", "decision_impact": ["Settles one condition"],
+        "resolution_attempts": ["Searched the repository for storage code"],
+        "condition_ref": {"legal_requirement_id": "LR-A", "kind": "APPLICABILITY_CONDITION", "index": 1},
+    }, "anchored"), *complete_root_messages()])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
+    config = {"configurable": {"thread_id": THREAD}}
+
+    result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+
+    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
+    posted = next(body for kind, body in client.calls if kind == "human")
+    assert posted["decisionImpact"][-1] == (
+        "Bears on this condition stated in the legal text: The register is kept in electronic form."
+    )
+    assert "condition_ref" not in posted and "conditionRef" not in posted
+    client.open_requests = []
+    client.case_revision = 1
+    agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
+
+
+def test_generic_runtime_code_names_no_legal_role_category_or_instrument() -> None:
+    """The legal source defines who is regulated and how; the runtime may not know any of it in advance."""
+    root = Path(__file__).resolve().parents[2]
+    forbidden = (
+        "high-risk", "high risk", "medium-risk", "low-risk", "deployer", "provider of",
+        "134/2025", "71/2025", "134-2025", "71-2025", "qh15", "national infrastructure",
+        "ai database", "ai_provider", "ai_deployer", "high_risk",
+    )
+    generic = [
+        *sorted((root / "deepagents" / "assessment_root").glob("*.py")),
+        root / "deepagents" / "assessment_root" / "instructions.md",
+        *sorted((root / "deepagents" / "rule_set_preparation").glob("*.py")),
+        root / "deepagents" / "rule_set_preparation" / "instructions-common.md",
+        root / "deepagents" / "rule_set_preparation" / "instructions-authoring.md",
+        *sorted((root / "apps" / "api" / "src" / "modules" / "assessment").rglob("*.ts")),
+        *sorted((root / "apps" / "api" / "src" / "modules" / "compliance-rule-set").rglob("*.ts")),
+    ]
+    offenders = []
+    # Statutory risk classification and report template copy live in explicit LCSP-437 statutory files
+    # (`assessment-risk-phase.ts`, `assessment-report-v3-pdf-html.ts`, `assessment-report-v3-template-copy.ts`)
+    # and the Mandatory Risk Assessment phase paragraph of instructions.md; compliance rule evaluation stays generic.
+    statutory_excluded = {
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "application" / "services" / "assessment-risk-phase.ts",
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "infrastructure" / "report" / "assessment-report-v3-pdf-html.ts",
+        root / "apps" / "api" / "src" / "modules" / "assessment" / "infrastructure" / "report" / "assessment-report-v3-template-copy.ts",
+    }
+    for path in generic:
+        if path.name.endswith((".spec.ts", ".test.ts")) or path in statutory_excluded:
+            continue
+        raw_text = path.read_text(encoding="utf-8")
+        if path == root / "deepagents" / "assessment_root" / "instructions.md":
+            # Exclude the LCSP-437 statutory risk phase paragraph while keeping rule-evaluation instructions strictly law-agnostic.
+            raw_text = "\n".join(
+                line for line in raw_text.splitlines()
+                if not line.startswith("Mandatory Risk Assessment phase:")
+                and "Keep statutory AI classification" not in line
+            )
+        text = raw_text.lower()
+        offenders += [f"{path.relative_to(root)}: {term}" for term in forbidden if term in text]
+    assert offenders == []
+
+
+def test_root_keeps_unknown_or_noncurrent_source_effect_out_of_current_obligation_reasoning() -> None:
+    root = Path(__file__).resolve().parents[2]
+    instructions = (root / "deepagents" / "assessment_root" / "instructions.md").read_text(encoding="utf-8")
+    assert "only `EFFECTIVE` supports" in instructions
+    assert "`UNKNOWN` stays undetermined" in instructions
+    assert "`REPEALED` and `FUTURE` are not current" in instructions
+
+
+def test_final_report_never_invents_verified_findings_for_omitted_rules(tmp_path):
+    class StrictReportClient(FakeClient):
+        def context(self):
+            value = super().context()
+            value["coverage"].append({**value["coverage"][0], "assessmentRuleId": "ER-2"})
+            return value
+
+        def post_final_report(self, body):
+            self.calls.append(("report_attempt", body))
+            if {row["assessmentRuleId"] for row in body["findings"]} != {"ER-1", "ER-2"}:
+                raise AssessmentApiError(422, "ASSESSMENT_FINAL_REPORT_INVALID", {})
+            return super().post_final_report(body)
+
+    client = StrictReportClient()
+    client.lifecycle_state = "FINALIZING"
+    run = RootRun(client, ASSESSMENT, THREAD, EXECUTION, FilesystemBackend(root_dir=tmp_path, virtual_mode=True))
+    run.adopt_context(client.context())
+    tool = next(tool for tool in build_root_tools(run) if tool.name == "submit_final_report")
+    authored = {"assessment_rule_id": "ER-1", "summary": "The observed safeguard is incomplete."}
+    rejected = json.loads(tool.invoke({"summary": "One finding authored.", "findings": [authored]}))
+    assert rejected["ok"] is False
+    assert client.lifecycle_state == "FINALIZING"
+    attempted = next(body for name, body in client.calls if name == "report_attempt")
+    assert attempted["findings"] == [{"assessmentRuleId": "ER-1", "summary": authored["summary"], "recommendations": []}]
+    complete = [authored, {"assessment_rule_id": "ER-2", "summary": "Applicability was refuted by accepted evidence."}]
+    accepted = json.loads(tool.invoke({"summary": "Both authored findings.", "findings": complete}))
+    assert accepted["ok"] is True
+    assert client.lifecycle_state == "COMPLETE"
+    body = next(body for name, body in client.calls if name == "final_report")
+    assert [row["summary"] for row in body["findings"]] == [row["summary"] for row in complete]
+
+
+def test_initial_context_failure_settles_claimed_root_without_hydrating_repository(tmp_path):
+    class UnavailableContext(FakeClient):
+        def context(self):
+            raise AssessmentApiError(503, "ASSESSMENT_CONTEXT_UNAVAILABLE", {})
+
+    client = UnavailableContext()
+    result = run_assessment_root(client, ASSESSMENT,
+        backend_factory=lambda *_: pytest.fail("context failure must not hydrate the repository"))
+    assert result["state"] == "FAILED"
+    assert result["errorType"] == "AssessmentApiError"
+    assert client.calls == [("claim", ASSESSMENT), ("finish", "FAILED")]
+
+
+@pytest.mark.parametrize("authority", ["EVIDENCE_CITED", "HUMAN_PROVIDED"])
+def test_root_context_preserves_fact_authority_when_reloading_accepted_claims(tmp_path, authority):
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    context = client.context()
+    context["facts"] = [
+        {
+            "factId": "77777777-7777-4777-8777-777777777777",
+            "caseRevision": 1,
+            "kind": "USE_CASE",
+            "state": "ACCEPTED",
+            "authority": authority,
+            "statement": "The README describes persistent examination logs.",
+            "evidenceIds": ["66666666-6666-4666-8666-666666666666"],
+        },
+    ]
+    client.context = lambda: context
+
+    tools = _tools(run)
+    result = json.loads(tools["get_assessment_context"].invoke({}))
+    token = result["contextCollections"]["snapshotToken"]
+    facts = json.loads(tools["get_assessment_context_page"].invoke({
+        "snapshot_token": token,
+        "collection": "facts",
+    }))["items"]
+
+    assert facts == context["facts"]
+    assert client.case_revision == 0
+    assert not any(name == "fact" for name, _ in client.calls)
+
+
+def test_root_context_exposes_runtime_view_limits_and_rejects_wrong_source_pins(tmp_path):
+    client = FakeClient()
+    backend = FilesystemBackend(root_dir=tmp_path, virtual_mode=True)
+    run = RootRun(client, ASSESSMENT, THREAD, EXECUTION, backend)
+    run.adopt_context(client.context())
+    (tmp_path / ".lcsp").mkdir()
+    marker = {"assessmentId": ASSESSMENT, "snapshotId": PINS["repositorySnapshotId"], "commitSha": COMMIT,
+              "sourceCoverage": {"coverageLimited": True, "includedFiles": 12,
+                                 "skippedEntries": [{"path": "models/model.pt", "reason": "FILE_SIZE_LIMIT", "sha256": "a" * 64}]}}
+    (tmp_path / ".lcsp/repository.json").write_text(json.dumps(marker))
+    tool = next(tool for tool in build_root_tools(run) if tool.name == "get_assessment_context")
+    assert json.loads(tool.invoke({}))["repositoryView"] == marker["sourceCoverage"]
+    marker["commitSha"] = "b" * 40
+    (tmp_path / ".lcsp/repository.json").write_text(json.dumps(marker))
+    with pytest.raises(RuntimeError, match="repository view pins"):
+        tool.invoke({})
+
+
+# UNKNOWN responses are audit feedback, never accepted case facts.
+_REVIEW_AUDIT = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+
+
+def _review_audit(audit_id):
+    """Represent the server-frozen rule selection used by offline native review tests."""
+    if audit_id is None:
+        return None
+    return {"requestId": audit_id, "scopeMode": "SELECTED_RULES",
+            "status": "RUNNING", "selectedRuleIds": ["ER-1"]}
+
+
+def _unknown_request(request_id="99999999-9999-4999-8999-999999999999", checkpoint_id="review-checkpoint"):
+    return {"requestId": request_id, "requestRevision": 1, "status": "OPEN",
+            "assessmentRuleId": "ER-1", "criterionIds": ["C-1"],
+            "question": "Who owns the policy?", "unresolvedFact": "Policy owner", "resolvedFactId": None,
+            "checkpointId": checkpoint_id,
+            "decisionImpact": ["Determines responsibility"], "resolutionAttempts": ["Reviewed sources"],
+            "dependencies": [{"assessmentRuleId": "ER-1", "criterionIds": ["C-1"]}],
+            "answers": [{"doesNotKnow": True, "answer": None, "checkpointId": checkpoint_id, "requestRevision": 1}]}
+
+
+@pytest.mark.parametrize("patch", [
+    {"humanAnswerReviewRequired": False},
+    {"resumeCheckpointId": "different-checkpoint"},
+])
+def test_unknown_review_requires_server_flag_and_exact_answer_checkpoint(tmp_path, patch):
+    client = FakeClient(open_requests=[_unknown_request()["requestId"]])
+    run = _run(tmp_path, client)
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [_unknown_request()]}
+    claim = {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint", **patch}
+    if patch.get("humanAnswerReviewRequired") is False:
+        assert run.authorize_human_answer_review(claim, context) is False
+    else:
+        with pytest.raises(RuntimeError, match="human answer review"):
+            run.authorize_human_answer_review(claim, context)
+
+
+def test_root_can_review_uncertainty_proposal_without_resolving_it(tmp_path):
+    row = _unknown_request()
+    row["answers"][0].update(
+        doesNotKnow=False,
+        answer="The source is public. Deployment has not been confirmed.",
+        proposalId="33333333-3333-4333-8333-333333333333",
+        proposalStatus="PENDING_REVIEW",
+        guardFailure="UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW",
+    )
+    client = FakeClient(open_requests=[row["requestId"]])
+    run = _run(tmp_path, client)
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [row]}
+    claim = {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint"}
+    assert run.authorize_human_answer_review(claim, context)
+    assert row["resolvedFactId"] is None
+    row["answers"][0]["guardFailure"] = "CONTRADICTS_PRIOR_HUMAN_FACT"
+    with pytest.raises(RuntimeError, match="human answer review"):
+        run.authorize_human_answer_review(claim, context)
+
+
+def test_unknown_review_requires_latest_unknown_answer_for_every_open_request(tmp_path):
+    client = FakeClient(open_requests=[_unknown_request()["requestId"], "other-request"])
+    run = _run(tmp_path, client)
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [_unknown_request()]}
+    with pytest.raises(RuntimeError, match="human answer review"):
+        run.authorize_human_answer_review(
+            {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint"}, context)
+
+
+@pytest.mark.parametrize("qualified_text", [False, True])
+def test_unknown_response_review_rewaits_without_fact_or_duplicate_question(tmp_path, qualified_text):
+    from langgraph.types import Command
+
+    class UnknownClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            return result
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+
+    client = UnknownClient()
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(responses=[
+        _call("open_human_request", {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+            "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+            "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"]}, "ask"),
+        _call("wait_for_human_requests", {}, "wait"),
+    ])
+    saver = InMemorySaver()
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
+    config = {"configurable": {"thread_id": THREAD}}
+    first = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+    checkpoint = agent.get_state(config).config["configurable"]["checkpoint_id"]
+    client.requests = [_unknown_request(checkpoint_id=checkpoint)]
+    if qualified_text:
+        client.requests[0]["answers"][0].update(
+            doesNotKnow=False,
+            answer="The source is public. Deployment has not been confirmed.",
+            proposalId="33333333-3333-4333-8333-333333333333",
+            proposalStatus="PENDING_REVIEW",
+            guardFailure="UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW",
+        )
+    client.lifecycle_state = "WAITING_FOR_HUMAN"
+    assert run.authorize_human_answer_review(
+        {"humanAnswerReviewRequired": True, "resumeCheckpointId": checkpoint}, client.context())
+    reviewed = agent.invoke(Command(resume={first["__interrupt__"][0].id: {"review": True}}), config)
+    assert reviewed["__interrupt__"][0].value["requestIds"] == client.open_requests
+    assert agent.get_state(config).config["configurable"]["checkpoint_id"] != checkpoint
+    results = [json.loads(m.content) for m in reviewed["messages"] if isinstance(m, ToolMessage) and m.name == "open_human_request"]
+    assert results[-1]["responseKind"] == "UNKNOWN"
+    assert results[-1]["resolved"] is False
+    assert "facts" not in results[-1] and "humanRequest" not in results[-1]
+    assert len(results[-1]["contextSnapshotToken"]) == 64
+    assert results[-1]["request"] == {
+        "requestId": client.requests[0]["requestId"],
+        "requestRevision": 1,
+        "status": "OPEN",
+        "assessmentRuleId": "ER-1",
+        "resolvedFactId": None,
+    }
+    assert client.case_revision == 0
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+    assert len({body["idempotencyKey"] for kind, body in client.calls if kind == "human"}) == 1
+
+
+def test_hitl_resume_stays_bounded_with_large_facts_and_unknown_answer_history(tmp_path):
+    from langgraph.types import Command
+
+    class LargeReviewClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.requests = []
+            self.large_facts = [
+                {
+                    "factId": f"fact-{index}",
+                    "caseRevision": 1,
+                    "kind": "FACT",
+                    "state": "ACCEPTED",
+                    "authority": "HUMAN_PROVIDED",
+                    "statement": "x" * 12000,
+                    "evidenceIds": [],
+                }
+                for index in range(12)
+            ]
+
+        def context(self):
+            return {
+                **super().context(),
+                "facts": self.large_facts,
+                "humanRequests": self.requests,
+            }
+
+    client = LargeReviewClient()
+    request_id = _unknown_request()["requestId"]
+    client.open_requests = [request_id]
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(
+        responses=[
+            _call("wait_for_human_requests", {}, "wait"),
+            _call("wait_for_human_requests", {}, "wait-again"),
+        ]
+    )
+    saver = InMemorySaver()
+    agent = create_assessment_root_agent(
+        run=run, model=model, governance=(), checkpointer=saver, graph_tools=[]
+    )
+    config = {"configurable": {"thread_id": THREAD}}
+    first = agent.invoke(
+        {"messages": [{"role": "user", "content": "Review the pending answer."}]},
+        config,
+    )
+    checkpoint = agent.get_state(config).config["configurable"]["checkpoint_id"]
+    row = _unknown_request(request_id=request_id, checkpoint_id=checkpoint)
+    row["answers"] = [
+        {
+            "doesNotKnow": True,
+            "answer": None,
+            "checkpointId": checkpoint,
+            "requestRevision": 1,
+            "auditNote": "history-" + ("y" * 12000),
+        }
+        for _ in range(10)
+    ]
+    client.requests = [row]
+    client.lifecycle_state = "WAITING_FOR_HUMAN"
+    assert run.authorize_human_answer_review(
+        {"humanAnswerReviewRequired": True, "resumeCheckpointId": checkpoint},
+        client.context(),
+    )
+
+    reviewed = agent.invoke(
+        Command(resume={first["__interrupt__"][0].id: {"review": True}}),
+        config,
+    )
+    result = next(
+        json.loads(message.content)
+        for message in reviewed["messages"]
+        if isinstance(message, ToolMessage)
+        and message.name == "wait_for_human_requests"
+    )
+
+    encoded = json.dumps(result, ensure_ascii=False).encode("utf-8")
+    assert len(encoded) < 4096
+    assert "facts" not in result
+    assert "humanRequest" not in json.dumps(result)
+    assert result["requests"][0]["responseKind"] == "UNKNOWN"
+    assert len(result["contextSnapshotToken"]) == 64
+    assert "contextSnapshotToken" not in result["requests"][0]
+
+
+def test_hitl_resume_many_open_requests_is_byte_bounded_and_losslessly_pageable(tmp_path):
+    from langgraph.types import Command
+
+    request_ids = [
+        f"99999999-9999-4999-8{index:03d}-{index:012d}"
+        for index in range(120)
+    ]
+
+    class MultiReviewClient(FakeClient):
+        def __init__(self):
+            super().__init__(open_requests=request_ids)
+            self.requests = []
+
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+
+    client = MultiReviewClient()
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(
+        responses=[
+            _call("wait_for_human_requests", {}, "wait"),
+            _call("wait_for_human_requests", {}, "wait-again"),
+        ]
+    )
+    saver = InMemorySaver()
+    agent = create_assessment_root_agent(
+        run=run, model=model, governance=(), checkpointer=saver, graph_tools=[]
+    )
+    config = {"configurable": {"thread_id": THREAD}}
+    first = agent.invoke(
+        {"messages": [{"role": "user", "content": "Review all pending answers."}]},
+        config,
+    )
+    checkpoint = agent.get_state(config).config["configurable"]["checkpoint_id"]
+    client.requests = [
+        {
+            **_unknown_request(request_id=request_id, checkpoint_id=checkpoint),
+            "assessmentRuleId": f"ER-{index + 1}",
+        }
+        for index, request_id in enumerate(request_ids)
+    ]
+    client.lifecycle_state = "WAITING_FOR_HUMAN"
+    assert run.authorize_human_answer_review(
+        {"humanAnswerReviewRequired": True, "resumeCheckpointId": checkpoint},
+        client.context(),
+    )
+
+    reviewed = agent.invoke(
+        Command(resume={first["__interrupt__"][0].id: {"review": True}}),
+        config,
+    )
+    first_page = next(
+        json.loads(message.content)
+        for message in reviewed["messages"]
+        if isinstance(message, ToolMessage)
+        and message.name == "wait_for_human_requests"
+    )
+
+    assert len(json.dumps(first_page, ensure_ascii=False).encode("utf-8")) <= 4096
+    assert len(first_page["contextSnapshotToken"]) == 64
+    assert first_page["totalRequests"] == len(request_ids)
+    assert first_page["nextOffset"] is not None
+    assert all("facts" not in row and "humanRequest" not in row for row in first_page["requests"])
+    assert all("contextSnapshotToken" not in row for row in first_page["requests"])
+
+    pages = [first_page]
+    observed = [row["requestId"] for row in first_page["requests"]]
+    offset = first_page["nextOffset"]
+    paging_tool = _tools(run)["get_human_request_resume_page"]
+    while offset is not None:
+        page = json.loads(
+            paging_tool.invoke(
+                {
+                    "snapshot_token": first_page["contextSnapshotToken"],
+                    "offset": offset,
+                    "limit": 50,
+                }
+            )
+        )
+        assert page["ok"] is True
+        assert len(json.dumps(page, ensure_ascii=False).encode("utf-8")) <= 4096
+        assert page["contextSnapshotToken"] == first_page["contextSnapshotToken"]
+        assert page["offset"] == offset
+        observed.extend(row["requestId"] for row in page["requests"])
+        assert all("contextSnapshotToken" not in row for row in page["requests"])
+        next_offset = page["nextOffset"]
+        assert next_offset is None or next_offset > offset
+        offset = next_offset
+        pages.append(page)
+        assert len(pages) < len(request_ids)
+
+    assert observed == sorted(request_ids)
+    assert len(observed) == len(set(observed)) == 120
+
+
+def test_existing_unresolvable_report_uses_authoritative_request_without_opening_duplicate(tmp_path):
+    class ExistingClient(FakeClient):
+        def context(self):
+            return {**super().context(), "humanRequests": [_unknown_request()]}
+        def report_unresolvable_human_fact(self, body):
+            self.calls.append(("unresolvable", body))
+            return {"lifecycleState": "BLOCKED"}
+
+    client = ExistingClient(open_requests=[_unknown_request()["requestId"]])
+    run = _run(tmp_path, client)
+    model = RootScriptedModel(responses=[_call("report_existing_human_fact_unresolvable", {
+        "request_id": _unknown_request()["requestId"], "unavailability_rationale": "Accepted records establish permanent loss.",
+        "evidence_ids": ["66666666-6666-4666-8666-666666666666"]}, "block")])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Review"}]},
+                          {"configurable": {"thread_id": THREAD}})
+    assert result["__interrupt__"][0].value["requestIds"] == client.open_requests
+    body = next(body for kind, body in client.calls if kind == "unresolvable")
+    assert body["humanResolutionRequestId"] == _unknown_request()["requestId"]
+    assert body["expectedRequestRevision"] == 1
+    assert not any(kind == "human" for kind, _ in client.calls)
+
+
+def test_human_request_sharing_maps_dependencies_and_resolved_source_skips_interrupt(tmp_path):
+    class SharedClient(FakeClient):
+        def post_human_request(self, body):
+            self.calls.append(("human", body))
+            return {"requestId": "source-request", "requestRevision": 2, "caseRevision": 1}
+        def context(self):
+            return {**super().context(), "humanRequests": [
+                {**_unknown_request("source-request"), "status": "RESOLVED", "answers": []}]}
+
+    client = SharedClient()
+    run = _run(tmp_path, client)
+    result = _tools(run)["open_human_request"].invoke({
+        "assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+        "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+        "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"],
+        "dependencies": [{"assessment_rule_id": "ER-2", "criterion_ids": ["C-2"]}],
+        "fact_need": {
+            "subject": {"kind": "DEPLOYMENT", "key": "chatbot.production"},
+            "predicate": "operator.legal_entity",
+            "operational_scope": "customer_support",
+            "environment": {"kind": "PRODUCTION", "deployment_key": "prod.eu.1"},
+            "timeframe": {"kind": "CURRENT", "from_time": None, "to_time": None},
+            "value_schema": {"kind": "TEXT", "schema_version": "legal_entity.v1"},
+            "source_investigation_attempts": ["Reviewed repository ownership metadata"],
+            "investigation_discovery_refs": [{
+                "record_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                "content_digest": f"sha256:{'c' * 64}",
+            }],
+            "investigated_range_ids": [f"sha256:{'d' * 64}"],
+        },
+        "source_request_id": "source-request"})
+    body = next(body for kind, body in client.calls if kind == "human")
+    assert body["sourceRequestId"] == "source-request"
+    assert body["dependencies"] == [{"assessmentRuleId": "ER-2", "criterionIds": ["C-2"]}]
+    assert body["factNeed"] == {
+        "subject": {"kind": "DEPLOYMENT", "key": "chatbot.production"},
+        "predicate": "operator.legal_entity",
+        "operationalScope": "customer_support",
+        "environment": {"kind": "PRODUCTION", "deploymentKey": "prod.eu.1"},
+        "timeframe": {"kind": "CURRENT", "from": None, "to": None},
+        "valueSchema": {"kind": "TEXT", "schemaVersion": "legal_entity.v1", "allowedValues": []},
+        "sourceInvestigationAttempts": ["Reviewed repository ownership metadata"],
+        "acceptedEvidenceIds": [],
+        "investigationDiscoveryRefs": [{
+            "recordId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "contentDigest": f"sha256:{'c' * 64}",
+        }],
+        "investigatedRangeIds": [f"sha256:{'d' * 64}"],
+    }
+    assert json.loads(result)["resolved"] is True
+
+
+def test_runner_reviews_unknown_once_and_normal_redelivery_retains_new_wait(tmp_path):
+    class ReviewClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.checkpoint = None
+            self.review = False
+            self.requests = []
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "lifecycleState": self.lifecycle_state,
+                    "resumeCheckpointId": self.checkpoint, "humanAnswerReviewRequired": self.review}
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            self.lifecycle_state = "WAITING_FOR_HUMAN"
+            return result
+        def finish(self, state, **metadata):
+            self.checkpoint = metadata.get("checkpoint_id")
+            self.calls.append(("settlement", {"state": state, **metadata}))
+            return super().finish(state, **metadata)
+
+    client = ReviewClient()
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+    model = RootScriptedModel(responses=[
+        _call("open_human_request", {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+            "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+            "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"]}, "ask"),
+        _call("wait_for_human_requests", {}, "wait"),
+        *complete_root_messages(),
+    ])
+    saver = InMemorySaver()
+    arguments = {"backend_factory": lambda *_: (backend, None), "model": model,
+                 "checkpointer": saver, "governance": ()}
+    first = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert first["state"] == "INTERRUPTED"
+    original_checkpoint = client.checkpoint
+    client.requests = [_unknown_request(checkpoint_id=original_checkpoint)]
+    client.review = True
+    second = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert second["state"] == "INTERRUPTED"
+    assert client.checkpoint != original_checkpoint
+    review_checkpoint = client.checkpoint
+    client.review = False
+    third = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert third["state"] == "INTERRUPTED" and client.checkpoint == review_checkpoint
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+    client.open_requests = []
+    client.case_revision = 1
+    client.lifecycle_state = "ACTIVE"
+    client.requests[0] = {**client.requests[0], "status": "RESOLVED", "resolvedFactId": "accepted-fact"}
+    last = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert last["state"] == "SUCCEEDED"
+    assert last["threadId"] == first["threadId"]
+
+
+@pytest.mark.parametrize("target,patch", [
+    ("request", {"checkpointId": "different-checkpoint"}),
+    ("answer", {"requestRevision": 0}),
+])
+def test_unknown_review_rejects_stale_request_binding(tmp_path, target, patch):
+    row = _unknown_request()
+    if target == "request":
+        row.update(patch)
+    else:
+        row["answers"][-1].update(patch)
+    client = FakeClient(open_requests=[row["requestId"]])
+    run = _run(tmp_path, client)
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [row]}
+    with pytest.raises(RuntimeError, match="human answer review"):
+        run.authorize_human_answer_review(
+            {"humanAnswerReviewRequired": True, "resumeCheckpointId": "review-checkpoint"}, context)
+
+
+@pytest.mark.parametrize("action", ["wait", "report"])
+@pytest.mark.parametrize("audit_id,source_prefix", [
+    (None, None), (_REVIEW_AUDIT, None), (_REVIEW_AUDIT, "projects/chatbot"),
+], ids=["legacy", "selected", "selected-source"])
+def test_review_crash_after_new_checkpoint_recovers_by_settling_only(tmp_path, action, audit_id, source_prefix):
+    class ReviewCrashClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.checkpoint = None
+            self.review_checkpoint = None
+            self.review = False
+            self.recovered = False
+            self.crash = False
+            self.requests = []
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "lifecycleState": self.lifecycle_state,
+                    "resumeCheckpointId": self.checkpoint, "recoveredExecution": self.recovered,
+                    "humanAnswerReviewRequired": self.review,
+                    "humanAnswerReviewCheckpointId": self.review_checkpoint,
+                    "checkpointThreadId": audit_id or THREAD}
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests,
+                    "auditRequest": _review_audit(audit_id), "sourcePathPrefix": source_prefix}
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            self.lifecycle_state = "WAITING_FOR_HUMAN"
+            return result
+        def report_unresolvable_human_fact(self, body):
+            self.calls.append(("unresolvable", body))
+            self.lifecycle_state = "BLOCKED"
+            return {"lifecycleState": "BLOCKED"}
+        def finish(self, state, **metadata):
+            if self.crash:
+                raise RuntimeError("simulated loss after native checkpoint commit")
+            self.checkpoint = metadata.get("checkpoint_id")
+            return super().finish(state, **metadata)
+
+    client = ReviewCrashClient()
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+    request_id = _unknown_request()["requestId"]
+    review_call = _call("wait_for_human_requests", {}, "wait") if action == "wait" else _call(
+        "report_existing_human_fact_unresolvable", {"request_id": request_id,
+        "unavailability_rationale": "Accepted records prove permanent loss.",
+        "evidence_ids": ["66666666-6666-4666-8666-666666666666"]}, "report")
+    model = RootScriptedModel(responses=[
+        _call("open_human_request", {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+            "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+            "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"]}, "ask"),
+        review_call,
+    ])
+    saver = InMemorySaver()
+    arguments = {"backend_factory": lambda *_: (backend, None), "model": model,
+                 "checkpointer": saver, "governance": ()}
+    assert run_assessment_root(client, ASSESSMENT, **arguments)["state"] == "INTERRUPTED"
+    client.review_checkpoint = client.checkpoint
+    client.requests = [_unknown_request(checkpoint_id=client.checkpoint)]
+    client.review = True
+    client.crash = True
+    with pytest.raises(RuntimeError, match="simulated loss"):
+        run_assessment_root(client, ASSESSMENT, **arguments)
+    native_checkpoint = saver.get_tuple({"configurable": {"thread_id": audit_id or THREAD}})
+    committed = native_checkpoint.config["configurable"]["checkpoint_id"]
+    assert native_checkpoint.config["configurable"].get("checkpoint_ns", "") == ""
+    assert native_checkpoint.metadata.get("assessment_root_audit_request_id") == audit_id
+    assert native_checkpoint.metadata.get("source_path_prefix") == source_prefix
+    if audit_id is not None:
+        assert saver.get_tuple({"configurable": {"thread_id": THREAD}}) is None
+    assert committed != client.checkpoint
+    client.crash = False
+    client.recovered = True
+    # BLOCKED recovery never gets permission to reason about UNKNOWN again.
+    client.review = action == "wait"
+    calls_before_recovery = len(model.prompts)
+    result = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert len(model.prompts) == calls_before_recovery
+    assert result["state"] == "INTERRUPTED"
+    assert result["checkpointId"] == committed
+    assert client.checkpoint == committed
+    assert sum(kind == "unresolvable" for kind, _ in client.calls) == (1 if action == "report" else 0)
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize("mismatch", [
+    "execution", "pins", "thread", "pending", "ancestor", "authority",
+    "audit", "source", "claim_thread", "parent_thread",
+])
+@pytest.mark.parametrize("selected", [False, True], ids=["legacy", "selected-source"])
+def test_review_checkpoint_recovery_rejects_foreign_or_unbound_native_wait(tmp_path, mismatch, selected):
+    from types import SimpleNamespace
+    from assessment_root.runner import _review_checkpoint_recovery_authorized
+
+    audit_id = _REVIEW_AUDIT if selected else None
+    source_prefix = "projects/chatbot" if selected else None
+    checkpoint_thread = audit_id or THREAD
+
+    class ScopedReviewClient(FakeClient):
+        def context(self):
+            return {**super().context(), "auditRequest": _review_audit(audit_id),
+                    "sourcePathPrefix": source_prefix}
+
+    client = ScopedReviewClient(open_requests=[_unknown_request()["requestId"]])
+    run = _run(tmp_path, client)
+    metadata = {"assessment_id": ASSESSMENT, "assessment_root_execution_id": EXECUTION,
+                "assessment_root_audit_request_id": audit_id, "source_path_prefix": source_prefix,
+                "rule_set_version_id": PINS["ruleSetVersionId"],
+                "repository_snapshot_id": PINS["repositorySnapshotId"],
+                "repository_commit": PINS["repositoryCommit"], "case_revision": 0}
+    authorized = {"configurable": {"thread_id": checkpoint_thread, "checkpoint_id": "review-checkpoint"}}
+    saved = SimpleNamespace(
+        config={"configurable": {"thread_id": checkpoint_thread, "checkpoint_id": "new-checkpoint"}},
+        metadata=dict(metadata), parent_config=authorized,
+        tasks=[SimpleNamespace(interrupts=[SimpleNamespace(value={"requestIds": client.open_requests})])])
+    ancestor = SimpleNamespace(config=authorized, metadata=dict(metadata), parent_config=None, tasks=[])
+    # The original human wait may have been written by an earlier execution.
+    ancestor.metadata["assessment_root_execution_id"] = "prior-execution"
+    agent = SimpleNamespace(get_state=lambda _config: ancestor)
+    claim = {"recoveredExecution": True, "resumeCheckpointId": "review-checkpoint",
+             "humanAnswerReviewCheckpointId": "review-checkpoint",
+             "checkpointThreadId": checkpoint_thread}
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [_unknown_request()]}
+    assert _review_checkpoint_recovery_authorized(agent, saved, claim, context, run)
+    if mismatch == "execution":
+        saved.metadata["assessment_root_execution_id"] = "foreign-execution"
+    elif mismatch == "pins":
+        saved.metadata["repository_commit"] = "b" * 40
+    elif mismatch == "thread":
+        saved.config["configurable"]["thread_id"] = "foreign-thread"
+    elif mismatch == "pending":
+        saved.tasks[0].interrupts[0].value["requestIds"] = ["foreign-request"]
+    elif mismatch == "ancestor":
+        ancestor.config = {"configurable": {"thread_id": checkpoint_thread, "checkpoint_id": "unrelated-checkpoint"}}
+    elif mismatch == "authority":
+        claim["humanAnswerReviewCheckpointId"] = None
+    elif mismatch == "audit":
+        ancestor.metadata["assessment_root_audit_request_id"] = "foreign-audit"
+    elif mismatch == "source":
+        saved.metadata["source_path_prefix"] = "other/project"
+    elif mismatch == "claim_thread":
+        claim["checkpointThreadId"] = "foreign-thread"
+    else:
+        saved.parent_config = {"configurable": {"thread_id": "foreign-thread", "checkpoint_id": "review-checkpoint"}}
+    assert not _review_checkpoint_recovery_authorized(agent, saved, claim, context, run)
+
+
+def test_failed_unknown_review_retries_native_work_under_new_execution(tmp_path):
+    class FailedReviewClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.checkpoint = None
+            self.review_checkpoint = None
+            self.producer = None
+            self.execution = EXECUTION
+            self.review = False
+            self.requests = []
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "executionId": self.execution,
+                    "lifecycleState": self.lifecycle_state, "resumeCheckpointId": self.checkpoint,
+                    "humanAnswerReviewRequired": self.review,
+                    "humanAnswerReviewCheckpointId": self.review_checkpoint,
+                    "humanAnswerReviewExecutionId": self.producer}
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            self.lifecycle_state = "WAITING_FOR_HUMAN"
+            return result
+        def finish(self, state, **metadata):
+            self.checkpoint = metadata.get("checkpoint_id")
+            if state == "FAILED":
+                self.producer = self.execution
+            return super().finish(state, **metadata)
+
+    client = FailedReviewClient()
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+    model = RootScriptedModel(responses=[
+        _call("open_human_request", {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+            "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+            "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"]}, "ask")])
+    saver = InMemorySaver()
+    arguments = {"backend_factory": lambda *_: (backend, None), "model": model,
+                 "checkpointer": saver, "governance": ()}
+    first = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert first["state"] == "INTERRUPTED"
+    original_checkpoint = client.checkpoint
+    client.review_checkpoint = original_checkpoint
+    client.requests = [_unknown_request(checkpoint_id=original_checkpoint)]
+    client.review = True
+    failed = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert failed["state"] == "FAILED" and client.checkpoint != original_checkpoint
+    # A second graceful model failure must remain recoverable across producer segments.
+    client.execution = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+    model.responses.append(_call("get_assessment_context", {}, "reload"))
+    failed_again = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert failed_again["state"] == "FAILED"
+    second_failed_checkpoint = client.checkpoint
+    assert saver.get_tuple({"configurable": {"thread_id": THREAD}}).metadata["assessment_root_execution_id"] == client.execution
+    client.execution = "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    model.responses.append(_call("wait_for_human_requests", {}, "wait"))
+    resumed = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert resumed["state"] == "INTERRUPTED"
+    assert client.checkpoint != second_failed_checkpoint
+    assert client.requests[0]["checkpointId"] == original_checkpoint
+    assert client.case_revision == 0
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize("mismatch", ["producer", "unfinished_without_review"])
+def test_failed_review_checkpoint_requires_prior_producer_and_continuation_authority(tmp_path, mismatch):
+    from types import SimpleNamespace
+    from assessment_root.runner import _review_checkpoint_recovery_authorized
+
+    client = FakeClient(open_requests=[_unknown_request()["requestId"]])
+    run = _run(tmp_path, client)
+    run.execution_id = "new-retry-execution"
+    metadata = {"assessment_id": ASSESSMENT, "assessment_root_execution_id": EXECUTION,
+                "rule_set_version_id": PINS["ruleSetVersionId"],
+                "repository_snapshot_id": PINS["repositorySnapshotId"],
+                "repository_commit": PINS["repositoryCommit"], "case_revision": 0}
+    origin = {"configurable": {"thread_id": THREAD, "checkpoint_id": "review-checkpoint"}}
+    saved = SimpleNamespace(
+        config={"configurable": {"thread_id": THREAD, "checkpoint_id": "failed-checkpoint"}},
+        metadata=metadata, parent_config=origin, tasks=[], next=("model",))
+    ancestor = SimpleNamespace(config=origin, metadata={**metadata, "assessment_root_execution_id": "prior-owner"},
+                               parent_config=None, tasks=[], next=())
+    agent = SimpleNamespace(get_state=lambda _config: ancestor)
+    claim = {"resumeCheckpointId": "failed-checkpoint", "humanAnswerReviewCheckpointId": "review-checkpoint",
+             "humanAnswerReviewExecutionId": EXECUTION, "humanAnswerReviewRequired": True,
+             "recoveredExecution": False}
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [_unknown_request()]}
+    assert _review_checkpoint_recovery_authorized(agent, saved, claim, context, run)
+    if mismatch == "producer":
+        claim["humanAnswerReviewExecutionId"] = "foreign-producer"
+    else:
+        claim["humanAnswerReviewRequired"] = False
+    assert not _review_checkpoint_recovery_authorized(agent, saved, claim, context, run)
+
+
+@pytest.mark.parametrize("loss", ["graceful", "abrupt"])
+def test_blocked_report_side_effect_before_interrupt_replays_only_native_tool(tmp_path, monkeypatch, loss):
+    import assessment_root.tools as root_tools
+
+    class BlockedToolClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.checkpoint = None
+            self.origin = None
+            self.producer = None
+            self.execution = EXECUTION
+            self.review = False
+            self.requests = []
+            self.report_count = 0
+            self.recovered = False
+        def claim(self, assessment_id):
+            return {**super().claim(assessment_id), "executionId": self.execution,
+                    "lifecycleState": self.lifecycle_state, "resumeCheckpointId": self.checkpoint,
+                    "humanAnswerReviewCheckpointId": self.origin,
+                    "humanAnswerReviewExecutionId": self.producer,
+                    "humanAnswerReviewRequired": self.review, "recoveredExecution": self.recovered}
+        def context(self):
+            return {**super().context(), "humanRequests": self.requests}
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            self.lifecycle_state = "WAITING_FOR_HUMAN"
+            return result
+        def report_unresolvable_human_fact(self, body):
+            self.calls.append(("unresolvable", body))
+            self.report_count += 1
+            self.lifecycle_state = "BLOCKED"
+            return {"lifecycleState": "BLOCKED", "replayed": self.report_count > 1}
+        def finish(self, state, **metadata):
+            self.checkpoint = metadata.get("checkpoint_id")
+            if state == "FAILED":
+                self.producer = self.execution
+            return super().finish(state, **metadata)
+
+    client = BlockedToolClient()
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+    model = RootScriptedModel(responses=[
+        _call("open_human_request", {"assessment_rule_id": "ER-1", "criterion_ids": ["C-1"],
+            "question": "Who owns the policy?", "unresolved_fact": "Policy owner",
+            "decision_impact": ["Determines responsibility"], "resolution_attempts": ["Reviewed sources"]}, "ask"),
+        _call("report_existing_human_fact_unresolvable", {"request_id": _unknown_request()["requestId"],
+            "unavailability_rationale": "Accepted records prove permanent loss.",
+            "evidence_ids": ["66666666-6666-4666-8666-666666666666"]}, "report"),
+    ])
+    saver = InMemorySaver()
+    arguments = {"backend_factory": lambda *_: (backend, None), "model": model,
+                 "checkpointer": saver, "governance": ()}
+    assert run_assessment_root(client, ASSESSMENT, **arguments)["state"] == "INTERRUPTED"
+    client.origin = client.checkpoint
+    client.requests = [_unknown_request(checkpoint_id=client.origin)]
+    client.review = True
+    native_interrupt = root_tools.interrupt
+    def lose_before_interrupt(value):
+        if client.lifecycle_state == "BLOCKED":
+            if loss == "abrupt":
+                raise KeyboardInterrupt("simulated process loss before native report interrupt")
+            raise RuntimeError("simulated loss before native report interrupt")
+        return native_interrupt(value)
+    monkeypatch.setattr(root_tools, "interrupt", lose_before_interrupt)
+    if loss == "abrupt":
+        with pytest.raises(KeyboardInterrupt, match="simulated process loss"):
+            run_assessment_root(client, ASSESSMENT, **arguments)
+    else:
+        failed = run_assessment_root(client, ASSESSMENT, **arguments)
+        assert failed["state"] == "FAILED"
+    assert client.lifecycle_state == "BLOCKED"
+    assert client.report_count == 1
+    failed_checkpoint = client.checkpoint
+    client.review = False
+    if loss == "graceful":
+        client.execution = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+    else:
+        client.recovered = True
+    monkeypatch.setattr(root_tools, "interrupt", native_interrupt)
+    prompts_before = len(model.prompts)
+    recovered = run_assessment_root(client, ASSESSMENT, **arguments)
+    assert recovered["state"] == "INTERRUPTED"
+    persisted = saver.get_tuple({"configurable": {"thread_id": THREAD}})
+    assert recovered["checkpointId"] == persisted.config["configurable"]["checkpoint_id"]
+    assert any(write[1] == "__interrupt__" for write in persisted.pending_writes)
+    assert len(model.prompts) == prompts_before
+    assert client.report_count == 2
+    assert client.case_revision == 0 and client.open_requests == [_unknown_request()["requestId"]]
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize("kind", ["foreign_request", "decision", "mixed_batch"])
+def test_blocked_wait_recovery_excludes_other_native_tool_work(kind):
+    from types import SimpleNamespace
+    from assessment_root.runner import _blocked_wait_tool_replay_allowed
+
+    request_id = _unknown_request()["requestId"]
+    call = {"name": "report_existing_human_fact_unresolvable", "args": {"request_id": request_id,
+            "unavailability_rationale": "Accepted proof of loss.", "evidence_ids": ["accepted-evidence"]}, "id": "report"}
+    saved = SimpleNamespace(next=("tools",), tasks=[SimpleNamespace(name="tools")],
+                            values={"messages": [AIMessage(content="", tool_calls=[call])]})
+    context = {"lifecycleState": "BLOCKED", "openHumanRequestIds": [request_id]}
+    assert _blocked_wait_tool_replay_allowed(saved, context)
+    if kind == "foreign_request":
+        call["args"]["request_id"] = "foreign-request"
+    elif kind == "decision":
+        call["name"] = "submit_rule_decision"
+    else:
+        saved.values["messages"] = [AIMessage(content="", tool_calls=[
+            call, {"name": "get_assessment_context", "args": {}, "id": "other"}])]
+    if kind != "mixed_batch":
+        saved.values["messages"] = [AIMessage(content="", tool_calls=[call])]
+    assert not _blocked_wait_tool_replay_allowed(saved, context)
+
+
+def test_review_recovery_original_checkpoint_can_predate_unrelated_accepted_fact(tmp_path):
+    from types import SimpleNamespace
+    from assessment_root.runner import _review_checkpoint_recovery_authorized
+
+    client = FakeClient(open_requests=[_unknown_request()["requestId"]])
+    client.case_revision = 1
+    run = _run(tmp_path, client)
+    pins = {"assessment_id": ASSESSMENT, "assessment_root_execution_id": EXECUTION,
+            "rule_set_version_id": PINS["ruleSetVersionId"], "repository_snapshot_id": PINS["repositorySnapshotId"],
+            "repository_commit": PINS["repositoryCommit"]}
+    origin = {"configurable": {"thread_id": THREAD, "checkpoint_id": "review-checkpoint"}}
+    saved = SimpleNamespace(config={"configurable": {"thread_id": THREAD, "checkpoint_id": "new-wait"}},
+        metadata={**pins, "case_revision": 1}, parent_config=origin,
+        tasks=[SimpleNamespace(interrupts=[SimpleNamespace(value={"requestIds": client.open_requests})])])
+    original = SimpleNamespace(config=origin, metadata={**pins, "case_revision": 0}, parent_config=None)
+    claim = {"recoveredExecution": True, "resumeCheckpointId": "review-checkpoint",
+             "humanAnswerReviewCheckpointId": "review-checkpoint"}
+    context = {**client.context(), "lifecycleState": "WAITING_FOR_HUMAN", "humanRequests": [_unknown_request()]}
+    assert _review_checkpoint_recovery_authorized(SimpleNamespace(get_state=lambda _: original), saved, claim, context, run)
+    saved.metadata["case_revision"] = 0
+    assert not _review_checkpoint_recovery_authorized(SimpleNamespace(get_state=lambda _: original), saved, claim, context, run)
+
+
+# Immutable repository subtree boundaries apply before any source evidence or resume.
+def _scoped_root_run(tmp_path, *, prefix="src"):
+    client = FakeClient()
+    original_context = client.context
+    client.context = lambda: {**original_context(), "sourcePathPrefix": prefix}
+    run = _run(tmp_path, client)
+    root = tmp_path / "repo"
+    (root / "other").mkdir()
+    (root / "other/secret.py").write_text("foreign = True\n")
+    (root / ".lcsp").mkdir()
+    marker = {"assessmentId": ASSESSMENT, "snapshotId": PINS["repositorySnapshotId"], "commitSha": COMMIT,
+              "sourcePathPrefix": prefix, "sourceCoverage": {"sourcePathPrefix": prefix, "coverageLimited": False,
+              "includedFiles": 1, "skippedEntries": [], "sourceScopeExcludedEntryCount": 1,
+              "sourceScopeExcludedEntries": [{"path": "other/secret.py", "reason": "SOURCE_SCOPE_EXCLUDED"}],
+              "sourceScopeExclusionsTruncated": False}}
+    (root / ".lcsp/repository.json").write_text(json.dumps(marker))
+    return run, client, marker
+
+
+@pytest.mark.parametrize("path", [
+    "other/secret.py", "src-other/secret.py", "src/../other/secret.py", "src//retention.py",
+    "src\\\\retention.py", "src/%2e%2e/secret.py", " src/retention.py", ".lcsp/repository.json",
+])
+def test_scoped_source_citation_rejects_foreign_or_ambiguous_path_before_io(tmp_path, monkeypatch, path):
+    run, client, _ = _scoped_root_run(tmp_path)
+    monkeypatch.setattr(run.backend, "download_files", lambda *_: pytest.fail("rejected path must not read any source"))
+    result = json.loads(_tools(run)["cite_repository_source"].invoke({"path": path, "start_line": 1, "end_line": 1}))
+    assert result["code"] == "SOURCE_PATH_OUTSIDE_SCOPE" and result["sourcePathPrefix"] == "src"
+    assert not any(name == "evidence" for name, _ in client.calls)
+
+
+def test_scoped_source_keeps_repository_relative_path_and_hash(tmp_path):
+    run, client, _ = _scoped_root_run(tmp_path)
+    result = json.loads(_tools(run)["cite_repository_source"].invoke(
+        {"path": "/src/retention.py", "start_line": 3, "end_line": 3}))
+    assert result["ok"] is True and result["path"] == "src/retention.py"
+    evidence = next(body for name, body in client.calls if name == "evidence")
+    assert evidence["path"] == "src/retention.py"
+    assert evidence["excerptSha256"] == "sha256:" + hashlib.sha256(b"keep_days = 7").hexdigest()
+
+
+def test_scoped_root_context_hides_sibling_names_but_preserves_exclusion_count(tmp_path):
+    run, _, _ = _scoped_root_run(tmp_path)
+    result = json.loads(_tools(run)["get_assessment_context"].invoke({}))
+    assert result["sourcePathPrefix"] == result["repositoryView"]["sourcePathPrefix"] == "src"
+    assert result["repositoryView"]["sourceScopeExcludedEntryCount"] == 1
+    assert "sourceScopeExcludedEntries" not in result["repositoryView"]
+    assert "other/secret.py" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("mismatch", ["missing_marker", "legacy_marker", "wrong_coverage"])
+def test_scoped_source_requires_matching_runtime_marker_and_coverage(tmp_path, mismatch):
+    run, client, marker = _scoped_root_run(tmp_path)
+    path = tmp_path / "repo/.lcsp/repository.json"
+    if mismatch == "missing_marker":
+        path.unlink()
+    else:
+        if mismatch == "legacy_marker":
+            marker.pop("sourcePathPrefix")
+        else:
+            marker["sourceCoverage"]["sourcePathPrefix"] = "other"
+        path.write_text(json.dumps(marker))
+    with pytest.raises(RuntimeError, match="repository"):
+        _tools(run)["cite_repository_source"].invoke({"path": "src/retention.py", "start_line": 1, "end_line": 1})
+    assert not any(name == "evidence" for name, _ in client.calls)
+
+
+def test_root_cannot_change_its_source_scope_on_context_refresh(tmp_path):
+    run, client, _ = _scoped_root_run(tmp_path)
+    with pytest.raises(RuntimeError, match="source scope changed"):
+        run.adopt_context({**client.context(), "sourcePathPrefix": None})
+
+
+def test_scoped_search_trace_and_graph_emit_only_authorized_scope(tmp_path):
+    run, client, _ = _scoped_root_run(tmp_path)
+    for entry in [
+        {"tool": "grep", "args": {"path": "/src", "pattern": "keep_days"}, "resultCount": 1},
+        {"tool": "read_file", "args": {"file_path": "/src/retention.py"}, "resultCount": 4},
+        {"tool": "search_code_graph", "args": {"name_pattern": "retain"}, "resultCount": 0},
+    ]:
+        run.trace.record(entry)
+    result = json.loads(_tools(run)["record_search_coverage"].invoke({"inspected_entry_points": ["src/retention.py"]}))
+    assert result["ok"] is True
+    evidence = next(body for name, body in client.calls if name == "evidence")
+    assert evidence["scopes"] == [
+        {"kind": "SOURCE_DIRECTORY", "path": "src"}, {"kind": "SOURCE_FILE", "path": "src/retention.py"},
+        {"kind": "GRAPH_INDEX", "path": "src"},
+    ]
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("grep", {"path": ".", "pattern": "secret"}),
+    ("glob", {"path": "/", "pattern": "*.py"}),
+    ("read_file", {"file_path": "other/secret.py"}),
+    ("ls", {"path": "src-other"}),
+])
+def test_out_of_scope_search_trace_cannot_become_coverage(tmp_path, tool, args):
+    run, client, _ = _scoped_root_run(tmp_path)
+    run.trace.record({"tool": tool, "args": args, "resultCount": 1})
+    result = json.loads(_tools(run)["record_search_coverage"].invoke({}))
+    assert result["code"] == "SOURCE_PATH_OUTSIDE_SCOPE"
+    assert "explicit path" in result["hint"]
+    assert not any(name == "evidence" for name, _ in client.calls)
+
+
+@pytest.mark.parametrize("saved_scope", [None, "other"])
+def test_scoped_resume_rejects_legacy_or_foreign_checkpoint_before_graph_invocation(tmp_path, monkeypatch, saved_scope):
+    from types import SimpleNamespace
+    import assessment_root.runner as runner
+
+    run, client, _ = _scoped_root_run(tmp_path)
+    original_claim = client.claim
+    client.claim = lambda assessment_id: {**original_claim(assessment_id), "resumeCheckpointId": "old-checkpoint"}
+    saved = SimpleNamespace(config={"configurable": {"checkpoint_id": "old-checkpoint"}},
+                            metadata={} if saved_scope is None else {"source_path_prefix": saved_scope})
+    graph = SimpleNamespace(get_state=lambda *_: saved, invoke=lambda *_args, **_kwargs: pytest.fail("stale scope must not invoke the graph"))
+    monkeypatch.setattr(runner, "create_assessment_root_agent", lambda **_: graph)
+    result = runner.run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (run.backend, None), checkpointer=object())
+    assert result["state"] == "FAILED" and result["errorType"] == "NativeCheckpointAuthorizationError"
+    assert result["checkpointId"] is None
+    assert client.calls[-1] == ("finish", "FAILED")
+
+
+def test_scoped_native_checkpoints_retain_source_prefix(tmp_path):
+    run, client, _ = _scoped_root_run(tmp_path)
+    saver = InMemorySaver()
+    model = RootScriptedModel(responses=complete_root_messages())
+    result = run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (run.backend, None),
+                                 checkpointer=saver, model=model, governance=())
+    assert result["state"] == "SUCCEEDED"
+    saved = saver.get_tuple({"configurable": {"thread_id": THREAD}})
+    assert saved.metadata["source_path_prefix"] == "src"
+
+def test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconciliation(tmp_path):
+    client = FakeClient()
+    # A malicious/premature sibling call must not run before the child result exists.
+    premature = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": "Find retention paths", "subagent_type": RESEARCHER_NAME}, "id": "mixed-task"},
+        {"name": "request_finalization", "args": {}, "id": "mixed-finalize"},
+    ])
+    model = RootScriptedModel(responses=[
+        premature,
+        _call("task", {"description": "Find retention paths", "subagent_type": RESEARCHER_NAME}, "isolated-task"),
+        AIMessage(content="UNRESOLVED: no supporting source span"),
+        *complete_root_messages(),
+    ])
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]},
+                          config={"configurable": {"thread_id": THREAD}})
+    rejected = [m for m in result["messages"] if isinstance(m, ToolMessage)
+                and m.tool_call_id in {"mixed-task", "mixed-finalize"}]
+    assert len(rejected) == 2
+    assert all(json.loads(m.content)["reason"] == "INVALID_RESEARCH_BATCH" for m in rejected)
+    assert sum(kind == "finalization" for kind, _ in client.calls) == 1
+    assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
+
+
+@pytest.mark.parametrize(("task_count", "rejected"), [(4, False), (5, True)])
+def test_root_allows_at_most_four_research_tasks_in_one_turn(tmp_path, task_count, rejected):
+    from assessment_root.agent import AssessmentCompletionMiddleware
+
+    middleware = AssessmentCompletionMiddleware(_run(tmp_path, FakeClient()))
+    response = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": str(index), "subagent_type": RESEARCHER_NAME}, "id": f"task-{index}"}
+        for index in range(task_count)
+    ])
+    feedback = middleware.after_model({"messages": [response]}, None)
+    assert (feedback is not None) == rejected
+
+
+def test_four_native_researchers_overlap_and_keep_distinct_lineage(tmp_path):
+    from threading import Barrier
+    from langchain_core.outputs import ChatGeneration, ChatResult
+    from middleware.usage_metering import _active_agent_role
+
+    ready = Barrier(4, timeout=5)
+
+    class ParallelResearchModel(RootScriptedModel):
+        def _generate(self, messages, **kwargs):
+            if _active_agent_role.get() == RESEARCHER_NAME:
+                # A serial delegate or lost role context cannot satisfy this barrier.
+                ready.wait()
+                return ChatResult(generations=[ChatGeneration(message=AIMessage(content="Unverified lead"))])
+            return super()._generate(messages, **kwargs)
+
+    batch = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": f"Inspect path {index}", "subagent_type": RESEARCHER_NAME}, "id": f"task-{index}"}
+        for index in range(4)
+    ])
+    client = FakeClient()
+    result = run_assessment_root(
+        client, ASSESSMENT,
+        backend_factory=lambda *_: (FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True), None),
+        model=ParallelResearchModel(responses=[batch, *complete_root_messages()]),
+        governance=(),
+    )
+    assert result["state"] == "SUCCEEDED"
+    activity = [body for kind, body in client.calls if kind == "activity"]
+    started = [event for event in activity if event["labelKey"] == "assessment.activity.taskStarted"]
+    finished = [event for event in activity if event["labelKey"] == "assessment.activity.taskFinished"]
+    assert len(started) == len(finished) == 4
+    assert len({event["executionId"] for event in started}) == 4
+    assert {event["executionId"] for event in started} == {event["executionId"] for event in finished}
+    assert all(event["parentExecutionId"] == EXECUTION for event in activity)
+
+
+def test_benchmark_no_delegation_removes_native_task_without_removing_root_tools(tmp_path):
+    client = FakeClient()
+    model = RootScriptedModel(responses=complete_root_messages())
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[],
+                                         delegation_enabled=False)
+    agent.invoke({"messages": [{"role": "user", "content": "Investigate directly"}]},
+                 config={"configurable": {"thread_id": THREAD}})
+    assert set(ROOT_TOOL_NAMES) <= set(model.bound_tool_names[0])
+    assert "task" not in model.bound_tool_names[0]
+    assert "task" not in agent.get_graph().nodes["tools"].data.tools_by_name
+
+
+@pytest.mark.production_instruction_bundle
+def test_delegated_report_contract_is_loaded_from_registered_assets():
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    bundle = production_runtime_bundle(fresh=True)
+    root = bundle.instruction("assessment-root.system")
+    child = bundle.instruction("repository-researcher.system")
+    for label in ("QUESTION", "FINDINGS", "COUNTEREVIDENCE", "COVERAGE", "UNRESOLVED"):
+        assert label in root and label in child
+    assert "independently re-read its supporting and contrary spans" in root
+    assert "authenticated runtime-traced searches and reads" in root
+    assert "Root-confirmed material evidence" in root
+    assert "do not silently pick one" in child
+    assert "candidate leads only" in child
+
+@pytest.mark.parametrize("scenario_id", ["distributed-support", "unsupported-child", "conflicting-child"])
+def test_native_task_reconciliation_technical_fixture(tmp_path, scenario_id):
+    """Exercise native reads and governed evidence minting, not model accuracy."""
+    fixture_path = Path(__file__).parent / "fixtures" / "assessment_researcher_isolation" / "reconciliation.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    scenario = next(row for row in fixture["cases"] if row["id"] == scenario_id)
+    root = tmp_path / "repo"
+    for path, content in scenario["files"].items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    client = FakeClient()
+    run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD,
+                  execution_id=EXECUTION, backend=FilesystemBackend(root_dir=root, virtual_mode=True))
+    run.adopt_context(client.context())
+    spans = scenario.get("expectedSpans", [])
+    responses = [_call("task", {"description": "Inspect bounded technical behavior in /src",
+                                "subagent_type": RESEARCHER_NAME}, "task-fixture")]
+    # The real native child performs the reads, but its report remains model-authored.
+    for i, path in enumerate(scenario["files"]):
+        responses.append(_call("read_file", {"file_path": "/" + path}, f"child-read-{i}"))
+    responses.append(AIMessage(content=scenario.get("childReport", json.dumps({
+        "QUESTION": "Bounded technical behavior", "FINDINGS": spans[:1],
+        "COUNTEREVIDENCE": spans[1:] if scenario_id == "conflicting-child" else [],
+        "COVERAGE": list(scenario["files"]), "UNRESOLVED": ["actual operation"],
+    }))))
+    # Re-read and cite only actual spans in the Root; probe an invalid child locator through the
+    # governed tool to prove a fabricated path cannot create accepted evidence.
+    for i, span in enumerate(spans):
+        responses.extend([
+            _call("read_file", {"file_path": "/" + span["path"]}, f"root-read-{i}"),
+            _call("cite_repository_source", {"path": span["path"], "start_line": span["startLine"],
+                                             "end_line": span["endLine"]}, f"root-cite-{i}"),
+        ])
+    if scenario_id == "unsupported-child":
+        responses.append(_call("cite_repository_source", {"path": "src/missing.py", "start_line": 1,
+                                                          "end_line": 3}, "invalid-child-cite"))
+    # The fake API permits finalization to end the scripted graph; this is not a legal verdict test.
+    model = RootScriptedModel(responses=[*responses, *complete_root_messages()])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Inspect technical fixture"}]},
+                          config={"configurable": {"thread_id": THREAD}})
+    evidence = [body for kind, body in client.calls if kind == "evidence"]
+    assert {(b["path"], b["startLine"], b["endLine"]) for b in evidence} == {
+        (span["path"], span["startLine"], span["endLine"]) for span in spans
+    }
+    for body in evidence:
+        lines = scenario["files"][body["path"]].splitlines()
+        excerpt = "\n".join(lines[body["startLine"] - 1:body["endLine"]])
+        assert body["excerptSha256"] == "sha256:" + hashlib.sha256(excerpt.encode()).hexdigest()
+    assert not any(kind in {"fact", "decision"} for kind, _ in client.calls)
+    if scenario_id == "unsupported-child":
+        rejected = next(m for m in result["messages"] if isinstance(m, ToolMessage)
+                        and m.tool_call_id == "invalid-child-cite")
+        assert json.loads(rejected.content)["code"] == "FILE_NOT_FOUND"
+    assert not (set(model.bound_tool_names[1]) & set(ROOT_TOOL_NAMES))
+
+
+@pytest.mark.parametrize(
+    ("blocked_tool", "blocked_args"),
+    [
+        ("request_finalization", {}),
+        ("accept_case_fact", {"kind": "USE_CASE", "statement": "Unverified", "evidence_ids": ["ev-1"]}),
+        (
+            "submit_rule_decision",
+            {
+                "assessment_rule_id": "ER-1",
+                "applicability": "NOT_APPLICABLE",
+                "rationale": "Unverified",
+                "legal_context_ids": ["LR-1"],
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}],
+                "criteria": [],
+            },
+        ),
+    ],
+)
+def test_mixed_native_delegation_turn_rejects_sibling_decision_fact_or_finalize(
+    tmp_path, blocked_tool: str, blocked_args: dict[str, Any]
+) -> None:
+    """Verify mixed task + decision/fact/finalization turns are rejected atomically before execution."""
+    client = FakeClient()
+    premature = AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "task", "args": {"description": "Inspect retention", "subagent_type": RESEARCHER_NAME}, "id": "mix-task"},
+            {"name": blocked_tool, "args": blocked_args, "id": "mix-sibling"},
+        ],
+    )
+    model = RootScriptedModel(
+        responses=[
+            premature,
+            _call("task", {"description": "Inspect retention", "subagent_type": RESEARCHER_NAME}, "solo-task"),
+            AIMessage(content="UNRESOLVED: no supporting source span"),
+            *complete_root_messages(),
+        ]
+    )
+    agent = create_assessment_root_agent(
+        run=_run(tmp_path, client), model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[]
+    )
+    result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config={"configurable": {"thread_id": THREAD}})
+    rejected = [m for m in result["messages"] if isinstance(m, ToolMessage) and m.tool_call_id in {"mix-task", "mix-sibling"}]
+    assert len(rejected) == 2
+    assert all(json.loads(m.content)["reason"] == "INVALID_RESEARCH_BATCH" for m in rejected)
+    assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
+    assert sum(kind == "finalization" for kind, _ in client.calls) == 1
+
+
+def test_delegated_coverage_authority_distinguishes_child_reads_from_root_material_evidence(tmp_path) -> None:
+    """Distinguish authenticated delegated SearchTrace coverage from Root-confirmed material evidence."""
+    repo_root = tmp_path / "repo"
+    (repo_root / "src").mkdir(parents=True)
+    (repo_root / "src" / "config.py").write_text("KEEP_DAYS = 7\n", encoding="utf-8")
+    (repo_root / "src" / "uninspected.py").write_text("SECRET = 1\n", encoding="utf-8")
+    client = FakeClient()
+    backend = FilesystemBackend(root_dir=repo_root, virtual_mode=True)
+    # Child reads src/config.py (authenticated delegated execution), claims src/uninspected.py in text only,
+    # then Root records coverage (proving child read != Root material evidence) before Root re-reads and cites.
+    child_report = json.dumps({
+        "QUESTION": "Inspect retention configuration under /src",
+        "FINDINGS": [{"claim": "KEEP_DAYS is 7", "span": "src/config.py:1-1", "call_chain": "config.KEEP_DAYS"}],
+        "COUNTEREVIDENCE": [],
+        "COVERAGE": ["src/config.py", "src/uninspected.py"],
+        "UNRESOLVED": ["actual production retention schedule"],
+    })
+    model = RootScriptedModel(
+        responses=[
+            _call("task", {"description": "Inspect /src/config.py", "subagent_type": RESEARCHER_NAME}, "t-cov"),
+            _call("read_file", {"file_path": "/src/config.py"}, "child-read-1"),
+            AIMessage(content=child_report),
+            _call("record_search_coverage", {"inspected_entry_points": ["src/config.py", "src/uninspected.py"]}, "cov-1"),
+            _call("read_file", {"file_path": "/src/config.py"}, "root-read-1"),
+            _call("cite_repository_source", {"path": "src/config.py", "start_line": 1, "end_line": 1}, "root-cite-1"),
+            *complete_root_messages(),
+        ]
+    )
+    result = run_assessment_root(
+        client, ASSESSMENT, backend_factory=lambda *_: (backend, None),
+        checkpointer=InMemorySaver(), model=model, governance=(),
+    )
+    assert result["state"] == "SUCCEEDED"
+    # TaskLineage emitted SUBAGENT TASK start/finish around the delegated task.
+    task_activities = [b for kind, b in client.calls if kind == "activity" and b.get("actorType") == "SUBAGENT"]
+    assert len(task_activities) == 2
+    # SearchTrace captured the child's actual read_file on src/config.py, but NOT uninspected.py from report text.
+    evidence_calls = [b for kind, b in client.calls if kind == "evidence"]
+    coverage_ev = next(b for b in evidence_calls if b["type"] == "SEARCH_COVERAGE")
+    assert coverage_ev["inspectedEntryPoints"] == ["src/config.py"]
+    assert {s["path"] for s in coverage_ev["scopes"]} == {"src/config.py"}
+    # Only Root's cite_repository_source minted REPOSITORY_SOURCE evidence (after cov-1); child-only read minted none.
+    repo_ev = [b for b in evidence_calls if b["type"] == "REPOSITORY_SOURCE"]
+    assert len(repo_ev) == 1 and repo_ev[0]["path"] == "src/config.py"
+    call_kinds = [kind for kind, _ in client.calls]
+    cov_idx = next(i for i, (k, b) in enumerate(client.calls) if k == "evidence" and b["type"] == "SEARCH_COVERAGE")
+    cite_idx = next(i for i, (k, b) in enumerate(client.calls) if k == "evidence" and b["type"] == "REPOSITORY_SOURCE")
+    assert cov_idx < cite_idx, f"Expected coverage before Root cite, got {call_kinds}"
+
+
+def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gate(tmp_path) -> None:
+    """Verify Root inspects child output, re-reads in order, links both distinct evidence IDs, and is blocked by completion gate."""
+    class GatedFakeClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self._ev_seq = 0
+
+        def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+            self.calls.append(("evidence", body))
+            self._ev_seq += 1
+            return {
+                "evidenceId": f"66666666-6666-4666-8666-{self._ev_seq:012d}",
+                "state": "ACCEPTED",
+                "replayed": False,
+            }
+
+        def request_finalization(self):
+            self.calls.append(("finalization", None))
+            return {"lifecycleState": "ACTIVE", "blockers": ["UNRESOLVED_SELECTED_RULE"]}
+
+    repo_root = tmp_path / "repo"
+    (repo_root / "src").mkdir(parents=True)
+    (repo_root / "src" / "config.py").write_text("ENABLED = True\n", encoding="utf-8")
+    (repo_root / "src" / "main.py").write_text(
+        "from config import ENABLED\ndef run():\n    return None\n    if ENABLED:\n        audit()\n",
+        encoding="utf-8",
+    )
+    client = GatedFakeClient()
+    run = RootRun(
+        client=client, assessment_id=ASSESSMENT, thread_id=THREAD, execution_id=EXECUTION,
+        backend=FilesystemBackend(root_dir=repo_root, virtual_mode=True),
+    )
+    run.adopt_context(client.context())
+    child_report = json.dumps({
+        "QUESTION": "Does run() enforce audit() when ENABLED=True?",
+        "FINDINGS": [{"claim": "ENABLED=True enables audit", "span": "src/config.py:1-1", "call_chain": "config.ENABLED -> main.run"}],
+        "COUNTEREVIDENCE": [{"affected_claim": "ENABLED=True enables audit", "span": "src/main.py:1-5", "explanation": "Early return None makes audit() unreachable"}],
+        "COVERAGE": ["src/config.py", "src/main.py"],
+        "UNRESOLVED": ["production deployment"],
+    })
+    ev_id_config = "66666666-6666-4666-8666-000000000001"
+    ev_id_main = "66666666-6666-4666-8666-000000000002"
+    model = RootScriptedModel(
+        responses=[
+            _call("task", {"description": "Check audit enforcement in /src", "subagent_type": RESEARCHER_NAME}, "t-contra"),
+            _call("read_file", {"file_path": "/src/config.py"}, "c-read-1"),
+            _call("read_file", {"file_path": "/src/main.py"}, "c-read-2"),
+            AIMessage(content=child_report),
+            _call("read_file", {"file_path": "/src/config.py"}, "r-read-1"),
+            _call("read_file", {"file_path": "/src/main.py"}, "r-read-2"),
+            _call("cite_repository_source", {"path": "src/config.py", "start_line": 1, "end_line": 1}, "r-cite-1"),
+            _call("cite_repository_source", {"path": "src/main.py", "start_line": 1, "end_line": 5}, "r-cite-2"),
+            _call("accept_case_fact", {
+                "kind": "USE_CASE",
+                "statement": "ENABLED=True is configured, but run() returns None before audit() so audit is unreachable.",
+                "evidence_ids": [ev_id_config, ev_id_main],
+            }, "r-fact-1"),
+            _call("request_finalization", {}, "r-fin-blocked"),
+            # Use open_human_request with valid schema after finalization blocker so the graph pauses at HITL.
+            _call("open_human_request", {
+                "assessment_rule_id": "ER-1",
+                "question": "Is the assessed system deployed in production?",
+                "unresolved_fact": "Production deployment status",
+                "decision_impact": ["Determines operative scope"],
+                "resolution_attempts": ["Checked config.py and main.py"],
+                "criterion_ids": ["C-1"],
+            }, "r-hitl-1"),
+        ]
+    )
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Inspect audit"}]}, config={"configurable": {"thread_id": THREAD}})
+    msgs = result["messages"]
+    tool_msgs = [m for m in msgs if isinstance(m, ToolMessage)]
+    task_msg = next(m for m in tool_msgs if m.tool_call_id == "t-contra")
+    assert "Early return None makes audit() unreachable" in task_msg.content
+    r_read_1 = next(m for m in tool_msgs if m.tool_call_id == "r-read-1")
+    r_read_2 = next(m for m in tool_msgs if m.tool_call_id == "r-read-2")
+    assert "ENABLED = True" in r_read_1.content
+    assert "return None" in r_read_2.content
+    # Root reads occurred strictly after task output and before both citations and the reconciled fact.
+    idx_by_id = {m.tool_call_id: i for i, m in enumerate(tool_msgs)}
+    assert idx_by_id["t-contra"] < idx_by_id["r-read-1"] < idx_by_id["r-read-2"] < idx_by_id["r-cite-1"] < idx_by_id["r-cite-2"] < idx_by_id["r-fact-1"]
+    # Outgoing fact links both distinct supporting and contrary accepted evidence IDs.
+    fact_body = next(b for kind, b in client.calls if kind == "fact")
+    assert fact_body["evidenceIds"] == [ev_id_config, ev_id_main]
+    assert "returns None before audit()" in fact_body["statement"]
+    # Completion gate blocked finalization; no unsupported decision or final report was emitted.
+    fin_msg = json.loads(next(m for m in tool_msgs if m.tool_call_id == "r-fin-blocked").content)
+    assert fin_msg["blockers"] == ["UNRESOLVED_SELECTED_RULE"]
+    assert not any(kind in {"decision", "final_report"} for kind, _ in client.calls)
+    assert "__interrupt__" in result
+
+
+def test_negative_control_unresolved_material_dependency_triggers_hitl_and_blocks_completion(tmp_path) -> None:
+    """Negative control: fabricated child span + unresolved material fact must pause for HITL, never finalize."""
+    client = FakeClient()
+    backend = FilesystemBackend(root_dir=_repo(tmp_path), virtual_mode=True)
+    child_report = json.dumps({
+        "QUESTION": "Verify encryption and retention enforcement",
+        "FINDINGS": [
+            {"claim": "Retention is 7 days", "span": "src/retention.py:1-4", "call_chain": "retention.keep_days"},
+            {"claim": "Encryption enabled", "span": "src/missing.py:1-3", "call_chain": "missing.encrypt"},
+        ],
+        "COUNTEREVIDENCE": [],
+        "COVERAGE": ["src/retention.py"],
+        "UNRESOLVED": ["Whether production operator deletes records after 7 days"],
+    })
+    model = RootScriptedModel(
+        responses=[
+            _call("task", {"description": "Check retention and encryption", "subagent_type": RESEARCHER_NAME}, "t-neg"),
+            _call("read_file", {"file_path": "/src/retention.py"}, "c-read"),
+            AIMessage(content=child_report),
+            _call("read_file", {"file_path": "/src/retention.py"}, "r-read"),
+            _call("cite_repository_source", {"path": "src/retention.py", "start_line": 3, "end_line": 3}, "r-cite"),
+            _call("cite_repository_source", {"path": "src/missing.py", "start_line": 1, "end_line": 3}, "r-bad-cite"),
+            _call("open_human_request", {
+                "assessment_rule_id": "ER-1",
+                "question": "Does the production operator delete records after 7 days?",
+                "unresolved_fact": "Production operator record deletion practice",
+                "decision_impact": ["Determines retention criterion compliance"],
+                "resolution_attempts": ["Checked src/retention.py and rejected fabricated src/missing.py"],
+                "criterion_ids": ["C-1"],
+            }, "r-hitl"),
+        ]
+    )
+    result = run_assessment_root(
+        client, ASSESSMENT, backend_factory=lambda *_: (backend, None),
+        checkpointer=InMemorySaver(), model=model, governance=(),
+    )
+    assert result["state"] == "INTERRUPTED"
+    assert not any(kind in {"fact", "decision", "final_report"} for kind, _ in client.calls)
+    assert any(kind == "human" for kind, _ in client.calls)
+    assert any(kind == "evidence" and b.get("path") == "src/retention.py" for kind, b in client.calls)
+
+
+def test_researcher_read_only_permissions_and_shared_memory_boundary(tmp_path) -> None:
+    """Verify repository-researcher has no governed/shared-memory tools and child repository writes are denied."""
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    # Exercise an actual write_file attempt inside the repository-researcher child subgraph.
+    model = RootScriptedModel(
+        responses=[
+            _call("task", {"description": "Inspect retention.py", "subagent_type": RESEARCHER_NAME}, "t-perm"),
+            _call("write_file", {"file_path": "/src/retention.py", "content": "hacked = True\n"}, "c-write-deny"),
+            AIMessage(content="QUESTION: retention\nFINDINGS: none\nCOUNTEREVIDENCE: none\nCOVERAGE: none\nUNRESOLVED: write denied"),
+            *complete_root_messages(),
+        ]
+    )
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Check permissions"}]}, config={"configurable": {"thread_id": THREAD}})
+    child_tools = set(model.bound_tool_names[1])
+    assert not (child_tools & set(ROOT_TOOL_NAMES))
+    assert "retrieve_shared_heuristics" not in child_tools
+    assert "task" not in child_tools
+    deny_rule = root_permissions()[-1]
+    assert (deny_rule.operations, deny_rule.paths, deny_rule.mode) == (["write"], ["/.lcsp/**", "/**"], "deny")
+    # Child's write_file attempt was denied and the repository file remained untouched.
+    assert (tmp_path / "repo" / "src" / "retention.py").read_text(encoding="utf-8").startswith("a = 1")
+
+
+def test_final_report_transports_agent_risk_reasoning_without_user_rating(tmp_path):
+    client = FakeClient()
+    client.lifecycle_state = "FINALIZING"
+    run = _run(tmp_path, client)
+    run.adopt_context(client.context())
+    tools = _tools(run)
+    dimension = {"level": "HIGH", "rationale": "Synthetic pinned evidence.",
+                 "fact_ids": [], "evidence_ids": ["66666666-6666-4666-8666-666666666666"]}
+    result = json.loads(tools["submit_final_report"].invoke({
+        "summary": "Report with a risk proposal.",
+        "findings": [{"assessment_rule_id": "ER-1", "summary": "Finding",
+                      "risk_basis": {"impact": dimension, "exposure": dimension}}],
+    }))
+    assert result["ok"] is True
+    body = next(body for name, body in client.calls if name == "final_report")
+    basis = body["findings"][0]["riskBasis"]
+    assert basis["impact"]["level"] == "HIGH"
+    assert basis["impact"]["evidenceIds"] == dimension["evidence_ids"]
+    assert "riskLevel" not in basis
+    assert "riskLevel" not in body["findings"][0]
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)
+
+
+def test_final_report_transports_unresolved_risk_without_forcing_human_approval(tmp_path):
+    client = FakeClient()
+    client.lifecycle_state = "FINALIZING"
+    run = _run(tmp_path, client)
+    run.adopt_context(client.context())
+    result = json.loads(_tools(run)["submit_final_report"].invoke({
+        "summary": "Report with insufficient risk evidence.",
+        "findings": [{"assessment_rule_id": "ER-1", "summary": "Finding",
+                      "risk_basis": None}],
+    }))
+    assert result["ok"] is True
+    body = next(body for name, body in client.calls if name == "final_report")
+    assert body["findings"][0]["riskBasis"] is None
+    assert not any(name in {"human", "human_batch"} for name, _ in client.calls)
+
+
+def test_risk_phase_submission_transports_statutory_predicates_without_rating_or_approval():
+    from assessment_root.tools import RiskPhaseSubmissionArgs, _risk_wire
+
+    predicate = {"finding": "UNKNOWN", "rationale": "Insufficient evidence."}
+    submission = RiskPhaseSubmissionArgs.model_validate({
+        "token": "sha256:" + "a" * 64,
+        "findings": [{"assessment_rule_id": "ER-1", "risk_basis": None}],
+        "statutory": {"is_ai_system": predicate, "catalogue_rows": [],
+                      "medium_risk_condition": predicate, "medium_risk_exclusion": predicate},
+    })
+    wire = _risk_wire(submission)
+    assert wire["findings"] == [{"assessmentRuleId": "ER-1", "riskBasis": None}]
+    assert wire["statutory"]["isAiSystem"]["finding"] == "UNKNOWN"
+    assert wire["statutory"]["mediumRiskExclusion"]["legalRefs"] == []
+    assert "riskLevel" not in wire["statutory"]

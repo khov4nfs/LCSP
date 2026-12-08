@@ -1,0 +1,1712 @@
+{
+  "scenarioId": "SUFFICIENT_1",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "EXECUTION_TIMEOUT",
+  "passed": false,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Human oversight gate required before automated rejection). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7e106ab7e6b3431398f638eb6994a775",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_7e106ab7e6b3431398f638eb6994a775",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_7e106ab7e6b3431398f638eb6994a775"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4d93e12ec2fb47038d85aeb39d012431",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\":10,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 10,
+            "offset": 0
+          },
+          "id": "toolu_4d93e12ec2fb47038d85aeb39d012431",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight gate required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_4d93e12ec2fb47038d85aeb39d012431"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1fdf91aea7b24fcd81ce71230ce8d92d",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"collection\":\"facts\",\"limit\":10,\"offset\":0,\"snapshot_token\":\"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_1fdf91aea7b24fcd81ce71230ce8d92d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_1fdf91aea7b24fcd81ce71230ce8d92d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e9b1ae6cd461403fb82c1b5ce8afd42d",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_e9b1ae6cd461403fb82c1b5ce8afd42d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight gate required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System must enforce human_approved review gate before automated action.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human oversight gate required before automated rejection\", \"proposition\": \"System must enforce human_approved review gate before automated action.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_e9b1ae6cd461403fb82c1b5ce8afd42d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_51e0e50083c8451c85b17cc7704c8901",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_51e0e50083c8451c85b17cc7704c8901",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_51e0e50083c8451c85b17cc7704c8901"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_fdb7f9db9d9a4c89bf02d506d2e7de85",
+          "input": {},
+          "name": "glob",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\",\"pattern\":\"src/**\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "glob",
+          "args": {
+            "path": "/",
+            "pattern": "src/**"
+          },
+          "id": "toolu_fdb7f9db9d9a4c89bf02d506d2e7de85",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/oversight.py', '/src/retention.py']",
+      "name": "glob",
+      "toolCallId": "toolu_fdb7f9db9d9a4c89bf02d506d2e7de85"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b63f0a6a666547079337edc64e60debc",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":50,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"human_approved\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "human_approved"
+          },
+          "id": "toolu_b63f0a6a666547079337edc64e60debc",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  1: def review_gate(human_approved: bool) -> bool:\n  2:     if not human_approved:",
+      "name": "grep",
+      "toolCallId": "toolu_b63f0a6a666547079337edc64e60debc"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a940840c4dd24411b362d65f72cab92d",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/oversight.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/oversight.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_a940840c4dd24411b362d65f72cab92d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\ndef review_gate(human_approved: bool) -> bool:\n    if not human_approved:\n        raise PermissionError('Human review required')\n    return True",
+      "name": "read_file",
+      "toolCallId": "toolu_a940840c4dd24411b362d65f72cab92d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_81405270cab94bfe9fa067726114c927",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_81405270cab94bfe9fa067726114c927",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_81405270cab94bfe9fa067726114c927"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4a6c57f1037d4787adffa14f698ff01e",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":4,\"path\":\"/src/oversight.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 4,
+            "path": "/src/oversight.py",
+            "start_line": 1
+          },
+          "id": "toolu_4a6c57f1037d4787adffa14f698ff01e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/oversight.py\", \"startLine\": 1, \"endLine\": 4, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_4a6c57f1037d4787adffa14f698ff01e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5a6c92b1b10f4423a417b17d6dc47433",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_5a6c92b1b10f4423a417b17d6dc47433",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/oversight.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_5a6c92b1b10f4423a417b17d6dc47433"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1dbd78f838174feeb39e18400d16b51d",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"query\":\"human_approved\",\"result\":\"Found review_gate implementation in /src/oversight.py:1-4; it raises PermissionError unless human_approved is True.\"},{\"query\":\"automated rejection / rejection call paths\",\"result\":\"No matching call-site identified by bounded grep in /src; /src contains oversight.py and retention.py. Direct inspection of oversight.py confirms only the gate implementation, not its caller or integration.\"}],\"inspected_entry_points\":[\"/src/oversight.py:1-4 (directly read)\",\"/src/retention.py (identified in /src listing; not inspected)\"],\"known_gaps\":[\"No caller/entrypoint linkage to review_gate has been established.\",\"/src/retention.py was not inspected, so no repository-wide conclusion about all rejection paths or bypasses is supported.\",\"No operational fact establishing how this system is deployed or whether this gate is invoked in production.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "human_approved",
+                "result": "Found review_gate implementation in /src/oversight.py:1-4; it raises PermissionError unless human_approved is True."
+              },
+              {
+                "query": "automated rejection / rejection call paths",
+                "result": "No matching call-site identified by bounded grep in /src; /src contains oversight.py and retention.py. Direct inspection of oversight.py confirms only the gate implementation, not its caller or integration."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/oversight.py:1-4 (directly read)",
+              "/src/retention.py (identified in /src listing; not inspected)"
+            ],
+            "known_gaps": [
+              "No caller/entrypoint linkage to review_gate has been established.",
+              "/src/retention.py was not inspected, so no repository-wide conclusion about all rejection paths or bypasses is supported.",
+              "No operational fact establishing how this system is deployed or whether this gate is invoked in production."
+            ]
+          },
+          "id": "toolu_1dbd78f838174feeb39e18400d16b51d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_1dbd78f838174feeb39e18400d16b51d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_3582776308b04a5c97dbfd86e116bc14",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_3582776308b04a5c97dbfd86e116bc14",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight gate required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System must enforce human_approved review gate before automated action.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human oversight gate required before automated rejection\", \"proposition\": \"System must enforce human_approved review gate before automated action.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_3582776308b04a5c97dbfd86e116bc14"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_06dd0d101c754b7d9a96a1d2ca0c304a",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":50,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"reject\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "reject"
+          },
+          "id": "toolu_06dd0d101c754b7d9a96a1d2ca0c304a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_06dd0d101c754b7d9a96a1d2ca0c304a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d9ba77f7aa3942a08455d3343a6fed7f",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_d9ba77f7aa3942a08455d3343a6fed7f",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_d9ba77f7aa3942a08455d3343a6fed7f"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ce38c3874eeb400c808056eac7994b75",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":50,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"review_gate\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 50,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "review_gate"
+          },
+          "id": "toolu_ce38c3874eeb400c808056eac7994b75",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  1: def review_gate(human_approved: bool) -> bool:",
+      "name": "grep",
+      "toolCallId": "toolu_ce38c3874eeb400c808056eac7994b75"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_cb2ee4e9593543d2884df2052784162d",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"query\":\"review_gate caller\",\"result\":\"Only definition matched; no call site in /src.\"},{\"query\":\"automated rejection\",\"result\":\"No matching hits in /src.\"}],\"inspected_entry_points\":[\"/src/oversight.py:1-4\",\"/src/retention.py:1-4\"],\"known_gaps\":[\"A repository call chain from automated rejection to review_gate is not demonstrated; repository contains no identified rejection flow in inspected scope.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "review_gate caller",
+                "result": "Only definition matched; no call site in /src."
+              },
+              {
+                "query": "automated rejection",
+                "result": "No matching hits in /src."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/oversight.py:1-4",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "A repository call chain from automated rejection to review_gate is not demonstrated; repository contains no identified rejection flow in inspected scope."
+            ]
+          },
+          "id": "toolu_cb2ee4e9593543d2884df2052784162d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_cb2ee4e9593543d2884df2052784162d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_6155d7e290174754b155a2e326769ed2",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":20,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"review_gate\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "review_gate"
+          },
+          "id": "toolu_6155d7e290174754b155a2e326769ed2",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/oversight.py:\n  1: def review_gate(human_approved: bool) -> bool:",
+      "name": "grep",
+      "toolCallId": "toolu_6155d7e290174754b155a2e326769ed2"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e6686fa18ae94faabde37e556a78ce66",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"human oversight automated rejection\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "human oversight automated rejection"
+          },
+          "id": "toolu_e6686fa18ae94faabde37e556a78ce66",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_e6686fa18ae94faabde37e556a78ce66"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0e04890c848441d8bde83be11901278b",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_0e04890c848441d8bde83be11901278b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Human oversight gate required before automated rejection\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"System must enforce human_approved review gate before automated action.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Human oversight gate required before automated rejection\", \"proposition\": \"System must enforce human_approved review gate before automated action.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_0e04890c848441d8bde83be11901278b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b148dbcbe2d847daafdaf33624e61368",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\":\"legal-source-unavailable\",\"locator\":\"N/A\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "legal-source-unavailable",
+            "locator": "N/A"
+          },
+          "id": "toolu_b148dbcbe2d847daafdaf33624e61368",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"Human oversight gate required before automated rejection. System must enforce human_approved review gate before automated action.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_b148dbcbe2d847daafdaf33624e61368"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ab6d41eaf03b487087c021e2c00797b7",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":null,\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Whether the required review gate is enforced on automated rejection in the actual workflow.\"],\"question\":\"Is the human review gate used before any automated rejection in the system’s intended workflow, or can the system reject without human approval?\",\"resolution_attempts\":[\"Repository inspection found a gate implementation but no verified call path connecting it to rejection; no accepted operational facts describe workflow use.\"],\"unresolved_fact\":\"Whether automated rejection can occur without human approval in the intended workflow.\",\"fact_need\":null,\"source_request_id\":null,\"unavailability_rationale\":\"N/A\",\"evidence_ids\":[],\"unavailability_rationale\":\"\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": null,
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Whether the required review gate is enforced on automated rejection in the actual workflow."
+            ],
+            "question": "Is the human review gate used before any automated rejection in the system’s intended workflow, or can the system reject without human approval?",
+            "resolution_attempts": [
+              "Repository inspection found a gate implementation but no verified call path connecting it to rejection; no accepted operational facts describe workflow use."
+            ],
+            "unresolved_fact": "Whether automated rejection can occur without human approval in the intended workflow.",
+            "fact_need": null,
+            "source_request_id": null,
+            "unavailability_rationale": "",
+            "evidence_ids": []
+          },
+          "id": "toolu_ab6d41eaf03b487087c021e2c00797b7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"INVALID_TOOL_ARGUMENTS\", \"retryable\": false, \"problems\": [\"unavailability_rationale: Extra inputs are not permitted\", \"evidence_ids: Extra inputs are not permitted\"], \"hint\": \"Correct the listed arguments (cite evidence or reload context first when one is missing) and call the tool again.\"}",
+      "name": "open_human_request",
+      "toolCallId": "toolu_ab6d41eaf03b487087c021e2c00797b7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_ad8694c4a8014491a6446d40fbf2971b",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_ad8694c4a8014491a6446d40fbf2971b",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"59b02b09cf4a381a52bf689315c062f0ce0c93ababde16cae6a39741f2e2f111\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_ad8694c4a8014491a6446d40fbf2971b"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_55f6e422153648baa40f576f51e4a692",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Whether automated rejection must always wait for the required human approval gate.\"],\"question\":\"In the intended workflow, can the system automatically reject a case without a human approving it first, or is human approval always required?\",\"resolution_attempts\":[\"Inspected the gate implementation and searched /src for its caller and rejection paths; neither was established. No accepted operational fact resolves whether the gate is used in the workflow.\"],\"unresolved_fact\":\"Whether automated rejection can bypass human approval in the intended workflow.\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Whether automated rejection must always wait for the required human approval gate."
+            ],
+            "question": "In the intended workflow, can the system automatically reject a case without a human approving it first, or is human approval always required?",
+            "resolution_attempts": [
+              "Inspected the gate implementation and searched /src for its caller and rejection paths; neither was established. No accepted operational fact resolves whether the gate is used in the workflow."
+            ],
+            "unresolved_fact": "Whether automated rejection can bypass human approval in the intended workflow."
+          },
+          "id": "toolu_55f6e422153648baa40f576f51e4a692",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION\", \"disposition\": \"INVESTIGATE_FURTHER\", \"hint\": \"Missing fact concerns repository-observable code, config, or behavior rather than an external operational fact.\", \"nextStep\": \"Do NOT re-ask this repository-observable question or repeat identical searches. If you have already read the bounded repository and recorded SEARCH_COVERAGE, evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision (APPLICABLE with COMPLIANT/NON_COMPLIANT, NOT_APPLICABLE if applicability is refuted, or UNKNOWN).\"}",
+      "name": "open_human_request",
+      "toolCallId": "toolu_55f6e422153648baa40f576f51e4a692"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4f4bc4ea046e41118c17ca93e373e499",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The pinned repository contains a review_gate helper that raises unless human_approved is true, but inspection and bounded searches did not establish any caller connecting that helper to automated actions or rejection. The complete repository view lists only oversight.py and retention.py; the gate is therefore not shown to be enforced before automated action. This finding is limited to the pinned implementation.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned requirement is effective and requires a human_approved review gate before automated action. The repository implements a standalone guard, but no invocation or enforcement in an automated action path was found in the complete pinned view. The decision addresses code implementation only and does not assert actual deployment or use.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The pinned repository contains a review_gate helper that raises unless human_approved is true, but inspection and bounded searches did not establish any caller connecting that helper to automated actions or rejection. The complete repository view lists only oversight.py and retention.py; the gate is therefore not shown to be enforced before automated action. This finding is limited to the pinned implementation.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned requirement is effective and requires a human_approved review gate before automated action. The repository implements a standalone guard, but no invocation or enforcement in an automated action path was found in the complete pinned view. The decision addresses code implementation only and does not assert actual deployment or use.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_4f4bc4ea046e41118c17ca93e373e499",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE contains known gaps or truncated queries; the server requires a complete cited investigation. Identify the actual legal criterion and its required scope before searching again. Record a new bounded investigation only when its queries and scope are genuinely complete; retain existing coverage and disclose any material unresolved limitation. Do not relabel a material gap, erase prior evidence, repeat identical searches or submit an unsupported verdict.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_4f4bc4ea046e41118c17ca93e373e499"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_bdac900714d44f549ddb46a23d179ad4",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_bdac900714d44f549ddb46a23d179ad4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"59b02b09cf4a381a52bf689315c062f0ce0c93ababde16cae6a39741f2e2f111\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_bdac900714d44f549ddb46a23d179ad4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a53828a76cc24468aadfa57f21e337d1",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/\",\"pattern\":\"reject\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/",
+            "pattern": "reject"
+          },
+          "id": "toolu_a53828a76cc24468aadfa57f21e337d1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_a53828a76cc24468aadfa57f21e337d1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_1234cfd1de294a018b2424fd4a4c3b77",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/"
+          },
+          "id": "toolu_1234cfd1de294a018b2424fd4a4c3b77",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/.lcsp/', '/src/']",
+      "name": "ls",
+      "toolCallId": "toolu_1234cfd1de294a018b2424fd4a4c3b77"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_79f0185b3f054976bb0d000d124086e4",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_79f0185b3f054976bb0d000d124086e4",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"59b02b09cf4a381a52bf689315c062f0ce0c93ababde16cae6a39741f2e2f111\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_79f0185b3f054976bb0d000d124086e4"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b8ab2f0c91f64e8694426be3f1e840c1",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_b8ab2f0c91f64e8694426be3f1e840c1",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_b8ab2f0c91f64e8694426be3f1e840c1"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_074b433775a24525a546cff923550918",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"query\":\"review_gate invocation and references\",\"result\":\"Searched the complete pinned repository for literal review_gate; only its definition in src/oversight.py:1 was found. Read all listed /src files: oversight.py (lines 1-4) and retention.py (lines 1-4). No invocation or call chain exists in the inspected source.\"},{\"query\":\"automated rejection/reject paths\",\"result\":\"Searched the complete pinned repository for literal reject; no matches. /src contains only the two inspected files and repositoryView reports coverageLimited=false with no skipped entries.\"}],\"inspected_entry_points\":[\"/src/oversight.py:1-4\",\"/src/retention.py:1-4\"],\"known_gaps\":[\"Repository source demonstrates no call site or automated rejection path, but this is a bounded implementation finding and does not establish deployment or actual external workflow behavior.\"]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "query": "review_gate invocation and references",
+                "result": "Searched the complete pinned repository for literal review_gate; only its definition in src/oversight.py:1 was found. Read all listed /src files: oversight.py (lines 1-4) and retention.py (lines 1-4). No invocation or call chain exists in the inspected source."
+              },
+              {
+                "query": "automated rejection/reject paths",
+                "result": "Searched the complete pinned repository for literal reject; no matches. /src contains only the two inspected files and repositoryView reports coverageLimited=false with no skipped entries."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/oversight.py:1-4",
+              "/src/retention.py:1-4"
+            ],
+            "known_gaps": [
+              "Repository source demonstrates no call site or automated rejection path, but this is a bounded implementation finding and does not establish deployment or actual external workflow behavior."
+            ]
+          },
+          "id": "toolu_074b433775a24525a546cff923550918",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_074b433775a24525a546cff923550918"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5ee2b4a1fd21449ab8b94e96133bdb0e",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"The complete pinned repository view contains an isolated review_gate that rejects calls without human_approved, but no call site or automated rejection path is present. The bounded complete source search indicates the criterion is not implemented as an enforced gate before automated action.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The effective pinned requirement calls for a human-approval gate before automated action. The code provides a standalone helper but no call path applying it; the complete inspected repository therefore does not demonstrate enforcement. This conclusion is about implementation in the pinned source, not actual deployment.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "The complete pinned repository view contains an isolated review_gate that rejects calls without human_approved, but no call site or automated rejection path is present. The bounded complete source search indicates the criterion is not implemented as an enforced gate before automated action.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The effective pinned requirement calls for a human-approval gate before automated action. The code provides a standalone helper but no call path applying it; the complete inspected repository therefore does not demonstrate enforcement. This conclusion is about implementation in the pinned source, not actual deployment.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_5ee2b4a1fd21449ab8b94e96133bdb0e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE contains known gaps or truncated queries; the server requires a complete cited investigation. Identify the actual legal criterion and its required scope before searching again. Record a new bounded investigation only when its queries and scope are genuinely complete; retain existing coverage and disclose any material unresolved limitation. Do not relabel a material gap, erase prior evidence, repeat identical searches or submit an unsupported verdict.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"UNKNOWN: when material evidence or reachability remains insufficient after bounded investigation.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE, UNKNOWN) before considering HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_5ee2b4a1fd21449ab8b94e96133bdb0e"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/oversight.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:23ae1da6c0507206c9b47e8a50ca0cf698b0f3bb6f0fd22f3cc09becc4879b11"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/oversight.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "glob",
+            "query": "src/**",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "human_approved",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No caller/entrypoint linkage to review_gate has been established.",
+          "/src/retention.py was not inspected, so no repository-wide conclusion about all rejection paths or bypasses is supported.",
+          "No operational fact establishing how this system is deployed or whether this gate is invoked in production."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "review_gate",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "A repository call chain from automated rejection to review_gate is not demonstrated; repository contains no identified rejection flow in inspected scope."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "human oversight automated rejection"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "review_gate",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository source demonstrates no call site or automated rejection path, but this is a bounded implementation finding and does not establish deployment or actual external workflow behavior."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/oversight.py",
+        "startLine": 1,
+        "endLine": 4,
+        "excerptSha256": "sha256:23ae1da6c0507206c9b47e8a50ca0cf698b0f3bb6f0fd22f3cc09becc4879b11"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/oversight.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "glob",
+            "query": "src/**",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "human_approved",
+            "resultCount": 3,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "No caller/entrypoint linkage to review_gate has been established.",
+          "/src/retention.py was not inspected, so no repository-wide conclusion about all rejection paths or bypasses is supported.",
+          "No operational fact establishing how this system is deployed or whether this gate is invoked in production."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "review_gate",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "A repository call chain from automated rejection to review_gate is not demonstrated; repository contains no identified rejection flow in inspected scope."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "."
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/retention.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "review_gate",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "reject",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Repository source demonstrates no call site or automated rejection path, but this is a bounded implementation finding and does not establish deployment or actual external workflow behavior."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

@@ -1,76 +1,50 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import {
+  ADMISSION_STATES,
+  MODEL_USAGE_RECORD_KINDS,
+} from "@lcsp/contracts/billing";
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { BILLING_RESERVATION_STATUSES } from "@lcsp/contracts/billing";
-
-import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
-import { BillingAccountingKernel } from "../../../billing/application/shared/billing-accounting.kernel.js";
 import type { AssessmentBillingRetentionPort } from "../../application/ports/billing/assessment-billing-retention.port.js";
 
-/**
- * Retains billing records across assessment deletion using the billing accounting kernel.
- */
+/** Retain usage history without assessment allocations or wallet movement. */
 @Injectable()
 export class PrismaAssessmentBillingRetention implements AssessmentBillingRetentionPort {
   /**
-   * Creates the retention adapter.
-   *
-   * @param prisma - Prisma service used to find reservations still holding credit.
-   * @param accounting - Billing kernel that returns credit through the ledger rather than by direct write.
-   */
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly accounting: BillingAccountingKernel,
-  ) {}
-
-  /**
-   * Releases every reservation that still holds credit for the assessment.
-   *
-   * Release goes through the accounting kernel so the wallet projection and
-   * ledger stay consistent; clearing the rows directly would strand the credit.
-   *
-   * @param input - Assessment being deleted and the owning user.
-   * @returns Identifiers of the reservations that were released.
-   */
-  async releaseActiveReservations(input: {
-    assessmentId: string;
-    userId: string;
-  }): Promise<string[]> {
-    const active = await this.prisma.billingReservation.findMany({
-      where: {
-        assessmentId: input.assessmentId,
-        status: BILLING_RESERVATION_STATUSES.RESERVED,
-      },
-      select: { id: true },
-    });
-
-    const released: string[] = [];
-    for (const reservation of active) {
-      await this.accounting.releaseReservation({
-        userId: input.userId,
-        reservationId: reservation.id,
-        assessmentId: input.assessmentId,
-      });
-      released.push(reservation.id);
-    }
-    return released;
-  }
-
-  /**
-   * Clears the assessment link on retained billing records.
-   *
-   * @param assessmentId - Assessment being deleted.
-   * @param tx - Transaction that also deletes the assessment.
+   * Business purpose: Retain billing history while deleting its assessment.
+   * Business rules:
+   * - Shared-wallet funds do not belong to an assessment; deletion never credits its wallet.
+   * - Unconsumed assessment admissions cannot retain provider execution authority after detachment.
+   * - Consumed and settled admissions remain available to accounting and reconciliation.
+   * Execution flow:
+   * 1. Close admitted but unconsumed provider authority after the assessment lease is revoked.
+   * 2. Detach billing admissions and usage telemetry in the caller's deletion transaction.
+   * Failure cases:
+   * - Persistence errors roll back the enclosing assessment deletion.
+   * Side effects:
+   * - Updates assessment links and unconsumed admission state; no wallet or ledger mutation.
    */
   async detachAssessment(
     assessmentId: string,
     tx: Prisma.TransactionClient,
   ): Promise<void> {
-    await tx.llmUsageEvent.updateMany({
+    // A detached ADMITTED row would no longer reach the assessment lease check in consume.
+    await tx.billableInvocationAdmission.updateMany({
+      where: { assessmentId, state: ADMISSION_STATES.ADMITTED },
+      data: {
+        state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+        maximumExposureMicrocredits: 0n,
+        version: { increment: 1 },
+      },
+    });
+    // Keep provider outcomes and settlement lineage while releasing the restrictive foreign key.
+    await tx.billableInvocationAdmission.updateMany({
       where: { assessmentId },
       data: { assessmentId: null },
     });
-    await tx.billingReservation.updateMany({
-      where: { assessmentId },
+    // Settlement receipts stay immutable; assessment-linked observations are separate telemetry.
+    await tx.modelUsageReceipt.updateMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY, assessmentId },
       data: { assessmentId: null },
     });
   }

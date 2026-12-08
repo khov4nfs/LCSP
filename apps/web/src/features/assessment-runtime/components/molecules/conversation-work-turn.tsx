@@ -1,5 +1,6 @@
 import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 import { ChatMessage } from "@/components/molecules/chat-message";
+import { cn } from "@/lib/utils";
 import { WorkDisclosure } from "@/components/molecules/work-disclosure";
 import { CHAT_MESSAGE_ROLES } from "@/components/types/chat.types";
 import {
@@ -40,26 +41,36 @@ export function ConversationWorkTurn({ turn }: { turn: WorkTurn }) {
                 data-step-status={step.status}
                 className="flex items-start gap-2 text-sm"
               >
-                {step.status === WORK_STEP_STATUSES.ACTIVE ? (
-                  <LoaderCircleIcon
-                    aria-hidden="true"
-                    className="mt-1 size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
-                  />
-                ) : (
+                {/* Show completed checkmark on left for done steps; place active step spinner to the right of its text. */}
+                {step.status !== WORK_STEP_STATUSES.ACTIVE ? (
                   <CheckIcon
                     aria-hidden="true"
                     className="mt-1 size-3.5 shrink-0 text-muted-foreground"
                   />
-                )}
-                <span className="min-w-0 flex-1">
-                  {step === active
-                    ? copy(`work.activeSteps.${step.kind}`)
-                    : copy(`work.steps.${step.kind}`)}
-                  {step.count > 1 ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      ×{step.count}
-                    </span>
+                ) : null}
+                <span
+                  className={cn(
+                    "min-w-0 flex-1",
+                    step.status === WORK_STEP_STATUSES.ACTIVE &&
+                      "inline-flex items-center gap-1.5",
+                  )}
+                >
+                  <span>
+                    {step === active
+                      ? copy(`work.activeSteps.${step.kind}`)
+                      : copy(`work.steps.${step.kind}`)}
+                    {step.count > 1 ? (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        ×{step.count}
+                      </span>
+                    ) : null}
+                  </span>
+                  {step.status === WORK_STEP_STATUSES.ACTIVE ? (
+                    <LoaderCircleIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+                    />
                   ) : null}
                 </span>
                 <ConversationUsageLine usage={step.usage} />
@@ -67,7 +78,17 @@ export function ConversationWorkTurn({ turn }: { turn: WorkTurn }) {
             ))}
           </ul>
         ) : null}
-        <ConversationTechnicalDetails events={turn.technical} />
+        {turn.technical
+          .filter((event) => event.summary)
+          .map((event) => (
+            <p key={event.eventId} className="whitespace-pre-wrap text-sm">
+              {event.summary}
+            </p>
+          ))}
+        <ConversationTechnicalDetails
+          events={turn.technical}
+          running={turn.running}
+        />
       </WorkDisclosure>
     </ChatMessage>
   );

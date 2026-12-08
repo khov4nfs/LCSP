@@ -9,8 +9,8 @@ import {
 import { Inject } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
-import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { verifySecret } from "../../../infrastructure/security/security.utils.ts";
+import { authFailure } from "../../errors/auth-application.error.ts";
+import { verifySecret } from "../../../../../platform/security/crypto.utils.js";
 import type { PasswordReauthSuccess } from "../../contracts/auth/password-reauth.contract.ts";
 import {
   AUTH_SESSION_REPOSITORY,
@@ -41,10 +41,28 @@ export class ReauthenticatePasswordHandler implements ICommandHandler<Reauthenti
   ) {}
 
   /**
-   * Executes password re-authentication for the active session.
+   * Business purpose: Verify account password for step-up elevation (sudo mode) on sensitive actions.
    *
-   * @param command - Contains current password, userId, sessionId, and request metadata.
-   * @returns Verification success response.
+   * Business rules:
+   * - Caller must possess an active, unexpired session belonging to an active account.
+   * - Provided password must match the account password hash using constant-time verification.
+   * - Successful verification marks the session with both password-specific and general sensitive-action timestamps.
+   * - Password re-authentication is valid for 5 minutes and is generation-bound.
+   *
+   * Execution flow:
+   * 1. Validate caller identity and active session validity.
+   * 2. Verify account access status and match session user identity.
+   * 3. Validate submitted password against stored password hash with constant-time comparison.
+   * 4. Update session entity with fresh password re-authentication timestamps and persist.
+   * 5. Record security audit trail event for accepted verification.
+   *
+   * Failure cases:
+   * - Missing IDs or inactive session returns sessionInvalid.
+   * - Suspended account returns accountSuspended.
+   * - Password mismatch records failed login audit and throws invalidCredentials.
+   *
+   * Side effects:
+   * - Updates session record in persistence and records security audit trail.
    */
   async execute(
     command: ReauthenticatePasswordCommand,
@@ -55,7 +73,7 @@ export class ReauthenticatePasswordHandler implements ICommandHandler<Reauthenti
       requestMeta?.correlationId ?? this.support.createCorrelationId();
 
     if (!userId || !sessionId) {
-      throw problemException(AUTH_ERROR_CODES.authRequired, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.authRequired, correlationId);
     }
 
     const session = await sessions.findById(sessionId);
@@ -64,18 +82,21 @@ export class ReauthenticatePasswordHandler implements ICommandHandler<Reauthenti
       !session.isActive(this.support.now()) ||
       session.userId !== userId
     ) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.sessionInvalid, correlationId);
     }
 
     const user = await users.findById(userId);
     if (!user || user.id !== session.userId) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.sessionInvalid, correlationId);
     }
     if (user.accessStatus !== USER_ACCESS_STATUSES.active) {
-      throw problemException(AUTH_ERROR_CODES.accountSuspended, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.accountSuspended, correlationId);
     }
 
-    if (!verifySecret(password, user.passwordHash)) {
+    // Rationale (Why): Asynchronous scrypt prevents blocking event loop during re-authentication.
+    // Mechanism (How): Await non-blocking verifySecret.
+    // Invariants (What): Constant-time check preserves timing security without thread blocking.
+    if (!(await verifySecret(password, user.passwordHash))) {
       await this.support.recordAudit({
         event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.loginFailed,
         actor_id: user.id,
@@ -84,14 +105,12 @@ export class ReauthenticatePasswordHandler implements ICommandHandler<Reauthenti
         correlationId: correlationId,
         session_id: session.id,
       });
-      throw problemException(
-        AUTH_ERROR_CODES.invalidCredentials,
-        correlationId,
-        { requiredAction: REQUIRED_ACTIONS.none },
-      );
+      throw authFailure(AUTH_ERROR_CODES.invalidCredentials, correlationId, {
+        requiredAction: REQUIRED_ACTIONS.none,
+      });
     }
 
-    session.markSensitiveActionVerified(this.support.now());
+    session.markPasswordReauthenticated(this.support.now());
     await sessions.save(session);
 
     await this.support.recordAudit({

@@ -1,3 +1,5 @@
+import { createHash, randomUUID } from "node:crypto";
+
 import { Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import {
@@ -53,16 +55,59 @@ export class AuditWriterService {
   }
 
   /**
-   * Sanitizes an audit event, enriches its payload envelope, and writes it using the supplied client.
+   * Business purpose: Persist required audit evidence in the source-deletion transaction and expose its durable identity to the receipt.
    *
-   * @param client - Prisma transaction-compatible client used to persist the canonical AuditEvent record.
-   * @param event - Audit event to normalize and persist.
-   * @returns A promise that resolves when persistence completes.
+   * Business rules:
+   * - The supplied Prisma transaction owns both the audit write and rollback; this method never commits independently.
+   *
+   * Execution flow:
+   * 1. Delegate to the canonical sanitizer and persistence path using the caller transaction.
+   * 2. Return the created AuditEvent identifier for receipt linkage.
+   *
+   * Failure cases:
+   * - Sanitization or database persistence failures propagate and force the caller transaction to roll back.
+   *
+   * Side effects:
+   * - Inserts one sanitized AuditEvent row in the caller's transaction.
+   */
+  async writeInTxReturningId(
+    event: AuditEventInput,
+    tx: Prisma.TransactionClient,
+  ): Promise<string> {
+    return this.persist(tx, event);
+  }
+
+  /**
+   * Binds the audit sink to an existing transaction without creating or
+   * committing another transaction. Application callers receive only a writer.
+   */
+  forTransaction(tx: Prisma.TransactionClient): {
+    write(event: AuditEventInput): Promise<void>;
+  } {
+    return { write: (event) => this.writeInTx(event, tx) };
+  }
+
+  /**
+   * Business purpose: Store a normalized audit event while enforcing payload sanitization and actor attribution.
+   *
+   * Business rules:
+   * - Sensitive payload fields are removed by the canonical sanitizer; a supplied transaction client controls commit or rollback.
+   *
+   * Execution flow:
+   * 1. Sanitize payload fields and derive redaction, actor, schema-version, and result metadata.
+   * 2. Insert the normalized AuditEvent row through the supplied Prisma client.
+   * 3. Return its row identifier to transactional callers.
+   *
+   * Failure cases:
+   * - Persistence errors are logged without payload content and rethrown so required audit cannot be silently omitted.
+   *
+   * Side effects:
+   * - Writes one AuditEvent row and emits redaction warnings containing removed field names only.
    */
   private async persist(
     client: Prisma.TransactionClient,
     event: AuditEventInput,
-  ): Promise<void> {
+  ): Promise<string> {
     const { payload, removedKeys } = AuditSanitizer.sanitize(event.payload);
     const redactionStatus =
       removedKeys.length > 0
@@ -89,28 +134,39 @@ export class AuditWriterService {
     }
 
     try {
-      await client.auditEvent.create({
-        data: {
-          id: crypto.randomUUID(),
-          eventType: event.eventType,
-          actorId: event.actorId,
-          resourceType: event.resourceType
-            ? toPrismaAuditResourceType(event.resourceType)
-            : null,
-          resourceId: event.resourceId ?? null,
-          reasonCode: event.reasonCode ?? null,
-          correlationId: event.correlationId,
-          sessionId: event.sessionId ?? null,
-          decision: event.decision
-            ? toPrismaAuthDecision(event.decision)
-            : null,
-          payload: payloadWithEnvelope as unknown as Prisma.InputJsonValue,
-          createdAt: new Date(),
-        },
-      });
+      // A stable opaque ID makes a retry safe after a database commit whose
+      // acknowledgement was lost. Ordinary one-shot audits retain random IDs.
+      const id = event.idempotencyKey
+        ? `audit:${createHash("sha256").update(event.idempotencyKey).digest("hex")}`
+        : randomUUID();
+      const data = {
+        id,
+        eventType: event.eventType,
+        actorId: event.actorId,
+        resourceType: event.resourceType
+          ? toPrismaAuditResourceType(event.resourceType)
+          : null,
+        resourceId: event.resourceId ?? null,
+        reasonCode: event.reasonCode ?? null,
+        correlationId: event.correlationId,
+        sessionId: event.sessionId ?? null,
+        decision: event.decision ? toPrismaAuthDecision(event.decision) : null,
+        payload: payloadWithEnvelope as unknown as Prisma.InputJsonValue,
+        createdAt: new Date(),
+      };
+      if (event.idempotencyKey) {
+        await client.auditEvent.upsert({
+          where: { id },
+          update: {},
+          create: data,
+        });
+      } else {
+        await client.auditEvent.create({ data });
+      }
+      return id;
     } catch (error) {
       this.logger.error(
-        `Failed to write audit event (eventType=${event.eventType}): ${(error as Error).message}`,
+        `Failed to write audit event eventType=${event.eventType} correlationId=${event.correlationId} failure=${error instanceof Error ? error.name : typeof error}`,
       );
       throw error;
     }

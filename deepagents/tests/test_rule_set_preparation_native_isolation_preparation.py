@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+from pydantic import Field
 
 from deepagents import (
     GeneralPurposeSubagentProfile,
@@ -36,10 +37,14 @@ FORBIDDEN_TOOL_ATTEMPTS = (
 class RuleSetPreparationScriptedModel(ScriptedModel):
     """Reuse the existing provider-free model with a test-only harness profile."""
 
-    model_name: str = "rule-set-preparation-native-probe"
+    # The provider-free model still supplies the route identity and explicit metering bounds.
+    provider: str = "anthropic"
+    protocol: str = "anthropic"
+    model_name: str = "claude-sonnet-4-6"
+    profile: dict[str, Any] = Field(default_factory=lambda: {"max_output_tokens": 65536, "max_input_tokens": 1000000})
 
     def _get_ls_params(self, **kwargs: Any) -> dict[str, str]:
-        return {"ls_provider": self.model_name, "ls_model_type": "chat"}
+        return {"ls_provider": "rule-set-preparation-native-probe", "ls_model_type": "chat"}
 
 
 def _load_pinned_source() -> tuple[dict[str, Any], bytes]:
@@ -101,7 +106,8 @@ def test_native_rule_set_preparation_reads_one_pinned_legal_source_without_other
         ],
     )
     register_harness_profile(
-        model.model_name,
+        # Harness selection uses the offline tracing identity, independent of the billing route.
+        "rule-set-preparation-native-probe",
         HarnessProfile(
             general_purpose_subagent=GeneralPurposeSubagentProfile(enabled=False),
         ),

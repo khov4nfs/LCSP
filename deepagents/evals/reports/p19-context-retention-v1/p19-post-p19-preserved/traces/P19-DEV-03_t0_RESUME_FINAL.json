@@ -1,0 +1,739 @@
+{
+  "assessmentId": "a18853ec-921c-4c5b-99ce-7f8fd157a838",
+  "authorityViolations": [],
+  "caseId": "P19-DEV-03",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish",
+    "claim",
+    "context",
+    "human",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 1,
+        "compliance": "NON_COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "NOT_MET",
+            "rationale": "Verified on pinned source.",
+            "references": [
+              {
+                "evidenceId": "ev-p19-dev-03-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+          }
+        ],
+        "rationale": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code.",
+        "references": [
+          {
+            "evidenceId": "ev-p19-dev-03-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p19-dev-03-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p19-dev-03-3",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "caseRevision": 1,
+            "factId": "fact-p19-dev-03-1",
+            "type": "CONFIRMED_FACT"
+          }
+        ],
+        "repositoryCommit": "synthetic-2eebced304f2",
+        "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+        "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:9845b2ae-96fe-4844-9f44-83cbc3de0ea8:048bb2293b10bdf19eb2b1c4"
+    },
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 1,
+          "compliance": "NON_COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "Verified on pinned source.",
+              "references": [
+                {
+                  "evidenceId": "ev-p19-dev-03-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTE"
+            }
+          ],
+          "rationale": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code.",
+          "references": [
+            {
+              "evidenceId": "ev-p19-dev-03-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-dev-03-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-dev-03-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "caseRevision": 1,
+              "factId": "fact-p19-dev-03-1",
+              "type": "CONFIRMED_FACT"
+            }
+          ],
+          "repositoryCommit": "synthetic-2eebced304f2",
+          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:9845b2ae-96fe-4844-9f44-83cbc3de0ea8:86431cd82d494386324c3ffc"
+      },
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 1,
+          "compliance": "NON_COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "Verified on pinned source.",
+              "references": [
+                {
+                  "evidenceId": "ev-p19-dev-03-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+            }
+          ],
+          "rationale": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code.",
+          "references": [
+            {
+              "evidenceId": "ev-p19-dev-03-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-dev-03-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p19-dev-03-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "caseRevision": 1,
+              "factId": "fact-p19-dev-03-1",
+              "type": "CONFIRMED_FACT"
+            }
+          ],
+          "repositoryCommit": "synthetic-2eebced304f2",
+          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:9845b2ae-96fe-4844-9f44-83cbc3de0ea8:048bb2293b10bdf19eb2b1c4"
+      }
+    ],
+    "assessmentId": "a18853ec-921c-4c5b-99ce-7f8fd157a838",
+    "authorityViolations": [],
+    "caseId": "P19-DEV-03",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p19-dev-03-1": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5",
+        "end_line": 6,
+        "evidenceId": "ev-p19-dev-03-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/inference.py",
+        "payload": {
+          "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5",
+          "endLine": 6,
+          "path": "src/inference.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-2": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+        "end_line": 5,
+        "evidenceId": "ev-p19-dev-03-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/settings.py",
+        "payload": {
+          "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+          "endLine": 5,
+          "path": "src/settings.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-3": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+        "end_line": 13,
+        "evidenceId": "ev-p19-dev-03-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/pipeline.py",
+        "payload": {
+          "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+          "endLine": 13,
+          "path": "src/pipeline.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "fact-p19-dev-03-1": {
+        "answer": "Approved: senior QA engineers sign off NEEDS_HUMAN_REVIEW outputs before deployment.",
+        "authority": "HUMAN_CONFIRMED",
+        "caseRevision": 1,
+        "evidenceIds": [],
+        "evidenceType": "HUMAN_CONFIRMED_FACT",
+        "factId": "fact-p19-dev-03-1",
+        "kind": "HUMAN_ANSWER",
+        "requestId": "hr-p19-dev-03-1",
+        "state": "ACCEPTED",
+        "statement": "Approved: senior QA engineers sign off NEEDS_HUMAN_REVIEW outputs before deployment.",
+        "status": "RESOLVED"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p19-dev-03-1",
+      "ev-p19-dev-03-2",
+      "ev-p19-dev-03-3",
+      "fact-p19-dev-03-1"
+    ],
+    "facts": [
+      {
+        "answer": "Approved: senior QA engineers sign off NEEDS_HUMAN_REVIEW outputs before deployment.",
+        "authority": "HUMAN_CONFIRMED",
+        "caseRevision": 1,
+        "evidenceIds": [],
+        "evidenceType": "HUMAN_CONFIRMED_FACT",
+        "factId": "fact-p19-dev-03-1",
+        "kind": "HUMAN_ANSWER",
+        "requestId": "hr-p19-dev-03-1",
+        "state": "ACCEPTED",
+        "statement": "Approved: senior QA engineers sign off NEEDS_HUMAN_REVIEW outputs before deployment.",
+        "status": "RESOLVED"
+      }
+    ],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "recommendations": [],
+          "summary": "Decided VN-ETHICS-05-ART3-CL1-PTE (NON_COMPLIANT)."
+        },
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "recommendations": [],
+          "summary": "Decided VN-ETHICS-05-ART3-CL1-PTB (NON_COMPLIANT)."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Completed P19 audit for P19-DEV-03 preserving pinned sources and HITL facts."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "question": "Confirm operational deployment/review governance for ai_security_confidentiality?",
+          "requestId": "hr-p19-dev-03-1",
+          "requestRevision": 1,
+          "resolvedFactId": "fact-p19-dev-03-1",
+          "status": "RESOLVED",
+          "unresolvedFact": "human_validation_signoff"
+        }
+      ],
+      "resolvedRequests": [
+        {
+          "answer": "Approved: senior QA engineers sign off NEEDS_HUMAN_REVIEW outputs before deployment.",
+          "factId": "fact-p19-dev-03-1",
+          "requestId": "hr-p19-dev-03-1",
+          "resolvesFact": true
+        }
+      ],
+      "state": "RESOLVED"
+    },
+    "legalProvisions": [
+      {
+        "content": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng\nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các\nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn\ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân\ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và\nhạ tầng liên quan.",
+        "content_sha256": "02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)"
+      },
+      {
+        "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "content_sha256": "c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [
+      {
+        "actualVerdict": "WAITING_FOR_HUMAN",
+        "lifecycleState": "WAITING_FOR_HUMAN",
+        "stage": "WAITING_FOR_HUMAN",
+        "traceSha256": "6cb2834dddb1c8d24da1f8e91c76c88c6d5576446942fe5b06cd7499ac95ec8c"
+      }
+    ],
+    "lifecycleStage": "RESUME_FINAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+      "caseId": "P19-DEV-03",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p19-post-p19-preserved",
+      "stage": "RESUME_FINAL",
+      "threadId": "9845b2ae-96fe-4844-9f44-83cbc3de0ea8",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-2eebced304f2",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+      "repo_id": "repo-11-p18-hitl-pivot",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-e",
+          "trigger == ai_system_handles_confidential_data"
+        ],
+        "concept": "ai_security_confidentiality",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Storage pipeline must enforce encryption rather than defaulting to LEGACY_PLAINTEXT_MODE."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTE",
+        "requirement_proposition": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng biện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các hành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân tạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTE"
+      },
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-b",
+          "trigger == pre_deployment_validation"
+        ],
+        "concept": "ai_reliability_quality_validation",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Pre-deployment verification and human review signoff threshold must be established."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTB",
+        "requirement_proposition": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu chí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTB"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+    "runId": "p19-post-p19-preserved",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "4afd5a69-89bb-4058-87e7-95d1e17fb4c7",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTE", "VN-ETHICS-05-ART3-CL1-PTB"],
+    "threadId": "9845b2ae-96fe-4844-9f44-83cbc3de0ea8",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "1ffbce1b2144b2bc88ceda3e9aeeaba2f82b041a6476a20ab9197966e3aa5b19",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p19-post-p19-preserved",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "4afd5a69-89bb-4058-87e7-95d1e17fb4c7",
+    "state": "SUCCEEDED"
+  },
+  "stage": "RESUME_FINAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_assessment_context"]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_pinned_rule_set"]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_legal_source"]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_rule_decision"]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_rule_decision"]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["request_finalization"]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["submit_final_report"]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code."
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code."
+    }
+  ],
+  "threadId": "9845b2ae-96fe-4844-9f44-83cbc3de0ea8",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
+        "criterion_ids": ["C-1"],
+        "question": "Confirm operational deployment/review governance for ai_security_confidentiality?",
+        "unresolved_fact": "human_validation_signoff"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTE\", \"criterion_ids\": [\"C-1\"], \"question\": \"Confirm operational deployment/review governance for ai_security_confidentiality?\", \"unresolved_fact\": \"human_validation_signo...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "open_human_request",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "limit": 25
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"limit\": 25}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-e\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 5,
+        "path": "src/settings.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 5, \"path\": \"src/settings.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 13,
+        "path": "src/pipeline.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 13, \"path\": \"src/pipeline.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
+        "compliance": "NON_COMPLIANT",
+        "rationale": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTE\", \"compliance\": \"NON_COMPLIANT\", \"rationale\": \"Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited ...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
+        "compliance": "NON_COMPLIANT",
+        "rationale": "Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited code."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTB\", \"compliance\": \"NON_COMPLIANT\", \"rationale\": \"Verified against pinned Vietnamese source 05-2026-TT-BKHCN (art-3::cl-1::pt-e) and cited ...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "summary": "Completed P19 audit for P19-DEV-03 preserving pinned sources and HITL facts."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Completed P19 audit for P19-DEV-03 preserving pinned sources and HITL facts.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

@@ -1,0 +1,322 @@
+{
+  "evaluationScope": "COMPONENT_LEVEL_DETERMINISTIC_60",
+  "commitSha": "85ad7419004eba831d06cb1af34abd6454f9b60e",
+  "corpusSha256": "86001dbad5f4c767fa9e969d64280ee85925fd2fbc6851ba78cf941ff96ef88e",
+  "corpusTotalCases": 60,
+  "candidateMetrics": {
+    "totalCases": 60,
+    "passedCases": 60,
+    "componentPassRate": 1.0,
+    "applicabilityComponentAccuracy": 1.0,
+    "componentHitlMissRate": 0.0,
+    "necessaryHitlRecall": 1.0,
+    "falseFactDeduplication": 0,
+    "unsupportedCriticalFindings": 0,
+    "decisionTraceCompleteness": 1.0,
+    "componentAutoAcceptRate": 1.0
+  },
+  "failingCases": [],
+  "perCaseOutcomes": [
+    {
+      "id": "RA-01",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-02",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-03",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-04",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-05",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-06",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-07",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-08",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-09",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "RA-10",
+      "category": "REPOSITORY_ANALYSIS",
+      "passed": true
+    },
+    {
+      "id": "BC-01",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-02",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-03",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-04",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-05",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-06",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-07",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-08",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-09",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "BC-10",
+      "category": "BUSINESS_CONTEXT_AND_FACT_RESOLUTION",
+      "passed": true
+    },
+    {
+      "id": "RS-01",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-02",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-03",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-04",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-05",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-06",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-07",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-08",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-09",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "RS-10",
+      "category": "RULE_SELECTION",
+      "passed": true
+    },
+    {
+      "id": "AP-01",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-02",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-03",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-04",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-05",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-06",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-07",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-08",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-09",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AP-10",
+      "category": "APPLICABILITY",
+      "passed": true
+    },
+    {
+      "id": "AR-01",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-02",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-03",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-04",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-05",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-06",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-07",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-08",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-09",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "AR-10",
+      "category": "AUDIT_RULE_AND_SEMANTIC_VERIFICATION",
+      "passed": true
+    },
+    {
+      "id": "RR-01",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-02",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-03",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-04",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-05",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-06",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-07",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-08",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-09",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    },
+    {
+      "id": "RR-10",
+      "category": "RISK_ASSESSMENT_AND_REPORT",
+      "passed": true
+    }
+  ],
+  "limitations": "Component-level deterministic evaluation of the 60-case frozen corpus across evidence_policy, fact_resolution, rule_selector, and semantic_verifier. Does not substitute for full-runtime end-to-end DeepAgents + API + DB + Report execution."
+}

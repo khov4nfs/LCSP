@@ -9,6 +9,7 @@ import {
   BILLING_PAYMENT_PROVIDERS,
   PREPAID_BILLING_CONFIG,
 } from "./prepaid.ts";
+import { MODEL_ATTEMPT_STATUSES } from "./usage-analytics.ts";
 import { effectiveRuntimeModelSchema } from "./runtime-model.ts";
 import {
   BILLING_ORDER_STATUSES,
@@ -25,8 +26,8 @@ const nonNegativeIntegerText = z
   .union([z.string(), z.number()])
   .transform((value) => String(value).trim())
   .pipe(z.string().regex(/^\d+$/));
-const positiveIntegerText = nonNegativeIntegerText.refine(
-  (value) => /[1-9]/.test(value),
+const positiveIntegerText = nonNegativeIntegerText.refine((value) =>
+  /[1-9]/.test(value),
 );
 
 const minimumAmountVnd = Number(PREPAID_BILLING_CONFIG.minimumAmountVnd);
@@ -57,6 +58,8 @@ export const billingWalletViewSchema = z.object({
   reservedCredits: nonNegativeIntegerText,
   totalCredits: nonNegativeIntegerText,
   version: z.number().int().safe().nonnegative(),
+  // Optional boolean conveys spendable balance even when v2 microcredits are below 1 whole credit.
+  hasSpendableBalance: z.boolean().optional(),
 });
 export type BillingWalletView = z.infer<typeof billingWalletViewSchema>;
 
@@ -150,15 +153,28 @@ export const billingResourceIdSchema = nonEmptyText;
  */
 export const billingLlmUsageReportSchema = z
   .object({
-    assessmentId: nonEmptyText,
+    assessmentId: nonEmptyText.optional(),
+    preparationRunId: nonEmptyText.optional(),
+    attemptStatus: z.enum(MODEL_ATTEMPT_STATUSES).optional(),
+    failureClass: z
+      .string()
+      .regex(/^[A-Za-z][A-Za-z0-9_]{0,99}$/)
+      .optional(),
     runId: nonEmptyText,
     invocationId: flexibleText,
     agentRole: nonEmptyText,
+    // Recorded execution classification must survive telemetry callbacks, including failed attempts without settlement.
+    operationType: nonEmptyText.max(100).optional(),
+    durationMs: z.number().int().nonnegative().max(2147483647).optional(),
     provider: nonEmptyText,
     model: nonEmptyText,
     effectiveRuntimeModel: effectiveRuntimeModelSchema.optional(),
     providerResponseId: flexibleText.optional(),
     inputTokens: nonNegativeIntegerText.optional(),
+    inputTokensIncludingCache: nonNegativeIntegerText.optional(),
+    cacheWrite5mTokens: nonNegativeIntegerText.optional(),
+    cacheWrite1hTokens: nonNegativeIntegerText.optional(),
+    visibleOutputTokens: nonNegativeIntegerText.optional(),
     cachedInputTokens: nonNegativeIntegerText.optional(),
     cacheWriteTokens: nonNegativeIntegerText.optional(),
     outputTokens: nonNegativeIntegerText.optional(),
@@ -167,6 +183,16 @@ export const billingLlmUsageReportSchema = z
     occurredAt: z.iso.datetime(),
   })
   .superRefine((value, context) => {
+    if (
+      Boolean(value.assessmentId) === Boolean(value.preparationRunId) ||
+      (value.preparationRunId && value.preparationRunId !== value.runId)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "Exactly one assessment or matching preparation run scope is required",
+      });
+    }
     const runtime = value.effectiveRuntimeModel;
     if (
       runtime &&
@@ -218,6 +244,8 @@ const optionalPositiveQueryInteger = z.preprocess(
 );
 
 export const billingAdminDashboardQuerySchema = z.object({
+  // Bounded Admin search is shared by paginated payments and the complete CSV projection.
+  search: z.string().trim().max(200).optional(),
   period: z.enum(BILLING_ADMIN_PERIODS).default(BILLING_ADMIN_PERIODS.d30),
   status: z
     .enum(BILLING_ADMIN_PAYMENT_FILTERS)
@@ -235,6 +263,7 @@ export const billingAdminExportQuerySchema =
     period: true,
     status: true,
     gateway: true,
+    search: true,
   });
 export type BillingAdminExportQuery = z.infer<
   typeof billingAdminExportQuerySchema
@@ -262,6 +291,8 @@ export const billingAdminPaymentRowSchema = z.object({
       paymentCode: nonEmptyText,
       status: z.enum(BILLING_ORDER_STATUSES),
       creditUnits: nonNegativeIntegerText.nullable(),
+      // Older report fixtures may omit this fact; never infer the order amount from the received transfer.
+      amountVnd: nonNegativeIntegerText.nullable().optional(),
     })
     .nullable(),
 });
@@ -273,6 +304,10 @@ export const billingAdminSummarySchema = z.object({
   settledTopUpVnd: nonNegativeIntegerText,
   pendingReconciliationCount: z.number().int().safe().nonnegative(),
   duplicatePaymentCount: z.number().int().safe().nonnegative(),
+  // Optional for older report fixtures; missing evidence must remain unknown in the UI.
+  pendingReconciliationAmountVnd: nonNegativeIntegerText.optional(),
+  successfulPaymentCount: z.number().int().safe().nonnegative().optional(),
+  processedPaymentCount: z.number().int().safe().nonnegative().optional(),
   settledTopUpTrend: z
     .array(
       z.object({
@@ -280,12 +315,17 @@ export const billingAdminSummarySchema = z.object({
         amountVnd: nonNegativeIntegerText,
       }),
     )
-    .length(7),
+    // Daily buckets cover the selected UTC period, from one MTD day up to ninety days.
+    .min(1)
+    .max(90),
 });
 export type BillingAdminSummary = z.infer<typeof billingAdminSummarySchema>;
 
 export const billingAdminDashboardSchema = z.object({
   period: z.enum(BILLING_ADMIN_PERIODS),
+  // Optional for older fixtures; the live API supplies the authoritative reporting window.
+  periodFrom: z.iso.datetime().optional(),
+  periodTo: z.iso.datetime().optional(),
   summary: billingAdminSummarySchema,
   items: z.array(billingAdminPaymentRowSchema),
   page: z.number().int().safe().positive(),
@@ -326,21 +366,25 @@ export type BillingAdminReconciliationListQuery = z.infer<
   typeof billingAdminReconciliationListQuerySchema
 >;
 
-export const billingAdminResolveSchema = z.object({
-  billingOrderId: nonEmptyText,
+// Exact code lookup supports Admin review without requiring opaque order IDs.
+export const billingAdminResolveSchema = z.strictObject({
+  billingOrderId: nonEmptyText.optional(),
+  paymentCode: z.string().trim().min(1).max(200).optional(),
   expectedVersion: z.number().int().safe().min(0),
-  rationale: nonEmptyText,
-});
+  rationale: z.string().trim().min(1).max(2000),
+}).refine((value) => Boolean(value.billingOrderId) !== Boolean(value.paymentCode));
 export type BillingAdminResolveRequest = z.infer<
   typeof billingAdminResolveSchema
 >;
 
-export const billingAdminRejectSchema = z.object({
+export const billingAdminRejectSchema = z.strictObject({
   expectedStatus: z
     .enum(PAYMENT_RECONCILIATION_STATUSES)
     .default(PAYMENT_RECONCILIATION_STATUSES.NEEDS_REVIEW),
   expectedVersion: z.number().int().safe().min(0),
-  rationale: nonEmptyText,
+  rationale: z.string().trim().min(1).max(2000),
+  // Presence means a full bank refund has already been made, not permission to initiate one.
+  refundReference: z.string().trim().min(1).max(200).optional(),
 });
 export type BillingAdminRejectRequest = z.infer<
   typeof billingAdminRejectSchema

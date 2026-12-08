@@ -1,3 +1,5 @@
+import type { ModelUsageDebitMode } from "@lcsp/contracts/billing";
+
 export interface DatabaseConfig {
   url: string;
 }
@@ -33,12 +35,6 @@ export interface BitbucketCliConfig {
   maxJsonOutputBytes: number;
 }
 
-export interface AzureDevOpsCliConfig {
-  executablePath: string;
-  timeoutMs: number;
-  maxJsonOutputBytes: number;
-}
-
 export interface GithubCredentialPersistenceConfig {
   activeKekVersion: string;
   encodedKekKeyring: string;
@@ -53,6 +49,8 @@ export interface OutboxConfig {
   pollIntervalMs: number;
   batchSize: number;
   maxAttempts: number;
+  brokerConnectTimeoutMs: number;
+  brokerPublishTimeoutMs: number;
 }
 
 export interface SePayConfig {
@@ -77,11 +75,44 @@ export interface OrchestrationConfig {
   debug: boolean;
 }
 
+export interface BillingReconciliationSweeperConfig {
+  enabled: boolean;
+  intervalMs: number;
+}
+
 export interface BillingConfig {
   sePayBankName: string;
   sePayBankAccountNumber: string;
   sePayAccountHolder: string;
   sePayQrUrlTemplate: string;
+  admissionMasterKey: string;
+  reconciliationSweeper: BillingReconciliationSweeperConfig;
+}
+
+/**
+ * WP8 model-usage microcredit debit rollout gate configuration.
+ * Rationale: Isolated from customer-payment BillingConfig so SePay config invariants stay intact
+ * while defaulting to OFF and permitting explicit ON only on the authorized environment/database pairs.
+ */
+export interface ModelUsageDebitConfig {
+  mode: ModelUsageDebitMode;
+}
+
+/**
+ * MFA security encryption key configuration.
+ * Rationale: Injected into Auth security utilities via ConfigService to eliminate unvalidated process.env reads.
+ */
+export interface MfaConfig {
+  secretEncryptionKey: string;
+}
+
+/**
+ * Platform file and snapshot storage configuration.
+ * Rationale: Centralizes artifact paths and temporary snapshot directories for GitHub integration and document storage.
+ */
+export interface StorageConfig {
+  artifactStoragePath: string;
+  snapshotArchiveCacheDir: string;
 }
 
 export const NODE_ENVS = {
@@ -92,14 +123,25 @@ export const NODE_ENVS = {
 
 export type NodeEnv = (typeof NODE_ENVS)[keyof typeof NODE_ENVS];
 
+export interface CorsConfig {
+  allowedOrigins: string[];
+}
+
 export interface AppConfig {
   nodeEnv: NodeEnv;
+  port: number;
+  agentServerUrl: string;
   database: DatabaseConfig;
   oauth: OAuthConfig;
+  cors: CorsConfig;
   githubCli: GithubCliConfig;
   gitlabCli: GitlabCliConfig;
   bitbucketCli: BitbucketCliConfig;
-  azureDevOpsCli: AzureDevOpsCliConfig;
+  providerAvailability: {
+    bitbucketRestEnabled: boolean;
+    azureDevOpsRestEnabled: boolean;
+    externalIdentitySchemaReady: boolean;
+  };
   githubCredentialPersistence: GithubCredentialPersistenceConfig;
   rabbitmq: RabbitMqConfig;
   outbox: OutboxConfig;
@@ -108,4 +150,7 @@ export interface AppConfig {
   email: EmailConfig;
   orchestration: OrchestrationConfig;
   billing: BillingConfig;
+  modelUsageDebit: ModelUsageDebitConfig;
+  mfa: MfaConfig;
+  storage: StorageConfig;
 }

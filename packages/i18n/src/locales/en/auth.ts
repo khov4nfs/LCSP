@@ -18,6 +18,11 @@ export const enAuth = {
       title: "Email verification required",
       detail: "You need to verify your email before continuing.",
     },
+    emailVerificationInvalid: {
+      title: "Verification link invalid",
+      detail:
+        "This email verification link is invalid or has expired. Request a new one below.",
+    },
     sessionInvalid: {
       title: "Session unavailable",
       detail: "The session is invalid or has expired.",
@@ -83,6 +88,11 @@ export const enAuth = {
     accountNotFound: {
       title: "Account not linked",
       detail: "No account is linked to this sign-in method.",
+    },
+    mfaEnrollmentExpired: {
+      title: "MFA setup expired",
+      detail:
+        "The two-factor authentication setup session has expired. Please generate a new QR code to continue.",
     },
   },
 } as const satisfies AuthMessages;

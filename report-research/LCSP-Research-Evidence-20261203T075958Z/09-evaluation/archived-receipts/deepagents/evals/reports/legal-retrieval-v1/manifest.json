@@ -1,0 +1,28 @@
+{
+  "corpusId": "vn-cong-bao-v1",
+  "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
+  "indexInventorySha256": "443ba649bec256bb020e6ae43e10456217571b092318d5cc504012358fc8367f",
+  "manifestSha256": "61401ba015badb5bb4c59c6ddd2303903dab08191a45a9551afd1784e9a9805b",
+  "perQueryResultsSha256": "6e2539e8b449b09905777f7650116835a1d0bf8daf84b25e471988f14e06ef6e",
+  "rankingConfig": {
+    "bm25": {
+      "b": 0.75,
+      "k1": 1.5
+    },
+    "kValues": [1, 3, 5, 10],
+    "productSearchLimits": {
+      "maxResults": 15,
+      "maxTerms": 6,
+      "snippetRadius": 160
+    }
+  },
+  "reportSha256": "df99c36d673155982ed5228afc511b980b661a37dc7f62d5ad0a5c40221f1e03",
+  "schemaVersion": "LCSP_P16_MANIFEST_V1",
+  "strategyImplementationSha256": "8911bcc67d4236003b085fb9ad9b5b3144d5dccc183e348e7cb0d0fba985815f",
+  "strategyVersions": {
+    "BASELINE_ARTICLE_BM25": "experimental-article-bm25-v1",
+    "CLAUSE_LEADIN_BM25_V2": "experimental-clause-leadin-bm25-v2",
+    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "offline-keyword-proxy:search-pinned-legal-source.handler.ts@L13-L148"
+  }
+}

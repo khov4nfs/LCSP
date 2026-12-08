@@ -1,18 +1,30 @@
 "use client";
 
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { resolveAppMessage } from "@/lib/i18n";
 import type { AdminPaginationProps } from "@/features/admin/types/admin.types";
+import { resolveAppMessage } from "@/lib/i18n";
 
+/**
+ * Business purpose: Navigate multi-page Admin tables without adding inactive controls to a complete one-page result.
+ * Business rules:
+ * - Zero or one page needs no navigation; pending requests still disable both controls on multi-page reports.
+ * Execution flow: 1. Skip single-page controls. 2. Resolve labels. 3. Enable only valid previous/next actions.
+ * Failure cases:
+ * - Boundary pages cannot navigate beyond the available range.
+ * Side effects:
+ * - Delegates explicit page changes; no data fetch or mutation occurs here.
+ */
 export function AdminPagination({
   page,
   totalPages,
   onPageChange,
   disabled = false,
 }: AdminPaginationProps) {
+  // A completed single-page result has no navigation action to offer.
+  if (totalPages <= 1) return null;
   const previousLabel = resolveAppMessage(
     "pages.admin.usersList.pagination.previous" as MessageKey,
   );
@@ -27,22 +39,27 @@ export function AdminPagination({
   const canNext = page < totalPages && !disabled;
 
   return (
-    <div className="flex w-full max-w-[1112px] items-center justify-between pt-4">
+    // Span full container width so pagination controls stay aligned with full-width admin tables.
+    <div
+      data-figma-node="1701:6622"
+      data-figma-name="LCSP Data / Pagination / First page"
+      className="flex w-full flex-wrap items-center justify-between gap-3 pt-4"
+    >
       {/* Left: Page Status */}
-      <span className="text-[11.5px] text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         {pageOfTemplate
           .replace("{page}", String(page))
           .replace("{totalPages}", String(Math.max(1, totalPages)))}
       </span>
 
-      {/* Right: Prev & Next Buttons */}
+      {/* Wrap the controls at narrow widths instead of forcing the page wider than the viewport. */}
       <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="outline"
           onClick={() => onPageChange(page - 1)}
           disabled={!canPrevious}
-          className="h-[36px] w-[120px] rounded-[10px] border-border bg-secondary text-[12.5px] font-medium text-secondary-foreground hover:bg-secondary/80 shadow-xs disabled:opacity-40"
+          className="min-h-11 rounded-md border-border bg-secondary text-xs font-medium text-secondary-foreground shadow-xs hover:bg-secondary/80 disabled:opacity-40 sm:min-h-9"
         >
           <ChevronLeftIcon className="size-4 mr-1" />
           {previousLabel}
@@ -53,13 +70,12 @@ export function AdminPagination({
           variant="outline"
           onClick={() => onPageChange(page + 1)}
           disabled={!canNext}
-          className="h-[36px] w-[130px] rounded-[10px] border-border bg-secondary text-[12.5px] font-medium text-secondary-foreground hover:bg-secondary/80 shadow-xs disabled:opacity-40"
+          className="min-h-11 rounded-md border-border bg-secondary text-xs font-medium text-secondary-foreground shadow-xs hover:bg-secondary/80 disabled:opacity-40 sm:min-h-9"
         >
           {nextLabel}
           <ChevronRightIcon className="size-4 ml-1" />
         </Button>
       </div>
-
     </div>
   );
 }

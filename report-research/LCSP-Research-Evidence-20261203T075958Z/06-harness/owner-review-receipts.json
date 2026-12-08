@@ -1,0 +1,28 @@
+{
+  "archivedOwnerReceipt": {
+    "schemaVersion": "LCSP_HARNESS_OWNER_REVIEW_V1",
+    "reviewStatus": "OWNER_REVIEWED",
+    "reviewAuthority": "PROJECT_OWNER_USER_ATTESTATION",
+    "reviewDate": "2026-12-01",
+    "scope": "ALL_CASES",
+    "runtimeEnvironment": "PRODUCTION",
+    "independentReviewEstablished": false,
+    "artifacts": {
+      "benchmark/cases.json": "7871de326af50bc2521adeaf38132a765adc2b72",
+      "benchmark/context_retention_cases.json": "1cce6a72822d19bb39c0fb6c6da5f29f3e14f385",
+      "xtrareg_vn_cong_bao_v1_gold.json": "e46f5804194bdcc506b9182d38a1723469602285",
+      "xtrareg_vn_cong_bao_v1_source.json": "add6489fd4ac538318a68f1fa9e9c20df7370a2a"
+    }
+  },
+  "registeredRelease": {
+    "schemaVersion": "LCSP_OWNER_REVIEWED_HARNESS_V1",
+    "reviewStatus": "OWNER_REVIEWED",
+    "reviewBasis": "USER_ATTESTATION",
+    "reviewDate": "2026-12-01",
+    "issue": "LCSP-429",
+    "selection": "ALL_REGISTERED_COMPONENTS",
+    "independentLegalAcceptance": "NOT_ESTABLISHED",
+    "activation": "CANONICAL_RUNTIME"
+  },
+  "independentSemanticReview": "NOT_VERIFIED"
+}

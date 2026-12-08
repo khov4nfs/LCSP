@@ -1,15 +1,39 @@
+// Enforce server-only execution: proxy assessment domain requests to API
+import "server-only";
+
 import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   claimAssessmentRootRequestSchema,
 } from "@lcsp/contracts/assessment-domain";
+import { isSupportedResponseLanguage } from "@lcsp/contracts/shared/locale";
+import { APP_LOCALE_COOKIE } from "../locale";
 import { requireSessionToken } from "./session-token";
 import { problemJson, successJson } from "./problem-json";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { upstreamJson, upstreamRequest } from "./upstream-request";
 
-/** Shared transport/session validation for canonical assessment consumers. */
+/** Resolve authoritative persisted user/system locale from request cookie or header. */
+export function getAuthoritativeRequestLocale(
+  request: NextRequest,
+): string | undefined {
+  const cookieLocale = request.cookies.get(APP_LOCALE_COOKIE)?.value;
+  const headerLocale = request.headers.get("x-lcsp-locale");
+  const rawLocale = cookieLocale ?? headerLocale;
+  return isSupportedResponseLanguage(rawLocale) ? rawLocale : undefined;
+}
+
+/**
+ * Business purpose: Expose the owner's original assessment content through the BFF.
+ * Business rules:
+ * - Require a session and a valid assessment ID; upstream enforces ownership.
+ * Execution flow: 1. Validate route and command inputs. 2. Forward once and validate the response.
+ * Failure cases:
+ * - Propagate rejected commands and upstream problems; reject invalid responses as 502.
+ * Side effects:
+ * - Sends one authenticated upstream request.
+ */
 export async function proxyAssessmentJson(
   request: NextRequest,
   id: string,
@@ -35,6 +59,7 @@ export async function proxyAssessmentJson(
     return problemJson(ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID, {
       status: 422,
     });
+  // Assessment content is independent of the shell language, including on older APIs.
   const upstream = await upstreamRequest(
     `/assessments/${encodeURIComponent(id)}${suffix}`,
     {
@@ -49,7 +74,18 @@ export async function proxyAssessmentJson(
     },
   );
   if (!upstream.ok || !options.responseSchema) return upstreamJson(upstream);
-  const parsed = options.responseSchema.safeParse(upstream.data);
+  // Old APIs can still emit translation metadata on original-content reads during rollout.
+  const data = upstream.data;
+  const originalData =
+    data && typeof data === "object" && !Array.isArray(data)
+      ? Object.fromEntries(
+          Object.entries(data).filter(
+            ([key]) =>
+              key !== "localizationFallback" && key !== "localizationState",
+          ),
+        )
+      : data;
+  const parsed = options.responseSchema.safeParse(originalData);
   return parsed.success
     ? successJson(parsed.data, { status: upstream.status })
     : problemJson(SHARED_ERROR_CODES.upstreamResponseInvalid, { status: 502 });

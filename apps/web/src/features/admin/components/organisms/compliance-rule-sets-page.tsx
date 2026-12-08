@@ -1,25 +1,105 @@
 "use client";
+
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
 import type { MessageKey } from "@lcsp/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useComplianceRuleSetHistoryQuery } from "@/lib/api/compliance-rule-set-queries";
+import {
+  COMPLIANCE_RULE_SET_VIEWS,
+  type ComplianceRuleSetView,
+} from "../../config/rule-set-lifecycle.config";
+import type { ComplianceRuleSetRow } from "../../types/compliance-rule-sets.types";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
 import { RuleSetPreparationList } from "./rule-set-preparation-list";
+import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
+import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
+const VIEW_QUERY_MAP: Record<string, ComplianceRuleSetView> = {
+  prepare: COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES,
+  // Retired translation bookmarks use the default Rule Set management view.
+  recovery: COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY,
+};
+
 /**
- * Compliance Rule Sets: an operations view of the shared rule set lifecycle
- * (Legal Source Version -> automatic Rule Set Preparation -> shared rule set version).
- * It never starts a preparation.
+ * Business purpose: Coordinate Admin compliance rule set governance across separated sub-views: Rule Set management (Figma Frame 52), Selected-Rule Preparation & Import (Frames 94/97/114/116), Recovery & Run History (Frames 112–113).
+ *
+ * Business rules:
+ * - Overview & Rule Set Management view loads by default on `/admin/compliance-rule-sets` without mutating the canonical URL unless a `preparationBatchId` query pin explicitly targets a batch.
+ * - Chunking does not start preparation; LegalRule selection is explicit and `DEVELOPMENT_ONLY` is the fixed canonical business scope (LCSP-424).
+ * - Reactivating a superseded version requires an existing ACTIVE rule set and zero unresolved preparation runs; final admission stays server-enforced.
+ *
+ * Execution flow:
+ * 1. Resolve optional initial query context inside `<Suspense>`.
+ * 2. Load rule set and preparation history from `useComplianceRuleSetHistoryQuery`.
+ * 3. Present KPI spotlight cards, accessible navigation tabs separating workflows cleanly, and the active sub-view panel.
+ *
+ * Failure cases:
+ * - Loading and API failures remain visible without fabricated run state.
+ *
+ * Side effects:
+ * - Read subscriptions and explicit preparation, import, activation, recovery, and reactivation mutations.
  */
-export function ComplianceRuleSetsPage() {
+export function ComplianceRuleSetsPage({
+  initialView,
+}: {
+  initialView?: ComplianceRuleSetView;
+}) {
+  return (
+    <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+      <ComplianceRuleSetsContent initialView={initialView} />
+    </Suspense>
+  );
+}
+
+/**
+ * Business purpose: Read search params inside Suspense and render the separated Rule Set governance workspace views without stacking unrelated workflows together.
+ *
+ * Business rules:
+ * - Explicit user tab clicks override query-derived initial view cleanly without rewriting `/admin/compliance-rule-sets`.
+ *
+ * Execution flow:
+ * 1. Read optional `preparationBatchId` or `view` query hints.
+ * 2. Compute current active tab view.
+ * 3. Render KPI header strip, tab bar, active tab panel, and controlled reactivation dialog.
+ *
+ * Failure cases:
+ * - Query fetch errors display retry action cleanly.
+ *
+ * Side effects:
+ * - Subscribes to compliance rule set history queries.
+ */
+function ComplianceRuleSetsContent({
+  initialView,
+}: {
+  initialView?: ComplianceRuleSetView;
+}) {
+  const searchParams = useSearchParams();
+  const batchParam = searchParams?.get("preparationBatchId");
+  const viewParam = searchParams?.get("view");
+  const queryDerivedView = batchParam
+    ? COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES
+    : viewParam && VIEW_QUERY_MAP[viewParam]
+      ? VIEW_QUERY_MAP[viewParam]
+      : COMPLIANCE_RULE_SET_VIEWS.RULE_SETS;
+
+  const [selectedView, setSelectedView] =
+    useState<ComplianceRuleSetView | null>(initialView ?? null);
+  const activeView = selectedView ?? queryDerivedView;
+
   const history = useComplianceRuleSetHistoryQuery();
+  const [reactivateTarget, setReactivateTarget] =
+    useState<ComplianceRuleSetRow | null>(null);
+
   if (history.isPending) return <Skeleton className="h-72 w-full" />;
   if (history.isError)
     return (
@@ -32,28 +112,140 @@ export function ComplianceRuleSetsPage() {
         </AlertDescription>
       </Alert>
     );
+
   const active = history.data.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
+  const hasUnresolvedPreparation = history.data.preparations.some((run) =>
+    (RULE_SET_PREPARATION_UNRESOLVED_STATES as readonly string[]).includes(
+      run.executionState,
+    ),
+  );
+
+  const viewTabs: Array<{
+    id: ComplianceRuleSetView;
+    labelKey: string;
+    testId: string;
+  }> = [
+    {
+      id: COMPLIANCE_RULE_SET_VIEWS.RULE_SETS,
+      labelKey: "pages.complianceRuleSets.views.ruleSets",
+      testId: "compliance-view-tab-rule-sets",
+    },
+    {
+      id: COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES,
+      labelKey: "pages.complianceRuleSets.views.prepareRules",
+      testId: "compliance-view-tab-prepare",
+    },
+    {
+      id: COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY,
+      labelKey: "pages.complianceRuleSets.views.recoveryHistory",
+      testId: "compliance-view-tab-recovery",
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div
+      className="flex min-w-0 max-w-full flex-col gap-6 pb-12"
+      data-component="ComplianceRuleSetsPage"
+      data-figma-node="1662:4788"
+    >
+      {/* Why: the "back to legal sources" link was removed; the breadcrumb (Nguồn pháp lý > Rule sets) already links back. */}
       <AdminPageHeader
         title={t("pages.complianceRuleSets.title")}
         description={t("pages.complianceRuleSets.description")}
+        actionSlot={
+          <Button
+            type="button"
+            onClick={() =>
+              setSelectedView(COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES)
+            }
+          >
+            {t("pages.complianceRuleSets.prepareRulesCta")}
+          </Button>
+        }
       />
-      <ComplianceRuleSetActiveCard ruleSet={active} />
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">
-          {t("pages.complianceRuleSets.preparations")}
-        </h2>
-        <RuleSetPreparationList preparations={history.data.preparations} />
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">
-          {t("pages.complianceRuleSets.history")}
-        </h2>
-        <ComplianceRuleSetHistoryTable ruleSets={history.data.ruleSets} />
-      </section>
+
+      <nav
+        aria-label={t("pages.complianceRuleSets.title")}
+        role="tablist"
+        className="flex min-w-0 flex-wrap gap-2 border-b border-border pb-3"
+      >
+        {viewTabs.map((tab) => {
+          const isCurrent = activeView === tab.id;
+          return (
+            <Button
+              key={tab.id}
+              type="button"
+              role="tab"
+              size="sm"
+              aria-selected={isCurrent}
+              data-testid={tab.testId}
+              variant={isCurrent ? "secondary" : "outline"}
+              onClick={() => setSelectedView(tab.id)}
+            >
+              {t(tab.labelKey)}
+            </Button>
+          );
+        })}
+      </nav>
+
+      {activeView === COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES ? (
+        <div
+          id="prepare-compliance-rules"
+          role="tabpanel"
+          className="min-w-0 max-w-full space-y-4"
+        >
+          <LegalRuleCatalogWorkflow
+            sourceId={history.data.preparation.legalSourceVersionId}
+          />
+        </div>
+      ) : activeView === COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY ? (
+        <section
+          id="preparation-history"
+          role="tabpanel"
+          className="flex min-w-0 max-w-full flex-col gap-4"
+        >
+          <h2 className="text-base font-semibold">
+            {t("pages.complianceRuleSets.preparations")}
+          </h2>
+          <RuleSetPreparationList
+            preparations={history.data.preparations}
+            availability={history.data.preparation}
+            ruleSets={history.data.ruleSets}
+          />
+        </section>
+      ) : (
+        <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
+          {/* The active card and history table provide the version overview without a second set of counters. */}
+          <ComplianceRuleSetActiveCard ruleSet={active} />
+
+          <section
+            id="historical-versions"
+            className="flex min-w-0 max-w-full flex-col gap-3"
+          >
+            <h2 className="text-base font-semibold">
+              {t("pages.complianceRuleSets.versionsTitle")}
+            </h2>
+            <ComplianceRuleSetHistoryTable
+              ruleSets={history.data.ruleSets}
+              activeRuleSetId={active?.ruleSetVersionId ?? null}
+              hasUnresolvedPreparation={hasUnresolvedPreparation}
+              onReactivate={setReactivateTarget}
+            />
+          </section>
+        </div>
+      )}
+
+      <RuleSetReactivationDialog
+        open={reactivateTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setReactivateTarget(null);
+        }}
+        targetRuleSet={reactivateTarget}
+        activeRuleSet={active}
+        hasUnresolvedPreparation={hasUnresolvedPreparation}
+      />
     </div>
   );
 }

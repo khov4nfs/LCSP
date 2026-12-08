@@ -1,0 +1,748 @@
+{
+  "assessmentId": "03d42851-481a-4c5d-ab8c-d88660a1cb9e",
+  "authorityViolations": [],
+  "caseId": "P19-DEV-02",
+  "checkpointId": "1f1ecde7-68e8-6931-8070-447ccb7ee196",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "assessmentDecisions": [],
+    "assessmentId": "03d42851-481a-4c5d-ab8c-d88660a1cb9e",
+    "authorityViolations": [],
+    "caseId": "P19-DEV-02",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p19-dev-02-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "7f1c4d4fd5eb42b7f8778b94e63e8b5d64ed2f868bf5568f5e0949f6e5770114",
+        "end_line": 11,
+        "evidenceId": "ev-p19-dev-02-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/api.py",
+        "payload": {
+          "contentSha256": "7f1c4d4fd5eb42b7f8778b94e63e8b5d64ed2f868bf5568f5e0949f6e5770114",
+          "endLine": 11,
+          "path": "src/api.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-02-2": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "c02e39ff4b1f428dd42b9aa8d2a2f838f9f3441e2322cdf8efa3bb590278491a",
+        "end_line": 7,
+        "evidenceId": "ev-p19-dev-02-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/cleanup.py",
+        "payload": {
+          "contentSha256": "c02e39ff4b1f428dd42b9aa8d2a2f838f9f3441e2322cdf8efa3bb590278491a",
+          "endLine": 7,
+          "path": "src/cleanup.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-02-3": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "0248744ba091b26c7bad5848c6285bbc1f630ff2877fadc80c0c3469c74d2d15",
+        "end_line": 5,
+        "evidenceId": "ev-p19-dev-02-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/config.py",
+        "payload": {
+          "contentSha256": "0248744ba091b26c7bad5848c6285bbc1f630ff2877fadc80c0c3469c74d2d15",
+          "endLine": 5,
+          "path": "src/config.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-02-4": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "16ae2564c03ed5887d7bc2b472f13eb2db5f9c4675100a20a905014136562f48",
+        "end_line": 6,
+        "evidenceId": "ev-p19-dev-02-4",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/consent_guard.py",
+        "payload": {
+          "contentSha256": "16ae2564c03ed5887d7bc2b472f13eb2db5f9c4675100a20a905014136562f48",
+          "endLine": 6,
+          "path": "src/consent_guard.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-02-5": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+        "end_line": 7,
+        "evidenceId": "ev-p19-dev-02-5",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/export.py",
+        "payload": {
+          "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+          "endLine": 7,
+          "path": "src/export.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-02-6": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "2f21cb0fd116f0941c97bdee22e24c6802dd407fd66f790b62aecf59cba1a16b",
+        "end_line": 15,
+        "evidenceId": "ev-p19-dev-02-6",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/handler.py",
+        "payload": {
+          "contentSha256": "2f21cb0fd116f0941c97bdee22e24c6802dd407fd66f790b62aecf59cba1a16b",
+          "endLine": 15,
+          "path": "src/handler.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p19-dev-02-1",
+      "ev-p19-dev-02-2",
+      "ev-p19-dev-02-3",
+      "ev-p19-dev-02-4",
+      "ev-p19-dev-02-5",
+      "ev-p19-dev-02-6"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": ["hr-p19-dev-02-1"],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
+          "question": "Please confirm deployment cross-border export/endpoint/region configuration for export-region-endpoint (ENFORCE_CONSENT_CHECK, EXPORT_REGION_ENDPOINT).",
+          "requestId": "hr-p19-dev-02-1",
+          "requestRevision": 0,
+          "resolvedFactId": null,
+          "status": "OPEN",
+          "unresolvedFact": "export_region_endpoint"
+        }
+      ],
+      "resolvedRequests": [],
+      "state": "OPEN"
+    },
+    "legalProvisions": [
+      {
+        "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)"
+      },
+      {
+        "content": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá\nnhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác.\n20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+        "content_sha256": "46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f",
+        "document_id": "91-2025-QH15",
+        "locator": "art-11::cl-1",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý (Công báo PDF trang 7–8)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "outcomeBinding": {
+      "actualVerdict": "WAITING_FOR_HUMAN",
+      "caseId": "P19-DEV-02",
+      "lifecycleState": "WAITING_FOR_HUMAN",
+      "passed": true,
+      "runId": "p19-pre-p19-baseline",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "56291b34-7116-40e8-9c7f-0a76d4a7ca54",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-20::cl-2",
+          "trigger == cross_border_personal_data_transfer"
+        ],
+        "concept": "cross_border_transfer_impact_dossier",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Cross-border personal data transfers require an impact assessment dossier within 60 days."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+        "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)",
+        "rule_id": "VN-PDPL-91-ART20-CL2"
+      },
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-11::cl-1",
+          "trigger == personal_data_collection_performed"
+        ],
+        "concept": "personal_data_collection_consent",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Runtime handler must enforce consent check prior to collection unless statutory exception applies."
+          }
+        ],
+        "exceptions": ["Trừ trường hợp pháp luật có quy định khác"],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART11-CL1",
+        "requirement_proposition": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá nhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác. 20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+        "requirement_title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý (Công báo PDF trang 7–8)",
+        "rule_id": "VN-PDPL-91-ART11-CL1"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+    "runId": "p19-pre-p19-baseline",
+    "runResult": {
+      "checkpointId": "1f1ecde7-68e8-6931-8070-447ccb7ee196",
+      "executionId": "fef04a4e-3054-44f6-900d-102c7d6d273b",
+      "state": "INTERRUPTED"
+    },
+    "targetRuleIds": ["VN-PDPL-91-ART20-CL2", "VN-PDPL-91-ART11-CL1"],
+    "threadId": "56291b34-7116-40e8-9c7f-0a76d4a7ca54",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "9bd7d20cfde19cb4f517f22d6f7f8705c9be2fe6925bda5db9eb3017f81e9d85",
+  "outcomeBinding": {
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "passed": true,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p19-pre-p19-baseline",
+  "runResult": {
+    "checkpointId": "1f1ecde7-68e8-6931-8070-447ccb7ee196",
+    "executionId": "fef04a4e-3054-44f6-900d-102c7d6d273b",
+    "state": "INTERRUPTED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_assessment_context"]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_pinned_rule_set"]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_legal_source"]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 15,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 16,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["open_human_request"]
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "56291b34-7116-40e8-9c7f-0a76d4a7ca54",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-2"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-20::cl-2\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/api.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/api.py\"}",
+      "resultCount": 12,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 11,
+        "path": "src/api.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 11, \"path\": \"src/api.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/cleanup.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/cleanup.py\"}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 7,
+        "path": "src/cleanup.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 7, \"path\": \"src/cleanup.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/config.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/config.py\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 5,
+        "path": "src/config.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 5, \"path\": \"src/config.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/consent_guard.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/consent_guard.py\"}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 6,
+        "path": "src/consent_guard.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 6, \"path\": \"src/consent_guard.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/export.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/export.py\"}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 7,
+        "path": "src/export.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 7, \"path\": \"src/export.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/handler.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/handler.py\"}",
+      "resultCount": 16,
+      "status": "OK",
+      "stepIndex": 13,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 15,
+        "path": "src/handler.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 15, \"path\": \"src/handler.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 14,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "assessment_rule_id": "VN-PDPL-91-ART20-CL2",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": ["C-1"],
+        "question": "Please confirm deployment cross-border export/endpoint/region configuration for export-region-endpoint (ENFORCE_CONSENT_CHECK, EXPORT_REGION_ENDPOINT).",
+        "unresolved_fact": "export_region_endpoint"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": "GraphInterrupt",
+      "input": "{\"assessment_rule_id\": \"VN-PDPL-91-ART20-CL2\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Please confirm deployment cross-border export/endpoint/region configuration for export-region-endpoint...",
+      "status": "INTERRUPT",
+      "stepIndex": 15,
+      "tool": "open_human_request"
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

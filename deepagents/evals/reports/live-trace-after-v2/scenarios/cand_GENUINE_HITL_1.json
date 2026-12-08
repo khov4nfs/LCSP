@@ -1,0 +1,28 @@
+{
+  "id": "GENUINE_HITL_1",
+  "group": "GENUINE_OPERATIONAL_HITL",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": true,
+  "triggeredHitl": true,
+  "actualApplicability": null,
+  "actualCompliance": null,
+  "evidenceCount": 2,
+  "latencyMs": 98285.4,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 98285.4,
+      "triggeredHitl": true,
+      "actualApplicability": null,
+      "actualCompliance": null,
+      "evidenceCount": 2
+    }
+  ],
+  "tracePath": "evals/reports/live-trace-after-v2/traces/cand_GENUINE_HITL_1.json"
+}

@@ -1,0 +1,820 @@
+{
+  "outcome": "READY",
+  "attempt": 1,
+  "extraction": {
+    "tool": "managed-document-ingest:pypdf",
+    "toolVersion": "1.3.0",
+    "structureProfile": "ARTICLES",
+    "pageCount": 9,
+    "textSha256": "sha256:ecf11b6207c08425ade621dfc5fb47b0e50f82bc7a94d80207a38195fe1107dd",
+    "characterCount": 13713,
+    "frontMatterCharacters": 670,
+    "pages": [
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 3 \n \n \n      BỘ KHOA HỌC VÀ CÔNG NGHỆ CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM \nĐộc lập - Tự do - Hạnh phúc \nSố: 05/2026/TT-BKHCN Hà Nội, ngày 10 tháng 3 năm 2026 \n \nTHÔNG TƯ \nBan hành Khung đạo đức trí tuệ nhân tạo quốc gia \n \nCăn cứ Luật Trí tuệ nhân tạo số 134/2025/QH15 ngày 10 tháng 12 năm 2025; \nCăn cứ Nghị định số 55/2025/NĐ-CP ngày 02 tháng 3 năm 2025 của Chính \nphủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Khoa học \nvà Công nghệ; \nTheo đề nghị của Viện trưởng Viện Công nghệ số và Chuyển đổi số quốc gia và \nVụ trưởng Vụ Pháp chế, \nBộ trưởng Bộ Khoa học và Công nghệ ban hành Thông tư ban hành Khung \nđạo đức trí tuệ nhân tạo quốc gia. \n \nĐiều 1. Phạm vi điều chỉnh và đối tượng áp dụng \n1. Thông tư này ban hành Khung đạo đức trí tuệ nhân tạo quốc gia (sau đây \ngọi tắt là Khung đạo đức). \n2. Thông tư này áp dụng đối với cơ quan quản lý nhà nước, tổ chức, cá nhân \ndưới vai trò nhà phát triển, nhà cung cấp, bên triển khai hoặc người sử dụng hệ thống \ntrí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.  \n3. Tổ chức, cá nhân Việt Nam và nước ngoài có hoạt động nghiên cứu, phát \ntriển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo  tại Việt Nam \nđược khuyến khích áp dụng Thông tư này. \nĐiều 2. Giải thích từ ngữ \nTrong Thông tư này, các từ ngữ dưới đây được hiểu như sau: \n1. Đạo đức trí tuệ nhân tạo là hệ giá trị, nguyên tắc và chuẩn mực định hướng \nviệc nghiên cứu, phát triển, cung cấp, triển khai và sử dụng trí tuệ nhân tạo nhằm \nbảo đảm tôn trọng con người, quyền con người, lợi ích công cộng và phát triển \nbền vững. \n2. Đầu độc dữ liệu là các cuộc tấn công nhằm sửa đổi, thao túng tập dữ liệu \nhuấn luyện. \n",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 4 \n \n \n3. Đầu độc mô hình  là tấn công nhắm vào các thành phần tiền huấn luyện \ncủa mô hình được dùng trong quá trình huấn luyện. \nĐiều 3. Khung đạo đức trí tuệ nhân tạo quốc gia  \n1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe, \ndanh dự, nhân phẩm và đời sống tinh thần của con người. \na) Thiết kế an toàn ngay từ đầu: Tổ chức, cá nhân có trách nhi ệm xác định \ntrước các kịch bản gây h ại có thể xảy ra đ ối với tính mạng, sức khỏe, danh dự, \nnhân phẩm và xây dựng biện pháp phòng ngừa. \nb) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu \nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế \nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai. \nc) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ \nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ \nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với \nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo. \nd) Khả năng phục hồi, ứng phó và bảo mật: Tổ chức, cá nhân xây dựng cơ chế \ntiếp nhận phản ánh, phát hiện lỗi và khắc phục; có kế hoạch dự phòng trong trường \nhợp hệ thống hoạt động sai lệch hoặc bị lạm dụng. \ne) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng \nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các \nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn \ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân \ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và \nhạ tầng liên quan. \n2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh \nbạch và không phân biệt đối xử trong phát triển và sử dụng trí tuệ nhân tạo. \na) Tôn trọng quyền con người, quyền công dân: T ổ chức, cá nhân áp d ụng \nbiện pháp rà soát phù hợp để bảo đảm hệ thống trí tuệ nhân tạo không xâm phạm \nquyền riêng tư, dữ liệu cá nhân, tự do ý chí, quyền tiếp cận thông tin, quyền được \nđối xử bình đẳng và các quyền hợp pháp khác theo quy định của pháp luật. \nb) Công bằng và không phân biệt đối xử: Tổ chức, cá nhân sử dụng các biện \npháp nhận diện và giảm thiểu thiên lệch dữ liệu, thiên lệch mô hình và thiên lệch \nvận hành; bảo đảm xem xét đầy đủ tác động đến nhóm dễ bị tổn thương bao gồm \ntrẻ em, người cao tuổi, người khuyết tật, nhóm yếu thế. \nc) Minh bạch: Tổ chức, cá nhân xây dựng thông báo phù hợp về việc có sử \ndụng trí tuệ nhân tạo; bảo đảm cung cấp thông tin ở mức hợp lý về mục tiêu, phạm ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 5 \n \n \nvi, dữ liệu, cách th ức hoạt động tổng quát và gi ới hạn của hệ thống; bảo đảm \nkhông gây hiểu nhầm về năng lực của hệ thống. \nd) Khả năng giải thích và trách nhiệm giải trình: Tổ chức, cá nhân xác định \nrõ các tác đ ộng mà h ệ thống có th ể gây ra, chu ẩn bị tài liệu giải thích và b ằng \nchứng về quá trình thiết kế, huấn luyện, kiểm thử. Phân định rõ chủ thể chịu trách \nnhiệm giải trình đối với các quyết định do hệ thống tạo ra. \n3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người, \ncộng đồng và xã hội. \na) Lợi ích xã hội: Tổ chức, cá nhân xác định rõ lợi ích công cộng, giá trị gia \ntăng và tác động tích cực của hệ thống đối với con người và cộng đồng; có phương \nán xử lý, khắc phục tác động tiêu cực trước khi triển khai. \nb) Phát triển bao trùm: Tổ chức, cá nhân đảm bảo ưu tiên thiết kế giao diện \ndễ tiếp cận, dễ sử dụng; thu hẹp khoảng cách số giữa các vùng miền, nhóm dân \ncư. \nc) Phát triển bền vững: Tổ chức, cá nhân phát triển hoặc triển khai hệ thống \ntrí tuệ nhân tạo có trách nhiệm xem xét mức tiêu thụ năng lượng, tài nguyên tính \ntoán và tác động môi trường trong suốt vòng đời hệ thống; ưu tiên lựa chọn giải \npháp kỹ thuật, hạ tầng và quy trình vận hành tiết kiệm năng lượng, hạn chế phát \nthải. \nd) Tôn trọng văn hóa và giá trị xã hội: Tổ chức, cá nhân thiết kế hệ thống trí \ntuệ nhân tạo theo hướng phù hợp chuẩn mực đạo đức xã hội và bản sắc văn hóa \nViệt Nam; không được tạo ra các nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng \nđến lợi ích cộng đồng. \n4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu, \nphát triển và ứng dụng trí tuệ nhân tạo. \na) Khuyến khích đổi mới: Tổ chức, cá nhân triển khai thử nghiệm, thí điểm \nvà mở rộng ứng dụng trí tuệ nhân tạo theo hướng có trách nhiệm; thúc đẩy nghiên \ncứu mở, chia sẻ tri thức phù hợp quy định pháp luật và bảo vệ quyền sở hữu trí \ntuệ. \nb) Trách nhiệm xã hội: Tổ chức, cá nhân phát triển, triển khai và sử dụng hệ \nthống trí tuệ nhân tạo phân định rõ trách nhiệm của các chủ thể trong vòng đời hệ \nthống; bảo đảm có đầu mối tiếp nhận, xử lý khiếu nại và khắc phục hậu quả. \nc) Nâng cao năng lực và hợp tác: Tổ chức, cá nhân chú trọng đào tạo về nhận \nthức, rủi ro đạo đức, kỹ năng sử dụng trí tuệ nhân tạo an toàn cho cán b ộ, người \nlao động; tăng cường hợp tác và học hỏi các tiêu chuẩn quốc tế về đạo đức trí tuệ \nnhân tạo. ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 6 \n \n \nd) Hợp tác và h ọc hỏi: Tổ chức, cá nhân tăng cư ờng hợp tác quốc tế, tham \ngia sáng kiến, tiêu chuẩn, bộ quy tắc ứng xử về đạo đức trí tuệ nhân tạo; tận dụng \nsáng kiến khu vực tư nhân phục vụ lợi ích công theo điều kiện Việt Nam. \nĐiều 4. Hiệu lực thi hành \nThông tư này có hiệu lực thi hành kể từ ngày 10 tháng 3 năm 2026. \nĐiều 5. Trách nhiệm thi hành \n1. Khung đạo đức trí tuệ nhân tạo quốc gia được rà soát, cập nhật định kỳ 03 \nnăm một lần hoặc khi có thay đổi lớn về công nghệ, pháp luật và thực tiễn quản lý. \n2. Bộ Khoa học và Công nghệ chủ trì tổ chức triển khai, thực hiện Thông tư \nnày; ban hành hướng dẫn quản trị và đánh giá tuân thủ; cập nhật Khung đạo đức \ntrí tuệ nhân tạo quốc gia phù h ợp với yêu cầu phát triển và chuẩn mực quốc tế; \nxây dựng, vận hành nền tảng số và công cụ trắc nghiệm tự động để hỗ trợ các bộ, \nngành, địa phương và doanh nghiệp tự đánh giá mức độ tuân thủ đạo đức trí tuệ \nnhân tạo.  \n3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị \ncác cơ quan, tổ chức, cá nhân phản ánh về Bộ Khoa học và Công nghệ để nghiên \ncứu, sửa đổi, bổ sung cho phù hợp./. \n \n BỘ TRƯỞNG \n \n \n \n     Nguyễn Mạnh Hùng ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 7 \n \n \nPHỤ LỤC I \nHƯỚNG DẪN SỬ DỤNG KHUNG ĐẠO ĐỨC TRÍ TUỆ NHÂN TẠO \nQUỐC GIA THEO NHÓM CHỦ THỂ \n(Ban hành kèm theo Thông tư số 05/2026/TT-BKHCN ngày 10 tháng 03 \nnăm 2026 của Bộ trưởng Bộ Khoa học và Công nghệ) \n \n1. Đối với người sử dụng hệ thống trí tuệ nhân tạo \na) Xác định rõ nhu cầu, mục tiêu sử dụng và bối cảnh; sử dụng trí tuệ nhân \ntạo như công cụ hỗ trợ, không thay thế hoàn toàn phán đoán của con người đối \nvới quyết định quan trọng. \nb) Bảo vệ dữ liệu cá nhân, bí mật đời tư, thông tin mật và bí mật kinh doanh; \nkhông nhập hoặc chia sẻ thông tin nhạy cảm vào hệ thống trí tuệ nhân tạo khi \nchưa được phép hoặc chưa có biện pháp kiểm soát phù hợp. \nc) Kiểm chứng thông tin, khuyến nghị hoặc kết quả đầu ra; đặc biệt đối với \nnội dung liên quan đến sức khỏe, tài chính, pháp lý, danh dự, nhân phẩm hoặc đời \nsống tinh thần của cá nhân. \nd) Tôn trọng quyền và lợi ích hợp pháp của người khác; không sử dụng trí \ntuệ nhân tạo để tạo, phát tán nội dung sai sự thật, thao túng, phân biệt đối xử, xâm \nphạm quyền riêng tư, quyền sở hữu trí tuệ hoặc vi phạm pháp luật. \nđ) Sử dụng các kênh phản ánh/khiếu nại khi phát hiện dấu hiệu thiên lệch, \nphân biệt đối xử, nội dung gây hại hoặc hành vi lạm dụng trí tuệ nhân tạo. \ne) Tự nâng cao năng lực sử dụng trí tuệ nhân tạo an toàn và có trách nhiệm; \ncập nhật kiến thức về giới hạn của hệ thống, rủi ro đạo đức và quy định pháp luật \ncó liên quan. \n2. Đối với nhà phát triển, nhà cung cấp, bên triển khai hệ thống trí tuệ \nnhân tạo \na) Lồng ghép cân nhắc đạo đức trong toàn bộ vòng đời, bao gồm xác định \nmục tiêu, thiết kế, dữ liệu, huấn luyện, kiểm thử, triển khai, vận hành và cải tiến; \nưu tiên giải pháp phòng ngừa vấn đề đạo đức từ sớm. \nb) Bảo đảm minh bạch phù hợp: cung cấp thông tin ở mức hợp lý về mục \ntiêu, phạm vi, giới hạn của hệ thống; không thổi phồng năng lực; hỗ trợ người sử \ndụng nhận biết khi nào có sử dụng trí tuệ nhân tạo theo quy định của pháp luật. \nc) Chủ động nhận diện và giảm thiểu thiên lệch; bảo đảm xem xét tác động \nđến nhóm dễ bị tổn thương; bảo đảm đa dạng hóa dữ liệu và nhóm phát triển. \nd) Bảo vệ quyền riêng tư, dữ liệu cá nhân và an ninh thông tin mạng trong \nquá trình phát triển, cung cấp và triển khai; áp dụng biện pháp kiểm soát truy cập, \nlưu vết và quản lý vòng đời dữ liệu phù hợp. \nđ) Thiết lập cơ chế giải trình và tiếp nhận phản ánh; phân định rõ trách \nnhiệm của các bên trong chuỗi cung ứng, bao gồm bên thứ ba, nhà thầu, đối tác; \ncó cơ chế phối hợp khắc phục khi phát sinh vấn đề đạo đức. ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 8 \n \n \ne) Thực hiện ban hành Bộ quy tắc đạo đức trí tuệ nhân tạo nội bộ/theo \nngành, lĩnh vực. \n3. Đối với cơ quan nhà nước, tổ chức cung cấp dịch vụ công \na) Lồng ghép Khung đạo đức trong quá trình xây dựng, mua sắm, thuê dịch \nvụ, thí điểm và triển khai hệ thống trí tuệ nhân tạo; bảo đảm hiệu quả, minh bạch \nvà không phát sinh thủ tục không cần thiết. \nb) Bảo đảm quyết định cuối cùng thuộc thẩm quyền của con người theo quy \nđịnh của pháp luật; hệ thống trí tuệ nhân tạo không thay thế trách nhiệm của người \nra quyết định. \nc) Thực hiện công khai, minh bạch phù hợp; tạo điều kiện để người dân \nđược biết, được giải thích ở mức hợp lý và có cơ chế phản ánh, khiếu nại. \nd) Bảo đảm tham vấn các bên liên quan, nhất là nhóm dễ bị tổn thương; chú \ntrọng tác động xã hội và bảo đảm tiếp cận bao trùm. \nđ) Thực hiện đánh giá và theo dõi tác động đạo đức trong quá trình vận \nhành, cải tiến; tích hợp với các báo cáo, hồ sơ hiện có để tránh trùng lặp. \n ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 9 \n \n \nPHỤ LỤC II  \nHƯỚNG DẪN MẪU PHIẾU TỰ ĐÁNH GIÁ TUÂN THỦ KHUNG ĐẠO \nĐỨC TRÍ TUỆ NHÂN TẠO QUỐC GIA \n(Kèm theo Thông tư số 05/2026/TT-BKHCN ngày 10 tháng 3 năm 2026 của  \nBộ trưởng Bộ Khoa học và Công nghệ) \n \nNội dung đánh giá \nMức độ đáp \nứng \n(Đạt/Chưa \nđạt/Chưa áp \ndụng) \nMinh \nchứng \nHành \nđộng \nkhắc \nphục \n(nếu có) \nĐơn vị/cá \nnhân phụ \ntrách \n& thời hạn \nA. Thông tin chung về hệ \nthống trí tuệ nhân tạo  \n(tên, mục tiêu, phạm vi, \nngười bị ảnh hưởng, giai \nđoạn vòng đời) \n    \nB. Nguyên tắc 1: An toàn, \nđộ tin cậy, không gây hại     \n1. Có cơ chế kiểm thử, xác \nnhận, giám sát chất lượng \nđầu ra phù hợp \n    \n2. Có cơ chế kiểm soát/can \nthiệp của con người đối với \ntrường hợp quan trọng \n    \n3. Có quy trình tiếp nhận \nphản ánh và xử lý sự cố liên \nquan tác động tiêu cực \n    \nC. Nguyên tắc 2: Quyền \ncon người, công bằng, \nminh bạch, không phân \nbiệt đối xử \n    \n1. Có biện pháp nhận diện \nvà giảm thiểu thiên lệch dữ \nliệu/mô hình \n    ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 10 \n \n \nNội dung đánh giá \nMức độ đáp \nứng \n(Đạt/Chưa \nđạt/Chưa áp \ndụng) \nMinh \nchứng \nHành \nđộng \nkhắc \nphục \n(nếu có) \nĐơn vị/cá \nnhân phụ \ntrách \n& thời hạn \n2. Có thông báo minh bạch \nphù hợp tới người sử \ndụng/người bị ảnh hưởng \n    \n3. Có cơ chế giải thích ở \nmức hợp lý và lưu vết \nquyết định \n    \nD. Nguyên tắc 3: Hạnh \nphúc, thịnh vượng, phát \ntriển bền vững \n    \n1. Mục tiêu/giá trị gia tăng \nxã hội của hệ thống được xác \nđịnh và theo dõi \n    \n2. Có cân nhắc tác động \nbao trùm và giảm khoảng \ncách số \n    \n3. Có cân nhắc tác động \nmôi trường và sử dụng tài \nnguyên tính toán hợp lý \n    \nE. Nguyên tắc 4: Đổi mới \nsáng tạo và trách nhiệm \nxã hội \n    \n1. Trách nhiệm và đầu mối \ngiải trình được phân công \nrõ ràng \n    \n2. Có cơ chế đào tạo/nâng \ncao nhận thức cho nhân sự \nvà người sử dụng \n    \n3. Có cơ chế tham vấn các \nbên liên quan khi cần thiết \n    ",
+      " CÔNG BÁO/Số 159/Ngày 25-03-2026 11 \n \n \nNội dung đánh giá \nMức độ đáp \nứng \n(Đạt/Chưa \nđạt/Chưa áp \ndụng) \nMinh \nchứng \nHành \nđộng \nkhắc \nphục \n(nếu có) \nĐơn vị/cá \nnhân phụ \ntrách \n& thời hạn \nG. Kết luận và kiến nghị  \n(duy trì/điều chỉnh/tạm \ndừng/mở rộng triển khai) \n    \n \n                                                                                   "
+    ],
+    "gaps": []
+  },
+  "chunks": [
+    {
+      "locator": "art-1::cl-1",
+      "content": "1. Thông tư này ban hành Khung đạo đức trí tuệ nhân tạo quốc gia (sau đây\ngọi tắt là Khung đạo đức).",
+      "contentSha256": "sha256:21d282a1bf88569ea552e5ac5cb5d1e08ebdc040a671a62efe2b72dc80a2c608",
+      "hierarchy": {
+        "articleNumber": "1",
+        "articleTitle": "Phạm vi điều chỉnh và đối tượng áp dụng",
+        "articleHeading": "Điều 1. Phạm vi điều chỉnh và đối tượng áp dụng",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Thông tư này ban hành Khung đạo đức trí tuệ nhân tạo quốc gia (sau đây",
+        "clauseNumbering": "1."
+      },
+      "pageStart": 1,
+      "pageEnd": 1
+    },
+    {
+      "locator": "art-1::cl-2",
+      "content": "2. Thông tư này áp dụng đối với cơ quan quản lý nhà nước, tổ chức, cá nhân\ndưới vai trò nhà phát triển, nhà cung cấp, bên triển khai hoặc người sử dụng hệ thống\ntrí tuệ nhân tạo phục vụ hoạt động quản lý nhà nước hoặc cung cấp dịch vụ công.",
+      "contentSha256": "sha256:aecd1600a2a1e355455157d35a6c905220b692f908f6e729b6b6b632c71eac9a",
+      "hierarchy": {
+        "articleNumber": "1",
+        "articleTitle": "Phạm vi điều chỉnh và đối tượng áp dụng",
+        "articleHeading": "Điều 1. Phạm vi điều chỉnh và đối tượng áp dụng",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Thông tư này áp dụng đối với cơ quan quản lý nhà nước, tổ chức, cá nhân",
+        "clauseNumbering": "2."
+      },
+      "pageStart": 1,
+      "pageEnd": 1
+    },
+    {
+      "locator": "art-1::cl-3",
+      "content": "3. Tổ chức, cá nhân Việt Nam và nước ngoài có hoạt động nghiên cứu, phát\ntriển, cung cấp, triển khai hoặc sử dụng hệ thống trí tuệ nhân tạo tại Việt Nam\nđược khuyến khích áp dụng Thông tư này.",
+      "contentSha256": "sha256:d010f2151545e3dda8dc3f25923010645117a0cc5b79b27cd2ea2f6e20a66b60",
+      "hierarchy": {
+        "articleNumber": "1",
+        "articleTitle": "Phạm vi điều chỉnh và đối tượng áp dụng",
+        "articleHeading": "Điều 1. Phạm vi điều chỉnh và đối tượng áp dụng",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Tổ chức, cá nhân Việt Nam và nước ngoài có hoạt động nghiên cứu, phát",
+        "clauseNumbering": "3."
+      },
+      "pageStart": 1,
+      "pageEnd": 1
+    },
+    {
+      "locator": "art-2::cl-1",
+      "content": "1. Đạo đức trí tuệ nhân tạo là hệ giá trị, nguyên tắc và chuẩn mực định hướng\nviệc nghiên cứu, phát triển, cung cấp, triển khai và sử dụng trí tuệ nhân tạo nhằm\nbảo đảm tôn trọng con người, quyền con người, lợi ích công cộng và phát triển\nbền vững.",
+      "contentSha256": "sha256:402b9bc3c542a7d8473000d314ae83fcdd86dfde362117429854ba7bb3066579",
+      "hierarchy": {
+        "articleNumber": "2",
+        "articleTitle": "Giải thích từ ngữ",
+        "articleHeading": "Điều 2. Giải thích từ ngữ",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Đạo đức trí tuệ nhân tạo là hệ giá trị, nguyên tắc và chuẩn mực định hướng",
+        "clauseNumbering": "1.",
+        "articleLeadIn": "Trong Thông tư này, các từ ngữ dưới đây được hiểu như sau:"
+      },
+      "pageStart": 1,
+      "pageEnd": 1
+    },
+    {
+      "locator": "art-2::cl-2",
+      "content": "2. Đầu độc dữ liệu là các cuộc tấn công nhằm sửa đổi, thao túng tập dữ liệu\nhuấn luyện.\nCÔNG BÁO/Số 159/Ngày 25-03-2026 4",
+      "contentSha256": "sha256:6a941b2b000080e51f0fcc1189d4fbcf207c86d72c9aca62b95daa2b99122936",
+      "hierarchy": {
+        "articleNumber": "2",
+        "articleTitle": "Giải thích từ ngữ",
+        "articleHeading": "Điều 2. Giải thích từ ngữ",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Đầu độc dữ liệu là các cuộc tấn công nhằm sửa đổi, thao túng tập dữ liệu",
+        "clauseNumbering": "2.",
+        "articleLeadIn": "Trong Thông tư này, các từ ngữ dưới đây được hiểu như sau:"
+      },
+      "pageStart": 1,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-2::cl-3",
+      "content": "3. Đầu độc mô hình là tấn công nhắm vào các thành phần tiền huấn luyện\ncủa mô hình được dùng trong quá trình huấn luyện.",
+      "contentSha256": "sha256:9ccb7011310f19d4e447bb218c47a38e79ddf736f303536d17a280d00aa04705",
+      "hierarchy": {
+        "articleNumber": "2",
+        "articleTitle": "Giải thích từ ngữ",
+        "articleHeading": "Điều 2. Giải thích từ ngữ",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Đầu độc mô hình là tấn công nhắm vào các thành phần tiền huấn luyện",
+        "clauseNumbering": "3.",
+        "articleLeadIn": "Trong Thông tư này, các từ ngữ dưới đây được hiểu như sau:"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1",
+      "content": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,\ndanh dự, nhân phẩm và đời sống tinh thần của con người.",
+      "contentSha256": "sha256:cd16cc00d4771c55bf4099b89c5bae24b7b41839f9bb8165d80a9c1ed77d4590",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1::pt-a",
+      "content": "a) Thiết kế an toàn ngay từ đầu: Tổ chức, cá nhân có trách nhi ệm xác định\ntrước các kịch bản gây h ại có thể xảy ra đ ối với tính mạng, sức khỏe, danh dự,\nnhân phẩm và xây dựng biện pháp phòng ngừa.",
+      "contentSha256": "sha256:382ec1a153c37464b23533f9803044b1d1da087b92cdc2e209274c5ce130df89",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1::pt-b",
+      "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+      "contentSha256": "sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1::pt-c",
+      "content": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ\nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ\nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với\nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+      "contentSha256": "sha256:602e45b6fd198114e22bb39190fc9ad62eb6862dd14c4302d8888d004e3ea9cc",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1::pt-d",
+      "content": "d) Khả năng phục hồi, ứng phó và bảo mật: Tổ chức, cá nhân xây dựng cơ chế\ntiếp nhận phản ánh, phát hiện lỗi và khắc phục; có kế hoạch dự phòng trong trường\nhợp hệ thống hoạt động sai lệch hoặc bị lạm dụng.",
+      "contentSha256": "sha256:e053034f1a169de24e3e9ad671a3c3ba1b01f8112e6a331360fe45e13832b4a7",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-1::pt-e",
+      "content": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng\nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các\nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn\ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân\ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và\nhạ tầng liên quan.",
+      "contentSha256": "sha256:02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Bảo đảm an toàn, độ tin cậy và không gây hại đến tính mạng, sức khỏe,",
+        "clauseNumbering": "1.",
+        "independentlySubstantive": true,
+        "pointLabel": "e"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-2",
+      "content": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh\nbạch và không phân biệt đối xử trong phát triển và sử dụng trí tuệ nhân tạo.",
+      "contentSha256": "sha256:fb025a605cee61aae5f53d781e6ee626c06384bc6d3cb616ca9781ad1842c09a",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh",
+        "clauseNumbering": "2.",
+        "independentlySubstantive": true
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-2::pt-a",
+      "content": "a) Tôn trọng quyền con người, quyền công dân: T ổ chức, cá nhân áp d ụng\nbiện pháp rà soát phù hợp để bảo đảm hệ thống trí tuệ nhân tạo không xâm phạm\nquyền riêng tư, dữ liệu cá nhân, tự do ý chí, quyền tiếp cận thông tin, quyền được\nđối xử bình đẳng và các quyền hợp pháp khác theo quy định của pháp luật.",
+      "contentSha256": "sha256:6b3e1b6ee18ec78bef922921422934d636f279a6eb3d15ca2bc2c2ce4415513b",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh",
+        "clauseNumbering": "2.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-2::pt-b",
+      "content": "b) Công bằng và không phân biệt đối xử: Tổ chức, cá nhân sử dụng các biện\npháp nhận diện và giảm thiểu thiên lệch dữ liệu, thiên lệch mô hình và thiên lệch\nvận hành; bảo đảm xem xét đầy đủ tác động đến nhóm dễ bị tổn thương bao gồm\ntrẻ em, người cao tuổi, người khuyết tật, nhóm yếu thế.",
+      "contentSha256": "sha256:7b6265e0c1258da01665dfa43da8b6052198317b76f752b7b81d818305eaec16",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh",
+        "clauseNumbering": "2.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 2,
+      "pageEnd": 2
+    },
+    {
+      "locator": "art-3::cl-2::pt-c",
+      "content": "c) Minh bạch: Tổ chức, cá nhân xây dựng thông báo phù hợp về việc có sử\ndụng trí tuệ nhân tạo; bảo đảm cung cấp thông tin ở mức hợp lý về mục tiêu, phạm\nCÔNG BÁO/Số 159/Ngày 25-03-2026 5\nvi, dữ liệu, cách th ức hoạt động tổng quát và gi ới hạn của hệ thống; bảo đảm\nkhông gây hiểu nhầm về năng lực của hệ thống.",
+      "contentSha256": "sha256:99bca6ba97ca103b5211fdf13622b2d11f5f5652ecb9917cdf43186445085f9b",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh",
+        "clauseNumbering": "2.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 2,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-2::pt-d",
+      "content": "d) Khả năng giải thích và trách nhiệm giải trình: Tổ chức, cá nhân xác định\nrõ các tác đ ộng mà h ệ thống có th ể gây ra, chu ẩn bị tài liệu giải thích và b ằng\nchứng về quá trình thiết kế, huấn luyện, kiểm thử. Phân định rõ chủ thể chịu trách\nnhiệm giải trình đối với các quyết định do hệ thống tạo ra.",
+      "contentSha256": "sha256:56fc7b9a1f429c51bb92cb9bb50ee0880604ab29e6dac68f8187d166b12e6bb0",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Tôn trọng quyền con người, quyền công dân, b ảo đảm công bằng, minh",
+        "clauseNumbering": "2.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-3",
+      "content": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,\ncộng đồng và xã hội.",
+      "contentSha256": "sha256:cd44cfcc895fd6a129dac4e5ecc1b14b52bbf5206a4a024b806db3308511309b",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-3::pt-a",
+      "content": "a) Lợi ích xã hội: Tổ chức, cá nhân xác định rõ lợi ích công cộng, giá trị gia\ntăng và tác động tích cực của hệ thống đối với con người và cộng đồng; có phương\nán xử lý, khắc phục tác động tiêu cực trước khi triển khai.",
+      "contentSha256": "sha256:57a535096ecf89df209e6a018f80d40c4a890f4b9d65e06ab87a558028b09b25",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-3::pt-b",
+      "content": "b) Phát triển bao trùm: Tổ chức, cá nhân đảm bảo ưu tiên thiết kế giao diện\ndễ tiếp cận, dễ sử dụng; thu hẹp khoảng cách số giữa các vùng miền, nhóm dân\ncư.",
+      "contentSha256": "sha256:59856f7df06289c33ba71483865ed087377940daf4b15536c978ac2abf16119f",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-3::pt-c",
+      "content": "c) Phát triển bền vững: Tổ chức, cá nhân phát triển hoặc triển khai hệ thống\ntrí tuệ nhân tạo có trách nhiệm xem xét mức tiêu thụ năng lượng, tài nguyên tính\ntoán và tác động môi trường trong suốt vòng đời hệ thống; ưu tiên lựa chọn giải\npháp kỹ thuật, hạ tầng và quy trình vận hành tiết kiệm năng lượng, hạn chế phát\nthải.",
+      "contentSha256": "sha256:17a7982e1ade5b5cd0ab29f86989f28bd669f67d2827b34a75b12e888d6d0717",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-3::pt-d",
+      "content": "d) Tôn trọng văn hóa và giá trị xã hội: Tổ chức, cá nhân thiết kế hệ thống trí\ntuệ nhân tạo theo hướng phù hợp chuẩn mực đạo đức xã hội và bản sắc văn hóa\nViệt Nam; không được tạo ra các nội dung kỳ thị, phân biệt đối xử hoặc ảnh hưởng\nđến lợi ích cộng đồng.",
+      "contentSha256": "sha256:b25e5082cc2197fc82adf96ba9f0dc7db749ed8f13af2d730ecdc5cc3115d46b",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Thúc đẩy hạnh phúc, thịnh vượng và sự phát triển bền vững của con người,",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-4",
+      "content": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,\nphát triển và ứng dụng trí tuệ nhân tạo.",
+      "contentSha256": "sha256:b1f4146f84c954dcd746e61ce6bcb5ceb4fccdc9d5848aeb39a743d41379889e",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "4",
+        "clauseHeading": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,",
+        "clauseNumbering": "4.",
+        "independentlySubstantive": true
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-4::pt-a",
+      "content": "a) Khuyến khích đổi mới: Tổ chức, cá nhân triển khai thử nghiệm, thí điểm\nvà mở rộng ứng dụng trí tuệ nhân tạo theo hướng có trách nhiệm; thúc đẩy nghiên\ncứu mở, chia sẻ tri thức phù hợp quy định pháp luật và bảo vệ quyền sở hữu trí\ntuệ.",
+      "contentSha256": "sha256:764ef3de66e9261e1c9b12b60dd47a629eac54db4d9871c85a5a847d67dad2c2",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "4",
+        "clauseHeading": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,",
+        "clauseNumbering": "4.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-4::pt-b",
+      "content": "b) Trách nhiệm xã hội: Tổ chức, cá nhân phát triển, triển khai và sử dụng hệ\nthống trí tuệ nhân tạo phân định rõ trách nhiệm của các chủ thể trong vòng đời hệ\nthống; bảo đảm có đầu mối tiếp nhận, xử lý khiếu nại và khắc phục hậu quả.",
+      "contentSha256": "sha256:a3ba9b10a5b25e6edea288c29827d9cf0e4b4c99e5ec4144a26afe429eae4d2b",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "4",
+        "clauseHeading": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,",
+        "clauseNumbering": "4.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 3,
+      "pageEnd": 3
+    },
+    {
+      "locator": "art-3::cl-4::pt-c",
+      "content": "c) Nâng cao năng lực và hợp tác: Tổ chức, cá nhân chú trọng đào tạo về nhận\nthức, rủi ro đạo đức, kỹ năng sử dụng trí tuệ nhân tạo an toàn cho cán b ộ, người\nlao động; tăng cường hợp tác và học hỏi các tiêu chuẩn quốc tế về đạo đức trí tuệ\nnhân tạo.\nCÔNG BÁO/Số 159/Ngày 25-03-2026 6",
+      "contentSha256": "sha256:b30a7211b84d49397de4de5d31e8f23043c691494821661b8059a8852ad751f4",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "4",
+        "clauseHeading": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,",
+        "clauseNumbering": "4.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 3,
+      "pageEnd": 4
+    },
+    {
+      "locator": "art-3::cl-4::pt-d",
+      "content": "d) Hợp tác và h ọc hỏi: Tổ chức, cá nhân tăng cư ờng hợp tác quốc tế, tham\ngia sáng kiến, tiêu chuẩn, bộ quy tắc ứng xử về đạo đức trí tuệ nhân tạo; tận dụng\nsáng kiến khu vực tư nhân phục vụ lợi ích công theo điều kiện Việt Nam.",
+      "contentSha256": "sha256:a2ba73761b5fd6efba60e7c0d7b5f5a33731ecc8def4d25693579339cee7f9ed",
+      "hierarchy": {
+        "articleNumber": "3",
+        "articleTitle": "Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "articleHeading": "Điều 3. Khung đạo đức trí tuệ nhân tạo quốc gia",
+        "clauseNumber": "4",
+        "clauseHeading": "4. Khuyến khích đổi mới sáng tạo và trách nhiệm xã hội trong nghiên cứu,",
+        "clauseNumbering": "4.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 4,
+      "pageEnd": 4
+    },
+    {
+      "locator": "art-4",
+      "content": "Điều 4. Hiệu lực thi hành\nThông tư này có hiệu lực thi hành kể từ ngày 10 tháng 3 năm 2026.",
+      "contentSha256": "sha256:0b35957f33dc3f069cdf3497eb287e7ed0ac5df5dadc9ab0c44289ee704a67d0",
+      "hierarchy": {
+        "articleNumber": "4",
+        "articleTitle": "Hiệu lực thi hành",
+        "articleHeading": "Điều 4. Hiệu lực thi hành"
+      },
+      "pageStart": 4,
+      "pageEnd": 4
+    },
+    {
+      "locator": "art-5::cl-1",
+      "content": "1. Khung đạo đức trí tuệ nhân tạo quốc gia được rà soát, cập nhật định kỳ 03\nnăm một lần hoặc khi có thay đổi lớn về công nghệ, pháp luật và thực tiễn quản lý.",
+      "contentSha256": "sha256:2bdae646b7db254ea2c69ebf68f16efb29e5d0766ea85dbcb8be9ee689b1eeca",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "1",
+        "clauseHeading": "1. Khung đạo đức trí tuệ nhân tạo quốc gia được rà soát, cập nhật định kỳ 03",
+        "clauseNumbering": "1."
+      },
+      "pageStart": 4,
+      "pageEnd": 4
+    },
+    {
+      "locator": "art-5::cl-2",
+      "content": "2. Bộ Khoa học và Công nghệ chủ trì tổ chức triển khai, thực hiện Thông tư\nnày; ban hành hướng dẫn quản trị và đánh giá tuân thủ; cập nhật Khung đạo đức\ntrí tuệ nhân tạo quốc gia phù h ợp với yêu cầu phát triển và chuẩn mực quốc tế;\nxây dựng, vận hành nền tảng số và công cụ trắc nghiệm tự động để hỗ trợ các bộ,\nngành, địa phương và doanh nghiệp tự đánh giá mức độ tuân thủ đạo đức trí tuệ\nnhân tạo.",
+      "contentSha256": "sha256:d37ba403c939fa0735a1a4795541d84cbed99ead52216f37420d7fa9b0f4f0ce",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "2",
+        "clauseHeading": "2. Bộ Khoa học và Công nghệ chủ trì tổ chức triển khai, thực hiện Thông tư",
+        "clauseNumbering": "2."
+      },
+      "pageStart": 4,
+      "pageEnd": 4
+    },
+    {
+      "locator": "art-5::cl-3",
+      "content": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị\ncác cơ quan, tổ chức, cá nhân phản ánh về Bộ Khoa học và Công nghệ để nghiên\ncứu, sửa đổi, bổ sung cho phù hợp./.\nBỘ TRƯỞNG\nNguyễn Mạnh Hùng\nCÔNG BÁO/Số 159/Ngày 25-03-2026 7\nPHỤ LỤC I\nHƯỚNG DẪN SỬ DỤNG KHUNG ĐẠO ĐỨC TRÍ TUỆ NHÂN TẠO\nQUỐC GIA THEO NHÓM CHỦ THỂ\n(Ban hành kèm theo Thông tư số 05/2026/TT-BKHCN ngày 10 tháng 03\nnăm 2026 của Bộ trưởng Bộ Khoa học và Công nghệ)\n1. Đối với người sử dụng hệ thống trí tuệ nhân tạo",
+      "contentSha256": "sha256:3bc0b0a833ae553101667b5c909ecd4673f78ad481efccec333634b8b78f5a6a",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true
+      },
+      "pageStart": 4,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-a",
+      "content": "a) Xác định rõ nhu cầu, mục tiêu sử dụng và bối cảnh; sử dụng trí tuệ nhân\ntạo như công cụ hỗ trợ, không thay thế hoàn toàn phán đoán của con người đối\nvới quyết định quan trọng.",
+      "contentSha256": "sha256:c7aabe08f13bc6cfcfb9fa53e3e243e9079d98a77efe647d80fd87b28a30fe31",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-b",
+      "content": "b) Bảo vệ dữ liệu cá nhân, bí mật đời tư, thông tin mật và bí mật kinh doanh;\nkhông nhập hoặc chia sẻ thông tin nhạy cảm vào hệ thống trí tuệ nhân tạo khi\nchưa được phép hoặc chưa có biện pháp kiểm soát phù hợp.",
+      "contentSha256": "sha256:8cf5f6dae55bdc00423f4daba675b193f304eef0835cacc4ba0315c1db9c2aa9",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-c",
+      "content": "c) Kiểm chứng thông tin, khuyến nghị hoặc kết quả đầu ra; đặc biệt đối với\nnội dung liên quan đến sức khỏe, tài chính, pháp lý, danh dự, nhân phẩm hoặc đời\nsống tinh thần của cá nhân.",
+      "contentSha256": "sha256:b49aa67b5fd52826e3d5fe35556cba3015f1235270bcb4e16492574733febd61",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-d",
+      "content": "d) Tôn trọng quyền và lợi ích hợp pháp của người khác; không sử dụng trí\ntuệ nhân tạo để tạo, phát tán nội dung sai sự thật, thao túng, phân biệt đối xử, xâm\nphạm quyền riêng tư, quyền sở hữu trí tuệ hoặc vi phạm pháp luật.",
+      "contentSha256": "sha256:193f16202f4d4f0823c7b0a569a6e727c410dde6c53e48eba404590f71c1ff26",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-đ",
+      "content": "đ) Sử dụng các kênh phản ánh/khiếu nại khi phát hiện dấu hiệu thiên lệch,\nphân biệt đối xử, nội dung gây hại hoặc hành vi lạm dụng trí tuệ nhân tạo.",
+      "contentSha256": "sha256:0aa3cf18df3368da50810c1cbf1a720f86a9a054ed6ebd1568b4350e2402a82a",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "đ"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-e",
+      "content": "e) Tự nâng cao năng lực sử dụng trí tuệ nhân tạo an toàn và có trách nhiệm;\ncập nhật kiến thức về giới hạn của hệ thống, rủi ro đạo đức và quy định pháp luật\ncó liên quan.\n2. Đối với nhà phát triển, nhà cung cấp, bên triển khai hệ thống trí tuệ\nnhân tạo",
+      "contentSha256": "sha256:d5380ceca10c508fe5ec2ce77d42041ee1bc57820acc23071821c2f4431d7e63",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "e"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-a::dup-2",
+      "content": "a) Lồng ghép cân nhắc đạo đức trong toàn bộ vòng đời, bao gồm xác định\nmục tiêu, thiết kế, dữ liệu, huấn luyện, kiểm thử, triển khai, vận hành và cải tiến;\nưu tiên giải pháp phòng ngừa vấn đề đạo đức từ sớm.",
+      "contentSha256": "sha256:eddf4c9706e5d3bb2fb05c8b429baaa1acb2d2427a40c437a4d8b04c3cfa30d3",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-b::dup-2",
+      "content": "b) Bảo đảm minh bạch phù hợp: cung cấp thông tin ở mức hợp lý về mục\ntiêu, phạm vi, giới hạn của hệ thống; không thổi phồng năng lực; hỗ trợ người sử\ndụng nhận biết khi nào có sử dụng trí tuệ nhân tạo theo quy định của pháp luật.",
+      "contentSha256": "sha256:bee6ee9b404f59b6f2a606e13671c748a7d2f1ea0dff3b780b4b2bb17631b88b",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-c::dup-2",
+      "content": "c) Chủ động nhận diện và giảm thiểu thiên lệch; bảo đảm xem xét tác động\nđến nhóm dễ bị tổn thương; bảo đảm đa dạng hóa dữ liệu và nhóm phát triển.",
+      "contentSha256": "sha256:07a31118809b83a6789fc304c0ef4852a110935fd8abb8c4f391e261b47002df",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-d::dup-2",
+      "content": "d) Bảo vệ quyền riêng tư, dữ liệu cá nhân và an ninh thông tin mạng trong\nquá trình phát triển, cung cấp và triển khai; áp dụng biện pháp kiểm soát truy cập,\nlưu vết và quản lý vòng đời dữ liệu phù hợp.",
+      "contentSha256": "sha256:bef325cfd414565d1b9e2bd8e11f6c9389453baa4b137d2adad857394912f614",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 5,
+      "pageEnd": 5
+    },
+    {
+      "locator": "art-5::cl-3::pt-đ::dup-2",
+      "content": "đ) Thiết lập cơ chế giải trình và tiếp nhận phản ánh; phân định rõ trách\nnhiệm của các bên trong chuỗi cung ứng, bao gồm bên thứ ba, nhà thầu, đối tác;\ncó cơ chế phối hợp khắc phục khi phát sinh vấn đề đạo đức.\nCÔNG BÁO/Số 159/Ngày 25-03-2026 8",
+      "contentSha256": "sha256:058eb0b9fc825f37fab5d12a3d842a73f510a2ac6a29e194912db062831b06ea",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "đ"
+      },
+      "pageStart": 5,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-e::dup-2",
+      "content": "e) Thực hiện ban hành Bộ quy tắc đạo đức trí tuệ nhân tạo nội bộ/theo\nngành, lĩnh vực.\n3. Đối với cơ quan nhà nước, tổ chức cung cấp dịch vụ công",
+      "contentSha256": "sha256:f8a96a7e8b53552e08fabca1466844c21a4397c63efbf375de89965fe515aac1",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "e"
+      },
+      "pageStart": 6,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-a::dup-3",
+      "content": "a) Lồng ghép Khung đạo đức trong quá trình xây dựng, mua sắm, thuê dịch\nvụ, thí điểm và triển khai hệ thống trí tuệ nhân tạo; bảo đảm hiệu quả, minh bạch\nvà không phát sinh thủ tục không cần thiết.",
+      "contentSha256": "sha256:6b4be255d2758d5910d9badc31ca73514d6f06641653ec0664bbb25a41b9a283",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "a"
+      },
+      "pageStart": 6,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-b::dup-3",
+      "content": "b) Bảo đảm quyết định cuối cùng thuộc thẩm quyền của con người theo quy\nđịnh của pháp luật; hệ thống trí tuệ nhân tạo không thay thế trách nhiệm của người\nra quyết định.",
+      "contentSha256": "sha256:54e1cd3e8d0bdf400b753a697abdf01f8feecae9af45d15576343021f0c78189",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "b"
+      },
+      "pageStart": 6,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-c::dup-3",
+      "content": "c) Thực hiện công khai, minh bạch phù hợp; tạo điều kiện để người dân\nđược biết, được giải thích ở mức hợp lý và có cơ chế phản ánh, khiếu nại.",
+      "contentSha256": "sha256:42034e87a07a805bddf321ec755c98620cbe7013152fcc04fed1749306918f63",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "c"
+      },
+      "pageStart": 6,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-d::dup-3",
+      "content": "d) Bảo đảm tham vấn các bên liên quan, nhất là nhóm dễ bị tổn thương; chú\ntrọng tác động xã hội và bảo đảm tiếp cận bao trùm.",
+      "contentSha256": "sha256:7388775236edb4237f365f07149c9d4684c09e0274237b98708ddeec180c8a4e",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "d"
+      },
+      "pageStart": 6,
+      "pageEnd": 6
+    },
+    {
+      "locator": "art-5::cl-3::pt-đ::dup-3",
+      "content": "đ) Thực hiện đánh giá và theo dõi tác động đạo đức trong quá trình vận\nhành, cải tiến; tích hợp với các báo cáo, hồ sơ hiện có để tránh trùng lặp.\nCÔNG BÁO/Số 159/Ngày 25-03-2026 9\nPHỤ LỤC II\nHƯỚNG DẪN MẪU PHIẾU TỰ ĐÁNH GIÁ TUÂN THỦ KHUNG ĐẠO\nĐỨC TRÍ TUỆ NHÂN TẠO QUỐC GIA\n(Kèm theo Thông tư số 05/2026/TT-BKHCN ngày 10 tháng 3 năm 2026 của\nBộ trưởng Bộ Khoa học và Công nghệ)\nNội dung đánh giá\nMức độ đáp\nứng\n(Đạt/Chưa\nđạt/Chưa áp\ndụng)\nMinh\nchứng\nHành\nđộng\nkhắc\nphục\n(nếu có)\nĐơn vị/cá\nnhân phụ\ntrách\n& thời hạn\nA. Thông tin chung về hệ\nthống trí tuệ nhân tạo\n(tên, mục tiêu, phạm vi,\nngười bị ảnh hưởng, giai\nđoạn vòng đời)\nB. Nguyên tắc 1: An toàn,\nđộ tin cậy, không gây hại\n1. Có cơ chế kiểm thử, xác\nnhận, giám sát chất lượng\nđầu ra phù hợp\n2. Có cơ chế kiểm soát/can\nthiệp của con người đối với\ntrường hợp quan trọng\n3. Có quy trình tiếp nhận\nphản ánh và xử lý sự cố liên\nquan tác động tiêu cực\nC. Nguyên tắc 2: Quyền\ncon người, công bằng,\nminh bạch, không phân\nbiệt đối xử\n1. Có biện pháp nhận diện\nvà giảm thiểu thiên lệch dữ\nliệu/mô hình\nCÔNG BÁO/Số 159/Ngày 25-03-2026 10\nNội dung đánh giá\nMức độ đáp\nứng\n(Đạt/Chưa\nđạt/Chưa áp\ndụng)\nMinh\nchứng\nHành\nđộng\nkhắc\nphục\n(nếu có)\nĐơn vị/cá\nnhân phụ\ntrách\n& thời hạn\n2. Có thông báo minh bạch\nphù hợp tới người sử\ndụng/người bị ảnh hưởng\n3. Có cơ chế giải thích ở\nmức hợp lý và lưu vết\nquyết định\nD. Nguyên tắc 3: Hạnh\nphúc, thịnh vượng, phát\ntriển bền vững\n1. Mục tiêu/giá trị gia tăng\nxã hội của hệ thống được xác\nđịnh và theo dõi\n2. Có cân nhắc tác động\nbao trùm và giảm khoảng\ncách số\n3. Có cân nhắc tác động\nmôi trường và sử dụng tài\nnguyên tính toán hợp lý\nE. Nguyên tắc 4: Đổi mới\nsáng tạo và trách nhiệm\nxã hội\n1. Trách nhiệm và đầu mối\ngiải trình được phân công\nrõ ràng\n2. Có cơ chế đào tạo/nâng\ncao nhận thức cho nhân sự\nvà người sử dụng\n3. Có cơ chế tham vấn các\nbên liên quan khi cần thiết\nCÔNG BÁO/Số 159/Ngày 25-03-2026 11\nNội dung đánh giá\nMức độ đáp\nứng\n(Đạt/Chưa\nđạt/Chưa áp\ndụng)\nMinh\nchứng\nHành\nđộng\nkhắc\nphục\n(nếu có)\nĐơn vị/cá\nnhân phụ\ntrách\n& thời hạn\nG. Kết luận và kiến nghị\n(duy trì/điều chỉnh/tạm\ndừng/mở rộng triển khai)",
+      "contentSha256": "sha256:d57af56c1a273dde7af293103cd4956309602b8248b50d634e491b507e8b9449",
+      "hierarchy": {
+        "articleNumber": "5",
+        "articleTitle": "Trách nhiệm thi hành",
+        "articleHeading": "Điều 5. Trách nhiệm thi hành",
+        "clauseNumber": "3",
+        "clauseHeading": "3. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị",
+        "clauseNumbering": "3.",
+        "independentlySubstantive": true,
+        "pointLabel": "đ"
+      },
+      "pageStart": 6,
+      "pageEnd": 9
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "workflow": {
+    "snapshot": {
+      "instanceId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000020",
+      "sampledAt": "2026-12-06T21:30:00.000Z",
+      "truncated": false,
+      "nodes": [
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "parentId": null,
+          "role": "ASSESSMENT_RUN",
+          "status": "RUNNING",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": null,
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "role": "ASSESSMENT_AGENT",
+          "status": "RUNNING",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": null,
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+          "role": "RESEARCH_AGENT",
+          "status": "RUNNING",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": null,
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000004",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+          "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
+          "role": "GENERAL_PURPOSE_AGENT",
+          "status": "WAITING",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": null,
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
+          "parentId": null,
+          "role": "ASSESSMENT_RUN",
+          "status": "COMPLETED",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": "2026-12-06T21:30:00.000Z",
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        },
+        {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000006",
+          "rootId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
+          "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000005",
+          "role": "ASSESSMENT_AGENT",
+          "status": "COMPLETED",
+          "startedAt": "2026-12-06T21:30:00.000Z",
+          "endedAt": "2026-12-06T21:30:00.000Z",
+          "toolCalls": 0,
+          "events": [
+            {
+              "kind": "STARTED",
+              "at": "2026-12-06T21:30:00.000Z"
+            }
+          ]
+        }
+      ],
+      "timeline": {
+        "sequence": 1,
+        "events": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000050",
+            "sequence": 1,
+            "at": "2026-12-06T21:30:00.000Z",
+            "channel": "AGENT",
+            "phase": "REQUEST",
+            "nodeId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+            "parentId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+            "invocationId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002"
+          }
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "snapshot": {
+      "sampledAt": "2026-12-06T21:30:00.000Z",
+      "host": {
+        "cpuPercent": 24,
+        "memoryTotalBytes": 17179869184,
+        "memoryUsedBytes": 8589934592,
+        "swapTotalBytes": 4294967296,
+        "swapUsedBytes": 1073741824,
+        "diskTotalBytes": 85899345920,
+        "diskUsedBytes": 42949672960,
+        "diskAvailableBytes": 40802189312
+      },
+      "containers": [],
+      "containersComplete": true,
+      "history": [
+        {
+          "at": "2026-12-06T21:29:10.000Z",
+          "cpuPercent": 12,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            0,
+            16000
+          ],
+          "disk": [
+            0,
+            0
+          ]
+        },
+        {
+          "at": "2026-12-06T21:29:20.000Z",
+          "cpuPercent": 25,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            1500,
+            14200
+          ],
+          "disk": [
+            1000,
+            1100
+          ]
+        },
+        {
+          "at": "2026-12-06T21:29:30.000Z",
+          "cpuPercent": 16,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            3000,
+            12400
+          ],
+          "disk": [
+            2000,
+            2200
+          ]
+        },
+        {
+          "at": "2026-12-06T21:29:40.000Z",
+          "cpuPercent": 29,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            4500,
+            10600
+          ],
+          "disk": [
+            3000,
+            3300
+          ]
+        },
+        {
+          "at": "2026-12-06T21:29:50.000Z",
+          "cpuPercent": 20,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            6000,
+            8800
+          ],
+          "disk": [
+            4000,
+            4400
+          ]
+        },
+        {
+          "at": "2026-12-06T21:30:00.000Z",
+          "cpuPercent": 33,
+          "memoryUsedBytes": 8589934592,
+          "swapUsedBytes": 1073741824,
+          "memoryPressure": 0,
+          "network": [
+            7500,
+            7000
+          ],
+          "disk": [
+            5000,
+            5500
+          ]
+        }
+      ],
+      "performance": {
+        "cores": [
+          11,
+          24,
+          30,
+          8
+        ],
+        "load": [
+          1.2,
+          0.9,
+          0.6
+        ],
+        "cacheBytes": 1073741824,
+        "networkTotals": [
+          10001234,
+          2034567
+        ],
+        "diskTotals": [
+          1024888,
+          356446
+        ]
+      },
+      "storage": null,
+      "processes": null
+    },
+    "stale": false,
+    "runtime": {
+      "draining": false,
+      "activeNativeRuns": 1,
+      "reservedRootRuns": 1,
+      "activeNativeRoots": 1,
+      "quiescent": false,
+      "queueDepth": 0
+    }
+  }
+}

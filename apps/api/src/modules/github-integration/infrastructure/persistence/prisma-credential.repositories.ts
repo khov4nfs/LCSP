@@ -58,6 +58,7 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
         provider: true,
         ownerUserId: true,
         providerAccountId: true,
+        providerAccountExternalId: true,
         providerLogin: true,
         status: true,
         currentVersion: true,
@@ -68,6 +69,14 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
     return row ? toRecord(row) : null;
   }
 
+  /**
+   * Business purpose: Commit the next version of an owner's provider credential.
+   * Business rules: An active credential must match the owner, provider and previous version.
+   * Execution flow:
+   * 1. Update the version and its lifecycle metadata together.
+   * Failure cases: A stale version, different owner or completed disconnection changes no rows.
+   * Side effects: Updates credential metadata inside the caller's transaction.
+   */
   async updateForRotation(
     id: string,
     ownerUserId: string,
@@ -77,13 +86,23 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
     },
   ): Promise<boolean> {
     const result = await this.client.providerCredential.updateMany({
-      where: { id, ownerUserId, currentVersion: expectedVersion },
+      // A concurrent disconnect leaves the old version number intact while deactivating it.
+      where: {
+        id,
+        ownerUserId,
+        provider: toPrismaCredentialProvider(record.provider),
+        currentVersion: expectedVersion,
+        isActive: true,
+      },
       data: {
         providerAccountId: record.providerAccountId,
+        providerAccountExternalId: record.providerAccountExternalId,
         providerLogin: record.providerLogin,
         status: toCredentialStatus(record.status),
         currentVersion: record.currentVersion,
         isActive: true,
+        // Persist expiry with the new version so the resolver evaluates the currently stored PAT.
+        declaredExpiresAt: record.declaredExpiresAt,
         validatedAt: record.validatedAt,
         invalidatedAt: null,
         lastFailureCode: null,
@@ -117,6 +136,7 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
         provider: true,
         ownerUserId: true,
         providerAccountId: true,
+        providerAccountExternalId: true,
         providerLogin: true,
         status: true,
         currentVersion: true,
@@ -130,6 +150,7 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
           provider: fromPrismaCredentialProvider(row.provider),
           ownerUserId: row.ownerUserId,
           providerAccountId: row.providerAccountId,
+          providerAccountExternalId: row.providerAccountExternalId,
           providerLogin: row.providerLogin,
           status: fromCredentialStatus(row.status),
           currentVersion: row.currentVersion,
@@ -157,6 +178,23 @@ export class PrismaProviderCredentialRepository implements ProviderCredentialRep
           status === PROVIDER_CREDENTIAL_STATUSES.revoking ? now : undefined,
         revokedAt:
           status === PROVIDER_CREDENTIAL_STATUSES.revoked ? now : undefined,
+      },
+    });
+    return result.count === 1;
+  }
+
+  async markRevoked(
+    id: string,
+    ownerUserId: string,
+    at: Date,
+  ): Promise<boolean> {
+    const result = await this.client.providerCredential.updateMany({
+      where: { id, ownerUserId },
+      data: {
+        status: toCredentialStatus(PROVIDER_CREDENTIAL_STATUSES.revoked),
+        isActive: false,
+        revocationRequestedAt: at,
+        revokedAt: at,
       },
     });
     return result.count === 1;
@@ -211,7 +249,8 @@ function toRecord(row: {
   id: string;
   provider: PrismaCredentialProvider;
   ownerUserId: string;
-  providerAccountId: bigint;
+  providerAccountId: bigint | null;
+  providerAccountExternalId: string | null;
   providerLogin: string;
   status: PrismaCredentialStatus;
   currentVersion: number;
@@ -223,6 +262,7 @@ function toRecord(row: {
     provider: fromPrismaCredentialProvider(row.provider),
     ownerUserId: row.ownerUserId,
     providerAccountId: row.providerAccountId,
+    providerAccountExternalId: row.providerAccountExternalId,
     providerLogin: row.providerLogin,
     status: fromCredentialStatus(row.status),
     currentVersion: row.currentVersion,

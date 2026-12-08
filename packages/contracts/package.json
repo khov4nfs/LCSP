@@ -4,13 +4,16 @@
   "type": "module",
   "scripts": {
     "build": "tsx scripts/export-rule-set-preparation-schema.ts --check && tsc -b tsconfig.json --force",
-    "export:rule-set-preparation-schema": "tsx scripts/export-rule-set-preparation-schema.ts"
+    "export:rule-set-preparation-schema": "tsx scripts/export-rule-set-preparation-schema.ts",
+    "test": "pnpm --dir ../../apps/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config jest.config.ts --runInBand --roots ../../packages/contracts/test"
   },
   "exports": {
     ".": "./src/index.ts",
     "./assessment": "./src/assessment/index.ts",
     "./assessment-domain": "./src/assessment-domain/index.ts",
+    "./assessment-report": "./src/assessment-report/index.ts",
     "./billing": "./src/billing/index.ts",
+    "./billing/server": { "node": "./src/billing/server.ts" },
     "./assessment/actions": "./src/assessment/actions.ts",
     "./assessment/codes": "./src/assessment/codes.ts",
     "./assessment/types": "./src/assessment/types.ts",
@@ -23,6 +26,7 @@
     "./github-integration/events": "./src/github-integration/events.ts",
     "./compliance-rule-set": "./src/compliance-rule-set/index.ts",
     "./legal-source": "./src/legal-source/index.ts",
+    "./legal-rule-catalog": "./src/legal-rule-catalog/index.ts",
     "./legal-source/event-types": "./src/legal-source/event-types.ts",
     "./legal-source/error-codes": "./src/legal-source/error-codes.ts",
     "./rbac": "./src/rbac/index.ts",
@@ -40,6 +44,9 @@
     "./evidence/codes": "./src/evidence/codes.ts",
     "./outbox": "./src/outbox/index.ts",
     "./outbox/outbox-message.types": "./src/outbox/outbox-message.types.ts",
+    "./notifications": "./src/notifications/index.ts",
+    "./notifications/constants": "./src/notifications/constants.ts",
+    "./notifications/schemas": "./src/notifications/schemas.ts",
     "./shared": "./src/shared/index.ts",
     "./shared/health": "./src/shared/health.ts",
     "./shared/locale": "./src/shared/locale.ts",
@@ -47,6 +54,7 @@
     "./shared/type-guards": "./src/shared/type-guards.ts"
   },
   "dependencies": {
-    "zod": "4.0.17"
+    "@noble/hashes": "1.8.0",
+    "zod": "4.6.7"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "LCSP_HARNESS_OWNER_REVIEW_V1",
+  "reviewStatus": "OWNER_REVIEWED",
+  "reviewAuthority": "PROJECT_OWNER_USER_ATTESTATION",
+  "reviewDate": "2026-12-01",
+  "scope": "ALL_CASES",
+  "runtimeEnvironment": "PRODUCTION",
+  "independentReviewEstablished": false,
+  "artifacts": {
+    "benchmark/cases.json": "3567763a6f00cf755137fb24e2fa515a96f6400e",
+    "benchmark/context_retention_cases.json": "6d8e9d56f742389735eaea11451d2ab053307b72",
+    "xtrareg_vn_cong_bao_v1_gold.json": "e46f5804194bdcc506b9182d38a1723469602285",
+    "xtrareg_vn_cong_bao_v1_source.json": "b2b0e4e1aef63eb78c39143d43b9c3bcf711b6bc"
+  }
+}

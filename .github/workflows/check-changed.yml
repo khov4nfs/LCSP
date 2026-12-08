@@ -3,9 +3,12 @@ name: autofix.ci
 on:
   pull_request:
     branches: ["**"]
-  push:
-    branches: ["**"]
   workflow_dispatch:
+
+# Why: Cancel stale autofix runs when a new commit is pushed so autofix-ci does not cherry-pick onto a newer HEAD and conflict.
+concurrency:
+  group: autofix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -15,11 +18,10 @@ jobs:
   changes:
     name: Detect changed areas
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       api: ${{ steps.filter.outputs.api }}
-      api_files: ${{ steps.filter.outputs.api_files }}
       web: ${{ steps.filter.outputs.web }}
-      web_files: ${{ steps.filter.outputs.web_files }}
       python: ${{ steps.filter.outputs.python }}
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +34,13 @@ jobs:
           git log -1 --format=%B "${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/latest-commit-message.txt"
           node scripts/check-commit-message.mjs "$RUNNER_TEMP/latest-commit-message.txt"
 
+      - name: Check branch name
+        if: github.event_name == 'pull_request'
+        # Why: Run the zero-dependency script directly in `changes` instead of spawning duplicate API/Web check jobs.
+        run: node scripts/check-branch-name.mjs
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -39,12 +48,16 @@ jobs:
           # the checked-out git history instead so transient GitHub API 5xx
           # responses cannot fail change detection.
           token: ""
-          list-files: shell
+          # Only booleans are exposed as job outputs: on a release-sized diff a
+          # changed-file list exceeds the 1 MiB job-output limit and fails the job.
+          # Bộ lọc phạm vi: Chỉ kích hoạt kiểm tra/autofix mã nguồn khi có thay đổi code thực tế
+          # Loại trừ tài liệu markdown (!**/*.md) và chính file workflow để tránh kích hoạt autofix vô ích khi chỉ sửa doc/CI
           filters: |
             api:
-              - '.github/workflows/check-changed.yml'
               - 'apps/api/**'
+              - '!apps/api/**/*.md'
               - 'packages/contracts/**'
+              - '!packages/contracts/**/*.md'
               - 'scripts/check-branch-name.mjs'
               - 'scripts/check-import-policy.mjs'
               - 'package.json'
@@ -52,10 +65,12 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'tsconfig*.json'
             web:
-              - '.github/workflows/check-changed.yml'
               - 'apps/web/**'
+              - '!apps/web/**/*.md'
               - 'packages/contracts/**'
+              - '!packages/contracts/**/*.md'
               - 'packages/i18n/**'
+              - '!packages/i18n/**/*.md'
               - 'scripts/check-branch-name.mjs'
               - 'scripts/check-import-policy.mjs'
               - 'package.json'
@@ -63,17 +78,21 @@ jobs:
               - 'pnpm-workspace.yaml'
               - 'tsconfig*.json'
             python:
-              - '.github/workflows/check-changed.yml'
               - 'deepagents/**'
+              - '!deepagents/**/*.md'
               - 'deepagents-langgraph/**'
+              - '!deepagents-langgraph/**/*.md'
 
   autofix:
     name: Auto-fix imports and lint
     needs: changes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
         if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
@@ -109,33 +128,53 @@ jobs:
         if: needs.changes.outputs.api == 'true'
         continue-on-error: true
         env:
-          CHANGED_API_FILES: ${{ needs.changes.outputs.api_files }}
+          BASE_REF: ${{ github.base_ref }}
+        # Why: The changed-file list is derived here instead of passed as a job output, so a
+        # release-sized diff cannot exceed the 1 MiB job-output limit. xargs batches the paths
+        # so a large list cannot overflow the argument limit either.
         run: |
-          files="$(printf '%s\n' "$CHANGED_API_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/api\/.*\.(ts|tsx)$/ { sub("^apps/api/", ""); print }' | while IFS= read -r file; do if [ -f "apps/api/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/api exec eslint $files --fix
-          fi
+          if [ -z "$BASE_REF" ]; then exit 0; fi
+          git fetch --no-tags origin "$BASE_REF"
+          git diff --name-only --diff-filter=ACMR -z "origin/$BASE_REF" HEAD -- 'apps/api/*.ts' 'apps/api/*.tsx' \
+            | sed -z 's#^apps/api/##' \
+            | xargs -0 -r pnpm --dir apps/api exec eslint --fix
 
       - name: Auto-fix web lint
         if: needs.changes.outputs.web == 'true'
         continue-on-error: true
         env:
-          CHANGED_WEB_FILES: ${{ needs.changes.outputs.web_files }}
+          BASE_REF: ${{ github.base_ref }}
+        # Why: Same as the API step; keep the file list out of job outputs.
         run: |
-          files="$(printf '%s\n' "$CHANGED_WEB_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/web\/.*\.(ts|tsx)$/ { sub("^apps/web/", ""); print }' | while IFS= read -r file; do if [ -f "apps/web/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/web exec eslint $files --fix
-          fi
+          if [ -z "$BASE_REF" ]; then exit 0; fi
+          git fetch --no-tags origin "$BASE_REF"
+          git diff --name-only --diff-filter=ACMR -z "origin/$BASE_REF" HEAD -- 'apps/web/*.ts' 'apps/web/*.tsx' \
+            | sed -z 's#^apps/web/##' \
+            | xargs -0 -r pnpm --dir apps/web exec eslint --fix
 
       - name: Resolve autofix Jira key
         id: autofix_ticket
         if: github.event_name == 'pull_request' && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          ticket="$(printf '%s\n' "$PR_TITLE" | grep -oE 'LCSP-[0-9]+' | head -n 1)"
+          ticket="$(printf '%s\n' "$PR_TITLE" | grep -oE 'LCSP-[0-9]+' | head -n 1 || true)"
           if [ -z "$ticket" ]; then
-            echo "Unable to resolve LCSP Jira key from PR title: $PR_TITLE" >&2
+            # PR checkout uses the merge ref; fetch the exact head SHA before reading its message.
+            if git fetch --no-tags origin "$PR_HEAD_SHA"; then
+              commit_message="$(git show -s --format=%B "$PR_HEAD_SHA")"
+              ticket="$(printf '%s\n' "$commit_message" | grep -oE 'LCSP-[0-9]+' | head -n 1 || true)"
+            fi
+          fi
+          # Dependabot cannot interpolate a Jira key into its generated title or commit subject.
+          # Link its automatic lint commit to the shared dependency-maintenance issue.
+          if [ -z "$ticket" ] && [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            ticket="LCSP-359"
+          fi
+          if [ -z "$ticket" ]; then
+            echo "Unable to resolve LCSP Jira key from PR title or head commit: $PR_TITLE" >&2
             exit 1
           fi
           echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
@@ -150,138 +189,5 @@ jobs:
         if: github.event_name != 'pull_request' && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
         run: git diff --exit-code
 
-  api:
-    name: API checks
-    needs: [changes, autofix]
-    if: needs.changes.outputs.api == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check branch name
-        run: pnpm run check:branch
-        env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-
-      - name: Check import policy
-        run: pnpm run check:imports
-
-      - name: Build runtime packages
-        run: pnpm run build:runtime-packages
-
-      - name: Generate Prisma client
-        run: pnpm --filter @lcsp/api prisma:generate
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
-
-      - name: Lint API
-        env:
-          CHANGED_API_FILES: ${{ needs.changes.outputs.api_files }}
-        run: |
-          files="$(printf '%s\n' "$CHANGED_API_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/api\/.*\.(ts|tsx)$/ { sub("^apps/api/", ""); print }' | while IFS= read -r file; do if [ -f "apps/api/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/api exec eslint $files
-          else
-            echo "No changed API TypeScript files to lint."
-          fi
-
-      - name: Build API
-        run: pnpm --filter @lcsp/api build
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
-
-  web:
-    name: Web checks
-    needs: [changes, autofix]
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check branch name
-        run: pnpm run check:branch
-        env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-
-      - name: Check import policy
-        run: pnpm run check:imports
-
-      - name: Build runtime packages
-        run: pnpm run build:runtime-packages
-
-      - name: Lint web
-        env:
-          CHANGED_WEB_FILES: ${{ needs.changes.outputs.web_files }}
-        run: |
-          files="$(printf '%s\n' "$CHANGED_WEB_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/web\/.*\.(ts|tsx)$/ { sub("^apps/web/", ""); print }' | while IFS= read -r file; do if [ -f "apps/web/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/web exec eslint $files
-          else
-            echo "No changed web TypeScript files to lint."
-          fi
-
-      - name: Build web
-        run: pnpm --filter @lcsp/web build
-
-  python:
-    name: Python worker checks
-    needs: changes
-    if: needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: deepagents
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: deepagents/pyproject.toml
-
-      - name: Install dependencies
-        run: python -m pip install -e ".[dev]"
-
-
-      - name: Validate LangGraph Agent Runtime config
-        env:
-          OPENAI_API_KEY: ci-import-only
-          LANGSMITH_TRACING: "false"
-          LANGCHAIN_TRACING_V2: "false"
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          config = json.loads(Path("langgraph.json").read_text())
-          assert config["graphs"]["lcsp-agent"] == "./agent.py:agent"
-          PY
-          python - <<'PY'
-          import agent
-
-          assert agent.agent is not None
-          PY
-
-      - name: Test Python workers
-        run: pytest
+# Why: API, Web, and Python test/build verification already runs in test.yml.
+# How: Keep autofix.ci focused strictly on commit/branch checks and auto-fixing imports/lint.

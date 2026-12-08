@@ -32,6 +32,7 @@ INTEGRATIONS = [
     "test_docker_sandbox_e2e.py",
     "test_local_agent_runtime_e2e.py",
     "test_production_agent_server_image_e2e.py",
+    "test_repository_scanner_docker_e2e.py",
 ]
 INTEGRATION_NAMES = {
     "test_codebase_memory_indexes_searches_and_reports_coverage_for_repository",
@@ -41,10 +42,12 @@ INTEGRATION_NAMES = {
     "test_agent_server_dispatch_hydrates_docker_repository_sandbox[langgraph-dev]",
     "test_agent_server_dispatch_hydrates_docker_repository_sandbox[lcsp-local]",
     "test_production_agent_server_image_runs_without_license_and_persists_state",
+    "test_docker_sandbox_ensure_repository_profile_e2e",
 }
 EXCLUDED_SOURCE = re.compile(
+    # Bỏ qua tests, cache, artifacts và các file tài liệu markdown (.md) khỏi source manifest
     r"(^|/)(tests?|decision|node_modules|dist|\.venv|\.next|__pycache__|tmp)/"
-    r"|\.(spec|test)\.[cm]?[jt]sx?$"
+    r"|\.(spec|test)\.[cm]?[jt]sx?$|\.md$"
 )
 PRIVATE_PATH = re.compile(
     r"(^|/)(\.git|\.github|\.env(?:\.[^/]+)?|\.legal-source|\.corpus|\.chroma|\.billing|"
@@ -53,7 +56,8 @@ PRIVATE_PATH = re.compile(
     r"\.gemini|\.bmad|_bmad|\.ua|\.code-review-graph|\.codebase-memory|"
     r"\.understand-anything|\.understand|\.playwright[^/]*|__pycache__|tests?)(/|$)"
     r"|^(?:deepagents/)?(?:frozen|graft|graphify-out|artifacts|output|tmp|docs|docs-vn)(/|$)"
-    r"|^(?:AGENTS|CLAUDE|CHANGELOG|DESIGN|RTK|deep-research-report)\.md$"
+    # Scoped AGENTS.md and agent instructions must never enter release candidate images or trigger rootfs audit failures.
+    r"|(?:^|/)(?:AGENTS|CLAUDE|CHANGELOG|DESIGN|RTK|deep-research-report)\.md$"
     # Private local agent session/handoff transcripts must never be part of an image.
     r"|^(?:codex|claude)-session-[^/]*\.md$"
 )
@@ -77,7 +81,7 @@ def policy() -> dict:
 
 def sources() -> dict[str, str]:
     paths = run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
-                 "apps/api/src", "apps/web/src", "packages", "deepagents"], capture=True).split("\0")
+                 "apps/api/src", "apps/web/src", "packages", "deepagents", "scripts/check-canonical-terminology.mjs"], capture=True).split("\0")
     result = {}
     for name in paths:
         if not name or EXCLUDED_SOURCE.search(name):
@@ -174,6 +178,9 @@ def audit(archive: tarfile.TarFile, expected: dict[str, str], marker: str,
             violations.append({"path": path, "reason": "source differs from frozen candidate manifest"})
         if path == marker and not data:
             violations.append({"path": path, "reason": "empty built runtime marker"})
+        # Terminology policy names retired symbols; require its exact frozen bytes before skipping content patterns.
+        if path == "scripts/check-canonical-terminology.mjs" and expected.get(path) == sha:
+            continue
         # This fence only rejects obsolete outbox keys; it has no legacy handler or selector.
         if path == "scripts/check-legal-v1-authority-retired.mjs" or "apps/api/src/platform/outbox/retired-event-policy.ts" in variants:
             continue
@@ -182,6 +189,11 @@ def audit(archive: tarfile.TarFile, expected: dict[str, str], marker: str,
         if Path(path).suffix in TEXT_SUFFIXES or "Dockerfile" in path:
             text = data.decode("utf-8", errors="strict")
             for pattern, label in patterns:
+                # Only the restored canonical input owner's writes are allowed; approval/recovery patterns stay forbidden.
+                if (label == "V1 LegalRule table writer" and
+                        "apps/api/src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.ts" in variants and
+                        not re.search(r"\bruleApprovalRecord\.", text)):
+                    continue
                 if pattern.search(text):
                     violations.append({"path": path, "reason": label})
     for path in sorted(expected.keys() - found.keys()):
@@ -197,7 +209,7 @@ def check_junit(path: Path) -> dict:
     cases = ET.parse(path).findall(".//testcase")
     counts = {kind: sum(case.find(kind) is not None for case in cases)
               for kind in ("failure", "error", "skipped")}
-    assert len(cases) == 7 and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all seven named Docker integrations must execute and pass"
+    assert len(cases) == 8 and {case.attrib["name"] for case in cases} == INTEGRATION_NAMES and not any(counts.values()), "all eight named Docker integrations must execute and pass"
     return {"passed": len(cases), **counts, "tests": [case.attrib["name"] for case in cases]}
 
 
@@ -220,21 +232,30 @@ def self_check(rules: dict) -> None:
                 archive.addfile(member, None if data is None else io.BytesIO(data))
         output.seek(0)
         with tarfile.open(fileobj=output, mode="r:") as archive:
-            return audit(archive, {"deepagents/agent.py": digest(b"canonical")},
+            return audit(archive, {"deepagents/agent.py": digest(b"canonical"), "scripts/check-canonical-terminology.mjs": digest(b"preparation-callback/")},
                          "deepagents/agent.py", rules, {"apps/api/src/retired.ts"})
 
     good = [("app/deepagents/agent.py", b"canonical"),
-            ("app/apps/web/src/app/(workspace)/artifacts/page.tsx", b"canonical"),
+            ("app/scripts/check-canonical-terminology.mjs", b"preparation-callback/"),
+            ("app/apps/web/src/app/(workspace)/assessments/page.tsx", b"canonical"),
             ("app/.env.example", b"example"),
             ("app/deepagents/.env.example", b"example")]
     assert fixture(good)["status"] == "PASS"
+    catalog_writer = "app/apps/api/dist/src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.js"
+    assert fixture(good + [(catalog_writer, b"legalRule.create({}); legalRuleCatalogVersion.update({});")])["status"] == "PASS"
+    assert fixture(good + [(catalog_writer, b"ruleApprovalRecord.create({});")])["status"] == "FAIL"
+    assert fixture(good + [("app/apps/api/dist/src/hidden.js", b"legalRule.create({});")])["status"] == "FAIL"
+    assert fixture([(name, b"changed policy" if name.endswith("check-canonical-terminology.mjs") else data) for name, data in good])["status"] == "FAIL"
     for mutation in [
         [], [("app/deepagents/agent.py", b"changed")],
         good + [("app/apps/api/dist/src/retired.js", b"old")],
         good + [("app/deepagents/skills/lcsp/SKILL.md", b"old")],
         good + [("app/apps/api/dist/src/hidden.js", b"EngineeringRuleEvaluator")],
+        good + [("app/apps/api/dist/src/hidden.js", b"preparation-callback/")],
         good + [("app/deepagents/.env", b"private")],
         good + [("app/deepagents/.langgraph_api/checkpoint.pckl", b"private")],
+        # Dockerfile RUN can reintroduce an excluded path after COPY, even as an empty directory.
+        good + [("app/deepagents/tmp/", b"")],
         good + [("app/apps/api/src/.claude/logs/pending-prompts.jsonl", b"private")],
         good + [("app/apps/api/.cache/prisma-nodejs/last-generate", b"private")],
         good + [("app/apps/api/.local/state/gh/device-id", b"private")],
@@ -259,7 +280,7 @@ def self_check(rules: dict) -> None:
     with tempfile.TemporaryDirectory(prefix="lcsp-release-image-selfcheck-") as tmp:
         path = Path(tmp) / "junit.xml"
         path.write_text('<testsuites><testsuite>' + ''.join(f'<testcase name="{name}"/>' for name in INTEGRATION_NAMES) + '</testsuite></testsuites>')
-        assert check_junit(path)["passed"] == 7
+        assert check_junit(path)["passed"] == 8
         path.write_text('<testsuites><testsuite><testcase name="synthetic"><skipped/></testcase></testsuite></testsuites>')
         try:
             check_junit(path)
@@ -281,7 +302,7 @@ def main() -> int:
     unique = datetime.now(UTC).strftime("%Y%m%d%H%M%S") + "_" + uuid4().hex[:12]
     evidence = ROOT / "reports/release-images" / unique
     evidence.mkdir(parents=True)
-    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_SEVEN_DOCKER_INTEGRATIONS",
+    report = {"scope": "RELEASE_CANDIDATE_BUILDS_MERGED_ROOTFS_AND_EIGHT_DOCKER_INTEGRATIONS",
               "status": "FAIL", "productionDeployment": False, "images": {}}
     stage = "source preflight"
     try:
@@ -343,7 +364,7 @@ def main() -> int:
         stage = "candidate source stability"
         assert sources() == frozen, "source changed during candidate build"
         assert all(digest((ROOT / p).read_bytes()) == sha for p, sha in inputs.items()), "build/policy input changed"
-        stage = "seven Docker integrations"
+        stage = "eight Docker integrations"
         # Do not inherit application DB/broker/provider settings or load the user's dotenv.
         env = {key: value for key, value in os.environ.items() if key in {
             "PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"}}

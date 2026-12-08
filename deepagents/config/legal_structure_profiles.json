@@ -1,0 +1,68 @@
+{
+  "version": 5,
+  "maxChunkCharacters": 6000,
+  "autoMinimumHeadings": 1,
+  "frontMatterLocator": "front-matter",
+  "autoOrder": ["ARTICLES"],
+  "profiles": {
+    "ARTICLES": {
+      "kind": "heading-tree",
+      "levels": [
+        {
+          "name": "chapter",
+          "pattern": "^(?:chương|chapter|part)\\s+([ivxlcdm]+|\\d+)\\b(?:\\s*(?:[.:-](?=\\s|$)|[\\u2013\\u2014])\\s*|\\s*$)(.*)$",
+          "titleOnNextLine": true,
+          "locatorPrefix": "chap-"
+        },
+        {
+          "name": "section",
+          "pattern": "^mục\\s+(\\d+|[ivxlcdm]+)\\b(?:\\s*(?:[.:-](?=\\s|$)|[\\u2013\\u2014])\\s*|\\s*$)(.*)$",
+          "titleOnNextLine": true,
+          "boundaryOnly": true
+        },
+        {
+          "name": "appendix",
+          "pattern": "^phụ\\s+lục(?:\\s+(?:\\d+|[ivxlcdm]+|[a-z]))?\\s*(?:[.:\\u2013\\u2014-]\\s*.*)?$",
+          "boundaryOnly": true
+        },
+        {
+          "name": "signature",
+          "maxTitleLines": 4,
+          "maxTitleCharacters": 60,
+          "nameWordRange": [2, 5],
+          "maxNameCharacters": 40,
+          "boundaryOnly": true
+        },
+        {
+          "name": "article",
+          "pattern": "^(?:điều|article|section)\\s+(\\d+[a-z]?)\\s*(?:[.:-](?!\\d)|[\\u2013\\u2014])\\s*(.*)$",
+          "locatorPrefix": "art-"
+        },
+        {
+          "name": "clause",
+          "pattern": "^(\\d+)[.)]\\s+(\\S.*)$",
+          "within": "article",
+          "locatorPrefix": "cl-"
+        },
+        {
+          "name": "point",
+          "pattern": "^([^\\W\\d_])[)]\\s+(\\S.*)$",
+          "within": "clause",
+          "locatorPrefix": "pt-"
+        }
+      ],
+      "chunkLevel": "point",
+      "fallbackChunkLevel": "article"
+    },
+    "NUMBERED_SECTIONS": {
+      "kind": "numbered-outline",
+      "pattern": "^(\\d+(?:\\.\\d+){0,5})[.)]?\\s+(\\S.{0,159})$",
+      "locatorPrefix": "sec-",
+      "maxHeadingCharacters": 160
+    },
+    "PARAGRAPHS": {
+      "kind": "paragraph-windows",
+      "locatorPrefix": "p-"
+    }
+  }
+}

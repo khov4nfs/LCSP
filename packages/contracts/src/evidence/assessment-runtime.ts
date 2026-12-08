@@ -29,6 +29,7 @@ export const ASSESSMENT_AGENT_STREAM_EVENT_TYPES = {
   boundaryCompleted: "BOUNDARY_COMPLETED",
   boundaryFailed: "BOUNDARY_FAILED",
   boundaryPaused: "BOUNDARY_PAUSED",
+  preparationCancelled: "PREPARATION_CANCELLED",
   runtimeStopRequested: "RUNTIME_STOP_REQUESTED",
   runtimeStopped: "RUNTIME_STOPPED",
   runtimeResumeRequested: "RUNTIME_RESUME_REQUESTED",
@@ -70,6 +71,18 @@ export const ASSESSMENT_AGENT_STREAM_EVENT_TYPES = {
   log: "LOG",
 } as const;
 
+// Discovery text shares the assessment stream but has its own run and lease.
+export const REPOSITORY_DISCOVERY_STREAM_SOURCE = "assessment.repository-discovery";
+export const REPOSITORY_DISCOVERY_SSE_EVENT = "workspace.discovery.message";
+
+export const AGENT_STREAM_BOUNDARY_TYPES = {
+  assessment: "ASSESSMENT",
+  ruleSetPreparation: "RULE_SET_PREPARATION",
+} as const;
+
+export type AgentStreamBoundaryType =
+  (typeof AGENT_STREAM_BOUNDARY_TYPES)[keyof typeof AGENT_STREAM_BOUNDARY_TYPES];
+
 export type AssessmentAgentStreamEventType =
   (typeof ASSESSMENT_AGENT_STREAM_EVENT_TYPES)[keyof typeof ASSESSMENT_AGENT_STREAM_EVENT_TYPES];
 
@@ -86,7 +99,10 @@ export type AssessmentAgentStreamEvent = {
   sequence: number;
   clientSequence: number | null;
   emittedAt: string;
-  assessmentId: string;
+  assessmentId: string | null;
+  boundaryType: AgentStreamBoundaryType;
+  boundaryId: string;
+  preparationRunId: string | null;
   runId: string;
   correlationId: string;
   eventType: AssessmentAgentStreamEventType;
@@ -109,6 +125,33 @@ const canonicalRuntimeRevisionSchema = z
   .int()
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
+
+export const agentStreamEventSchema = z.strictObject({
+  eventId: canonicalRuntimeIdentifierSchema,
+  sequence: z.number().int().nonnegative(),
+  clientSequence: z.number().int().nonnegative().nullable(),
+  emittedAt: z.iso.datetime(),
+  assessmentId: canonicalRuntimeIdentifierSchema.nullable(),
+  boundaryType: z.enum(AGENT_STREAM_BOUNDARY_TYPES),
+  boundaryId: canonicalRuntimeIdentifierSchema,
+  preparationRunId: canonicalRuntimeIdentifierSchema.nullable(),
+  runId: canonicalRuntimeIdentifierSchema,
+  correlationId: canonicalRuntimeIdentifierSchema,
+  eventType: z.enum(ASSESSMENT_AGENT_STREAM_EVENT_TYPES),
+  source: canonicalRuntimeIdentifierSchema.nullable(),
+  agentName: canonicalRuntimeIdentifierSchema.nullable(),
+  subagentName: canonicalRuntimeIdentifierSchema.nullable(),
+  namespace: z.array(canonicalRuntimeIdentifierSchema),
+  nodeName: canonicalRuntimeIdentifierSchema.nullable(),
+  messageId: canonicalRuntimeIdentifierSchema.nullable(),
+  toolName: canonicalRuntimeIdentifierSchema.nullable(),
+  toolCallId: canonicalRuntimeIdentifierSchema.nullable(),
+  status: canonicalRuntimeIdentifierSchema.nullable(),
+  text: z.string().nullable(),
+  data: z
+    .unknown()
+    .transform((value) => value as AssessmentRuntimeSummaryValue | null),
+});
 
 /** Canonical AES projection shared by GET, workspace snapshots, and SSE. */
 export const assessmentRuntimeSchema = z.strictObject({
@@ -149,6 +192,7 @@ export type AssessmentRuntimeSnapshot = {
   emittedAt: string;
   canonicalAssessments: CanonicalAssessmentRuntimeSnapshot[];
   canonicalEvents: AssessmentEvent[];
+  agentStreamEvents: AssessmentAgentStreamEvent[];
 };
 
 /** Canonical customer SSE boundary. Resource-local scan status has its own endpoint. */
@@ -156,6 +200,7 @@ export const workspaceAssessmentSnapshotSchema = z.strictObject({
   emitted_at: z.iso.datetime(),
   canonical_assessments: z.array(canonicalAssessmentRuntimeSnapshotSchema),
   canonical_events: z.array(assessmentEventSchema),
+  agent_stream_events: z.array(agentStreamEventSchema).default([]),
 });
 
 /** Bounded observer metadata, never decision or lifecycle authority. */
@@ -176,3 +221,19 @@ export const ASSESSMENT_AGENT_STREAM_SEMANTIC_KINDS = {
   reasoningSummary: "REASONING_SUMMARY",
   runtimeProgress: "RUNTIME_PROGRESS",
 } as const;
+
+/** Bounded sanitized journal history; telemetry does not authorize lifecycle transitions. */
+export const preparationActivityPageSchema = z.object({
+  events: z.array(agentStreamEventSchema),
+  nextCursor: z.string().nullable(),
+  hasMore: z.boolean(),
+});
+export const preparationActivityQuerySchema = z.object({
+  cursor: z
+    .string()
+    .min(1)
+    .max(2048)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+});

@@ -7,6 +7,269 @@ datasource db {
   // Safe schema comment to force PR webhook build trigger
 }
 
+// Development catalog: editable by Admin; revision checks protect concurrent edits.
+// These catalog entries are never generated from source chunks.
+model LegalRuleCatalogVersion {
+  id String @id @default(uuid())
+  // Uniqueness is enforced among non-archived catalogs by the partial index
+  // "LegalRuleCatalogVersion_version_active_key" (WHERE "deletedAt" IS NULL).
+  version String
+  revision Int @default(1)
+  legalSourceVersionId String
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  legalSourceVersion LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict)
+  rules LegalRule[]
+  selections PreparationRuleSelection[]
+}
+
+model LegalRule {
+  id String @id @default(uuid())
+  catalogVersionId String
+  legalRuleId String
+  title String
+  description String
+  citationLocatorRefs Json
+  authoredBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  catalogVersion LegalRuleCatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  preparation PreparationRule?
+  @@unique([catalogVersionId, legalRuleId])
+}
+
+model PreparationRuleSelection {
+  id String @id @default(uuid())
+  catalogVersionId String
+  catalogRevision Int
+  createdBy String
+  scope Json
+  inputs Json
+  fingerprint String
+  createdAt DateTime @default(now())
+  catalogVersion LegalRuleCatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+  batches PreparationRuleBatch[]
+}
+
+model PreparationRuleBatch {
+  id String @id @default(uuid())
+  selectionId String
+  requestedBy String
+  idempotencyKey String
+  requestHash String
+  items Json @default("[]")
+  createdAt DateTime @default(now())
+  selection PreparationRuleSelection @relation(fields: [selectionId], references: [id], onDelete: Restrict)
+  results PreparationRuleResult[]
+  @@unique([requestedBy, idempotencyKey])
+}
+
+model PreparationRule {
+  id String @id @default(uuid())
+  legalRuleId String @unique
+  legalRule LegalRule @relation(fields: [legalRuleId], references: [id], onDelete: Restrict)
+  results PreparationRuleResult[]
+}
+
+/// Independent, reusable approval of exact source-backed normative content.
+/// It deliberately has no PreparationRun foreign key: external JSON authors can
+/// obtain source authority without dispatching any model or creating a run.
+model SelectedRuleScopeAuthorization {
+  scopeKey String @id
+  legalSourceVersionId String
+  catalogId String
+  ruleId String
+  revision Int @default(1)
+  state PreparationScopeReviewState @default(DRAFT)
+  output Json
+  decisions Json
+  decisionDigest String
+  submittedBy String
+  attestation PreparationScopeAttestation @default(INDEPENDENT_REVIEW)
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  legalSourceVersion LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "SelectedRuleScopeAuthorization_source_fkey")
+  @@index([legalSourceVersionId, state], map: "SelectedRuleScopeAuthorization_source_state_idx")
+  @@index([catalogId, ruleId], map: "SelectedRuleScopeAuthorization_catalog_rule_idx")
+}
+
+model PreparationRuleResult {
+  id String @id @default(uuid())
+  preparationRuleId String
+  preparationRunId String @unique
+  batchId String
+  revision Int
+  inputSnapshot Json
+  inputFingerprint String
+  instructionReceipt Json?
+  output Json?
+  failureCode String?
+  retryOfId String? @unique
+  createdAt DateTime @default(now())
+  preparationRule PreparationRule @relation(fields: [preparationRuleId], references: [id], onDelete: Restrict)
+  preparationRun RuleSetPreparationRun @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
+  batch PreparationRuleBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  retryOf PreparationRuleResult? @relation("PreparationRuleRetry", fields: [retryOfId], references: [id], onDelete: Restrict)
+  retry PreparationRuleResult? @relation("PreparationRuleRetry")
+  @@unique([preparationRuleId, revision])
+  @@index([batchId, createdAt])
+}
+
+enum AuthoredLocalizationState {
+  PENDING
+  READY
+  FAILED
+}
+
+enum AuthoredLocalizationLocale {
+  EN
+  VI
+}
+
+enum AuthoredSourceLanguage {
+  EN
+  VI
+  MIXED
+  UNKNOWN
+}
+
+enum AuthoredLocalizationEntity {
+  LEGAL_REQUIREMENT
+  ASSESSMENT_RULE
+  DECISION
+  HUMAN_REQUEST
+  EVENT
+  REPORT
+}
+
+enum RuleCatalogGroupId {
+  CONSENT_AND_NOTICE
+  DATA_SUBJECT_RIGHTS
+  DATA_SHARING_AND_TRANSFER
+  DATA_MODEL_LIFECYCLE
+  CYBERSECURITY_TECHNICAL_CONTROLS
+  INCIDENT_AND_BREACH_RESPONSE
+  AI_RISK_MANAGEMENT_ASSURANCE
+  USER_FACING_TRANSPARENCY
+  HUMAN_OVERSIGHT_INTERVENTION
+  PROHIBITED_FUNCTIONS_CONTENT_SAFETY
+  AUDIT_TRACEABILITY_ACCOUNTABILITY
+}
+enum RuleCatalogReviewState {
+  DRAFT
+  APPROVED
+  REVIEW_REQUIRED
+}
+model RuleCatalogGroupMembership {
+  id String @id @default(uuid())
+  ruleSetVersionId String
+  assessmentRuleId String
+  assessmentRuleVersion String
+  groupId RuleCatalogGroupId
+  taxonomyVersion String
+  nameEn String
+  nameVi String
+  descriptionEn String
+  descriptionVi String
+  rationaleEn String
+  rationaleVi String
+  actor String
+  lifecycleStage String
+  sourceReferences Json
+  ordinal Int
+  state RuleCatalogReviewState @default(DRAFT)
+  submittedBy String
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([ruleSetVersionId, assessmentRuleId])
+  @@index([ruleSetVersionId, state, groupId, ordinal])
+}
+
+model AuthoredLocalizationRequest {
+  id String @id @default(uuid())
+  idempotencyKey String @unique
+  scopeId String
+  entityType AuthoredLocalizationEntity
+  entityId String
+  canonicalRevision String
+  canonicalDigest String
+  fieldPath String
+  locale AuthoredLocalizationLocale
+  originalLanguage AuthoredLocalizationLocale?
+  sourceLanguage AuthoredSourceLanguage @default(UNKNOWN)
+  sourceReviewedBy String?
+  sourceReviewedAt DateTime?
+  translationReviewedBy String?
+  translationReviewedAt DateTime?
+  originSha256 String
+  originalContent String
+  translationRevision Int @default(1)
+  state AuthoredLocalizationState @default(PENDING)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  leaseToken String?
+  leaseUntil DateTime?
+  errorCode String?
+  createdAt DateTime @default(now())
+  revision AuthoredLocalizedRevision?
+  candidate AuthoredTranslationCandidate?
+  reviews AuthoredLocalizationReview[]
+  @@index([state, nextAttemptAt, leaseUntil])
+  @@index([scopeId, originSha256, locale, state])
+}
+
+model AuthoredTranslationCandidate {
+  requestId String @id
+  content String
+  contentSha256 String
+  engine String
+  engineVersion String
+  createdAt DateTime @default(now())
+  request AuthoredLocalizationRequest @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+}
+
+model AuthoredLocalizationReview {
+  id String @id @default(uuid())
+  requestId String
+  actorId String
+  evidence String
+  binding Json
+  createdAt DateTime @default(now())
+  request AuthoredLocalizationRequest @relation(fields: [requestId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([requestId, createdAt])
+}
+
+model AuthoredLocalizedRevision {
+  id String @id @default(uuid())
+  requestId String @unique
+  content String
+  contentSha256 String
+  engine String
+  engineVersion String
+  createdAt DateTime @default(now())
+  request AuthoredLocalizationRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+}
+
+model LocalizedReportArtifact {
+  id String @id @default(uuid())
+  scopeId String
+  sourceArtifactId String
+  sourceSha256 String
+  locale AuthoredLocalizationLocale
+  translationRevision Int
+  content Bytes
+  contentSha256 String
+  createdAt DateTime @default(now())
+  @@unique([scopeId, sourceArtifactId, locale, translationRevision])
+}
+
 model User {
   id                        String                        @id
   email                     String                        @unique
@@ -22,6 +285,7 @@ model User {
   backupEmailPolicy         AuthBackupEmailPolicy         @default(RECOVERY_EMAIL)
   role                      AuthUserRole                  @default(CUSTOMER)
   mfaRequired               Boolean                       @default(false)
+  mfaGenerationId           String                        @default(dbgenerated("gen_random_uuid()::text"))
   mfaEncryptedSecret        String?
   mfaEnrolledAt             DateTime?
   mfaVerifiedAt             DateTime?
@@ -38,9 +302,15 @@ model User {
   billingWallet             BillingWallet?
   billingOrders             BillingOrder[]
   creditLedgerEntries       CreditLedgerEntry[]
-  billingReservations       BillingReservation[]
-  llmUsageEvents            LlmUsageEvent[]
+  usageTelemetry           ModelUsageReceipt[]
   paymentTransactions       PaymentTransaction[]
+  assessmentFactNeeds       AssessmentFactNeed[]          @relation("AssessmentFactNeedTenantOwner")
+  // WP8 direct-credit admission linkage (optional owner for customer-funded invocations).
+  billableInvocationAdmissions BillableInvocationAdmission[]
+  privacySetting            PrivacySetting?
+  capabilitySetting         CapabilitySetting?
+  notifications             Notification[]
+  notificationPreference    NotificationPreference?
 
   @@index([accessStatus, role, createdAt, id])
 }
@@ -64,11 +334,44 @@ model AuthRecord {
   @@index([userId, type, revokedAt, usedAt])
 }
 
+model PrivacySetting {
+  id                           String   @id @default(uuid())
+  userId                       String   @unique
+  retainRepositoryTelemetry    Boolean  @default(false)
+  enableAuditExportApi         Boolean  @default(true)
+  restrictedAssessmentSharing Boolean  @default(false)
+  purgeAgentMemoryOnCompletion Boolean  @default(true)
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+  user                         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model CapabilitySetting {
+  id               String         @id @default(uuid())
+  userId           String         @unique
+  toolAccessMode   ToolAccessMode @default(LOAD_WHEN_NEEDED)
+  connectorSearch  Boolean        @default(true)
+  artifactsEnabled Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum ToolAccessMode {
+  LOAD_WHEN_NEEDED
+  GUIDED
+}
+
 enum AuthRecordType {
   SESSION
   MFA_OTP_USE
   MFA_RECOVERY_CODE
   RECOVERY_REQUEST
+  EMAIL_VERIFICATION
   OAUTH_IDENTITY
   OAUTH_STATE
 }
@@ -99,6 +402,8 @@ model AuditEvent {
   @@index([correlationId])
   @@index([actorId, createdAt])
   @@index([eventType, createdAt])
+  // Export preflight and keyset pages scan a bounded date range in stable ID order.
+  @@index([createdAt, id])
   @@index([resourceId, eventType, createdAt])
 }
 
@@ -116,6 +421,7 @@ model OutboxMessage {
   errorMessage    String?
   createdAt       DateTime            @default(now())
   assessmentEvent AssessmentEvent?
+  rootAdmissionRequest AssessmentRootAdmissionRequest?
 
   // Composite event FK binds delivery to the same assessment aggregate.
   @@unique([id, aggregateId])
@@ -142,13 +448,60 @@ model Assessment {
   repositorySnapshots    RepositorySnapshot[]
   runtimeEvents          AssessmentRuntimeEvent[]
   runtimeTurns           AssessmentRuntimeTurn[]
-  billingReservations    BillingReservation[]
-  llmUsageEvents         LlmUsageEvent[]
+  usageTelemetry        ModelUsageReceipt[]
   runtime                AssessmentRuntime?
   events                 AssessmentEvent[]
   domainCase             AssessmentCase?
+  rootExecutionSlots     AssessmentRootExecutionSlot[]
+  rootAdmissionRequests  AssessmentRootAdmissionRequest[]
+  executionIsolation     AssessmentExecutionIsolation?
+  deletionFence          AssessmentDeletionFence?
+  // WP8 direct-credit admission linkage for per-invocation telemetry and retention detachment.
+  billableInvocationAdmissions BillableInvocationAdmission[]
+  notifications          Notification[]
 
+  @@unique([id, ownerId])
   @@index([ownerId])
+  @@index([ownerId, updatedAt(sort: Desc), id])
+  @@index([ownerId, lifecycleState, id])
+  // Admin overview counts creation events across all owners without hydrating rows.
+  @@index([createdAt])
+  // ADMIN metadata reads have no owner predicate; these indexes preserve stable list ordering
+  // for both the unfiltered path and the optional lifecycle-state filter.
+  @@index([updatedAt(sort: Desc), id])
+  @@index([lifecycleState, updatedAt(sort: Desc), id])
+}
+
+/// Durable owner-bound authorization fence for synchronous assessment cleanup.
+/// The composite FK prevents owner changes while destructive external work is in flight.
+model AssessmentDeletionFence {
+  assessmentId  String   @id
+  ownerId       String
+  token         String   @unique
+  startedAt     DateTime @default(now()) @db.Timestamptz(3)
+  leaseExpiresAt DateTime @db.Timestamptz(3)
+  assessment    Assessment @relation(fields: [assessmentId, ownerId], references: [id, ownerId], onDelete: Cascade, onUpdate: Restrict)
+
+  // Prisma requires the complete composite relation fields to be unique for
+  // this one-to-one fence, even though assessmentId is also the primary key.
+  @@unique([assessmentId, ownerId])
+  @@index([ownerId, startedAt])
+}
+
+/// Optional deployment fence for a new Assessment in a shared, mixed-version database.
+/// Enrollment is an audited operator action, never a second execution authority.
+model AssessmentExecutionIsolation {
+  assessmentId String     @id
+  writerRole   String
+  actorId      String
+  reason       String
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+enum AgentStreamBoundaryType {
+  ASSESSMENT
+  RULE_SET_PREPARATION
 }
 
 enum AssessmentLifecycleState {
@@ -194,11 +547,13 @@ enum LegalContextRelationKind {
 }
 
 enum RuleSetPreparationFailureReason {
+  AGENT_BUDGET_REACHED
   MODEL_ERROR
   NO_SUBMISSION
   RULE_SET_VALIDATION_FAILED
   SOURCE_VERSION_UNAVAILABLE
   RUNTIME_ERROR
+  NO_OPERATIVE_OBLIGATIONS
 }
 
 enum ComplianceRuleSetValidationOutcome {
@@ -209,6 +564,8 @@ enum ComplianceRuleSetValidationOutcome {
 enum AgentExecutionState {
   QUEUED
   RUNNING
+  // A durable stop intent fences publication while cancellation is retried outside the DB transaction.
+  CANCEL_REQUESTED
   INTERRUPTED
   PAUSED
   SUCCEEDED
@@ -242,6 +599,7 @@ model AssessmentRuntime {
   checkpointNamespace String
   checkpointId        String?
   currentExecutionId  String?                  @db.Uuid
+  currentAuditRequestId String?                @db.Uuid
   executionState      AgentExecutionState      @default(QUEUED)
   leaseToken          String?                  @db.Uuid
   leaseExpiresAt      DateTime?                @db.Timestamptz(3)
@@ -257,6 +615,106 @@ model AssessmentRuntime {
 
   // Required by the event FK: a valid thread from another assessment is invalid.
   @@unique([assessmentId, threadId])
+}
+
+/// One API-owned global Root ceiling. Evaluators and admissions lock this row.
+enum AssessmentRootCapacityReason {
+  INITIAL
+  ADAPTIVE_DISABLED
+  EMERGENCY_DISABLED
+  SERVER_DRAINING
+  METRICS_STALE_OR_MISSING
+  METRICS_INCONSISTENT
+  MEMORY_PRESSURE
+  DISK_PRESSURE
+  CPU_PRESSURE
+  DATABASE_PRESSURE
+  CHECKPOINT_PRESSURE
+  PROVIDER_PRESSURE
+  BUDGET_ADMISSION_DENIED
+  PROVIDER_LIMIT_UNKNOWN
+  PHYSICAL_CAPACITY
+  BACKLOG_HEADROOM
+  LOW_DEMAND
+  COOLDOWN_OR_HYSTERESIS
+  MANUAL_OVERRIDE
+  GLOBAL_CAPACITY_FULL
+  OWNER_FAIRNESS
+  ASSESSMENT_ALREADY_ADMITTED
+  SERVER_INCARNATION_FENCED
+  SERVER_HOST_MISMATCH
+}
+
+model AssessmentRootCapacity {
+  id                  String   @id
+  version             Int      @default(0)
+  desired             Int      @default(2)
+  effective           Int      @default(0)
+  policy              Json
+  reason              AssessmentRootCapacityReason
+  healthySamples      Int      @default(0)
+  idleSamples         Int      @default(0)
+  lastScaleUpAt       DateTime? @db.Timestamptz(3)
+  lastScaleDownAt     DateTime? @db.Timestamptz(3)
+  evaluatedAt         DateTime? @db.Timestamptz(3)
+  reportedAt          DateTime? @db.Timestamptz(3)
+  hostId              String?
+  incarnationId       String?  @db.Uuid
+  runtimeMetrics      Json?
+  databaseMetrics     Json?
+  admissionDeferrals  Int      @default(0)
+  recoveredSlots      Int      @default(0)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// A physical reservation outlives lease expiry and terminal domain callbacks.
+model AssessmentRootExecutionSlot {
+  runId           String     @id @db.Uuid
+  assessmentId    String
+  commandId       String
+  incarnationId   String     @db.Uuid
+  requestedAt     DateTime   @db.Timestamptz(3)
+  admittedAt      DateTime   @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3)
+  startedAt       DateTime?  @db.Timestamptz(3)
+  releasedAt      DateTime?  @db.Timestamptz(3)
+  assessment      Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  request         AssessmentRootAdmissionRequest @relation(fields: [commandId], references: [commandId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([releasedAt, admittedAt])
+  @@index([assessmentId, admittedAt])
+  @@index([commandId, startedAt])
+}
+
+/// Durable admission bookkeeping for the existing canonical outbox command.
+model AssessmentRootAdmissionRequest {
+  commandId       String @id
+  assessmentId    String
+  requestedAt     DateTime @default(now()) @db.Timestamptz(3)
+  admittedRunId   String? @db.Uuid
+  deliveredAt     DateTime? @db.Timestamptz(3)
+  completedAt     DateTime? @db.Timestamptz(3)
+  command         OutboxMessage @relation(fields: [commandId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assessment      Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  slots           AssessmentRootExecutionSlot[]
+
+  @@index([completedAt, admittedRunId, requestedAt])
+  @@index([assessmentId, requestedAt])
+}
+
+/// Append-only sanitized controller/operator receipts; no customer reasoning.
+model AssessmentRootCapacityDecision {
+  id              String   @id @default(uuid()) @db.Uuid
+  version         Int      @unique
+  previous        Int
+  desired         Int
+  effective       Int
+  reason          AssessmentRootCapacityReason
+  actorId         String?
+  operatorReason  String?
+  snapshot        Json
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
 }
 
 /// Canonical redacted envelope. API validates typed payload/usage before persistence.
@@ -283,6 +741,8 @@ model AssessmentEvent {
   // Ordered history/SSE cursor and publisher predecessor lookup; eventId is replay identity.
   @@unique([assessmentId, sequence])
   @@unique([outboxMessageId, assessmentId])
+  // Admin overview bounds lifecycle transition counts by event type and timestamp.
+  @@index([eventType, timestamp])
 }
 
 model AuditExportRequest {
@@ -320,9 +780,11 @@ enum AuditResourceType {
   AUTH_SESSION
   GITHUB_APP_INSTALL_STATE
   HTTP_ROUTE
+  CUSTOMER_MODEL_TARIFF
   LEGAL_REQUIREMENT
   COMPLIANCE_RULE_SET_VERSION
   LEGAL_SOURCE_VERSION
+  LEGAL_SOURCE
   OUTBOX
   REPOSITORY_CONNECTION
   REPOSITORY_SCAN_JOB
@@ -333,16 +795,21 @@ enum AuditResourceType {
 
 enum OutboxAggregateType {
   BILLING_PAYMENT
+  BILLING_WALLET
+  CUSTOMER_MODEL_TARIFF
   ASSESSMENT
   AUTH_USER
   LEGAL_SOURCE_VERSION
+  LEGAL_SOURCE
   COMPLIANCE_RULE_SET_VERSION
   REPOSITORY_SCAN_JOB
   REPOSITORY_SNAPSHOT
+  NOTIFICATION
 }
 
 enum OutboxStatus {
   PENDING
+  OWNED_PENDING
   PUBLISHED
   FAILED
   DLQ
@@ -392,7 +859,8 @@ model ProviderCredential {
   id                          String                   @id
   provider                    CredentialProvider
   ownerUserId                 String
-  providerAccountId           BigInt
+  providerAccountId           BigInt?
+  providerAccountExternalId   String?
   providerLogin               String
   status                      ProviderCredentialStatus
   currentVersion              Int
@@ -419,6 +887,7 @@ model ProviderCredential {
 
   @@index([ownerUserId, provider, isActive])
   @@index([ownerUserId, provider, providerAccountId])
+  @@index([ownerUserId, provider, providerAccountExternalId])
 }
 
 model RepositorySnapshot {
@@ -431,6 +900,7 @@ model RepositorySnapshot {
   ref                String?
   commitSha          String
   providerMetadata   Json
+  sourcePathPrefix   String?
   actorId            String
   status             RepositorySnapshotStatus @default(READY)
   createdAt          DateTime                 @default(now())
@@ -438,10 +908,13 @@ model RepositorySnapshot {
   assessment         Assessment               @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   connection         RepositoryConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   scanJobs           RepositoryScanJob[]
+  casePins           AssessmentCaseRepository[]
 
   @@index([assessmentId])
   @@index([connectionId])
   @@index([commitSha])
+  @@index([repositoryFullName, ref, status, createdAt], map: "RepositorySnapshot_repo_ref_status_created_idx")
+  @@index([repositoryFullName, branch, status, createdAt], map: "RepositorySnapshot_repo_branch_status_created_idx")
 }
 
 model RepositoryScanJob {
@@ -493,8 +966,11 @@ model AssessmentRuntimeTurn {
 }
 
 model AssessmentRuntimeEvent {
-  id                String     @id @default(uuid())
-  assessmentId      String
+  id                String                  @id @default(uuid())
+  assessmentId      String?
+  boundaryType      AgentStreamBoundaryType @default(ASSESSMENT)
+  boundaryId        String
+  preparationRunId  String?
   runId             String
   correlationId     String
   sequence          Int
@@ -508,11 +984,14 @@ model AssessmentRuntimeEvent {
   durationMs        Int?
   attempt           Int?
   waitingReason     String?
-  createdAt         DateTime   @default(now())
-  assessment        Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  createdAt         DateTime                @default(now())
+  assessment        Assessment?             @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  preparationRun    RuleSetPreparationRun?  @relation(fields: [preparationRunId], references: [id], onDelete: Cascade)
 
   @@unique([runId, sequence])
   @@index([assessmentId, createdAt])
+  @@index([boundaryType, boundaryId, createdAt])
+  @@index([preparationRunId, createdAt])
   @@index([runId, sequence])
 }
 
@@ -528,12 +1007,17 @@ model GitHubAppInstallState {
   user         User        @relation("GitHubAppInstallStateUser", fields: [userId], references: [id], onDelete: Restrict)
 }
 
+/// The library is the version history itself. A partial PostgreSQL index admits one open draft.
 model LegalSourceVersion {
+  ruleCatalogVersions LegalRuleCatalogVersion[]
+  selectedScopeAuthorizations SelectedRuleScopeAuthorization[]
   id                     String                        @id @default(uuid())
   version                String                        @unique
   status                 LegalSourceLifecycleStatus    @default(DRAFT)
   sourceManifest         Json
   integrityManifestRef   String?
+  basedOnVersionId       String?
+  createdBy              String?
   createdAt              DateTime                      @default(now())
   activatedAt            DateTime?
   documents              LegalSourceDocument[]
@@ -542,6 +1026,8 @@ model LegalSourceVersion {
   retrievalIndexes       LegalRetrievalIndex[]
   ruleSetPreparationRuns RuleSetPreparationRun[]
   ruleSetVersions        ComplianceRuleSetVersion[]
+  documentMaterializations LegalDocumentMaterialization[]
+  relationDecisions      LegalDocumentRelationDecision[]
 
   @@index([status, createdAt])
 }
@@ -561,8 +1047,13 @@ model LegalRetrievalIndex {
   @@index([legalSourceVersionId, status, validatedAt])
 }
 
+enum LegalSourceDocumentCorpusRole {
+  OPERATIVE
+  REFERENCE_ONLY
+}
+
 model LegalSourceDocument {
-  id                   String               @id @default(uuid())
+  id                   String                            @id @default(uuid())
   legalSourceVersionId String
   documentId           String
   title                String
@@ -570,13 +1061,39 @@ model LegalSourceDocument {
   sourceSha256         String
   effectiveDate        DateTime?
   sourceEffectStatus   String
+  corpusRole           LegalSourceDocumentCorpusRole     @default(OPERATIVE)
   snapshotPath         String?
-  createdAt            DateTime             @default(now())
-  legalSourceVersion   LegalSourceVersion   @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade)
+  origin               LegalSourceDocumentOrigin         @default(MIGRATED)
+  ingestionState       LegalSourceDocumentIngestionState @default(READY)
+  ingestionFailureCode String?
+  ingestionAttempt     Int                               @default(0)
+  mediaType            String?
+  originalFileName     String?
+  byteLength           Int?
+  blobSha256           String?
+  structureProfile     String?
+  provenance           Json?
+  extraction           Json?
+  createdBy            String?
+  createdAt            DateTime                          @default(now())
+  ingestedAt           DateTime?
+  legalSourceVersion   LegalSourceVersion                @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade)
+  blob                 LegalSourceDocumentBlob?          @relation(fields: [blobSha256], references: [sha256], onDelete: Restrict)
   chunks               LegalDocumentChunk[]
 
   @@unique([legalSourceVersionId, documentId])
   @@index([documentId])
+  @@index([blobSha256])
+}
+
+/// Content-addressed original bytes of an uploaded or imported document. Immutable: a changed
+/// file is a different hash, so a version never rewrites what another version pinned.
+model LegalSourceDocumentBlob {
+  sha256     String                @id
+  byteLength Int
+  bytes      Bytes
+  createdAt  DateTime              @default(now())
+  documents  LegalSourceDocument[]
 }
 
 model LegalSourceSnapshot {
@@ -616,6 +1133,14 @@ model LegalDocumentChunk {
   contentSha256           String
   hierarchy               Json
   legalStatus             String
+  legalEffectStatus       LegalEffectStatus                 @default(UNKNOWN)
+  legalStatusSourceRef    String?
+  /// Status before a confirmed legal relation (or an administrator) changed it; null while untouched.
+  recordedLegalEffectStatus LegalEffectStatus?
+  /// The legal relation that set the current status; null when no relation acts on this chunk.
+  legalEffectRelationId   String?
+  /// Status source reference before a relation replaced it with its own; restored when the relation stops acting.
+  recordedLegalStatusSourceRef String?
   pageStart               Int?
   pageEnd                 Int?
   createdAt               DateTime                          @default(now())
@@ -623,11 +1148,221 @@ model LegalDocumentChunk {
   sourceDocument          LegalSourceDocument               @relation(fields: [legalSourceDocumentId], references: [id], onDelete: Cascade)
   ruleSetProvenance       LegalRequirementProvenance[]
   ruleSetContextRelations LegalRequirementContextRelation[]
+  documentNodeMappings    LegalDocumentChunkNode[]
 
   @@unique([id, legalSourceVersionId])
   @@unique([legalSourceVersionId, documentId, locator])
   @@index([legalSourceVersionId, documentId])
   @@index([legalSourceVersionId, legalStatus])
+}
+
+enum LegalDocumentNodeType {
+  DOCUMENT
+  PART
+  TITLE
+  CHAPTER
+  SUBCHAPTER
+  SECTION
+  SUBSECTION
+  ARTICLE
+  CLAUSE
+  PARAGRAPH
+  SUBPARAGRAPH
+  POINT
+  ITEM
+  ANNEX
+  SCHEDULE
+  TABLE
+  DEFINITION_BLOCK
+  UNSTRUCTURED_BLOCK
+}
+
+enum LegalReferenceResolutionState {
+  RESOLVED
+  AMBIGUOUS
+  UNRESOLVED
+}
+
+/// Derived data only. No activation, preparation, assessment or provider side effects.
+model LegalDocumentMaterialization {
+  id                      String @id
+  legalSourceVersionId    String
+  parserRevision         String
+  materializationRevision String
+  sourceDigest           String
+  graphDigest            String
+  inputModes             Json
+  createdAt              DateTime @default(now())
+  legalSourceVersion     LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  nodes                  LegalDocumentNode[]
+  references             LegalDocumentReference[]
+  chunkMappings          LegalDocumentChunkNode[]
+  retrievalUnits         LegalDocumentRetrievalUnit[]
+  semanticGraphs         LegalSemanticGraph[]
+  reviewFrontiers        RuleSetPreparationReviewFrontier[]
+  relations              LegalDocumentRelation[]
+
+  @@unique([id, legalSourceVersionId])
+  @@unique([legalSourceVersionId, parserRevision, materializationRevision, sourceDigest], map: "LegalMaterialization_revision_key")
+}
+
+/// Node identity excludes pages, chunk windows and parser revision. Membership pins a revision.
+model LegalDocumentNode {
+  nodeId                 String
+  materializationId      String
+  legalSourceVersionId   String
+  documentId             String
+  nodeType               LegalDocumentNodeType
+  parentNodeId           String?
+  ordinal                Int
+  label                  String
+  title                  String
+  structuralPath         String
+  sourcePath             String
+  content                String
+  contentFingerprint     String
+  legalEffectStatus      LegalEffectStatus
+  legalStatusSourceRefs  Json
+  pageStart              Int?
+  pageEnd                Int?
+  charStart              Int?
+  charEnd                Int?
+  materialization        LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  parent                 LegalDocumentNode? @relation("DocumentHierarchy", fields: [parentNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: NoAction, onUpdate: Restrict, map: "LegalNode_parent_fkey")
+  children               LegalDocumentNode[] @relation("DocumentHierarchy")
+  outgoingReferences     LegalDocumentReference[] @relation("DocumentReferenceFrom")
+  incomingReferences     LegalDocumentReference[] @relation("DocumentReferenceTo")
+  chunks                 LegalDocumentChunkNode[]
+  retrievalUnits         LegalDocumentRetrievalUnit[]
+  semanticClaims         LegalSemanticClaimSource[]
+  sourceReviews          RuleSetPreparationSourceReview[]
+
+  @@id([nodeId, materializationId])
+  @@unique([nodeId, materializationId, legalSourceVersionId], map: "LegalNode_source_key")
+  @@unique([materializationId, documentId, structuralPath], map: "LegalNode_path_key")
+  @@index([materializationId, parentNodeId, ordinal], map: "LegalNode_children_idx")
+  @@index([materializationId, documentId, nodeType, label], map: "LegalNode_locator_idx")
+}
+
+model LegalDocumentReference {
+  referenceId            String
+  materializationId      String
+  legalSourceVersionId   String
+  fromNodeId             String
+  toNodeId               String?
+  text                   String
+  charStart              Int
+  charEnd                Int
+  resolutionState        LegalReferenceResolutionState
+  candidateNodeIds       Json
+  materialization        LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  fromNode               LegalDocumentNode @relation("DocumentReferenceFrom", fields: [fromNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  toNode                 LegalDocumentNode? @relation("DocumentReferenceTo", fields: [toNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  semanticRelations      LegalSemanticClaimRelation[]
+
+  @@id([referenceId, materializationId])
+  @@index([materializationId, fromNodeId], map: "LegalReference_outbound_idx")
+  @@index([materializationId, toNodeId], map: "LegalReference_inbound_idx")
+  @@index([materializationId, resolutionState], map: "LegalReference_resolution_idx")
+}
+
+enum LegalRelationKind {
+  LEGAL_BASIS
+  IMPLEMENTS
+  AMENDS
+  REPEALS
+  REPLACES
+  CITES
+}
+
+enum LegalRelationGranularity {
+  PROVISION
+  PHRASE
+}
+
+enum LegalRelationReviewState {
+  SUGGESTED
+  CONFIRMED
+  REJECTED
+}
+
+/// Derived data of one materialization: how one document relates to another. Never edited by hand;
+/// reviewer decisions live in LegalDocumentRelationDecision so they survive graph rebuilds.
+/// `referenceId` points at the syntactic reference the relation was read from and is null for preamble
+/// and whole-instrument relations, so it carries no foreign key.
+model LegalDocumentRelation {
+  id                   String
+  materializationId    String
+  legalSourceVersionId String
+  referenceId          String?
+  kind                 LegalRelationKind
+  granularity          LegalRelationGranularity?
+  fromNodeId           String
+  toNodeId             String?
+  fromDocumentId       String
+  toDocumentId         String?
+  targetText           String
+  evidenceText         String
+  evidenceSha256       String
+  matchKey             String
+  /// Optional for older graphs. Used only to surface prior rejections after a rebuild.
+  looseKey             String?
+  createdAt            DateTime @default(now())
+  materialization      LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  /// Ids hash node identity, which does not include the graph revision, so the key is scoped by materialization.
+  @@id([id, materializationId])
+  @@index([legalSourceVersionId, matchKey], map: "LegalRelation_match_idx")
+  @@index([materializationId, fromDocumentId], map: "LegalRelation_from_idx")
+  @@index([materializationId, toDocumentId], map: "LegalRelation_to_idx")
+}
+
+/// An administrator's confirm or reject decision, keyed by the relation's match key (not by materialization).
+model LegalDocumentRelationDecision {
+  legalSourceVersionId String
+  matchKey             String
+  /// Carries rejection history across drafts without changing the exact decision key.
+  looseKey             String?
+  decision             LegalRelationReviewState
+  decidedBy            String
+  decidedAt            DateTime @default(now())
+  legalSourceVersion   LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade)
+
+  @@id([legalSourceVersionId, matchKey])
+  @@index([legalSourceVersionId, looseKey], map: "LegalRelationDecision_loose_idx")
+}
+
+/// Additive mapping preserves historical immutable chunk IDs and existing provenance FKs.
+model LegalDocumentChunkNode {
+  materializationId      String
+  legalSourceVersionId   String
+  chunkId                String
+  legalDocumentNodeId    String
+  materialization        LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  chunk                  LegalDocumentChunk @relation(fields: [chunkId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  node                   LegalDocumentNode @relation(fields: [legalDocumentNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([materializationId, chunkId])
+  @@index([materializationId, legalDocumentNodeId], map: "LegalChunkNode_node_idx")
+  @@index([chunkId, legalSourceVersionId], map: "LegalChunkNode_source_idx")
+}
+
+/// Regenerable retrieval windows. Historical LegalDocumentChunk rows remain immutable provenance.
+model LegalDocumentRetrievalUnit {
+  unitId                 String
+  materializationId      String
+  legalSourceVersionId   String
+  legalDocumentNodeId    String
+  ordinal                Int
+  contentStart           Int
+  contentEnd             Int
+  content                String
+  contentSha256          String
+  materialization        LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  node                   LegalDocumentNode @relation(fields: [legalDocumentNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([unitId, materializationId])
+  @@unique([materializationId, legalDocumentNodeId, ordinal], map: "LegalRetrievalUnit_node_key")
 }
 
 model LegalSourceActivationRecord {
@@ -713,10 +1448,30 @@ enum LegalSourceLifecycleStatus {
   SUPERSEDED
 }
 
+enum LegalSourceDocumentOrigin {
+  UPLOAD
+  URL_IMPORT
+  MIGRATED
+}
+
+enum LegalSourceDocumentIngestionState {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
 enum LegalRetrievalIndexStatus {
   BUILDING
   VALID
   INVALID
+}
+
+enum LegalEffectStatus {
+  EFFECTIVE
+  REPEALED
+  FUTURE
+  UNKNOWN
 }
 
 // Account access and pending provisioning are separate lifecycles.
@@ -772,10 +1527,12 @@ enum PaymentReconciliationReason {
   DUPLICATE_PROVIDER_TRANSACTION
 }
 
-enum BillingReservationStatus {
-  RESERVED
-  SETTLED
-  RELEASED
+
+enum ModelAttemptStatus {
+  STARTED
+  COMPLETED
+  FAILED
+  OUTCOME_UNKNOWN
 }
 
 enum LlmUsageStatus {
@@ -785,17 +1542,23 @@ enum LlmUsageStatus {
 }
 
 model BillingWallet {
-  id                           String               @id @default(uuid())
-  userId                       String               @unique
-  availableCredits             BigInt               @default(0)
-  reservedCredits              BigInt               @default(0)
-  version                      Int                  @default(0)
-  reservationAutoRefillEnabled Boolean              @default(false)
-  createdAt                    DateTime             @default(now())
-  updatedAt                    DateTime             @updatedAt
-  user                         User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id                           String                        @id @default(uuid())
+  userId                       String                        @unique
+  availableCredits             BigInt                        @default(0)
+  reservedCredits              BigInt                        @default(0)
+  // WP8 shadow microcredit authority (1 public credit = 1,000,000 microcredits).
+  // Kept additive alongside legacy *Credits columns so pre-cutover writers remain compatible.
+  balanceMicrocredits          BigInt                        @default(0)
+  accountingUnitVersion        Int                           @default(1)
+  // Archived allocation history; new billing uses the shared wallet directly.
+  legacyReservationHistory     Json?
+  version                      Int                           @default(0)
+  reservationAutoRefillEnabled Boolean                       @default(false)
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+  user                         User                          @relation(fields: [userId], references: [id], onDelete: Restrict)
   ledgerEntries                CreditLedgerEntry[]
-  reservations                 BillingReservation[]
+  admissions                   BillableInvocationAdmission[]
 }
 
 model BillingOrder {
@@ -819,24 +1582,13 @@ model BillingOrder {
   @@index([userId, status, createdAt])
 }
 
-model SePayWebhookEvent {
-  id                    String    @id @default(uuid())
-  provider              String
-  providerTransactionId String
+model PaymentTransaction {
+  // A verified callback is persisted here before reconciliation; pending rows cannot be treated as completed payments.
+  processingComplete    Boolean @default(true)
   sanitizedPayload      Json?
   integrityHash         String?
   securityAcceptedAt    DateTime?
-  receivedAt            DateTime  @default(now())
   processedAt           DateTime?
-  createdAt             DateTime  @default(now())
-
-  paymentTransaction PaymentTransaction?
-
-  @@unique([provider, providerTransactionId])
-  @@index([receivedAt])
-}
-
-model PaymentTransaction {
   id                    String                       @id @default(uuid())
   provider              String
   providerTransactionId String
@@ -846,6 +1598,7 @@ model PaymentTransaction {
   reconciliationVersion Int                          @default(0)
   userId                String?
   billingOrderId        String?
+  // Stable scalar receipt alias preserves existing queued callback identifiers after table consolidation.
   webhookEventId        String?                      @unique
   receivedAt            DateTime                     @default(now())
   reconciledAt          DateTime?
@@ -853,7 +1606,6 @@ model PaymentTransaction {
   updatedAt             DateTime                     @updatedAt
   user                  User?                        @relation(fields: [userId], references: [id], onDelete: Restrict)
   billingOrder          BillingOrder?                @relation(fields: [billingOrderId], references: [id], onDelete: Restrict)
-  webhookEvent          SePayWebhookEvent?           @relation(fields: [webhookEventId], references: [id], onDelete: Restrict)
 
   @@unique([provider, providerTransactionId])
   @@index([userId, createdAt])
@@ -864,157 +1616,411 @@ model PaymentTransaction {
 }
 
 model CreditLedgerEntry {
-  id             String        @id @default(uuid())
-  userId         String
-  walletId       String
-  billingOrderId String?
-  idempotencyKey String        @unique
-  source         String
-  referenceId    String?
-  deltaCredits   BigInt
-  createdAt      DateTime      @default(now())
-  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  wallet         BillingWallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  billingOrder   BillingOrder? @relation(fields: [billingOrderId], references: [id], onDelete: Restrict)
+  id                    String              @id @default(uuid())
+  userId                String
+  walletId              String
+  billingOrderId        String?
+  idempotencyKey        String              @unique
+  source                String
+  referenceId           String?
+  deltaCredits          BigInt
+  // WP8 shadow microcredit columns: deltaMicrocredits remains nullable so historical
+  // pre-microcredit rows stay distinguishable from explicit zero-microcredit rows.
+  deltaMicrocredits     BigInt?
+  accountingUnitVersion Int                 @default(1)
+  ledgerSource          CreditLedgerSource?
+  admissionId           String?
+  originalLedgerEntryId String?
+  requestFingerprint    String?
+  createdAt             DateTime            @default(now())
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet                BillingWallet       @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  billingOrder          BillingOrder?       @relation(fields: [billingOrderId], references: [id], onDelete: Restrict)
 
   @@index([userId, createdAt])
   @@index([walletId, createdAt])
   @@index([source, referenceId])
   @@index([source, createdAt])
+  @@index([admissionId])
+  @@index([originalLedgerEntryId])
 }
 
-model BillingReservation {
-  id                   String                              @id @default(uuid())
-  userId               String
-  walletId             String
-  workspaceId          String?
-  assessmentId         String?
-  scanJobId            String?
-  threadId             String?
-  runId                String?
-  provider             String?
-  model                String?
-  invocationId         String?
-  modelInvocationId    String?
-  amountCredits        BigInt
-  initialAmountCredits BigInt?
-  remainingCredits     BigInt                              @default(0)
-  maxInvocations       BigInt                              @default(1)
-  invocationsStarted   BigInt                              @default(0)
-  status               BillingReservationStatus            @default(RESERVED)
-  idempotencyKey       String?
-  settledAt            DateTime?
-  releasedAt           DateTime?
-  createdAt            DateTime                            @default(now())
-  updatedAt            DateTime                            @updatedAt
-  user                 User                                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  wallet               BillingWallet                       @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  assessment           Assessment?                         @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  usageEvents          LlmUsageEvent[]
-  invocationClaims     BillingReservationInvocationClaim[]
 
-  @@unique([userId, idempotencyKey])
+
+
+// ---------------------------------------------------------------------------
+// WP8 Direct-Credit Tariff, Per-Invocation Admission, Receipt & Evaluation
+// Runtime routing metadata and observations are inline on receipt storage.
+// Old price/claim child tables have been retired into parent-record history.
+// ---------------------------------------------------------------------------
+
+enum ModelPricingScope {
+  EXACT_MODEL
+  PROVIDER_DEFAULT
+  GLOBAL_DEFAULT
+}
+
+enum CustomerTariffDraftStatus {
+  DRAFT
+  PUBLISHED
+  ABANDONED
+}
+
+enum TokenBucketPolicy {
+  SEPARATE_RATE
+  USE_OUTPUT_RATE
+  INCLUDED_IN_OUTPUT
+  UNSUPPORTED
+}
+
+enum ModelUsageDebitMode {
+  OFF
+  SHADOW
+  ON
+}
+
+enum BillingRolloutMode {
+  TELEMETRY_ONLY
+  SHADOW_PRICING
+  ADMISSION_REQUIRED
+  SHADOW_SETTLEMENT
+  DEBIT_ENABLED
+}
+
+enum AdmissionFundingPrincipal {
+  CUSTOMER_WALLET
+  PLATFORM_SPONSORED
+  /// Usage is attributed to an administrator without binding a wallet.
+  ADMIN_METERED
+}
+
+enum AdmissionState {
+  REQUESTED
+  ADMITTED
+  REJECTED
+  IN_FLIGHT
+  EXPIRED
+  REVOKED
+  DISPATCH_UNKNOWN
+  OUTCOME_UNKNOWN
+  CONFIRMED_NO_USAGE
+  SETTLED
+  BILLING_INTEGRITY_REVIEW
+  COMPENSATED
+  /// Provider completed; usage awaits pricing and does not occupy a physical-call slot.
+  PRICING_PENDING
+  /// Provider response completed without valid usage; no debit or physical slot is retained.
+  USAGE_PENDING
+}
+
+enum ProviderCompletionState {
+  COMPLETED
+  MAX_TOKENS
+  TRUNCATED
+  FAILED
+  OUTCOME_UNKNOWN
+}
+
+enum OutputEvaluationState {
+  ACCEPTED
+  SCHEMA_INVALID
+  DOMAIN_REJECTED
+  NOT_EVALUATED
+}
+
+enum CreditLedgerSource {
+  BILLING_ORDER_CREDIT
+  MODEL_USAGE_DEBIT
+  COMPENSATION
+  GOODWILL_CREDIT
+}
+
+/// Mutable operational tariff draft authored by ADMIN. Never billable directly;
+/// publishing copies immutable direct-credit microcredit rates into CustomerModelTariffSnapshot.
+
+
+/// Immutable append-only direct-credit tariff authority (enforced by PostgreSQL trigger).
+/// Rates are expressed strictly in microcredits per 1M tokens (no runtime FX or markup).
+model CustomerModelTariffSnapshot {
+  id                                 String                          @id @default(uuid())
+  sourceDraftId                      String?
+  scope                              ModelPricingScope
+  provider                           String?
+  resolvedModel                      String?
+  normalizedScopeKey                 String
+  version                            Int
+  accountingUnitVersion              Int                             @default(1)
+  inputMicrocreditsPerMillion        BigInt
+  outputMicrocreditsPerMillion       BigInt
+  reasoningPolicy                    TokenBucketPolicy
+  reasoningMicrocreditsPerMillion    BigInt?
+  cachedInputPolicy                  TokenBucketPolicy
+  cachedInputMicrocreditsPerMillion  BigInt?
+  cacheWritePolicy                   TokenBucketPolicy
+  cacheWriteMicrocreditsPerMillion   BigInt?
+  cacheWrite5mMicrocreditsPerMillion BigInt?
+  cacheWrite1hMicrocreditsPerMillion BigInt?
+  idempotencyKey                     String                          @unique
+  requestFingerprint                 String
+  publishedBy                        String
+  auditReason                        String
+  publishedAt                        DateTime                        @default(now()) @db.Timestamptz(3)
+  createdAt                          DateTime                        @default(now()) @db.Timestamptz(3)
+  assignments                        CustomerModelTariffAssignment[]
+  admissions                         BillableInvocationAdmission[]
+
+  @@unique([normalizedScopeKey, version])
+  @@index([normalizedScopeKey, publishedAt])
+}
+
+/// Versioned half-open UTC interval [effectiveFrom, effectiveTo) binding a normalized
+/// scope key to an immutable CustomerModelTariffSnapshot. PostgreSQL btree_gist EXCLUDE
+/// constraint prevents overlapping active intervals for the same normalizedScopeKey.
+model CustomerModelTariffAssignment {
+  id                          String                        @id @default(uuid())
+  tariffSnapshotId            String
+  scope                       ModelPricingScope
+  normalizedScopeKey          String
+  effectiveFrom               DateTime                      @db.Timestamptz(3)
+  effectiveTo                 DateTime?                     @db.Timestamptz(3)
+  supersededByAssignmentId    String?
+  supersededBy                String?
+  supersededAt                DateTime?                     @db.Timestamptz(3)
+  cancelledAt                 DateTime?                     @db.Timestamptz(3)
+  supersedeIdempotencyKey     String?                       @unique
+  supersedeRequestFingerprint String?
+  version                     Int                           @default(1)
+  auditReason                 String?
+  createdBy                   String
+  createdAt                   DateTime                      @default(now()) @db.Timestamptz(3)
+  tariffSnapshot              CustomerModelTariffSnapshot   @relation(fields: [tariffSnapshotId], references: [id], onDelete: Restrict)
+  admissions                  BillableInvocationAdmission[]
+
+  @@index([normalizedScopeKey, effectiveFrom, effectiveTo])
+  @@index([tariffSnapshotId])
+}
+
+/// Server-issued per-physical-invocation authority pinning funding principal, wallet/user,
+/// assessment/run/lease, allowlisted model, tariff snapshot, rollout mode, and max exposure.
+model BillableInvocationAdmission {
+  id                          String                         @id @default(uuid())
+  invocationId                String                         @unique
+  admissionRequestId          String                         @unique
+  requestFingerprint          String
+  logicalOperationId          String
+  attemptOrdinal              Int                            @default(1)
+  fundingPrincipal            AdmissionFundingPrincipal
+  userId                      String?
+  walletId                    String?
+  assessmentId                String?
+  preparationRunId            String?
+  runId                       String
+  executionLeaseToken         String?
+  agentRole                   String
+  operationType               String
+  requestedModel              String
+  resolvedProvider            String
+  resolvedModel               String
+  tariffSnapshotId            String?
+  tariffAssignmentId          String?
+  pricingResolution           ModelPricingScope?
+  // Legacy policy identity and exact rate data stay pinned on existing admissions after table retirement.
+  sponsorshipPolicy           Json?
+  sponsorshipPolicySnapshotId String?
+  runtimePolicyVersion        String
+  rolloutMode                 BillingRolloutMode             @default(TELEMETRY_ONLY)
+  debitMode                   ModelUsageDebitMode            @default(OFF)
+  appliedMaxOutputTokens      Int
+  maximumExposureMicrocredits BigInt
+  initialExposureMicrocredits BigInt?
+  capabilityDigest            String
+  state                       AdmissionState                 @default(ADMITTED)
+  version                     Int                            @default(1)
+  admittedAt                  DateTime                       @default(now()) @db.Timestamptz(3)
+  expiresAt                   DateTime                       @db.Timestamptz(3)
+  inFlightLeaseExpiresAt      DateTime?                      @db.Timestamptz(3)
+  consumedAt                  DateTime?                      @db.Timestamptz(3)
+  settledAt                   DateTime?                      @db.Timestamptz(3)
+  settlementFingerprint       String?                        @unique
+  chargedMicrocredits         BigInt?
+  correlationId               String
+  createdAt                   DateTime                       @default(now()) @db.Timestamptz(3)
+  updatedAt                   DateTime                       @updatedAt @db.Timestamptz(3)
+  user                        User?                              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  wallet                      BillingWallet?                     @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  assessment                  Assessment?                        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  tariffSnapshot              CustomerModelTariffSnapshot?       @relation(fields: [tariffSnapshotId], references: [id], onDelete: Restrict)
+  tariffAssignment            CustomerModelTariffAssignment?     @relation(fields: [tariffAssignmentId], references: [id], onDelete: Restrict)
+  usageReceipt                ModelUsageReceipt?
+  // Historical output verdict only; null means no downstream evaluation was performed.
+  outputEvaluation            Json?
+  // Reconciliation belongs to this invocation; scalar keys support indexed Admin filtering while JSON preserves historical metadata.
+  reconciliationCaseId        String? @unique
+  reconciliationState         BillingReconciliationState?
+  reconciliationUpdatedAt     DateTime? @db.Timestamptz(3)
+  reconciliationData          Json?
+  // Why: A replacement worker must recover encrypted capability and model output through the API.
+  // How: PostgreSQL owns the short-lived ciphertext rows tied to this admission.
+  // Invariant: No worker-local recovery database is required for billable invocation recovery.
+  recoveryArtifacts           WorkerRecoveryArtifact[]
+  // Identifier-only tool origins survive response-ciphertext TTL; settlement receipt evidence remains independently immutable.
+  emittedToolCallIds           String[] @default([])
+
+  @@unique([logicalOperationId, attemptOrdinal])
+  @@index([walletId, state])
   @@index([assessmentId, runId])
-  @@index([scanJobId])
-  @@index([threadId])
-  @@index([invocationId])
-  @@index([modelInvocationId])
-  @@index([userId, status, createdAt])
-  @@index([walletId, status])
+  @@index([logicalOperationId])
+  @@index([state, admittedAt])
+  @@index([state, inFlightLeaseExpiresAt])
+  @@index([sponsorshipPolicySnapshotId])
+  @@index([reconciliationState, reconciliationUpdatedAt])
+  @@index([runId])
+  @@index([emittedToolCallIds], type: Gin)
 }
 
-model BillingReservationInvocationClaim {
-  id                       String             @id @default(uuid())
-  reservationId            String
-  invocationId             String
-  authorizedChargeCredits  BigInt             @default(0)
-  authorizationFingerprint String?
-  settledAt                DateTime?
-  createdAt                DateTime           @default(now())
-  reservation              BillingReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+// Why: Run token/call ceilings must survive worker replacement independently of wallet admission.
+// How: One lockable row owns the pinned envelope and its physical attempt reservations.
+// Invariant: This table does not authorize billing or provider dispatch by itself.
 
-  @@unique([reservationId, invocationId])
-  @@index([invocationId])
-  @@index([reservationId, settledAt])
+
+enum RunSafetyAttemptState {
+  ADMITTED
+  IN_FLIGHT
+  SETTLED
+  OUTCOME_UNKNOWN
+  DENIED
 }
 
-model ModelPricingSnapshot {
-  id                         String          @id @default(uuid())
-  provider                   String
-  model                      String
-  inputPricePerMillion       Decimal         @db.Decimal(20, 8)
-  cachedInputPricePerMillion Decimal?        @db.Decimal(20, 8)
-  cacheWritePricePerMillion  Decimal?        @db.Decimal(20, 8)
-  outputPricePerMillion      Decimal         @db.Decimal(20, 8)
-  reasoningPricePerMillion   Decimal?        @db.Decimal(20, 8)
-  // Immutable composite authority for provider cost, customer markup, and FX.
-  // Legacy snapshots may omit composite fields; settlement rejects them.
-  providerCurrency           String?
-  customerCurrency           String?
-  markupBps                  BigInt?
-  fxRateVndNumerator         BigInt?
-  fxRateVndDenominator       BigInt?
-  version                    Int
-  effectiveAt                DateTime
-  createdAt                  DateTime        @default(now())
-  usageEvents                LlmUsageEvent[]
 
-  @@unique([provider, model, version])
-  @@index([provider, model, effectiveAt])
+
+/// Short-lived worker-encrypted recovery material, never plaintext capability or model output.
+model WorkerRecoveryArtifact {
+  id            String                  @id @default(uuid())
+  admissionId   String
+  invocationId  String
+  runId         String
+  stepId        String?
+  kind          WorkerRecoveryArtifactKind
+  ciphertext    String                  @db.Text
+  expiresAt     DateTime                @db.Timestamptz(3)
+  terminalAck   Boolean                 @default(false)
+  version       Int                     @default(1)
+  createdAt     DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime                @updatedAt @db.Timestamptz(3)
+  admission     BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+
+  @@unique([admissionId, kind])
+  @@index([runId, stepId, kind, terminalAck])
+  @@index([kind, expiresAt])
 }
 
-model RuntimeModelPolicySnapshot {
-  id            String          @id @default(uuid())
-  role          String
-  provider      String
-  model         String
-  policyVersion String
-  effectiveAt   DateTime
-  createdAt     DateTime        @default(now())
-  usageEvents   LlmUsageEvent[]
-
-  @@unique([role, policyVersion])
-  @@index([role, effectiveAt])
+enum WorkerRecoveryArtifactKind {
+  CAPABILITY
+  USAGE
+  MODEL_RESPONSE
 }
 
-model LlmUsageEvent {
-  id                      String                      @id @default(uuid())
-  userId                  String
-  assessmentId            String?
-  runId                   String?
-  agentRole               String                      @default("LEGACY")
-  provider                String
-  model                   String
-  invocationId            String
-  status                  LlmUsageStatus              @default(SETTLED)
-  availabilityReason      String?
-  providerResponseId      String?
-  inputTokens             BigInt?
-  cachedInputTokens       BigInt?
-  cacheWriteTokens        BigInt?
-  outputTokens            BigInt?
-  reasoningTokens         BigInt?
-  totalTokens             BigInt?
-  pricingSnapshotId       String?
-  runtimePolicySnapshotId String?
-  providerCostCredits     BigInt?
-  customerChargeVnd       BigInt?
-  reservationId           String?
-  chargedCredits          BigInt?
-  occurredAt              DateTime                    @default(now())
-  createdAt               DateTime                    @default(now())
-  user                    User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  assessment              Assessment?                 @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  pricingSnapshot         ModelPricingSnapshot?       @relation(fields: [pricingSnapshotId], references: [id], onDelete: Restrict)
-  runtimePolicySnapshot   RuntimeModelPolicySnapshot? @relation(fields: [runtimePolicySnapshotId], references: [id], onDelete: Restrict)
-  reservation             BillingReservation?         @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+/// Immutable provider usage & settlement receipt linked 1:1 to BillableInvocationAdmission.
+/// Stores non-overlapping token buckets and operational metadata without raw prompt/response/source.
+// TELEMETRY remains mutable for late usage; SETTLEMENT remains append-only.
+enum ModelUsageRecordKind {
+  TELEMETRY
+  SETTLEMENT
+}
 
-  @@unique([userId, invocationId])
+model ModelUsageReceipt {
+  id                       String                      @id @default(uuid())
+  admissionId              String?                     @unique
+  invocationId             String                      @unique
+  providerCompletionState  ProviderCompletionState?
+  finishReason             String?
+  responseStatus           String?
+  appliedMaxOutputTokens   Int?
+  operationType            String?
+  routeProtocol            String?
+  runtimePolicyVersion     String?
+  durationMs               Int?
+  modelStep                Int?
+  attemptOrdinal           Int?
+  providerResponseId       String?
+  // Why: Later domain rejection must be scoped to a tool call emitted by this physical model response.
+  // How: Persist only bounded call IDs in the immutable usage receipt, never tool arguments or outputs.
+  // Invariant: Evaluation cannot introduce a new toolCallId after settlement.
+  toolCallIds              String[]                    @default([])
+  inputTokens              BigInt?
+  cachedInputTokens        BigInt?
+  cacheWriteTokens         BigInt?
+  cacheWrite5mTokens       BigInt?
+  cacheWrite1hTokens       BigInt?
+  outputTokens             BigInt?
+  visibleOutputTokens      BigInt?
+  reasoningTokens          BigInt?
+  totalTokens              BigInt?
+  /// Null records confirmed admin usage with no applicable price.
+  calculatedMicrocredits   BigInt?                     @default(0)
+  debitedMicrocredits      BigInt                      @default(0)
+  shadowMicrocredits       BigInt?
+  chargedMicrocredits      BigInt?
+  // Server-owned post-debit solvency snapshot keeps lost-response settlement replay stable after later top-ups.
+  paymentRequired          Boolean                     @default(false)
+  settlementIdempotencyKey String?                     @unique
+  settledAt                DateTime?                   @db.Timestamptz(3)
+  createdAt                DateTime                    @default(now()) @db.Timestamptz(3)
+  admission                BillableInvocationAdmission? @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+
+  // Separate observations from immutable settlement rows without introducing another table.
+  recordKind               ModelUsageRecordKind        @default(SETTLEMENT)
+  telemetryEventId          String?                     @unique
+  observedInvocationId      String?
+  telemetryAdmissionId      String?
+  observedChargeMicrocredits BigInt?
+  userId                   String?
+  assessmentId             String?
+  runId                    String?
+  agentRole                String                      @default("LEGACY")
+  provider                 String?
+  model                    String?
+  status                   LlmUsageStatus?
+  availabilityReason       String?
+  attemptStatus            ModelAttemptStatus?
+  failureClass             String?
+  referenceCostSnapshot    Json?
+  inputTokensIncludingCache BigInt?
+  pricingSnapshotId        String?
+  effectiveRuntimeModel    Json?
+  providerCostCredits      BigInt?
+  customerChargeVnd        BigInt?
+  reservationId            String?
+  chargedCredits           BigInt?
+  protocol                 String?
+  logicalOperationId       String?
+  pricingResolution        ModelPricingScope?
+  occurredAt               DateTime                    @default(now())
+  user                     User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assessment               Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, observedInvocationId])
   @@unique([provider, providerResponseId])
+  @@index([recordKind, occurredAt])
   @@index([assessmentId, runId, createdAt])
-  @@index([reservationId, createdAt])
   @@index([userId, createdAt])
   @@index([provider, model, createdAt])
+  @@index([providerResponseId])
+  @@index([operationType, runtimePolicyVersion, createdAt])
+}
+
+/// AD-12 downstream output evaluation record stored separately from ModelUsageReceipt
+/// so provider completion state (TRUNCATED/MAX_TOKENS) remains decoupled from domain evaluation.
+
+
+enum BillingReconciliationState {
+  OPEN
+  EVIDENCE_PENDING
+  INTEGRITY_REVIEW
+  SETTLED_WITH_USAGE
+  CONFIRMED_NO_USAGE
+  ESCALATED
+  CLOSED
 }
 
 // ---------------------------------------------------------------------------
@@ -1026,6 +2032,21 @@ model LlmUsageEvent {
 // ---------------------------------------------------------------------------
 
 model RuleSetPreparationRun {
+  // One run owns its pinned safety envelope and attempts, serialized under the run advisory lock.
+  runSafetyState Json?
+  selectedRuleResult PreparationRuleResult?
+  executionContract PreparationExecutionContract @default(CLAIM_INVENTORY_V1)
+  scopeReviews RuleSetPreparationScopeReview[]
+  targetDate DateTime? @db.Date
+  draftValidation Json?
+  reviewOperationId String?
+  claimDiscoveryOnly Boolean @default(false)
+  reviewFrontiers RuleSetPreparationReviewFrontier[]
+  claimPhase ClaimPreparationPhase @default(CLAIM_DISCOVERY)
+  claimInventoryRevision Int @default(1)
+  claimInventoryReopenReason String?
+  claimInventories RuleSetPreparationClaimInventory[]
+  authoringDrafts  RuleSetPreparationAuthoringDraft[]
   id                   String                             @id @default(uuid())
   idempotencyKey       String                             @unique
   legalSourceVersionId String
@@ -1040,33 +2061,39 @@ model RuleSetPreparationRun {
   legalSourceVersion   LegalSourceVersion                 @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict)
   ruleSet              ComplianceRuleSetVersion?
   activationRecord     ComplianceRuleSetActivationRecord?
+  runtimeEvents        AssessmentRuntimeEvent[]
 
+  @@unique([id, legalSourceVersionId])
   @@index([legalSourceVersionId])
   @@index([executionState, createdAt])
 }
 
 model ComplianceRuleSetVersion {
-  id                      String                              @id @default(uuid())
-  version                 String                              @unique
+  id                      String                                @id @default(uuid())
+  version                 String                                @unique
   legalSourceVersionId    String
-  preparationRunId        String                              @unique
-  lifecycleState          ArtifactLifecycleState              @default(BUILDING)
+  preparationRunId        String?                               @unique
+  lifecycleState          ArtifactLifecycleState                @default(BUILDING)
   ruleSetDigest           String
+  selectedPreparationResults Json?
   validationOutcome       ComplianceRuleSetValidationOutcome?
-  validationFailures      Json                                @default("[]")
-  createdAt               DateTime                            @default(now())
+  validationFailures      Json                                  @default("[]")
+  createdAt               DateTime                              @default(now())
   validatedAt             DateTime?
   activatedAt             DateTime?
   supersededAt            DateTime?
-  legalSourceVersion      LegalSourceVersion                  @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict)
-  preparationRun          RuleSetPreparationRun               @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
+  legalSourceVersion      LegalSourceVersion                    @relation(fields: [legalSourceVersionId], references: [id], onDelete: Restrict)
+  preparationRun          RuleSetPreparationRun?                @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
   rules                   LegalRequirement[]
   assessmentRules         AssessmentRule[]
   provenance              LegalRequirementProvenance[]
   contextRelations        LegalRequirementContextRelation[]
-  activation              ComplianceRuleSetActivationRecord?  @relation("ActivationTarget")
-  supersededByActivations ComplianceRuleSetActivationRecord[] @relation("ActivationPrevious")
+  semanticGraph           LegalSemanticGraph?
+  activation              ComplianceRuleSetActivationRecord?    @relation("ActivationTarget")
+  supersededByActivations ComplianceRuleSetActivationRecord[]   @relation("ActivationPrevious")
   assessmentCases         AssessmentCase[]
+  reactivationsAsTarget   ComplianceRuleSetReactivationRecord[] @relation("ReactivationTarget")
+  reactivationsAsPrevious ComplianceRuleSetReactivationRecord[] @relation("ReactivationPrevious")
 
   // Lets child rows prove they share the rule set's legal source version (composite FK).
   @@unique([id, legalSourceVersionId])
@@ -1075,12 +2102,16 @@ model ComplianceRuleSetVersion {
 }
 
 model LegalRequirement {
+  applicabilityMode LegalApplicabilityMode?
   id                      String                            @id @default(uuid())
   ruleSetVersionId        String
   legalRequirementId      String
   title                   String
   proposition             String
+  operativePropositions   Json?
+  semanticContext         Json?
   applicabilityConditions Json
+  applicabilityLogic      Json?
   qualifiers              Json
   exceptions              Json
   nonRepositoryDuty       Boolean
@@ -1092,9 +2123,163 @@ model LegalRequirement {
   assessmentRuleLinks     AssessmentRuleLegalRequirement[]
   provenance              LegalRequirementProvenance[]
   outgoingRelations       LegalRequirementContextRelation[] @relation("RelationFrom")
+  claimBindings           LegalRequirementClaimBinding[]
 
   @@unique([ruleSetVersionId, legalRequirementId])
   @@unique([id, ruleSetVersionId])
+}
+
+enum LegalSemanticClaimType {
+  DUTY
+  PROHIBITION
+  PERMISSION
+  DEFINITION
+  SCOPE
+  QUALIFIER
+  EXCEPTION
+  CROSS_REFERENCE
+  CONDITION
+  TEMPORAL_RULE
+  TRANSITION_RULE
+  CONTEXT
+}
+enum LegalSemanticClaimState {
+  RELEVANT
+  INTENTIONALLY_NON_OPERATIVE
+}
+enum LegalClaimAccountingRole {
+  OPERATIVE_PROPOSITION
+  APPLICABILITY_CONDITION
+  QUALIFIER
+  EXCEPTION
+  CONTEXT
+  DEFINITION
+}
+enum LegalSemanticRelationKind {
+  DEFINITION
+  SCOPE
+  QUALIFIER
+  EXCEPTION
+  CROSS_REFERENCE
+  CONDITION
+  INCORPORATES
+  TEMPORALLY_LIMITS
+  CONDITION_OF
+  QUALIFIES
+  EXCEPTION_TO
+  TEMPORALLY_APPLIES_TO
+  DEFINED_BY
+  PRESERVES
+  EVIDENCE_SLICE_OF
+  CONTEXT_FOR
+}
+
+enum LegalSemanticAuthority {
+  LEGAL_NORMATIVE
+  DEFINITION
+  CONTEXT
+  ASSESSMENT_GUIDANCE
+  EVIDENCE_GUIDANCE
+}
+
+enum LegalAssessability {
+  REPOSITORY_VERIFIABLE
+  EXTERNAL_FULFILLMENT
+  MIXED
+  NON_ASSESSABLE
+}
+
+/// Agent-authored semantic authority for a new Rule Set; no retroactive graph for historical rows.
+model LegalSemanticGraph {
+  ruleSetVersionId        String @id
+  legalSourceVersionId    String
+  materializationId      String
+  contractVersion        String
+  sourceAccounting       Json
+  referenceAccounting    Json
+  graphDigest            String
+  ruleSet                ComplianceRuleSetVersion @relation(fields: [ruleSetVersionId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  materialization        LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  claims                 LegalSemanticClaim[]
+  relations              LegalSemanticClaimRelation[]
+
+  @@unique([ruleSetVersionId, materializationId, legalSourceVersionId], map: "LegalClaimGraph_source_key")
+  @@unique([ruleSetVersionId, legalSourceVersionId], map: "LegalClaimGraph_version_key")
+}
+
+model LegalSemanticClaim {
+  claimId                String
+  ruleSetVersionId       String
+  materializationId      String
+  legalSourceVersionId   String
+  claimType              LegalSemanticClaimType
+  statement              String
+  operative              Json?
+  sourceSupport          Json?
+  semanticFrame          Json?
+  semanticAuthority      LegalSemanticAuthority?
+  assessability          LegalAssessability?
+  state                  LegalSemanticClaimState
+  nonOperativeReason     String?
+  candidateFingerprint   String
+  ordinal                Int
+  graph                  LegalSemanticGraph @relation(fields: [ruleSetVersionId, materializationId, legalSourceVersionId], references: [ruleSetVersionId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  sources                LegalSemanticClaimSource[]
+  bindings               LegalRequirementClaimBinding[]
+  outgoingRelations      LegalSemanticClaimRelation[] @relation("SemanticRelationFrom")
+  incomingRelations      LegalSemanticClaimRelation[] @relation("SemanticRelationTo")
+
+  @@id([claimId, ruleSetVersionId])
+  @@unique([claimId, ruleSetVersionId, materializationId, legalSourceVersionId], map: "LegalClaim_source_key")
+  @@index([ruleSetVersionId, state], map: "LegalClaim_accounting_idx")
+}
+
+model LegalSemanticClaimSource {
+  claimId                String
+  ruleSetVersionId       String
+  materializationId      String
+  legalSourceVersionId   String
+  sourceNodeId           String
+  ordinal                Int
+  claim                  LegalSemanticClaim @relation(fields: [claimId, ruleSetVersionId, materializationId, legalSourceVersionId], references: [claimId, ruleSetVersionId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  sourceNode             LegalDocumentNode @relation(fields: [sourceNodeId, materializationId, legalSourceVersionId], references: [nodeId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([claimId, ruleSetVersionId, sourceNodeId])
+  @@index([materializationId, sourceNodeId], map: "LegalClaimSource_node_idx")
+}
+
+model LegalSemanticClaimRelation {
+  relationId             String
+  ruleSetVersionId       String
+  kind                   LegalSemanticRelationKind
+  fromClaimId            String
+  toClaimId              String
+  referenceId            String?
+  ordinal                Int
+  materializationId      String
+  legalSourceVersionId   String
+  graph                  LegalSemanticGraph @relation(fields: [ruleSetVersionId, materializationId, legalSourceVersionId], references: [ruleSetVersionId, materializationId, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  sourceReference        LegalDocumentReference? @relation(fields: [referenceId, materializationId], references: [referenceId, materializationId], onDelete: Restrict, onUpdate: Restrict)
+  fromClaim              LegalSemanticClaim @relation("SemanticRelationFrom", fields: [fromClaimId, ruleSetVersionId], references: [claimId, ruleSetVersionId], onDelete: Restrict, onUpdate: Restrict)
+  toClaim                LegalSemanticClaim @relation("SemanticRelationTo", fields: [toClaimId, ruleSetVersionId], references: [claimId, ruleSetVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([relationId, ruleSetVersionId])
+  @@index([ruleSetVersionId, fromClaimId], map: "LegalClaimRelation_out_idx")
+  @@index([ruleSetVersionId, toClaimId], map: "LegalClaimRelation_in_idx")
+}
+
+model LegalRequirementClaimBinding {
+  ruleSetVersionId        String
+  legalRequirementRowId   String
+  claimId                String
+  role                   LegalClaimAccountingRole
+  index                  Int
+  ordinal                Int
+  requirement            LegalRequirement @relation(fields: [legalRequirementRowId, ruleSetVersionId], references: [id, ruleSetVersionId], onDelete: Restrict, onUpdate: Restrict)
+  claim                  LegalSemanticClaim @relation(fields: [claimId, ruleSetVersionId], references: [claimId, ruleSetVersionId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([legalRequirementRowId, claimId, role, index])
+  @@index([ruleSetVersionId, claimId], map: "LegalRequirementClaim_claim_idx")
 }
 
 model AssessmentRule {
@@ -1143,6 +2328,8 @@ model LegalRequirementProvenance {
   locator               String
   contentSha256         String
   sourceEffectStatus    String
+  legalEffectStatus     LegalEffectStatus        @default(UNKNOWN)
+  legalStatusSourceRef  String?
   ordinal               Int
   ruleSet               ComplianceRuleSetVersion @relation(fields: [ruleSetVersionId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict)
   rule                  LegalRequirement         @relation(fields: [legalRequirementRowId, ruleSetVersionId], references: [id, ruleSetVersionId], onDelete: Restrict)
@@ -1178,20 +2365,50 @@ model LegalRequirementContextRelation {
 model ComplianceRuleSetActivationRecord {
   id                             String                             @id @default(uuid())
   ruleSetVersionId               String                             @unique
-  preparationRunId               String                             @unique
+  preparationRunId               String?                            @unique
   idempotencyKey                 String                             @unique
   requestDigest                  String
   validationOutcome              ComplianceRuleSetValidationOutcome
   validationFailures             Json                               @default("[]")
+  selectedPreparationResults     Json?
   previousActiveRuleSetVersionId String?
   outboxEventId                  String?
   correlationId                  String
   createdAt                      DateTime                           @default(now())
   ruleSet                        ComplianceRuleSetVersion           @relation("ActivationTarget", fields: [ruleSetVersionId], references: [id], onDelete: Restrict)
   previousActive                 ComplianceRuleSetVersion?          @relation("ActivationPrevious", fields: [previousActiveRuleSetVersionId], references: [id], onDelete: Restrict)
-  preparationRun                 RuleSetPreparationRun              @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
+  preparationRun                 RuleSetPreparationRun?             @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
 
   @@index([previousActiveRuleSetVersionId])
+}
+
+enum RuleSetReactivationReason {
+  SEMANTIC_AUTHORITY_CONTAINMENT
+}
+
+// Repeated authority transitions are distinct from the original Preparation acceptance.
+model ComplianceRuleSetReactivationRecord {
+  id                         String                    @id @default(uuid())
+  targetRuleSetVersionId     String
+  previousRuleSetVersionId   String
+  targetRuleSetDigest        String
+  previousRuleSetDigest      String
+  targetPreviousActivatedAt  DateTime
+  targetPreviousSupersededAt DateTime
+  previousActiveActivatedAt  DateTime
+  actorId                    String
+  reason                     RuleSetReactivationReason
+  idempotencyKey             String                    @unique
+  requestDigest              String
+  correlationId              String
+  auditEventId               String                    @unique
+  outboxEventId              String                    @unique
+  createdAt                  DateTime                  @default(now())
+  target                     ComplianceRuleSetVersion  @relation("ReactivationTarget", fields: [targetRuleSetVersionId], references: [id], onDelete: Restrict, map: "CRSReactivation_target_fkey")
+  previous                   ComplianceRuleSetVersion  @relation("ReactivationPrevious", fields: [previousRuleSetVersionId], references: [id], onDelete: Restrict, map: "CRSReactivation_previous_fkey")
+
+  @@index([targetRuleSetVersionId, createdAt], map: "CRSReactivation_target_created_idx")
+  @@index([previousRuleSetVersionId], map: "CRSReactivation_previous_idx")
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1210,6 +2427,61 @@ enum AssessmentEvidenceType {
 enum AssessmentRecordState {
   ACCEPTED
   INVALIDATED
+}
+
+enum AssessmentFactNeedSubjectKind {
+  ORGANIZATION
+  DEPLOYMENT
+  AI_SYSTEM
+  USE_CASE
+  MODEL
+  DATASET
+  CONTROL
+  OTHER
+}
+
+enum AssessmentFactNeedEnvironment {
+  PRODUCTION
+  STAGING
+  DEVELOPMENT
+  TEST
+  ALL
+  UNKNOWN
+}
+
+enum AssessmentFactNeedTimeframeKind {
+  CURRENT
+  AT_TIME
+  RANGE
+  ALL_TIME
+}
+
+enum AssessmentFactNeedValueKind {
+  TEXT
+  BOOLEAN
+  INTEGER
+  NUMBER
+  DATE
+  DATE_TIME
+  ENUM
+  JSON
+}
+
+enum AssessmentFactNeedStatus {
+  OPEN
+  RESOLVED
+  SUPERSEDED
+}
+
+enum AssessmentHumanFactProposalStatus {
+  PENDING_REVIEW
+  ACCEPTED
+}
+
+enum AssessmentHumanFactProposalGuardFailure {
+  UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW
+  AMBIGUOUS_HUMAN_ANSWER
+  CONTRADICTS_PRIOR_HUMAN_FACT
 }
 
 enum AssessmentFactKind {
@@ -1262,10 +2534,17 @@ enum AssessmentArtifactKind {
 model AssessmentCase {
   assessmentId         String                       @id
   caseRevision         Int                          @default(0)
+  auditRequestRevision Int                          @default(0)
+  /// Server-owned, snapshot-bound independent Risk Assessment phase; null for legacy cases.
+  riskAssessmentPhase Json?
+  auditMode             AssessmentAuditMode          @default(LEGACY_FULL)
   ruleSetVersionId     String?
   repositorySnapshotId String?
   repositoryScanJobId  String?
   repositoryCommit     String?
+  // Set-level proof of the immutable repository pins (see AssessmentCaseRepository); the scalar pin columns above mirror ordinal 0 until the cleanup phase.
+  repositorySetDigest  String?
+  repositoryCount      Int                          @default(0)
   pinnedAt             DateTime?                    @db.Timestamptz(3)
   createdAt            DateTime                     @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime                     @updatedAt @db.Timestamptz(3)
@@ -1277,9 +2556,221 @@ model AssessmentCase {
   coverage             AssessmentDecisionCoverage[]
   humanRequests        AssessmentHumanRequest[]
   artifacts            AssessmentArtifact[]
+  auditRequests        AssessmentRuleAuditRequest[]
+  discoveryRuns        AssessmentDiscoveryRun[]
+  discoveryInterviewProposals AssessmentDiscoveryInterviewProposal[]
+  repositoryDiscoveries AssessmentRepositoryDiscovery[]
+  repositoryDiscoveryExpansions AssessmentRepositoryDiscoveryExpansion[]
+  repositories         AssessmentCaseRepository[]
+  factNeeds             AssessmentFactNeed[]
+  humanFactProposals    AssessmentHumanFactProposal[]
 
   // Lets children prove they use the case's own pinned rule set (composite FK).
   @@unique([assessmentId, ruleSetVersionId])
+}
+
+/// One immutable repository snapshot pinned to an Assessment. A case pins 1..N of these; the set is
+/// proven unchanged by AssessmentCase.repositorySetDigest and is immutable once the Assessment is ACTIVE.
+model AssessmentCaseRepository {
+  assessmentId         String
+  repositoryKey        String
+  ordinal              Int
+  connectionId         String
+  repositoryId         String
+  repositoryFullName   String
+  repositorySnapshotId String
+  repositoryScanJobId  String
+  repositoryCommit     String
+  sourcePathPrefix     String?
+  pinnedAt             DateTime             @default(now()) @db.Timestamptz(3)
+  assessmentCase       AssessmentCase       @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  snapshot             RepositorySnapshot   @relation(fields: [repositorySnapshotId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  evidence             AssessmentEvidence[]
+
+  @@id([assessmentId, repositoryKey])
+  @@unique([assessmentId, ordinal])
+  @@unique([assessmentId, repositorySnapshotId])
+  @@unique([assessmentId, repositoryKey, repositoryCommit])
+  @@index([repositorySnapshotId])
+}
+
+enum RepositoryScannerVersion {
+  LCSP_PRE_SCAN_V1
+}
+
+enum RepositoryDiscoveryVersion {
+  LCSP_DISCOVERY_V1
+}
+
+enum RepositoryDiscoveryExpansionReason {
+  MISSING_SUPPORT
+  INCOMPLETE_CALL_CHAIN
+  COUNTER_EVIDENCE_SEARCH
+  UNKNOWN_RUNTIME_CONFIGURATION
+  BOUNDED_NEGATIVE_CLAIM
+  SCANNER_COVERAGE_GAP
+}
+
+enum AssessmentDiscoveryRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+/// Customer-authorized deterministic discovery execution before audit scope selection.
+model AssessmentDiscoveryRun {
+  runId                String                       @id @db.Uuid
+  assessmentId         String
+  requestedBy          String
+  idempotencyKey       String
+  requestDigest        String
+  status               AssessmentDiscoveryRunStatus @default(QUEUED)
+  attempt              Int                          @default(1)
+  repositorySnapshotId String
+  repositoryId         String
+  repositoryKey        String?
+  discoveryBatchId     String?                      @db.Uuid
+  repositoryCommit     String
+  sourcePathPrefix     String?
+  repositoryScanJobId  String
+  threadId             String
+  leaseToken           String?                      @db.Uuid
+  leaseExpiresAt       DateTime?                    @db.Timestamptz(3)
+  discoveryRecordId    String?                      @db.Uuid
+  workerContentDigest  String?
+  errorCode            String?
+  requestedAt          DateTime                     @default(now()) @db.Timestamptz(3)
+  startedAt            DateTime?                    @db.Timestamptz(3)
+  completedAt          DateTime?                    @db.Timestamptz(3)
+  failedAt             DateTime?                    @db.Timestamptz(3)
+  assessmentCase       AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  repositoryDiscovery  AssessmentRepositoryDiscovery? @relation(fields: [discoveryRecordId, assessmentId], references: [recordId, assessmentId], onDelete: Restrict, onUpdate: Restrict)
+  interviewProposals   AssessmentDiscoveryInterviewProposal[]
+
+  @@unique([assessmentId, idempotencyKey])
+  @@index([assessmentId, requestedAt(sort: Desc)])
+  @@index([status, leaseExpiresAt])
+}
+
+/// Immutable, versioned repository discovery input bound to one assessment snapshot.
+model AssessmentRepositoryDiscovery {
+  recordId             String                     @id @db.Uuid
+  assessmentId         String
+  repositorySnapshotId String
+  repositoryId         String
+  repositoryCommit     String
+  sourcePathPrefix     String?
+  scannerVersion       RepositoryScannerVersion
+  discoveryVersion     RepositoryDiscoveryVersion
+  scannerSignature     String
+  graphIndexVersion    String
+  cacheIdentity        String
+  contentDigest        String
+  payload              Json
+  createdAt            DateTime                   @default(now()) @db.Timestamptz(3)
+  assessmentCase       AssessmentCase             @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  expansions           AssessmentRepositoryDiscoveryExpansion[]
+  discoveryRuns        AssessmentDiscoveryRun[]
+
+  @@unique([recordId, assessmentId])
+  @@unique([assessmentId, cacheIdentity, contentDigest])
+  @@index([assessmentId, repositorySnapshotId, createdAt(sort: Desc)])
+}
+
+/// Immutable audit record explaining why investigation expanded beyond discovery priorities.
+model AssessmentRepositoryDiscoveryExpansion {
+  expansionId            String                             @id @db.Uuid
+  assessmentId           String
+  repositoryDiscoveryId  String                             @db.Uuid
+  discoveryContentDigest String
+  reasonCode             RepositoryDiscoveryExpansionReason
+  reason                 String
+  assessmentRuleIds      Json
+  priorityRangeIds       Json
+  trace                  Json
+  idempotencyKey         String
+  createdAt              DateTime                           @default(now()) @db.Timestamptz(3)
+  assessmentCase         AssessmentCase                     @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  repositoryDiscovery    AssessmentRepositoryDiscovery      @relation(fields: [repositoryDiscoveryId, assessmentId], references: [recordId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([assessmentId, idempotencyKey])
+  @@index([assessmentId, repositoryDiscoveryId, createdAt(sort: Asc)])
+}
+
+enum AssessmentAuditMode {
+  LEGACY_FULL
+  CUSTOMER_SELECTED
+}
+
+enum AssessmentRuleAuditScopeMode {
+  SELECTED_RULES
+  FULL_RULE_SET
+}
+
+enum AssessmentRuleAuditStatus {
+  QUEUED
+  RUNNING
+  WAITING_FOR_CUSTOMER
+  COMPLETED
+  FAILED
+  INTERRUPTED
+  CANCELLED
+}
+
+/// An immutable customer choice. Runtime status may advance, but its pins and members cannot change.
+model AssessmentRuleAuditRequest {
+  requestId            String                       @id @db.Uuid
+  assessmentId         String
+  requestRevision      Int
+  idempotencyKey       String
+  requestDigest        String
+  scopeMode            AssessmentRuleAuditScopeMode
+  status               AssessmentRuleAuditStatus    @default(QUEUED)
+  lastRetryKey         String?
+  retryAttempt         Int                          @default(0)
+  ruleSetVersionId     String
+  ruleSetDigest        String
+  repositorySnapshotId String
+  repositoryCommit     String
+  repositorySetDigest  String?
+  requestedAt          DateTime                     @default(now()) @db.Timestamptz(3)
+  completedAt          DateTime?                    @db.Timestamptz(3)
+  assessmentCase       AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  rules                AssessmentRuleAuditItem[]
+  decisions            AssessmentRuleDecision[]
+  exports              AssessmentRuleAuditExport[]
+
+  @@unique([assessmentId, requestRevision])
+  @@unique([assessmentId, idempotencyKey])
+  @@index([assessmentId, status])
+}
+
+model AssessmentRuleAuditItem {
+  requestId             String @db.Uuid
+  assessmentRuleId      String
+  assessmentRuleVersion String
+  ordinal               Int
+  reusedDecisionId      String? @db.Uuid
+  request               AssessmentRuleAuditRequest @relation(fields: [requestId], references: [requestId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([requestId, assessmentRuleId])
+  @@unique([requestId, ordinal])
+}
+
+/// Immutable partial export of the accepted decisions available at its creation time.
+model AssessmentRuleAuditExport {
+  exportId        String @id @db.Uuid
+  requestId       String @db.Uuid
+  assessmentId    String
+  idempotencyKey  String
+  contentSha256   String
+  content         Json
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  request         AssessmentRuleAuditRequest @relation(fields: [requestId], references: [requestId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([requestId, idempotencyKey])
+  @@index([assessmentId, requestId])
 }
 
 model AssessmentEvidence {
@@ -1288,15 +2779,20 @@ model AssessmentEvidence {
   type             AssessmentEvidenceType
   state            AssessmentRecordState        @default(ACCEPTED)
   repositoryCommit String
+  repositoryKey    String?
   contentSha256    String
   payload          Json
   createdAt        DateTime                     @default(now()) @db.Timestamptz(3)
   invalidatedAt    DateTime?                    @db.Timestamptz(3)
   assessmentCase   AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  repositoryPin    AssessmentCaseRepository?    @relation(fields: [assessmentId, repositoryKey, repositoryCommit], references: [assessmentId, repositoryKey, repositoryCommit], onDelete: NoAction, onUpdate: Restrict)
   factLinks        AssessmentCaseFactEvidence[]
+  decisionDependencies AssessmentDecisionEvidenceDependency[]
+  discoveryInterviewAcceptances AssessmentDiscoveryInterviewProposal[] @relation("DiscoveryInterviewAcceptedEvidence")
 
   @@unique([evidenceId, assessmentId])
   @@index([assessmentId, state])
+  @@index([assessmentId, repositoryKey, state])
 }
 
 model AssessmentCaseFact {
@@ -1311,10 +2807,123 @@ model AssessmentCaseFact {
   invalidatedAt  DateTime?                    @db.Timestamptz(3)
   assessmentCase AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
   evidenceLinks  AssessmentCaseFactEvidence[]
+  resolvedFactNeeds AssessmentFactNeed[]
+  decisionDependencies AssessmentDecisionFactDependency[]
+  discoveryInterviewAcceptances AssessmentDiscoveryInterviewProposal[] @relation("DiscoveryInterviewAcceptedFact")
 
   // Every accepted fact is exactly one case revision.
   @@unique([assessmentId, caseRevision])
   @@unique([factId, assessmentId])
+}
+
+/// Canonical semantic identity for one material operational fact missing from an assessment.
+/// Historical human requests remain valid without a FactNeed link; new typed requests may reuse
+/// one need across wording, locale and rule dependencies while assessment/entity/scope/time stay exact.
+model AssessmentFactNeed {
+  factNeedId                  String                           @id @db.Uuid
+  assessmentId                String
+  tenantOwnerId               String
+  identityDigest              String
+  subjectKind                 AssessmentFactNeedSubjectKind
+  subjectKey                  String
+  predicate                   String
+  operationalScope            String
+  environment                 AssessmentFactNeedEnvironment
+  deploymentKey               String?
+  timeframeKind               AssessmentFactNeedTimeframeKind
+  timeframeFrom               DateTime?                        @db.Timestamptz(3)
+  timeframeTo                 DateTime?                        @db.Timestamptz(3)
+  valueKind                   AssessmentFactNeedValueKind
+  valueSchemaVersion          String
+  allowedValues               Json
+  sourceInvestigationAttempts Json
+  acceptedEvidenceIds         Json
+  investigationDiscoveryRefs  Json?
+  investigatedRangeIds        Json
+  status                      AssessmentFactNeedStatus         @default(OPEN)
+  resolvedFactId              String?                          @db.Uuid
+  createdAt                   DateTime                         @default(now()) @db.Timestamptz(3)
+  updatedAt                   DateTime                         @updatedAt @db.Timestamptz(3)
+  resolvedAt                  DateTime?                        @db.Timestamptz(3)
+  supersededAt                DateTime?                        @db.Timestamptz(3)
+  assessmentCase              AssessmentCase                  @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  tenantOwner                 User                            @relation("AssessmentFactNeedTenantOwner", fields: [tenantOwnerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolvedFact                AssessmentCaseFact?             @relation(fields: [resolvedFactId, assessmentId], references: [factId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+  humanRequest                AssessmentHumanRequest?
+  proposals                   AssessmentHumanFactProposal[]
+  discoveryInterviewProposals AssessmentDiscoveryInterviewProposal[]
+
+  @@unique([factNeedId, assessmentId])
+  @@unique([assessmentId, identityDigest])
+  @@index([assessmentId, status])
+  @@index([tenantOwnerId, assessmentId])
+}
+
+enum AssessmentDiscoveryInterviewProposalStatus {
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+}
+
+/// Owner-submitted pre-scope context statement; never authoritative before explicit review.
+/// Source question and its use-case identity are verified against one pinned Discovery artifact.
+model AssessmentDiscoveryInterviewProposal {
+  proposalId         String                                   @id @db.Uuid
+  assessmentId       String
+  discoveryRunId     String                                   @db.Uuid
+  factNeedId         String                                   @db.Uuid
+  idempotencyKey     String                                   @db.Uuid
+  requestDigest      String
+  useCaseId          String
+  question           String
+  answer             String
+  status             AssessmentDiscoveryInterviewProposalStatus @default(PENDING_REVIEW)
+  guardFailure       String?
+  submittedBy        String
+  reviewedBy         String?
+  acceptedFactId     String?                                  @db.Uuid
+  acceptedEvidenceId String?                                  @db.Uuid
+  createdAt          DateTime                                 @default(now()) @db.Timestamptz(3)
+  reviewedAt         DateTime?                                @db.Timestamptz(3)
+  assessmentCase     AssessmentCase                           @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict, map: "ADIP_assessment_fkey")
+  discoveryRun       AssessmentDiscoveryRun                   @relation(fields: [discoveryRunId], references: [runId], onDelete: Cascade, onUpdate: Restrict, map: "ADIP_run_fkey")
+  factNeed           AssessmentFactNeed                      @relation(fields: [factNeedId, assessmentId], references: [factNeedId, assessmentId], onDelete: NoAction, onUpdate: Restrict, map: "ADIP_need_assessment_fkey")
+  acceptedEvidence   AssessmentEvidence?                    @relation("DiscoveryInterviewAcceptedEvidence", fields: [acceptedEvidenceId, assessmentId], references: [evidenceId, assessmentId], onDelete: NoAction, onUpdate: Restrict, map: "ADIP_evidence_assessment_fkey")
+  acceptedFact       AssessmentCaseFact?                    @relation("DiscoveryInterviewAcceptedFact", fields: [acceptedFactId, assessmentId], references: [factId, assessmentId], onDelete: NoAction, onUpdate: Restrict, map: "ADIP_fact_assessment_fkey")
+
+  @@unique([assessmentId, idempotencyKey], map: "ADIP_assessment_idempotency_key")
+  @@index([assessmentId, discoveryRunId, status], map: "ADIP_assessment_run_status_idx")
+  @@index([assessmentId, factNeedId, status], map: "ADIP_assessment_need_status_idx")
+}
+
+/// Immutable candidate interpretation of one submitted human answer.
+/// Only ACCEPTED proposals may reference accepted evidence/facts; pending proposals keep the request open.
+model AssessmentHumanFactProposal {
+  proposalId        String                                   @id @db.Uuid
+  assessmentId      String
+  requestId         String                                   @db.Uuid
+  factNeedId        String?                                  @db.Uuid
+  caseRevision      Int
+  requestRevision   Int
+  checkpointId      String                                   @db.Uuid
+  idempotencyKey    String
+  requestDigest     String
+  actorId           String
+  rawAnswer         Json
+  normalizedAnswer  Json?
+  status            AssessmentHumanFactProposalStatus
+  guardFailure      AssessmentHumanFactProposalGuardFailure?
+  acceptedEvidenceId String?                                 @db.Uuid
+  acceptedFactId     String?                                 @db.Uuid
+  createdAt         DateTime                                 @default(now()) @db.Timestamptz(3)
+  assessmentCase    AssessmentCase                           @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  humanRequest      AssessmentHumanRequest                   @relation(fields: [requestId, assessmentId], references: [requestId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+  factNeed          AssessmentFactNeed?                      @relation(fields: [factNeedId, assessmentId], references: [factNeedId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+
+  @@unique([proposalId, assessmentId])
+  @@unique([assessmentId, idempotencyKey])
+  @@index([assessmentId, requestId, createdAt])
+  @@index([assessmentId, status, createdAt])
 }
 
 model AssessmentCaseFactEvidence {
@@ -1332,6 +2941,7 @@ model AssessmentCaseFactEvidence {
 model AssessmentRuleDecision {
   decisionId            String                         @id @db.Uuid
   assessmentId          String
+  auditRequestId        String?                        @db.Uuid
   ruleSetVersionId      String
   assessmentRuleId      String
   assessmentRuleVersion String
@@ -1341,21 +2951,117 @@ model AssessmentRuleDecision {
   applicability         RuleDecisionApplicability
   compliance            RuleDecisionComplianceOutcome?
   repositoryCommit      String
+  repositorySetDigest   String?
   caseRevision          Int
   idempotencyKey        String
   requestDigest         String
   decision              Json
+  dependencyGraphComplete Boolean                        @default(false)
   createdAt             DateTime                       @default(now()) @db.Timestamptz(3)
   supersededAt          DateTime?                      @db.Timestamptz(3)
   invalidatedAt         DateTime?                      @db.Timestamptz(3)
   assessmentCase        AssessmentCase                 @relation(fields: [assessmentId, ruleSetVersionId], references: [assessmentId, ruleSetVersionId], onDelete: Cascade, onUpdate: Restrict)
+  auditRequest          AssessmentRuleAuditRequest?    @relation(fields: [auditRequestId], references: [requestId], onDelete: Restrict, onUpdate: Restrict)
   assessmentRule        AssessmentRule                 @relation(fields: [ruleSetVersionId, assessmentRuleId], references: [ruleSetVersionId, assessmentRuleId], onDelete: Restrict, onUpdate: Restrict)
   currentFor            AssessmentDecisionCoverage[]
+  evidenceDependencies  AssessmentDecisionEvidenceDependency[]
+  factDependencies      AssessmentDecisionFactDependency[]
+  decisionTraces        AssessmentDecisionTrace[]
 
   @@unique([assessmentId, assessmentRuleId, scopeId, decisionRevision])
   @@unique([assessmentId, idempotencyKey])
   @@unique([decisionId, assessmentId])
   @@index([assessmentId, state])
+}
+
+enum LifecycleDecisionPhase {
+  REPOSITORY_ANALYSIS
+  BUSINESS_CONTEXT
+  RULE_SELECTION
+  APPLICABILITY
+  AUDIT_RULE
+  FINDING_VERIFICATION
+  RISK_ASSESSMENT
+  GAP_ANALYSIS
+  REMEDIATION_RECOMMENDATION
+  REPORT_GENERATION
+}
+
+enum DecisionSource {
+  AGENT
+  HUMAN
+  SERVER_VERIFIED
+}
+
+enum DecisionDisposition {
+  AUTO_ACCEPT
+  INVESTIGATE_FURTHER
+  REQUEST_HUMAN_INPUT
+  DEFER_AS_UNKNOWN
+}
+
+enum EvidenceSufficiencyStatus {
+  SUFFICIENT
+  INSUFFICIENT
+  CONFLICTING
+  UNVERIFIABLE
+}
+
+enum DecisionVerificationStatus {
+  VERIFIED
+  REJECTED
+  PENDING_VERIFICATION
+  UNVERIFIED
+}
+
+/// Persistent decision traceability record for autonomous and human-assisted assessment decisions (Task 14).
+model AssessmentDecisionTrace {
+  traceId             String                     @id @db.Uuid
+  assessmentId        String
+  decisionId          String?                    @db.Uuid
+  phase               LifecycleDecisionPhase
+  decisionSource      DecisionSource
+  disposition         DecisionDisposition
+  evidenceSufficiency EvidenceSufficiencyStatus
+  evidenceRefs        Json
+  legalReferences     Json
+  factDependencies    Json
+  decisionRationale   String
+  verificationStatus  DecisionVerificationStatus
+  policyVersion       String
+  snapshotRevision    String
+  createdAt           DateTime                   @default(now()) @db.Timestamptz(3)
+  invalidatedAt       DateTime?                  @db.Timestamptz(3)
+  decision            AssessmentRuleDecision?    @relation(fields: [decisionId, assessmentId], references: [decisionId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([assessmentId, phase, verificationStatus])
+  @@index([decisionId, assessmentId])
+}
+
+/// Exact accepted-evidence references used by a decision. Historical decisions intentionally
+/// have dependencyGraphComplete=false instead of receiving a guessed backfill.
+model AssessmentDecisionEvidenceDependency {
+  assessmentId String
+  decisionId   String @db.Uuid
+  evidenceId   String @db.Uuid
+  decision     AssessmentRuleDecision @relation(fields: [decisionId, assessmentId], references: [decisionId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  evidence     AssessmentEvidence     @relation(fields: [evidenceId, assessmentId], references: [evidenceId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+
+  @@id([decisionId, evidenceId])
+  @@index([assessmentId, evidenceId])
+}
+
+/// Exact accepted-fact references used by a decision. Evidence supporting one of these facts
+/// remains an indirect decision dependency through AssessmentCaseFactEvidence.
+model AssessmentDecisionFactDependency {
+  assessmentId String
+  decisionId   String @db.Uuid
+  factId       String @db.Uuid
+  decision     AssessmentRuleDecision @relation(fields: [decisionId, assessmentId], references: [decisionId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  fact         AssessmentCaseFact     @relation(fields: [factId, assessmentId], references: [factId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+
+  @@id([decisionId, factId])
+  @@index([assessmentId, factId])
 }
 
 /// Decision-resolution coverage: one row per AssessmentRule of the pinned rule set, created in
@@ -1371,12 +3077,18 @@ model AssessmentDecisionCoverage {
   updatedAt             DateTime                @updatedAt @db.Timestamptz(3)
   assessmentCase        AssessmentCase          @relation(fields: [assessmentId, ruleSetVersionId], references: [assessmentId, ruleSetVersionId], onDelete: Cascade, onUpdate: Restrict)
   assessmentRule        AssessmentRule          @relation(fields: [ruleSetVersionId, assessmentRuleId], references: [ruleSetVersionId, assessmentRuleId], onDelete: Restrict, onUpdate: Restrict)
+  humanRequestDependencies AssessmentHumanRequestDependency[]
   currentDecision       AssessmentRuleDecision? @relation(fields: [currentDecisionId, assessmentId], references: [decisionId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
 
   @@id([assessmentId, assessmentRuleId])
   @@index([assessmentId, resolutionState])
+  @@index([ruleSetVersionId, assessmentRuleId, assessmentId])
 }
 
+// resolvedFactId also carries a raw composite FK (resolvedFactId, assessmentId) ->
+// AssessmentCaseFact(factId, assessmentId) in the migrations (no Prisma relation), next to the
+// AssessmentHumanRequest_resolved_shape CHECK. Restored by
+// 20261014090000_restore_human_request_resolved_fact_fk after re_generate_db dropped it.
 model AssessmentHumanRequest {
   requestId          String                       @id @db.Uuid
   assessmentId       String
@@ -1393,6 +3105,7 @@ model AssessmentHumanRequest {
   choices            Json
   answers            Json                         @default("[]")
   resolvedFactId     String?                      @db.Uuid
+  factNeedId         String?                      @db.Uuid
   requestRevision    Int                          @default(0)
   idempotencyKey     String?
   requestDigest      String?
@@ -1402,8 +3115,44 @@ model AssessmentHumanRequest {
   assessmentCase     AssessmentCase               @relation(fields: [assessmentId], references: [assessmentId], onDelete: Cascade, onUpdate: Restrict)
   runtime            AssessmentRuntime            @relation(fields: [assessmentId, threadId], references: [assessmentId, threadId], onDelete: Cascade, onUpdate: Restrict)
 
+  dependencies       AssessmentHumanRequestDependency[]
+  registrations      AssessmentHumanRequestRegistration[]
+  factNeed           AssessmentFactNeed?          @relation(fields: [factNeedId, assessmentId], references: [factNeedId, assessmentId], onDelete: NoAction, onUpdate: Restrict)
+  factProposals      AssessmentHumanFactProposal[]
+  notifications      Notification[]
+
+  @@unique([requestId, assessmentId])
   @@unique([assessmentId, idempotencyKey])
+  @@unique([factNeedId, assessmentId])
   @@index([assessmentId, status])
+}
+
+// Each canonical factual question can independently block several pinned rules.
+model AssessmentHumanRequestDependency {
+  requestId        String @db.Uuid
+  assessmentId     String
+  assessmentRuleId String
+  criterionIds     Json
+  request          AssessmentHumanRequest @relation(fields: [requestId, assessmentId], references: [requestId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+  coverage         AssessmentDecisionCoverage @relation(fields: [assessmentId, assessmentRuleId], references: [assessmentId, assessmentRuleId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([requestId, assessmentRuleId])
+  @@index([assessmentId, assessmentRuleId])
+}
+
+// Source registration has its own durable replay identity without duplicating the question.
+model AssessmentHumanRequestRegistration {
+  assessmentId    String
+  idempotencyKey  String
+  requestId       String @db.Uuid
+  requestDigest   String
+  caseRevision    Int
+  requestRevision Int
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  request         AssessmentHumanRequest @relation(fields: [requestId, assessmentId], references: [requestId, assessmentId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([assessmentId, idempotencyKey])
+  @@index([requestId])
 }
 
 /// Artifact metadata only; bytes live in the one protected blob store. Assessment Root owns generation.
@@ -1415,6 +3164,7 @@ model AssessmentArtifact {
   ruleSetVersionId     String
   repositorySnapshotId String
   repositoryCommit     String
+  repositorySetDigest  String?
   caseRevision         Int
   schemaVersion        String
   reportRequestDigest  String?
@@ -1471,4 +3221,223 @@ enum AuthorizationReasonCode {
   TEMPORARY_LOCKED
   UNSUPPORTED_PROVIDER
   VALIDATION_FAILED
+}
+enum PreparationExecutionContract {
+  SELECTED_RULE_V1
+  CLAIM_INVENTORY_V1
+  DIRECT_DRAFT_V1
+}
+
+enum LegalApplicabilityMode {
+  UNCONDITIONAL
+  CONDITIONAL
+}
+
+enum ClaimPreparationPhase {
+  CLAIM_DISCOVERY
+  CLAIM_INVENTORY_VALIDATION
+  CLAIM_INVENTORY_READY
+  RULE_AUTHORING
+  RULE_VALIDATION
+  SUBMISSION_READY
+  COMPLETION
+}
+
+model RuleSetPreparationClaimInventory {
+  reviewedFrontierFingerprint String?
+  preparationRunId String
+  revision         Int
+  fingerprint      String
+  graphDigest      String
+  graph            Json
+  identities       Json
+  reopenReason     String?
+  createdAt        DateTime              @default(now())
+  preparation      RuleSetPreparationRun @relation(fields: [preparationRunId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  scopeReview RuleSetPreparationScopeReview?
+
+  @@id([preparationRunId, revision])
+  @@index([preparationRunId, fingerprint])
+}
+
+/// The Requirements and AssessmentRules a Preparation is drafting, per frozen inventory revision. The agent saves it as it authors
+/// and loads it on restart, so a pause or crash during authoring does not discard the work.
+model RuleSetPreparationAuthoringDraft {
+  preparationRunId String
+  revision         Int
+  draftVersion     Int                   @default(0)
+  draft            Json
+  updatedAt        DateTime              @updatedAt
+  preparation      RuleSetPreparationRun @relation(fields: [preparationRunId], references: [id], onDelete: Restrict)
+
+  @@id([preparationRunId, revision])
+}
+
+enum SourceReviewState {
+  PENDING
+  IN_REVIEW
+  REVIEWED_WITH_CLAIMS
+  REVIEWED_NO_CLAIMS
+  BLOCKED_REFERENCE
+  REOPENED
+}
+
+enum SourceReviewDisposition {
+  CLAIMS_AUTHORED
+  NO_RELEVANT_SEMANTIC_CLAIMS
+  CONTEXT_ONLY
+  REQUIRES_REFERENCE_RESOLUTION
+}
+
+model RuleSetPreparationReviewFrontier {
+  preparationRunId String
+  inventoryRevision Int
+  legalSourceVersionId String
+  materializationId String
+  revision Int @default(1)
+  fingerprint String
+  stateFingerprint String
+  stateAccumulator String
+  unitCount Int @default(0)
+  pendingCount Int @default(0)
+  inReviewCount Int @default(0)
+  reviewedWithClaimsCount Int @default(0)
+  reviewedNoClaimsCount Int @default(0)
+  blockedCount Int @default(0)
+  persistedClaimCount Int @default(0)
+  expansions Json @default("[]")
+  frozenAt DateTime?
+  createdAt DateTime @default(now())
+  preparation RuleSetPreparationRun @relation(fields: [preparationRunId,legalSourceVersionId], references: [id,legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  materialization LegalDocumentMaterialization @relation(fields: [materializationId,legalSourceVersionId], references: [id,legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  items RuleSetPreparationSourceReview[]
+  @@id([preparationRunId, inventoryRevision])
+  @@unique([preparationRunId,inventoryRevision,materializationId,legalSourceVersionId])
+}
+
+model RuleSetPreparationSourceReview {
+  preparationRunId String
+  inventoryRevision Int
+  materializationId String
+  legalSourceVersionId String
+  sourceNodeId String
+  structuralPath String
+  ordinal Int
+  state SourceReviewState @default(PENDING)
+  disposition SourceReviewDisposition?
+  reason String?
+  operationId String?
+  leaseExpiresAt DateTime?
+  claimIds String[] @default([])
+  ownedClaimCount Int @default(0)
+  referenceIds String[] @default([])
+  blockedReferenceIds String[] @default([])
+  payload Json @default("{\"claims\":[],\"identities\":{},\"relations\":[],\"referenceAccounting\":[]}")
+  stateFingerprint String
+  completionFingerprint String?
+  completedAt DateTime?
+  updatedAt DateTime @updatedAt
+  frontier RuleSetPreparationReviewFrontier @relation(fields: [preparationRunId,inventoryRevision,materializationId,legalSourceVersionId], references: [preparationRunId,inventoryRevision,materializationId,legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  node LegalDocumentNode @relation(fields: [sourceNodeId,materializationId,legalSourceVersionId], references: [nodeId,materializationId,legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  @@id([preparationRunId,inventoryRevision,sourceNodeId])
+  @@index([preparationRunId,inventoryRevision,state,ordinal], map: "SourceReview_pending_idx")
+  @@index([claimIds], type: Gin)
+  @@index([blockedReferenceIds], type: Gin)
+  @@index([preparationRunId,inventoryRevision,structuralPath], map: "SourceReview_path_idx")
+}
+
+// Human governance for one fully accounted, frozen legal source inventory.
+// Always a review artifact: never rewrites the original claim inventory.
+enum PreparationScopeReviewState {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+// INDEPENDENT_REVIEW requires a second reviewer; SELF_ATTESTED records an Admin's own confirmation on import.
+enum PreparationScopeAttestation {
+  INDEPENDENT_REVIEW
+  SELF_ATTESTED
+}
+
+model RuleSetPreparationScopeReview {
+  preparationRunId String
+  inventoryRevision Int
+  legalSourceVersionId String
+  revision Int @default(1)
+  state PreparationScopeReviewState @default(DRAFT)
+  inventoryFingerprint String
+  graphDigest String
+  decisionDigest String
+  decisions Json
+  projection Json
+  submittedBy String
+  approvedBy String?
+  approvedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  preparation RuleSetPreparationRun @relation(fields: [preparationRunId,legalSourceVersionId], references: [id,legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  inventory RuleSetPreparationClaimInventory @relation(fields: [preparationRunId,inventoryRevision], references: [preparationRunId,revision], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([preparationRunId,inventoryRevision])
+  @@index([legalSourceVersionId,state])
+}
+
+// Admin-owned model routing and encrypted provider credentials; not a financial record.
+model AiConfiguration {
+  id String @id
+  version Int @default(1)
+  data Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum NotificationType {
+  HUMAN_INPUT_REQUIRED
+}
+
+enum NotificationResolutionState {
+  OPEN
+  RESOLVED
+  SUPERSEDED
+  CANCELLED
+}
+
+/// Owner-scoped customer notification backing Notification Center, tab badge, toast, and email delivery.
+model Notification {
+  id              String                      @id @default(uuid()) @db.Uuid
+  recipientUserId String
+  type            NotificationType
+  assessmentId    String
+  humanRequestId  String                      @db.Uuid
+  batchKey        String
+  resolutionState NotificationResolutionState @default(OPEN)
+  dedupeKey       String                      @unique
+  metadata        Json
+  createdAt       DateTime                    @default(now()) @db.Timestamptz(3)
+  readAt          DateTime?                   @db.Timestamptz(3)
+  resolvedAt      DateTime?                   @db.Timestamptz(3)
+  updatedAt       DateTime                    @updatedAt @db.Timestamptz(3)
+
+  recipient    User                   @relation(fields: [recipientUserId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  assessment   Assessment             @relation(fields: [assessmentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  humanRequest AssessmentHumanRequest @relation(fields: [humanRequestId], references: [requestId], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([recipientUserId, createdAt(sort: Desc), id])
+  @@index([recipientUserId, readAt, createdAt(sort: Desc)])
+  @@index([assessmentId, humanRequestId])
+  @@index([humanRequestId, resolutionState])
+}
+
+/// Persistent per-user notification preferences across in-app, email, and desktop channels.
+model NotificationPreference {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique
+  inAppEnabled   Boolean  @default(true)
+  emailEnabled   Boolean  @default(true)
+  desktopEnabled Boolean  @default(false)
+  locale         String   @default("vi")
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 }

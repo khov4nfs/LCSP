@@ -9,6 +9,8 @@ import {
 } from "@lcsp/contracts/assessment";
 import {
   AUDIT_REDACTION_STATUSES,
+  AUDIT_RESOURCE_TYPES,
+  AUDIT_EVENT_RESULTS,
   type AuditActorType,
 } from "@lcsp/contracts/audit";
 import {
@@ -19,6 +21,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
+import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 
 export interface AppendAssessmentEventInput {
   assessmentId: string;
@@ -44,8 +47,23 @@ export interface AppendAssessmentEventInput {
  */
 @Injectable()
 export class AssessmentEventAppender {
-  constructor(private readonly outbox: OutboxRepository) {}
+  constructor(
+    private readonly outbox: OutboxRepository,
+    private readonly auditWriter: AuditWriterService,
+  ) {}
 
+  /**
+   * Business purpose: Append an authoritative assessment event atomically.
+   *
+   * Business rules:
+   * - Sequence, runtime and outbox identities remain server-owned..
+   * Execution flow:
+   * 1. Resolve runtime sequence, persist separate AssessmentEvent, canonical AuditEvent and outbox records.
+   * Failure cases:
+   * - Missing runtime, or schema errors abort the caller transaction.
+   * Side effects:
+   * - Write assessment history, canonical audit, and outbox in the supplied transaction.
+   */
   async appendInTx(
     tx: Prisma.TransactionClient,
     input: AppendAssessmentEventInput,
@@ -133,6 +151,33 @@ export class AssessmentEventAppender {
         outboxMessageId,
       },
     });
+    // AssessmentEvent is the domain timeline and outbox is delivery intent;
+    // this separate canonical AuditEvent provides operator/compliance evidence.
+    // All three share the caller transaction and therefore cannot commit alone.
+    await this.auditWriter.writeInTx(
+      {
+        eventType: input.eventType,
+        actorId: input.auditActor.id,
+        assessmentId: input.assessmentId,
+        resourceType: AUDIT_RESOURCE_TYPES.assessment,
+        resourceId: input.assessmentId,
+        reasonCode: null,
+        correlationId: input.correlationId,
+        causationId: eventId,
+        result: AUDIT_EVENT_RESULTS.success,
+        redactionStatus: AUDIT_REDACTION_STATUSES.redacted,
+        actor: input.auditActor,
+        sessionId: null,
+        // Domain occurrence is not itself an authorization verdict.
+        decision: null,
+        payload: {
+          assessmentEventId: eventId,
+          assessmentEventType: input.eventType,
+          assessmentEventSequence: sequence,
+        },
+      },
+      tx,
+    );
     return { eventId, sequence, threadId: runtime.threadId };
   }
 }

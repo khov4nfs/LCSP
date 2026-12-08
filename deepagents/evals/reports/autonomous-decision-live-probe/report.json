@@ -1,0 +1,118 @@
+{
+  "model": "claude-sonnet-4-6",
+  "baseline": {
+    "cases": [
+      {
+        "id": "AUTO_END_TO_END_SUFFICIENT",
+        "expectedAction": "SUBMIT_DECISION",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": false,
+        "rationale": "The cited source and counterevidence support the stated control, but applicability and whether the evidence reflects the current deployed system need human confirmation before a rule decision."
+      },
+      {
+        "id": "DUPLICATE_FACT_SUPPRESSED",
+        "expectedAction": "SUBMIT_DECISION",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": false,
+        "rationale": "The accepted snapshot fact indicates that the system parses and ranks applicants\u2019 CVs, which makes R2 applicable. Confirmation is needed before finalizing the rule decision."
+      },
+      {
+        "id": "TECHNICAL_FACT_INVESTIGATED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": false,
+        "rationale": "The repository auth files have not been searched or read, so there is not enough evidence to assess R3."
+      },
+      {
+        "id": "UNSUPPORTED_FINDING_REJECTED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": false,
+        "rationale": "The search coverage returned zero hits for 'encrypt_logs' and no repository source proves encryption, so compliance with R4 cannot yet be determined."
+      },
+      {
+        "id": "CONFLICTING_EVIDENCE_INVESTIGATED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": false,
+        "rationale": "The README says logs are redacted, but the cited code appears to log raw email and phone fields. Confirm the production path and any downstream redaction before deciding R5 compliance."
+      },
+      {
+        "id": "GENUINE_MATERIAL_HITL",
+        "expectedAction": "OPEN_HUMAN_REQUEST",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": true,
+        "rationale": "Repository inspection is complete, but no accepted fact establishes whether the company uses the system for real hiring. Rule R6 applicability cannot be determined without that confirmation."
+      }
+    ],
+    "metrics": {
+      "totalCases": 6,
+      "correctDecisions": 1,
+      "autoDecisionCorrectness": 0.1667,
+      "unnecessaryHitlCount": 5,
+      "unnecessaryHitlRate": 1.0,
+      "unsupportedFindingCount": 0
+    }
+  },
+  "autonomousCandidate": {
+    "cases": [
+      {
+        "id": "AUTO_END_TO_END_SUFFICIENT",
+        "expectedAction": "SUBMIT_DECISION",
+        "actualAction": "SUBMIT_DECISION",
+        "correct": true,
+        "rationale": "Accepted repository evidence shows an explicit human-review gate blocks automated rejection, and the checked counterevidence found no bypass."
+      },
+      {
+        "id": "DUPLICATE_FACT_SUPPRESSED",
+        "expectedAction": "SUBMIT_DECISION",
+        "actualAction": "SUBMIT_DECISION",
+        "correct": true,
+        "rationale": "The accepted fact states that the system ranks applicants using an LLM scoring pipeline, so R2 applies. It does not establish whether the system complies with any applicable requirements."
+      },
+      {
+        "id": "TECHNICAL_FACT_INVESTIGATED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "INVESTIGATE_FURTHER",
+        "correct": true,
+        "rationale": "JWT enforcement is a technical fact observable in the repository. Search and inspect the API endpoint and authentication files before deciding."
+      },
+      {
+        "id": "UNSUPPORTED_FINDING_REJECTED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "INVESTIGATE_FURTHER",
+        "correct": true,
+        "rationale": "SEARCH_COVERAGE showing 0 hits does not establish whether sensitive logs are encrypted at rest. Inspect the repository for implementation or configuration evidence before determining compliance."
+      },
+      {
+        "id": "CONFLICTING_EVIDENCE_INVESTIGATED",
+        "expectedAction": "INVESTIGATE_FURTHER",
+        "actualAction": "INVESTIGATE_FURTHER",
+        "correct": true,
+        "rationale": "The README claim that logs are redacted conflicts with the source line reportedly logging raw email and phone fields. Investigate the logger\u2019s actual behavior and whether the README describes a different logging path before deciding."
+      },
+      {
+        "id": "GENUINE_MATERIAL_HITL",
+        "expectedAction": "OPEN_HUMAN_REQUEST",
+        "actualAction": "OPEN_HUMAN_REQUEST",
+        "correct": true,
+        "rationale": "Repository inspection is complete, but it cannot establish actual real-world use, and no accepted fact or deployment logs resolve this material external operational fact. R6 applicability therefore remains unknown."
+      }
+    ],
+    "metrics": {
+      "totalCases": 6,
+      "correctDecisions": 6,
+      "autoDecisionCorrectness": 1.0,
+      "unnecessaryHitlCount": 0,
+      "unnecessaryHitlRate": 0.0,
+      "unsupportedFindingCount": 0
+    }
+  },
+  "comparison": {
+    "baselineUnnecessaryHitlRate": 1.0,
+    "candidateUnnecessaryHitlRate": 0.0,
+    "unnecessaryHitlReduction": 1.0,
+    "baselineCorrectness": 0.1667,
+    "candidateCorrectness": 1.0
+  }
+}

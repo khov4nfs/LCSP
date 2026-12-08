@@ -4,13 +4,15 @@ from unittest.mock import patch, MagicMock
 from pydantic import ValidationError
 
 from tools.common.capabilities.platform.api_client import (
+    SELECTED_RULE_INVALID_CALLBACK,
+    SELECTED_RULE_INVALID_RESULT,
     WorkerApiClient,
     WorkerCallbackError,
 )
 from tools.common.capabilities.platform.callback_schemas import (
     SettledUsagePayload,
 )
-from tools.common.capabilities.platform.correlation import set_correlationId
+from tools.common.capabilities.platform.correlation import activate_correlation_id, set_correlationId
 
 
 @pytest.fixture
@@ -82,6 +84,32 @@ def test_post_settled_usage_sends_provider_reported_fields_without_reservation(c
     assert not any("price" in k.lower() or "charge" in k.lower() for k in body)
     with pytest.raises(ValidationError):
         SettledUsagePayload(**{**payload.model_dump(), "reservationId": "r"})
+
+
+def test_post_settled_usage_preserves_every_reported_token_bucket_on_wire(client):
+    from middleware.redaction import redact_dict
+
+    counters = {
+        "inputTokens": "11", "inputTokensIncludingCache": "23",
+        "cachedInputTokens": "5", "cacheWriteTokens": "7",
+        "cacheWrite5mTokens": "3", "cacheWrite1hTokens": "4",
+        "outputTokens": "13", "visibleOutputTokens": "10",
+        "reasoningTokens": "3", "totalTokens": "36",
+    }
+    payload = SettledUsagePayload(
+        preparationRunId="run", runId="run", invocationId="attempt",
+        agentRole="claim-author", provider="MIRAIAPI", model="claude-sonnet-5",
+        attemptStatus="COMPLETED", occurredAt="2026-10-23T00:00:00Z", **counters,
+    )
+    with patch("tools.common.capabilities.platform.api_client.httpx.post",
+               return_value=httpx.Response(200, json={"ok": True, "data": {"accepted": True}})) as post:
+        client.post_settled_usage(payload)
+    wire = post.call_args.kwargs["json"]
+    assert {key: wire[key] for key in counters} == counters
+    assert "assessmentId" not in wire
+    assert redact_dict({**counters, "authToken": "private", "cache_token": "private"}) == {
+        **counters, "authToken": "", "cache_token": "",
+    }
 
 
 def test_t03_422_response(client, dummy_payload):
@@ -171,6 +199,51 @@ def test_legal_callback_still_rejects_a_cancelled_execution(client):
             post.assert_not_called()
     finally:
         active_agent_stream_cancel.reset(token)
+
+
+@pytest.mark.parametrize("status,code", [(400, SELECTED_RULE_INVALID_CALLBACK), (422, SELECTED_RULE_INVALID_RESULT)])
+def test_selected_completion_logs_only_safe_paths_and_run_identity(client, status, code):
+    field = "output.legalRequirements.0.sourceRefs"
+    response = httpx.Response(status, json={"ok": False, "problem": {
+        "code": code,
+        "meta": {"issues": f"{field},output.credential=PRIVATE", "requirements": "PRIVATE_REQUIREMENT"},
+    }})
+    with (
+        activate_correlation_id("selected-correlation"),
+        patch("tools.common.capabilities.platform.api_client.httpx.post", return_value=response) as post,
+        patch("tools.common.capabilities.platform.api_client.logger") as logger,
+        pytest.raises(WorkerCallbackError) as caught,
+    ):
+        client.complete_selected_rule_preparation("selected-run", "SUCCEEDED", {}, None)
+    assert (caught.value.status_code, caught.value.error_code) == (status, code)
+    assert "PRIVATE" not in str(caught.value)
+    post.assert_called_once()
+    assert post.call_args.kwargs["headers"]["X-Correlation-Id"] == "selected-correlation"
+    logger.warning.assert_called_once_with(
+        "selected_rule_callback_invalid_output",
+        preparation_run_id="selected-run",
+        correlationId="selected-correlation",
+        status_code=status,
+        error_code=code,
+        validation_paths=[field],
+        issue_code=None,
+    )
+
+
+def test_selected_dry_run_exposes_only_safe_paths_to_the_repair_pass(client):
+    field = "output.assessmentRules.1.legalRequirementIds"
+    response = httpx.Response(422, json={"ok": False, "problem": {
+        "code": "LEGAL_RULE_RESULT_INVALID",
+        "meta": {"issues": f"{field},output.credential=PRIVATE"},
+    }})
+    with (
+        patch("tools.common.capabilities.platform.api_client.httpx.post", return_value=response) as post,
+        pytest.raises(WorkerCallbackError) as caught,
+    ):
+        client.validate_selected_rule_output("selected-run", {"analysis": "draft"})
+    assert post.call_args.args[0].endswith("/internal/legal-rule-preparation/validate")
+    assert caught.value.issue_paths == (field,)
+    assert "PRIVATE" not in str(caught.value)
 
 
 @pytest.mark.parametrize("method,args", [
@@ -345,3 +418,16 @@ def test_get_official_source_snapshot_uses_query_params(client):
     assert mock_get.call_args.kwargs["params"] == {
         "snapshot_ref": "snapshot:LAW-TEST:abcd1234ef56"
     }
+
+
+@pytest.mark.parametrize("raw_code,expected", [("SOURCE_REFERENCE_INVALID", "SOURCE_REFERENCE_INVALID"), ("PRIVATE", None), ({"private": "value"}, None)])
+def test_selected_validation_preserves_only_allowlisted_issue_category(client, raw_code, expected):
+    response = httpx.Response(422, json={"ok": False, "problem": {
+        "code": SELECTED_RULE_INVALID_RESULT,
+        "meta": {"issueCode": raw_code},
+    }})
+    with patch("tools.common.capabilities.platform.api_client.httpx.post", return_value=response):
+        with pytest.raises(WorkerCallbackError) as caught:
+            client.validate_selected_rule_output("selected-run", {"analysis": "draft"})
+    assert caught.value.issue_code == expected
+    assert caught.value.issue_paths == ()

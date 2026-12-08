@@ -153,6 +153,8 @@ test("assessment app shell exposes the state machine and slots", async () => {
   assert.match(stateSource, /ASSESSMENT_RIGHT_PANEL_STATES/);
   assert.match(shellSource, /const \[shellState, setShellState\]/);
   assert.match(shellSource, /data-shell-screen/);
+  // The workspace owns one viewport; document scrolling must not compete with the content pane.
+  assert.match(shellSource, /fixed inset-0 flex/);
   assert.match(slotSource, /export function LeftSidebarSlot/);
   assert.match(slotSource, /export function CenterContentSlot/);
   assert.match(
@@ -191,30 +193,22 @@ test("assessment app shell releases the left sidebar space completely when colla
   assert.match(slotSource, /hidden .*xl:flex/);
 });
 
-test("right assessment sidebar keeps one shared 320px context slot and mobile sheet reuse", async () => {
+test("the shell mounts no runtime side panel on assessment pages and keeps Quick actions in the header (Figma 76-106)", async () => {
   const [shellSource, slotSource, sidebarSource] = await Promise.all([
     readFile(shellPath, "utf8"),
     readFile(slotPath, "utf8"),
     readFile(runtimeSidebarPath, "utf8"),
   ]);
 
+  // The assessment screens have no right-hand panel, no toggle for it and no mobile sheet.
+  assert.doesNotMatch(shellSource, /<AssessmentContextPanel/);
+  assert.doesNotMatch(shellSource, /<AssessmentRightPanelSlot/);
+  assert.doesNotMatch(shellSource, /<SheetContent/);
+  assert.doesNotMatch(shellSource, /PanelRightIcon|toggleRightPanel/);
+  // Quick actions is shown whether or not an assessment is open.
+  assert.match(shellSource, /setQuickActionsOpen\(true\)/);
+  assert.doesNotMatch(shellSource, /\{!assessmentId \? \(\s*<Button/);
   assert.match(slotSource, /export function AssessmentRightPanelSlot/);
-  assert.match(slotSource, /w-80/);
-  assert.doesNotMatch(slotSource, /AssessmentRightPanelSlotV2/);
-  assert.doesNotMatch(slotSource, /RuntimeSidebarSlot|FixedRightSidebar/);
-  assert.equal(
-    (shellSource.match(/<AssessmentContextPanel/g) ?? []).length,
-    2,
-  );
-  assert.match(shellSource, /<SheetContent[\s\S]*side="right"/);
-  assert.equal(
-    (
-      shellSource.match(
-        /<AssessmentContextPanel\s+assessmentId=\{assessmentId\}/g,
-      ) ?? []
-    ).length,
-    2,
-  );
   assert.match(sidebarSource, /export function AssessmentContextPanel/);
   assert.match(sidebarSource, /min-h-0/);
   assert.match(sidebarSource, /overflow-y-auto/);
@@ -335,6 +329,14 @@ test("right sidebar layout keeps the center pane shrinkable and overflow-contain
     html,
     /data-testid="runtime-scroll" class="min-h-0 flex-1 overflow-y-auto px-4 py-4"/,
   );
+  assert.match(
+    html,
+    /has-data-\[surface=assessment-workspace\]:px-0/,
+  );
+  assert.match(
+    html,
+    /has-data-\[surface=repository-setup\]:px-0/,
+  );
 });
 
 test("right assessment sidebar uses canonical state instead of F03/F04 screen branching", async () => {
@@ -381,6 +383,9 @@ test("assessment app shell mounts the single shared AppSidebar through the left 
   assert.match(sidebarSource, /SidebarAccountMount/);
   assert.match(sidebarSource, /SidebarHeaderControls/);
   assert.match(sidebarSource, /SidebarNavItem/);
+  assert.match(sidebarSource, /data-platform-collapse-trigger="true"/);
+  assert.match(sidebarSource, /pages\.appShell\.platformCollapse/);
+  assert.match(sidebarSource, /pages\.appShell\.platformExpand/);
   await assert.rejects(readFile(legacySidebarAssessmentListPath, "utf8"), {
     code: "ENOENT",
   });
@@ -397,8 +402,6 @@ test("app sidebar keeps navigation contracts without legacy assessment routes", 
   assert.match(sidebarSource, /href="\/assessments\/new"/);
   assert.match(combined, /getAssessmentActiveHref\(assessment\)/);
   assert.match(combined, /aria-current=\{active \? "page" : undefined\}/);
-  assert.match(sidebarSource, /href="\/artifacts"/);
-  assert.match(sidebarSource, /active={artifactsActive}/);
   assert.match(navItemSource, /aria-disabled=\{disabled \|\| undefined\}/);
   assert.doesNotMatch(
     combined,
@@ -418,7 +421,8 @@ test("app shell renders top controls through shell-owned sidebar state", async (
   assert.match(shellSource, /leftCollapsed \? \(/);
   assert.match(shellSource, /showDivider=\{false\}/);
   assert.match(shellSource, /className="hidden px-0 lg:-ml-2 lg:flex"/);
-  assert.match(shellSource, /leftCollapsed \? "ml-8" : "ml-2"/);
+  // Breadcrumb spacing now lives in the ShellHeaderMain molecule (same offset collapsed or open).
+  assert.match(shellSource, /<ShellHeaderMain/);
   assert.doesNotMatch(shellSource, /aria-pressed=\{!leftCollapsed\}/);
   assert.match(headerControlsSource, /export function SidebarHeaderControls/);
   assert.match(headerControlsSource, /PanelLeftIcon/);
@@ -456,12 +460,36 @@ test("app sidebar exposes the Figma sidebar item state contracts", async () => {
 });
 
 test("assessment sidebar items reveal a three-dot actions popover with rename and delete", async () => {
-  const [recentItemSource, actionsSource, workspaceClientSource] =
-    await Promise.all([
-      readFile(recentAssessmentItemPath, "utf8"),
-      readFile(assessmentActionsMenuPath, "utf8"),
-      readFile(workspaceClientPath, "utf8"),
-    ]);
+  const [
+    recentItemSource,
+    actionsSource,
+    renameDialogSource,
+    deleteDialogSource,
+    workspaceClientSource,
+  ] = await Promise.all([
+    readFile(recentAssessmentItemPath, "utf8"),
+    readFile(assessmentActionsMenuPath, "utf8"),
+    readFile(
+      new URL(
+        "../src/features/workspace/components/molecules/rename-assessment-dialog.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+    readFile(
+      new URL(
+        "../src/features/workspace/components/molecules/delete-assessment-dialog.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+    readFile(workspaceClientPath, "utf8"),
+  ]);
+  const combinedActions = [
+    actionsSource,
+    renameDialogSource,
+    deleteDialogSource,
+  ].join("\n");
 
   assert.match(recentItemSource, /AssessmentActionsMenu/);
   assert.match(actionsSource, /MoreHorizontalIcon/);
@@ -472,8 +500,8 @@ test("assessment sidebar items reveal a three-dot actions popover with rename an
   assert.match(actionsSource, /PencilIcon/);
   assert.match(actionsSource, /Trash2Icon/);
   assert.match(actionsSource, /variant="destructive"/);
-  assert.match(actionsSource, /useRenameAssessmentMutation/);
-  assert.match(actionsSource, /useDeleteAssessmentMutation/);
+  assert.match(combinedActions, /useRenameAssessmentMutation/);
+  assert.match(combinedActions, /useDeleteAssessmentMutation/);
   assert.match(workspaceClientSource, /method: "PATCH"/);
   assert.match(workspaceClientSource, /method: "DELETE"/);
 });
@@ -789,4 +817,45 @@ test("wizard assessment route is removed from production routing", async () => {
     ),
     /ENOENT/,
   );
+});
+
+test("AssessmentAppShell renders NotificationBell on both desktop and mobile beside an icon-only Zap Quick actions button", async () => {
+  const [shellSource, headerMainSource] = await Promise.all([
+    readFile(shellPath, "utf8"),
+    readFile(
+      new URL(
+        "../src/features/workspace/components/molecules/shell-header-main.tsx",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ]);
+
+  const actionsStart = shellSource.indexOf("actions={");
+  assert.ok(actionsStart > 0, "ShellHeaderMain actions block exists");
+  const actionsBlock = shellSource.slice(
+    actionsStart,
+    shellSource.indexOf("<div className=\"flex h-full min-h-0 flex-1 overflow-hidden bg-muted/10\">"),
+  );
+  assert.match(actionsBlock, /<NotificationBell \/>/);
+  assert.doesNotMatch(
+    actionsBlock,
+    /className="[^"]*(?<![\w-])(lg:hidden|hidden)(?![\w-])/,
+  );
+  assert.match(shellSource, /data-slot="quick-actions-trigger"/);
+  assert.match(shellSource, /<ZapIcon\b/);
+  assert.match(shellSource, /size="icon-sm"/);
+  assert.match(
+    shellSource,
+    /aria-label=\{t\("pages\.appShell\.quickActions"\)\}/,
+  );
+  const quickActionButtonMatch = actionsBlock.match(
+    /data-slot="quick-actions-trigger"[^>]*>([\s\S]*?)<\/Button>/,
+  );
+  assert.ok(quickActionButtonMatch, "quick-actions-trigger Button renders");
+  assert.doesNotMatch(
+    quickActionButtonMatch[1],
+    /pages\.appShell\.quickActions/,
+  );
+  assert.match(headerMainSource, /min-w-0 flex-1 overflow-hidden/);
 });

@@ -11,6 +11,8 @@ export class CompleteRepositorySetupCommand extends Command<CompleteRepositorySe
     public readonly assessmentId: string,
     public readonly actorId: string,
     public readonly correlationId: string,
+    /** Exact snapshots to pin, in order; omitted for single-repository clients. */
+    public readonly snapshotIds?: readonly string[],
   ) {
     super();
   }

@@ -23,8 +23,17 @@ import {
   submitAssessmentFinalReportRequestSchema,
   openAssessmentHumanRequestSchema,
   type OpenAssessmentHumanRequest,
+  openAssessmentHumanRequestsBatchSchema,
+  type OpenAssessmentHumanRequestsBatch,
   reportUnresolvableHumanFactRequestSchema,
   type ReportUnresolvableHumanFactRequest,
+  pinnedLegalSourceSearchRequestSchema,
+  pinnedLegalSourceTextRequestSchema,
+  getRuleDecisionQuerySchema,
+  ruleDecisionRecordSchema,
+  type GetRuleDecisionQueryParameters,
+  type PinnedLegalSourceSearchRequest,
+  type PinnedLegalSourceTextRequest,
 } from "@lcsp/contracts/assessment-domain";
 import {
   Body,
@@ -35,31 +44,36 @@ import {
   HttpStatus,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from "@nestjs/common";
 import { CommandBus, QueryBus } from "@nestjs/cqrs";
 import type { z } from "zod";
 
-import type { AuthenticatedRequest } from "../../../../common/interfaces/authenticated-request.interface.js";
-import { ZodValidationPipe } from "../../../../common/pipes/zod-validation.pipe.js";
+import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
+import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.js";
 import { resultEnvelope } from "../../../../platform/http/filters/error.factory.js";
-import { WorkerApiKeyGuard } from "../../../../common/guards/worker-api-key.guard.js";
+import { WorkerApiKeyGuard } from "../../../../platform/rbac/guards/worker-api-key.guard.js";
 import { AcceptAssessmentEvidenceCommand } from "../../application/commands/accept-assessment-evidence/accept-assessment-evidence.command.js";
 import { AcceptAssessmentFactCommand } from "../../application/commands/accept-assessment-fact/accept-assessment-fact.command.js";
 import { ClaimAssessmentRootCommand } from "../../application/commands/claim-assessment-root/claim-assessment-root.command.js";
 import { FinishAssessmentRootCommand } from "../../application/commands/finish-assessment-root/finish-assessment-root.command.js";
 import { HeartbeatAssessmentRootCommand } from "../../application/commands/heartbeat-assessment-root/heartbeat-assessment-root.command.js";
 import { OpenHumanRequestCommand } from "../../application/commands/open-human-request/open-human-request.command.js";
+import { OpenHumanRequestsBatchCommand } from "../../application/commands/open-human-request/open-human-requests-batch.command.js";
 import { ReportUnresolvableHumanFactCommand } from "../../application/commands/report-unresolvable-human-fact/report-unresolvable-human-fact.command.js";
 import { RecordRootActivityCommand } from "../../application/commands/record-root-activity/record-root-activity.command.js";
 import { RequestAssessmentFinalizationCommand } from "../../application/commands/request-assessment-finalization/request-assessment-finalization.command.js";
 import { StartRuleInvestigationCommand } from "../../application/commands/start-rule-investigation/start-rule-investigation.command.js";
 import { SubmitRuleDecisionCommand } from "../../application/commands/submit-rule-decision/submit-rule-decision.command.js";
 import { SubmitAssessmentFinalReportCommand } from "../../application/commands/submit-assessment-final-report/submit-assessment-final-report.command.js";
+import { GetPinnedLegalSourceTextQuery } from "../../application/queries/get-pinned-legal-source-text/get-pinned-legal-source-text.query.js";
 import { GetPinnedRuleSetQuery } from "../../application/queries/get-pinned-rule-set/get-pinned-rule-set.query.js";
+import { SearchPinnedLegalSourceQuery } from "../../application/queries/search-pinned-legal-source/search-pinned-legal-source.query.js";
 import { GetRootContextQuery } from "../../application/queries/get-root-context/get-root-context.query.js";
 import { GetRootControlQuery } from "../../application/queries/get-root-control/get-root-control.query.js";
+import { GetRuleDecisionQuery } from "../../application/queries/get-rule-decision/get-rule-decision.query.js";
 import {
   ASSESSMENT_LEASE_HEADER,
   AssessmentLeaseGuard,
@@ -107,6 +121,13 @@ export class AssessmentDomainController {
     );
   }
 
+  /**
+   * Business purpose: Issue authority for exactly one admitted Assessment Root segment.
+   * Business rules: Worker authentication, validated input and the current physical server incarnation remain required.
+   * Execution flow: 1. Validate the Assessment/transport identity; 2. delegate canonical lease admission.
+   * Failure cases: Old/missing incarnation, capacity, lifecycle and held-lease problems retain their shared API envelopes.
+   * Side effects: Delegates transactional Root lease/turn creation; does not invoke a model.
+   */
   @Post("claim")
   @HttpCode(200)
   async claim(
@@ -125,6 +146,7 @@ export class AssessmentDomainController {
           assessmentId,
           this.correlation(req),
           request?.runtimeRunId,
+          request?.runtimeIncarnationId,
         ),
       ),
     );
@@ -153,6 +175,13 @@ export class AssessmentDomainController {
     );
   }
 
+  /**
+   * Business purpose: Settle an authorized Root execution and preserve a recoverable command after uncertain crash work.
+   * Business rules: A valid lease is mandatory; recoveryRequired only permits FAILED, never legal completion or physical release.
+   * Execution flow: 1. Validate settlement input; 2. delegate runtime/checkpoint and optional DLQ quarantine atomically.
+   * Failure cases: Invalid leases or incompatible checkpoints/transitions reject without partial settlement.
+   * Side effects: Delegates runtime/event/outbox persistence; never starts another Root or changes accepted decisions.
+   */
   @Post("finish")
   @UseGuards(AssessmentLeaseGuard)
   @HttpCode(200)
@@ -177,6 +206,8 @@ export class AssessmentDomainController {
           body.checkpointId,
           body.requestIds,
           body.controlRequestId,
+          body.recoveryRequired,
+          body.reason,
         ),
       ),
     );
@@ -214,6 +245,59 @@ export class AssessmentDomainController {
     return resultEnvelope(
       await this.queryBus.execute(
         new GetPinnedRuleSetQuery(assessmentId, lease, this.correlation(req)),
+      ),
+    );
+  }
+
+  /** One provision of the Legal Source Version the pinned rule set was prepared from. */
+  @Get("legal-source/text")
+  @UseGuards(AssessmentLeaseGuard)
+  async legalSourceText(
+    @Param(
+      "assessmentId",
+      bodyPipe(claimAssessmentRootRequestSchema.shape.assessmentId),
+    )
+    assessmentId: string,
+    @Headers(ASSESSMENT_LEASE_HEADER) lease: string,
+    @Query(bodyPipe(pinnedLegalSourceTextRequestSchema))
+    query: PinnedLegalSourceTextRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.queryBus.execute(
+        new GetPinnedLegalSourceTextQuery(
+          assessmentId,
+          lease,
+          query.documentId,
+          query.locator,
+          this.correlation(req),
+        ),
+      ),
+    );
+  }
+
+  /** Keyword search over that same pinned Legal Source Version. */
+  @Get("legal-source/search")
+  @UseGuards(AssessmentLeaseGuard)
+  async legalSourceSearch(
+    @Param(
+      "assessmentId",
+      bodyPipe(claimAssessmentRootRequestSchema.shape.assessmentId),
+    )
+    assessmentId: string,
+    @Headers(ASSESSMENT_LEASE_HEADER) lease: string,
+    @Query(bodyPipe(pinnedLegalSourceSearchRequestSchema))
+    query: PinnedLegalSourceSearchRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.queryBus.execute(
+        new SearchPinnedLegalSourceQuery(
+          assessmentId,
+          lease,
+          query.query,
+          this.correlation(req),
+        ),
       ),
     );
   }
@@ -320,6 +404,42 @@ export class AssessmentDomainController {
     );
   }
 
+  @Get("decisions/:assessmentRuleId")
+  @UseGuards(AssessmentLeaseGuard)
+  async getRuleDecision(
+    @Param(
+      "assessmentId",
+      bodyPipe(claimAssessmentRootRequestSchema.shape.assessmentId),
+    )
+    assessmentId: string,
+    @Param(
+      "assessmentRuleId",
+      bodyPipe(ruleDecisionRecordSchema.shape.assessmentRuleId),
+    )
+    assessmentRuleId: string,
+    @Headers(ASSESSMENT_LEASE_HEADER) lease: string,
+    @Query(
+      requestPipe(
+        getRuleDecisionQuerySchema,
+        ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+      ),
+    )
+    lookup: GetRuleDecisionQueryParameters,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.queryBus.execute(
+        new GetRuleDecisionQuery(
+          assessmentId,
+          lease,
+          assessmentRuleId,
+          this.correlation(req),
+          lookup.revision,
+        ),
+      ),
+    );
+  }
+
   @Post("human-requests")
   @UseGuards(AssessmentLeaseGuard)
   @HttpCode(200)
@@ -342,6 +462,37 @@ export class AssessmentDomainController {
     return resultEnvelope(
       await this.commandBus.execute(
         new OpenHumanRequestCommand(
+          assessmentId,
+          lease,
+          body,
+          this.correlation(req),
+        ),
+      ),
+    );
+  }
+
+  @Post("human-requests/batch")
+  @UseGuards(AssessmentLeaseGuard)
+  @HttpCode(200)
+  async humanRequestsBatch(
+    @Param(
+      "assessmentId",
+      bodyPipe(claimAssessmentRootRequestSchema.shape.assessmentId),
+    )
+    assessmentId: string,
+    @Headers(ASSESSMENT_LEASE_HEADER) lease: string,
+    @Body(
+      requestPipe(
+        openAssessmentHumanRequestsBatchSchema,
+        ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,
+      ),
+    )
+    body: OpenAssessmentHumanRequestsBatch,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.commandBus.execute(
+        new OpenHumanRequestsBatchCommand(
           assessmentId,
           lease,
           body,

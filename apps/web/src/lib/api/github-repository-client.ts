@@ -3,9 +3,13 @@ import {
   CREDENTIAL_PROVIDERS,
   GITHUB_CREDENTIAL_ERROR_CODES,
   GITHUB_INTEGRATION_ERROR_CODES,
+  PROVIDER_CREDENTIAL_STATUSES,
   REPOSITORY_AUTHENTICATION_MODES,
   type CredentialProvider,
+  type ProviderCredentialStatus as ProviderCredentialLifecycleStatus,
   type RepositoryAuthenticationMode,
+  type BitbucketApiTokenCredential,
+  type AzureDevOpsOrganizationPatCredential,
 } from "@lcsp/contracts/github-integration";
 import type { MessageKey } from "@lcsp/i18n";
 
@@ -49,8 +53,21 @@ export type GitHubRepositoryConnection = {
 export type ProviderCredentialStatus = {
   provider: CredentialProvider;
   configured: boolean;
+  /** Backend lifecycle state; null/absent when the provider has no credential. */
+  status?: ProviderCredentialLifecycleStatus | null;
   account: { id: string; username: string } | null;
+  /** Adapter is part of this deployment's supported implementation. */
+  implemented?: boolean;
+  /** Current deployment allows new source operations for this provider. */
+  enabled?: boolean;
+  /** Local adapter runtime is available now; false can indicate a temporary outage. */
+  available?: boolean;
 };
+
+export type ProviderCredentialSubmission =
+  | { provider: typeof CREDENTIAL_PROVIDERS.github | typeof CREDENTIAL_PROVIDERS.gitlab; credential: string; credential_expires_at?: string }
+  | { provider: typeof CREDENTIAL_PROVIDERS.bitbucket; credential: BitbucketApiTokenCredential; credential_expires_at?: string }
+  | { provider: typeof CREDENTIAL_PROVIDERS.azureDevOps; credential: AzureDevOpsOrganizationPatCredential; credential_expires_at?: string };
 
 export class GitHubRepositoryRequestError extends Error {
   readonly problemCode: string | undefined;
@@ -123,22 +140,85 @@ export async function connectGitHubRepository(input: {
   return response.payload;
 }
 
-export async function configureProviderCredential(input: {
-  provider: CredentialProvider;
-  credential: string;
-}): Promise<ProviderCredentialStatus> {
+/**
+ * Business purpose: Submit a PAT and obtain a public acknowledgement for the requested provider.
+ * Business rules:
+ * - An acknowledgement must identify the requested provider and a configured account.
+ * Execution flow:
+ * 1. Send the PAT with the current session, then validate and project the acknowledgement.
+ * Failure cases:
+ * - Preserve authentication challenges; malformed acknowledgements cannot report success.
+ * Side effects:
+ * - Updates the backend credential without caching or returning the PAT.
+ */
+export async function configureProviderCredential(
+  input: ProviderCredentialSubmission,
+  signal?: AbortSignal,
+): Promise<ProviderCredentialStatus> {
   const response = await apiRequest("/api/provider-credentials", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
+    // A dialog that has been left must not continue submitting its draft.
+    signal,
   });
-  if (!response.ok || !isCredentialStatus(response.payload)) {
+  // A valid response for a different provider or a disconnected account cannot confirm this write.
+  const status = response.payload;
+  if (
+    !response.ok ||
+    !isCredentialStatus(status) ||
+    status.provider !== input.provider ||
+    !status.configured
+  ) {
     throw new GitHubRepositoryRequestError(
       response.problemCode,
       response.requiredAction,
     );
   }
-  return response.payload;
+  return {
+    provider: status.provider,
+    configured: true,
+    account: status.account,
+    status: status.status,
+    implemented: status.implemented,
+    enabled: status.enabled,
+  };
+}
+
+/**
+ * Business purpose: Permanently disconnect the caller's credential for one provider.
+ * Business rules:
+ * - Success requires the backend to acknowledge the same provider as not configured.
+ * - Authentication challenges surface through the error's requiredAction for the caller to resolve.
+ * Execution flow:
+ * 1. Send DELETE through the shared apiRequest helper (the provider is encoded in the path).
+ * 2. Validate the acknowledgment before reporting success.
+ * Failure cases:
+ * - Rejected, malformed or unconfirmed responses throw GitHubRepositoryRequestError and never succeed.
+ * Side effects:
+ * - Destroys the stored credential on the backend; no secret is sent or returned.
+ */
+export async function disconnectProviderCredential(
+  provider: CredentialProvider,
+): Promise<ProviderCredentialStatus> {
+  const response = await apiRequest(
+    `/api/provider-credentials/${encodeURIComponent(provider)}`,
+    { method: "DELETE" },
+  );
+  const payload = response.payload as Record<string, unknown> | null;
+  if (
+    !response.ok ||
+    payload === null ||
+    typeof payload !== "object" ||
+    payload.provider !== provider ||
+    payload.configured !== false
+  ) {
+    throw new GitHubRepositoryRequestError(
+      response.problemCode,
+      response.requiredAction,
+    );
+  }
+  return { provider, configured: false, status: null, account: null };
 }
 
 export async function getProviderCredentialStatuses(): Promise<
@@ -199,15 +279,36 @@ function isConnection(value: unknown): value is GitHubRepositoryConnection {
   );
 }
 
+/**
+ * Business purpose: Accept only credential status rows the Settings UI can trust.
+ * Business rules:
+ * - Known providers only; a configured provider must carry its account, and lifecycle status must be a contract value.
+ * Execution flow:
+ * 1. Check object shape, provider, optional lifecycle status and the configured/account pairing.
+ * Failure cases:
+ * - Malformed or unknown values return false so callers treat the response as failed, never as connected.
+ * Side effects:
+ * - Pure validation without logging payload contents.
+ */
 function isCredentialStatus(value: unknown): value is ProviderCredentialStatus {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
-  const account = item.account as Record<string, unknown>;
+  const account = item.account as Record<string, unknown> | null;
+  const knownStatus =
+    item.status === undefined ||
+    item.status === null ||
+    (Object.values(PROVIDER_CREDENTIAL_STATUSES) as unknown[]).includes(
+      item.status,
+    );
   return (
+    knownStatus &&
     (item.provider === CREDENTIAL_PROVIDERS.github ||
       item.provider === CREDENTIAL_PROVIDERS.gitlab ||
       item.provider === CREDENTIAL_PROVIDERS.bitbucket ||
       item.provider === CREDENTIAL_PROVIDERS.azureDevOps) &&
+    (item.implemented === undefined || typeof item.implemented === "boolean") &&
+    (item.enabled === undefined || typeof item.enabled === "boolean") &&
+    (item.available === undefined || typeof item.available === "boolean") &&
     (item.configured === false ||
       (item.configured === true &&
         typeof account?.id === "string" &&
@@ -256,4 +357,3 @@ function isRepositoryConnectionsPayload(
     })
   );
 }
-

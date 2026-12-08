@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -50,18 +51,27 @@ def test_default_file_loads_without_override(monkeypatch):
     monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
     routes = mp.load_model_routes()
     assert mp.DEFAULT_ROUTES_FILE == Path(mp.__file__).resolve().parent / "config" / "model_routes.yaml"
-    assert routes.roles["default"] == "primary" and routes.fallbacks["primary"] == ("fallback", "fallback-01")
+    assert routes.roles["default"] == "anthropic-primary"
+    assert routes.fallbacks == {}
+    # Assert the deployed route alias, which billing also checks exactly.
+    assert (routes.config("anthropic-primary").provider, routes.config("anthropic-primary").model) == (
+        "anthropic",
+        "claude-sonnet-4-6",
+    )
     for role in ("root", "assessment-root", "repository-researcher", "rule-set-preparation"):
         assert role in routes.roles
-    # The committed default names a model, but tests must not pin which one: model id is configuration.
-    assert routes.routes["primary"]["provider"] == "apx"
-    assert isinstance(routes.routes["primary"]["model"], str) and routes.routes["primary"]["model"].strip()
+        assert routes.roles[role] == "anthropic-primary"
+    assert set(routes.routes) == {"anthropic-primary"}
+    assert routes.routes["anthropic-primary"]["provider"] == "anthropic"
+    assert routes.routes["anthropic-primary"]["model"] == "claude-sonnet-4-6"
 
 
 def test_default_path_is_cwd_independent(monkeypatch, tmp_path):
     monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
     monkeypatch.chdir(tmp_path)
-    assert mp.load_model_routes().roles["default"] == "primary"
+    routes = mp.load_model_routes()
+    assert routes.roles["default"] == "anthropic-primary"
+    assert routes.fallbacks == {}
 
 
 def test_override_file_relative_to_cwd(monkeypatch, tmp_path, routes):
@@ -100,6 +110,53 @@ def test_role_resolution_default_and_shared_route(routes):
     assert mp.resolve_role("triage").route_id == mp.resolve_role("root").route_id
     narrator = mp.resolve_role("narrator")
     assert (narrator.provider, narrator.model) == ("google_genai", "Future-Model-X9")  # case preserved
+    assert narrator.protocol == "google_genai"
+
+
+def test_protocol_defaults_and_legacy_apx_inference(set_model_routes):
+    set_model_routes(
+        {
+            "routes": {
+                "openai": {"provider": "openai", "model": "gpt-test"},
+                "anthropic": {"provider": "anthropic", "model": "claude-test"},
+                "google": {"provider": "google_genai", "model": "gemini-test"},
+                "inception": {"provider": "inception", "model": "mercury-test"},
+                "apx-anthropic": {"provider": "apx", "model": "claude-sonnet-4-6-free"},
+                "apx-openai": {"provider": "apx", "model": "gpt-5.6-luna"},
+            },
+            "roles": {
+                "default": "openai",
+                "anthropic": "anthropic",
+                "google": "google",
+                "inception": "inception",
+                "apx-anthropic": "apx-anthropic",
+                "apx-openai": "apx-openai",
+            },
+        }
+    )
+    assert {role: mp.resolve_role(role).protocol for role in mp.load_model_routes().roles} == {
+        "default": "openai",
+        "anthropic": "anthropic",
+        "google": "google_genai",
+        "inception": "openai",
+        "apx-anthropic": "anthropic",
+        "apx-openai": "openai",
+    }
+
+
+def test_route_lookup_requires_protocol_when_provider_and_model_are_ambiguous(set_model_routes):
+    set_model_routes(
+        {
+            "routes": {
+                "anthropic": {"provider": "apx", "protocol": "anthropic", "model": "shared-model"},
+                "openai": {"provider": "apx", "protocol": "openai", "model": "shared-model"},
+            },
+            "roles": {"default": "anthropic"},
+        }
+    )
+    assert mp.route_for_model("apx", "shared-model") is None
+    assert mp.route_for_model("apx", "shared-model", "anthropic").route_id == "anthropic"
+    assert mp.route_for_model("apx", "shared-model", "openai").route_id == "openai"
 
 
 def test_changing_model_string_changes_resolution_and_snapshot(set_model_routes):
@@ -129,6 +186,8 @@ def test_fallback_chain_by_route_or_role(routes):
         (lambda c: c["roles"].update(x="zzz"), "unknown route"),
         (lambda c: c["routes"]["a"].update(provider="google"), "provider"),
         (lambda c: c["routes"]["a"].update(options={"api_key": "x"}), "protected"),
+        (lambda c: c["routes"]["a"].update(options={"protocol": "openai"}), "protected"),
+        (lambda c: c["routes"]["a"].update(protocol="google_genai"), "protocol"),
         (lambda c: c["fallbacks"].update(a=["a"]), "cycle"),
         (lambda c: c["fallbacks"].update(b=["a"]), "cycle"),
         (lambda c: c["fallbacks"].update(a=["ghost"]), "unknown"),
@@ -168,6 +227,16 @@ def test_options_pass_through_and_adapter_transport_wins(monkeypatch, set_model_
     assert "context_window_tokens" not in seen["kw"]
 
 
+def test_output_cap_option_builds_a_profile_without_a_context_window(monkeypatch, set_model_routes):
+    """Production: a route declaring only max_output_tokens silently kept the 4096 code default."""
+    cfg = base_cfg()
+    cfg["routes"]["a"]["options"] = {"max_output_tokens": 64000}
+    set_model_routes(cfg)
+    seen = capture(monkeypatch)
+    mp.resolve_agent_model("root")
+    assert seen["kw"]["profile"] == {"name": "Model-Alpha", "max_output_tokens": 64000}
+
+
 def test_absent_options_inject_no_reasoning_or_profile(monkeypatch, routes):
     seen = capture(monkeypatch)
     mp.resolve_agent_model("narrator")
@@ -177,14 +246,17 @@ def test_absent_options_inject_no_reasoning_or_profile(monkeypatch, routes):
     assert seen["spec"] == "openai:Model-Alpha"
 
 
-def test_openai_compatible_gateway_uses_openai_transport(monkeypatch, set_model_routes):
+def test_apx_gateway_uses_anthropic_messages_transport(monkeypatch, set_model_routes):
     cfg = base_cfg()
     cfg["roles"] = {"default": "c"}
     set_model_routes(cfg)
     seen = capture(monkeypatch)
     mp.resolve_agent_model("root")
-    assert seen["spec"] == "openai:model-gamma"
-    assert seen["kw"]["use_responses_api"] is False and "base_url" in seen["kw"]
+    assert seen["spec"] == "anthropic:model-gamma"
+    assert "base_url" in seen["kw"]
+    assert not {"use_responses_api", "output_version", "openai_api_base"} & set(
+        seen["kw"]
+    )
 
 
 def test_credentials_are_not_read_from_yaml(monkeypatch, set_model_routes):
@@ -218,22 +290,41 @@ def test_snapshot_deterministic_and_content_addressed(set_model_routes):
     first = mp.resolved_policy_snapshot("root")
     assert first == mp.resolved_policy_snapshot("root")
     assert first["provider"] == "OPENAI" and first["model"] == "Model-Alpha"
+    assert first["protocol"] == "openai"
     assert first["policyVersion"].startswith("cfg-") and len(first["policyVersion"]) == 20
     assert first["effectiveAt"] == "1970-01-01T00:00:00.000Z"
     cfg["routes"]["a"]["options"] = {"reasoning": {"effort": "high"}}
     set_model_routes(cfg)
     assert mp.resolved_policy_snapshot("root")["policyVersion"] != first["policyVersion"]
     assert "effort" not in json.dumps(mp.resolved_policy_snapshot("root"))
+    changed_protocol = replace(mp.resolve_role("root"), protocol="anthropic")
+    assert mp.config_snapshot(changed_protocol, "root")["policyVersion"] != first["policyVersion"]
 
 
 def test_effective_telemetry_and_identities(routes):
     rows = {r["role"]: r for r in mp.effective_model_configs()}
     assert rows["narrator"]["provider"] == "google_genai"
     assert rows["narrator"]["model"] == "Future-Model-X9"
+    assert rows["narrator"]["protocol"] == "google_genai"
     assert rows["default"]["optionKeys"] == ("reasoning",)
     assert "low" not in json.dumps(rows, default=str)
     assert mp.distinct_runtime_identities() == {
-        ("OPENAI", "Model-Alpha"),
-        ("GOOGLE_GENAI", "Future-Model-X9"),
-        ("APX", "model-gamma"),
+        ("OPENAI", "openai", "Model-Alpha"),
+        ("GOOGLE_GENAI", "google_genai", "Future-Model-X9"),
+        ("APX", "anthropic", "model-gamma"),
     }
+
+
+def test_workflow_roles_use_single_official_anthropic_route_without_fallback(monkeypatch):
+    monkeypatch.delenv("LCSP_MODEL_ROUTES_FILE", raising=False)
+    for role in mp.load_model_routes().roles:
+        primary = mp.resolve_role(role)
+        assert (primary.provider, primary.protocol, primary.model) == (
+            "anthropic",
+            "anthropic",
+            "claude-sonnet-4-6",
+        )
+        assert primary.route_id == "anthropic-primary"
+        assert primary.options["streaming"] is True
+        assert primary.options["max_output_tokens"] == 65536
+        assert mp.fallback_routes(primary.route_id) == ()

@@ -1,0 +1,103 @@
+{
+  "version": 7,
+  "desired": 8,
+  "effective": 8,
+  "storedEffective": 8,
+  "active": 5,
+  "available": 3,
+  "drainingSlots": 0,
+  "metricAgeSeconds": 12,
+  "controllerHealthy": true,
+  "reason": "MANUAL_OVERRIDE",
+  "policy": {
+    "enabled": true,
+    "minimum": 1,
+    "maximum": 16,
+    "initial": 6,
+    "scaleUpStep": 1,
+    "scaleDownStep": 1,
+    "evaluationSeconds": 15,
+    "scaleUpCooldownSeconds": 90,
+    "scaleDownCooldownSeconds": 60,
+    "hysteresisSamples": 3,
+    "metricTtlSeconds": 60,
+    "memoryHeadroomBytes": 2147483648,
+    "rootMemoryReserveBytes": 2147483648,
+    "diskHeadroomBytes": 4294967296,
+    "cpuPressureLimit": 0.75,
+    "diskPressureLimit": 0.25,
+    "dbConnectionLimitRatio": 0.75,
+    "rootDatabaseConnectionsReserve": 4,
+    "checkpointLatencyLimitMs": 1000,
+    "providerConcurrentLimit": null,
+    "providerRpmLimit": null,
+    "providerTpmLimit": null,
+    "manualOverride": 8,
+    "emergencyDisabled": false
+  },
+  "evaluatedAt": "2026-12-02T04:20:48.000Z",
+  "reportedAt": "2026-12-02T04:20:48.000Z",
+  "updatedAt": "2026-12-02T04:20:48.000Z",
+  "reservations": [
+    {
+      "runId": "c1a0f5e2-3b7d-4c1e-9a52-6f0d2b8e1a01",
+      "assessmentId": "asm_8f3a1c2d",
+      "requestedAt": "2026-12-02T03:41:10.000Z",
+      "admittedAt": "2026-12-02T03:41:12.000Z",
+      "startedAt": "2026-12-02T03:41:15.000Z"
+    },
+    {
+      "runId": "c1a0f5e2-3b7d-4c1e-9a52-6f0d2b8e1a02",
+      "assessmentId": "asm_5b9e7d40",
+      "requestedAt": "2026-12-02T03:58:02.000Z",
+      "admittedAt": "2026-12-02T03:58:03.000Z",
+      "startedAt": "2026-12-02T03:58:09.000Z"
+    },
+    {
+      "runId": "c1a0f5e2-3b7d-4c1e-9a52-6f0d2b8e1a03",
+      "assessmentId": "asm_2d6c0e91",
+      "requestedAt": "2026-12-02T04:05:44.000Z",
+      "admittedAt": "2026-12-02T04:05:45.000Z",
+      "startedAt": "2026-12-02T04:05:50.000Z"
+    },
+    {
+      "runId": "c1a0f5e2-3b7d-4c1e-9a52-6f0d2b8e1a04",
+      "assessmentId": "asm_71e4b3a8",
+      "requestedAt": "2026-12-02T04:17:30.000Z",
+      "admittedAt": "2026-12-02T04:17:31.000Z",
+      "startedAt": null
+    },
+    {
+      "runId": "c1a0f5e2-3b7d-4c1e-9a52-6f0d2b8e1a05",
+      "assessmentId": "asm_a40d9c36",
+      "requestedAt": "2026-12-02T04:19:58.000Z",
+      "admittedAt": "2026-12-02T04:19:59.000Z",
+      "startedAt": null
+    }
+  ],
+  "reservationsTruncated": false,
+  "history": [
+    {
+      "id": "5f0d8b36-6a52-4c4e-9f43-3b1d4d3a8a01",
+      "version": 7,
+      "previous": 6,
+      "desired": 8,
+      "effective": 0,
+      "reason": "MANUAL_OVERRIDE",
+      "actorId": "usr_admin_mock",
+      "operatorReason": "Planned assessment workload for the December audit window",
+      "createdAt": "2026-12-01T09:12:00.000Z"
+    },
+    {
+      "id": "0c6f4f7d-6c58-45f0-8a9c-52a0f2b6c702",
+      "version": 6,
+      "previous": 4,
+      "desired": 6,
+      "effective": 0,
+      "reason": "MANUAL_OVERRIDE",
+      "actorId": "usr_admin_mock",
+      "operatorReason": "Raise ceiling after worker pool expansion",
+      "createdAt": "2026-11-24T02:40:00.000Z"
+    }
+  ]
+}

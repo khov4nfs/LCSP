@@ -1,0 +1,29 @@
+{
+  "runId": "run-prod-prep-decree142-2026",
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "targetCaseCount": 7,
+  "provenanceClassification": "PRODUCTION_DERIVED_NORMALIZED_EXPORT",
+  "historicalDeploymentCommit": "5aa44d4992d2ea60394c0c642dac7080acbde2f7",
+  "normalizationCommit": "7f05cbfea99bd41194295cf41a91c998387b7e07",
+  "model": "production-deployed-gpt4o-mini",
+  "physicalAttempts": null,
+  "failedAttempts": null,
+  "inputTokens": null,
+  "outputTokens": null,
+  "cachedTokens": null,
+  "providerCost": null,
+  "goldReviewerRevision": null,
+  "goldApprovalStatus": "UNREVIEWED_CANDIDATE",
+  "promptSha256": null,
+  "toolsSha256": null,
+  "availableSkillsSha256": null,
+  "selectedSkillsSha256": null,
+  "instructionBundle": null,
+  "sourcePins": {
+    "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+    "legalCorpusDigestSha256": "de1ac885e63449b2d823b3c0586622f9bbdce6a70ef92789a7103b4fdc8ecafb",
+    "legalSourceDocumentSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+    "sourceGraphSha256": "876679cdac3947144b618faf00f3ec6f28a38822acb3e60e00e5167ac7a905dd"
+  },
+  "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87"
+}

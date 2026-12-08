@@ -28,6 +28,7 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { jest } from "@jest/globals";
 import { ASSESSMENT_RUNTIME_CONTROL_STATES as Controls } from "@lcsp/contracts/evidence";
 
 import { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
@@ -44,8 +45,13 @@ const assessmentRuleId = "ER-1";
 const assessmentRuleVersion = "v1";
 const legalRequirementId = "LR-1";
 const criterionId = "C-1";
+const legalSourceVersionId = randomUUID();
+const legalDocumentId = "DOC-1";
+const legalLocator = "article-1";
+const legalContentSha256 = `sha256:${"c".repeat(64)}`;
 
 type Fixture = {
+  operativeScopes?: number;
   controlState: string;
   assessment: {
     lifecycleState: string;
@@ -63,18 +69,26 @@ type Fixture = {
     repositorySnapshotId: string | null;
     repositoryScanJobId: string | null;
     repositoryCommit: string | null;
+    repositorySetDigest: string | null;
+    repositoryCount: number;
     pinnedAt: Date | null;
   };
   ruleSet: {
     id: string;
     lifecycleState: string;
     validationOutcome: string;
+    legalSourceVersionId: string;
+    legalSourceVersion: { id: string; version: string; status: string };
   } | null;
   snapshot: {
     id: string;
     assessmentId: string;
     commitSha: string;
+    sourcePathPrefix: string | null;
     status: string;
+    repositoryId?: string;
+    connectionId?: string;
+    repositoryFullName?: string;
   } | null;
   scanJob: {
     id: string;
@@ -82,7 +96,42 @@ type Fixture = {
     snapshotId: string;
     status: string;
   } | null;
-  rules: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }>;
+  rules: Array<{
+    assessmentRuleId: string;
+    assessmentRuleVersion: string;
+    contract: unknown;
+    legalRequirementLinks: Array<{ legalRequirementRowId: string }>;
+  }>;
+  legalRequirements: Array<{
+    id: string;
+    ruleSetVersionId: string;
+    legalRequirementId: string;
+    coverageState: string;
+    provenance: Array<{
+      legalSourceVersionId: string;
+      chunkId: string;
+      documentId: string;
+      locator: string;
+      contentSha256: string;
+      sourceEffectStatus: string | null;
+      chunk: {
+        legalSourceVersionId: string;
+        documentId: string;
+        locator: string;
+        contentSha256: string;
+        legalStatus: string;
+        sourceDocument: { legalSourceVersionId: string; documentId: string };
+      };
+    }>;
+  }>;
+  legalDocumentChunks: Array<{
+    id: string;
+    legalSourceVersionId: string;
+    documentId: string;
+    locator: string;
+    contentSha256: string;
+    legalStatus: string;
+  }>;
   coverage: Array<{
     assessmentRuleId: string;
     ruleSetVersionId: string;
@@ -102,6 +151,9 @@ type Fixture = {
     repositoryCommit: string;
     caseRevision: number;
     decision: ReturnType<typeof ruleDecisionSchema.parse>;
+    dependencyGraphComplete: boolean;
+    evidenceDependencies: Array<{ evidenceId: string }>;
+    factDependencies: Array<{ factId: string }>;
   }>;
   evidence: Array<{
     evidenceId: string;
@@ -180,18 +232,30 @@ function createFixture() {
       repositorySnapshotId: snapshotId,
       repositoryScanJobId: scanJobId,
       repositoryCommit,
+      repositorySetDigest: null,
+      repositoryCount: 0,
       pinnedAt: new Date(),
     },
     ruleSet: {
       id: ruleSetVersionId,
       lifecycleState: ArtifactLifecycleState.ACTIVE,
       validationOutcome: ComplianceRuleSetValidationOutcome.PASSED,
+      legalSourceVersionId,
+      legalSourceVersion: {
+        id: legalSourceVersionId,
+        version: "v1",
+        status: "ACTIVE",
+      },
     },
     snapshot: {
       id: snapshotId,
       assessmentId,
       commitSha: repositoryCommit,
+      sourcePathPrefix: null,
       status: RepositorySnapshotStatus.READY,
+      repositoryId: "repository-1",
+      connectionId: "connection-1",
+      repositoryFullName: "acme/repository-1",
     },
     scanJob: {
       id: scanJobId,
@@ -199,7 +263,55 @@ function createFixture() {
       snapshotId,
       status: RepositoryScanJobStatus.COMPLETED,
     },
-    rules: [{ assessmentRuleId, assessmentRuleVersion }],
+    rules: [
+      {
+        assessmentRuleId,
+        assessmentRuleVersion,
+        contract: {
+          sourceChunkIds: ["chunk-1"],
+        },
+        legalRequirementLinks: [{ legalRequirementRowId: "lr-row-1" }],
+      },
+    ],
+    legalRequirements: [
+      {
+        id: "lr-row-1",
+        ruleSetVersionId,
+        legalRequirementId,
+        coverageState: "COVERED_BY_ASSESSMENT_RULES",
+        provenance: [
+          {
+            legalSourceVersionId,
+            chunkId: "chunk-1",
+            documentId: legalDocumentId,
+            locator: legalLocator,
+            contentSha256: legalContentSha256,
+            sourceEffectStatus: "ACTIVE",
+            chunk: {
+              legalSourceVersionId,
+              documentId: legalDocumentId,
+              locator: legalLocator,
+              contentSha256: legalContentSha256,
+              legalStatus: "ACTIVE",
+              sourceDocument: {
+                legalSourceVersionId,
+                documentId: legalDocumentId,
+              },
+            },
+          },
+        ],
+      },
+    ],
+    legalDocumentChunks: [
+      {
+        id: "chunk-1",
+        legalSourceVersionId,
+        documentId: legalDocumentId,
+        locator: legalLocator,
+        contentSha256: legalContentSha256,
+        legalStatus: "ACTIVE",
+      },
+    ],
     coverage: [
       {
         assessmentRuleId,
@@ -222,6 +334,9 @@ function createFixture() {
         repositoryCommit,
         caseRevision: 1,
         decision,
+        dependencyGraphComplete: false,
+        evidenceDependencies: [{ evidenceId }],
+        factDependencies: [{ factId }],
       },
     ],
     evidence: [
@@ -259,6 +374,8 @@ function createFixture() {
     assessmentCase: {
       findUnique: () => Promise.resolve(fixture.assessmentCase),
     },
+    // No recorded set rows: the gate reads the case as a set of one derived from its scalar pin.
+    assessmentCaseRepository: { findMany: () => Promise.resolve([]) },
     complianceRuleSetVersion: {
       findUnique: () => Promise.resolve(fixture.ruleSet),
     },
@@ -269,6 +386,12 @@ function createFixture() {
       findUnique: () => Promise.resolve(fixture.scanJob),
     },
     assessmentRule: { findMany: () => Promise.resolve(fixture.rules) },
+    legalRequirement: {
+      findMany: () => Promise.resolve(fixture.legalRequirements),
+    },
+    legalDocumentChunk: {
+      findMany: () => Promise.resolve(fixture.legalDocumentChunks),
+    },
     assessmentDecisionCoverage: {
       findMany: () => Promise.resolve(fixture.coverage),
     },
@@ -290,6 +413,10 @@ function createFixture() {
   } as unknown as Prisma.TransactionClient;
 
   const support = {
+    // Real set resolution against the fake transaction; only decision validation is stubbed.
+    loadRepositorySet: (
+      ...args: Parameters<AssessmentCaseSupport["loadRepositorySet"]>
+    ) => new AssessmentCaseSupport().loadRepositorySet(...args),
     buildValidationContext: () =>
       Promise.resolve({
         caseRevision: fixture.assessmentCase.caseRevision,
@@ -303,6 +430,17 @@ function createFixture() {
           assessmentRuleVersion,
           criterionIds: new Set([criterionId]),
           legalContextIds: new Set([legalRequirementId]),
+          declaredElements: new Map([
+            [
+              legalRequirementId,
+              {
+                applicabilityConditions: 0,
+                qualifiers: 0,
+                exceptions: 0,
+                operativeScopes: fixture.operativeScopes ?? 0,
+              },
+            ],
+          ]),
         },
         evidence: new Map(
           fixture.evidence.map((item) => [
@@ -333,10 +471,56 @@ function createFixture() {
     fixture,
     gate: new AssessmentCompletionGate(support),
     transaction,
+    support,
   };
 }
 
 describe("AssessmentCompletionGate", () => {
+  it.each(["chatbot/../outside", undefined])(
+    "blocks finalization when pinned snapshot source scope is invalid: %s",
+    async (sourcePathPrefix) => {
+      const { fixture, gate, transaction, support } = createFixture();
+      Object.assign(fixture.snapshot!, { sourcePathPrefix });
+      const validate = jest.spyOn(support, "buildValidationContext");
+
+      const result = await gate.inspectInTx(transaction, assessmentId);
+
+      expect(result.blockers).toContainEqual({
+        code: ASSESSMENT_COMPLETION_BLOCKER_CODES.REPOSITORY_SNAPSHOT_INVALID,
+        reference: snapshotId,
+      });
+      expect(result.snapshot).toBeNull();
+      expect(validate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("uses the authoritative scoped snapshot when validating completion", async () => {
+    const { fixture, gate, transaction, support } = createFixture();
+    fixture.snapshot!.sourcePathPrefix = "chatbot";
+    const validate = jest.spyOn(support, "buildValidationContext");
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.blockers).toEqual([]);
+    expect(validate).toHaveBeenCalledTimes(1);
+    expect(validate.mock.calls[0][0]).toBe(transaction);
+    expect(validate.mock.calls[0][1].pins).toMatchObject({
+      repositorySnapshotId: snapshotId,
+      repositoryCommit,
+      sourcePathPrefix: "chatbot",
+    });
+  });
+
+  it("does not build a report snapshot from a historical decision missing operative scope", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.operativeScopes = 1;
+    const result = await gate.inspectInTx(transaction, assessmentId);
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.STALE_DECISION,
+      reference: assessmentRuleId,
+    });
+  });
   it("refuses finalization while the current Root has a pending Stop", async () => {
     const { fixture, gate, transaction } = createFixture();
     fixture.controlState = Controls.stopRequested;
@@ -360,6 +544,124 @@ describe("AssessmentCompletionGate", () => {
       decisions: [{ decisionId: "decision-1" }],
       evidence: [{ evidenceId }],
       facts: [{ factId }],
+    });
+    // The frozen snapshot carries the verified pinned set (a set of one for a single repository) and its digest.
+    expect(result.snapshot?.pins.repositories).toHaveLength(1);
+    expect(result.snapshot?.pins.repositories?.[0]).toMatchObject({
+      ordinal: 0,
+      repositorySnapshotId: snapshotId,
+      repositoryCommit,
+    });
+    expect(result.snapshot?.pins.repositorySetDigest).toMatch(/^sha256:/u);
+  });
+
+  it("reads each decision's repository set digest, so a decision of a multi-repository set is not judged stale", async () => {
+    const { gate, transaction } = createFixture();
+    const decisions = jest.spyOn(
+      transaction.assessmentRuleDecision,
+      "findMany",
+    );
+
+    await gate.inspectInTx(transaction, assessmentId);
+
+    // pinnedRepositorySetMatches refuses a decision without a digest once the assessment pins several repositories.
+    expect(decisions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          repositoryCommit: true,
+          repositorySetDigest: true,
+        }) as unknown,
+      }),
+    );
+  });
+
+  it("blocks a pinned source whose provenance hash no longer matches", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.legalRequirements[0].provenance[0].chunk.contentSha256 = `sha256:${"d".repeat(64)}`;
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.LEGAL_SOURCE_HASH_MISMATCH,
+      reference: `${legalRequirementId}:${legalDocumentId}:${legalLocator}`,
+    });
+  });
+
+  it("blocks an invalid or revoked pinned source without requiring ACTIVE status", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.ruleSet!.legalSourceVersion.status = "INVALID";
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.LEGAL_SOURCE_REFERENCE_INVALID,
+      reference: legalSourceVersionId,
+    });
+  });
+
+  it("blocks a rule set whose source pin does not match its source record", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.ruleSet!.legalSourceVersionId = randomUUID();
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.LEGAL_SOURCE_PIN_MISMATCH,
+      reference: ruleSetVersionId,
+    });
+  });
+
+  it("permits a superseded source when its pinned identity and hashes remain valid", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.ruleSet!.legalSourceVersion.status = "SUPERSEDED";
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.blockers).toEqual([]);
+    expect(result.snapshot?.legalProvenance.source.status).toBe("SUPERSEDED");
+  });
+
+  it("blocks an assessment rule with an orphaned legal requirement link", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.rules[0].legalRequirementLinks = [
+      { legalRequirementRowId: "missing-row" },
+    ];
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.RULE_REQUIREMENT_LINK_INVALID,
+      reference: `${assessmentRuleId}:missing-row`,
+    });
+  });
+
+  it("blocks missing mandatory legal provenance for a covered requirement", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.legalRequirements[0].provenance = [];
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.REPORT_PROVENANCE_INCOMPLETE,
+      reference: legalRequirementId,
+    });
+  });
+
+  it("blocks a rule source chunk that cannot be resolved in the pinned legal source", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.rules[0].contract = { sourceChunkIds: ["missing-chunk"] };
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.snapshot).toBeNull();
+    expect(result.blockers).toContainEqual({
+      code: ASSESSMENT_COMPLETION_BLOCKER_CODES.LEGAL_SOURCE_REFERENCE_INVALID,
+      reference: `${assessmentRuleId}:missing-chunk`,
     });
   });
 
@@ -585,4 +887,16 @@ describe("AssessmentCompletionGate", () => {
       expect(result.snapshot).not.toBeNull();
     },
   );
+
+  it("preserves an older accepted decision only when its normalized dependency ledger is exact", async () => {
+    const { fixture, gate, transaction } = createFixture();
+    fixture.assessmentCase.caseRevision = 2;
+    fixture.decisions[0].dependencyGraphComplete = true;
+
+    const result = await gate.inspectInTx(transaction, assessmentId);
+
+    expect(result.blockers).toEqual([]);
+    expect(result.snapshot?.caseRevision).toBe(2);
+    expect(result.snapshot?.decisions).toHaveLength(1);
+  });
 });

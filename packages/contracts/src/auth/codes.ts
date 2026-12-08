@@ -4,6 +4,7 @@ export const AUTH_ERROR_CODES = {
   invalidCredentials: "INVALID_CREDENTIALS",
   invalidInviteState: "INVALID_INVITE_STATE",
   emailVerificationRequired: "EMAIL_VERIFICATION_REQUIRED",
+  emailVerificationInvalid: "EMAIL_VERIFICATION_INVALID",
   sessionInvalid: "SESSION_INVALID",
   temporaryLock: "TEMPORARY_LOCKED",
   authzStateGateBlocked: "AUTHZ_STATE_GATE_BLOCKED",
@@ -20,6 +21,7 @@ export const AUTH_ERROR_CODES = {
   oauthStateInvalid: "OAUTH_STATE_INVALID",
   oauthCallbackInvalid: "OAUTH_CALLBACK_INVALID",
   accountNotFound: "ACCOUNT_NOT_FOUND",
+  mfaEnrollmentExpired: "MFA_ENROLLMENT_EXPIRED",
 } as const;
 
 export const SIGN_UP_ERROR_CODES = {

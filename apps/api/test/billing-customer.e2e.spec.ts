@@ -1,3 +1,4 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { AUTH_ERROR_CODES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   BILLING_AUDIT_EVENT_TYPES,
@@ -14,11 +15,11 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { AppModule } from "../src/app.module.js";
 import { RabbitMqClient } from "../src/platform/outbox/rabbitmq.client.js";
-import { hashSecret } from "../src/modules/auth/infrastructure/security/security.utils.js";
+import { hashSecretSync } from "../src/modules/auth/infrastructure/security/security.utils.js";
 import { RABBITMQ_STUB } from "./support/rabbitmq-stub.js";
 import { createAuthSessionRecord } from "./support/auth-record-test-helpers.js";
 import {
-  pushPrismaSchema,
+  ensureMigratedSchema,
   resetAuthWorkspaceDatabase,
   TEST_DATABASE_URL,
 } from "./support/auth-workspace-test-helpers.js";
@@ -52,7 +53,7 @@ describe("customer billing HTTP API (e2e)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -66,12 +67,12 @@ describe("customer billing HTTP API (e2e)", () => {
   }, 30_000);
 
   beforeEach(async () => {
-    await prisma.llmUsageEvent.deleteMany();
-    await prisma.billingReservation.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.creditLedgerEntry.deleteMany();
     await prisma.paymentTransaction.deleteMany();
     await prisma.billingOrder.deleteMany();
-    await prisma.sePayWebhookEvent.deleteMany();
     await prisma.billingWallet.deleteMany();
     await resetAuthWorkspaceDatabase(prisma);
     customerA = await createUser(AUTH_USER_ROLES.customer);
@@ -308,7 +309,7 @@ describe("customer billing HTTP API (e2e)", () => {
       data: {
         id,
         email: `billing-${id}@test.invalid`,
-        passwordHash: hashSecret("BillingTestPassword123!"),
+        passwordHash: hashSecretSync("BillingTestPassword123!"),
         emailVerified: true,
         failedLoginCount: 0,
         role,

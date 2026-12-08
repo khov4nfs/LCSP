@@ -1,13 +1,15 @@
 import { AUDIT_DECISIONS } from "@lcsp/contracts/audit";
 import {
   AUTH_ERROR_CODES,
+  AUTH_USER_ROLES,
   USER_ACCESS_STATUSES,
   AUTH_LEGACY_AUDIT_EVENT_TYPES,
   oauthCallbackSchema,
 } from "@lcsp/contracts/auth";
 import { describe, expect, it, jest } from "@jest/globals";
+import { AuthApplicationError } from "../../errors/auth-application.error.ts";
 import { HttpException } from "@nestjs/common";
-import { ZodValidationPipe } from "../../../../../common/pipes/zod-validation.pipe.ts";
+import { ZodValidationPipe } from "../../../../../platform/http/pipes/zod-validation.pipe.ts";
 
 import {
   OAuthIdentity,
@@ -38,7 +40,8 @@ const EXPECTED_AUDIENCE = "expected-audience";
 const CORRECT_NONCE = "correct-nonce";
 
 class StubOidcProvider implements OAuthProvider {
-  readonly name = "stub-oidc";
+  // Let the same verifier exercise both existing links and Google's signup path.
+  constructor(readonly name = "stub-oidc") {}
   expectedIssuer: string | null = EXPECTED_ISSUER;
   expectedAudience: string | null = EXPECTED_AUDIENCE;
   claims: OAuthCallbackClaims = {
@@ -119,7 +122,10 @@ function buildRepositories(input: {
   const repositories = {
     users: {
       nextId: () => "unused",
-      save: () => Promise.resolve(),
+      recordFailedLoginAttempt: () => Promise.resolve(input.user),
+      clearFailedLoginsIfCredentialsCurrent: () => Promise.resolve(input.user),
+      updateProfile: () => Promise.resolve(),
+      setMfaRequired: () => Promise.resolve(true),
       findById: (id: string) =>
         Promise.resolve(input.user && input.user.id === id ? input.user : null),
       findByEmail: () => Promise.resolve(null),
@@ -131,6 +137,7 @@ function buildRepositories(input: {
       save: () => Promise.resolve(),
       findById: () => Promise.resolve(null),
       findByFingerprint: () => Promise.resolve(null),
+      revokeOwned: () => Promise.resolve(true),
       revokeAllForUser: () => Promise.resolve(),
     },
 
@@ -143,6 +150,7 @@ function buildRepositories(input: {
     mfaEnrollments: {
       findByUserId: () => Promise.resolve(null),
       save: () => Promise.resolve(),
+      markVerifiedIfCurrent: () => Promise.resolve(true),
       deleteByUserId: () => Promise.resolve(),
     },
     mfaRateLimits: {
@@ -182,7 +190,18 @@ function buildRepositories(input: {
       },
     },
     oauthIdentities: {
+      // Default to a conflict so existing-account cases cannot create a customer accidentally.
+      createCustomerWithIdentity: () => Promise.resolve(false),
+      // Tests opt in explicitly when a Gmail address has an eligible owner.
+      linkVerifiedGmailAccount: (): Promise<User | null> =>
+        Promise.resolve(null),
       findByProviderAccount: () => Promise.resolve(input.identity),
+      findByUserId: (userId: string) =>
+        Promise.resolve(
+          input.identity && input.identity.userId === userId
+            ? [input.identity]
+            : [],
+        ),
       linkToUser: (
         provider: string,
         providerAccountId: string,
@@ -245,6 +264,153 @@ function buildLoginHarness(
 }
 
 describe("OAuthCallbackHandler", () => {
+  // Cover first-time Google sign-in without depending on a live provider or database.
+  it("provisions and signs in a verified customer for a new Google identity", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: " New.Customer@Example.com ",
+      emailVerified: true,
+    };
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+      user: null,
+    });
+    const createCustomerWithIdentity = jest
+      .spyOn(repositories.oauthIdentities, "createCustomerWithIdentity")
+      .mockResolvedValue(true);
+    const save = jest.spyOn(repositories.sessions, "save");
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true, mfa_required: false });
+
+    const [customer, identityProvider, subject] =
+      createCustomerWithIdentity.mock.calls[0];
+    expect(customer.email.toString()).toBe("new.customer@example.com");
+    expect(customer.emailVerified).toBe(true);
+    expect(customer.role).toBe(AUTH_USER_ROLES.customer);
+    expect([identityProvider, subject]).toEqual(["google", "acct-1"]);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  // A verified Gmail identity should reuse the password account and its MFA policy.
+  it("signs in to the existing customer for a verified matching Gmail address", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: " Existing.Customer@Gmail.com ",
+      emailVerified: true,
+    };
+    const user = makeUser({
+      email: "existing.customer@gmail.com",
+      mfaRequired: true,
+    });
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+      user,
+    });
+    const link = jest
+      .spyOn(repositories.oauthIdentities, "linkVerifiedGmailAccount")
+      .mockResolvedValue(user);
+    const createCustomer = jest.spyOn(
+      repositories.oauthIdentities,
+      "createCustomerWithIdentity",
+    );
+    const save = jest.spyOn(repositories.sessions, "save");
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true, mfa_required: true });
+    expect(link).toHaveBeenCalledWith("existing.customer@gmail.com", "acct-1");
+    expect(createCustomer).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save.mock.calls[0][0].userId).toBe(user.id);
+  });
+
+  // Neither third-party email nor unverified Gmail proves current mailbox ownership.
+  it.each([
+    ["customer@example.com", true],
+    ["customer@gmail.com", false],
+  ])(
+    "does not auto-link %s with verification %s",
+    async (email, emailVerified) => {
+      const provider = new StubOidcProvider("google");
+      provider.claims = { ...provider.claims, email, emailVerified };
+      const { handler, repositories } = buildLoginHarness({
+        provider,
+        oauthState: makeState({ provider: "google" }),
+        identity: null,
+      });
+      const link = jest.spyOn(
+        repositories.oauthIdentities,
+        "linkVerifiedGmailAccount",
+      );
+
+      await expect(
+        handler.execute(
+          new OAuthCallbackCommand({
+            code: "good-code",
+            state: "state-value",
+            provider: "google",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: AUTH_ERROR_CODES.accountNotFound });
+      expect(link).not.toHaveBeenCalled();
+    },
+  );
+
+  // If another callback committed the same identity, issue the session for its owner.
+  it("resolves a provisioning conflict by Google subject", async () => {
+    const provider = new StubOidcProvider("google");
+    provider.claims = {
+      ...provider.claims,
+      email: "oidc-user@acme.test",
+      emailVerified: true,
+    };
+    const { handler, repositories } = buildLoginHarness({
+      provider,
+      oauthState: makeState({ provider: "google" }),
+      identity: null,
+    });
+    const findIdentity = jest
+      .spyOn(repositories.oauthIdentities, "findByProviderAccount")
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(makeIdentity({ provider: "google" }));
+
+    await expect(
+      handler.execute(
+        new OAuthCallbackCommand({
+          code: "good-code",
+          state: "state-value",
+          provider: "google",
+        }),
+      ),
+    ).resolves.toMatchObject({ ok: true });
+    expect(findIdentity).toHaveBeenNthCalledWith(2, "google", "acct-1");
+    expect(repositories.auditRecords).toContainEqual(
+      expect.objectContaining({
+        event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLoginSucceeded,
+        actor_id: "user-1",
+      }),
+    );
+  });
   it("denies a suspended account even with a valid OAuth identity and provider claims", async () => {
     const { handler, repositories } = buildLoginHarness({
       user: makeUser({ accessStatus: USER_ACCESS_STATUSES.suspended }),
@@ -261,10 +427,8 @@ describe("OAuthCallbackHandler", () => {
     } catch (err) {
       thrown = err;
     }
-    expect(thrown).toBeInstanceOf(HttpException);
-    expect((thrown as HttpException).getResponse()).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.accountSuspended },
-    });
+    expect(thrown).toBeInstanceOf(AuthApplicationError);
+    expect(thrown).toMatchObject({ code: AUTH_ERROR_CODES.accountSuspended });
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -313,9 +477,9 @@ describe("OAuthCallbackHandler", () => {
     } catch (err) {
       thrown = err;
     }
-    expect(thrown).toBeInstanceOf(HttpException);
-    expect((thrown as HttpException).getResponse()).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.oauthCallbackInvalid },
+    expect(thrown).toBeInstanceOf(AuthApplicationError);
+    expect(thrown).toMatchObject({
+      code: AUTH_ERROR_CODES.oauthCallbackInvalid,
     });
 
     expect(repositories.auditRecords[0]).toMatchObject({
@@ -368,9 +532,9 @@ describe("OAuthCallbackHandler", () => {
       } catch (err) {
         thrown = err;
       }
-      expect(thrown).toBeInstanceOf(HttpException);
-      expect((thrown as HttpException).getResponse()).toMatchObject({
-        problem: { code: AUTH_ERROR_CODES.oauthStateInvalid },
+      expect(thrown).toBeInstanceOf(AuthApplicationError);
+      expect(thrown).toMatchObject({
+        code: AUTH_ERROR_CODES.oauthStateInvalid,
       });
     }
 
@@ -394,9 +558,9 @@ describe("OAuthCallbackHandler", () => {
     } catch (err) {
       replayThrown = err;
     }
-    expect(replayThrown).toBeInstanceOf(HttpException);
-    expect((replayThrown as HttpException).getResponse()).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.oauthStateInvalid },
+    expect(replayThrown).toBeInstanceOf(AuthApplicationError);
+    expect(replayThrown).toMatchObject({
+      code: AUTH_ERROR_CODES.oauthStateInvalid,
     });
   });
 
@@ -415,11 +579,9 @@ describe("OAuthCallbackHandler", () => {
     } catch (err) {
       missingIdentityThrown = err;
     }
-    expect(missingIdentityThrown).toBeInstanceOf(HttpException);
-    expect(
-      (missingIdentityThrown as HttpException).getResponse(),
-    ).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.accountNotFound },
+    expect(missingIdentityThrown).toBeInstanceOf(AuthApplicationError);
+    expect(missingIdentityThrown).toMatchObject({
+      code: AUTH_ERROR_CODES.accountNotFound,
     });
 
     let unverifiedUserThrown: unknown;
@@ -436,12 +598,10 @@ describe("OAuthCallbackHandler", () => {
     } catch (err) {
       unverifiedUserThrown = err;
     }
-    expect(unverifiedUserThrown).toBeInstanceOf(HttpException);
-    expect((unverifiedUserThrown as HttpException).getResponse()).toMatchObject(
-      {
-        problem: { code: AUTH_ERROR_CODES.accountNotFound },
-      },
-    );
+    expect(unverifiedUserThrown).toBeInstanceOf(AuthApplicationError);
+    expect(unverifiedUserThrown).toMatchObject({
+      code: AUTH_ERROR_CODES.accountNotFound,
+    });
   });
 });
 
@@ -496,7 +656,12 @@ describe("OAuthLinkCallbackHandler", () => {
     );
 
     expect("ok" in result && result.ok).toBe(true);
-    expect(linkToUser).toHaveBeenCalledWith("stub-oidc", "acct-1", "user-1");
+    expect(linkToUser).toHaveBeenCalledWith(
+      "stub-oidc",
+      "acct-1",
+      "user-1",
+      undefined,
+    );
     expect(repositories.auditRecords[0]).toMatchObject({
       event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLinkSucceeded,
       actor_id: "user-1",
@@ -522,10 +687,8 @@ describe("OAuthLinkCallbackHandler", () => {
     } catch (err) {
       thrown = err;
     }
-    expect(thrown).toBeInstanceOf(HttpException);
-    expect((thrown as HttpException).getResponse()).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.oauthStateInvalid },
-    });
+    expect(thrown).toBeInstanceOf(AuthApplicationError);
+    expect(thrown).toMatchObject({ code: AUTH_ERROR_CODES.oauthStateInvalid });
     expect(repositories.auditRecords[0]).toMatchObject({
       event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLinkFailed,
       decision: AUDIT_DECISIONS.deny,
@@ -551,9 +714,69 @@ describe("OAuthLinkCallbackHandler", () => {
     } catch (err) {
       thrown = err;
     }
-    expect(thrown).toBeInstanceOf(HttpException);
-    expect((thrown as HttpException).getResponse()).toMatchObject({
-      problem: { code: AUTH_ERROR_CODES.oauthCallbackInvalid },
+    expect(thrown).toBeInstanceOf(AuthApplicationError);
+    expect(thrown).toMatchObject({
+      code: AUTH_ERROR_CODES.oauthCallbackInvalid,
+    });
+  });
+
+  it("returns linked: false when account is already linked to the same user (idempotent)", async () => {
+    const { handler, repositories } = buildLinkHarness({
+      identity: makeIdentity({ userId: "user-1" }),
+    });
+    const linkToUser = jest.spyOn(repositories.oauthIdentities, "linkToUser");
+
+    const result = await handler.execute(
+      new OAuthLinkCallbackCommand(
+        { code: "good-code", state: "state-value", provider: "stub-oidc" },
+        "user-1",
+        "session-1",
+        { correlationId: "corr-link-idempotent" },
+      ),
+    );
+
+    expect("ok" in result && result.ok).toBe(true);
+    expect(result.linked).toBe(false);
+    expect(linkToUser).not.toHaveBeenCalled();
+    expect(repositories.auditRecords[0]).toMatchObject({
+      event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLinkSucceeded,
+      actor_id: "user-1",
+      decision: AUDIT_DECISIONS.allow,
+      correlationId: "corr-link-idempotent",
+      linked: false,
+    });
+  });
+
+  it("rejects when concurrent linking returns an identity owned by a different user", async () => {
+    const { handler, repositories } = buildLinkHarness({
+      identity: null,
+    });
+    // Simulate race condition: upsert returns identity owned by someone else
+    jest
+      .spyOn(repositories.oauthIdentities, "linkToUser")
+      .mockResolvedValue(makeIdentity({ userId: "concurrent-other-user" }));
+
+    let thrown: unknown;
+    try {
+      await handler.execute(
+        new OAuthLinkCallbackCommand(
+          { code: "good-code", state: "state-value", provider: "stub-oidc" },
+          "user-1",
+          "session-1",
+          { correlationId: "corr-link-race" },
+        ),
+      );
+    } catch (err) {
+      thrown = err;
+    }
+    expect(thrown).toBeInstanceOf(AuthApplicationError);
+    expect(thrown).toMatchObject({
+      code: AUTH_ERROR_CODES.oauthCallbackInvalid,
+    });
+    expect(repositories.auditRecords[0]).toMatchObject({
+      event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLinkFailed,
+      decision: AUDIT_DECISIONS.deny,
+      correlationId: "corr-link-race",
     });
   });
 });

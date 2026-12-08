@@ -13,25 +13,76 @@ import hashlib
 import json
 import re
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
+from assessment_root.fact_resolution import (
+    evaluate_hitl_necessity,
+    find_matching_accepted_fact,
+    is_repository_observable_question,
+)
+from assessment_root.semantic_verifier import verify_rule_decision_proposal
 from assessment_root.learning import retrieve_shared_heuristics
+from assessment_root.skills import list_skills, load_skill
+from assessment_root.tool_contracts import describe_tool
+from middleware.redaction import redact_string
+from tools.common.capabilities.platform.repository_sandbox import (
+    repository_pins_from_context,
+    repository_set_digest,
+    source_path_in_scope,
+    validate_source_path_prefix,
+)
 
 # Native/search tool names whose executions authenticate a search-coverage record.
 _SEARCH_TOOLS = {"ls", "glob", "grep", "search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
 _READ_TOOLS = {"read_file"}
+_DISCOVERY_EXPANSION_TRACE_TOOLS = {
+    "ls": "LIST_DIRECTORY",
+    "glob": "GLOB",
+    "grep": "GREP",
+    "search_code_graph": "SEARCH_CODE_GRAPH",
+    "trace_call_path": "TRACE_CALL_PATH",
+    "search_code_text": "SEARCH_CODE_TEXT",
+    "get_repository_architecture": "GET_REPOSITORY_ARCHITECTURE",
+    "read_file": "READ_FILE",
+}
+# Returned by get_assessment_context only when several repositories are pinned; one repository keeps the original
+# instructions unchanged.
+MULTI_REPOSITORY_GUIDANCE = (
+    "This assessment pins several repositories. Your filesystem root (/) holds one directory per repository, named "
+    "by its repositoryKey: address every file as /<repositoryKey>/<path> (for example /web/src/consent.ts). "
+    "The code graph spans all repositories at once: its file paths start with the repository key, so prefix them "
+    "with / to read or cite them. cite_repository_source takes the same /<repositoryKey>/<path>; "
+    "record_search_coverage returns one coverage record per repository you searched, and every evidenceId it "
+    "returns is separate evidence. A conclusion that depends on more than one repository must cite evidence "
+    "gathered in each of those repositories; absence in one repository says nothing about another. "
+    "A repository with a sourcePathPrefix may only be read inside that directory."
+)
 _SCOPE_DIRECTORY = "SOURCE_DIRECTORY"
 _SCOPE_FILE = "SOURCE_FILE"
 _SCOPE_GRAPH = "GRAPH_INDEX"
 _MAX_TRACE = 400
+_COVERAGE_DEFAULT_PAGE_SIZE = 10
+_COVERAGE_MAX_PAGE_SIZE = 25
+_CONTEXT_DEFAULT_PAGE_SIZE = 5
+_CONTEXT_MAX_PAGE_SIZE = 10
+_CONTEXT_DETAIL_MAX_BYTES = 4096
+_DISCOVERY_DEFAULT_PAGE_SIZE = 25
+_DISCOVERY_MAX_PAGE_SIZE = 100
+_HITL_RESUME_MAX_BYTES = 4096
+_HITL_RESUME_DEFAULT_PAGE_SIZE = 10
+_HITL_RESUME_MAX_PAGE_SIZE = 50
+_RULE_DETAIL_MAX_BYTES = 4096
+_RULE_CATALOG_MAX_BYTES = 4096
+_RULE_DETAIL_MAX_POINTER = 512
 
 
 def _repo_path(value: Any) -> str:
@@ -101,6 +152,57 @@ def _is_truncated(text: str) -> bool:
     )
 
 
+# Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT in packages/contracts; the API drops larger values.
+_TOOL_RESULT_COUNT_CAP = 1_000_000
+# Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH in packages/contracts; the API re-truncates and scrubs.
+_ACTIVITY_TARGET_MAX_LENGTH = 160
+# The one argument per tool that names what the step looked at; first non-empty string wins.
+_ACTIVITY_TARGET_ARGUMENTS = {
+    "read_file": ("file_path", "path"),
+    "ls": ("path",),
+    "glob": ("pattern",),
+    "grep": ("pattern",),
+    "search_code_text": ("pattern",),
+}
+
+
+def _activity_target(tool: str, args: Any) -> str | None:
+    """Business purpose:
+    Name what one repository step looked at (a file path or search text) in a form that is safe to stream to the customer timeline.
+
+    Business rules:
+    - Only file and text-search tools have a target; graph, architecture, delegation and unknown tools never do.
+    - The target is a single line of at most 160 characters. A match in the runner's credential redactor excludes the whole target, and the API independently validates what it stores.
+    - No other argument and no tool output is ever read.
+
+    Execution flow:
+    1. Look up the argument names for the tool and return nothing when the arguments are not a mapping.
+    2. Collapse whitespace of the first non-empty string argument to single spaces.
+    3. Drop recognized credentials before truncating to the maximum length with a trailing ellipsis.
+
+    Failure cases:
+    - Missing, empty, whitespace-only, non-string or sensitive arguments yield no target; the step can still be published.
+
+    Side effects:
+    - Pure: it reads its input and returns a string; nothing is published or stored.
+    """
+    if not isinstance(args, dict):
+        return None
+    for name in _ACTIVITY_TARGET_ARGUMENTS.get(tool, ()):
+        value = args.get(name)
+        if not isinstance(value, str):
+            continue
+        text = " ".join(value.split())
+        if text:
+            # Check the whole value before truncation and before the stream redactor strips evidence of a match.
+            if redact_string(text) != text:
+                return None
+            if len(text) <= _ACTIVITY_TARGET_MAX_LENGTH:
+                return text
+            return text[: _ACTIVITY_TARGET_MAX_LENGTH - 1] + "…"
+    return None
+
+
 class SearchTrace(BaseCallbackHandler):
     """Records search/read operations actually executed by the Root and its task descendants.
 
@@ -111,6 +213,7 @@ class SearchTrace(BaseCallbackHandler):
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._open: dict[str, dict[str, Any]] = {}
+        self._started: dict[str, float] = {}
         self.entries: list[dict[str, Any]] = []
         self.dropped_entries = 0
 
@@ -122,16 +225,53 @@ class SearchTrace(BaseCallbackHandler):
             self.entries.append(entry)
 
     def on_tool_start(self, serialized, input_str, *, run_id, inputs=None, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Remember when a repository search/read tool call began so its duration can be shown to the customer.
+
+        Business rules:
+        - Only search and read tools are traced; arguments stay inside the in-process trace; only the bounded file path or search text is later published as the target.
+        - The start time is kept apart from the trace entries so coverage and expansion audits are unchanged.
+
+        Execution flow:
+        1. Ignore tools outside the search/read sets.
+        2. Record the open trace entry and a monotonic start time under the call's run id.
+
+        Failure cases:
+        - Untraced tools are skipped silently; no error is raised into the agent run.
+
+        Side effects:
+        - Mutates the in-process open-call maps under the trace lock; nothing is published or persisted.
+        """
         name = (serialized or {}).get("name") or kwargs.get("name")
         if name not in _SEARCH_TOOLS and name not in _READ_TOOLS:
             return
         args = inputs if isinstance(inputs, dict) else {}
         with self._lock:
             self._open[str(run_id)] = {"tool": name, "args": args, "input": str(input_str)[:300]}
+            self._started[str(run_id)] = time.monotonic()
 
     def on_tool_end(self, output, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Record a finished repository tool call and tell the customer how it ended, how long it took and how many results it returned.
+
+        Business rules:
+        - A result is FAILED when the Codebase Memory text reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
+        - Published data is limited to the outcome, a capped result count, a duration and a bounded file path or search text; never other arguments or source text.
+
+        Execution flow:
+        1. Close the open call and read its start time; unknown calls are ignored.
+        2. Measure the result count, truncation and failure from the output.
+        3. Store the trace entry, then publish one TOOL_RESULT event with the outcome status.
+
+        Failure cases:
+        - A call with no recorded start time publishes without a duration; an unknown call publishes nothing.
+
+        Side effects:
+        - Appends to the trace and publishes one best-effort stream event; no API state is written here.
+        """
         with self._lock:
             entry = self._open.pop(str(run_id), None)
+            started = self._started.pop(str(run_id), None)
         if entry is None:
             return
         content = getattr(output, "content", output)
@@ -149,28 +289,122 @@ class SearchTrace(BaseCallbackHandler):
             " is unavailable:" in text or " failed:" in text
         )
         self.record(entry)
-
-        if not entry["failed"]:
-            from orchestration.agent_stream import publish_agent_stream_event
-
-            publish_agent_stream_event(
-                "TOOL_RESULT", tool_name=entry["tool"],
-                tool_call_id=str(run_id), status="COMPLETED",
-            )
+        status = "FAILED" if entry["failed"] else "TRUNCATED" if entry["truncated"] else "COMPLETED"
+        self._publish_result(entry, run_id, started, status)
 
     def on_tool_error(self, error, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Record a repository tool call that raised, so the customer can see the step failed.
+
+        Business rules:
+        - The error text and type are never published; only the FAILED outcome, a zero result count, the duration and the bounded target.
+
+        Execution flow:
+        1. Close the open call and read its start time; unknown calls are ignored.
+        2. Mark the trace entry failed with zero results and store it.
+        3. Publish one TOOL_RESULT event with status FAILED.
+
+        Failure cases:
+        - An unknown call publishes nothing; a missing start time omits the duration.
+
+        Side effects:
+        - Appends to the trace and publishes one best-effort stream event.
+        """
         with self._lock:
             entry = self._open.pop(str(run_id), None)
+            started = self._started.pop(str(run_id), None)
         if entry is None:
             return
         entry.update(resultCount=0, truncated=False, failed=True)
         self.record(entry)
+        self._publish_result(entry, run_id, started, "FAILED")
+
+    def _publish_result(self, entry: dict[str, Any], run_id: Any, started: float | None, status: str) -> None:
+        """Business purpose:
+        Publish the customer-safe summary of one finished tool call.
+
+        Business rules:
+        - Status uses the shared activity-outcome values COMPLETED, TRUNCATED and FAILED.
+        - The result count is capped at the contract maximum; the duration is whole milliseconds measured on a monotonic clock.
+        - A bounded target (file path or search text) is added only for file and text-search tools.
+
+        Execution flow:
+        1. Build the bounded data block from the entry's result count and the elapsed time.
+        2. Emit TOOL_RESULT with the tool name, call id, status and data.
+
+        Failure cases:
+        - Publishing is best-effort: with no active stream session the helper does nothing.
+
+        Side effects:
+        - Emits one live stream event; no persistence happens in this process.
+        """
+        from orchestration.agent_stream import publish_agent_stream_event
+
+        count = max(0, int(entry.get("resultCount") or 0))
+        data: dict[str, int | str] = {"result_count": min(count, _TOOL_RESULT_COUNT_CAP)}
+        if started is not None:
+            data["duration_ms"] = max(0, int((time.monotonic() - started) * 1000))
+        target = _activity_target(str(entry["tool"]), entry.get("args"))
+        if target is not None:
+            data["target"] = target
+        publish_agent_stream_event(
+            "TOOL_RESULT", tool_name=entry["tool"],
+            tool_call_id=str(run_id), status=status, data=data,
+        )
 
     def snapshot_and_reset(self) -> tuple[list[dict[str, Any]], int]:
         with self._lock:
             taken, self.entries = self.entries, []
             dropped, self.dropped_entries = self.dropped_entries, 0
             return taken, dropped
+
+    def snapshot(self) -> tuple[list[dict[str, Any]], int]:
+        """Business purpose:
+        Copy executed repository activity for a durable expansion audit without consuming search coverage.
+
+        Business rules:
+        - Preserve recorded order and the dropped-entry count under the same trace lock.
+        - The returned dictionaries are isolated from later trace mutation.
+
+        Execution flow:
+        1. Acquire the trace lock.
+        2. Copy every bounded entry and the dropped counter.
+        3. Return without resetting either collection.
+
+        Failure cases:
+        - An empty trace returns an empty list and zero rather than inventing activity.
+
+        Side effects:
+        - Read-only snapshot of execution-local memory.
+        """
+        with self._lock:
+            return [dict(entry) for entry in self.entries], self.dropped_entries
+
+
+def is_reviewable_human_answer(answer: dict[str, Any]) -> bool:
+    """Business purpose: Recognize unresolved customer input eligible for Root review.
+
+    Business rules:
+    - Only explicit unknowns or uncertainty-held proposals may be reviewed by this path.
+    - Checkpoint and request authority must still be verified by the caller.
+    Execution flow:
+    1. Match the explicit unknown or the API-owned pending uncertainty proposal.
+    Failure cases:
+    - Accepted, contradictory and malformed responses are ineligible.
+    Side effects:
+    - Pure classification; the response remains customer text without fact authority.
+    """
+    if answer.get("doesNotKnow") is True:
+        return "answer" in answer and answer["answer"] is None
+    return (
+        answer.get("doesNotKnow") is False
+        and isinstance(answer.get("answer"), str)
+        and bool(answer["answer"].strip())
+        and isinstance(answer.get("proposalId"), str)
+        and bool(answer["proposalId"])
+        and answer.get("proposalStatus") == "PENDING_REVIEW"
+        and answer.get("guardFailure") == "UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW"
+    )
 
 
 @dataclass
@@ -184,21 +418,189 @@ class RootRun:
     backend: Any
     trace: SearchTrace = field(default_factory=SearchTrace)
     case_revision: int = 0
+    audit_request: dict[str, Any] | None = None
     pins: dict[str, str] = field(default_factory=dict)
+    source_path_prefix: str | None = None
+    # Several pinned repositories: key -> {snapshotId, commit, prefix, fullName, ordinal}. Empty for one repository,
+    # which keeps the original single-repository paths and tool contracts.
+    repositories: dict[str, dict[str, Any]] = field(default_factory=dict)
+    repository_set_digest: str | None = None
+    # Immutable discovery record id -> repository key, learned from the governed per-repository summaries. The API
+    # files each record under one pinned repository; expansions must be audited against that repository only.
+    discovery_record_keys: dict[str, str] = field(default_factory=dict)
     decision_revisions: dict[str, int] = field(default_factory=dict)
+    rejected_decision_signatures: set[str] = field(default_factory=set)
     rule_versions: dict[str, str] = field(default_factory=dict)
     rule_criteria: dict[str, list[str]] = field(default_factory=dict)
+    rule_criterion_details: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
+    # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
+    rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
+    response_language: str = "en"
+    tenant_id: str | None = None
+    prompt_manifest: dict[str, Any] | None = None
+    # Actual registered graph tool names observed on each Root invocation (distinguishes delegation arms).
+    runtime_tool_inventory: list[str] = field(default_factory=list)
+    internal_model_manifests: dict[str, dict[str, Any]] = field(default_factory=dict)
+    used_skill_hashes: dict[str, str] = field(default_factory=dict)
+    human_answer_review_checkpoint_id: str | None = None
+    human_answer_review_request_ids: set[str] = field(default_factory=set)
+
+    def authorize_human_answer_review(self, claim: dict[str, Any], context: dict[str, Any]) -> bool:
+        """Business purpose: Permit investigation of unknown human responses without accepting them as case facts.
+
+        Business rules:
+        - Only an explicit server claim authorizes review on its exact human-wait checkpoint.
+        - Every open request must have a latest unknown answer bound to that checkpoint and no resolved fact.
+        Execution flow:
+        1. Clear prior local review authority and inspect the server claim.
+        2. Validate every open dependency against the authoritative request and answer audit.
+        3. Retain only those request identities and the bound checkpoint for this execution.
+        Failure cases:
+        - Missing authorization returns false; incomplete or mismatched review authority raises before graph resume.
+        Side effects:
+        - Updates execution-local review authority only; creates no fact, answer, decision or lifecycle transition.
+        """
+        self.human_answer_review_checkpoint_id = None
+        self.human_answer_review_request_ids = set()
+        if claim.get("humanAnswerReviewRequired") is not True:
+            return False
+        checkpoint = claim.get("resumeCheckpointId")
+        request_ids = set(context["openHumanRequestIds"])
+        rows = {row["requestId"]: row for row in context.get("humanRequests", [])}
+        if not isinstance(checkpoint, str) or not checkpoint or not request_ids or context["lifecycleState"] != "WAITING_FOR_HUMAN":
+            raise RuntimeError("human answer review lacks bound human-wait authority")
+        for request_id in request_ids:
+            row = rows.get(request_id)
+            answers = row.get("answers", []) if row else []
+            latest = answers[-1] if answers else {}
+            if (not row or row.get("status") != "OPEN" or row.get("resolvedFactId") is not None
+                    or not is_reviewable_human_answer(latest)
+                    or latest.get("checkpointId") != checkpoint or row.get("checkpointId") != checkpoint
+                    or latest.get("requestRevision") != row.get("requestRevision")):
+                raise RuntimeError("human answer review does not match every latest unresolved response")
+        self.human_answer_review_checkpoint_id = checkpoint
+        self.human_answer_review_request_ids = request_ids
+        return True
+
+    @property
+    def multi(self) -> bool:
+        """Business purpose: Tell the Root tools whether paths must name a repository.
+
+        Business rules:
+        - Only an API context that pins several repositories switches the Root to repository-qualified paths.
+        - One repository keeps the original paths and tool contracts.
+
+        Execution flow:
+        1. Count the repositories adopted from the API context.
+
+        Failure cases:
+        - No failure path: before a context is adopted the answer is simply false.
+
+        Side effects:
+        - Pure computation: it reads no sandbox state and writes nothing.
+        """
+        return len(self.repositories) > 1
+
+    def _adopt_repository_set(self, context: dict[str, Any]) -> None:
+        """Business purpose: Bind this Root to the exact repositories the API pinned, and keep that set fixed.
+
+        Business rules:
+        - Only an API context listing several repositories switches the Root to repository-qualified paths.
+        - The pinned set is immutable within an execution: a different digest, key set, commit or source scope fails closed.
+
+        Execution flow:
+        1. Parse the pinned repositories of a multi-repository context.
+        2. Compare them with any set this execution already adopted.
+        3. Store the set and its digest.
+
+        Failure cases:
+        - A malformed set, or one that changes within the execution, raises before further retrieval.
+
+        Side effects:
+        - Updates this run's in-memory repository map only.
+        """
+        listed = context.get("repositories")
+        if not isinstance(listed, list) or len(listed) < 2:
+            if self.repositories:
+                raise RuntimeError("assessment repository set changed within the Root execution")
+            return
+        pins = repository_pins_from_context(context)
+        digest = repository_set_digest(pins)
+        adopted = {
+            pin.key: {
+                "snapshotId": pin.snapshot_id,
+                "commit": pin.commit_sha,
+                "prefix": pin.source_path_prefix,
+                "fullName": pin.full_name,
+                "ordinal": pin.ordinal,
+            }
+            for pin in pins
+        }
+        declared = context.get("repositorySetDigest")
+        if isinstance(declared, str) and declared != digest:
+            raise RuntimeError("assessment repository set digest does not match its pinned repositories")
+        if self.repositories and (self.repositories != adopted or self.repository_set_digest != digest):
+            raise RuntimeError("assessment repository set changed within the Root execution")
+        self.repositories = adopted
+        self.repository_set_digest = digest
 
     def adopt_context(self, context: dict[str, Any]) -> None:
-        self.case_revision = int(context["caseRevision"])
-        self.pins = {
+        """Business purpose: Bind one leased Root to the latest server-owned scope and decision revision.
+
+        Business rules:
+        - Selected rule IDs and pins come only from API context; previous model memory grants no scope.
+        - Only initially absent/null audit metadata retains legacy full-rule scope; malformed or disappearing bound authority fails closed.
+        - Missing source prefix retains the full repository; an adopted prefix is immutable within this execution.
+        Execution flow:
+        1. Validate current request identity, explicit selection and optional source prefix, then save case revision and request.
+        2. Bind pins and covered rule versions.
+        3. Resolve response language.
+        Failure cases:
+        - Missing pins, malformed request metadata or revision, and a changed source prefix fail before further retrieval.
+        Side effects:
+        - Updates this run's in-memory caches only; no persisted audit record changes.
+        """
+        audit_request = context.get("auditRequest")
+        if self.audit_request is not None and audit_request is None:
+            raise RuntimeError("audit request scope disappeared within the Root execution")
+        if audit_request is not None:
+            if (not isinstance(audit_request, dict)
+                    or not isinstance(audit_request.get("requestId"), str) or not audit_request["requestId"]
+                    or audit_request.get("scopeMode") not in {"SELECTED_RULES", "FULL_RULE_SET"}
+                    or not isinstance(audit_request.get("status"), str) or not audit_request["status"]
+                    or not isinstance(audit_request.get("selectedRuleIds"), list) or not audit_request["selectedRuleIds"]
+                    or any(not isinstance(rule_id, str) or not rule_id for rule_id in audit_request["selectedRuleIds"])):
+                raise RuntimeError("audit request metadata does not define an authorized rule scope")
+        source_path_prefix = validate_source_path_prefix(context.get("sourcePathPrefix"))
+        if context.get("assessmentId") is not None and context.get("assessmentId") != self.assessment_id:
+            raise RuntimeError("assessment context identity does not match the Root execution")
+        incoming_tenant = context.get("tenantId") or context.get("workspaceId") or context.get("ownerId")
+        if incoming_tenant is not None and (not isinstance(incoming_tenant, str) or not incoming_tenant.strip()):
+            raise RuntimeError("assessment tenant scope metadata is malformed")
+        if self.tenant_id is not None and incoming_tenant != self.tenant_id:
+            raise RuntimeError("assessment tenant scope changed within the Root execution")
+        if incoming_tenant is not None:
+            self.tenant_id = str(incoming_tenant).strip()
+        if self.pins and self.source_path_prefix != source_path_prefix:
+            raise RuntimeError("assessment source scope changed within the Root execution")
+        new_pins = {
             "ruleSetVersionId": context["ruleSetVersionId"],
             "repositorySnapshotId": context["repositorySnapshotId"],
             "repositoryCommit": context["repositoryCommit"],
         }
+        if self.pins and any(self.pins.get(key) != val for key, val in new_pins.items()):
+            raise RuntimeError("assessment pins changed within the Root execution")
+        self.source_path_prefix = source_path_prefix
+        self.case_revision = int(context["caseRevision"])
+        self.audit_request = audit_request
+        self._adopt_repository_set(context)
+        self.pins = new_pins
+        if self.repository_set_digest:
+            self.pins["repositorySetDigest"] = self.repository_set_digest
         for row in context.get("coverage", []):
             self.decision_revisions[row["assessmentRuleId"]] = int(row["decisionRevision"])
             self.rule_versions[row["assessmentRuleId"]] = row["assessmentRuleVersion"]
+        # Refreshing case data preserves the output language selected by the runner.
 
 
 # ---- argument schemas (semantic content only) ---------------------------------------------------
@@ -221,7 +623,12 @@ class RecordSearchCoverageArgs(_Args):
     )
     known_gaps: list[str] = Field(
         default_factory=list,
-        description="Root-authored caveats about what searches could not cover; not proof a search ran.",
+        description=(
+            "Root-authored caveats about what searches could not cover. "
+            "IMPORTANT: Leave this empty [] when recording search coverage to support a rule decision. "
+            "Any entry in known_gaps marks coverage as incomplete and causes submit_rule_decision "
+            "to reject the decision with SEARCH_COVERAGE_INCOMPLETE. Put negative findings into rule rationale or accept_case_fact, not here."
+        ),
     )
     direct_source_fallbacks: list[dict[str, str]] = Field(
         default_factory=list,
@@ -243,6 +650,111 @@ class GetRuleArgs(_Args):
     assessment_rule_id: str
 
 
+class GetPinnedRuleSetArgs(_Args):
+    offset: int = Field(default=0, ge=0, description="Catalog offset; follow nextOffset until null to discover every rule.")
+    limit: int = Field(default=10, ge=1, le=50, description="Maximum summaries requested; the response byte bound may return fewer. Follow actual nextOffset and use get_assessment_rule for full details.")
+
+
+class GetAssessmentRuleDetailArgs(GetRuleArgs):
+    detail_token: str = Field(pattern=r"^[0-9a-f]{64}$", description="detailToken returned by an oversized get_assessment_rule result.")
+    pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER, description="Exact JSON pointer from a detail index; empty selects the complete rule payload.")
+    offset: int = Field(default=0, ge=0, description="Follow nextOffset: entry index for indexes, Unicode code-point index for fragments.")
+    max_items: int = Field(default=10, ge=1, le=20, description="Maximum direct entries/items; nested VALUE content remains subject to the response byte bound.")
+    max_chars: int = Field(default=2000, ge=1, le=4000, description="Maximum Unicode code points for a direct string or JSON fragment; the response byte bound may shorten the page.")
+
+
+class GetAssessmentCoverageArgs(_Args):
+    snapshot_token: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="coverageSummary.snapshotToken from get_assessment_context; a stale snapshot must be reloaded.",
+    )
+    offset: int = Field(default=0, ge=0, description="Start at zero, then follow nextOffset until null for complete coverage.")
+    limit: int = Field(
+        default=_COVERAGE_DEFAULT_PAGE_SIZE, ge=1, le=_COVERAGE_MAX_PAGE_SIZE,
+        description="Maximum coverage rows in this page; partial pages never establish assessment completion.",
+    )
+
+
+class GetAssessmentContextPageArgs(_Args):
+    snapshot_token: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="contextCollections.snapshotToken from get_assessment_context; reload context when stale.",
+    )
+    collection: Literal["facts", "evidence", "humanRequests", "openHumanRequestIds"]
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=_CONTEXT_DEFAULT_PAGE_SIZE, ge=1, le=_CONTEXT_MAX_PAGE_SIZE)
+
+
+class GetAssessmentContextDetailArgs(_Args):
+    snapshot_token: str = Field(pattern=r"^[0-9a-f]{64}$")
+    collection: Literal["facts", "evidence", "humanRequests"]
+    index: int = Field(ge=0, description="detailIndex returned by get_assessment_context_page.")
+    pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER)
+    offset: int = Field(default=0, ge=0)
+    max_items: int = Field(default=10, ge=1, le=20)
+    max_chars: int = Field(default=2000, ge=1, le=4000)
+
+
+class GetRepositoryDiscoveryRangesArgs(_Args):
+    record_id: str
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(
+        default=_DISCOVERY_DEFAULT_PAGE_SIZE,
+        ge=1,
+        le=_DISCOVERY_MAX_PAGE_SIZE,
+    )
+
+
+class GetRepositoryDiscoveryDetailsArgs(_Args):
+    record_id: str
+    collection: Literal[
+        "AI_USE_CASES", "RULE_CANDIDATES", "KNOWN_GAPS", "UNSUPPORTED_LANGUAGES", "UNRESOLVED_CALLS"
+    ]
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(
+        default=_DISCOVERY_DEFAULT_PAGE_SIZE,
+        ge=1,
+        le=_DISCOVERY_MAX_PAGE_SIZE,
+    )
+
+
+class RecordRepositoryDiscoveryExpansionArgs(_Args):
+    record_id: str = Field(description="recordId from repositoryDiscovery.")
+    content_digest: str = Field(
+        pattern=r"^sha256:[a-f0-9]{64}$",
+        description="Exact contentDigest returned for the immutable discovery record.",
+    )
+    reason_code: Literal[
+        "MISSING_SUPPORT",
+        "INCOMPLETE_CALL_CHAIN",
+        "COUNTER_EVIDENCE_SEARCH",
+        "UNKNOWN_RUNTIME_CONFIGURATION",
+        "BOUNDED_NEGATIVE_CLAIM",
+        "SCANNER_COVERAGE_GAP",
+    ]
+    reason: str = Field(min_length=1, max_length=1000)
+    assessment_rule_ids: list[str] = Field(default_factory=list, max_length=100)
+    priority_range_ids: list[str] = Field(default_factory=list, max_length=1000)
+
+
+class GetHumanRequestResumePageArgs(_Args):
+    snapshot_token: str = Field(
+        pattern=r"^[0-9a-f]{64}$",
+        description="contextSnapshotToken returned by HITL continuation; reload/resume when stale.",
+    )
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(
+        default=_HITL_RESUME_DEFAULT_PAGE_SIZE,
+        ge=1,
+        le=_HITL_RESUME_MAX_PAGE_SIZE,
+        description="Maximum request identity rows; byte budget may return fewer.",
+    )
+
+
+class GetRuleDecisionArgs(GetRuleArgs):
+    revision: int | None = Field(default=None, ge=0, description="Exact historical decision revision; omit for the newest packet.")
+
+
 class DecisionReference(_Args):
     type: Literal["ASSESSMENT_EVIDENCE", "CONFIRMED_FACT"]
     id: str = Field(description="evidenceId or factId returned by the governed tools.")
@@ -255,27 +767,156 @@ class CriterionDecisionArgs(_Args):
     references: list[DecisionReference] = Field(min_length=1)
 
 
+class ApplicabilityBasisArgs(_Args):
+    legal_requirement_id: str = Field(description="LegalRequirement that states the element.")
+    kind: Literal["OPERATIVE_SCOPE", "APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION"]
+    index: int = Field(ge=0, description="Position of the element in that list, as returned by get_assessment_rule.")
+    finding: Literal["ESTABLISHED", "REFUTED", "NOT_ESTABLISHED"] = Field(
+        description=(
+            "ESTABLISHED requires affirmative support for the element. REFUTED requires an affirmative counterfact "
+            "that makes the element false; absence of proof, unknown operations or an unverified deployment are "
+            "NOT_ESTABLISHED, never REFUTED. A fact about the benchmark tester does not establish who operates "
+            "the assessed software or that no operator exists."
+        )
+    )
+    rationale: str = Field(min_length=1, description="Why the cited evidence/facts bear on THIS element of THIS rule.")
+    references: list[DecisionReference] = Field(
+        default_factory=list, description="Evidence/facts behind an ESTABLISHED or REFUTED finding."
+    )
+
+
+class ConditionRefArgs(_Args):
+    legal_requirement_id: str
+    kind: Literal["OPERATIVE_SCOPE", "APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION"]
+    index: int = Field(ge=0)
+
+
+class LoadAssessmentSkillArgs(_Args):
+    name: str = Field(description="Exact registered skill name, not a source path.")
+
+
+class ReadLegalSourceArgs(_Args):
+    document_id: str = Field(description="documentId of a provision, as listed in the rule's legalSources.")
+    locator: str = Field(description="locator of that provision.")
+
+
+class SearchLegalSourceArgs(_Args):
+    query: str = Field(min_length=2, max_length=200, description="Words that must all occur in the provision text.")
+
+
 class SubmitDecisionArgs(_Args):
     assessment_rule_id: str
     applicability: Literal["APPLICABLE", "NOT_APPLICABLE"]
     rationale: str = Field(min_length=1)
     legal_context_ids: list[str] = Field(min_length=1, description="LegalRequirement IDs relied on.")
     references: list[DecisionReference] = Field(min_length=1)
+    applicability_basis: list[ApplicabilityBasisArgs] = Field(
+        default_factory=list,
+        description=(
+            "Findings for every OPERATIVE_SCOPE, plus material conditions, qualifiers and exceptions. "
+            "ALL requires every necessary condition established; one affirmative counterfact refutes a necessary conjunction. "
+            "ANY is satisfied by an established alternative unless materialConditionIndices separately requires an unestablished index; "
+            "all alternatives must be affirmatively refuted to defeat ANY. "
+            "Check materialConditionIndices, scope, qualifiers and exceptions independently: the API validator requires every materialConditionIndices "
+            "entry ESTABLISHED for APPLICABLE regardless of connector. NOT_ESTABLISHED is neither true nor false and blocks a verdict when decisive. "
+            "If the source predicate cannot be represented under the API contract, preserve unresolved and report the limitation. "
+            "Do not guess missing connectors. Reference affirmative findings. "
+            "UNCONDITIONAL does not establish actor or deployment; technical capability does not establish actual operations."
+        ),
+    )
     criteria: list[CriterionDecisionArgs] = Field(
         default_factory=list, description="Every criterion, when APPLICABLE; empty when NOT_APPLICABLE."
     )
     compliance: Literal["COMPLIANT", "NON_COMPLIANT"] | None = None
 
 
+class HumanRequestDependencyArgs(_Args):
+    assessment_rule_id: str
+    criterion_ids: list[str] = Field(default_factory=list)
+
+
+class FactNeedSubjectArgs(_Args):
+    kind: Literal["ORGANIZATION", "DEPLOYMENT", "AI_SYSTEM", "USE_CASE", "MODEL", "DATASET", "CONTROL", "OTHER"]
+    key: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
+
+
+class FactNeedEnvironmentArgs(_Args):
+    kind: Literal["PRODUCTION", "STAGING", "DEVELOPMENT", "TEST", "ALL", "UNKNOWN"]
+    deployment_key: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
+
+
+class FactNeedTimeframeArgs(_Args):
+    kind: Literal["CURRENT", "AT_TIME", "RANGE", "ALL_TIME"]
+    from_time: str | None = None
+    to_time: str | None = None
+
+
+class FactNeedValueSchemaArgs(_Args):
+    kind: Literal["TEXT", "BOOLEAN", "INTEGER", "NUMBER", "DATE", "DATE_TIME", "ENUM", "JSON"]
+    schema_version: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
+    allowed_values: list[str] = Field(default_factory=list, max_length=100)
+
+
+class FactNeedDiscoveryRefArgs(_Args):
+    record_id: str = Field(description="Exact recordId from repositoryDiscovery.")
+    content_digest: str = Field(
+        pattern=r"^sha256:[a-f0-9]{64}$",
+        description="Exact contentDigest for the immutable discovery record.",
+    )
+
+
+class FactNeedArgs(_Args):
+    subject: FactNeedSubjectArgs
+    predicate: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
+    operational_scope: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$", max_length=300)
+    environment: FactNeedEnvironmentArgs
+    timeframe: FactNeedTimeframeArgs
+    value_schema: FactNeedValueSchemaArgs
+    source_investigation_attempts: list[str] = Field(min_length=1, max_length=100)
+    accepted_evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+    investigation_discovery_refs: list[FactNeedDiscoveryRefArgs] = Field(
+        default_factory=list,
+        max_length=20,
+        description=(
+            "Immutable discovery records containing investigated_range_ids; required when range IDs are supplied."
+        ),
+    )
+    investigated_range_ids: list[str] = Field(default_factory=list, max_length=500)
+
+
+class ReportExistingUnresolvableHumanFactArgs(_Args):
+    request_id: str = Field(min_length=1, description="Existing requestId from governed humanRequests context.")
+    unavailability_rationale: str = Field(min_length=1, description="Why accepted evidence proves permanent unavailability; UNKNOWN alone is insufficient.")
+    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence supporting permanent unavailability.")
+
+
 class OpenHumanRequestArgs(_Args):
     assessment_rule_id: str
     criterion_ids: list[str] = Field(default_factory=list)
+    dependencies: list[HumanRequestDependencyArgs] = Field(default_factory=list, description="Other rule/criterion dependencies on this same material fact.")
+    source_request_id: str | None = Field(default=None, description="Explicit existing request identity for server-validated sharing of the exact same fact.")
+    fact_need: FactNeedArgs | None = None
     question: str = Field(min_length=1, description="Customer-safe wording; no file paths, hashes or internal IDs.")
     unresolved_fact: str = Field(min_length=1)
     decision_impact: list[str] = Field(min_length=1)
     resolution_attempts: list[str] = Field(min_length=1, description="How you already tried to settle it from sources.")
     control_type: str = "FREE_TEXT"
     choices: list[dict[str, str]] = Field(default_factory=list, description="[{value, label}] when a fixed set applies.")
+    condition_ref: ConditionRefArgs | None = Field(
+        default=None,
+        description=(
+            "The source-stated element of this rule the fact bears on. A request needs this or criterion_ids: "
+            "ask for a fact that settles that element, never for a legal verdict."
+        ),
+    )
+
+
+class OpenHumanRequestsBatchArgs(_Args):
+    requests: list[OpenHumanRequestArgs] = Field(
+        min_length=1,
+        max_length=20,
+        description="Batch of 1 to 20 material missing fact questions to open atomically.",
+    )
 
 
 class ReportUnresolvableHumanFactArgs(OpenHumanRequestArgs):
@@ -283,10 +924,157 @@ class ReportUnresolvableHumanFactArgs(OpenHumanRequestArgs):
     evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs supporting the unavailability claim.")
 
 
+def _fact_need_payload(value: FactNeedArgs | dict[str, Any] | None) -> dict[str, Any] | None:
+    """Business purpose:
+    Convert one model-facing semantic FactNeed into the strict API contract without using question wording as identity.
+
+    Business rules:
+    - Every tenant/assessment boundary is added by the API; the model supplies only typed subject, scope, environment, timeframe and value schema.
+    - Investigation attempts, immutable discovery coordinates and accepted references remain provenance, not semantic identity or accepted facts.
+
+    Execution flow:
+    1. Validate the complete model value through the FactNeed argument schema.
+    2. Translate snake-case tool fields and discovery coordinates into the API's canonical field names.
+    3. Return None only when the legacy-compatible caller omitted a FactNeed.
+
+    Failure cases:
+    - Malformed subject keys, missing investigation attempts or invalid nested values raise ordinary tool validation feedback.
+
+    Side effects:
+    - Pure in-memory projection; creates no question, fact, evidence or audit scope.
+    """
+    if value is None:
+        return None
+    need = value if isinstance(value, FactNeedArgs) else FactNeedArgs.model_validate(value)
+    return {
+        "subject": {"kind": need.subject.kind, "key": need.subject.key},
+        "predicate": need.predicate,
+        "operationalScope": need.operational_scope,
+        "environment": {
+            "kind": need.environment.kind,
+            "deploymentKey": need.environment.deployment_key,
+        },
+        "timeframe": {
+            "kind": need.timeframe.kind,
+            "from": need.timeframe.from_time,
+            "to": need.timeframe.to_time,
+        },
+        "valueSchema": {
+            "kind": need.value_schema.kind,
+            "schemaVersion": need.value_schema.schema_version,
+            "allowedValues": need.value_schema.allowed_values,
+        },
+        "sourceInvestigationAttempts": need.source_investigation_attempts,
+        "acceptedEvidenceIds": need.accepted_evidence_ids,
+        "investigationDiscoveryRefs": [
+            {
+                "recordId": ref.record_id,
+                "contentDigest": ref.content_digest,
+            }
+            for ref in need.investigation_discovery_refs
+        ],
+        "investigatedRangeIds": need.investigated_range_ids,
+    }
+
+
+class RiskDimensionProposalArgs(_Args):
+    level: Literal["LOW", "MEDIUM", "HIGH"]
+    rationale: str = Field(min_length=1, description="Explain this dimension from the specific accepted evidence, including contrary evidence. Do not invent operating facts.")
+    fact_ids: list[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence IDs already bound to this rule's current decision. Search coverage alone is insufficient.")
+
+
+class FindingRiskProposalArgs(_Args):
+    impact: RiskDimensionProposalArgs
+    exposure: RiskDimensionProposalArgs
+
+
+class StatutoryRiskLegalRefArgs(_Args):
+    document_id: str
+    locator: str
+    content_sha256: str
+
+
+class StatutoryRiskPredicateArgs(_Args):
+    finding: Literal["ESTABLISHED", "REFUTED", "UNKNOWN"]
+    rationale: str = Field(min_length=1)
+    evidence_ids: list[str] = Field(default_factory=list)
+    legal_refs: list[StatutoryRiskLegalRefArgs] = Field(default_factory=list)
+
+
+class CatalogueRiskRowArgs(_Args):
+    row_id: str
+    predicate: StatutoryRiskPredicateArgs
+
+
+class StatutoryRiskArgs(_Args):
+    is_ai_system: StatutoryRiskPredicateArgs
+    catalogue_rows: list[CatalogueRiskRowArgs] = Field(max_length=46)
+    medium_risk_condition: StatutoryRiskPredicateArgs
+    medium_risk_exclusion: StatutoryRiskPredicateArgs
+
+
+class RiskPhaseFindingArgs(_Args):
+    assessment_rule_id: str
+    risk_basis: FindingRiskProposalArgs | None
+
+
+class RiskPhaseSubmissionArgs(_Args):
+    token: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    findings: list[RiskPhaseFindingArgs]
+    statutory: StatutoryRiskArgs
+
+
+class RequestFinalizationArgs(_Args):
+    risk_assessment: RiskPhaseSubmissionArgs | None = None
+
+
+def _risk_wire(value: BaseModel) -> dict[str, Any]:
+    """Business purpose: Serialize typed risk reasoning into the server's camel-case contract.
+
+    Business rules:
+    - Preserves model-authored text and explicit nulls without supplying a final severity or source authority.
+
+    Execution flow:
+    1. Dump validated Pydantic model fields in JSON mode.
+    2. Recursively map snake-case keys to camelCase via `camel`.
+
+    Failure cases:
+    - Invalid input models are rejected by Pydantic validation before serialization.
+
+    Side effects:
+    - Pure read-only in-memory dictionary conversion with no network or disk calls.
+    """
+    def camel(item: Any) -> Any:
+        """Business purpose: Recursively convert snake-case mapping keys to camelCase for the risk API contract.
+
+        Business rules:
+        - Converts mapping keys recursively while preserving list element ordering and primitive scalar values.
+
+        Execution flow:
+        1. Transform dictionary keys from underscore-delimited tokens into camelCase and recurse on values.
+        2. Recurse over list items and return scalars unchanged.
+
+        Failure cases:
+        - Non-string dictionary keys are avoided by typed Pydantic dumps and raise if passed unexpectedly.
+
+        Side effects:
+        - Pure recursive value transformation with no shared state mutation.
+        """
+        if isinstance(item, dict):
+            return {"".join(part if index == 0 else part.title() for index, part in enumerate(key.split("_"))): camel(child)
+                    for key, child in item.items()}
+        if isinstance(item, list):
+            return [camel(child) for child in item]
+        return item
+    return camel(value.model_dump(mode="json"))
+
+
 class FinalReportFindingArgs(_Args):
     assessment_rule_id: str
     summary: str = Field(min_length=1)
     recommendations: list[str] = Field(default_factory=list)
+    risk_basis: FindingRiskProposalArgs | None = Field(default=None, description="For confirmed non-compliance, reason about impact and exposure separately using existing accepted evidence. Null if materially unresolved or not a finding. Never ask the customer to rate risk.")
 
 
 class SubmitFinalReportArgs(_Args):
@@ -298,19 +1086,572 @@ class SubmitFinalReportArgs(_Args):
 
 
 def _failure(error: AssessmentApiError) -> dict[str, Any]:
+    """Business purpose: Transform an API error into structured model feedback with actionable remediation hints.
+
+    Business rules:
+    - Retain authoritative API error code, failures, and correlation metadata without leaking credentials.
+    - Provide specific correction hints for domain validation failures like SEARCH_COVERAGE_INCOMPLETE.
+
+    Execution flow:
+    1. Parse reported validation failure codes and items from the error metadata.
+    2. Construct specific hints for known domain validator rejections or default to context reload.
+    3. Return the standard structured failure envelope.
+
+    Failure cases:
+    - Malformed or missing failure metadata falls back to the generic non-retryable hint.
+
+    Side effects:
+    - Pure dictionary construction; no external state mutations.
+    """
     failures = [
         item for item in str(error.meta.get("failures", "")).split(",") if item
     ]
+    hint = "Call get_assessment_context to reload server state, then correct and resubmit."
+    if any("SEARCH_COVERAGE_INCOMPLETE" in f for f in failures):
+        hint = (
+            "Evidence is rejected with SEARCH_COVERAGE_INCOMPLETE because knownGaps was not empty or queries were truncated. "
+            "Re-record search coverage with known_gaps=[] after running complete searches across the scoped codebase, then cite the new evidence ID."
+        )
+    elif error.retryable:
+        hint = "Transient server error; retry the same call."
     return {
         "ok": False,
         "code": error.code,
         "retryable": error.retryable,
         **({"failures": failures} if failures else {}),
         **{k: v for k, v in error.meta.items() if k != "failures"},
-        "hint": "Call get_assessment_context to reload server state, then correct and resubmit."
-        if not error.retryable
-        else "Transient server error; retry the same call.",
+        "hint": hint,
     }
+
+
+def _validation_feedback(error: ValidationError) -> str:
+    """Rejected arguments are correction feedback, like a DecisionValidator rejection, not a failed run.
+
+    Field paths and messages only, never the model's argument values.
+    """
+    problems = [f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}" for item in error.errors()[:8]]
+    return json.dumps(
+        {
+            "ok": False,
+            "code": "INVALID_TOOL_ARGUMENTS",
+            "retryable": False,
+            "problems": problems,
+            "hint": "Correct the listed arguments (cite evidence or reload context first when one is missing) and call the tool again.",
+        },
+        ensure_ascii=False,
+    )
+
+
+# The three lists of a LegalRequirement that state, in the legal source's own words, when a duty reaches a system.
+_ELEMENT_LISTS = (
+    ("APPLICABILITY_CONDITION", "applicabilityConditions"),
+    ("QUALIFIER", "qualifiers"),
+    ("EXCEPTION", "exceptions"),
+)
+
+
+def _applicability_elements(requirements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Business purpose: Address every source-stated applicability element using the identifiers enforced by the decision API.
+
+    Business rules:
+    - Preserve each linked requirement, element kind and original zero-based position; do not infer applicability.
+    - Operative scope exposes the pinned actor/action rather than treating UNCONDITIONAL as proof of an operator.
+    Execution flow:
+    1. Enumerate the configured source element lists and operative propositions for each linked requirement.
+    2. Return their exact text together with requirement, kind and index.
+    Failure cases:
+    - Absent element lists produce no entries; malformed required identities propagate to the caller.
+    Side effects:
+    - Pure projection; no facts, applicability findings or decisions are persisted.
+    """
+    listed = [
+        {"legalRequirementId": requirement["legalRequirementId"], "kind": kind, "index": index, "text": text}
+        for requirement in requirements
+        for kind, key in _ELEMENT_LISTS
+        for index, text in enumerate(requirement.get(key) or [])
+    ]
+    return listed + [
+        {"legalRequirementId": requirement["legalRequirementId"], "kind": "OPERATIVE_SCOPE", "index": index,
+         "text": (f"Actor: {operative['actor']}\nOperative provision: {operative['action']}\n"
+                  "Establish the addressee and regulated factual scope, not fulfillment of this duty; assess fulfillment in criteria."),
+         "sourceRefs": operative.get("sourceRefs", [])}
+        for requirement in requirements
+        for index, operative in enumerate(requirement.get("operativePropositions") or [])
+    ]
+
+
+def _source_evidence_path(run: RootRun, value: Any) -> str | None:
+    """Business purpose: Bind a source observation to the selected repository path without aliases.
+
+    Business rules:
+    - Scoped evidence permits the native virtual leading slash but no other path rewriting.
+    - Legacy full-repository runs retain their existing path interpretation.
+
+    Execution flow:
+    1. Obtain the repository-relative path used by the evidence API.
+    2. Verify scoped input is canonical and lies within the immutable selected prefix.
+
+    Failure cases:
+    - Out-of-scope or ambiguous scoped input returns none before source I/O or evidence creation.
+
+    Side effects:
+    - Pure validation; creates no source read, search trace or accepted evidence.
+    """
+    normalized = _repo_path(value)
+    if run.source_path_prefix is None:
+        return normalized
+    literal = value[1:] if isinstance(value, str) and value.startswith("/") else value
+    if literal != normalized or not source_path_in_scope(normalized, run.source_path_prefix):
+        return None
+    return normalized
+
+
+def _locate_source(run: RootRun, value: Any) -> tuple[str, str] | None:
+    """Business purpose: Resolve a repository-qualified path of a multi-repository assessment to the repository
+    it belongs to and the path inside that repository, so every source observation is judged against that
+    repository's own boundary.
+
+    Business rules:
+    - The first path segment must be the key of a repository pinned to this assessment; there is no default repository.
+    - The remainder must be a canonical repository path inside that repository's immutable source prefix; a
+      directory root is the dot path.
+    - A path naming no repository (for example the filesystem root) belongs to none and is never accepted here.
+
+    Execution flow:
+    1. Normalise the path and split off the repository key.
+    2. Verify the key is pinned and the remainder lies within that repository's source prefix.
+
+    Failure cases:
+    - Keys that are not pinned, ambiguous paths and out-of-prefix paths yield no location, so the caller refuses the call before any source I/O.
+
+    Side effects:
+    - Pure validation; creates no read, trace or evidence.
+    """
+    if not isinstance(value, str):
+        return None
+    literal = value[1:] if value.startswith("/") else value
+    normalized = _repo_path(value)
+    if normalized == "." or literal.rstrip("/") != normalized.rstrip("/"):
+        return None
+    key, _, rest = normalized.partition("/")
+    pin = run.repositories.get(key)
+    if pin is None:
+        return None
+    rest = rest or "."
+    prefix = pin["prefix"]
+    if rest == ".":
+        # A whole-repository directory scope is only allowed when the repository is not limited to a subdirectory.
+        return (key, ".") if prefix is None else None
+    if not source_path_in_scope(rest, prefix):
+        return None
+    return key, rest
+
+
+def _record_multi_repository_coverage(
+    run: RootRun,
+    client: AssessmentRuntimeClient,
+    inspected_entry_points: list[str] | None,
+    known_gaps: list[str] | None,
+    direct_source_fallbacks: list[dict[str, str]] | None,
+) -> dict[str, Any]:
+    """Business purpose: Record what the Root actually searched and read in each pinned repository, as one
+    authenticated coverage record per repository, so a conclusion that spans repositories can cite the coverage
+    of every repository it rests on.
+
+    Business rules:
+    - Coverage is attributed from the runtime trace, never from model claims: a path belongs to the repository named
+      by its first segment, a graph query or a search at the filesystem root to every
+      pinned repository.
+    - Every attributed path must lie inside that repository's immutable source prefix; an out-of-scope trace is
+      rejected before anything is submitted.
+    - Entry points and direct-source fallbacks count only for files the trace shows were read in that repository.
+    - Root-authored caveats and trace limitations apply to every repository record, and the trace is consumed only
+      after all scope guards pass.
+
+    Execution flow:
+    1. Validate the supplied paths and the repository metadata of every repository the trace touched.
+    2. Group the executed searches and reads by repository, bounding each list.
+    3. Submit one coverage record per repository touched and return their evidence identifiers.
+
+    Failure cases:
+    - No activity, unknown repository keys or out-of-scope paths return repair feedback and keep the trace.
+    - A conflicting runtime scope stops the operation; truncated traces remain explicit known gaps.
+
+    Side effects:
+    - Consumes the execution-local trace and submits coverage records only after every guard passes.
+    """
+    keys = list(run.repositories)
+    limits = 200
+    outside = {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "repositoryKeys": keys,
+               "hint": f"Address files as /<repositoryKey>/<path> with a pinned key ({_repository_keys_hint(run)}) and stay inside that repository's source directory."}
+    supplied = [*(inspected_entry_points or []), *(item.get("path") for item in (direct_source_fallbacks or []))]
+    if any(_locate_source(run, value) is None for value in supplied):
+        return outside
+    entries, dropped_count = run.trace.snapshot()
+    buckets: dict[str, dict[str, Any]] = {
+        key: {"scopes": {}, "queries": [], "read_paths": set(), "gaps": []} for key in keys
+    }
+
+    def target_keys(entry: dict[str, Any]) -> list[tuple[str, str | None]] | None:
+        """Business purpose: Decide which pinned repositories a traced search or read actually touched, so coverage is attributed from what ran and not from what the model claims.
+
+        Business rules:
+        - A read belongs to the repository named by its path.
+        - A search at the filesystem root covers every pinned repository inside its source directory.
+        - A graph query covers every pinned repository, because the graph spans the shared root.
+        - A path outside every pinned repository or source directory is not attributable.
+
+        Execution flow:
+        1. Resolve the operation's path or repository argument.
+        2. Return the repository and in-repository path pairs it covers.
+
+        Failure cases:
+        - An unattributable path returns the out-of-scope signal so the whole coverage record is refused before submission.
+
+        Side effects:
+        - Reads the in-memory trace entry only.
+        """
+        args = entry.get("args") or {}
+        tool = entry["tool"]
+        if tool in _READ_TOOLS:
+            located = _locate_source(run, args.get("file_path") or args.get("path"))
+            return None if located is None else [located]
+        if tool in {"ls", "glob", "grep"}:
+            raw = args.get("path") or args.get("directory") or "/"
+            if _repo_path(raw) == ".":
+                # A search from the filesystem root covers every pinned repository (inside its source prefix).
+                return [(key, run.repositories[key]["prefix"] or ".") for key in keys]
+            located = _locate_source(run, raw)
+            if located is None:
+                prefix_dir = _repo_path(raw).partition("/")[0]
+                pin = run.repositories.get(prefix_dir)
+                rest = _repo_path(raw).partition("/")[2] or "."
+                # A directory above a limited repository's prefix is still a legitimate search start.
+                if pin and pin["prefix"] is not None and rest != "." and pin["prefix"].startswith(rest.rstrip("/") + "/"):
+                    return [(prefix_dir, pin["prefix"])]
+                return None
+            return [located]
+        # The graph covers the shared repositories root, so a graph query covers every pinned repository.
+        return [(key, run.repositories[key]["prefix"]) for key in keys]
+
+    touched: set[str] = set()
+    for entry in entries:
+        targets = target_keys(entry)
+        if targets is None:
+            return outside
+        tool = entry["tool"]
+        args = entry.get("args") or {}
+        if not targets:
+            for bucket in buckets.values():
+                bucket["gaps"].append(f"The {tool} search named no pinned repository, so it is not attributed to any.")
+            continue
+        for key, path in targets:
+            bucket = buckets[key]
+            touched.add(key)
+            if tool in _READ_TOOLS:
+                if entry.get("failed"):
+                    bucket["gaps"].append(f"The {tool} read did not return a usable result.")
+                    continue
+                bucket["read_paths"].add(path)
+                bucket["scopes"][(_SCOPE_FILE, path)] = None
+                continue
+            if tool in {"ls", "glob", "grep"}:
+                bucket["scopes"][(_SCOPE_DIRECTORY, path or ".")] = None
+            else:
+                bucket["scopes"][(_SCOPE_GRAPH, path or ".")] = None
+            bucket["queries"].append({
+                "tool": tool,
+                "query": str(args.get("pattern") or args.get("query") or args.get("name_pattern") or entry.get("input") or tool)[:500],
+                "resultCount": int(entry.get("resultCount", 0)),
+                "truncated": bool(entry.get("truncated", False)),
+            })
+            if entry.get("failed"):
+                bucket["gaps"].append(f"The {tool} search did not return a usable result.")
+    if not touched:
+        return {"ok": False, "code": "NO_SEARCH_ACTIVITY", "hint": "Run searches before recording coverage."}
+    for key in touched:
+        if run.repositories[key]["prefix"] is not None:
+            _repository_view_of(run, key)
+    run.trace.snapshot_and_reset()
+    shared_gaps = [str(gap)[:2000] for gap in (known_gaps or [])]
+    if dropped_count:
+        shared_gaps.append(f"Search trace omitted {dropped_count} tool result(s) after its runtime limit.")
+    results: list[dict[str, Any]] = []
+    for key in sorted(touched, key=lambda item: run.repositories[item]["ordinal"]):
+        bucket = buckets[key]
+        located_entry_points = [located[1] for located in (_locate_source(run, value) for value in (inspected_entry_points or []))
+                                if located and located[0] == key and located[1] in bucket["read_paths"]]
+        fallbacks = []
+        for item in direct_source_fallbacks or []:
+            located = _locate_source(run, item.get("path"))
+            if located and located[0] == key and located[1] in bucket["read_paths"]:
+                fallbacks.append({"path": located[1], "reason": str(item.get("reason") or "direct read")[:500]})
+        gaps = [*shared_gaps, *bucket["gaps"]]
+        for label, values in (("scope", list(bucket["scopes"])), ("query", bucket["queries"]),
+                              ("entry point", located_entry_points), ("direct-source fallback", fallbacks)):
+            if len(values) > limits:
+                gaps.append(f"Coverage {label} list was capped at {limits} of {len(values)} records.")
+        body = {
+            "type": "SEARCH_COVERAGE",
+            "repositoryKey": key,
+            "repositoryCommit": run.repositories[key]["commit"],
+            "scopes": [{"kind": kind, "path": value} for (kind, value) in list(bucket["scopes"])[:limits]],
+            "queries": bucket["queries"][:limits],
+            "inspectedEntryPoints": located_entry_points[:limits],
+            "knownGaps": [str(gap)[:2000] for gap in gaps[:limits]],
+            "directSourceFallbacks": fallbacks[:limits],
+        }
+        posted = client.post_evidence(body)
+        # Why: Agents repeatedly wrote completed negative-search notes (e.g. "no README" or "0 hits") into
+        # `known_gaps`, causing downstream semantic verification to fail with COUNTEREVIDENCE_NOT_CHECKED.
+        # How: Expose `coverageComplete` and an immediate note when gaps/truncation are present while keeping
+        # the stored server record untouched so partial coverage remains explicit.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        results.append({
+            "repositoryKey": key,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries make this partial coverage only. For completed bounded "
+                    "searches with zero hits or absent optional files, pass known_gaps=[] and put findings in direct_source_fallbacks."
+                )
+            }),
+        })
+    return {"ok": True, "coverages": results, "evidenceIds": [item["evidenceId"] for item in results if "evidenceId" in item]}
+
+
+def _repository_discoveries(
+    run: RootRun, client: Any, *, primary: dict[str, Any] | None = None
+) -> dict[str, dict[str, Any]]:
+    """Business purpose: Give the Root each pinned repository's own discovery overview, so no repository is judged from another one's priorities.
+
+    Business rules:
+    - Every pinned repository has its own immutable discovery; a repository without one is reported as unavailable, never as free of AI use.
+    - The primary repository's overview is reused when the caller already loaded it.
+    - Each returned record is remembered with its repository so later expansion audits are bound to the right repository.
+
+    Execution flow:
+    1. Visit the pinned repositories in ordinal order.
+    2. Load (or reuse) the governed summary for each key.
+    3. Remember the record-to-repository mapping of every available summary.
+
+    Failure cases:
+    - Lease, pin, integrity and transport failures propagate from the governed client.
+
+    Side effects:
+    - Read-only API calls; updates the run's in-memory record map.
+    """
+    ordered = sorted(run.repositories, key=lambda item: run.repositories[item]["ordinal"])
+    overviews: dict[str, dict[str, Any]] = {}
+    for position, key in enumerate(ordered):
+        summary = primary if position == 0 and primary is not None else client.repository_discovery_summary(key)
+        overviews[key] = summary
+        record = summary.get("discovery") if isinstance(summary, dict) and summary.get("available") is True else None
+        if isinstance(record, dict) and isinstance(record.get("recordId"), str):
+            run.discovery_record_keys[record["recordId"]] = key
+    return overviews
+
+
+def _discovery_record_repository(run: RootRun, client: Any, record_id: str) -> str | None:
+    """Business purpose: Find which pinned repository an immutable discovery record describes.
+
+    Business rules:
+    - Only records the governed API returned for a pinned repository are attributable; an unknown id is never guessed.
+
+    Execution flow:
+    1. Look the record up in the remembered mapping.
+    2. When it is not known yet, load every repository's summary and look again.
+
+    Failure cases:
+    - Returns None for an unknown record; governed-client failures propagate.
+
+    Side effects:
+    - May perform read-only API calls and update the in-memory record map.
+    """
+    if record_id not in run.discovery_record_keys:
+        _repository_discoveries(run, client)
+    return run.discovery_record_keys.get(record_id)
+
+
+def _repository_summary(run: RootRun) -> list[dict[str, Any]]:
+    """Business purpose: Present the pinned repositories to the model the way it must address them.
+
+    Business rules:
+    - Each repository is listed with its key, absolute path, name, commit and optional source directory, in pin order.
+
+    Execution flow:
+    1. Order the pinned repositories by ordinal.
+    2. Project each to its model-facing summary.
+
+    Failure cases:
+    - No failure path: the set was validated when the context was adopted.
+
+    Side effects:
+    - Pure computation: it reads no sandbox state and writes nothing.
+    """
+    return [
+        {"repositoryKey": key, "path": f"/{key}", "repositoryFullName": pin["fullName"],
+         "repositoryCommit": pin["commit"], "sourcePathPrefix": pin["prefix"]}
+        for key, pin in sorted(run.repositories.items(), key=lambda item: item[1]["ordinal"])
+    ]
+
+
+def _repository_keys_hint(run: RootRun) -> str:
+    """Business purpose: List the valid repository keys in repair feedback so the model can correct a bad path.
+
+    Business rules:
+    - Keys appear in pin order and come only from the adopted API context.
+
+    Execution flow:
+    1. Order the keys by ordinal.
+    2. Join them for the hint.
+
+    Failure cases:
+    - No failure path.
+
+    Side effects:
+    - Pure computation: it reads no sandbox state and writes nothing.
+    """
+    return ", ".join(sorted(run.repositories, key=lambda item: run.repositories[item]["ordinal"]))
+
+
+def _repository_view(run: RootRun) -> dict[str, Any]:
+    """Business purpose:
+    Disclose the pinned sandbox's source limitations before the investigator reasons from absence.
+
+    Business rules:
+    - Only runtime metadata matching this assessment, snapshot, commit and source scope describes its source view.
+    - A scoped run requires matching coverage metadata; unavailable metadata never authorizes a wider source view.
+    - Missing coverage metadata leaves completeness unknown and never establishes missing implementation.
+
+    Execution flow:
+    1. Read the runtime-owned repository marker through the current filesystem backend.
+    2. Verify its assessment and immutable source pins before exposing coverage metadata.
+    3. Return an explicit unknown limitation when the marker or its coverage record is unavailable.
+
+    Failure cases:
+    - Malformed metadata or conflicting source pins reject the context rather than expose another source view.
+
+    Side effects:
+    - Read-only sandbox access; does not create assessment evidence or choose any compliance outcome.
+    """
+    if run.multi:
+        return {key: _repository_view_of(run, key) for key in run.repositories}
+    unavailable = {"coverageLimited": None, "reason": "RUNTIME_VIEW_METADATA_UNAVAILABLE"}
+    files = run.backend.download_files(["/.lcsp/repository.json"])
+    if not files or files[0].error or files[0].content is None:
+        if run.source_path_prefix is not None:
+            raise RuntimeError("scoped repository view metadata is unavailable")
+        return unavailable
+    marker = json.loads(files[0].content)
+    expected = {"assessmentId": run.assessment_id, "snapshotId": run.pins["repositorySnapshotId"],
+                "commitSha": run.pins["repositoryCommit"], "sourcePathPrefix": run.source_path_prefix}
+    if not isinstance(marker, dict) or any(marker.get(key) != value for key, value in expected.items()):
+        raise RuntimeError("repository view pins do not match the assessment")
+    coverage = marker.get("sourceCoverage")
+    if isinstance(coverage, dict):
+        if validate_source_path_prefix(coverage.get("sourcePathPrefix")) != run.source_path_prefix:
+            raise RuntimeError("repository coverage scope does not match the assessment")
+        if run.source_path_prefix is not None:
+            # Intentional exclusions establish the boundary, not facts about sibling projects.
+            return {key: value for key, value in coverage.items()
+                    if key not in {"sourceScopeExcludedEntries", "sourceScopeExclusionsTruncated"}}
+        return coverage
+    if run.source_path_prefix is not None:
+        raise RuntimeError("scoped repository coverage metadata is unavailable")
+    return unavailable
+
+
+def _hitl_repository_view(run: RootRun, evidence: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Business purpose: Read coverage metadata only when a human-necessity check can use it.
+
+    Business rules:
+    - No accepted, pinned search coverage means no coverage-based suppression of HITL.
+    - Source-pin conflicts still fail closed when relevant metadata is read.
+
+    Execution flow:
+    1. Find accepted coverage bound to the current single repository.
+    2. Read its verified runtime view, or return no completeness assertion.
+
+    Failure cases:
+    - Missing eligible coverage returns None; malformed runtime pins propagate.
+
+    Side effects:
+    - At most one read-only sandbox metadata lookup.
+    """
+    if run.multi:
+        return None
+    if run.backend is None:
+        return None
+    if not any(
+        isinstance(ev, dict) and ev.get("type") == "SEARCH_COVERAGE"
+        and ev.get("state") == "ACCEPTED"
+        and ev.get("repositoryCommit") == run.pins.get("repositoryCommit")
+        and isinstance(ev.get("payload"), dict)
+        for ev in evidence
+    ):
+        return None
+    return _repository_view(run)
+
+
+def _repository_view_of(run: RootRun, key: str) -> dict[str, Any]:
+    """Business purpose: Disclose one pinned repository's source limitations before the investigator reasons from absence.
+
+    Business rules:
+    - Only runtime metadata matching this assessment and that repository's snapshot, commit and source scope
+      describes its source view; unavailable metadata never authorises a wider view.
+    - Intentional scope exclusions establish the boundary and are not facts about sibling projects.
+
+    Execution flow:
+    1. Read the repository-owned runtime marker through the current filesystem backend.
+    2. Verify its pins and return its coverage record.
+
+    Failure cases:
+    - Missing or conflicting metadata raises instead of exposing another source view.
+
+    Side effects:
+    - Read-only sandbox access; creates no evidence and chooses no compliance outcome.
+    """
+    pin = run.repositories[key]
+    files = run.backend.download_files([f"/{key}/.lcsp/repository.json"])
+    if not files or files[0].error or files[0].content is None:
+        raise RuntimeError(f"repository {key} view metadata is unavailable")
+    marker = json.loads(files[0].content)
+    expected = {"assessmentId": run.assessment_id, "snapshotId": pin["snapshotId"],
+                "commitSha": pin["commit"], "sourcePathPrefix": pin["prefix"], "repositoryKey": key}
+    if not isinstance(marker, dict) or any(marker.get(name) != value for name, value in expected.items()):
+        raise RuntimeError(f"repository {key} view pins do not match the assessment")
+    coverage = marker.get("sourceCoverage")
+    if not isinstance(coverage, dict) or validate_source_path_prefix(coverage.get("sourcePathPrefix")) != pin["prefix"]:
+        raise RuntimeError(f"repository {key} coverage metadata does not match the assessment")
+    return {name: value for name, value in coverage.items()
+            if name not in {"sourceScopeExcludedEntries", "sourceScopeExclusionsTruncated"}}
+
+
+def _legal_sources(rule: dict[str, Any], requirements: list[dict[str, Any]], relations: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Business purpose: Give the investigator the pinned provisions supporting a rule and its legal context.
+
+    Business rules:
+    - Deduplicate by document and locator while retaining the first origin; a relation citation is context, not a new duty.
+    Execution flow:
+    1. Collect rule citations, linked requirement citations and relation targets in order.
+    2. Return the unique document/locator pairs and their source origin.
+    Failure cases:
+    - Missing optional citation lists are empty; malformed supplied source records are not fabricated.
+    Side effects:
+    - Read-only projection; does not fetch legal text or change Rule Set authority.
+    """
+    found: dict[tuple[str, str], str] = {}
+    for origin, sources in (
+        ("RULE", rule.get("sources") or []),
+        *[("REQUIREMENT", requirement.get("sources") or []) for requirement in requirements],
+        ("RELATION", [r["toSourceRef"] for r in relations if r.get("toSourceRef")]),
+    ):
+        for source in sources:
+            found.setdefault((source["documentId"], source["locator"]), origin)
+    return [{"documentId": doc, "locator": loc, "origin": origin} for (doc, loc), origin in found.items()]
 
 
 def _guard(call):
@@ -323,76 +1664,925 @@ def _guard(call):
     return run
 
 
-def build_root_tools(run: RootRun) -> list[StructuredTool]:
+def _context_collections(context: dict[str, Any]) -> dict[str, list[Any]]:
+    """Business purpose: Project model-readable context collections without changing API authority.
+    Business rules:
+    - Facts preserve authority; evidence payloads and human history remain exact but are not returned inline.
+    Execution flow:
+    1. Project the four context collections in API order.
+    2. Return them for snapshot binding and bounded paging/detail retrieval.
+    Failure cases:
+    - Missing optional human-request history becomes an empty list; required facts/evidence remain required.
+    Side effects:
+    - Pure in-memory projection.
+    """
+    return {
+        "facts": [
+            {
+                "factId": f["factId"], "caseRevision": f["caseRevision"], "kind": f["kind"],
+                "state": f["state"], "authority": f["authority"], "statement": f["statement"],
+                "evidenceIds": f["evidenceIds"],
+            }
+            for f in context["facts"]
+        ],
+        "evidence": [
+            {"evidenceId": e["evidenceId"], "type": e["type"], "state": e["state"], "payload": e["payload"]}
+            for e in context["evidence"]
+        ],
+        "humanRequests": list(context.get("humanRequests", [])),
+        "openHumanRequestIds": list(context["openHumanRequestIds"]),
+    }
+
+
+def _context_snapshot(run: RootRun, context: dict[str, Any]) -> tuple[dict[str, list[Any]], str]:
+    """Business purpose: Bind paged facts/evidence/HITL history to the same authoritative Root context.
+    Business rules:
+    - Any case, pin, audit, source-scope or collection change invalidates the token.
+    Execution flow:
+    1. Project context collections.
+    2. Hash them with run identity and authoritative case bindings.
+    Failure cases:
+    - Non-serializable authoritative data fails rather than producing an unbound token.
+    Side effects:
+    - Pure digest computation.
+    """
+    collections = _context_collections(context)
+    binding = {
+        "assessmentId": run.assessment_id, "threadId": run.thread_id,
+        "caseRevision": context["caseRevision"],
+        "pins": {key: context[key] for key in ("ruleSetVersionId", "repositorySnapshotId", "repositoryCommit")},
+        "sourcePathPrefix": validate_source_path_prefix(context.get("sourcePathPrefix")),
+        "repositoryScanJobId": context.get("repositoryScanJobId"),
+        "decisionScopeId": context.get("decisionScopeId"),
+        "auditRequest": context.get("auditRequest"),
+        "collections": collections,
+    }
+    token = hashlib.sha256(json.dumps(
+        binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False, default=str,
+    ).encode("utf-8")).hexdigest()
+    return collections, token
+
+
+def _context_item_summary(collection: str, item: Any, index: int) -> dict[str, Any]:
+    """Business purpose:
+    Build a minimal identity row when one context record is too large to return inline.
+
+    Business rules:
+    - Identity fields may be exposed; large statements, payloads and answer history require governed detail retrieval.
+
+    Execution flow:
+    1. Select stable identifying fields for the requested collection.
+    2. Attach detailRequired/detailIndex so the exact record remains retrievable.
+
+    Failure cases:
+    - Unsupported collection names raise INVALID_CONTEXT_COLLECTION instead of fabricating identity metadata.
+
+    Side effects:
+    - Pure projection; no API or domain mutation.
+    """
+    if collection == "facts" and isinstance(item, dict):
+        return {"factId": item.get("factId"), "kind": item.get("kind"), "state": item.get("state"),
+                "authority": item.get("authority"), "detailRequired": True, "detailIndex": index}
+    if collection == "evidence" and isinstance(item, dict):
+        return {"evidenceId": item.get("evidenceId"), "type": item.get("type"), "state": item.get("state"),
+                "detailRequired": True, "detailIndex": index}
+    if collection == "humanRequests" and isinstance(item, dict):
+        return {"requestId": item.get("requestId"), "assessmentRuleId": item.get("assessmentRuleId"),
+                "status": item.get("status"), "detailRequired": True, "detailIndex": index}
+    raise ValueError("INVALID_CONTEXT_COLLECTION")
+
+
+def _context_page(
+    collection: str, items: list[Any], snapshot_token: str, offset: int, limit: int,
+) -> dict[str, Any]:
+    """Business purpose:
+    Return one model-facing context collection page within the fixed UTF-8 reply budget.
+
+    Business rules:
+    - Pages preserve collection order; an oversized record becomes identity-only and remains reachable by detailIndex.
+
+    Execution flow:
+    1. Validate offset and build the page envelope.
+    2. Append complete small records or identity summaries until the byte/page limit is reached.
+    3. Return nextOffset for lossless continuation.
+
+    Failure cases:
+    - Invalid offsets or metadata that cannot fit return typed bounded-retrieval failures.
+
+    Side effects:
+    - Pure formatting; no API or domain mutation.
+    """
+    if offset > len(items):
+        return {"ok": False, "code": "INVALID_CONTEXT_OFFSET"}
+    reply = {
+        "ok": True, "collection": collection, "snapshotToken": snapshot_token,
+        "total": len(items), "offset": offset, "items": [], "nextOffset": None,
+        "detailTool": "get_assessment_context_detail" if collection != "openHumanRequestIds" else None,
+    }
+    for index in range(offset, min(offset + limit, len(items))):
+        raw = items[index]
+        row = raw
+        if collection != "openHumanRequestIds":
+            candidate = {**reply, "items": [*reply["items"], row],
+                         "nextOffset": index + 1 if index + 1 < len(items) else None}
+            if len(json.dumps(candidate, ensure_ascii=False, default=str).encode("utf-8")) > _CONTEXT_DETAIL_MAX_BYTES:
+                row = _context_item_summary(collection, raw, index)
+        candidate = {**reply, "items": [*reply["items"], row],
+                     "nextOffset": index + 1 if index + 1 < len(items) else None}
+        if len(json.dumps(candidate, ensure_ascii=False, default=str).encode("utf-8")) > _CONTEXT_DETAIL_MAX_BYTES:
+            break
+        reply = candidate
+    if offset < len(items) and not reply["items"]:
+        return {"ok": False, "code": "CONTEXT_PAGE_METADATA_TOO_LARGE"}
+    return reply
+
+
+def _coverage_snapshot(run: RootRun, context: dict[str, Any]) -> tuple[list[dict[str, Any]], str]:
+    """Business purpose: Bind complete coverage navigation to one authoritative assessment snapshot.
+
+    Business rules:
+    - Preserve every rule's version, resolution state and current decision identity and revision.
+    - Case revision alone is insufficient: investigation and decision changes also invalidate a page token.
+    - Bind the token to this assessment, thread, immutable pins, selected source scope and current audit request.
+
+    Execution flow:
+    1. Project every API coverage row and order it by the pinned rule identity.
+    2. Hash those rows together with the authoritative revisions and run identity.
+
+    Failure cases:
+    - Malformed required API fields fail retrieval instead of fabricating an incomplete coverage inventory.
+
+    Side effects:
+    - Pure in-memory projection and digest; no domain writes, provider calls or coverage filtering.
+    """
+    rows = sorted(
+        [{key: row[key] for key in (
+            "assessmentRuleId", "assessmentRuleVersion", "resolutionState",
+            "currentDecisionId", "decisionRevision",
+        )} for row in context["coverage"]],
+        key=lambda row: row["assessmentRuleId"],
+    )
+    binding = {
+        "assessmentId": run.assessment_id,
+        "threadId": run.thread_id,
+        "caseRevision": context["caseRevision"],
+        "pins": {key: context[key] for key in (
+            "ruleSetVersionId", "repositorySnapshotId", "repositoryCommit",
+        )},
+        "sourcePathPrefix": validate_source_path_prefix(context.get("sourcePathPrefix")),
+        "repositoryScanJobId": context.get("repositoryScanJobId"),
+        "decisionScopeId": context.get("decisionScopeId"),
+        "auditRequest": context.get("auditRequest"),
+        "coverage": rows,
+    }
+    token = hashlib.sha256(json.dumps(
+        binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    return rows, token
+
+
+def _rule_detail_pointer(payload: Any, pointer: str) -> Any:
+    """Business purpose: Retrieve exactly the legal-detail node selected from a governed rule index.
+
+    Business rules:
+    - JSON pointers address the immutable projected payload, never paths in a repository or filesystem.
+    - Object keys are literal; arrays accept only canonical non-negative decimal indexes.
+    Execution flow:
+    1. Validate and decode each JSON Pointer segment without accepting ambiguous escapes.
+    2. Descend through existing objects and arrays to return the selected node.
+    Failure cases:
+    - Missing members, malformed escapes and invalid array indexes raise INVALID_RULE_DETAIL_POINTER.
+    Side effects:
+    - Pure read of the supplied in-memory projection; no legal data, cache or case state changes.
+    """
+    if not pointer:
+        return payload
+    if not pointer.startswith("/") or len(pointer) > _RULE_DETAIL_MAX_POINTER:
+        raise ValueError("INVALID_RULE_DETAIL_POINTER")
+    current = payload
+    for encoded in pointer[1:].split("/"):
+        if re.search(r"~(?:[^01]|$)", encoded):
+            raise ValueError("INVALID_RULE_DETAIL_POINTER")
+        key = encoded.replace("~1", "/").replace("~0", "~")
+        if isinstance(current, dict) and key in current:
+            current = current[key]
+        elif isinstance(current, list) and re.fullmatch(r"0|[1-9][0-9]*", key):
+            index = int(key)
+            if index >= len(current):
+                raise ValueError("INVALID_RULE_DETAIL_POINTER")
+            current = current[index]
+        else:
+            raise ValueError("INVALID_RULE_DETAIL_POINTER")
+    return current
+
+
+def _rule_detail_fragment(text: str, pointer: str, offset: int, max_chars: int, byte_limit: int, kind: str) -> dict[str, Any]:
+    """Business purpose: Expose every character of a large legal value without silently truncating it.
+
+    Business rules:
+    - Offsets and continuation count Unicode code points; concatenated pages preserve the exact original string.
+    - The whole-string digest identifies the value; a fragment is never a complete legal provision.
+    - JSON fragments must be fully concatenated and parsed before using the reconstructed value.
+    Execution flow:
+    1. Reject an offset beyond the string and bind its total length and digest.
+    2. Find the longest requested prefix whose complete serialized view fits the remaining reply budget.
+    3. Return the exact fragment and a continuation until every character is available.
+    Failure cases:
+    - Invalid offsets or metadata that cannot fit with one character return a bounded retrieval failure.
+    Side effects:
+    - Pure projection; no text rewriting, provider request or domain mutation.
+    """
+    if offset > len(text):
+        raise ValueError("INVALID_RULE_DETAIL_OFFSET")
+    base = {
+        "kind": kind, "pointer": pointer, "offsetUnit": "UNICODE_CODE_POINTS",
+        "offset": offset, "totalCharacters": len(text),
+        "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+    }
+    low, high, best = 0, min(max_chars, len(text) - offset), None
+    while low <= high:
+        length = (low + high) // 2
+        end = offset + length
+        candidate = {**base, "text": text[offset:end], "nextOffset": end if end < len(text) else None}
+        if len(json.dumps(candidate, ensure_ascii=False, default=str).encode("utf-8")) <= byte_limit:
+            best = candidate
+            low = length + 1
+        else:
+            high = length - 1
+    if best is None or (offset < len(text) and not best["text"]):
+        raise ValueError("RULE_DETAIL_METADATA_TOO_LARGE")
+    return best
+
+
+def _rule_detail_view(
+    value: Any, pointer: str, offset: int, max_items: int, max_chars: int, byte_limit: int,
+) -> dict[str, Any]:
+    """Business purpose: Keep complete rule data navigable through bounded values, indexes and exact text pages.
+
+    Business rules:
+    - A VALUE contains the complete selected node; indexes and fragments explicitly require further retrieval.
+    - Direct item and character maxima apply even when the value would fit the byte budget.
+    - Every child stays reachable; oversized pointer metadata falls back to a complete JSON stream at the parent.
+    Execution flow:
+    1. Return a complete small node when its direct limits and serialized reply budget permit.
+    2. Index a larger object or array with exact child pointers and bounded continuation.
+    3. Stream large text or an unindexable node as lossless Unicode fragments.
+    Failure cases:
+    - Offsets outside the selected view or unrepresentable metadata return typed retrieval feedback.
+    Side effects:
+    - Pure formatting of the authoritative projection; does not omit, reinterpret or persist any rule content.
+    """
+    direct_limit = (len(value) <= max_items if isinstance(value, (dict, list))
+                    else len(value) <= max_chars if isinstance(value, str) else True)
+    whole = {"kind": "VALUE", "pointer": pointer, "value": value}
+    if direct_limit and len(json.dumps(whole, ensure_ascii=False, default=str).encode("utf-8")) <= byte_limit:
+        if offset != 0:
+            raise ValueError("INVALID_RULE_DETAIL_OFFSET")
+        return whole
+    if isinstance(value, str):
+        return _rule_detail_fragment(value, pointer, offset, max_chars, byte_limit, "TEXT_FRAGMENT")
+    if isinstance(value, (dict, list)):
+        entries = []
+        pairs = value.items() if isinstance(value, dict) else enumerate(value)
+        kinds = {dict: "OBJECT", list: "ARRAY", str: "STRING", bool: "BOOLEAN",
+                 int: "NUMBER", float: "NUMBER", type(None): "NULL"}
+        for key, child in pairs:
+            child_pointer = pointer + "/" + str(key).replace("~", "~0").replace("/", "~1")
+            entries.append({
+                "key" if isinstance(value, dict) else "index": key,
+                "pointer": child_pointer, "kind": kinds[type(child)],
+                "serializedBytes": len(json.dumps(child, ensure_ascii=False, default=str).encode("utf-8")),
+            })
+        base = {
+            "kind": "OBJECT_INDEX" if isinstance(value, dict) else "ARRAY_INDEX",
+            "pointer": pointer, "offsetUnit": "ENTRIES", "offset": offset, "totalEntries": len(entries),
+        }
+        unindexable = any(
+            len(entry["pointer"]) > _RULE_DETAIL_MAX_POINTER or
+            len(json.dumps({**base, "offset": len(entries), "entries": [entry], "nextOffset": len(entries)}, ensure_ascii=False).encode("utf-8")) > byte_limit
+            for entry in entries
+        )
+        if not unindexable:
+            if offset > len(entries):
+                raise ValueError("INVALID_RULE_DETAIL_OFFSET")
+            page = {**base, "entries": [], "nextOffset": offset if offset < len(entries) else None}
+            for index in range(offset, min(offset + max_items, len(entries))):
+                candidate = {**page, "entries": [*page["entries"], entries[index]],
+                             "nextOffset": index + 1 if index + 1 < len(entries) else None}
+                if len(json.dumps(candidate, ensure_ascii=False).encode("utf-8")) > byte_limit:
+                    break
+                page = candidate
+            if offset < len(entries) and not page["entries"]:
+                raise ValueError("RULE_DETAIL_METADATA_TOO_LARGE")
+            if len(json.dumps(page, ensure_ascii=False).encode("utf-8")) > byte_limit:
+                raise ValueError("RULE_DETAIL_METADATA_TOO_LARGE")
+            return page
+    serialized = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return _rule_detail_fragment(serialized, pointer, offset, max_chars, byte_limit, "JSON_FRAGMENT")
+
+
+def _rule_detail_response(
+    run: RootRun, payload: dict[str, Any], *, detail_token: str | None = None,
+    pointer: str = "", offset: int = 0, max_items: int = 10, max_chars: int = 2000,
+) -> dict[str, Any]:
+    """Business purpose: Bind bounded legal-detail reads to the full pinned payload and preserve its authority.
+
+    Business rules:
+    - A consistency token binds this case, thread, pins, source scope, authorized audit request and every field of the rule projection.
+    - Foreign or changed content is rejected before returning a selected value or fragment.
+    - The complete serialized success reply, including identity metadata, must fit 4,096 UTF-8 bytes.
+    Execution flow:
+    1. Hash the authoritative full projection and compare any supplied token.
+    2. Resolve the exact selected node and reserve reply bytes for its identity envelope.
+    3. Return a bounded complete value, navigation index or lossless fragment.
+    Failure cases:
+    - Stale tokens, invalid pointers, invalid offsets and excessive metadata return structured feedback without content.
+    Side effects:
+    - Pure projection and hashing; no fact, evidence, decision, lifecycle or filesystem writes.
+    """
+    binding = {
+        "assessmentId": run.assessment_id, "threadId": run.thread_id,
+        "pins": run.pins, "sourcePathPrefix": run.source_path_prefix,
+        "auditRequest": run.audit_request, "payload": payload,
+    }
+    token = hashlib.sha256(json.dumps(
+        binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    if detail_token is not None and detail_token != token:
+        return {"ok": False, "code": "RULE_DETAIL_SNAPSHOT_STALE",
+                "hint": "Reload get_assessment_rule and use its current detailToken."}
+    rule = payload["assessmentRule"]
+    reply = {
+        "ok": True, "assessmentRuleId": rule["assessmentRuleId"],
+        "assessmentRuleVersion": rule["assessmentRuleVersion"],
+        "ruleSetVersionId": run.pins["ruleSetVersionId"], "detailRequired": True,
+        "detailToken": token, "detailTool": "get_assessment_rule_detail",
+    }
+    try:
+        value = _rule_detail_pointer(payload, pointer)
+        byte_limit = _RULE_DETAIL_MAX_BYTES - len(json.dumps(
+            {**reply, "detail": None}, ensure_ascii=False, default=str,
+        ).encode("utf-8")) + len("null")
+        reply["detail"] = _rule_detail_view(value, pointer, offset, max_items, max_chars, byte_limit)
+    except ValueError as error:
+        code = str(error)
+        if code not in {"INVALID_RULE_DETAIL_POINTER", "INVALID_RULE_DETAIL_OFFSET", "RULE_DETAIL_METADATA_TOO_LARGE"}:
+            raise
+        return {"ok": False, "code": code,
+                "hint": "Use an indexed pointer and its nextOffset; read a parent JSON fragment for oversized keys."}
+    if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_DETAIL_MAX_BYTES:
+        raise RuntimeError("rule detail reply exceeded its measured byte bound")
+    return reply
+def build_root_tools(
+    run: RootRun, *, semantic_judge: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+) -> list[StructuredTool]:
+    """Business purpose: Expose the governed investigation and reporting operations of one customer Assessment Root.
+
+    Business rules:
+    - All tools share this Root run and its authoritative case pins; the model owns semantic conclusions.
+    - Schema validation and API failure feedback must not fabricate accepted evidence or positive verdicts.
+    - The production graph injects its governed semantic reviewer; this tool must not construct an independent provider route.
+    Execution flow:
+    1. Bind context, discovery, legal-source, repository-evidence, decision, human-resolution and report functions to this run.
+    2. Wrap the named functions with concise model instructions, typed schemas and API problem feedback.
+    3. Return only the Root tool surface, leaving repository researchers without decision authority.
+    Failure cases:
+    - Malformed arguments receive validation feedback; rejected API operations remain rejected.
+    Side effects:
+    - Constructs tool objects; invocation performs the documented API writes or native interrupts.
+    """
     client = run.client
 
+    def list_assessment_skills() -> dict[str, Any]:
+        """Business purpose:
+        Expose available generic investigation skill names to the Assessment Root.
+
+        Business rules:
+        - Skill metadata does not prove a repository feature or extend selected legal scope.
+
+        Execution flow:
+        1. Return the source-controlled allowlist and relevance hints.
+
+        Failure cases:
+        - There are no runtime lookups; an empty catalog would return empty options.
+
+        Side effects:
+        - Read-only response; no evidence or legal decisions are persisted.
+        """
+        return {"ok": True, "locale": run.response_language, "skills": list_skills(run.response_language)}
+
+    def load_assessment_skill(name: str) -> dict[str, Any]:
+        """Business purpose:
+        Retrieve one optional investigation method for the current selected-rule work.
+
+        Business rules:
+        - Only registered skill names, never arbitrary paths; skills remain non-normative.
+
+        Execution flow:
+        1. Validate the name and load versioned source-controlled instructions with hash.
+
+        Failure cases:
+        - Invalid names return a typed result; missing checked-in content raises a visible error.
+
+        Side effects:
+        - May publish the existing skill usage event; no Assessment domain writes.
+        """
+        result = load_skill(name, run.response_language)
+        if result.get("ok") is True:
+            run.used_skill_hashes[name] = str(result["contentSha256"])
+            # Record actual successful loading separately from the configured skill catalog.
+            # The allowlisted name and content digest contain no customer evidence.
+            from orchestration.agent_stream import publish_agent_stream_event
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+                "activity_kind": "HARNESS_SKILL_LOADED", "durability": "DURABLE",
+                "skill_name": name, "skill_sha256": run.used_skill_hashes[name],
+            })
+        return result
+
     def get_assessment_context() -> dict[str, Any]:
-        """Reload this assessment's server state: pins, case revision, per-rule coverage, facts, evidence."""
+        """Business purpose:
+        Reload the accepted assessment state and source-view limits before continuing an investigation.
+
+        Business rules:
+        - Case pins, coverage, facts and evidence come from the API, not the model's memory.
+        - Preserve each fact's authority so evidence-derived claims remain distinguishable from human-provided context.
+        - Runtime source metadata must match those pins; incomplete visibility cannot establish absence.
+        - Repository discovery is a bounded non-authoritative priority view; absence or gaps never prove that behavior is absent.
+        - Coverage counts describe the authorized audit request, never a completion verdict; every visible row remains available through snapshot-bound pages.
+
+        Execution flow:
+        1. Load and adopt the API's complete case context, including every coverage row for revision caches.
+        2. Verify the runtime source view and retain the authorized audit request, accepted evidence, fact authority and human audit feedback.
+        3. Load the exact-pin discovery overview, including only its bounded server projection.
+        4. Return coverage counts and content-bound page tokens without repeating full inventories in model history.
+
+        Failure cases:
+        - API failures remain rejection feedback; conflicting sandbox pins fail context retrieval.
+
+        Side effects:
+        - Updates in-memory Root pins and revision caches; does not persist decisions or facts.
+        """
         context = client.context()
+        discovery = client.repository_discovery_summary()
         run.adopt_context(context)
+        discoveries = _repository_discoveries(run, client, primary=discovery) if run.multi else None
+        coverage, snapshot_token = _coverage_snapshot(run, context)
+        context_collections, context_snapshot_token = _context_snapshot(run, context)
+        resolution_counts: dict[str, int] = {}
+        for row in coverage:
+            state = row["resolutionState"]
+            resolution_counts[state] = resolution_counts.get(state, 0) + 1
         return {
             "ok": True,
             "caseRevision": context["caseRevision"],
             "pins": run.pins,
+            "sourcePathPrefix": run.source_path_prefix,
+            **({"repositories": _repository_summary(run), "repositoryGuidance": MULTI_REPOSITORY_GUIDANCE}
+               if run.multi else {}),
+            "repositoryView": _repository_view(run),
             "decisionScopeId": context["decisionScopeId"],
-            "coverage": [
-                {
-                    "assessmentRuleId": row["assessmentRuleId"],
-                    "assessmentRuleVersion": row["assessmentRuleVersion"],
-                    "resolutionState": row["resolutionState"],
-                    "decisionRevision": row["decisionRevision"],
-                }
-                for row in context["coverage"]
-            ],
-            "facts": [
-                {
-                    "factId": f["factId"],
-                    "caseRevision": f["caseRevision"],
-                    "kind": f["kind"],
-                    "state": f["state"],
-                    "statement": f["statement"],
-                    "evidenceIds": f["evidenceIds"],
-                }
-                for f in context["facts"]
-            ],
-            "evidence": [
-                {
-                    "evidenceId": e["evidenceId"],
-                    "type": e["type"],
-                    "state": e["state"],
-                    "payload": e["payload"],
-                }
-                for e in context["evidence"]
-            ],
-            "openHumanRequestIds": context["openHumanRequestIds"],
+            "auditRequest": context.get("auditRequest"),
+            "repositoryDiscovery": discovery,
+            **({"repositoryDiscoveries": discoveries} if discoveries is not None else {}),
+            "coverageSummary": {
+                "totalRuleCount": len(coverage),
+                "resolutionCounts": resolution_counts,
+                "snapshotToken": snapshot_token,
+                "pageTool": "get_assessment_coverage",
+                "defaultPageSize": _COVERAGE_DEFAULT_PAGE_SIZE,
+                "maxPageSize": _COVERAGE_MAX_PAGE_SIZE,
+            },
+            "contextCollections": {
+                "snapshotToken": context_snapshot_token,
+                "pageTool": "get_assessment_context_page",
+                "detailTool": "get_assessment_context_detail",
+                "defaultPageSize": _CONTEXT_DEFAULT_PAGE_SIZE,
+                "maxPageSize": _CONTEXT_MAX_PAGE_SIZE,
+                "counts": {name: len(items) for name, items in context_collections.items()},
+            },
         }
 
-    def get_pinned_rule_set() -> dict[str, Any]:
-        """List every AssessmentRule of the immutable rule set pinned to this assessment."""
+    def get_repository_discovery_ranges(
+        record_id: str, offset: int = 0, limit: int = _DISCOVERY_DEFAULT_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        """Business purpose: Reuse immutable discovery source-range priorities before repeating broad repository searches.
+
+        Business rules:
+        - The API must bind the discovery record to this assessment's current snapshot, commit, source scope, scanner, graph index and content digest.
+        - Returned ranges are investigation leads only; the Root must read pinned source and call cite_repository_source before using one as accepted evidence.
+        - Pagination limits model context but never acts as an allowlist or proof that omitted behavior is absent.
+
+        Execution flow:
+        1. Request one bounded range page from the governed discovery artifact.
+        2. Return its immutable content digest, priorities, coverage gaps and continuation offset unchanged.
+
+        Failure cases:
+        - Foreign/stale record IDs, invalid offsets, integrity failures and transport errors remain API rejection feedback.
+
+        Side effects:
+        - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.
+        """
+        return {
+            "ok": True,
+            **client.repository_discovery_ranges(record_id, offset=offset, limit=limit),
+        }
+
+    def get_repository_discovery_details(
+        record_id: str,
+        collection: str,
+        offset: int = 0,
+        limit: int = _DISCOVERY_DEFAULT_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        """Business purpose: Reuse discovered use cases, rule priorities and explicit coverage caveats during targeted assessment planning.
+
+        Business rules:
+        - Rule candidates never authorize scope or decide applicability/compliance; unknowns and gaps remain explicit.
+        - The selected immutable record and collection are validated by the API against current repository pins.
+        - Metadata can prioritize source verification but cannot become accepted evidence or an operational customer fact.
+
+        Execution flow:
+        1. Request one bounded page for the selected discovery collection.
+        2. Return the API-verified page and continuation offset without interpreting candidate state.
+
+        Failure cases:
+        - Unsupported collections, stale/foreign records, excessive offsets, integrity failures and transport errors remain visible rejection feedback.
+
+        Side effects:
+        - Read-only API access; no recommendation, evidence, fact, decision or audit authorization is persisted.
+        """
+        return {
+            "ok": True,
+            **client.repository_discovery_details(
+                record_id, collection, offset=offset, limit=limit,
+            ),
+        }
+
+    def record_repository_discovery_expansion(
+        record_id: str,
+        content_digest: str,
+        reason_code: str,
+        reason: str,
+        assessment_rule_ids: list[str] | None = None,
+        priority_range_ids: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Business purpose:
+        Audit why selected-rule investigation searched beyond the immutable discovery priorities.
+
+        Business rules:
+        - Only repository searches/reads actually captured by the runtime trace may support an event.
+        - Raw query/source text is never submitted; the API receives bounded query digests, counts and scoped paths.
+        - The event does not authorize a rule, prove absence, accept evidence, or confirm production reachability.
+
+        Execution flow:
+        1. Snapshot executed repository activity without consuming the later search-coverage record.
+        2. Validate every attributable path against the pinned source scope and derive bounded gaps.
+        3. Bind discovery coordinates, semantic reason, related rule/range IDs and deterministic idempotency.
+        4. Submit the immutable expansion event through the governed API.
+
+        Failure cases:
+        - No activity, out-of-scope paths or unsupported trace tools return repair feedback without persistence.
+        - API pin, digest, range or lease rejection remains visible and does not alter discovery.
+
+        Side effects:
+        - Reads execution-local trace and may append one API expansion audit event; trace entries remain available for search coverage.
+        """
+        if not run.pins:
+            run.adopt_context(client.context())
+        record_key: str | None = None
+        if run.multi:
+            record_key = _discovery_record_repository(run, client, record_id)
+            if record_key is None:
+                return {
+                    "ok": False,
+                    "code": "DISCOVERY_RECORD_UNKNOWN",
+                    "hint": "Use a recordId returned by repositoryDiscovery or repositoryDiscoveries.",
+                }
+        entries, dropped_count = run.trace.snapshot()
+        if not entries:
+            return {
+                "ok": False,
+                "code": "NO_SEARCH_ACTIVITY",
+                "hint": "Run the justified repository expansion before recording it.",
+            }
+        queries: list[dict[str, Any]] = []
+        inspected_paths: set[str] = set()
+        known_gaps: list[str] = []
+        for entry in entries:
+            tool_name = str(entry.get("tool") or "")
+            governed_tool = _DISCOVERY_EXPANSION_TRACE_TOOLS.get(tool_name)
+            if governed_tool is None:
+                return {"ok": False, "code": "UNSUPPORTED_EXPANSION_TRACE_TOOL"}
+            args = entry.get("args") if isinstance(entry.get("args"), dict) else {}
+            if tool_name in _READ_TOOLS or tool_name in {"ls", "glob", "grep"}:
+                candidate_path = args.get("file_path") or args.get("path") or args.get("directory") or "."
+                if run.multi:
+                    # A discovery record belongs to one repository; operations on the others are not part of its audit.
+                    located = _locate_source(run, candidate_path)
+                    if located is None and _repo_path(candidate_path) != ".":
+                        return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "repositoryKeys": list(run.repositories)}
+                    if located is None or located[0] != record_key:
+                        continue
+                    scoped_path = located[1]
+                else:
+                    scoped_path = _source_evidence_path(run, candidate_path)
+                if scoped_path is None:
+                    return {
+                        "ok": False,
+                        "code": "SOURCE_PATH_OUTSIDE_SCOPE",
+                        "sourcePathPrefix": run.source_path_prefix,
+                    }
+                inspected_paths.add(scoped_path)
+            else:
+                inspected_paths.add(run.source_path_prefix or ".")
+            query = str(
+                args.get("pattern")
+                or args.get("query")
+                or args.get("name_pattern")
+                or args.get("function_name")
+                or entry.get("input")
+                or tool_name
+            )
+            queries.append(
+                {
+                    "tool": governed_tool,
+                    "queryDigest": "sha256:"
+                    + hashlib.sha256(query.encode("utf-8")).hexdigest(),
+                    "resultCount": max(0, int(entry.get("resultCount", 0))),
+                    "truncated": bool(entry.get("truncated", False)),
+                    "failed": bool(entry.get("failed", False)),
+                }
+            )
+            if entry.get("truncated"):
+                known_gaps.append(f"The {tool_name} result was truncated.")
+            if entry.get("failed"):
+                known_gaps.append(f"The {tool_name} operation failed.")
+        if dropped_count:
+            known_gaps.append(
+                f"Runtime trace omitted {dropped_count} operation(s) after its bound."
+            )
+        bounded_trace_omissions = dropped_count + max(0, len(queries) - 200)
+        if len(queries) > 200:
+            known_gaps.append(
+                f"Expansion audit retained 200 of {len(queries)} traced operations."
+            )
+        if len(inspected_paths) > 200:
+            known_gaps.append(
+                f"Expansion audit retained 200 of {len(inspected_paths)} inspected paths."
+            )
+        payload = {
+            "recordId": record_id,
+            "contentDigest": content_digest,
+            "reasonCode": reason_code,
+            "reason": reason,
+            "assessmentRuleIds": assessment_rule_ids or [],
+            "priorityRangeIds": priority_range_ids or [],
+            "trace": {
+                "queries": queries[:200],
+                "inspectedPaths": sorted(inspected_paths)[:200],
+                "droppedTraceCount": bounded_trace_omissions,
+                "knownGaps": known_gaps[:200],
+            },
+        }
+        digest = hashlib.sha256(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
+                "utf-8"
+            )
+        ).hexdigest()
+        result = client.post_repository_discovery_expansion(
+            {**payload, "idempotencyKey": f"discovery-expansion:{digest}"}
+        )
+        return {"ok": True, **result}
+
+    def get_assessment_context_page(
+        snapshot_token: str, collection: str, offset: int = 0, limit: int = _CONTEXT_DEFAULT_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        """Business purpose: Page facts, evidence and HITL history without copying unbounded context into model history.
+        Business rules:
+        - The token binds the complete current context; large records are represented by identity-only rows.
+        Execution flow:
+        1. Reload and bind the current context.
+        2. Reject stale tokens, then return a byte-bounded page.
+        Failure cases:
+        - Stale tokens and invalid offsets return typed feedback.
+        Side effects:
+        - Read-only API access and in-memory context refresh.
+        """
+        context = client.context()
+        collections, current_token = _context_snapshot(run, context)
+        if snapshot_token != current_token:
+            return {"ok": False, "code": "CONTEXT_SNAPSHOT_STALE",
+                    "hint": "Reload get_assessment_context and restart context paging."}
+        if collection not in collections:
+            return {"ok": False, "code": "INVALID_CONTEXT_COLLECTION"}
+        run.adopt_context(context)
+        return _context_page(collection, collections[collection], current_token, offset, limit)
+
+    def get_assessment_context_detail(
+        snapshot_token: str, collection: str, index: int, pointer: str = "", offset: int = 0,
+        max_items: int = 10, max_chars: int = 2000,
+    ) -> dict[str, Any]:
+        """Business purpose: Retrieve one exact large fact/evidence/HITL record through bounded detail pages.
+        Business rules:
+        - Detail reads require the same current context token and never change fact/evidence authority.
+        Execution flow:
+        1. Reload context and reject stale/foreign tokens.
+        2. Select the exact indexed record and return a bounded value/index/lossless fragment.
+        Failure cases:
+        - Invalid indexes/pointers/offsets return typed feedback.
+        Side effects:
+        - Read-only API access.
+        """
+        context = client.context()
+        collections, current_token = _context_snapshot(run, context)
+        if snapshot_token != current_token:
+            return {"ok": False, "code": "CONTEXT_SNAPSHOT_STALE",
+                    "hint": "Reload get_assessment_context before reading details."}
+        if collection not in {"facts", "evidence", "humanRequests"}:
+            return {"ok": False, "code": "INVALID_CONTEXT_COLLECTION"}
+        items = collections[collection]
+        if index >= len(items):
+            return {"ok": False, "code": "INVALID_CONTEXT_INDEX"}
+        run.adopt_context(context)
+        reply = {
+            "ok": True, "collection": collection, "index": index,
+            "snapshotToken": current_token, "detailRequired": True,
+        }
+        try:
+            value = _rule_detail_pointer(items[index], pointer)
+            byte_limit = _CONTEXT_DETAIL_MAX_BYTES - len(json.dumps(
+                {**reply, "detail": None}, ensure_ascii=False, default=str,
+            ).encode("utf-8")) + len("null")
+            reply["detail"] = _rule_detail_view(value, pointer, offset, max_items, max_chars, byte_limit)
+        except ValueError as error:
+            code = str(error)
+            mapped = {
+                "INVALID_RULE_DETAIL_POINTER": "INVALID_CONTEXT_DETAIL_POINTER",
+                "INVALID_RULE_DETAIL_OFFSET": "INVALID_CONTEXT_DETAIL_OFFSET",
+                "RULE_DETAIL_METADATA_TOO_LARGE": "CONTEXT_DETAIL_METADATA_TOO_LARGE",
+            }.get(code)
+            if mapped is None:
+                raise
+            return {"ok": False, "code": mapped}
+        if len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8")) > _CONTEXT_DETAIL_MAX_BYTES:
+            raise RuntimeError("context detail reply exceeded its measured byte bound")
+        return reply
+
+    def get_assessment_coverage(
+        snapshot_token: str, offset: int = 0, limit: int = _COVERAGE_DEFAULT_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        """Business purpose: Retrieve complete per-rule coverage incrementally without mixing assessment snapshots.
+
+        Business rules:
+        - The supplied token must match the current leased API context for this assessment and thread.
+        - Any audit-request, coverage, case revision, pin or source-scope change requires a fresh context summary.
+        - Pages retain every row field and expose the total and continuation; a page is never proof of completion.
+
+        Execution flow:
+        1. Reload complete authoritative context and recompute its ordered coverage snapshot.
+        2. Reject a stale token or an offset past the inventory before returning any coverage rows.
+        3. Adopt the full context for revision caches and return the requested bounded page.
+
+        Failure cases:
+        - A changed or foreign token returns COVERAGE_SNAPSHOT_STALE; an excessive offset returns INVALID_COVERAGE_OFFSET.
+        - Schema validation rejects malformed tokens and page limits outside the supported range.
+
+        Side effects:
+        - Read-only API access and in-memory revision-cache refresh; no evidence, fact, decision or lifecycle writes.
+        """
+        context = client.context()
+        coverage, current_token = _coverage_snapshot(run, context)
+        if snapshot_token != current_token:
+            return {
+                "ok": False, "code": "COVERAGE_SNAPSHOT_STALE",
+                "hint": "Reload get_assessment_context and restart coverage paging with its snapshotToken.",
+            }
+        if offset > len(coverage):
+            return {
+                "ok": False, "code": "INVALID_COVERAGE_OFFSET",
+                "hint": "Start at offset zero or use the nextOffset returned by the previous page.",
+            }
+        run.adopt_context(context)
+        return {
+            "ok": True, "caseRevision": context["caseRevision"], "snapshotToken": current_token,
+            "totalRuleCount": len(coverage), "offset": offset, "limit": limit,
+            "nextOffset": offset + limit if offset + limit < len(coverage) else None,
+            "coverage": coverage[offset:offset + limit],
+        }
+
+    def get_rule_decision(assessment_rule_id: str, revision: int | None = None) -> dict[str, Any]:
+        """Business purpose: Recover a prior model decision's reasoning and references before re-investigating one rule.
+
+        Business rules:
+        - Retrieve only the requested rule's newest or exact historical revision through the leased API.
+        - Structural acceptance is not proof of semantic correctness; the Root evaluates support using current sources and facts.
+        - Reading an older packet must not roll back the current revision used for a later submission.
+
+        Execution flow:
+        1. Ask the API for the bounded rule decision record, preserving its identity, state, packet and revision.
+        2. Return that immutable record without accepting or revising a decision.
+
+        Failure cases:
+        - Missing records return an empty collection; API authorization or query failures remain structured rejection feedback.
+
+        Side effects:
+        - Read-only API access; no domain mutations or local revision-cache changes.
+        """
+        return {"ok": True, **client.rule_decisions(assessment_rule_id, revision)}
+
+    def get_pinned_rule_set(offset: int = 0, limit: int = 10) -> dict[str, Any]:
+        """Business purpose: Discover every authorized AssessmentRule through complete, bounded catalog pages.
+
+        Business rules:
+        - The API owns the immutable Rule Set and current audit request; pagination never expands the authorized rule selection.
+        - Follow nextOffset until null for all selected rules; totalPinnedRuleCount is informational, not additional audit authority.
+        - The requested row limit is an upper bound; the complete serialized reply must also fit 4,096 UTF-8 bytes.
+        - A summary too large for one page retains its rule identity and an explicit link to complete governed details.
+
+        Execution flow:
+        1. Refresh the leased request context, select its authorized rules and cache their server-provided versions and criteria.
+        2. Add complete summaries while both the row and reply-byte limits permit.
+        3. Return the actual continuation, or a detail link when a single summary needs bounded retrieval.
+
+        Failure cases:
+        - API failures remain structured feedback; an offset past the catalog returns an empty final page.
+        - An identity envelope that cannot fit returns RULE_CATALOG_METADATA_TOO_LARGE without skipping the rule.
+
+        Side effects:
+        - Read-only API access and in-memory identity caches; no domain state or legal judgments are changed.
+        """
+        run.adopt_context(client.context())
         rule_set = client.rule_set()
-        for rule in rule_set["assessmentRules"]:
+        selected = set(run.audit_request["selectedRuleIds"]) if run.audit_request is not None else None
+        visible_rules = [rule for rule in rule_set["assessmentRules"]
+                         if selected is None or rule["assessmentRuleId"] in selected]
+        for rule in visible_rules:
             run.rule_versions[rule["assessmentRuleId"]] = rule["assessmentRuleVersion"]
             run.rule_criteria[rule["assessmentRuleId"]] = [
                 c["criterionId"] for c in rule.get("criteria", [])
             ]
-        return {
-            "ok": True,
-            "ruleSetVersionId": rule_set["ruleSetVersionId"],
+            run.rule_criterion_details[rule["assessmentRuleId"]] = {
+                c["criterionId"]: c
+                for c in rule.get("criteria", [])
+                if isinstance(c, dict) and c.get("criterionId")
+            }
+        total = len(visible_rules)
+        result = {
+            "ok": True, "ruleSetVersionId": rule_set["ruleSetVersionId"],
             "legalRequirementCount": len(rule_set["legalRequirements"]),
-            "assessmentRules": [
-                {
+            "assessmentRuleCount": total, "totalPinnedRuleCount": len(rule_set["assessmentRules"]),
+            "nextOffset": None, "assessmentRules": [],
+        }
+        for rule in visible_rules[offset:offset + limit]:
+            row = {
+                "assessmentRuleId": rule["assessmentRuleId"],
+                "assessmentRuleVersion": rule["assessmentRuleVersion"],
+                "concept": rule["concept"],
+                "legalRequirementIds": rule["legalRequirementIds"],
+                "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])],
+            }
+            end = offset + len(result["assessmentRules"]) + 1
+            candidate = {**result, "assessmentRules": [*result["assessmentRules"], row],
+                         "nextOffset": end if end < total else None}
+            if len(json.dumps(candidate, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_CATALOG_MAX_BYTES:
+                if result["assessmentRules"]:
+                    break
+                row = {
                     "assessmentRuleId": rule["assessmentRuleId"],
                     "assessmentRuleVersion": rule["assessmentRuleVersion"],
-                    "concept": rule["concept"],
-                    "legalRequirementIds": rule["legalRequirementIds"],
-                    "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])],
+                    "detailRequired": True, "detailTool": "get_assessment_rule",
                 }
-                for rule in rule_set["assessmentRules"]
-            ],
-        }
+                candidate = {**result, "assessmentRules": [row],
+                             "nextOffset": end if end < total else None}
+                if len(json.dumps(candidate, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_CATALOG_MAX_BYTES:
+                    return {"ok": False, "code": "RULE_CATALOG_METADATA_TOO_LARGE",
+                            "hint": "The pinned rule identity cannot fit a catalog reply; the inventory remains unresolved."}
+            result = candidate
+        if len(json.dumps(result, ensure_ascii=False, default=str).encode("utf-8")) > _RULE_CATALOG_MAX_BYTES:
+            return {"ok": False, "code": "RULE_CATALOG_METADATA_TOO_LARGE",
+                    "hint": "The pinned catalog identity cannot fit a reply; the inventory remains unresolved."}
+        return result
 
-    def get_assessment_rule(assessment_rule_id: str) -> dict[str, Any]:
-        """Full text of one AssessmentRule, its linked LegalRequirements and their context relations."""
+    def _read_assessment_rule(assessment_rule_id: str) -> dict[str, Any]:
+        """Business purpose: Load one pinned rule together with the legal requirements and source-defined context needed to assess it.
+
+        Business rules:
+        - Current leased audit-request membership is checked before any pinned rule content is retrieved.
+        - Rules must belong to the pinned Rule Set; applicability addresses come from linked requirements, not guessed conditions.
+        Execution flow:
+        1. Refresh server-owned request scope and reject a rule outside its explicit selection.
+        2. Find the requested rule and collect its outgoing context relations and related requirements.
+        3. Cache the linked applicability addresses for anchored human questions.
+        4. Return the full rule, requirements, context, applicability elements and provisions worth reading.
+
+        Failure cases:
+        - A rule outside the current request returns RULE_NOT_IN_AUDIT_REQUEST before legal-content access.
+        - An unknown identifier returns RULE_NOT_IN_RULE_SET without creating a replacement rule.
+        Side effects:
+        - Reads leased context and the Rule Set API; updates only execution-local scope, revision and applicability caches.
+        """
+        run.adopt_context(client.context())
+        if run.audit_request is not None and assessment_rule_id not in run.audit_request["selectedRuleIds"]:
+            return {"ok": False, "code": "RULE_NOT_IN_AUDIT_REQUEST"}
         rule_set = client.rule_set()
         rule = next(
             (r for r in rule_set["assessmentRules"] if r["assessmentRuleId"] == assessment_rule_id),
@@ -403,27 +2593,159 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         linked = set(rule["legalRequirementIds"])
         relations = [r for r in rule_set["contextRelations"] if r["fromLegalRequirementId"] in linked]
         related = {r["toLegalRequirementId"] for r in relations if r.get("toLegalRequirementId")}
+        requirements = [lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in linked | related]
+        elements = _applicability_elements([lr for lr in requirements if lr["legalRequirementId"] in linked])
+        run.rule_elements[assessment_rule_id] = {
+            (item["legalRequirementId"], item["kind"], item["index"]): item["text"] for item in elements
+        }
+        run.rule_criterion_details[assessment_rule_id] = {
+            c["criterionId"]: c
+            for c in rule.get("criteria", [])
+            if isinstance(c, dict) and c.get("criterionId")
+        }
         return {
             "ok": True,
             "assessmentRule": rule,
-            "legalRequirements": [
-                lr for lr in rule_set["legalRequirements"] if lr["legalRequirementId"] in linked | related
-            ],
+            "legalRequirements": requirements,
             "contextRelations": relations,
+            # What the legal source says decides whether this duty reaches a system. Address each element by
+            # (legalRequirementId, kind, index) in applicability_basis and in human questions.
+            "applicabilityElements": elements,
+            # Read these with read_legal_source before concluding what an element means; use
+            # search_legal_source to find the provisions that define or limit a term.
+            "legalSources": _legal_sources(rule, requirements, relations),
         }
+
+    def get_assessment_rule(assessment_rule_id: str) -> dict[str, Any]:
+        """Business purpose: Load a pinned rule without forcing its complete legal contract into one model turn.
+
+        Business rules:
+        - Small results retain the complete prior projection; large results expose every field through governed detail reads.
+        - The full authoritative payload still populates applicability anchors; an index cannot support a legal verdict.
+
+        Execution flow:
+        1. Load the rule and all linked legal context through the existing governed API.
+        2. Return its full payload when it fits, otherwise return a content-bound navigation index.
+
+        Failure cases:
+        - Missing rules retain RULE_NOT_IN_RULE_SET; invalid legal metadata fails without inventing a substitute rule.
+
+        Side effects:
+        - Read-only API access and in-memory applicability caches; no domain or filesystem writes.
+        """
+        payload = _read_assessment_rule(assessment_rule_id)
+        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_DETAIL_MAX_BYTES:
+            return payload
+        return _rule_detail_response(run, payload)
+
+    def get_assessment_rule_detail(
+        assessment_rule_id: str, detail_token: str, pointer: str = "", offset: int = 0,
+        max_items: int = 10, max_chars: int = 2000,
+    ) -> dict[str, Any]:
+        """Business purpose: Read complete selected legal fields incrementally from the pinned rule authority.
+
+        Business rules:
+        - Each read reloads and validates the current audit-request scope before returning any legal content.
+        - The token must match the same case, thread, audit request, pins and exact complete rule projection.
+        - Indexes and fragments are incomplete; reconstruct the selected normative value before interpreting it.
+        - All fields remain available, including criteria, inherited requirements, applicability elements and source references.
+
+        Execution flow:
+        1. Revalidate current audit membership, then reload the full pinned projection and its applicability anchors from the API.
+        2. Reject a changed token or return the requested bounded node, index or exact text fragment.
+
+        Failure cases:
+        - Unauthorized or missing rules, stale tokens and invalid pointers or offsets produce feedback without partial legal content.
+
+        Side effects:
+        - Read-only API access and in-memory applicability caches; never writes customer facts, verdicts or scratch files.
+        """
+        payload = _read_assessment_rule(assessment_rule_id)
+        if not payload["ok"]:
+            return payload
+        return _rule_detail_response(
+            run, payload, detail_token=detail_token, pointer=pointer, offset=offset,
+            max_items=max_items, max_chars=max_chars,
+        )
+
+    def read_legal_source(document_id: str, locator: str) -> dict[str, Any]:
+        """Business purpose: Read one original provision from the legal source pinned by this assessment’s Rule Set.
+
+        Business rules:
+        - The requested document and locator must be available through the assessment’s pinned legal authority.
+        Execution flow:
+        1. Request the provision from the governed legal-source API.
+        2. Return its source text and provenance to the investigator.
+        Failure cases:
+        - Unavailable or invalid provision references return the API’s failure feedback.
+        Side effects:
+        - Read-only legal-source retrieval; no source text, pins or decisions are changed.
+        """
+        return {"ok": True, **client.legal_source_text(document_id, locator)}
+
+    def search_legal_source(query: str) -> dict[str, Any]:
+        """Business purpose: Find pinned provisions that can define or limit the legal terms relevant to an investigation.
+
+        Business rules:
+        - Search results remain legal-source evidence; a textual match does not decide applicability or compliance.
+        Execution flow:
+        1. Send the requested words to the assessment-scoped legal-source search API.
+        2. Return its matches and truncation metadata.
+        Failure cases:
+        - Invalid queries or unavailable pinned sources retain the API’s problem feedback.
+        Side effects:
+        - Read-only search; creates no legal requirements, evidence acceptance or customer facts.
+        """
+        return {"ok": True, **client.legal_source_search(query)}
 
     def start_rule_investigation(assessment_rule_id: str) -> dict[str, Any]:
         """Mark that you are now investigating this AssessmentRule."""
         return {"ok": True, **client.start_investigation(assessment_rule_id)}
 
     def cite_repository_source(path: str, start_line: int, end_line: int) -> dict[str, Any]:
-        """Verify a line range in the pinned repository and mint its accepted evidence ID."""
+        """Business purpose: Accept an exact source excerpt from the assessment's selected repository view.
+
+        Business rules:
+        - Scoped paths must be canonical and remain under the API-owned immutable prefix.
+        - The runtime reads and hashes the actual line range; the model cannot supply its evidence hash.
+
+        Execution flow:
+        1. Bind context, reject paths outside the selection and verify scoped runtime metadata.
+        2. Read the source range, compute its digest and submit the pinned evidence to the API.
+
+        Failure cases:
+        - Invalid scope, missing source and invalid ranges never create evidence.
+        - Conflicting runtime scope metadata stops investigation before reading source.
+
+        Side effects:
+        - Reads permitted source, records the read trace and asks the API to accept source evidence.
+        """
         if not run.pins:
             run.adopt_context(client.context())
-        normalized = _repo_path(path)
-        if normalized == "." or end_line < start_line:
-            return {"ok": False, "code": "INVALID_RANGE"}
-        downloaded = run.backend.download_files([f"/{normalized}"])
+        repository_key: str | None = None
+        repository_commit = run.pins["repositoryCommit"]
+        if run.multi:
+            located = _locate_source(run, path)
+            if located is None:
+                return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "repositoryKeys": list(run.repositories),
+                        "hint": f"Start the path with a pinned repository key ({_repository_keys_hint(run)}), e.g. /{next(iter(run.repositories))}/src/file.py, "
+                                "and stay inside that repository's source directory."}
+            repository_key, normalized = located
+            repository_commit = run.repositories[repository_key]["commit"]
+            if normalized == "." or end_line < start_line:
+                return {"ok": False, "code": "INVALID_RANGE"}
+            _repository_view_of(run, repository_key)
+            downloaded = run.backend.download_files([f"/{repository_key}/{normalized}"])
+        else:
+            normalized = _source_evidence_path(run, path)
+            if normalized is None:
+                return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "sourcePathPrefix": run.source_path_prefix,
+                        "hint": f"Use a canonical source path under {run.source_path_prefix!r}; repeat native searches with that explicit path."}
+            if normalized == "." or end_line < start_line:
+                return {"ok": False, "code": "INVALID_RANGE"}
+            if run.source_path_prefix is not None:
+                _repository_view(run)
+            downloaded = run.backend.download_files([f"/{normalized}"])
         item = downloaded[0] if downloaded else None
         content = getattr(item, "content", None)
         if content is None or getattr(item, "error", None):
@@ -433,28 +2755,61 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             return {"ok": False, "code": "RANGE_OUT_OF_BOUNDS", "path": normalized, "lineCount": len(lines)}
         excerpt = "\n".join(lines[start_line - 1 : end_line]).encode("utf-8")
         run.trace.record(
-            {"tool": "read_file", "args": {"file_path": normalized}, "resultCount": end_line - start_line + 1, "truncated": False}
+            {"tool": "read_file",
+             "args": {"file_path": f"/{repository_key}/{normalized}" if repository_key else normalized},
+             "resultCount": end_line - start_line + 1, "truncated": False}
         )
         result = client.post_evidence(
             {
                 "type": "REPOSITORY_SOURCE",
-                "repositoryCommit": run.pins["repositoryCommit"],
+                **({"repositoryKey": repository_key} if repository_key else {}),
+                "repositoryCommit": repository_commit,
                 "path": normalized,
                 "startLine": start_line,
                 "endLine": end_line,
                 "excerptSha256": "sha256:" + hashlib.sha256(excerpt).hexdigest(),
             }
         )
-        return {"ok": True, "path": normalized, "startLine": start_line, "endLine": end_line, **result}
+        return {"ok": True, **({"repositoryKey": repository_key} if repository_key else {}),
+                "path": normalized, "startLine": start_line, "endLine": end_line, **result}
 
     def record_search_coverage(
         inspected_entry_points: list[str] | None = None,
         known_gaps: list[str] | None = None,
         direct_source_fallbacks: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
-        """Record trace-authenticated searches plus Root-authored descriptive coverage caveats."""
+        """Business purpose: Record only searches and reads attributable to the selected source view.
+
+        Business rules:
+        - Paths come from runtime tool traces; Root-authored caveats do not prove a search occurred.
+        - Scoped native searches must explicitly target the selected prefix or a descendant.
+        - Graph coverage uses the same verified, scope-stamped hydrated view and retains original source paths.
+
+        Execution flow:
+        1. Bind the source scope and reject explicit caveat paths outside it.
+        2. Verify scoped runtime metadata and convert executed reads/searches into bounded source observations.
+        3. Reject an out-of-scope trace before submitting the authenticated coverage record.
+
+        Failure cases:
+        - Missing activity or out-of-scope paths produce feedback without accepting coverage.
+        - Runtime scope conflicts stop the operation; truncated traces remain explicit limitations.
+
+        Side effects:
+        - Consumes the execution-local trace and submits a coverage record only after all scope guards pass.
+        """
         if not run.pins:
             run.adopt_context(client.context())
+        if run.multi:
+            return _record_multi_repository_coverage(
+                run, client, inspected_entry_points, known_gaps, direct_source_fallbacks,
+            )
+        if run.source_path_prefix is not None:
+            supplied_paths = [*(inspected_entry_points or []),
+                              *(item.get("path") for item in (direct_source_fallbacks or []))]
+            if any(_source_evidence_path(run, path) is None for path in supplied_paths):
+                return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "sourcePathPrefix": run.source_path_prefix,
+                    "hint": f"Use a canonical source path under {run.source_path_prefix!r}; repeat native searches with that explicit path."}
+            _repository_view(run)
         entries, dropped_count = run.trace.snapshot_and_reset()
         scopes: dict[tuple[str, str], None] = {}
         queries: list[dict[str, Any]] = []
@@ -471,14 +2826,21 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 if entry.get("failed"):
                     trace_gaps.append(f"The {tool} read did not return a usable result.")
                     continue
-                path = _repo_path(args.get("file_path") or args.get("path"))
+                path = _source_evidence_path(run, args.get("file_path") or args.get("path"))
+                if path is None:
+                    return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "sourcePathPrefix": run.source_path_prefix,
+                    "hint": f"Use a canonical source path under {run.source_path_prefix!r}; repeat native searches with that explicit path."}
                 read_paths.add(path)
                 scopes[(_SCOPE_FILE, path)] = None
                 continue
             if tool in {"ls", "glob", "grep"}:
-                scopes[(_SCOPE_DIRECTORY, _repo_path(args.get("path") or args.get("directory") or "."))] = None
+                path = _source_evidence_path(run, args.get("path") or args.get("directory") or ".")
+                if path is None:
+                    return {"ok": False, "code": "SOURCE_PATH_OUTSIDE_SCOPE", "sourcePathPrefix": run.source_path_prefix,
+                    "hint": f"Use a canonical source path under {run.source_path_prefix!r}; repeat native searches with that explicit path."}
+                scopes[(_SCOPE_DIRECTORY, path)] = None
             else:
-                scopes[(_SCOPE_GRAPH, ".")] = None
+                scopes[(_SCOPE_GRAPH, run.source_path_prefix or ".")] = None
             queries.append(
                 {
                     "tool": tool,
@@ -512,10 +2874,43 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             "knownGaps": [str(g)[:2000] for g in trace_gaps[:limits]],
             "directSourceFallbacks": fallbacks[:limits],
         }
-        return {"ok": True, **client.post_evidence(body)}
+        # Clear trace only after post_evidence accepts it so transient 503/network errors preserve search coverage activity.
+        posted = client.post_evidence(body)
+        # Why: Prose notes placed in `known_gaps` silently marked completed bounded searches incomplete, causing
+        # repeated COUNTEREVIDENCE_NOT_CHECKED loops; immediate structured feedback redirects the agent cleanly.
+        has_truncation = any(bool(q.get("truncated")) for q in body["queries"])
+        is_complete = not body["knownGaps"] and not has_truncation
+        return {
+            "ok": True,
+            **posted,
+            "coverageComplete": is_complete,
+            **({} if is_complete else {
+                "completenessNote": (
+                    "knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually "
+                    "completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] "
+                    "and summarize findings in direct_source_fallbacks instead."
+                )
+            }),
+        }
 
     def accept_case_fact(kind: str, statement: str, evidence_ids: list[str]) -> dict[str, Any]:
-        """Record an evidence-backed fact or the system's use-case description in the assessment case."""
+        """Business purpose: Preserve the Root's evidence-backed observation or use-case description in the assessment case.
+
+        Business rules:
+        - Cite accepted source evidence and state only what it supports, including any uncertainty or scope limitation.
+        - A documentation claim, implementation capability or hypothesis does not establish actual operator practice.
+        - The API checks authority, source references and the current case revision; acceptance does not certify semantic truth.
+
+        Execution flow:
+        1. Submit the Root-authored statement and evidence links at the current case revision.
+        2. Adopt the new case revision returned by the server.
+
+        Failure cases:
+        - Stale revisions or invalid evidence remain API rejections; no local revision is advanced on failure.
+
+        Side effects:
+        - Appends the fact and advances the case revision; the API invalidates decisions made against an older case revision.
+        """
         result = client.post_fact(
             {
                 "expectedCaseRevision": run.case_revision,
@@ -540,10 +2935,26 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         references: list[dict[str, str]],
         criteria: list[dict[str, Any]] | None = None,
         compliance: str | None = None,
+        applicability_basis: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Submit your decision for one AssessmentRule. Every semantic choice is yours."""
-        if assessment_rule_id not in run.rule_versions:
-            run.adopt_context(client.context())
+        """Business purpose: Submit the investigator’s actual applicability and criterion findings for one pinned assessment rule.
+
+        Business rules:
+        - The API validates legal context, evidence, criteria and applicability basis; semantic choices remain the investigator’s.
+        - Use current pins, case revision and expected decision revision; an exact retry keeps a stable payload digest.
+        Execution flow:
+        1. Refresh run authority when the rule version is not known and validate the supplied decision arguments.
+        2. Bind the decision to the pinned Rule Set, repository snapshot, commit and case revision.
+        3. Submit with the expected decision revision and update the cache only from the accepted API response.
+        Failure cases:
+        - Invalid arguments or rejected evidence, applicability and revision checks do not become accepted decisions.
+        Side effects:
+        - A successful API call persists the decision and coverage revision; the run caches that accepted revision.
+        """
+        # Snapshot the current authority before building the decision packet;
+        # a previously cached revision must not make accepted facts appear stale.
+        ctx_for_verify = client.context()
+        run.adopt_context(ctx_for_verify)
         args = SubmitDecisionArgs.model_validate(
             {
                 "assessment_rule_id": assessment_rule_id,
@@ -553,6 +2964,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 "references": references,
                 "criteria": criteria or [],
                 "compliance": compliance,
+                "applicability_basis": applicability_basis or [],
             }
         )
         decision = {
@@ -577,7 +2989,172 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
                 for c in args.criteria
             ],
             "compliance": args.compliance,
+            **(
+                {
+                    "applicabilityBasis": [
+                        {
+                            "legalRequirementId": entry.legal_requirement_id,
+                            "kind": entry.kind,
+                            "index": entry.index,
+                            "finding": entry.finding,
+                            "rationale": entry.rationale,
+                            "references": [_reference(r) for r in entry.references],
+                        }
+                        for entry in args.applicability_basis
+                    ]
+                }
+                if args.applicability_basis
+                else {}
+            ),
         }
+        # Why: Run independent semantic verification (Tasks 08 & 09, P0-02) before sending the decision
+        # to the server gate. Never hardcode counterevidence_checked=True.
+        # Production review fails closed on missing authoritative context rather
+        # than silently bypassing the verifier. Scripted tool fixtures retain
+        # the existing explicit no-review seam.
+        if semantic_judge is not None and (
+            not isinstance(ctx_for_verify.get("evidence"), list)
+            or not isinstance(ctx_for_verify.get("facts"), list)
+        ):
+            return {"ok": False, "code": "SEMANTIC_VERIFICATION_CONTEXT_UNAVAILABLE",
+                    "hint": "Reload the authoritative assessment evidence and facts before submitting."}
+        if "evidence" in ctx_for_verify:
+            evidence_list = ctx_for_verify.get("evidence") or []
+            facts_list = ctx_for_verify.get("facts") or []
+            fact_map = {
+                str(f.get("factId") or f.get("id")): f
+                for f in facts_list
+                if isinstance(f, dict) and (f.get("factId") or f.get("id"))
+            }
+            # Hydrate only the actual decision closure in production. Unrelated
+            # evidence remains metadata and cannot consume reviewer context or
+            # authorize this decision. Retain the legacy scripted test seam.
+            references_for_review = [
+                *decision["references"],
+                *(ref for criterion in decision["criteria"] for ref in criterion["references"]),
+                *(ref for basis in decision.get("applicabilityBasis", []) for ref in basis["references"]),
+            ]
+            review_ids = {
+                str(ref["evidenceId"]) for ref in references_for_review if ref.get("evidenceId")
+            }
+            review_ids.update(
+                str(eid)
+                for ref in references_for_review if ref.get("factId") in fact_map
+                for eid in (fact_map[ref["factId"]].get("evidenceIds") or [])
+            )
+            ev_map: dict[str, dict[str, Any]] = {}
+            for e in evidence_list:
+                if not isinstance(e, dict) or not (e.get("evidenceId") or e.get("id")):
+                    continue
+                eid = str(e.get("evidenceId") or e.get("id"))
+                payload = e.get("payload")
+                if (
+                    e.get("type") == "REPOSITORY_SOURCE"
+                    and (semantic_judge is None or eid in review_ids)
+                    and isinstance(payload, dict)
+                    and not payload.get("excerpt")
+                    and payload.get("path")
+                    and payload.get("startLine")
+                    and payload.get("endLine")
+                    and run.backend is not None
+                ):
+                    # Hydrate the pinned source excerpt locally for criterion-level entailment
+                    # verification without mutating the API post_evidence DTO.
+                    repo_key = e.get("repositoryKey") or payload.get("repositoryKey")
+                    rel_path = str(payload["path"]).lstrip("/")
+                    dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
+                    try:
+                        dl = run.backend.download_files([dl_path])
+                        raw = getattr(dl[0], "content", None) if dl else None
+                        if raw is not None:
+                            lines = raw.decode("utf-8", errors="replace").splitlines()
+                            s_ln = max(1, int(payload["startLine"]))
+                            e_ln = min(len(lines), int(payload["endLine"]))
+                            snippet = "\n".join(lines[s_ln - 1 : e_ln])
+                            expected_sha = payload.get("excerptSha256")
+                            actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
+                            hash_mismatch = (
+                                actual_sha != expected_sha if semantic_judge is not None
+                                else bool(expected_sha and actual_sha != expected_sha)
+                            )
+                            ev_map[eid] = {
+                                **e,
+                                "excerptHashMismatch": hash_mismatch,
+                                "payload": {**payload, "excerpt": snippet},
+                            }
+                            continue
+                    except Exception:
+                        pass
+                ev_map[eid] = e
+            authority = None
+            if semantic_judge is not None or args.assessment_rule_id not in run.rule_criterion_details:
+                authority = _read_assessment_rule(args.assessment_rule_id)
+                if authority.get("ok") is not True:
+                    return authority
+                if run.case_revision != decision["caseRevision"]:
+                    return {"ok": False, "code": "STALE_CASE_REVISION",
+                            "hint": "Case authority changed while reading the rule. Reload context and rebuild the decision."}
+            # The pinned rule read includes legal requirements, connectors,
+            # applicability elements and exceptions, not the investigator's summary.
+            rule_context = (
+                {key: authority.get(key) for key in (
+                    "assessmentRule", "legalRequirements", "contextRelations", "applicabilityElements"
+                )}
+                if authority is not None else None
+            )
+            # Why: Prevent repeated submission loops of an identical rejected proposal
+            # when case_revision, accepted evidence count, and accepted fact count have not changed.
+            proposal_sig = hashlib.sha256(
+                json.dumps(
+                    {
+                        "rule": args.assessment_rule_id,
+                        "app": decision.get("applicability"),
+                        "comp": decision.get("compliance"),
+                        "refs": sorted(
+                            (r.get("type"), r.get("evidenceId") or r.get("factId"))
+                            for r in (decision.get("references") or [])
+                        ),
+                        "caseRev": decision.get("caseRevision"),
+                        "evCount": len(ev_map),
+                        "factCount": len(fact_map),
+                    },
+                    sort_keys=True,
+                ).encode("utf-8")
+            ).hexdigest()[:24]
+            verification = verify_rule_decision_proposal(
+                decision,
+                evidence_by_id=ev_map,
+                fact_by_id=fact_map,
+                authoritative_criteria_by_id=run.rule_criterion_details.get(args.assessment_rule_id),
+                authoritative_rule_context=rule_context,
+                pinned_commit=run.pins.get("repositoryCommit"),
+                pinned_repositories={key: pin["commit"] for key, pin in run.repositories.items()} if run.multi else None,
+                semantic_judge=semantic_judge,
+            )
+            if not verification.verified:
+                is_repeat = proposal_sig in run.rejected_decision_signatures
+                run.rejected_decision_signatures.add(proposal_sig)
+                return {
+                    "ok": False,
+                    "code": "DUPLICATE_REJECTED_DECISION_PROPOSAL" if is_repeat else "SEMANTIC_VERIFICATION_FAILED",
+                    "disposition": verification.disposition,
+                    "issues": list(verification.issues),
+                    "repairHints": (
+                        [
+                            "You submitted the exact same rejected decision proposal without adding new evidence or changing the verdict. "
+                            "Collect genuinely new evidence/coverage or open a necessary native HITL request if material evidence is missing."
+                        ]
+                        + list(verification.repair_hints)
+                        if is_repeat
+                        else list(verification.repair_hints)
+                    ),
+                    "recoveryOptions": list(verification.recovery_options),
+                    "recoveryGuidance": (
+                        "Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes "
+                        "(COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; "
+                        "if material evidence remains insufficient, investigate further or open necessary native HITL."
+                    ),
+                }
         digest = hashlib.sha256(
             json.dumps(decision, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()[:24]
@@ -590,6 +3167,81 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         run.decision_revisions[args.assessment_rule_id] = int(result["decisionRevision"])
         return {"ok": True, **result}
 
+    def anchored_impact(
+        assessment_rule_id: str,
+        criterion_ids: list[str] | None,
+        condition_ref: ConditionRefArgs | dict[str, Any] | None,
+        decision_impact: list[str],
+    ) -> list[str] | dict[str, Any]:
+        """Business purpose: Keep a customer question attached to the source-defined condition or criterion that the missing fact affects.
+
+        Business rules:
+        - A question must name criterion IDs or a valid legal applicability address; never ask the customer to supply a legal verdict.
+        Execution flow:
+        1. Reject questions without a criterion or condition anchor.
+        2. Load the rule’s applicability elements when a condition address needs verification.
+        3. Return the requested impact together with the exact source-stated condition wording.
+        Failure cases:
+        - Missing anchors return HUMAN_REQUEST_NOT_ANCHORED; unknown condition addresses return UNKNOWN_APPLICABILITY_ELEMENT.
+        Side effects:
+        - Read-only validation apart from populating this execution’s legal-element cache.
+        """
+        if not criterion_ids and not condition_ref:
+            return {
+                "ok": False,
+                "code": "HUMAN_REQUEST_NOT_ANCHORED",
+                "hint": (
+                    "Name the criterion_ids or the condition_ref (legal_requirement_id, kind, index from "
+                    "get_assessment_rule.applicabilityElements) that the missing fact bears on, and ask for the "
+                    "fact that settles it, not for a legal classification."
+                ),
+            }
+        if not condition_ref:
+            return decision_impact
+        if assessment_rule_id not in run.rule_elements:
+            get_assessment_rule(assessment_rule_id)
+        ref = ConditionRefArgs.model_validate(condition_ref)  # a model from the tool schema, or a plain dict
+        key = (ref.legal_requirement_id, ref.kind, ref.index)
+        text = run.rule_elements.get(assessment_rule_id, {}).get(key)
+        if text is None:
+            return {
+                "ok": False,
+                "code": "UNKNOWN_APPLICABILITY_ELEMENT",
+                "hint": "condition_ref must be one of get_assessment_rule.applicabilityElements for this rule.",
+            }
+        return [*decision_impact, f"Bears on this condition stated in the legal text: {text}"]
+
+    def _necessity_anchors(
+        assessment_rule_id: str,
+        criterion_ids: list[str] | None,
+        condition_ref: ConditionRefArgs | dict[str, Any] | None,
+    ) -> tuple[str, ...]:
+        """Business purpose: Supply the pinned legal anchors to the HITL coverage relevance check.
+        Business rules:
+        - Only source-stated criteria and applicability elements can narrow the coverage check.
+        Execution flow:
+        1. Load the governed rule when its cache is absent. 2. Project only the named anchors.
+        Failure cases:
+        - Unavailable/unknown anchors yield no authority for coverage-based suppression.
+        Side effects:
+        - Reads the pinned Rule Set and execution-local legal cache only.
+        """
+        if assessment_rule_id not in run.rule_criterion_details or assessment_rule_id not in run.rule_elements:
+            if _read_assessment_rule(assessment_rule_id).get("ok") is not True:
+                return ()
+        texts: list[str] = []
+        for criterion_id in criterion_ids or []:
+            criterion = run.rule_criterion_details.get(assessment_rule_id, {}).get(criterion_id, {})
+            text = criterion.get("statement") or criterion.get("description") or criterion.get("requirement")
+            if isinstance(text, str) and text.strip():
+                texts.append(text)
+        if condition_ref:
+            ref = ConditionRefArgs.model_validate(condition_ref)
+            text = run.rule_elements.get(assessment_rule_id, {}).get((ref.legal_requirement_id, ref.kind, ref.index))
+            if text:
+                texts.append(text)
+        return tuple(texts)
+
     def persist_human_request(
         assessment_rule_id: str,
         question: str,
@@ -599,16 +3251,40 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
         choices: list[dict[str, str]] | None = None,
+        dependencies: list[dict[str, Any]] | None = None,
+        source_request_id: str | None = None,
+        fact_need: FactNeedArgs | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        """Business purpose: Persist one idempotent material question and its shared rule dependencies.
+
+        Business rules:
+        - Server validation owns source-request equivalence, accepted facts and dependency eligibility.
+        - A typed FactNeed provides semantic reuse across wording/locales; legacy callers retain exact-content sharing.
+        - Exact semantic content and explicit source identity determine replay identity on this Root thread.
+        Execution flow:
+        1. Serialize the question and optional dependency/source references.
+        2. Bind current case revision and a stable thread/content idempotency key.
+        3. Return only the authoritative server result.
+        Failure cases:
+        - Rejected sharing, stale revisions or invalid dependencies propagate as governed tool feedback.
+        Side effects:
+        - May persist a new request or attach validated dependencies to an existing request.
+        """
         content = {
             "assessmentRuleId": assessment_rule_id,
             "criterionIds": criterion_ids or [],
             "question": question,
             "unresolvedFact": unresolved_fact,
-            "decisionImpact": decision_impact,
-            "resolutionAttempts": resolution_attempts,
+            "decisionImpact": list(decision_impact),
+            "resolutionAttempts": list(resolution_attempts),
             "controlType": control_type,
             "choices": choices or [],
+            **({"dependencies": [
+                {"assessmentRuleId": dependency.assessment_rule_id, "criterionIds": dependency.criterion_ids}
+                for dependency in (HumanRequestDependencyArgs.model_validate(row) for row in dependencies)
+            ]} if dependencies else {}),
+            **({"sourceRequestId": source_request_id} if source_request_id else {}),
+            **({"factNeed": payload} if (payload := _fact_need_payload(fact_need)) else {}),
         }
         # Native interrupt replays this tool. Stable server-thread/content identity makes the
         # pre-interrupt request write idempotent across new processes and execution attempts.
@@ -619,14 +3295,429 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             "idempotencyKey": f"human:{run.thread_id}:{digest}",
         })
 
-    def resolved_human_request(result: dict[str, Any]) -> dict[str, Any]:
-        # Resume values are not facts: only the authenticated API ledger is authoritative.
+    def _human_request_resume_payload(
+        context: dict[str, Any], result: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Business purpose:
+        Return bounded HITL continuation metadata without embedding facts or answer history.
+
+        Business rules:
+        - Resume payloads expose only request identity/status/revisions plus a token for governed context paging.
+        - UNKNOWN remains non-factual and requires exact checkpoint-bound review authority.
+        - Facts, evidence and complete human-request history are retrieved only through bounded context page/detail tools.
+
+        Execution flow:
+        1. Bind the current context collections to a snapshot token.
+        2. Locate the exact request identity in the authoritative human-request ledger.
+        3. Validate UNKNOWN review authority or report the request as resolved.
+        4. Return compact continuation metadata and the context snapshot token.
+
+        Failure cases:
+        - Missing request identity or unauthorized UNKNOWN review raises instead of fabricating a resolution.
+        - Oversized facts/history never enter this response; callers must use bounded context retrieval.
+
+        Side effects:
+        - Pure projection of an already-loaded authoritative context.
+        """
+        _, context_snapshot_token = _context_snapshot(run, context)
+        request_id = result["requestId"]
+        row = next(
+            (
+                row
+                for row in context.get("humanRequests", [])
+                if row["requestId"] == request_id
+            ),
+            None,
+        )
+        if request_id in context["openHumanRequestIds"] and row is None:
+            raise RuntimeError("human request resumed without authoritative request identity")
+        request = {
+            "requestId": request_id,
+            "requestRevision": (
+                row.get("requestRevision")
+                if row is not None
+                else result.get("requestRevision")
+            ),
+            "status": row.get("status") if row is not None else "RESOLVED",
+            "assessmentRuleId": (
+                row.get("assessmentRuleId")
+                if row is not None
+                else result.get("assessmentRuleId")
+            ),
+            "resolvedFactId": (
+                row.get("resolvedFactId")
+                if row is not None
+                else result.get("resolvedFactId")
+            ),
+        }
+        if request_id in context["openHumanRequestIds"]:
+            answers = row.get("answers", [])
+            latest = answers[-1] if answers else {}
+            if (
+                request_id not in run.human_answer_review_request_ids
+                or row.get("status") != "OPEN"
+                or row.get("resolvedFactId") is not None
+                or not is_reviewable_human_answer(latest)
+                or latest.get("checkpointId")
+                != run.human_answer_review_checkpoint_id
+                or row.get("checkpointId") != run.human_answer_review_checkpoint_id
+                or latest.get("requestRevision") != row.get("requestRevision")
+            ):
+                raise RuntimeError(
+                    "human request resumed without an authoritative resolution or answer review"
+                )
+            return {
+                "ok": True,
+                "requestId": request_id,
+                "caseRevision": run.case_revision,
+                "resolved": False,
+                "responseKind": "UNKNOWN",
+                "request": request,
+                "contextSnapshotToken": context_snapshot_token,
+                "contextPageTool": "get_assessment_context_page",
+                "contextDetailTool": "get_assessment_context_detail",
+                "instruction": "The requested fact is still UNKNOWN. Read any submitted text verbatim in humanRequests via the bounded context tools. Treat pending proposals as customer context only. Report permanent unavailability only if supported; otherwise call wait_for_human_requests.",
+            }
+        return {
+            "ok": True,
+            "requestId": request_id,
+            "caseRevision": run.case_revision,
+            "resolved": True,
+            "request": request,
+            "contextSnapshotToken": context_snapshot_token,
+            "contextPageTool": "get_assessment_context_page",
+            "contextDetailTool": "get_assessment_context_detail",
+            "instruction": "Continue investigation using accepted facts from bounded context reads; re-evaluate stale decisions.",
+        }
+
+    def _human_request_resume_identity(
+        context: dict[str, Any], result: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Business purpose:
+        Validate one HITL continuation and return identity/status metadata only.
+
+        Business rules:
+        - Aggregate HITL pages never repeat context tokens, tool names, instructions or answer history per request.
+        - OPEN UNKNOWN rows still require exact checkpoint-bound review authority.
+
+        Execution flow:
+        1. Locate the authoritative request row when present.
+        2. Validate UNKNOWN review authority for current open requests.
+        3. Return only stable identity, revision, status and resolution metadata.
+
+        Failure cases:
+        - Missing OPEN request identity or invalid UNKNOWN authority fails closed.
+
+        Side effects:
+        - Pure projection of already-loaded context.
+        """
+        request_id = result["requestId"]
+        row = next(
+            (
+                row
+                for row in context.get("humanRequests", [])
+                if row["requestId"] == request_id
+            ),
+            None,
+        )
+        if request_id in context["openHumanRequestIds"] and row is None:
+            raise RuntimeError(
+                "human request resumed without authoritative request identity"
+            )
+        if request_id in context["openHumanRequestIds"]:
+            answers = row.get("answers", [])
+            latest = answers[-1] if answers else {}
+            if (
+                request_id not in run.human_answer_review_request_ids
+                or row.get("status") != "OPEN"
+                or row.get("resolvedFactId") is not None
+                or not is_reviewable_human_answer(latest)
+                or latest.get("checkpointId")
+                != run.human_answer_review_checkpoint_id
+                or row.get("checkpointId")
+                != run.human_answer_review_checkpoint_id
+                or latest.get("requestRevision") != row.get("requestRevision")
+            ):
+                raise RuntimeError(
+                    "human request resumed without an authoritative resolution or answer review"
+                )
+        return {
+            "requestId": request_id,
+            "requestRevision": (
+                row.get("requestRevision")
+                if row is not None
+                else result.get("requestRevision")
+            ),
+            "status": row.get("status") if row is not None else "RESOLVED",
+            "assessmentRuleId": (
+                row.get("assessmentRuleId")
+                if row is not None
+                else result.get("assessmentRuleId")
+            ),
+            "resolvedFactId": (
+                row.get("resolvedFactId")
+                if row is not None
+                else result.get("resolvedFactId")
+            ),
+            "resolved": request_id not in context["openHumanRequestIds"],
+            "responseKind": (
+                "UNKNOWN" if request_id in context["openHumanRequestIds"] else "RESOLVED"
+            ),
+        }
+
+    def _human_requests_batch_resume_payload(
+        context: dict[str, Any], results: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Business purpose: Return bounded HITL continuation metadata for a batch of questions.
+
+        Business rules:
+        - Share a single context snapshot token and bounded page tool metadata.
+        - Model-facing continuation never embeds complete facts, evidence or answer history.
+        - UNKNOWN answers require exact checkpoint-bound review authority without creating facts or verdicts.
+
+        Execution flow:
+        1. Bind the current context collections to a snapshot token.
+        2. Project each request through the bounded resume identity envelope.
+        3. Determine whether any open UNKNOWN review conditions exist.
+        4. Return compact aggregate continuation metadata.
+
+        Failure cases:
+        - Missing open request identity or unauthorized UNKNOWN review fails closed.
+
+        Side effects:
+        - Pure projection of already-loaded authoritative context.
+        """
+        _, context_snapshot_token = _context_snapshot(run, context)
+        projected = [
+            _human_request_resume_identity(context, res)
+            for res in results
+        ]
+        has_unknown = any(item.get("responseKind") == "UNKNOWN" for item in projected)
+        all_resolved = all(item.get("resolved") is True for item in projected)
+        instruction = (
+            "The requested facts are still UNKNOWN. Read submitted text verbatim in humanRequests via the bounded context tools. Pending proposals are customer context only. Report permanent unavailability only if supported; otherwise call wait_for_human_requests."
+            if has_unknown
+            else "Continue investigation using accepted facts from bounded context reads; re-evaluate stale decisions."
+        )
+        return {
+            "ok": True,
+            "caseRevision": run.case_revision,
+            "allResolved": all_resolved,
+            "contextSnapshotToken": context_snapshot_token,
+            "contextPageTool": "get_assessment_context_page",
+            "contextDetailTool": "get_assessment_context_detail",
+            "instruction": instruction,
+            "requests": projected,
+        }
+
+    def _human_request_resume_page(
+        context: dict[str, Any],
+        request_ids: list[str],
+        snapshot_token: str,
+        offset: int,
+        limit: int,
+    ) -> dict[str, Any]:
+        """Business purpose:
+        Page aggregate HITL continuation identities within the model-facing byte budget.
+
+        Business rules:
+        - One shared snapshot token/tool metadata applies to the whole page.
+        - Every request remains losslessly reachable by ordered offset continuation.
+        - The complete serialized success response must not exceed 4,096 UTF-8 bytes.
+
+        Execution flow:
+        1. Validate offset and build the shared page envelope.
+        2. Validate/project request identities in deterministic order.
+        3. Append rows until count or byte budget is reached and emit nextOffset.
+
+        Failure cases:
+        - Invalid offsets or a single identity row that cannot fit return typed failures.
+
+        Side effects:
+        - Pure bounded projection; no writes.
+        """
+        if offset > len(request_ids):
+            return {"ok": False, "code": "INVALID_HITL_RESUME_OFFSET"}
+        reply = {
+            "ok": True,
+            "caseRevision": run.case_revision,
+            "contextSnapshotToken": snapshot_token,
+            "contextPageTool": "get_assessment_context_page",
+            "contextDetailTool": "get_assessment_context_detail",
+            "resumePageTool": "get_human_request_resume_page",
+            "totalRequests": len(request_ids),
+            "offset": offset,
+            "requests": [],
+            "nextOffset": None,
+            "instruction": "UNKNOWN is not a fact or verdict. Use bounded context tools for facts/evidence/history and follow nextOffset until null.",
+        }
+        for index in range(offset, min(offset + limit, len(request_ids))):
+            row = _human_request_resume_identity(
+                context, {"requestId": request_ids[index]}
+            )
+            candidate = {
+                **reply,
+                "requests": [*reply["requests"], row],
+                "nextOffset": index + 1 if index + 1 < len(request_ids) else None,
+            }
+            if (
+                len(
+                    json.dumps(
+                        candidate, ensure_ascii=False, default=str
+                    ).encode("utf-8")
+                )
+                > _HITL_RESUME_MAX_BYTES
+            ):
+                break
+            reply = candidate
+        if offset < len(request_ids) and not reply["requests"]:
+            return {"ok": False, "code": "HITL_RESUME_PAGE_METADATA_TOO_LARGE"}
+        if (
+            len(json.dumps(reply, ensure_ascii=False, default=str).encode("utf-8"))
+            > _HITL_RESUME_MAX_BYTES
+        ):
+            raise RuntimeError("HITL resume page exceeded its measured byte bound")
+        return reply
+
+    def get_human_request_resume_page(
+        snapshot_token: str,
+        offset: int = 0,
+        limit: int = _HITL_RESUME_DEFAULT_PAGE_SIZE,
+    ) -> dict[str, Any]:
+        """Business purpose:
+        Continue reading a bounded aggregate HITL resume list after wait_for_human_requests.
+
+        Business rules:
+        - The supplied token must match the current authoritative context.
+        - The reviewed request set is fixed by server-authorized review identity for this execution.
+
+        Execution flow:
+        1. Reload/adopt context and recompute its snapshot token.
+        2. Reject stale tokens.
+        3. Return the requested bounded page of reviewed request identities.
+
+        Failure cases:
+        - Stale tokens and invalid offsets return typed feedback.
+
+        Side effects:
+        - Read-only API access and in-memory context refresh.
+        """
         context = client.context()
         run.adopt_context(context)
-        if result["requestId"] in context["openHumanRequestIds"]:
-            raise RuntimeError("human request resumed without an authoritative resolution")
-        return {"ok": True, "requestId": result["requestId"], "caseRevision": run.case_revision,
-                "facts": context["facts"], "instruction": "Continue investigation using the accepted facts; re-evaluate stale decisions."}
+        _, current_token = _context_snapshot(run, context)
+        if snapshot_token != current_token:
+            return {
+                "ok": False,
+                "code": "CONTEXT_SNAPSHOT_STALE",
+                "hint": "Reload the current HITL continuation/context before paging.",
+            }
+        request_ids = sorted(set(run.human_answer_review_request_ids))
+        return _human_request_resume_page(
+            context, request_ids, current_token, offset, limit
+        )
+
+    def resolved_human_request(result: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose:
+        Reload a human dependency as compact accepted resolution or authorized UNKNOWN review metadata.
+
+        Business rules:
+        - Resume values never establish facts; the authenticated API ledger is authoritative.
+        - Model-facing continuation never embeds complete facts, evidence or answer history.
+
+        Execution flow:
+        1. Reload current context and adopt server case pins.
+        2. Project the exact request through the bounded HITL continuation envelope.
+
+        Failure cases:
+        - Missing request identity or unauthorized UNKNOWN review fails closed.
+
+        Side effects:
+        - Read-only API retrieval and execution-local cache refresh; no fact or lifecycle writes.
+        """
+        context = client.context()
+        run.adopt_context(context)
+        return _human_request_resume_payload(context, result)
+
+    def wait_for_human_requests() -> dict[str, Any]:
+        """Business purpose: Retain unresolved human dependencies after reviewing an unknown response.
+
+        Business rules:
+        - Unknown responses do not close requests or authorize compliance decisions.
+        - The next wait uses the complete authoritative open-request set and a native checkpoint.
+        Execution flow:
+        1. Reload the authoritative open dependencies.
+        2. Interrupt when any remain, preserving their identities without creating another question.
+        3. On authorized resume, return the server-owned resolution or unknown feedback.
+        Failure cases:
+        - An unauthorized resume of an open dependency fails rather than accepting a fabricated fact.
+        Side effects:
+        - Persists a native interrupt checkpoint; no question, fact, answer or lifecycle writes.
+        """
+        context = client.context()
+        run.adopt_context(context)
+        request_ids = sorted(set(context["openHumanRequestIds"]))
+        if request_ids:
+            interrupt({"requestIds": request_ids})
+            resumed_context = client.context()
+            run.adopt_context(resumed_context)
+            _, context_snapshot_token = _context_snapshot(
+                run, resumed_context
+            )
+            reviewed_request_ids = sorted(
+                set(run.human_answer_review_request_ids)
+            )
+            return _human_request_resume_page(
+                resumed_context,
+                reviewed_request_ids,
+                context_snapshot_token,
+                0,
+                _HITL_RESUME_DEFAULT_PAGE_SIZE,
+            )
+        _, context_snapshot_token = _context_snapshot(run, context)
+        return {
+            "ok": True,
+            "requests": [],
+            "caseRevision": run.case_revision,
+            "contextSnapshotToken": context_snapshot_token,
+            "contextPageTool": "get_assessment_context_page",
+            "contextDetailTool": "get_assessment_context_detail",
+        }
+
+    def report_existing_human_fact_unresolvable(
+        request_id: str, unavailability_rationale: str, evidence_ids: list[str],
+    ) -> dict[str, Any]:
+        """Business purpose: Report proven permanent unavailability for an existing question without creating a duplicate.
+
+        Business rules:
+        - Only a current server-owned OPEN request may be classified; unknown alone is insufficient.
+        - Accepted evidence and the API validate permanent unavailability and retain the unresolved dependency.
+        Execution flow:
+        1. Reload the exact request and its current revision from governed context.
+        2. Submit evidence and rationale against that request at the current case revision.
+        3. Preserve all open dependencies in a native wait even when the claim is rejected.
+        Failure cases:
+        - A missing request returns HUMAN_REQUEST_NOT_FOUND; rejected unavailability evidence remains checkpoint feedback and never creates a fact.
+        Side effects:
+        - May persist the API's unavailable-fact classification and a native checkpoint; creates no duplicate question.
+        """
+        context = client.context()
+        run.adopt_context(context)
+        row = next((row for row in context.get("humanRequests", []) if row["requestId"] == request_id), None)
+        if row is None:
+            return {"ok": False, "code": "HUMAN_REQUEST_NOT_FOUND", "hint": "Reload governed humanRequests context."}
+        if request_id not in context["openHumanRequestIds"]:
+            return resolved_human_request({"requestId": request_id})
+        pending: dict[str, Any] = {"requestIds": sorted(set(context["openHumanRequestIds"]))}
+        try:
+            client.report_unresolvable_human_fact({
+                "humanResolutionRequestId": request_id, "expectedCaseRevision": run.case_revision,
+                "expectedRequestRevision": row["requestRevision"], "rationale": unavailability_rationale,
+                "evidenceIds": sorted(set(evidence_ids)),
+            })
+        except Exception as error:
+            pending["claimRejected"] = {"code": error.code if isinstance(error, AssessmentApiError) else type(error).__name__}
+        interrupt(pending)
+        return resolved_human_request({"requestId": request_id})
 
     def open_human_request(
         assessment_rule_id: str,
@@ -637,12 +3728,240 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
         choices: list[dict[str, str]] | None = None,
+        condition_ref: dict[str, Any] | None = None,
+        dependencies: list[dict[str, Any]] | None = None,
+        source_request_id: str | None = None,
+        fact_need: FactNeedArgs | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Ask the customer a material fact only they can supply, after investigating the sources."""
+        """Business purpose: Ask the customer for a material missing fact after investigating the repository and pinned legal sources.
+
+        Business rules:
+        - The fact must settle a named criterion or source-stated condition; an unanswered question cannot become a compliance verdict.
+        - Typed FactNeed sharing and extra dependencies require server validation; an accepted resolved need needs no new wait.
+        - Any investigated discovery range must include the exact immutable discovery record ID and digest returned by governed discovery tools.
+        Execution flow:
+        1. Verify the question’s criterion or condition anchor.
+        2. Persist or explicitly share the governed question; return a resolved source or interrupt with the open request identity.
+        3. On an authorized resume, return the server-owned resolution of that same request.
+        Failure cases:
+        - Invalid anchors or unbound discovery ranges return feedback; an open request keeps the assessment waiting instead of forcing completion.
+        Side effects:
+        - Persists a human-resolution request and a native checkpoint dependency; creates no assumed customer fact.
+        """
+        impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
+        if isinstance(impact, dict):
+            return impact
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        run.adopt_context(pre_context)
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
+                "ok": False,
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
+            }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
+                # Only emit CONFIRMED_FACT factReference when a canonical factId exists (never a FactNeed ID).
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                resp.update({
+                    "matchedFactId": mf.fact_id or mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                    ),
+                })
+            elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                resp["nextStep"] = (
+                    "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                    "If you have already read the bounded repository and recorded SEARCH_COVERAGE, "
+                    "evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision "
+                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, or NOT_APPLICABLE if applicability is refuted); "
+                    "if material evidence remains genuinely missing, recover via accepted facts or necessary HITL."
+                )
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
-            decision_impact, resolution_attempts, criterion_ids, control_type, choices)
+            impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
+        context = client.context()
+        if (source_request_id or fact_need) and result["requestId"] not in context["openHumanRequestIds"]:
+            return resolved_human_request(result)
         interrupt({"requestIds": [result["requestId"]]})
         return resolved_human_request(result)
+
+    def open_human_requests_batch(
+        requests: list[dict[str, Any] | OpenHumanRequestArgs],
+    ) -> dict[str, Any]:
+        """Business purpose: Ask the customer for multiple material missing facts atomically across rules or criteria.
+
+        Business rules:
+        - Every question must settle a named criterion or source-stated condition; an unanswered question cannot become a compliance verdict.
+        - All batch items must pass legal anchor validation before any server mutation.
+        - Claimed discovery ranges require exact immutable record/digest references for API pin and integrity validation.
+        - Batch size is bounded between 1 and 20 items.
+        - The native interrupt pauses atomically for all open requests in the batch.
+
+        Execution flow:
+        1. Validate anchors and build idempotent request payloads for all batch items.
+        2. Submit the batch to the governed API.
+        3. Check authoritative context for open requests and atomically interrupt if any remain open.
+        4. On resume, return bounded batch continuation metadata.
+
+        Failure cases:
+        - Any invalid anchor or empty/exceeded batch returns typed validation feedback before network calls.
+
+        Side effects:
+        - Persists human-resolution requests and a native checkpoint dependency for open items; creates no assumed customer facts.
+        """
+        if not requests or len(requests) > 20:
+            return {
+                "ok": False,
+                "code": "HUMAN_REQUEST_INVALID",
+                "hint": "Batch must contain between 1 and 20 requests.",
+            }
+        validated_items: list[OpenHumanRequestArgs] = []
+        for item in requests:
+            if isinstance(item, OpenHumanRequestArgs):
+                validated_items.append(item)
+            elif isinstance(item, dict):
+                validated_items.append(OpenHumanRequestArgs.model_validate(item))
+            else:
+                validated_items.append(OpenHumanRequestArgs.model_validate(item))
+
+        pre_context = client.context()
+        run.adopt_context(pre_context)
+        prepared_payloads: list[dict[str, Any]] = []
+        for item in validated_items:
+            impact = anchored_impact(
+                item.assessment_rule_id,
+                item.criterion_ids,
+                item.condition_ref,
+                item.decision_impact,
+            )
+            if isinstance(impact, dict):
+                return impact
+            # Why: Enforce the same evidence-driven HITL necessity gate in batch mode.
+            necessity = evaluate_hitl_necessity(
+                question=item.question,
+                unresolved_fact=item.unresolved_fact,
+                decision_impact=item.decision_impact,
+                resolution_attempts=item.resolution_attempts,
+                accepted_facts=pre_context.get("facts", []),
+                fact_needs=pre_context.get("factNeeds", []),
+                accepted_evidence=pre_context.get("evidence", []),
+                criterion_ids=item.criterion_ids,
+                condition_ref=item.condition_ref,
+                # Batch questions must use the same pins and revision as single requests.
+                repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+                pinned_commit=run.pins.get("repositoryCommit"),
+                expected_case_revision=pre_context.get("caseRevision"),
+                authoritative_anchors=_necessity_anchors(item.assessment_rule_id, item.criterion_ids, item.condition_ref),
+                skip_duplicate_check=bool(item.source_request_id),
+            )
+            if not necessity.allow_hitl:
+                resp_b: dict[str, Any] = {
+                    "ok": False,
+                    "code": necessity.code,
+                    "disposition": necessity.disposition,
+                    "assessmentRuleId": item.assessment_rule_id,
+                    "hint": necessity.reason,
+                }
+                if necessity.matched_fact and necessity.matched_fact.record_id:
+                    mf = necessity.matched_fact
+                    fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                    resp_b.update({
+                        "matchedFactId": mf.fact_id or mf.record_id,
+                        "matchedSourceKind": mf.source_kind,
+                        "statement": mf.statement,
+                        "authority": mf.authority,
+                        "caseRevision": mf.case_revision,
+                        "evidenceIds": list(mf.evidence_ids),
+                        "operationalScope": mf.operational_scope,
+                        "temporalScope": mf.temporal_scope,
+                        **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                        "nextStep": (
+                            "Consume this accepted fact directly via factReference in submit_rule_decision "
+                            "instead of opening a duplicate human request."
+                            if fact_ref
+                            else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                        ),
+                    })
+                elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+                    resp_b["nextStep"] = (
+                        "Do NOT re-ask this repository-observable question or repeat identical searches. "
+                        "If bounded repository evidence and SEARCH_COVERAGE are recorded, call submit_rule_decision."
+                    )
+                return resp_b
+            content = {
+                "assessmentRuleId": item.assessment_rule_id,
+                "criterionIds": item.criterion_ids or [],
+                "question": item.question,
+                "unresolvedFact": item.unresolved_fact,
+                "decisionImpact": list(impact),
+                "resolutionAttempts": list(item.resolution_attempts),
+                "controlType": item.control_type,
+                "choices": item.choices or [],
+                **({"dependencies": [
+                    {"assessmentRuleId": dep.assessment_rule_id, "criterionIds": dep.criterion_ids}
+                    for dep in item.dependencies
+                ]} if item.dependencies else {}),
+                **({"sourceRequestId": item.source_request_id} if item.source_request_id else {}),
+                **({"factNeed": payload} if (payload := _fact_need_payload(item.fact_need)) else {}),
+            }
+            digest = hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:32]
+            prepared_payloads.append({
+                **content,
+                "expectedCaseRevision": run.case_revision,
+                "idempotencyKey": f"human:{run.thread_id}:{digest}",
+            })
+
+        batch_result = client.post_human_requests_batch({"requests": prepared_payloads})
+        results = batch_result.get("requests", [])
+
+        context = client.context()
+        run.adopt_context(context)
+
+        open_ids = [
+            r["requestId"]
+            for r in results
+            if r["requestId"] in context.get("openHumanRequestIds", [])
+        ]
+        if open_ids:
+            interrupt({"requestIds": sorted(set(open_ids))})
+            context = client.context()
+            run.adopt_context(context)
+
+        return _human_requests_batch_resume_payload(context, results)
 
     def report_human_fact_unresolvable(
         assessment_rule_id: str,
@@ -655,11 +3974,82 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
         choices: list[dict[str, str]] | None = None,
+        condition_ref: dict[str, Any] | None = None,
+        dependencies: list[dict[str, Any]] | None = None,
+        source_request_id: str | None = None,
+        fact_need: FactNeedArgs | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Report a material human fact proven permanently unobtainable under the contract; do not submit an unknown verdict."""
+        """Business purpose: Record evidence that a material customer fact is permanently unavailable without inventing an unknown verdict.
+
+        Business rules:
+        - The question remains attached to a valid criterion or condition; only the API can accept permanent-unavailability evidence.
+        - A later valid answer clears the prior dependency instead of replaying the old unavailability claim.
+        Execution flow:
+        1. Validate the legal anchor and persist the unresolved customer question.
+        2. Reload its authoritative state and submit the unavailability rationale and evidence while still open.
+        3. Interrupt with the durable request identity even if the unavailability claim is rejected.
+        Failure cases:
+        - Rejected unavailability claims are retained as checkpoint feedback; they never silently close the human dependency.
+        Side effects:
+        - May persist the API’s unavailable-fact classification and always preserves the native human-resolution lifecycle.
+        """
+        impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
+        if isinstance(impact, dict):
+            return impact
+        # Why: Evaluate materiality, repository observability, and existing accepted facts
+        # before opening a human interrupt (Tasks 01, 04, 05, 10).
+        pre_context = client.context()
+        run.adopt_context(pre_context)
+        necessity = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact=unresolved_fact,
+            decision_impact=decision_impact,
+            resolution_attempts=resolution_attempts,
+            accepted_facts=pre_context.get("facts", []),
+            fact_needs=pre_context.get("factNeeds", []),
+            accepted_evidence=pre_context.get("evidence", []),
+            criterion_ids=criterion_ids,
+            condition_ref=condition_ref,
+            repository_view=_hitl_repository_view(run, pre_context.get("evidence", [])),
+            pinned_commit=run.pins.get("repositoryCommit"),
+            expected_case_revision=pre_context.get("caseRevision"),
+            authoritative_anchors=_necessity_anchors(assessment_rule_id, criterion_ids, condition_ref),
+            # Typed FactNeed metadata must NOT bypass duplicate accepted-fact / FactNeed checks;
+            # only explicit source_request_id sharing skips duplicate detection.
+            skip_duplicate_check=bool(source_request_id),
+        )
+        if not necessity.allow_hitl:
+            resp: dict[str, Any] = {
+                "ok": False,
+                "code": necessity.code,
+                "disposition": necessity.disposition,
+                "hint": necessity.reason,
+            }
+            if necessity.matched_fact and necessity.matched_fact.record_id:
+                mf = necessity.matched_fact
+                fact_ref = {"type": "CONFIRMED_FACT", "id": mf.fact_id} if mf.fact_id else None
+                resp.update({
+                    "matchedFactId": mf.fact_id or mf.record_id,
+                    "matchedSourceKind": mf.source_kind,
+                    "statement": mf.statement,
+                    "authority": mf.authority,
+                    "caseRevision": mf.case_revision,
+                    "evidenceIds": list(mf.evidence_ids),
+                    "operationalScope": mf.operational_scope,
+                    "temporalScope": mf.temporal_scope,
+                    **({"factReference": fact_ref} if fact_ref else {"factNeedId": mf.record_id}),
+                    "nextStep": (
+                        "Consume this accepted fact directly via factReference in submit_rule_decision "
+                        "(applicabilityBasis and/or criteria.references) and evaluate remaining criteria "
+                        "from the pinned repository instead of asking the user again."
+                        if fact_ref
+                        else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
+                    ),
+                })
+            return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
-            decision_impact, [*resolution_attempts, unavailability_rationale],
-            criterion_ids, control_type, choices)
+            impact, [*resolution_attempts, unavailability_rationale],
+            criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
         # A later valid answer replays this native tool. Resolution is server-owned and must
         # clear the old dependency instead of reapplying the historical blocker claim.
         context = client.context()
@@ -679,38 +4069,98 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
             interrupt(pending)
         return resolved_human_request(result)
 
-    def request_finalization() -> dict[str, Any]:
-        """Ask the mechanical Completion Gate to inventory blockers and enter FINALIZING when none remain."""
-        return {"ok": True, **client.request_finalization()}
+    def request_finalization(risk_assessment: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Business purpose: Enter or complete the authoritative mandatory Risk Assessment phase.
+
+        Business rules:
+        - Full-rule-set completion requires the server-issued phase token and current evidence-bound predicates while selected-only audits stay unchanged.
+
+        Execution flow:
+        1. Call `client.request_finalization()` with no body when `risk_assessment` is None to start or reload the phase token.
+        2. Validate non-null risk assessment payloads with `RiskPhaseSubmissionArgs` and forward camelCase JSON to the API.
+
+        Failure cases:
+        - Stale phase tokens, incomplete findings, or validation errors return structured server blockers instead of forcing finalization.
+
+        Side effects:
+        - Calls the API finalization endpoint, persisting phase state and entering FINALIZING when valid.
+        """
+        if risk_assessment is None:
+            return {"ok": True, **client.request_finalization()}
+        args = RiskPhaseSubmissionArgs.model_validate(risk_assessment)
+        return {"ok": True, **client.request_finalization({"riskAssessment": _risk_wire(args)})}
 
     def submit_final_report(summary: str, findings: list[dict[str, Any]]) -> dict[str, Any]:
-        """Submit Root-authored report narrative; the API binds accepted decisions, pins and provenance."""
+        """Business purpose: Submit the Root's authored findings without inventing verified controls.
+
+        Business rules:
+        - The API binds accepted decisions, pins and provenance; omitted findings must remain omissions.
+        - Narrative is authored by the Root and must not substitute for accepted compliance evidence.
+        - Risk levels and approvals are not authored narrative. Only server-verified risk authority may determine them.
+        Execution flow:
+        1. Validate the narrative arguments and serialize the supplied per-rule findings.
+        2. Submit those findings unchanged to the authoritative report validation endpoint.
+        Failure cases:
+        - Invalid arguments or incomplete report coverage return repair feedback; no positive fallback is added.
+        Side effects:
+        - A valid API submission persists the final report and completes its supported lifecycle.
+        """
+        # Send dimension reasoning, not the final severity or an approval. The API
+        # rebinds the accepted decision and evidence and calculates the matrix result.
         args = SubmitFinalReportArgs.model_validate(
             {"summary": summary, "findings": findings}
         )
+        findings_map = {
+            finding.assessment_rule_id: {
+                "assessmentRuleId": finding.assessment_rule_id,
+                "summary": finding.summary,
+                "recommendations": finding.recommendations,
+                **({"riskBasis": {
+                    "impact": {"level": finding.risk_basis.impact.level,
+                               "rationale": finding.risk_basis.impact.rationale,
+                               "factIds": finding.risk_basis.impact.fact_ids,
+                               "evidenceIds": finding.risk_basis.impact.evidence_ids},
+                    "exposure": {"level": finding.risk_basis.exposure.level,
+                                 "rationale": finding.risk_basis.exposure.rationale,
+                                 "factIds": finding.risk_basis.exposure.fact_ids,
+                                 "evidenceIds": finding.risk_basis.exposure.evidence_ids},
+                } if finding.risk_basis else None} if "risk_basis" in finding.model_fields_set else {}),
+            }
+            for finding in args.findings
+        }
         result = client.post_final_report(
             {
                 "kind": "FINAL_REPORT",
                 "summary": args.summary,
-                "findings": [
-                    {
-                        "assessmentRuleId": finding.assessment_rule_id,
-                        "summary": finding.summary,
-                        "recommendations": finding.recommendations,
-                    }
-                    for finding in args.findings
-                ],
+                "findings": list(findings_map.values()),
             }
         )
         return {"ok": True, **result}
 
-    def tool(func, schema: type[BaseModel] | None, name: str) -> StructuredTool:
+    def tool(func, schema: type[BaseModel] | None, name: str, description: str) -> StructuredTool:
+        """Business purpose: Expose clear model instructions without repeatedly sending developer documentation.
+
+        Business rules:
+        - Explicit descriptions guide invocation; the full business documentation remains on each implementation.
+        - Typed argument validation, governed implementations and API failure feedback retain their existing authority.
+
+        Execution flow:
+        1. Bind the named implementation and its reviewed model-facing description.
+        2. Attach the existing argument schema and structured rejection handlers.
+
+        Failure cases:
+        - Invalid tool configuration fails construction; argument and API errors retain their existing feedback.
+
+        Side effects:
+        - Constructs a tool object only; no domain state or provider request is changed during construction.
+        """
         return StructuredTool.from_function(
             func=_guard(func),
             name=name,
-            description=(func.__doc__ or name).strip(),
+            description=description,
             args_schema=schema,
             infer_schema=schema is None,
+            handle_validation_error=_validation_feedback,
         )
 
     class _NoArgs(_Args):
@@ -718,33 +4168,91 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
 
     return [
         retrieve_shared_heuristics,
-        tool(get_assessment_context, _NoArgs, "get_assessment_context"),
-        tool(get_pinned_rule_set, _NoArgs, "get_pinned_rule_set"),
-        tool(get_assessment_rule, GetRuleArgs, "get_assessment_rule"),
-        tool(start_rule_investigation, StartInvestigationArgs, "start_rule_investigation"),
-        tool(cite_repository_source, CiteRepositorySourceArgs, "cite_repository_source"),
-        tool(record_search_coverage, RecordSearchCoverageArgs, "record_search_coverage"),
-        tool(accept_case_fact, AcceptFactArgs, "accept_case_fact"),
-        tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision"),
-        tool(open_human_request, OpenHumanRequestArgs, "open_human_request"),
-        tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable"),
-        tool(request_finalization, _NoArgs, "request_finalization"),
-        tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report"),
+        tool(list_assessment_skills, _NoArgs, "list_assessment_skills", "List allowlisted non-normative investigation skills."),
+        tool(load_assessment_skill, LoadAssessmentSkillArgs, "load_assessment_skill", "Load an allowlisted investigation skill; it cannot alter legal authority."),
+        tool(get_assessment_context, _NoArgs, "get_assessment_context",
+             "Reload API-owned audit request, pins and source-view limits with bounded summaries. Call first. Facts, evidence and HITL history are paged through contextCollections; coverage is paged separately. Counts never authorize completion."),
+        tool(get_repository_discovery_ranges, GetRepositoryDiscoveryRangesArgs, "get_repository_discovery_ranges",
+             "Page immutable prioritized source ranges from repositoryDiscovery before broad searching. Leads and scores are not evidence: verify exact pinned lines with cite_repository_source, retain gaps, and expand when recall requires it."),
+        tool(get_repository_discovery_details, GetRepositoryDiscoveryDetailsArgs, "get_repository_discovery_details",
+             "Page discovered AI use cases, non-authoritative rule candidates, known gaps, unsupported languages or unresolved calls. These prioritize investigation only and never authorize scope or decide legal outcomes."),
+        tool(record_repository_discovery_expansion, RecordRepositoryDiscoveryExpansionArgs, "record_repository_discovery_expansion",
+             "Record why runtime-traced investigation expanded beyond discovery priorities. This immutable audit event grants no scope, evidence authority, reachability or legal conclusion; record truncation and unresolved gaps."),
+        tool(get_assessment_context_page, GetAssessmentContextPageArgs, "get_assessment_context_page",
+             "Read a byte-bounded page of facts, evidence, humanRequests or openHumanRequestIds using contextCollections.snapshotToken. Large records return detailRequired/detailIndex; use get_assessment_context_detail. A stale token requires reloading context."),
+        tool(get_assessment_context_detail, GetAssessmentContextDetailArgs, "get_assessment_context_detail",
+             "Read one exact large fact/evidence/HITL record by detailIndex. VALUE is complete; INDEX or TEXT/JSON fragments require continuation until nextOffset=null. This read never changes accepted authority."),
+        tool(get_assessment_coverage, GetAssessmentCoverageArgs, "get_assessment_coverage",
+             "Read a bounded page of the current audit request\'s per-rule coverage using coverageSummary.snapshotToken. Follow nextOffset until null for the complete inventory. A stale token requires reloading context; this read cannot decide or finalize a rule."),
+        tool(get_pinned_rule_set, GetPinnedRuleSetArgs, "get_pinned_rule_set",
+             "Discover only the audit request\'s authorized rules in pages capped at 4096 UTF-8 bytes. The requested limit is a maximum; follow the actual nextOffset until null. Rows with detailRequired retain identity only: use get_assessment_rule. Preserve progress; a page never defines the whole scope."),
+        tool(get_assessment_rule, GetRuleArgs, "get_assessment_rule",
+             "Load one authorized rule and its pinned legal context. Large results return detailRequired with a token and index; use get_assessment_rule_detail to read complete relevant criteria, requirements, applicabilityElements and legalSources. An index is not legal evidence."),
+        tool(get_assessment_rule_detail, GetAssessmentRuleDetailArgs, "get_assessment_rule_detail",
+             "Read an exact node from a pinned rule detail index. VALUE is complete; INDEX requires child reads. Concatenate TEXT_FRAGMENT/JSON_FRAGMENT pages in Unicode-code-point order until nextOffset=null; parse complete JSON fragments afterward. Never decide from partial legal text; stale tokens require reloading the rule."),
+        tool(get_rule_decision, GetRuleDecisionArgs, "get_rule_decision",
+             "Read a rule's newest or exact historical decision packet and references. Reconcile support against current sources and facts; structural acceptance never proves semantic correctness. This read does not roll back current revision authority."),
+        tool(read_legal_source, ReadLegalSourceArgs, "read_legal_source",
+             "Read one original provision and its provenance from this assessment's pinned legal source. Use its legalEffectStatus and source-defined scope; unavailable text cannot establish a legal duty."),
+        tool(search_legal_source, SearchLegalSourceArgs, "search_legal_source",
+             "Search pinned provision text for all query words. Inspect truncation and read relevant provisions; a text match alone determines neither applicability nor compliance."),
+        tool(start_rule_investigation, StartInvestigationArgs, "start_rule_investigation",
+             "Mark a pinned rule as being investigated through the governed API; no applicability or compliance verdict is created."),
+        tool(cite_repository_source, CiteRepositorySourceArgs, "cite_repository_source",
+             "Accept an exact source excerpt read and hashed from the pinned repository. Use canonical paths within sourcePathPrefix and the smallest supporting line range. Missing, out-of-scope or unavailable source cannot become evidence."),
+        tool(record_search_coverage, RecordSearchCoverageArgs, "record_search_coverage",
+             "Accept coverage from searches and reads actually recorded by the runtime. Use explicit source-scope paths; retain truncation and gaps. Your caveats do not prove a search ran, and a coverage record alone never proves absence."),
+        tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
+             "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
+        tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
+             "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion."),
+        tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
+             "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
+        tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
+             "Ask for multiple material missing facts atomically across rules or criteria after investigating sources and accepted facts. Every request is anchored to a criterion or condition. The governed batch pauses natively until all open dependencies are resolved."),
+        tool(report_human_fact_unresolvable, ReportUnresolvableHumanFactArgs, "report_human_fact_unresolvable",
+             "Report accepted evidence proving a material anchored fact permanently unobtainable. An unknown answer is insufficient. Retain the native human dependency even if the API rejects the claim; never manufacture a fact or verdict."),
+        tool(report_existing_human_fact_unresolvable, ReportExistingUnresolvableHumanFactArgs, "report_existing_human_fact_unresolvable",
+             "Report evidence proving permanent unavailability for the exact existing OPEN request from humanRequests. Do not duplicate the question; unknown alone is insufficient. Preserve all open dependencies in a native wait, including when the claim is rejected."),
+        tool(get_human_request_resume_page, GetHumanRequestResumePageArgs, "get_human_request_resume_page",
+             "Continue the byte-bounded HITL resume identity list using contextSnapshotToken and nextOffset from wait_for_human_requests. One shared token applies to all rows; follow nextOffset until null."),
+        tool(wait_for_human_requests, _NoArgs, "wait_for_human_requests",
+             "After authorized review of unknown answers, preserve all authoritative open requests at a native checkpoint. On resume, returns only the first byte-bounded identity page with one shared context token; follow nextOffset using get_human_request_resume_page."),
+        tool(request_finalization, RequestFinalizationArgs, "request_finalization",
+             "Ask the API gate to check the current authorized rules and dependencies. A completed SELECTED_RULES request ends a partial audit. FULL_RULE_SET first returns riskPhase STARTED/token and RISK_ASSESSMENT_REQUIRED; call again with risk_assessment containing current token, all confirmed non-compliant findings (basis or null), and statutory predicates with accepted evidence and exact legal references. Only COMPLETED permits FINALIZING. No customer risk approval."),
+        tool(submit_final_report, SubmitFinalReportArgs, "submit_final_report",
+             "Submit authored findings for every decided rule only for FULL_RULE_SET after the Completion Gate permits it. Ground narrative in accepted evidence and decisions; omitted findings receive no invented positive text. The API validates and persists the final report. For each confirmed non-compliance, provide evidence-bound risk_basis impact and exposure reasoning, or null if unresolved. The API computes severity. Never ask the customer to approve a rating."),
     ]
 
 
 ROOT_TOOL_NAMES = (
     "retrieve_shared_heuristics",
+    "list_assessment_skills",
+    "load_assessment_skill",
     "get_assessment_context",
+    "get_repository_discovery_ranges",
+    "get_repository_discovery_details",
+    "record_repository_discovery_expansion",
+    "get_assessment_context_page",
+    "get_assessment_context_detail",
+    "get_assessment_coverage",
     "get_pinned_rule_set",
     "get_assessment_rule",
+    "get_assessment_rule_detail",
+    "get_rule_decision",
+    "read_legal_source",
+    "search_legal_source",
     "start_rule_investigation",
     "cite_repository_source",
     "record_search_coverage",
     "accept_case_fact",
     "submit_rule_decision",
     "open_human_request",
+    "open_human_requests_batch",
     "report_human_fact_unresolvable",
+    "report_existing_human_fact_unresolvable",
+    "get_human_request_resume_page",
+    "wait_for_human_requests",
     "request_finalization",
     "submit_final_report",
 )

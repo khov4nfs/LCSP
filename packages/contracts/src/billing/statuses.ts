@@ -37,6 +37,7 @@ export type PaymentReconciliationReason =
   (typeof PAYMENT_RECONCILIATION_REASONS)[keyof typeof PAYMENT_RECONCILIATION_REASONS];
 
 export const BILLING_RECONCILIATION_ACTIONS = {
+  RECORD_REFUND: "RECORD_REFUND",
   SETTLE: "SETTLE",
   REJECT: "REJECT",
 } as const;
@@ -60,3 +61,10 @@ export const BILLING_RESERVATION_STATUSES = {
 
 export type BillingReservationStatus =
   (typeof BILLING_RESERVATION_STATUSES)[keyof typeof BILLING_RESERVATION_STATUSES];
+
+// A usage observation is never evidence that money was settled or debited.
+export const MODEL_USAGE_RECORD_KINDS = {
+  TELEMETRY: "TELEMETRY",
+  SETTLEMENT: "SETTLEMENT",
+} as const;
+export type ModelUsageRecordKind = (typeof MODEL_USAGE_RECORD_KINDS)[keyof typeof MODEL_USAGE_RECORD_KINDS];

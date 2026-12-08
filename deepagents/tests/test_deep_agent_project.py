@@ -73,7 +73,28 @@ def test_agent_project_separates_authored_tools_from_runtime() -> None:
     assert (PROJECT_ROOT / "tools" / "common" / "capabilities" / "platform" / "docker_sandbox.py").is_file()
     assert not (PROJECT_ROOT / "skills" / "lcsp" / "SKILL.md").exists()
     assert not (PROJECT_ROOT / "src").exists()
-    assert not (PROJECT_ROOT / "scripts").exists()
+    # Explicit operator entry points are separate from authored tools and cannot
+    # introduce a direct execution lane around the native server.
+    operator_files = {path.name for path in (PROJECT_ROOT / "scripts").iterdir()
+                      if path.name != "__pycache__"}
+    # Include the LCSP-437 live/autonomous evaluation scripts alongside operator utilities; AST assertions below still verify isolation from assessment_root.runner.
+    assert operator_files == {
+        "run_resume_turn.py", "run_t31_scoped_pilot.py", "t31_native_runtime.py",
+        "evaluate_assessment_discovery.py",
+        # These offline diagnostics use the scanner directly and remain covered by the AST checks.
+        "benchmark_discovery_scan.py",
+        "dump_discovery.py",
+        "prepare_english_candidates.py", "snapshot_instruction_migration.py", "verify_instruction_inventory.py", "wire_instruction_templates.py",
+        "run_autonomous_decision_live_probe.py", "run_full_runtime_autonomous_eval.py", "run_live_12_e2e_eval.py",
+    }
+    for filename in operator_files:
+        tree = ast.parse((PROJECT_ROOT / "scripts" / filename).read_text(encoding="utf-8"))
+        assert not any(isinstance(node, ast.ImportFrom) and node.module == "assessment_root.runner"
+                       for node in ast.walk(tree)), filename
+        assert not any(isinstance(node, ast.Call) and
+                       ((isinstance(node.func, ast.Name) and node.func.id == "run_assessment_root") or
+                        (isinstance(node.func, ast.Attribute) and node.func.attr == "run_assessment_root"))
+                       for node in ast.walk(tree)), filename
     assert not list((PROJECT_ROOT / "tools").glob("*/lcsp_workers"))
     assert {
         path.name
@@ -93,11 +114,13 @@ LIVE_BOUNDARIES = {
     "ocr_quality_requested",
     "reviewed_legal_source_input_requested",
     "legal_chunk_build_requested",
+    "managed_document_ingest_requested",
     "vbpl_effected_chunk_set_requested",
     "chunk_integrity_requested",
     "legal_retrieval_index_requested",
     "audit_export_requested",
     "agent_runtime_health_requested",
+    "assessment_discovery_requested",
 }
 # Retired V1 commands/events (CUTOVER): no boundary may consume them again.
 RETIRED_EVENTS = {

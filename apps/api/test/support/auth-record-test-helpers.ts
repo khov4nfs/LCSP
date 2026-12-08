@@ -2,7 +2,7 @@ import type { AuthRecord, PrismaClient } from "@prisma/client";
 
 import {
   fingerprintToken,
-  hashSecret,
+  hashSecretSync,
 } from "../../src/modules/auth/infrastructure/security/security.utils.js";
 
 export const AUTH_RECORD_TYPE = {
@@ -79,6 +79,7 @@ export async function createAuthSessionRecord(
     revokedAt?: Date | null;
     mfaVerifiedAt?: Date | null;
     sensitiveActionVerifiedAt?: Date | null;
+    metadata?: Record<string, unknown>;
   },
 ): Promise<AuthRecord> {
   const tokenFingerprint = fingerprintToken(input.token);
@@ -88,7 +89,7 @@ export async function createAuthSessionRecord(
       userId: input.userId,
       type: AUTH_RECORD_TYPE.session,
       lookupKey: `SESSION:${tokenFingerprint}`,
-      secretHash: hashSecret(input.token),
+      secretHash: hashSecretSync(input.token),
       expiresAt: input.expiresAt,
       revokedAt: input.revokedAt ?? null,
       metadata: {
@@ -96,6 +97,7 @@ export async function createAuthSessionRecord(
         mfaVerifiedAt: input.mfaVerifiedAt?.toISOString() ?? null,
         sensitiveActionVerifiedAt:
           input.sensitiveActionVerifiedAt?.toISOString() ?? null,
+        ...(input.metadata ?? {}),
       },
     },
   });

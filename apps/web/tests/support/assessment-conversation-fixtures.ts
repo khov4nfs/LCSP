@@ -12,11 +12,13 @@ import {
   RULE_DECISION_REFERENCE_TYPES,
   assessmentEventSchema,
   type AgentExecutionState,
+  type AssessmentActivityDetail,
   type AssessmentEvent,
   type AssessmentLifecycleState,
   type HumanResolutionRequestStatus,
 } from "@lcsp/contracts/assessment";
 import {
+  ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DECISION_RECORD_STATES,
   ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS,
   HUMAN_RESOLUTION_CONTROL_TYPES,
@@ -73,6 +75,7 @@ export const events = {
     seconds: number,
     fromState: AgentExecutionState,
     toState: AgentExecutionState,
+    reason?: string,
   ): AssessmentEvent {
     return assessmentEventSchema.parse({
       eventId: uuid(sequence),
@@ -83,7 +86,7 @@ export const events = {
       actorType: ASSESSMENT_EVENT_ACTOR_TYPES.RUNTIME,
       executionId: EXECUTION_ID,
       eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.EXECUTION_STATE_CHANGED,
-      payload: { fromState, toState },
+      payload: { fromState, toState, ...(reason ? { reason } : {}) },
     });
   },
   activity(
@@ -91,6 +94,8 @@ export const events = {
     seconds: number,
     labelKey: string,
     usage?: { id: string; input: number; output: number },
+    detail?: AssessmentActivityDetail,
+    assessmentRuleId?: string,
   ): AssessmentEvent {
     return assessmentEventSchema.parse({
       eventId: uuid(sequence),
@@ -101,7 +106,12 @@ export const events = {
       actorType: ASSESSMENT_EVENT_ACTOR_TYPES.ASSESSMENT_ROOT,
       executionId: EXECUTION_ID,
       eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED,
-      payload: { kind: "MODEL", labelKey },
+      payload: {
+        kind: detail?.toolCategory ? "TOOL" : "MODEL",
+        labelKey,
+        ...(detail ? { detail } : {}),
+        ...(assessmentRuleId ? { assessmentRuleId } : {}),
+      },
       ...(usage
         ? {
             tokenUsage: {
@@ -261,6 +271,8 @@ export function detail(options: DetailOptions = {}): AssessmentDetail {
     usage: options.usage ? { partial: false, ...options.usage } : undefined,
     case: {
       caseRevision: 1,
+      auditRequestRevision: 0,
+      auditMode: ASSESSMENT_AUDIT_MODES.LEGACY_FULL,
       ruleSetVersionId: RULE_SET_ID,
       ruleSet: {
         ruleSetVersionId: RULE_SET_ID,

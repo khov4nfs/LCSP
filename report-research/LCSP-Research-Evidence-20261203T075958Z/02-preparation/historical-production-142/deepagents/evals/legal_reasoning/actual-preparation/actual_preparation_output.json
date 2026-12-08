@@ -1,0 +1,179 @@
+{
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "promptManifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+  "semanticGraph": {
+    "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+    "claims": [
+      {
+        "claimId": "prep-actual-claim-001",
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Lập hồ sơ phân loại rủi ro đối với hệ thống AI có rủi ro cao và rủi ro trung bình trước khi đưa hệ thống vào sử dụng",
+        "targetObligation": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng",
+        "sourceNodeIds": [
+          "c1-12-2222222222222222222222222222222222222222222222222222222222"
+        ],
+        "claimSha256": "ecc5a719fd63bddf5fced4a840abf181b44e474562386f58e7ae6277ae163f34"
+      },
+      {
+        "claimId": "prep-actual-claim-002",
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm hồ sơ phân loại rủi ro có thông tin nhận diện hệ thống: tên, phiên bản, mã định danh, tên, địa chỉ và thông tin liên hệ của nhà cung cấp",
+        "targetObligation": "Thông tin nhận diện hệ thống trong hồ sơ phân loại",
+        "sourceNodeIds": [
+          "p2a-12-444444444444444444444444444444444444444444444444444444444"
+        ],
+        "claimSha256": "1990ff725f73113e0acc101c549137af8a6fe9aed819d966f755956b71aa9335"
+      },
+      {
+        "claimId": "prep-actual-claim-003",
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm hồ sơ phân loại rủi ro có nội dung quản lý rủi ro, tóm tắt biện pháp quản lý rủi ro, bảo đảm an toàn và tính minh bạch của hệ thống",
+        "targetObligation": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro",
+        "sourceNodeIds": [
+          "p2d-12-555555555555555555555555555555555555555555555555555555555"
+        ],
+        "claimSha256": "cbf55bef5637fc6f47b80f992d55afb512bbd4fcdae0f4ff60c143adbfe7ed55"
+      },
+      {
+        "claimId": "prep-actual-claim-004",
+        "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+        "predicate": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị đối với hệ thống AI và nội dung do hệ thống tạo ra",
+        "targetObligation": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị",
+        "sourceNodeIds": [
+          "p2a-16-888888888888888888888888888888888888888888888888888888888"
+        ],
+        "claimSha256": "85ae5239ddfdd78516fd0f24b813b888486f5405e1443f299f524e5d41e97be0"
+      },
+      {
+        "claimId": "prep-actual-claim-005",
+        "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+        "predicate": "Cung cấp thông tin về mục đích sử dụng, phạm vi áp dụng, điều kiện sử dụng và các hạn chế của hệ thống AI",
+        "targetObligation": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống",
+        "sourceNodeIds": [
+          "p2b-16-999999999999999999999999999999999999999999999999999999999"
+        ],
+        "claimSha256": "879f17b853272cb4118ca36c2e1575e9db9b130c447595f96fdadc6ada184302"
+      },
+      {
+        "claimId": "prep-actual-claim-006",
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm dấu hiệu nhận diện được bằng máy đọc khi đánh dấu bằng cách tích hợp dấu hiệu nhận biết vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+        "targetObligation": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+        "sourceNodeIds": [
+          "p2a-17-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ],
+        "claimSha256": "199a1652b8fe3d6b4a91ee36f83b43586bb4a45bb8227a3fb9946a0e741144eb"
+      },
+      {
+        "claimId": "prep-actual-claim-007",
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo tạo ra nội dung",
+        "predicate": "Bảo đảm chức năng đánh dấu kỹ thuật được duy trì trong quá trình tạo, xuất và cung cấp nội dung",
+        "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra",
+        "sourceNodeIds": [
+          "c4-17-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        ],
+        "claimSha256": "39553f68050ca12c4c995f0162ed26249b81f733965b54532ce79a78b4ceb77f"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "ruleId": "prep-actual-rule-001",
+      "ruleCode": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:check-classification-dossier",
+      "ruleName": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng",
+      "claimId": "prep-actual-claim-001",
+      "legalRequirements": [
+        {
+          "requirementId": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier",
+          "description": "Nhà cung cấp phải lập hồ sơ phân loại rủi ro đối với hệ thống AI có rủi ro cao và rủi ro trung bình trước khi đưa hệ thống vào sử dụng.",
+          "severity": "HIGH",
+          "targetObligation": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-002",
+      "ruleCode": "84539e58-67f5-4278-ae01-bee143ad0cb2:check-dossier-identification",
+      "ruleName": "Thông tin nhận diện hệ thống trong hồ sơ phân loại",
+      "claimId": "prep-actual-claim-002",
+      "legalRequirements": [
+        {
+          "requirementId": "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info",
+          "description": "Hồ sơ phân loại rủi ro phải có thông tin nhận diện hệ thống gồm tên hệ thống, phiên bản, mã định danh nội bộ hoặc do cơ quan có thẩm quyền cấp, và tên, địa chỉ, thông tin liên hệ của nhà cung cấp.",
+          "severity": "HIGH",
+          "targetObligation": "Thông tin nhận diện hệ thống trong hồ sơ phân loại"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-003",
+      "ruleCode": "ed497d38-c043-4278-bcbf-dd7797998e0d:check-dossier-risk-management",
+      "ruleName": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro",
+      "claimId": "prep-actual-claim-003",
+      "legalRequirements": [
+        {
+          "requirementId": "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management",
+          "description": "Nhà cung cấp hệ thống AI có rủi ro cao hoặc trung bình phải bảo đảm hồ sơ phân loại rủi ro có phần quản lý rủi ro, tóm tắt các biện pháp quản lý rủi ro, bảo đảm an toàn và tính minh bạch của hệ thống.",
+          "severity": "HIGH",
+          "targetObligation": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-004",
+      "ruleCode": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:check-notice-marking-labeling",
+      "ruleName": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị",
+      "claimId": "prep-actual-claim-004",
+      "legalRequirements": [
+        {
+          "requirementId": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling",
+          "description": "Nhà cung cấp và bên triển khai phải thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị đối với hệ thống AI và nội dung do hệ thống tạo ra theo quy định của pháp luật.",
+          "severity": "HIGH",
+          "targetObligation": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-005",
+      "ruleCode": "babca887-8a91-4b10-a42f-dd29de945ea4:check-usage-information",
+      "ruleName": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống",
+      "claimId": "prep-actual-claim-005",
+      "legalRequirements": [
+        {
+          "requirementId": "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information",
+          "description": "Nhà cung cấp và bên triển khai phải cung cấp thông tin về mục đích sử dụng, phạm vi áp dụng, điều kiện sử dụng và các hạn chế của hệ thống AI.",
+          "severity": "HIGH",
+          "targetObligation": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-006",
+      "ruleCode": "b61f8877-5752-4b25-a547-507290564eda:check-mark-in-file-structure",
+      "ruleName": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+      "claimId": "prep-actual-claim-006",
+      "legalRequirements": [
+        {
+          "requirementId": "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure",
+          "description": "Việc đánh dấu kỹ thuật phải bảo đảm khả năng nhận diện bằng máy đọc; một biện pháp được phép là tích hợp dấu hiệu nhận biết vào cấu trúc tệp tin hoặc dữ liệu nội dung.",
+          "severity": "HIGH",
+          "targetObligation": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung"
+        }
+      ]
+    },
+    {
+      "ruleId": "prep-actual-rule-007",
+      "ruleCode": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:check-marking-persistence",
+      "ruleName": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra",
+      "claimId": "prep-actual-claim-007",
+      "legalRequirements": [
+        {
+          "requirementId": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence",
+          "description": "Nhà cung cấp phải bảo đảm chức năng đánh dấu kỹ thuật được duy trì trong quá trình tạo, xuất và cung cấp nội dung trong phạm vi các chức năng do hệ thống kiểm soát.",
+          "severity": "HIGH",
+          "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra"
+        }
+      ]
+    }
+  ]
+}

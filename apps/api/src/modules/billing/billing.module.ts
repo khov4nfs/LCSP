@@ -1,6 +1,10 @@
+import { CancelModelTariffAssignmentHandler } from "./application/commands/cancel-model-tariff-assignment/cancel-model-tariff-assignment.handler.js";
+import { UsageAlertSettingsService } from "./application/shared/usage-alert-settings.service.js";
+import { CreateModelTariffSnapshotHandler } from "./application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.handler.js";
 import { Module } from "@nestjs/common";
 import { CqrsModule } from "@nestjs/cqrs";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import type { AppConfig } from "../../config/config.types.js";
 import { RbacModule } from "../../platform/rbac/rbac.module.js";
 import { PrismaService } from "../../infrastructure/prisma/prisma.service.js";
 import { BillingAccountingKernel } from "./application/shared/billing-accounting.kernel.js";
@@ -26,6 +30,7 @@ import { ReconcileAcceptedSePayWebhookHandler } from "./application/commands/rec
 import { EstimateBillingHandler } from "./application/queries/estimate-billing/estimate-billing.handler.js";
 import { GetBillingOrderHandler } from "./application/queries/get-billing-order/get-billing-order.handler.js";
 import { GetBillingReconciliationHandler } from "./application/queries/get-billing-reconciliation/get-billing-reconciliation.handler.js";
+import { PreviewBillingPaymentHandler } from "./application/queries/preview-billing-payment/preview-billing-payment.handler.js";
 import { GetBillingWalletHandler } from "./application/queries/get-billing-wallet/get-billing-wallet.handler.js";
 import { ListBillingHistoryHandler } from "./application/queries/list-billing-history/list-billing-history.handler.js";
 import { ListBillingReconciliationHandler } from "./application/queries/list-billing-reconciliation/list-billing-reconciliation.handler.js";
@@ -38,38 +43,122 @@ import {
   BILLING_USAGE_KERNEL,
   BillingUsageKernel,
 } from "./application/shared/billing-usage.kernel.js";
+import { BillingCutoverService } from "./application/shared/billing-cutover.service.js";
+
+import { AdminUsageController } from "./presentation/http/admin-usage.controller.js";
+import { GetAdminUsageHandler } from "./application/queries/get-admin-usage/get-admin-usage.handler.js";
+import { UsageAnalyticsReader } from "./application/shared/usage-analytics.reader.js";
+import { GetCustomerUsageHandler } from "./application/queries/get-customer-usage/get-customer-usage.handler.js";
+import { AuditModule } from "../../platform/audit/audit.module.js";
+import { BillingAdminPricingController } from "./presentation/http/billing-admin-pricing.controller.js";
+import { BillingAdmissionController } from "./presentation/http/billing-admission.controller.js";
+import { BillingSettlementController } from "./presentation/http/billing-settlement.controller.js";
+import { BillingInternalReconciliationController } from "./presentation/http/billing-internal-reconciliation.controller.js";
+import { MODEL_PRICING_REPOSITORY } from "./domain/repositories/model-pricing.port.js";
+import { PrismaModelPricingRepository } from "./infrastructure/persistence/prisma-model-pricing.repository.js";
+import { RuntimeModelAllowlistService } from "./application/shared/runtime-model-allowlist.service.js";
+import { ModelPricingCalculatorService } from "./application/shared/model-pricing-calculator.service.js";
+import { SupersedeModelTariffAssignmentHandler } from "./application/commands/supersede-model-tariff-assignment/supersede-model-tariff-assignment.handler.js";
+import { RequestBillableInvocationAdmissionHandler } from "./application/commands/request-billable-invocation-admission/request-billable-invocation-admission.handler.js";
+import { ConsumeBillableInvocationAdmissionHandler } from "./application/commands/consume-billable-invocation-admission/consume-billable-invocation-admission.handler.js";
+import { HeartbeatBillableInvocationAdmissionHandler } from "./application/commands/heartbeat-billable-invocation-admission/heartbeat-billable-invocation-admission.handler.js";
+import { CancelBillableInvocationAdmissionHandler } from "./application/commands/cancel-billable-invocation-admission/cancel-billable-invocation-admission.handler.js";
+import { AdminReconciliationSettlementHandler } from "./application/commands/admin-reconciliation-settlement/admin-reconciliation-settlement.handler.js";
+import { SettleBillableInvocationUsageHandler } from "./application/commands/settle-billable-invocation-usage/settle-billable-invocation-usage.handler.js";
+import { SweepExpiredInvocationLeasesHandler } from "./application/commands/sweep-expired-invocation-leases/sweep-expired-invocation-leases.handler.js";
+import { CompensateBillingDebitHandler } from "./application/commands/compensate-billing-debit/compensate-billing-debit.handler.js";
+import { BillingReconciliationSweeperService } from "./infrastructure/scheduling/billing-reconciliation-sweeper.service.js";
+import { DecideBillingReconciliationCaseHandler } from "./application/commands/decide-billing-reconciliation-case/decide-billing-reconciliation-case.handler.js";
+import { ListBillingReconciliationCasesHandler } from "./application/queries/list-billing-reconciliation-cases/list-billing-reconciliation-cases.handler.js";
+import { GetBillingReconciliationCaseDetailHandler } from "./application/queries/get-billing-reconciliation-case-detail/get-billing-reconciliation-case-detail.handler.js";
+import { GetModelPricingOverviewHandler } from "./application/queries/get-model-pricing-overview/get-model-pricing-overview.handler.js";
+import { GetModelTariffSnapshotHandler } from "./application/queries/get-model-tariff-snapshot/get-model-tariff-snapshot.handler.js";
+import { PreviewModelPricingHandler } from "./application/queries/preview-model-pricing/preview-model-pricing.handler.js";
+import { BillingRolloutAuthorityService } from "./application/shared/billing-rollout-authority.service.js";
+import { CustomerUsageController } from "./presentation/http/customer-usage.controller.js";
+import { BillingWorkerRecoveryController } from "./presentation/http/billing-worker-recovery.controller.js";
+import { WorkerRecoveryArtifactService } from "./application/shared/worker-recovery-artifact.service.js";
+import { BillingRunSafetyController } from "./presentation/http/billing-run-safety.controller.js";
+import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.service.js";
 
 @Module({
   imports: [
     CqrsModule,
     ConfigModule.forRoot({ isGlobal: true }),
     RbacModule,
+    AuditModule,
     OutboxModule,
   ],
   controllers: [
     BillingUsageController,
+    AdminUsageController,
+    CustomerUsageController,
     BillingCustomerController,
     SePayWebhookController,
     BillingAdminReconciliationController,
     BillingAdminReportingController,
     BillingAdminController,
+    BillingAdminPricingController,
+    BillingAdmissionController,
+    BillingSettlementController,
+    BillingInternalReconciliationController,
+    BillingWorkerRecoveryController,
+    BillingRunSafetyController,
   ],
   providers: [
     PrismaService,
+    WorkerRecoveryArtifactService,
+    RunSafetyBudgetService,
+    GetAdminUsageHandler,
+    UsageAnalyticsReader,
+    UsageAlertSettingsService,
+    GetCustomerUsageHandler,
     PrismaBillingTransaction,
     {
       provide: BILLING_TRANSACTION_PORT,
       useExisting: PrismaBillingTransaction,
     },
+    PrismaModelPricingRepository,
+    {
+      provide: MODEL_PRICING_REPOSITORY,
+      useExisting: PrismaModelPricingRepository,
+    },
+    RuntimeModelAllowlistService,
+    ModelPricingCalculatorService,
+    // Direct snapshot creation replaces the multi-request draft workflow incrementally.
+    CreateModelTariffSnapshotHandler,
+    CancelModelTariffAssignmentHandler,
+    SupersedeModelTariffAssignmentHandler,
+    RequestBillableInvocationAdmissionHandler,
+    ConsumeBillableInvocationAdmissionHandler,
+    HeartbeatBillableInvocationAdmissionHandler,
+    CancelBillableInvocationAdmissionHandler,
+    SettleBillableInvocationUsageHandler,
+    AdminReconciliationSettlementHandler,
+    SweepExpiredInvocationLeasesHandler,
+    CompensateBillingDebitHandler,
+    BillingReconciliationSweeperService,
+    DecideBillingReconciliationCaseHandler,
+    ListBillingReconciliationCasesHandler,
+    GetBillingReconciliationCaseDetailHandler,
+    GetModelPricingOverviewHandler,
+    GetModelTariffSnapshotHandler,
+    PreviewModelPricingHandler,
     BillingAccountingKernel,
     BillingPaymentKernel,
+    BillingCutoverService,
     {
       provide: BILLING_USAGE_KERNEL,
       useFactory: (
         transactions: PrismaBillingTransaction,
         prisma: PrismaService,
-      ) => new BillingUsageKernel(transactions, prisma),
-      inject: [BILLING_TRANSACTION_PORT, PrismaService],
+        configService?: ConfigService<AppConfig, true>,
+      ) => new BillingUsageKernel(transactions, prisma, configService),
+      inject: [
+        BILLING_TRANSACTION_PORT,
+        PrismaService,
+        { token: ConfigService, optional: true },
+      ],
     },
     SePayReconciliationConsumer,
     SePayWebhookIngress,
@@ -81,6 +170,7 @@ import {
     GetBillingAdminDashboardHandler,
     GetBillingAdminExportHandler,
     GetBillingReconciliationHandler,
+    PreviewBillingPaymentHandler,
     GetBillingWalletHandler,
     ListBillingHistoryHandler,
     ListBillingReconciliationHandler,
@@ -91,7 +181,13 @@ import {
     ResolveBillingPaymentHandler,
     RecordLlmUsageHandler,
     ReconcileAcceptedSePayWebhookHandler,
+    BillingRolloutAuthorityService,
   ],
-  exports: [BillingAccountingKernel, BillingPaymentKernel],
+  exports: [
+    BillingAccountingKernel,
+    BillingPaymentKernel,
+    BillingCutoverService,
+    BillingRolloutAuthorityService,
+  ],
 })
 export class BillingModule {}

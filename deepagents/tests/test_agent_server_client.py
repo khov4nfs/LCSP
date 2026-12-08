@@ -4,8 +4,7 @@ import httpx
 import pytest
 
 from tools.common.capabilities.agent_runtime import agent_server_client
-
-
+from tools.common.capabilities.agent_runtime.boundary import RetryableAgentBoundaryError
 
 
 class _FakeThreads:
@@ -151,7 +150,7 @@ def test_redelivered_root_reattaches_active_boundary_run(monkeypatch):
             {
                 "run_id": "active-run",
                 "status": "running",
-                "metadata": {"lcsp_boundary_name": "assessment_root_requested"},
+                "metadata": {"lcsp_boundary_name": "assessment_root_requested", "lcsp_root_command_key": "root:assessment-1"},
             }
         ]
     )
@@ -160,7 +159,7 @@ def test_redelivered_root_reattaches_active_boundary_run(monkeypatch):
 
     result = agent_server_client.dispatch_agent_runtime_event(
         "assessment_root_requested",
-        {"assessmentId": "assessment-1", "scanJobId": "scan-1"},
+        {"assessmentId": "assessment-1", "scanJobId": "scan-1", "idempotencyKey": "root:assessment-1"},
         "correlation-1",
         timeout_seconds=30,
     )
@@ -310,3 +309,220 @@ def test_an_interrupted_run_settles_without_error_so_it_is_not_retried(monkeypat
     # A customer stop is not a failure: no exception, so the broker delivery is
     # acked and the stopped Investigator does not restart until Continue.
     assert result == {"status": "INTERRUPTED", "runId": "created-run"}
+
+
+@pytest.mark.parametrize(
+    ("remote_error", "expected_retryable"),
+    [
+        ("IngestionApiError('HTTP_503 (503)')", True),
+        ("RetryableAgentBoundaryError: transient dependency failure", True),
+        ("IngestionApiError('HTTP_429 (429)')", True),
+        ("IngestionApiError('HTTP_401 (401)')", False),
+        ("httpx.RemoteProtocolError('connection lost')", True),
+        ("ValueError('invalid result')", False),
+    ],
+)
+def test_terminal_agent_server_task_error_preserves_only_allowlisted_retry_authority(
+    remote_error, expected_retryable
+):
+    state = {"tasks": [{"error": remote_error}]}
+    if expected_retryable:
+        with pytest.raises(RetryableAgentBoundaryError):
+            agent_server_client._raise_for_terminal_run(
+                "error", state, boundary_name="managed_document_ingest_requested"
+            )
+    else:
+        with pytest.raises(agent_server_client.AgentServerRunError):
+            agent_server_client._raise_for_terminal_run("error", state)
+
+
+def test_discovery_lease_conflict_survives_hosted_boundary_dispatch():
+    state = {"tasks": [{"error": "RetryableAgentBoundaryError('discovery lease is still owned')"}]}
+    with pytest.raises(RetryableAgentBoundaryError):
+        agent_server_client._raise_for_terminal_run(
+            "error", state, boundary_name="assessment_discovery_requested"
+        )
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error", state, boundary_name="assessment_root_requested"
+        )
+
+
+def test_s01_managed_document_503_remains_retryable():
+    state = {"tasks": [{"error": "IngestionApiError('HTTP_503 (503)')"}]}
+    with pytest.raises(RetryableAgentBoundaryError, match="HTTP status 503"):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="managed_document_ingest_requested",
+        )
+
+
+def test_s02_managed_document_429_remains_retryable():
+    state = {"tasks": [{"error": "IngestionApiError('HTTP_429 (429)')"}]}
+    with pytest.raises(RetryableAgentBoundaryError, match="HTTP status 429"):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="managed_document_ingest_requested",
+        )
+
+
+def test_s03_managed_document_network_failure_remains_retryable():
+    state = {"tasks": [{"error": "httpx.ConnectError('connection failed')"}]}
+    with pytest.raises(RetryableAgentBoundaryError, match="API transport failure"):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="managed_document_ingest_requested",
+        )
+
+
+@pytest.mark.parametrize(
+    "boundary_name",
+    [
+        "legal_source_ingest_requested",
+        "official_text_extraction_requested",
+        "legal_change_detection_requested",
+    ],
+)
+def test_s11_bounded_legal_source_boundaries_keep_transport_retry(boundary_name):
+    state = {"tasks": [{"error": "httpx.ConnectError('connection failed')"}]}
+    with pytest.raises(RetryableAgentBoundaryError, match="API transport failure"):
+        agent_server_client._raise_for_terminal_run(
+            "error", state, boundary_name=boundary_name
+        )
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 422])
+def test_s04_managed_document_permanent_errors_remain_terminal(status):
+    state = {"tasks": [{"error": f"IngestionApiError('HTTP_{status} ({status})')"}]}
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="managed_document_ingest_requested",
+        )
+
+
+@pytest.mark.parametrize("malformed", [None, 12345, [], {}, "UnrecognizedFormat", "ValueError('invalid')"])
+def test_s05_unknown_malformed_remote_error_remains_terminal(malformed):
+    state = {"tasks": [{"error": malformed}]}
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="managed_document_ingest_requested",
+        )
+
+
+@pytest.mark.parametrize(
+    "error_string",
+    [
+        "IngestionApiError('HTTP_503 (503)')",
+        "IngestionApiError('HTTP_429 (429)')",
+        "RetryableAgentBoundaryError: transient dependency failure",
+        "httpx.ConnectError('connection refused')",
+    ],
+)
+def test_s06_assessment_task_with_ingestion_error_must_not_acquire_retry_authority(error_string):
+    state = {"tasks": [{"error": error_string}]}
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="assessment_root_requested",
+        )
+
+
+@pytest.mark.parametrize(
+    "error_string",
+    [
+        "IngestionApiError('HTTP_503 (503)')",
+        "IngestionApiError('HTTP_429 (429)')",
+        "RetryableAgentBoundaryError: transient dependency failure",
+        "httpx.ConnectError('connection refused')",
+    ],
+)
+def test_s07_rule_set_preparation_task_with_ingestion_error_must_not_acquire_retry_authority(error_string):
+    state = {"tasks": [{"error": error_string}]}
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error",
+            state,
+            boundary_name="rule_set_preparation_requested",
+        )
+
+
+def test_unbound_task_error_without_boundary_never_acquires_retry_authority():
+    state = {
+        "metadata": {"lcsp_boundary_name": "managed_document_ingest_requested"},
+        "tasks": [{"error": "IngestionApiError('HTTP_503 (503)')"}],
+    }
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run("error", state)
+
+
+def test_agent_server_result_metadata_cannot_authorize_retry_without_canonical_boundary():
+    result = {
+        "metadata": {"lcsp_boundary_name": "managed_document_ingest_requested"},
+        "__error__": {
+            "error": "IngestionApiError",
+            "message": "HTTP_503 (503)",
+        },
+    }
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_agent_server_error(result)
+
+
+def test_discovery_of_a_sibling_repository_does_not_reattach_to_the_active_run(monkeypatch):
+    fake_runs = _FakeRuns(
+        listed_runs=[
+            {
+                "run_id": "repo-a-run",
+                "status": "running",
+                "metadata": {
+                    "lcsp_boundary_name": "assessment_discovery_requested",
+                    "lcsp_work_item_id": "discovery-run-a",
+                },
+            }
+        ]
+    )
+    fake_client = _FakeClient(fake_runs)
+    _install_client(monkeypatch, fake_client)
+
+    agent_server_client.dispatch_agent_runtime_event(
+        "assessment_discovery_requested",
+        {"assessmentId": "assessment-1", "runId": "discovery-run-b"},
+        "correlation-1",
+        timeout_seconds=30,
+    )
+
+    assert fake_runs.create_calls == 1
+    assert fake_runs.created_kwargs["metadata"]["lcsp_work_item_id"] == "discovery-run-b"
+
+
+def test_redelivered_discovery_reattaches_to_its_own_active_run(monkeypatch):
+    fake_runs = _FakeRuns(
+        listed_runs=[
+            {
+                "run_id": "repo-a-run",
+                "status": "running",
+                "metadata": {
+                    "lcsp_boundary_name": "assessment_discovery_requested",
+                    "lcsp_work_item_id": "discovery-run-a",
+                },
+            }
+        ]
+    )
+    fake_client = _FakeClient(fake_runs)
+    _install_client(monkeypatch, fake_client)
+
+    agent_server_client.dispatch_agent_runtime_event(
+        "assessment_discovery_requested",
+        {"assessmentId": "assessment-1", "runId": "discovery-run-a"},
+        "correlation-1",
+        timeout_seconds=30,
+    )
+
+    assert fake_runs.create_calls == 0

@@ -1,0 +1,42 @@
+{
+  "id": "HELDOUT_VIOLATION_SQL_CONCAT",
+  "group": "HELDOUT_VIOLATION",
+  "commitSha": "b662d6d03954b0a85a12e80f46a418a9bad0157c",
+  "workingTreeDigest": "01ba4719c80b6fe9",
+  "corpusVersion": "heldout",
+  "corpusDigest": "a8f39569251be70e",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": true,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "NON_COMPLIANT",
+  "evidenceCount": 3,
+  "latencyMs": 116726.3,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 116726.3,
+      "triggeredHitl": false,
+      "humanRequestCreated": false,
+      "nativeInterruptObserved": false,
+      "checkpointPersisted": true,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 3,
+      "tracePath": "evals/reports/live-heldout-final-v3/traces/cand_HELDOUT_VIOLATION_SQL_CONCAT_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-heldout-final-v3/traces/cand_HELDOUT_VIOLATION_SQL_CONCAT.json"
+}

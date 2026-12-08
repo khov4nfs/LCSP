@@ -11,12 +11,38 @@
  * contract. No approval, signoff or draft values exist here.
  */
 
+// Why: The web app consumes contract source directly, so this internal import must resolve in Next.
+// How: Match the package's other source imports while preserving the canonical state values.
+// Invariant: API and web share one unresolved preparation state set.
+import { AGENT_EXECUTION_STATES } from "../assessment/agentic-runtime.ts";
+
+/**
+ * Why: Restoring an older shared Rule Set must not race a resumable or cancelling Preparation.
+ * How: Availability and reactivation share one authoritative nonterminal state set.
+ * Invariant: CANCEL_REQUESTED remains blocking until native cancellation is confirmed.
+ */
+export const RULE_SET_PREPARATION_UNRESOLVED_STATES = [
+  AGENT_EXECUTION_STATES.QUEUED,
+  AGENT_EXECUTION_STATES.RUNNING,
+  AGENT_EXECUTION_STATES.INTERRUPTED,
+  AGENT_EXECUTION_STATES.PAUSED,
+  AGENT_EXECUTION_STATES.CANCEL_REQUESTED,
+] as const;
+
 export const LEGAL_REQUIREMENT_COVERAGE_STATES = {
   COVERED_BY_ASSESSMENT_RULES: "COVERED_BY_ASSESSMENT_RULES",
   NON_ASSESSABLE: "NON_ASSESSABLE",
 } as const;
 export type LegalRequirementCoverageState =
   (typeof LEGAL_REQUIREMENT_COVERAGE_STATES)[keyof typeof LEGAL_REQUIREMENT_COVERAGE_STATES];
+
+export const LEGAL_OPERATIVE_MODALITIES = {
+  DUTY: "DUTY",
+  PROHIBITION: "PROHIBITION",
+  PERMISSION: "PERMISSION",
+} as const;
+export type LegalOperativeModality =
+  (typeof LEGAL_OPERATIVE_MODALITIES)[keyof typeof LEGAL_OPERATIVE_MODALITIES];
 
 export const LEGAL_CONTEXT_RELATION_KINDS = {
   DEFINITION: "DEFINITION",
@@ -46,12 +72,30 @@ export type ComplianceRuleSetValidationOutcome =
 
 /** Structured mechanical failure codes attached to an INVALID candidate. */
 export const COMPLIANCE_RULE_SET_FAILURE_CODES = {
+  claimInventoryRequired: "CLAIM_INVENTORY_REQUIRED",
+  staleInventoryBinding: "STALE_INVENTORY_BINDING",
+  staleAuthoringDraft: "STALE_AUTHORING_DRAFT",
+  claimPhaseInvalid: "CLAIM_PHASE_INVALID",
+  SOURCE_STRUCTURE_REQUIRED: "SOURCE_STRUCTURE_REQUIRED",
+  SEMANTIC_GRAPH_REQUIRED: "SEMANTIC_GRAPH_REQUIRED",
+  SEMANTIC_CLAIM_INVALID: "SEMANTIC_CLAIM_INVALID",
+  SOURCE_SUPPORT_INVALID: "SOURCE_SUPPORT_INVALID",
+  SEMANTIC_CLOSURE_INVALID: "SEMANTIC_CLOSURE_INVALID",
+  INCOMPLETE_STRUCTURAL_ACCOUNTING: "INCOMPLETE_STRUCTURAL_ACCOUNTING",
+  UNACCOUNTED_SEMANTIC_CLAIM: "UNACCOUNTED_SEMANTIC_CLAIM",
+  CLAIM_REQUIREMENT_MISMATCH: "CLAIM_REQUIREMENT_MISMATCH",
+  SEMANTIC_DEPENDENCY_DETACHED: "SEMANTIC_DEPENDENCY_DETACHED",
+  MATERIAL_REFERENCE_UNRESOLVED: "MATERIAL_REFERENCE_UNRESOLVED",
+  DOWNSTREAM_AUTHORITY_MISMATCH: "DOWNSTREAM_AUTHORITY_MISMATCH",
   SOURCE_VERSION_NOT_FOUND: "SOURCE_VERSION_NOT_FOUND",
   RETRIEVAL_INDEX_NOT_VALID: "RETRIEVAL_INDEX_NOT_VALID",
   EMPTY_RULE_SET: "EMPTY_RULE_SET",
   UNRESOLVED_SOURCE_REFERENCE: "UNRESOLVED_SOURCE_REFERENCE",
   STALE_SOURCE_HASH: "STALE_SOURCE_HASH",
   REPEALED_SOURCE_REFERENCE: "REPEALED_SOURCE_REFERENCE",
+  NON_CURRENT_SOURCE_REFERENCE: "NON_CURRENT_SOURCE_REFERENCE",
+  UNDETERMINED_SOURCE_STATUS: "UNDETERMINED_SOURCE_STATUS",
+  SOURCE_STATUS_PROVENANCE_MISSING: "SOURCE_STATUS_PROVENANCE_MISSING",
   MIXED_SOURCE_VERSION: "MIXED_SOURCE_VERSION",
   DUPLICATE_RULE_ID: "DUPLICATE_RULE_ID",
   DUPLICATE_ASSESSMENT_RULE_ID: "DUPLICATE_ASSESSMENT_RULE_ID",
@@ -60,17 +104,38 @@ export const COMPLIANCE_RULE_SET_FAILURE_CODES = {
   INCOMPLETE_SOURCE_COVERAGE: "INCOMPLETE_SOURCE_COVERAGE",
   INCOMPLETE_RULE_COVERAGE: "INCOMPLETE_RULE_COVERAGE",
   NON_ASSESSABLE_REASON_REQUIRED: "NON_ASSESSABLE_REASON_REQUIRED",
+  APPLICABILITY_SCOPE_MISSING: "APPLICABILITY_SCOPE_MISSING",
+  APPLICABILITY_BINDING_MISMATCH: "APPLICABILITY_BINDING_MISMATCH",
+  /** Frozen-inventory readiness: no claim could ground an assessable Requirement's applicability. */
+  APPLICABILITY_AUTHORITY_MISSING: "APPLICABILITY_AUTHORITY_MISSING",
+  /** Frozen-inventory readiness: no relevant operative claim could anchor any Requirement. */
+  OPERATIVE_CLAIM_MISSING: "OPERATIVE_CLAIM_MISSING",
+  OPERATIVE_PROPOSITION_REQUIRED: "OPERATIVE_PROPOSITION_REQUIRED",
+  OPERATIVE_SOURCE_NOT_DECLARED: "OPERATIVE_SOURCE_NOT_DECLARED",
+  UNACCOUNTED_REQUIREMENT_SOURCE: "UNACCOUNTED_REQUIREMENT_SOURCE",
+  UNRESOLVED_OPERATIVE_CONTEXT: "UNRESOLVED_OPERATIVE_CONTEXT",
 } as const;
 export type ComplianceRuleSetFailureCode =
   (typeof COMPLIANCE_RULE_SET_FAILURE_CODES)[keyof typeof COMPLIANCE_RULE_SET_FAILURE_CODES];
 
 /** Why a Rule Set Preparation execution failed before producing an activated rule set. */
 export const RULE_SET_PREPARATION_FAILURE_REASONS = {
+  AGENT_BUDGET_REACHED: "AGENT_BUDGET_REACHED",
+  CALL_LIMIT_EXCEEDED: "CALL_LIMIT_EXCEEDED",
+  TOKEN_LIMIT_EXCEEDED: "TOKEN_LIMIT_EXCEEDED",
+  NO_PROGRESS_LIMIT_EXCEEDED: "NO_PROGRESS_LIMIT_EXCEEDED",
+  BUDGET_EXHAUSTED: "BUDGET_EXHAUSTED",
   MODEL_ERROR: "MODEL_ERROR",
   NO_SUBMISSION: "NO_SUBMISSION",
   RULE_SET_VALIDATION_FAILED: "RULE_SET_VALIDATION_FAILED",
   SOURCE_VERSION_UNAVAILABLE: "SOURCE_VERSION_UNAVAILABLE",
   RUNTIME_ERROR: "RUNTIME_ERROR",
+  /**
+   * Terminal outcome of a complete, completed review whose inventory has no relevant duty, prohibition or
+   * permission. It is recorded only by the validated claim-inventory conclusion, never reported by a worker, and it
+   * creates or activates no Rule Set.
+   */
+  NO_OPERATIVE_OBLIGATIONS: "NO_OPERATIVE_OBLIGATIONS",
 } as const;
 export type RuleSetPreparationFailureReason =
   (typeof RULE_SET_PREPARATION_FAILURE_REASONS)[keyof typeof RULE_SET_PREPARATION_FAILURE_REASONS];
@@ -85,14 +150,21 @@ export const COMPLIANCE_RULE_SET_ERROR_CODES = {
   activeRuleSetNotFound: "ACTIVE_COMPLIANCE_RULE_SET_NOT_FOUND",
   sourceVersionNotFound: "RULE_SET_PREPARATION_SOURCE_VERSION_NOT_FOUND",
   preparationNotAllowed: "RULE_SET_PREPARATION_NOT_ALLOWED",
+  catalogRequestInvalid: "RULE_SET_PREPARATION_CATALOG_REQUEST_INVALID",
+  catalogCursorStale: "RULE_SET_PREPARATION_CATALOG_CURSOR_STALE",
+  catalogPersistedDataInvalid:
+    "RULE_SET_PREPARATION_CATALOG_PERSISTED_DATA_INVALID",
 } as const;
 
 /** Closed reasons a Rule Set Preparation retry or automatic start is refused. */
 export const RULE_SET_PREPARATION_REFUSAL_REASONS = {
+  ACTIVE_SOURCE_AMBIGUOUS: "ACTIVE_SOURCE_AMBIGUOUS",
+  SOURCE_VERSION_NOT_ELIGIBLE: "SOURCE_VERSION_NOT_ELIGIBLE",
+  ACTIVE_RULE_SET_EXISTS: "ACTIVE_RULE_SET_EXISTS",
+  PREPARATION_IN_PROGRESS: "PREPARATION_IN_PROGRESS",
   SOURCE_VERSION_NOT_ACTIVE: "SOURCE_VERSION_NOT_ACTIVE",
   RUN_NOT_FAILED: "RUN_NOT_FAILED",
   RUN_NOT_LATEST_ATTEMPT: "RUN_NOT_LATEST_ATTEMPT",
-  ATTEMPTS_EXHAUSTED: "ATTEMPTS_EXHAUSTED",
 } as const;
 export type RuleSetPreparationRefusalReason =
   (typeof RULE_SET_PREPARATION_REFUSAL_REASONS)[keyof typeof RULE_SET_PREPARATION_REFUSAL_REASONS];
@@ -102,9 +174,6 @@ export type RuleSetPreparationRefusalReason =
  * An operator retry of a failed run is attributed to that operator.
  */
 export const RULE_SET_PREPARATION_SYSTEM_ACTOR = "rule-set-preparation-system";
-
-/** One automatic attempt plus at most two explicit operator retries per Legal Source Version. */
-export const RULE_SET_PREPARATION_MAX_ATTEMPTS = 3;
 
 /**
  * A worker that already holds a claim keeps it for this long. A redelivered or duplicated
@@ -132,7 +201,11 @@ export function ruleSetPreparationIdempotencyKey(
 
 export const COMPLIANCE_RULE_SET_EVENT_TYPES = {
   preparationRequested: "command.compliance-rule-set.preparation.requested.v1",
+  // A cancellation request is audited at the same commit that fences worker publication.
+  preparationCancellationRequested:
+    "event.compliance-rule-set.preparation-cancellation-requested.v1",
   ruleSetActivated: "event.compliance-rule-set.activated.v1",
+  ruleSetReactivated: "event.compliance-rule-set.reactivated.v1",
   ruleSetValidationFailed: "event.compliance-rule-set.validation-failed.v1",
 } as const;
 
@@ -146,4 +219,31 @@ export const COMPLIANCE_RULE_SET_LIMITS = {
   maxIdLength: 128,
   maxShortTextLength: 512,
   maxTextLength: 8000,
+} as const;
+export const LEGAL_REQUIREMENT_CONTEXT_FIELDS = {
+  APPLICABILITY_CONDITION: "APPLICABILITY_CONDITION",
+  QUALIFIER: "QUALIFIER",
+  EXCEPTION: "EXCEPTION",
+} as const;
+
+export const CLAIM_DISCOVERY_ACTIVITY_KINDS = {
+  SOURCE_MATERIALIZED: "SOURCE_MATERIALIZED",
+  PREPARATION_FAILURE: "PREPARATION_FAILURE",
+  CLAIM_FILE_COMMITTED: "CLAIM_FILE_COMMITTED",
+  PREPARATION_PAUSED: "PREPARATION_PAUSED",
+} as const;
+export const LEGAL_APPLICABILITY_MODES = {
+  UNCONDITIONAL: "UNCONDITIONAL",
+  CONDITIONAL: "CONDITIONAL",
+} as const;
+
+/** Presentation evidence statuses only; these never replace canonical Preparation execution state. */
+export const PREPARATION_STAGE_OBSERVATIONS = {
+  NOT_REPORTED: "NOT_REPORTED",
+  NOT_STARTED: "NOT_STARTED",
+  RUNNING: "RUNNING",
+  COMPLETED: "COMPLETED",
+  FAILED: "FAILED",
+  BLOCKED: "BLOCKED",
+  PAUSED: "PAUSED",
 } as const;

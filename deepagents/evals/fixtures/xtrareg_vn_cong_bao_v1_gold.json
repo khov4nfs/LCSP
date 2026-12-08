@@ -1,0 +1,1082 @@
+{
+  "schemaVersion": "XTRAREG_PREPARATION_GOLD_V1",
+  "legalSourceVersionId": "vn-cong-bao-2026-11-28-v1",
+  "goldApprovalStatus": "SEEDED_UNREVIEWED",
+  "annotationVersion": "1.0.0",
+  "reviewers": [],
+  "obligations": [
+    {
+      "obligationId": "OBL-01",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-3::cl-1"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-1",
+        "sourceQuote": "1. Tuân thủ quy định của Hiến phá p, quy định của Luật này và qu y định khác"
+      },
+      "actor": "Cơ quan, tổ chức, cá nhân",
+      "modality": "DUTY",
+      "action": "tuân thủ quy định bảo vệ dữ liệu cá nhân",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-02",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-3::cl-2"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-2",
+        "sourceQuote": "2. Chỉ được thu thập, xử lý dữ liệu cá nhân đúng phạm vi, mục đ ích cụ thể, rõ"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "thu thập, xử lý dữ liệu cá nhân đúng phạm vi, mục đích",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-03",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-9::cl-1"
+        ],
+        "article": "art-9",
+        "locator": "art-9::cl-1",
+        "sourceQuote": "1. Sự đồng ý của chủ thể dữ liệu cá nhân là việc chủ thể dữ liệu cá nhân cho"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "bảo đảm có sự đồng ý của chủ thể dữ liệu cá nhân",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-04",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-9::cl-2::pt-a"
+        ],
+        "article": "art-9",
+        "locator": "art-9::cl-2::pt-a",
+        "sourceQuote": "2. Sự đồng ý của chủ thể dữ liệu cá nhân chỉ có hiệu lực khi dự a trên sự tự"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "bảo đảm sự đồng ý dựa trên tự nguyện và biết rõ mục đích",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "processing_requires_consent"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-05",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-9::cl-3"
+        ],
+        "article": "art-9",
+        "locator": "art-9::cl-3",
+        "sourceQuote": "3. Sự đồng ý của chủ thể dữ liệu cá nhân được thể hiện bằng phư ơng thức rõ"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "thể hiện sự đồng ý bằng phương thức rõ ràng, có thể kiểm chứng",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-06",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-10::cl-1"
+        ],
+        "article": "art-10",
+        "locator": "art-10::cl-1",
+        "sourceQuote": "1. Chủ thể dữ liệu cá nhân có quyền yêu cầu rút lại sự đồng ý c ho phép xử lý"
+      },
+      "actor": "Chủ thể dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "hỗ trợ quyền rút lại sự đồng ý xử lý dữ liệu cá nhân",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "consent_based_processing"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-07",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-10::cl-3"
+        ],
+        "article": "art-10",
+        "locator": "art-10::cl-3",
+        "sourceQuote": "3. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân tiếp"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "chấm dứt xử lý dữ liệu cá nhân khi nhận yêu cầu rút lại sự đồng ý",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "withdrawal_requested"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-08",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-11::cl-1"
+        ],
+        "article": "art-11",
+        "locator": "art-11::cl-1",
+        "sourceQuote": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "chỉ thu thập dữ liệu cá nhân khi có sự đồng ý",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [
+        "trường hợp luật quy định khác"
+      ],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-09",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-12::cl-1"
+        ],
+        "article": "art-12",
+        "locator": "art-12::cl-1",
+        "sourceQuote": "1. Mã hóa dữ liệu cá nhân là việc chuyển đổi dữ liệu cá nhân sa ng dạng không"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "mã hóa dữ liệu cá nhân khi bảo vệ dữ liệu",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "encryption_required"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-10",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-13::cl-2"
+        ],
+        "article": "art-13",
+        "locator": "art-13::cl-2",
+        "sourceQuote": "2. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân chỉnh"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "chỉnh sửa dữ liệu cá nhân theo yêu cầu hợp lệ",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "correction_requested"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-11",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "134-2025-QH15::art-10::cl-1"
+        ],
+        "article": "art-10",
+        "locator": "art-10::cl-1",
+        "sourceQuote": "1. Nhà cung cấp tự phân loại hệ thống trí tuệ nhân tạo trước khi đưa vào sử"
+      },
+      "actor": "Nhà cung cấp",
+      "modality": "DUTY",
+      "action": "phân loại mức độ rủi ro hệ thống trí tuệ nhân tạo",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-12",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "134-2025-QH15::art-11::cl-1"
+        ],
+        "article": "art-11",
+        "locator": "art-11::cl-1",
+        "sourceQuote": "1. Nhà cung c ấp bảo đảm h ệ thống trí tuệ nhân tạo tương tác tr ực tiếp với"
+      },
+      "actor": "Nhà cung cấp",
+      "modality": "DUTY",
+      "action": "bảo đảm người sử dụng nhận biết khi tương tác trực tiếp với hệ thống AI",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "direct_user_interaction"
+        ]
+      },
+      "exceptions": [
+        "trường hợp pháp luật có quy định khác"
+      ],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-13",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "142-2026-ND-CP::art-12"
+        ],
+        "article": "art-12",
+        "locator": "art-12",
+        "sourceQuote": "Điều 12. Hồ sơ phân loại rủi ro của hệ thống trí tuệ nhân tạo"
+      },
+      "actor": "Nhà cung cấp",
+      "modality": "DUTY",
+      "action": "lập hồ sơ phân loại rủi ro nêu phiên bản hệ thống AI",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "medium_or_high_risk"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-14",
+      "split": "DEV",
+      "citation": {
+        "sourceNodeIds": [
+          "142-2026-ND-CP::art-17"
+        ],
+        "article": "art-17",
+        "locator": "art-17",
+        "sourceQuote": "Điều 17. Đánh dấu kỹ thuật đối với nội dung do hệ thống trí tuệ nhân tạo tạo ra"
+      },
+      "actor": "Nhà cung cấp",
+      "modality": "DUTY",
+      "action": "gắn dấu máy đọc nhận diện nội dung do AI tạo ra",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "generates_audiovisual"
+        ]
+      },
+      "exceptions": [
+        "hệ thống nguồn mở hoặc miễn phí áp dụng khoản 5 Điều 17"
+      ],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-15",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-14::cl-1::pt-a"
+        ],
+        "article": "art-14",
+        "locator": "art-14::cl-1::pt-a",
+        "sourceQuote": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "xóa, hủy dữ liệu cá nhân khi có yêu cầu hợp lệ",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "deletion_requested"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-16",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-14::cl-1::pt-b"
+        ],
+        "article": "art-14",
+        "locator": "art-14::cl-1::pt-b",
+        "sourceQuote": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "xóa, hủy dữ liệu cá nhân khi hoàn thành mục đích xử lý",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "purpose_completed"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-17",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-14::cl-2"
+        ],
+        "article": "art-14",
+        "locator": "art-14::cl-2",
+        "sourceQuote": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "EXEMPTION",
+      "action": "không xóa dữ liệu cá nhân trong trường hợp luật định",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "statutory_retention_applies"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "EXEMPTION",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-18",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-20::cl-1::pt-a"
+        ],
+        "article": "art-20",
+        "locator": "art-20::cl-1::pt-a",
+        "sourceQuote": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm:"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "tuân thủ điều kiện chuyển dữ liệu cá nhân đang lưu trữ tại Việt Nam ra nước ngoài",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "cross_border_transfer"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-19",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-20::cl-2"
+        ],
+        "article": "art-20",
+        "locator": "art-20::cl-2",
+        "sourceQuote": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "cross_border_transfer"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-20",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-20::cl-3"
+        ],
+        "article": "art-20",
+        "locator": "art-20::cl-3",
+        "sourceQuote": "3. Đánh giá tác động chuyển dữ liệ u cá nhân xuyên biên giới đượ c thực hiện"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "cập nhật hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "cross_border_transfer_changed"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-21",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-20::cl-4"
+        ],
+        "article": "art-20",
+        "locator": "art-20::cl-4",
+        "sourceQuote": "4. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân quyết định việc kiểm tra"
+      },
+      "actor": "Cơ quan chuyên trách bảo vệ dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "quyết định kiểm tra chuyển dữ liệu cá nhân xuyên biên giới",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "EXCLUDED"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": false,
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": [
+        {
+          "topic": "scope_boundary",
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
+        }
+      ]
+    },
+    {
+      "obligationId": "OBL-22",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-20::cl-5"
+        ],
+        "article": "art-20",
+        "locator": "art-20::cl-5",
+        "sourceQuote": "5. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân quyết định yêu c ầu ngừng"
+      },
+      "actor": "Cơ quan chuyên trách bảo vệ dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "quyết định yêu cầu ngừng chuyển dữ liệu cá nhân xuyên biên giới",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "EXCLUDED"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": false,
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": [
+        {
+          "topic": "scope_boundary",
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
+        }
+      ]
+    },
+    {
+      "obligationId": "OBL-23",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-23::cl-1"
+        ],
+        "article": "art-23",
+        "locator": "art-23::cl-1",
+        "sourceQuote": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "thông báo vi phạm quy định về bảo vệ dữ liệu cá nhân",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "personal_data_breach_detected"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-24",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-23::cl-2"
+        ],
+        "article": "art-23",
+        "locator": "art-23::cl-2",
+        "sourceQuote": "2. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân phải"
+      },
+      "actor": "Bên kiểm soát dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "thông báo vi phạm dữ liệu cá nhân đúng thời hạn quy định",
+      "applicability": {
+        "mode": "CONDITIONAL",
+        "conditions": [
+          "personal_data_breach_detected"
+        ]
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "CONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-25",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "91-2025-QH15::art-23::cl-4"
+        ],
+        "article": "art-23",
+        "locator": "art-23::cl-4",
+        "sourceQuote": "4. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân có trách nhiệm tiếp nhận thông"
+      },
+      "actor": "Cơ quan chuyên trách bảo vệ dữ liệu cá nhân",
+      "modality": "DUTY",
+      "action": "tiếp nhận thông báo vi phạm bảo vệ dữ liệu cá nhân",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "EXCLUDED"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": false,
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": [
+        {
+          "topic": "scope_boundary",
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
+        }
+      ]
+    },
+    {
+      "obligationId": "OBL-26",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "05-2026-TT-BKHCN::art-3::cl-1::pt-b"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-1::pt-b",
+        "sourceQuote": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu"
+      },
+      "actor": "Nhà phát triển",
+      "modality": "DUTY",
+      "action": "thiết lập tiêu chuẩn độ tin cậy và chất lượng cho hệ thống AI",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-27",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "05-2026-TT-BKHCN::art-3::cl-1::pt-c"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-1::pt-c",
+        "sourceQuote": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ"
+      },
+      "actor": "Nhà phát triển",
+      "modality": "DUTY",
+      "action": "xây dựng cơ chế kiểm soát của con người đối với hệ thống AI",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-28",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "05-2026-TT-BKHCN::art-3::cl-1::pt-d"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-1::pt-d",
+        "sourceQuote": "d) Khả năng phục hồi, ứng phó và bảo mật: Tổ chức, cá nhân xây dựng cơ chế"
+      },
+      "actor": "Nhà phát triển",
+      "modality": "DUTY",
+      "action": "xây dựng cơ chế phục hồi, ứng phó và bảo mật cho hệ thống AI",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-29",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "05-2026-TT-BKHCN::art-3::cl-1::pt-e"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-1::pt-e",
+        "sourceQuote": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng"
+      },
+      "actor": "Nhà phát triển",
+      "modality": "DUTY",
+      "action": "áp dụng biện pháp bảo đảm an ninh cho hệ thống AI",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    },
+    {
+      "obligationId": "OBL-30",
+      "split": "HOLDOUT",
+      "citation": {
+        "sourceNodeIds": [
+          "05-2026-TT-BKHCN::art-3::cl-2::pt-d"
+        ],
+        "article": "art-3",
+        "locator": "art-3::cl-2::pt-d",
+        "sourceQuote": "d) Khả năng giải thích và trách nhiệm giải trình: Tổ chức, cá nhân xác định"
+      },
+      "actor": "Nhà phát triển",
+      "modality": "DUTY",
+      "action": "xác định khả năng giải thích và trách nhiệm giải trình của hệ thống AI",
+      "applicability": {
+        "mode": "UNCONDITIONAL",
+        "conditions": []
+      },
+      "exceptions": [],
+      "expectedRequirement": {
+        "requirementType": "DUTY",
+        "applicabilityMode": "UNCONDITIONAL",
+        "coverageState": "ASSESSABLE"
+      },
+      "expectedAssessmentRule": {
+        "expectedAssessable": true,
+        "nonAssessableReason": null
+      },
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
+      "annotationVersion": "1.0.0",
+      "adjudicationStatus": "UNREVIEWED",
+      "disagreementLog": []
+    }
+  ]
+}

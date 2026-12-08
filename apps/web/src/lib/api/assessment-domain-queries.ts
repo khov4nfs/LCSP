@@ -1,44 +1,180 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import {
   ASSESSMENT_EVENTS_PAGE_LIMIT,
   assessmentDetailSchema,
   assessmentEventsPageSchema,
-  assessmentFinalReportArtifactSchema,
   assessmentHumanRequestsResultSchema,
+  assessmentProvenanceArtifactSchema,
   assessmentRepositorySetupSchema,
+  reconcileOrphanedAssessmentResultSchema,
+  generateAssessmentFinalReportResultSchema,
   answerAssessmentHumanRequestSchema,
   answerAssessmentHumanRequestResultSchema,
   type AnswerAssessmentHumanRequest,
+  type AssessmentHumanRequestsResult,
+  type AssessmentProvenanceArtifact,
 } from "@lcsp/contracts/assessment-domain";
+import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
 import type { AssessmentEvent } from "@lcsp/contracts/assessment";
 import { apiValidated } from "./api-request";
+import { removeAssessmentRepository } from "./repository-analysis-client";
 
 export const assessmentDomainKeys = {
   detail: (id: string) => ["assessment", id, "detail"] as const,
   requests: (id: string) => ["assessment", id, "human-requests"] as const,
   setup: (id: string) => ["assessment", id, "repository-setup"] as const,
   events: (id: string) => ["assessment", id, "events"] as const,
+  provenance: (id: string) => ["assessment", id, "provenance"] as const,
 };
+/**
+ * Business purpose: Read the persisted assessment case.
+ * Business rules:
+ * - Cache detail under the current assessment ID.
+ * Execution flow: 1. Fetch and validate the detail response.
+ * Failure cases:
+ * - Cancellation and invalid or inaccessible responses reject the query.
+ * Side effects:
+ * - Reads the owner-scoped BFF and updates the assessment cache.
+ */
 export function useAssessmentDetailQuery(id: string) {
   return useQuery({
     queryKey: assessmentDomainKeys.detail(id),
-    queryFn: () =>
-      apiValidated(
+    /**
+     * Business purpose: Fetch the original case projection.
+     * Business rules:
+     * - The response must match the current assessment detail contract.
+     * Execution flow:
+     * 1. Read detail with the query cancellation signal and validate the envelope.
+     * Failure cases:
+     * - Cancellation, authorization and contract errors reject the read.
+     * Side effects:
+     * - Performs owner-scoped BFF reads.
+     */
+    queryFn: async ({ signal }) => {
+      signal.throwIfAborted();
+      return apiValidated(
         `/api/assessments/${encodeURIComponent(id)}`,
         assessmentDetailSchema,
-      ),
+        { signal },
+      );
+    },
+    placeholderData: undefined,
+    retry: 1,
     enabled: Boolean(id),
   });
 }
-export function useHumanRequestsQuery(id: string) {
+
+/**
+ * Business purpose: Coordinate owner-requested cancellation recovery for never-started
+ *   orphaned Assessment setup.
+ *
+ * Business rules:
+ * - The backend owns orphan eligibility; refresh detail, events and human requests only after
+ *   acknowledged reconciliation.
+ *
+ * Execution flow:
+ * 1. Register the reconciliation mutation and successful-cache invalidation.
+ *
+ * Failure cases:
+ * - Rejected requests remain mutation errors and do not fabricate a cancelled Assessment.
+ *
+ * Side effects:
+ * - Registers a mutation with post-success refetch behavior.
+ */
+export function useReconcileOrphanedAssessment(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Send the owner’s scoped Assessment reconciliation request.
+     *
+     * Business rules:
+     * - Encode the Assessment ID and require reconcileOrphanedAssessmentResultSchema.
+     *
+     * Execution flow:
+     * 1. POST the canonical reconcile-orphaned BFF request.
+     *
+     * Failure cases:
+     * - The shared client rejects ownership/state conflicts, invalid responses and network
+     *   failures.
+     *
+     * Side effects:
+     * - One upstream reconciliation command; the server owns any cancellation.
+     */
+    mutationFn: () =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/reconcile-orphaned`,
+        reconcileOrphanedAssessmentResultSchema,
+        { method: "POST" },
+      ),
+    /**
+     * Business purpose: Refresh the Assessment projections affected by acknowledged
+     *   reconciliation.
+     *
+     * Business rules:
+     * - Invalidate this Assessment’s detail, event and human-request keys together.
+     *
+     * Execution flow:
+     * 1. Await the three cache invalidations in parallel.
+     *
+     * Failure cases:
+     * - Invalidation failures propagate; no local lifecycle result is invented.
+     *
+     * Side effects:
+     * - Marks those query projections stale and refetches active subscriptions.
+     */
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.detail(id) }),
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.events(id) }),
+        client.invalidateQueries({
+          queryKey: assessmentDomainKeys.requests(id),
+        }),
+      ]);
+    },
+  });
+}
+/**
+ * Business purpose: Read persisted human-resolution questions and answers.
+ * Business rules:
+ * - Keep question and choice identities from the stored response.
+ * Execution flow: 1. Fetch and validate the current assessment?s question list.
+ * Failure cases:
+ * - Cancellation and invalid or inaccessible responses reject the query.
+ * Side effects:
+ * - Reads the owner-scoped BFF and updates the assessment cache.
+ */
+export function useHumanRequestsQuery(
+  id: string,
+): UseQueryResult<AssessmentHumanRequestsResult, Error> {
   return useQuery({
     queryKey: assessmentDomainKeys.requests(id),
-    queryFn: () =>
-      apiValidated(
+    /**
+     * Business purpose: Fetch the persisted customer questions.
+     * Business rules:
+     * - The question and answer IDs are supplied by the assessment API.
+     * Execution flow:
+     * 1. Read questions with the query cancellation signal and validate the envelope.
+     * Failure cases:
+     * - Cancellation, authorization and contract errors reject the read.
+     * Side effects:
+     * - Performs owner-scoped BFF reads.
+     */
+    queryFn: async ({ signal }) => {
+      signal.throwIfAborted();
+      return apiValidated(
         `/api/assessments/${encodeURIComponent(id)}/human-requests`,
         assessmentHumanRequestsResultSchema,
-      ),
+        { signal },
+      );
+    },
+    placeholderData: undefined,
+    retry: 1,
     enabled: Boolean(id),
   });
 }
@@ -46,9 +182,14 @@ export function useHumanRequestsQuery(id: string) {
 const MAX_EVENT_PAGES = 40;
 
 /**
- * Every canonical event of one assessment, ascending by sequence: the conversation's single source,
- * identical for live updates and reloads. Refetches are incremental (only events after the last one
- * already held) and merge by sequence, so the same event can never render twice.
+ * Business purpose: Load the conversation from its persisted history.
+ * Business rules:
+ * - Canonical sequence deduplicates events and preserves order.
+ * Execution flow: 1. Read the assessment cache and merge bounded pages by sequence.
+ * Failure cases:
+ * - Cancellation and invalid or inaccessible responses reject the query.
+ * Side effects:
+ * - Reads the owner-scoped BFF and updates the assessment cache.
  */
 export function useAssessmentEventsQuery(id: string) {
   const client = useQueryClient();
@@ -56,14 +197,27 @@ export function useAssessmentEventsQuery(id: string) {
   return useQuery({
     queryKey: key,
     enabled: Boolean(id),
-    queryFn: async () => {
+    /**
+     * Business purpose: Replay the persisted conversation.
+     * Business rules:
+     * - Use the last known sequence and deduplicate sequence IDs.
+     * Execution flow:
+     * 1. Fetch bounded pages after the cursor, merge by sequence and return ordered events.
+     * Failure cases:
+     * - Cancellation, authorization and contract errors reject the read.
+     * Side effects:
+     * - Performs owner-scoped BFF reads.
+     */
+    queryFn: async ({ signal }) => {
       const known = client.getQueryData<AssessmentEvent[]>(key) ?? [];
       const bySequence = new Map(known.map((event) => [event.sequence, event]));
       let after = known.at(-1)?.sequence ?? 0;
       for (let page = 0; page < MAX_EVENT_PAGES; page += 1) {
+        signal.throwIfAborted();
         const result = await apiValidated(
           `/api/assessments/${encodeURIComponent(id)}/events?afterSequence=${after}&limit=${ASSESSMENT_EVENTS_PAGE_LIMIT}`,
           assessmentEventsPageSchema,
+          { signal },
         );
         for (const event of result.events)
           bySequence.set(event.sequence, event);
@@ -87,6 +241,60 @@ export function useRepositorySetupQuery(id: string) {
     enabled: Boolean(id),
   });
 }
+/**
+ * Business purpose: Let the setup screen drop a repository candidate and show the server list afterwards.
+ * Business rules:
+ * - Removal always goes through the dedicated endpoint; the setup view is reloaded whether it succeeds or fails,
+ *   so the list never keeps a repository the server no longer has (or hides one it still has).
+ * Execution flow:
+ * 1. Call the removal client for the chosen snapshot.
+ * 2. Invalidate the setup query when the call settles.
+ * Failure cases:
+ * - A rejected removal surfaces to the caller, which shows the removal error; the reload still runs.
+ * Side effects:
+ * - Deletes one candidate through the API and refreshes the cached setup state.
+ */
+export function useRemoveAssessmentRepositoryMutation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: removeCandidate(id),
+    onSettled: refreshSetupView(client, id),
+  });
+}
+
+/**
+ * Business purpose: Bind the assessment to the removal call so the setup screen only has to name the snapshot to drop.
+ * Business rules:
+ * - Removal is always scoped to one assessment; the snapshot alone never selects which assessment to change.
+ * Execution flow:
+ * 1. Capture the assessment id. 2. Return the removal call for a snapshot id.
+ * Failure cases:
+ * - None here; the returned call rejects with the API problem when removal is refused.
+ * Side effects:
+ * - None until the returned call runs, which deletes one candidate through the API.
+ */
+function removeCandidate(id: string) {
+  return (snapshotId: string) => removeAssessmentRepository(id, snapshotId);
+}
+
+/**
+ * Business purpose: Reload the setup view after a removal attempt so the list always mirrors the server.
+ * Business rules:
+ * - The reload runs whether the removal succeeded or failed, because a failed call may still have changed state.
+ * Execution flow:
+ * 1. Capture the cache client and assessment id. 2. Return a callback that invalidates the setup query.
+ * Failure cases:
+ * - None; invalidation only marks the cached view stale.
+ * Side effects:
+ * - Marks the cached setup state stale, which triggers one refetch.
+ */
+function refreshSetupView(
+  client: ReturnType<typeof useQueryClient>,
+  id: string,
+) {
+  return () =>
+    client.invalidateQueries({ queryKey: assessmentDomainKeys.setup(id) });
+}
 export function useAnswerHumanRequestMutation(id: string, requestId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -106,15 +314,164 @@ export function useAnswerHumanRequestMutation(id: string, requestId: string) {
   });
 }
 
-/** The stored final report of one assessment, parsed against the artifact contract. */
-export function useAssessmentReportQuery(id: string, artifactId: string | null) {
+export function useAnswerAnyHumanRequestMutation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      answer,
+    }: {
+      requestId: string;
+      answer: AnswerAssessmentHumanRequest;
+    }) =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/human-requests/${encodeURIComponent(requestId)}/answers`,
+        answerAssessmentHumanRequestResultSchema,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(
+            answerAssessmentHumanRequestSchema.parse(answer),
+          ),
+        },
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["assessment", id] }),
+  });
+}
+
+/**
+ * Business purpose: Load an assessment's stored final-report artifact for the authorized report view.
+ *
+ * Business rules:
+ * - Key the cached result by assessment and artifact identity and validate the response against the versioned immutable report contract.
+ * - Do not request until both the assessment ID and artifact ID are available.
+ *
+ * Execution flow:
+ * 1. Construct a stable report query key.
+ * 2. Request the selected artifact through the shared API client.
+ * 3. Enable the query only when both identities are present.
+ *
+ * Failure cases:
+ * - Upstream API errors and invalid envelopes are surfaced by apiValidated; unavailable IDs keep the query disabled.
+ *
+ * Side effects:
+ * - Performs a read-only API request and updates the query cache.
+ */
+export function useAssessmentReportQuery(
+  id: string,
+  artifactId: string | null,
+) {
   return useQuery({
     queryKey: ["assessment", id, "report", artifactId] as const,
+    placeholderData: undefined,
+    /**
+     * Business purpose: Retrieve only the report artifact identified by the active assessment view.
+     *
+     * Business rules:
+     * - Encode route identifiers and require the shared client to validate the immutable, versioned artifact contract.
+     *
+     * Execution flow:
+     * 1. Build the report download API path from the assessment and artifact IDs.
+     * 2. Parse the success envelope with the report artifact schema.
+     *
+     * Failure cases:
+     * - Invalid responses and API problems reject the query and are handled by the report view's query state.
+     *
+     * Side effects:
+     * - Performs a read-only API request; no report data is modified.
+     */
+    queryFn: async ({ signal }) => {
+      signal.throwIfAborted();
+      return apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(artifactId ?? "")}/report`,
+        assessmentFinalReportArtifactVersionedSchema,
+        { signal },
+      );
+    },
+    enabled: Boolean(id) && artifactId !== null,
+  });
+}
+
+/**
+ * Business purpose: Read the immutable, validated provenance artifact for one Assessment.
+ * Business rules:
+ * - The shared contract must validate the complete artifact before it enters the query cache.
+ * - An empty Assessment identifier disables the request.
+ * Execution flow:
+ * 1. Build the owner-scoped BFF route and validate its response against the provenance schema.
+ * Failure cases:
+ * - Authorization, transport, API problems, and schema violations reject the query without fallback data.
+ * Side effects:
+ * - Performs a read-only BFF request and caches the validated artifact by Assessment identifier.
+ */
+export function useAssessmentProvenanceQuery(
+  id: string,
+): UseQueryResult<AssessmentProvenanceArtifact, Error> {
+  return useQuery({
+    queryKey: assessmentDomainKeys.provenance(id),
     queryFn: () =>
       apiValidated(
-        `/api/assessments/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(artifactId ?? "")}/report`,
-        assessmentFinalReportArtifactSchema,
+        `/api/assessments/${encodeURIComponent(id)}/provenance`,
+        assessmentProvenanceArtifactSchema,
       ),
-    enabled: Boolean(id) && artifactId !== null,
+    enabled: Boolean(id),
+  });
+}
+
+/**
+ * Business purpose: Generate or refresh the customer's ACTIVE FINAL_REPORT artifact from evaluated rules.
+ *
+ * Business rules:
+ * - Enables generating a schema-valid FINAL_REPORT (and PDF/JSON export) as soon as at least one rule decision is ready, even when other selected rules have not finished.
+ * - On success, invalidate cached assessment detail, report artifacts, and event timeline so the Report tab renders immediately.
+ *
+ * Execution flow:
+ * 1. Register a TanStack mutation posting to `/api/assessments/:id/final-report`.
+ * 2. Invalidate detail, report, and event caches on completion.
+ *
+ * Failure cases:
+ * - Backend 403/404/409/422/503 problems propagate via `apiValidated` for inline UI error display.
+ *
+ * Side effects:
+ * - Registers the client mutation hook and invalidates assessment caches upon mutation success.
+ */
+export function useGenerateAssessmentFinalReportMutation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Dispatch the customer's on-demand FINAL_REPORT generation POST request.
+     * Business rules:
+     * - Validate response strictly against `generateAssessmentFinalReportResultSchema`.
+     * Execution flow:
+     * 1. Call `apiValidated` with `POST` on the scoped BFF route.
+     * Failure cases:
+     * - Network, auth, or API problem responses reject with typed error metadata.
+     * Side effects:
+     * - Triggers upstream report generation and artifact upsert.
+     */
+    mutationFn: () =>
+      apiValidated(
+        `/api/assessments/${encodeURIComponent(id)}/final-report`,
+        generateAssessmentFinalReportResultSchema,
+        { method: "POST" },
+      ),
+    /**
+     * Business purpose: Refresh cached workspace assessment, report, and timeline queries after generating a report.
+     * Business rules:
+     * - Invalidate detail, report, and events so the Report tab and downloads reflect the new active artifact immediately.
+     * Execution flow:
+     * 1. Invalidate all three React Query keys in parallel.
+     * Failure cases:
+     * - Cache invalidation rejections propagate cleanly to TanStack Query.
+     * Side effects:
+     * - Schedules active React Query refetches without mutating server state.
+     */
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.detail(id) }),
+        client.invalidateQueries({ queryKey: ["assessment", id, "report"] }),
+        client.invalidateQueries({ queryKey: assessmentDomainKeys.events(id) }),
+      ]);
+    },
   });
 }

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "connections": [
+    {
+      "id": "primary",
+      "name": "Test provider",
+      "protocol": "ANTHROPIC",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    },
+    {
+      "id": "secondary",
+      "name": "Test OpenAI provider",
+      "protocol": "OPENAI",
+      "baseUrl": "https://api.example.com",
+      "enabled": true,
+      "hasApiKey": true
+    }
+  ],
+  "models": [
+    {
+      "id": "sonnet",
+      "name": "Test model",
+      "connectionId": "primary",
+      "model": "claude-sonnet-4-6",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    },
+    {
+      "id": "mini",
+      "name": "Test mini model",
+      "connectionId": "secondary",
+      "model": "gpt-4o-mini",
+      "enabled": true,
+      "contextWindowTokens": 1000000,
+      "maxOutputTokens": 65536,
+      "streaming": true
+    }
+  ],
+  "roles": {
+    "default": "sonnet"
+  }
+}

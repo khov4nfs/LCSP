@@ -1,15 +1,47 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+from tools.common.capabilities.platform import repository_snapshot_client
 from tools.common.capabilities.platform.repository_snapshot_client import (
+    RepositoryArchiveDownload,
     RepositoryArchiveRequest,
     RepositorySnapshotClient,
 )
 
 
+@pytest.mark.parametrize(
+    ("status", "archive_root", "error_message"),
+    [
+        ("VERIFIED_WRAPPER", None, "wrapper metadata is contradictory"),
+        ("VERIFIED_ROOTLESS", "repo", "rootless metadata is contradictory"),
+        ("UNKNOWN", "repo", "archive root cannot be verified"),
+    ],
+)
+def test_archive_root_status_rejects_invalid_or_contradictory_wrapper_metadata(
+    status, archive_root, error_message,
+):
+    # Wrapper removal depends on an exact transport claim; contradictory shapes fail closed.
+    with pytest.raises(RuntimeError, match=error_message):
+        repository_snapshot_client._validate_root_status(
+            status, archive_root, tree_manifest=None,
+        )
+
+
+@pytest.mark.parametrize("archive_root", ["../repo", "repo/src", ""])
+def test_archive_root_rejects_invalid_wrapper_names(archive_root):
+    # Declared roots remain one bounded path component and can never encode traversal.
+    with pytest.raises(RuntimeError, match="archive root metadata is invalid"):
+        repository_snapshot_client._validate_archive_root(archive_root)
+
+
 def test_download_archive_uses_worker_api_key_header():
     response = MagicMock()
     response.status_code = 200
-    response.content = b"archive"
+    response.content = b"\x1f\x8barchive"
+    response.headers = {
+        "content-type": "application/gzip",
+        "x-repository-archive-root-status": "VERIFIED_ROOTLESS",
+    }
     request = RepositoryArchiveRequest(
         snapshot_id="snapshot-1",
         scan_job_id="scan-job-1",
@@ -24,7 +56,7 @@ def test_download_archive_uses_worker_api_key_header():
             request
         )
 
-    assert archive == b"archive"
+    assert archive == b"\x1f\x8barchive"
     http_get.assert_called_once_with(
         "http://api/internal/repository-snapshots/snapshot-1/archive",
         params={"scanJobId": "scan-job-1"},
@@ -37,6 +69,75 @@ def test_download_archive_uses_worker_api_key_header():
     response.raise_for_status.assert_called_once()
 
 
+def test_hydration_archive_acknowledges_durable_completion_before_returning_bytes():
+    # Why: A successful worker download must repair a transient server-side
+    # finalization failure before hydration can treat the archive as delivered.
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"\x1f\x8barchive"
+    response.headers = {
+        "content-type": "application/gzip",
+        "x-repository-archive-root-status": "VERIFIED_ROOTLESS",
+        "x-hydration-ticket-id": "scan-job-1",
+    }
+    ack = MagicMock()
+    ack.status_code = 200
+    request = RepositoryArchiveRequest("snapshot-1", "scan-job-1", "corr-1")
+    with (
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.get", return_value=response),
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.post", return_value=ack) as http_post,
+    ):
+        content = RepositorySnapshotClient("http://api", "worker-key").download_archive(request)
+    assert content == response.content
+    http_post.assert_called_once_with(
+        "http://api/internal/repository-snapshots/snapshot-1/archive/ack/scan-job-1",
+        headers={"X-Worker-Api-Key": "worker-key", "X-Correlation-Id": "corr-1"},
+        timeout=30.0,
+    )
+    ack.raise_for_status.assert_called_once()
+
+
+def test_hydration_archive_does_not_return_bytes_if_ack_fails():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"\x1f\x8barchive"
+    response.headers = {
+        "content-type": "application/gzip",
+        "x-repository-archive-root-status": "VERIFIED_ROOTLESS",
+        "x-hydration-ticket-id": "scan-job-1",
+    }
+    ack = MagicMock()
+    ack.raise_for_status.side_effect = RuntimeError("ack failed")
+    with (
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.get", return_value=response),
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.post", return_value=ack),
+    ):
+        with pytest.raises(RuntimeError, match="ack failed"):
+            RepositorySnapshotClient("http://api", "worker-key").download_archive(
+                RepositoryArchiveRequest("snapshot-1", "scan-job-1", "corr-1")
+            )
+
+
+def test_hydration_archive_rejects_ticket_header_for_another_scan_job():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"\x1f\x8barchive"
+    response.headers = {
+        "content-type": "application/gzip",
+        "x-repository-archive-root-status": "VERIFIED_ROOTLESS",
+        "x-hydration-ticket-id": "other-job",
+    }
+    with (
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.get", return_value=response),
+        patch("tools.common.capabilities.platform.repository_snapshot_client.httpx.post") as http_post,
+    ):
+        with pytest.raises(RuntimeError, match="does not match"):
+            RepositorySnapshotClient("http://api", "worker-key").download_archive(
+                RepositoryArchiveRequest("snapshot-1", "scan-job-1", "corr-1")
+            )
+    http_post.assert_not_called()
+
+
 def test_download_archive_retries_429_with_bounded_backoff():
     rate_limited = MagicMock()
     rate_limited.status_code = 429
@@ -44,8 +145,11 @@ def test_download_archive_retries_429_with_bounded_backoff():
 
     success = MagicMock()
     success.status_code = 200
-    success.content = b"archive-after-rate-limit"
-    success.headers = {}
+    success.content = b"PK\x03\x04archive-after-rate-limit"
+    success.headers = {
+        "content-type": "application/zip",
+        "x-repository-archive-root-status": "VERIFIED_ROOTLESS",
+    }
 
     delays: list[float] = []
     request = RepositoryArchiveRequest(
@@ -66,7 +170,7 @@ def test_download_archive_retries_429_with_bounded_backoff():
     ) as http_get:
         archive = client.download_archive(request)
 
-    assert archive == b"archive-after-rate-limit"
+    assert archive == b"PK\x03\x04archive-after-rate-limit"
     assert delays == [2.0]
     assert http_get.call_count == 2
     rate_limited.raise_for_status.assert_not_called()
@@ -108,3 +212,116 @@ def test_download_archive_raises_after_rate_limit_retry_budget():
     assert delays == [0.0]
     responses[0].raise_for_status.assert_not_called()
     responses[1].raise_for_status.assert_called_once()
+
+
+def test_download_archive_rejects_content_type_signature_mismatch():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"PK\x03\x04zip"
+    response.headers = {"content-type": "application/gzip"}
+    request = RepositoryArchiveRequest(
+        snapshot_id="snapshot-4",
+        scan_job_id="scan-job-4",
+        correlation_id="corr-4",
+    )
+
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=response,
+    ):
+        try:
+            RepositorySnapshotClient("http://api", "worker-key").download_archive(request)
+        except RuntimeError as error:
+            assert "media type" in str(error)
+        else:
+            raise AssertionError("contradictory archive metadata must be rejected")
+
+
+def test_download_archive_preserves_exact_provider_root_metadata():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"PK\x03\x04zip-content"
+    response.headers = {
+        "content-type": "application/zip",
+        "x-repository-archive-root": "trusted-provider-root",
+        "x-repository-archive-root-status": "VERIFIED_WRAPPER",
+    }
+    request = RepositoryArchiveRequest(
+        snapshot_id="snapshot-root",
+        scan_job_id="scan-root",
+        correlation_id="corr-root",
+    )
+
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=response,
+    ):
+        archive = RepositorySnapshotClient("http://api", "worker-key").download_archive_with_metadata(request)
+
+    assert archive == RepositoryArchiveDownload(
+        content=b"PK\x03\x04zip-content",
+        content_type="application/zip",
+        archive_root="trusted-provider-root",
+        archive_root_status="VERIFIED_WRAPPER",
+        tree_manifest=None,
+    )
+
+
+def test_download_archive_preserves_unknown_root_with_pinned_tree_manifest():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"PK\x03\x04zip-content"
+    response.headers = {
+        "content-type": "application/zip",
+        "x-commit-sha": "a" * 40,
+        "x-repository-archive-root-status": "UNKNOWN",
+        "x-repository-tree-manifest-version": "1",
+        "x-repository-tree-commit-sha": "a" * 40,
+        "x-repository-tree-id": "b" * 40,
+        "x-repository-tree-file-count": "2",
+        "x-repository-tree-path-sha256": "c" * 64,
+    }
+    request = RepositoryArchiveRequest(
+        snapshot_id="snapshot-tree",
+        scan_job_id="scan-tree",
+        correlation_id="corr-tree",
+    )
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=response,
+    ):
+        archive = RepositorySnapshotClient("http://api", "worker-key").download_archive_with_metadata(request)
+
+    assert archive.archive_root is None
+    assert archive.archive_root_status == "UNKNOWN"
+    assert archive.tree_manifest is not None
+    assert archive.tree_manifest.commit_sha == "a" * 40
+    assert archive.tree_manifest.tree_id == "b" * 40
+    assert archive.tree_manifest.file_count == 2
+    assert archive.tree_manifest.path_sha256 == "c" * 64
+
+
+def test_download_archive_rejects_ambiguous_root_metadata():
+    response = MagicMock()
+    response.status_code = 200
+    response.content = b"PK\x03\x04zip-content"
+    response.headers = {
+        "content-type": "application/zip",
+        "x-repository-archive-root": "../untrusted",
+    }
+    request = RepositoryArchiveRequest(
+        snapshot_id="snapshot-invalid-root",
+        scan_job_id="scan-invalid-root",
+        correlation_id="corr-invalid-root",
+    )
+
+    with patch(
+        "tools.common.capabilities.platform.repository_snapshot_client.httpx.get",
+        return_value=response,
+    ):
+        try:
+            RepositorySnapshotClient("http://api", "worker-key").download_archive_with_metadata(request)
+        except RuntimeError as error:
+            assert "root metadata" in str(error)
+        else:
+            raise AssertionError("ambiguous wrapper metadata must be rejected")

@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { buildCommandInvocation } from "./dev-entry-command.mjs";
 
 const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -35,16 +36,27 @@ async function main() {
     );
   }
 
+  // A duplicate local stack must fail before it can rebuild shared packages.
+  if (mode === "local") {
+    await run(process.execPath, ["scripts/run.mjs", "dev_preflight"]);
+  }
+
+  // Migrations need PostgreSQL up; start/wait for local dev containers (and Docker Desktop) first.
+  await run(process.execPath, ["scripts/ensure-dev-infra.mjs"]);
+
   if (mode === "docker") {
     await requireDockerDaemon();
   }
 
   await run(pnpmCommand, ["run", "prepare:cli"]);
   await run(pnpmCommand, ["run", "build:runtime-packages"]);
+  await run(pnpmCommand, ["run", "prisma:generate"]);
   await run(pnpmCommand, ["--filter", "@lcsp/api", "prisma:migrate:deploy"]);
 
   if (mode === "docker") {
-    console.log("[dev] Building the Docker worker image (Docker cache is reused).");
+    console.log(
+      "[dev] Building the Docker worker image (Docker cache is reused).",
+    );
     await run(pnpmCommand, ["run", "dev:agent:docker:build"]);
   }
 
@@ -90,14 +102,12 @@ function run(command, args) {
 }
 
 function spawnCommand(command, args) {
-  const isPnpmOnWindows = isWindows && command === pnpmCommand;
-  return spawn(
-    isPnpmOnWindows ? (process.env.ComSpec ?? "cmd.exe") : command,
-    isPnpmOnWindows ? ["/d", "/s", "/c", command, ...args] : args,
-    {
-      cwd: repoRoot,
-      stdio: "inherit",
-      shell: false,
-    },
-  );
+  const invocation = buildCommandInvocation(command, args, {
+    platform: isWindows ? "win32" : process.platform,
+  });
+  return spawn(invocation.command, invocation.args, {
+    cwd: repoRoot,
+    stdio: "inherit",
+    shell: false,
+  });
 }

@@ -3,6 +3,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const logoComponentPath = new URL(
   "../src/components/atoms/lcsp-logo.tsx",
@@ -33,6 +35,19 @@ const appRootPath = new URL("../src/app", import.meta.url);
 const brandAssetPath = new URL("../public/brand", import.meta.url);
 const webSourcePath = new URL("../src", import.meta.url);
 const webPublicPath = new URL("../public", import.meta.url);
+
+test("shared logo keeps Next Image rendering under the Node ESM loader", async (t) => {
+  const errors: unknown[][] = [];
+  t.mock.method(console, "error", (...args: unknown[]) => errors.push(args));
+  const { LCSPLogo } = await import("../src/components/atoms/lcsp-logo.tsx");
+  const markup = renderToStaticMarkup(createElement(LCSPLogo));
+
+  assert.equal((markup.match(/data-nimg="1"/g) ?? []).length, 2);
+  assert.match(markup, /src="\/brand\/lcsp-lockup-light\.svg"/);
+  assert.match(markup, /src="\/brand\/lcsp-lockup-dark\.svg"/);
+  assert.doesNotMatch(markup, /\sunoptimized[\s=>]/);
+  assert.deepEqual(errors, []);
+});
 
 test("shared brand component renders approved mark and lockup assets", async () => {
   const [componentSource, typeSource] = await Promise.all([
@@ -84,7 +99,8 @@ test("auth and workspace selection reuse the shared lockup component", async () 
 
   assert.match(authSource, /import \{ LCSPLogo \}/);
   assert.match(authSource, /<LCSPLogo variant="lockup" size="md" \/>/);
-  assert.match(authSource, /aria-label=\{homeLabel\}/);
+  // AuthShell resolves the accessible logo name through the active locale rather than a raw prop value.
+  assert.match(authSource, /aria-label=\{t\(homeLabelKey\)\}/);
   assert.doesNotMatch(authSource, /pages\.appShell\.productName\}\s*<\/Link>/);
   assert.match(workspaceSource, /import \{ LCSPLogo \}/);
   assert.match(workspaceSource, /variant="lockup"/);
@@ -108,7 +124,13 @@ test("admin routes do not carry a separate brand implementation", async () => {
   );
   const combined = sources.join("\n");
 
-  assert.doesNotMatch(combined, /ShieldCheckIcon|Lucide|>\s*LCSP\s*</);
+  // Functional pricing icons may use Lucide types; the logo invariant belongs to the actual brand-bearing shells.
+  assert.doesNotMatch(combined, />\s*LCSP\s*</);
+  for (const file of adminFiles.filter((file) => /templates\/admin-(shell|sidebar)\.tsx$/.test(file))) {
+    const shell = await readFile(file, "utf8");
+    assert.match(shell, /<LCSPLogo/);
+    assert.doesNotMatch(shell, /ShieldCheckIcon|Lucide|>\s*LCSP\s*</);
+  }
   assert.match(combined, /LCSPLogo/);
 });
 
@@ -120,7 +142,11 @@ test("metadata favicon and apple icon use mark-only brand assets", async () => {
 
   assert.match(layoutSource, /icons:/);
   assert.match(layoutSource, /\/brand\/lcsp-mark-light\.svg/);
-  assert.match(layoutSource, /\/brand\/lcsp-mark-dark\.svg/);
+  // The light-only app uses the light mark even on a dark system.
+  assert.doesNotMatch(
+    layoutSource,
+    /\/brand\/lcsp-mark-dark\.svg|prefers-color-scheme/,
+  );
   assert.match(layoutSource, /\/brand\/lcsp-apple-touch-icon\.png/);
   assert.doesNotMatch(layoutSource, /lcsp-lockup.*icon|favicon\.ico/);
   assert.ok(!appFiles.some((file) => /^favicon\.(ico|png|svg)$/.test(file)));
@@ -158,7 +184,7 @@ test("brand assets are stable local files without temporary Figma URLs", async (
   assert.match(combined, /#E8E5DF/);
 });
 
-test("light dark and system theme behavior stays class based", async () => {
+test("the logo follows the app's class-based light theme without its own preference", async () => {
   const [componentSource, layoutSource] = await Promise.all([
     readFile(logoComponentPath, "utf8"),
     readFile(rootLayoutPath, "utf8"),
@@ -170,8 +196,10 @@ test("light dark and system theme behavior stays class based", async () => {
     componentSource,
     /useTheme|setTheme|localStorage|sessionStorage/,
   );
-  assert.match(layoutSource, /defaultTheme="system"/);
-  assert.match(layoutSource, /enableSystem/);
+  assert.match(layoutSource, /attribute="class"/);
+  // LCSP-426 pins the app theme regardless of system or stored preference.
+  assert.match(layoutSource, /forcedTheme="light"/);
+  assert.match(layoutSource, /enableSystem=\{false\}/);
 });
 
 test("logo navigation has no unrelated side effects", async () => {

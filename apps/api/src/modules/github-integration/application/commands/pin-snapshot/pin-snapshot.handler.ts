@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Logger, Optional } from "@nestjs/common";
+import { HttpStatus, Inject, Logger } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
 import {
@@ -8,6 +8,7 @@ import {
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
 import { AUTH_ERROR_CODES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { REPOSITORY_SET_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
@@ -15,7 +16,7 @@ import {
   GITHUB_CREDENTIAL_OPERATIONS,
   REPOSITORY_AUTHENTICATION_MODES,
   REPOSITORY_CONNECTION_STATUSES,
-  type GitHubCredentialErrorCode,
+  repositorySourcePathPrefixSchema,
 } from "@lcsp/contracts/github-integration";
 import {
   buildOutboxMessageInput,
@@ -26,7 +27,6 @@ import { PrismaService } from "../../../../../infrastructure/prisma/prisma.servi
 import { AuditWriterService } from "../../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { RepositorySnapshot } from "../../../domain/entities/repository-snapshot.entity.js";
-import { GitHubCliProviderError } from "../../../infrastructure/github/github-cli-repository.provider.js";
 import type { PinSnapshotDto } from "../../contracts/github-integration/pin-snapshot.contract.js";
 import {
   REPOSITORY_CONNECTION_REPOSITORY,
@@ -34,6 +34,7 @@ import {
 } from "../../ports/persistence/repository-connection.repository.js";
 import {
   REPOSITORY_SNAPSHOT_REPOSITORY,
+  RepositorySnapshotAuthorityChangedError,
   type RepositorySnapshotRepository,
 } from "../../ports/persistence/repository-snapshot.repository.js";
 import { PinSnapshotCommand } from "./pin-snapshot.command.js";
@@ -42,14 +43,15 @@ import {
   type CredentialAuthorizationResolverPort,
 } from "../../ports/security/credential-authorization-resolver.port.js";
 import {
-  GITHUB_REPOSITORY_PROVIDER,
-  type GitHubRepositoryProviderPort,
   type GitHubResolvedCommit,
   REPOSITORY_PROVIDER_REGISTRY,
   type RepositoryProviderRegistry,
 } from "../../ports/github-repository-provider.port.js";
-import { CredentialResolutionError } from "../../../infrastructure/persistence/prisma-credential-authorization.resolver.js";
 import type { CredentialLease } from "../../security/credential-lease.js";
+import {
+  providerFailureCategory,
+  providerFailureStatus,
+} from "../github-cli-connect.support.js";
 
 /**
  * Resolves an authorized Git revision to an immutable commit and persists an assessment-bound repository snapshot plus outbox/audit evidence.
@@ -73,27 +75,42 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
     private readonly snapshotRepository: RepositorySnapshotRepository,
     @Inject(CREDENTIAL_AUTHORIZATION_RESOLVER)
     private readonly credentialResolver: CredentialAuthorizationResolverPort,
-    @Inject(GITHUB_REPOSITORY_PROVIDER)
-    private readonly githubRepositoryProvider: GitHubRepositoryProviderPort,
     private readonly prisma: PrismaService,
     private readonly auditWriter: AuditWriterService,
     @Inject(REPOSITORY_PROVIDER_REGISTRY)
-    @Optional()
-    private readonly providerRegistry?: RepositoryProviderRegistry,
+    private readonly providerRegistry: RepositoryProviderRegistry,
   ) {}
 
   /**
-   * Validates RBAC scope and revision syntax, resolves the exact GitHub commit, persists the immutable snapshot, and audits the result.
+   * Business purpose: Pin the customer's authorized repository revision and source directory as immutable assessment inputs.
    *
-   * @param command - Assessment, actor/RBAC, repository connection, revision selectors, and correlation context.
-   * @returns Persisted snapshot metadata including the immutable commit SHA.
-   * @throws When the connection/assessment is unavailable, authorization fails, or the requested revision cannot be safely resolved.
+   * Business rules:
+   * - Only the assessment's customer owner may use an active owned repository connection.
+   * - Once the assessment's repository set is pinned no new snapshot may be created (REPOSITORY_SET_IMMUTABLE).
+   * - A non-null source prefix must be canonical and is preserved exactly; invalid input never widens to the repository root.
+   * - Commit resolution must remain inside the authorized repository.
+   *
+   * Execution flow:
+   * 1. Validate ownership, connection, exact source prefix and revision selectors.
+   * 2. Resolve the authorized provider revision to its commit.
+   * 3. Persist the snapshot and outbox event, audit the pin, and return the commit and source scope.
+   *
+   * Failure cases:
+   * - Missing ownership or connection rejects before provider access.
+   * - Invalid source scope or revision syntax rejects without creating a snapshot; provider failures preserve their mapped problem.
+   *
+   * Side effects:
+   * - Resolves provider metadata and writes the snapshot, transactional outbox event and pin audit.
    */
   async execute(command: PinSnapshotCommand): Promise<PinSnapshotDto> {
     const connectionId = clean(command.connectionId);
     const assessment = await this.prisma.assessment.findUnique({
       where: { id: command.assessmentId },
-      select: { id: true, ownerId: true },
+      select: {
+        id: true,
+        ownerId: true,
+        domainCase: { select: { repositoryCount: true } },
+      },
     });
     if (!assessment) {
       await this.auditDenied(
@@ -121,6 +138,16 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
       );
     }
 
+    // The repository set is immutable once pinned; a new snapshot could never join it.
+    if ((assessment.domainCase?.repositoryCount ?? 0) > 0) {
+      await this.auditDenied(command, REPOSITORY_SET_ERROR_CODES.immutable);
+      throw problemException(
+        REPOSITORY_SET_ERROR_CODES.immutable,
+        command.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+
     const connection = connectionId
       ? await this.connectionRepository.findById(connectionId)
       : null;
@@ -139,6 +166,22 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
         GITHUB_INTEGRATION_ERROR_CODES.connectionNotFound,
         command.correlationId,
         { status: HttpStatus.NOT_FOUND },
+      );
+    }
+
+    const sourcePathPrefix = command.sourcePathPrefix ?? null;
+    if (
+      sourcePathPrefix !== null &&
+      !repositorySourcePathPrefixSchema.safeParse(sourcePathPrefix).success
+    ) {
+      await this.auditDenied(
+        command,
+        GITHUB_INTEGRATION_ERROR_CODES.sourcePathPrefixInvalid,
+      );
+      throw problemException(
+        GITHUB_INTEGRATION_ERROR_CODES.sourcePathPrefixInvalid,
+        command.correlationId,
+        { status: HttpStatus.BAD_REQUEST },
       );
     }
 
@@ -191,6 +234,7 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
       branch,
       ref,
       commitSha: resolved.sha,
+      sourcePathPrefix,
       providerMetadata: {
         authorDate: resolved.authorDate,
         committerDate: resolved.committerDate,
@@ -200,30 +244,26 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
       actorId: command.actorId,
     });
 
-    await this.snapshotRepository.saveWithCreatedEvent(
-      snapshot,
-      buildOutboxMessageInput({
-        aggregateType: OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
-        aggregateId: snapshot.id,
-        eventType: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreated,
+    const createdEvent = buildOutboxMessageInput({
+      aggregateType: OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
+      aggregateId: snapshot.id,
+      eventType: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreated,
+      assessmentId: snapshot.assessmentId,
+      correlationId: command.correlationId,
+      causationId: command.correlationId,
+      actor: { id: command.actorId, type: AUDIT_ACTOR_TYPES.user },
+      result: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreatedAudit,
+      redactionStatus: AUDIT_REDACTION_STATUSES.none,
+      idempotencyKey: `${snapshot.id}:${GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreated}`,
+      payload: {
+        snapshotId: snapshot.id,
         assessmentId: snapshot.assessmentId,
+        commitSha: snapshot.commitSha,
+        connectionId: snapshot.connectionId,
         correlationId: command.correlationId,
-        causationId: command.correlationId,
-        actor: { id: command.actorId, type: AUDIT_ACTOR_TYPES.user },
-        result: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreatedAudit,
-        redactionStatus: AUDIT_REDACTION_STATUSES.none,
-        idempotencyKey: `${snapshot.id}:${GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreated}`,
-        payload: {
-          snapshotId: snapshot.id,
-          assessmentId: snapshot.assessmentId,
-          commitSha: snapshot.commitSha,
-          connectionId: snapshot.connectionId,
-          correlationId: command.correlationId,
-        },
-      }),
-    );
-
-    await this.auditWriter.write({
+      },
+    });
+    const createdAudit = {
       eventType: GITHUB_INTEGRATION_EVENT_TYPES.snapshotCreatedAudit,
       actorId: command.actorId,
       assessmentId: snapshot.assessmentId,
@@ -241,12 +281,32 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
         connectionId: snapshot.connectionId,
         correlationId: command.correlationId,
       },
-    });
+    } as const;
+
+    try {
+      // Why: The repository owns the single transaction for snapshot, outbox
+      // and audit, and rechecks authority after the external provider lookup.
+      await this.snapshotRepository.saveWithCreatedEvent(
+        snapshot,
+        createdEvent,
+        createdAudit,
+      );
+    } catch (error: unknown) {
+      if (error instanceof RepositorySnapshotAuthorityChangedError) {
+        throw problemException(
+          GITHUB_INTEGRATION_ERROR_CODES.connectionNotFound,
+          command.correlationId,
+          { status: HttpStatus.NOT_FOUND },
+        );
+      }
+      throw error;
+    }
 
     return {
       snapshot_id: snapshot.id,
       repository_full_name: snapshot.repositoryFullName,
       commit_sha: snapshot.commitSha,
+      source_path_prefix: snapshot.sourcePathPrefix,
       branch: snapshot.branch,
       status: snapshot.status,
       created_at: snapshot.createdAt.toISOString(),
@@ -292,6 +352,20 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
     }
   }
 
+  /**
+   * Business purpose: Resolve a mutable user-selected revision through the provider bound to the repository connection.
+   * Business rules:
+   * - Only the registered provider for the connection may run.
+   * - Only the connection's current authorized credential lease may be used.
+   * Execution flow:
+   * 1. Resolve the provider adapter before acquiring the bound credential lease.
+   * 2. Request commit resolution, classify safe failures, and dispose the lease.
+   * Failure cases:
+   * - Disabled, stale, expired, unauthorized, timed-out, or malformed provider operations become established API problems.
+   * - Only authoritative invalid-credential evidence changes credential state.
+   * Side effects:
+   * - May call the provider, mark the exact lease version invalid on typed evidence, and write a denial audit event.
+   */
   private async resolveCliCommit(
     command: PinSnapshotCommand,
     connection: NonNullable<
@@ -301,6 +375,7 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
   ): Promise<GitHubResolvedCommit> {
     let lease: CredentialLease | undefined;
     try {
+      const provider = this.providerRegistry.get(connection.provider);
       lease = await this.credentialResolver.resolveForConnection(
         {
           actorId: command.actorId,
@@ -312,16 +387,14 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
         connection.id,
         connection.repositoryFullName,
       );
-      const provider =
-        this.providerRegistry?.get(connection.provider) ??
-        this.githubRepositoryProvider;
       return await provider.resolveCommit(
         lease,
         connection.repositoryFullName,
         revision,
+        connection.repositoryId,
       );
     } catch (error: unknown) {
-      const category = cliFailureCategory(error);
+      const category = providerFailureCategory(error);
       if (
         lease &&
         category === GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid
@@ -334,7 +407,7 @@ export class PinSnapshotHandler implements ICommandHandler<PinSnapshotCommand> {
       }
       await this.auditDenied(command, category);
       throw problemException(category, command.correlationId, {
-        status: cliFailureStatus(category),
+        status: providerFailureStatus(category),
       });
     } finally {
       lease?.dispose();
@@ -391,32 +464,4 @@ function clean(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
-}
-
-function cliFailureCategory(error: unknown): GitHubCredentialErrorCode {
-  if (error instanceof GitHubCliProviderError) return error.category;
-  if (error instanceof CredentialResolutionError) return error.code;
-  return GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid;
-}
-
-function cliFailureStatus(category: GitHubCredentialErrorCode): number {
-  const statuses: Record<GitHubCredentialErrorCode, number> = {
-    [GITHUB_CREDENTIAL_ERROR_CODES.credentialRequired]: HttpStatus.BAD_REQUEST,
-    [GITHUB_CREDENTIAL_ERROR_CODES.credentialInvalid]: HttpStatus.UNAUTHORIZED,
-    [GITHUB_CREDENTIAL_ERROR_CODES.credentialExpired]: HttpStatus.UNAUTHORIZED,
-    [GITHUB_CREDENTIAL_ERROR_CODES.credentialApprovalRequired]:
-      HttpStatus.FORBIDDEN,
-    [GITHUB_CREDENTIAL_ERROR_CODES.repositoryAccessDenied]:
-      HttpStatus.NOT_FOUND,
-    [GITHUB_CREDENTIAL_ERROR_CODES.repositoryUnavailable]: HttpStatus.NOT_FOUND,
-    [GITHUB_CREDENTIAL_ERROR_CODES.providerRateLimited]:
-      HttpStatus.TOO_MANY_REQUESTS,
-    [GITHUB_CREDENTIAL_ERROR_CODES.providerTimeout]: HttpStatus.GATEWAY_TIMEOUT,
-    [GITHUB_CREDENTIAL_ERROR_CODES.operationCancelled]: 499,
-    [GITHUB_CREDENTIAL_ERROR_CODES.providerClientUnavailable]:
-      HttpStatus.SERVICE_UNAVAILABLE,
-    [GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid]:
-      HttpStatus.BAD_GATEWAY,
-  };
-  return statuses[category];
 }

@@ -24,6 +24,10 @@ export type AssessmentLifecycleState =
 export const AGENT_EXECUTION_STATES = {
   QUEUED: "QUEUED",
   RUNNING: "RUNNING",
+  // Why: A committed cancellation request must fence publication while the API retries native runtime cancellation.
+  // How: Consumers treat this as nonterminal; only a confirmed stop transitions to CANCELLED.
+  // Invariant: This state never claims the worker has already stopped.
+  CANCEL_REQUESTED: "CANCEL_REQUESTED",
   INTERRUPTED: "INTERRUPTED",
   PAUSED: "PAUSED",
   SUCCEEDED: "SUCCEEDED",
@@ -32,6 +36,42 @@ export const AGENT_EXECUTION_STATES = {
 } as const;
 export type AgentExecutionState =
   (typeof AGENT_EXECUTION_STATES)[keyof typeof AGENT_EXECUTION_STATES];
+
+/** Customer-safe reason a Root run ended FAILED. Never carries messages, traces, paths or identifiers. */
+export const RUNTIME_FAILURE_REASONS = {
+  MODEL_PROVIDER_UNAVAILABLE: "MODEL_PROVIDER_UNAVAILABLE",
+  MODEL_CALL_FAILED: "MODEL_CALL_FAILED",
+  REPOSITORY_INDEX_FAILED: "REPOSITORY_INDEX_FAILED",
+  REPOSITORY_SANDBOX_UNAVAILABLE: "REPOSITORY_SANDBOX_UNAVAILABLE",
+  USAGE_RECORDING_FAILED: "USAGE_RECORDING_FAILED",
+  PLATFORM_INTEGRITY_ERROR: "PLATFORM_INTEGRITY_ERROR",
+  CHECKPOINT_NOT_AUTHORIZED: "CHECKPOINT_NOT_AUTHORIZED",
+  CAPACITY_UNAVAILABLE: "CAPACITY_UNAVAILABLE",
+  INTERNAL_ERROR: "INTERNAL_ERROR",
+} as const;
+export type RuntimeFailureReason =
+  (typeof RUNTIME_FAILURE_REASONS)[keyof typeof RUNTIME_FAILURE_REASONS];
+
+/**
+ * Business purpose: Decide whether a stored execution-state reason is one of the bounded customer-safe failure reasons, so only those are ever shown to a customer.
+ * Business rules:
+ * - Only exact RUNTIME_FAILURE_REASONS values qualify; pause/budget reasons and free text do not.
+ * Execution flow:
+ * 1. Reject non-string values.
+ * 2. Return whether the string is a RUNTIME_FAILURE_REASONS value.
+ * Failure cases:
+ * - Values outside the bounded set (legacy, malformed or unrecognized) return false instead of throwing; callers then fall back to generic failure copy.
+ * Side effects:
+ * - Read-only and pure: no persistence, auditing, notifications or I/O of any kind.
+ */
+export function isRuntimeFailureReason(
+  value: unknown,
+): value is RuntimeFailureReason {
+  return (
+    typeof value === "string" &&
+    (Object.values(RUNTIME_FAILURE_REASONS) as string[]).includes(value)
+  );
+}
 
 export const DECISION_RESOLUTION_STATES = {
   PENDING: "PENDING",
@@ -123,12 +163,128 @@ export const ASSESSMENT_ACTIVITY_KINDS = {
 export type AssessmentActivityKind =
   (typeof ASSESSMENT_ACTIVITY_KINDS)[keyof typeof ASSESSMENT_ACTIVITY_KINDS];
 
+/**
+ * Customer-safe classes of repository tool work. The runtime tool name is mapped to one of these
+ * by the API; the tool name itself is never stored on the event.
+ */
+export const ASSESSMENT_ACTIVITY_TOOL_CATEGORIES = {
+  LIST_FILES: "LIST_FILES",
+  FIND_FILES: "FIND_FILES",
+  SEARCH_TEXT: "SEARCH_TEXT",
+  READ_FILE: "READ_FILE",
+  SEARCH_CODE_GRAPH: "SEARCH_CODE_GRAPH",
+  TRACE_CALL_PATH: "TRACE_CALL_PATH",
+  REPOSITORY_ARCHITECTURE: "REPOSITORY_ARCHITECTURE",
+  OTHER: "OTHER",
+} as const;
+export type AssessmentActivityToolCategory =
+  (typeof ASSESSMENT_ACTIVITY_TOOL_CATEGORIES)[keyof typeof ASSESSMENT_ACTIVITY_TOOL_CATEGORIES];
+
+/**
+ * Runtime repository tool name -> customer-safe category. A name that is not listed maps to OTHER;
+ * the tool name itself is never stored on the canonical event or shown to a customer.
+ */
+export const ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME: Readonly<
+  Record<string, AssessmentActivityToolCategory>
+> = {
+  ls: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.LIST_FILES,
+  glob: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.FIND_FILES,
+  grep: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+  search_code_text: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+  read_file: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+  search_code_graph: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_CODE_GRAPH,
+  trace_call_path: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.TRACE_CALL_PATH,
+  get_repository_architecture:
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.REPOSITORY_ARCHITECTURE,
+};
+
+/**
+ * Business purpose: Describe which kind of repository inspection a tool performed without revealing the tool's own name.
+ *
+ * Business rules:
+ * - Only tool names in the approved category table are classified; every other name, including inherited object keys, is OTHER.
+ *
+ * Execution flow:
+ * 1. Look the tool name up in the own-property category table and fall back to OTHER.
+ *
+ * Failure cases:
+ * - A null, undefined or unlisted tool name returns OTHER rather than failing.
+ *
+ * Side effects:
+ * - Pure: no persistence or publishing.
+ */
+export function assessmentActivityToolCategoryOf(
+  toolName: string | null | undefined,
+): AssessmentActivityToolCategory {
+  if (
+    typeof toolName === "string" &&
+    Object.hasOwn(ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME, toolName)
+  ) {
+    return (
+      ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME[toolName] ??
+      ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.OTHER
+    );
+  }
+  return ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.OTHER;
+}
+
+/** How one recorded activity ended. The runner also sends these values as the tool-result stream status. */
+export const ASSESSMENT_ACTIVITY_OUTCOMES = {
+  COMPLETED: "COMPLETED",
+  TRUNCATED: "TRUNCATED",
+  FAILED: "FAILED",
+} as const;
+export type AssessmentActivityOutcome =
+  (typeof ASSESSMENT_ACTIVITY_OUTCOMES)[keyof typeof ASSESSMENT_ACTIVITY_OUTCOMES];
+
+export const ASSESSMENT_ACTIVITY_DETAIL_LIMITS = {
+  MAX_DURATION_MS: 86_400_000,
+  MAX_RESULT_COUNT: 1_000_000,
+  MAX_TARGET_LENGTH: 160,
+} as const;
+
 export const RULE_DECISION_REFERENCE_TYPES = {
   ASSESSMENT_EVIDENCE: "ASSESSMENT_EVIDENCE",
   CONFIRMED_FACT: "CONFIRMED_FACT",
 } as const;
 export type RuleDecisionReferenceType =
   (typeof RULE_DECISION_REFERENCE_TYPES)[keyof typeof RULE_DECISION_REFERENCE_TYPES];
+
+/**
+ * Which source-stated element of a pinned LegalRequirement an applicability finding is about. The
+ * element lists are authored from the legal source by Rule Set Preparation; this contract names
+ * source addresses, never any legal role, category or term. OPERATIVE_SCOPE addresses an
+ * operative proposition's actor/activity and inherited scope, including unconditional duties.
+ */
+export const RULE_DECISION_BASIS_KINDS = {
+  OPERATIVE_SCOPE: "OPERATIVE_SCOPE",
+  APPLICABILITY_CONDITION: "APPLICABILITY_CONDITION",
+  QUALIFIER: "QUALIFIER",
+  EXCEPTION: "EXCEPTION",
+} as const;
+export type RuleDecisionBasisKind =
+  (typeof RULE_DECISION_BASIS_KINDS)[keyof typeof RULE_DECISION_BASIS_KINDS];
+
+/** What the Root found for one element. NOT_ESTABLISHED means the evidence does not settle it. */
+export const RULE_DECISION_BASIS_FINDINGS = {
+  ESTABLISHED: "ESTABLISHED",
+  REFUTED: "REFUTED",
+  NOT_ESTABLISHED: "NOT_ESTABLISHED",
+} as const;
+export type RuleDecisionBasisFinding =
+  (typeof RULE_DECISION_BASIS_FINDINGS)[keyof typeof RULE_DECISION_BASIS_FINDINGS];
+
+/**
+ * Logical connector for applicability condition evaluation:
+ * - ALL (conjunction): all required conditions must be ESTABLISHED.
+ * - ANY (disjunction): at least one condition must be ESTABLISHED, and having another branch REFUTED is not a contradiction.
+ */
+export const APPLICABILITY_CONDITION_LOGIC = {
+  ALL: "ALL",
+  ANY: "ANY",
+} as const;
+export type ApplicabilityConditionLogic =
+  (typeof APPLICABILITY_CONDITION_LOGIC)[keyof typeof APPLICABILITY_CONDITION_LOGIC];
 
 export const AGENTIC_RUNTIME_TRANSITION_GUARDS = {
   AUTHORIZED_REVISION_CAS_AND_ATOMIC_EVENT:
@@ -162,7 +318,7 @@ export const AGENTIC_RUNTIME_TRANSITION_GUARDS = {
 export type AgenticRuntimeTransitionGuard =
   (typeof AGENTIC_RUNTIME_TRANSITION_GUARDS)[keyof typeof AGENTIC_RUNTIME_TRANSITION_GUARDS];
 
-/** Guard names are obligations, not client/agent-supplied attestations.
+/** Guard names are obligations, not client/agent-supplied assertions.
  * Only the owning server boundary supplies verifiedGuards from authoritative state.
  * Missing guard evidence fails closed; this helper neither writes state nor judges facts.
  */
@@ -380,6 +536,9 @@ export const AGENT_EXECUTION_TRANSITIONS = {
     ],
   },
   [AGENT_EXECUTION_STATES.RUNNING]: {
+    [AGENT_EXECUTION_STATES.CANCEL_REQUESTED]: [
+      AGENTIC_RUNTIME_TRANSITION_GUARDS.RUNTIME_EXECUTION_AUTHORITY,
+    ],
     [AGENT_EXECUTION_STATES.INTERRUPTED]: [
       AGENTIC_RUNTIME_TRANSITION_GUARDS.RUNTIME_EXECUTION_AUTHORITY,
     ],
@@ -417,6 +576,11 @@ export const AGENT_EXECUTION_TRANSITIONS = {
     [AGENT_EXECUTION_STATES.FAILED]: [
       AGENTIC_RUNTIME_TRANSITION_GUARDS.RUNTIME_EXECUTION_AUTHORITY,
     ],
+    [AGENT_EXECUTION_STATES.CANCELLED]: [
+      AGENTIC_RUNTIME_TRANSITION_GUARDS.RUNTIME_EXECUTION_AUTHORITY,
+    ],
+  },
+  [AGENT_EXECUTION_STATES.CANCEL_REQUESTED]: {
     [AGENT_EXECUTION_STATES.CANCELLED]: [
       AGENTIC_RUNTIME_TRANSITION_GUARDS.RUNTIME_EXECUTION_AUTHORITY,
     ],
@@ -614,6 +778,23 @@ export const ruleDecisionCriterionSchema = z.strictObject({
 });
 export type RuleDecisionCriterion = z.infer<typeof ruleDecisionCriterionSchema>;
 
+/**
+ * One element-by-element applicability finding. `index` is the position in the linked
+ * LegalRequirement's list of that `kind`; DecisionValidator checks it exists and that findings
+ * cohere with the overall applicability. It never decides which finding is right.
+ */
+export const ruleDecisionApplicabilityBasisSchema = z.strictObject({
+  legalRequirementId: identifierSchema,
+  kind: z.enum(RULE_DECISION_BASIS_KINDS),
+  index: z.number().int().nonnegative(),
+  finding: z.enum(RULE_DECISION_BASIS_FINDINGS),
+  rationale: privateTextSchema,
+  references: z.array(ruleDecisionReferenceSchema),
+});
+export type RuleDecisionApplicabilityBasis = z.infer<
+  typeof ruleDecisionApplicabilityBasisSchema
+>;
+
 export const ruleDecisionLegalContextReferenceSchema = z.strictObject({
   legalContextId: identifierSchema,
 });
@@ -643,6 +824,9 @@ export const ruleDecisionSchema = z
       applicability: z.literal(RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE),
       rationale: privateTextSchema,
       references: decisionReferencesSchema,
+      applicabilityBasis: z
+        .array(ruleDecisionApplicabilityBasisSchema)
+        .optional(),
       criteria: z.array(ruleDecisionCriterionSchema).length(0),
       compliance: z.null(),
     }),
@@ -651,6 +835,9 @@ export const ruleDecisionSchema = z
       applicability: z.literal(RULE_DECISION_APPLICABILITIES.APPLICABLE),
       rationale: privateTextSchema,
       references: decisionReferencesSchema,
+      applicabilityBasis: z
+        .array(ruleDecisionApplicabilityBasisSchema)
+        .optional(),
       criteria: z.array(ruleDecisionCriterionSchema).min(1),
       compliance: z.enum(RULE_DECISION_COMPLIANCE_OUTCOMES),
     }),
@@ -684,10 +871,17 @@ export const ruleDecisionSchema = z
         message: "Criterion IDs must be unique",
       });
     }
-    for (const reference of [
-      ...decision.references,
-      ...decision.criteria.flatMap((criterion) => criterion.references),
-    ]) {
+    const basisKeys = (decision.applicabilityBasis ?? []).map(
+      (entry) => `${entry.legalRequirementId}|${entry.kind}|${entry.index}`,
+    );
+    if (new Set(basisKeys).size !== basisKeys.length) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["applicabilityBasis"],
+        message: "Each applicability element may be reported once",
+      });
+    }
+    for (const reference of ruleDecisionReferences(decision)) {
       if (
         reference.type === RULE_DECISION_REFERENCE_TYPES.CONFIRMED_FACT &&
         reference.caseRevision !== decision.caseRevision
@@ -701,6 +895,32 @@ export const ruleDecisionSchema = z
     }
   });
 export type RuleDecision = z.infer<typeof ruleDecisionSchema>;
+
+/** Every evidence/fact reference of a decision: overall, per criterion and per applicability element. */
+/**
+ * Business purpose: Collect all accepted-reference claims carried by an Assessment rule decision for downstream integrity validation.
+ *
+ * Business rules:
+ * - Include decision-level, criterion-level and applicability-basis references; preserve duplicates and leave validity/deduplication to the consumer.
+ *
+ * Execution flow:
+ * 1. Concatenate the decision references with each criterion and optional applicability finding's references.
+ *
+ * Failure cases:
+ * - Absent applicability basis contributes no references; malformed required decision/criterion arrays propagate rather than invent evidence.
+ *
+ * Side effects:
+ * - Pure projection; does not accept references or persist decisions.
+ */
+export function ruleDecisionReferences(
+  decision: RuleDecision,
+): RuleDecisionReference[] {
+  return [
+    ...decision.references,
+    ...decision.criteria.flatMap((criterion) => criterion.references),
+    ...(decision.applicabilityBasis ?? []).flatMap((entry) => entry.references),
+  ];
+}
 
 const humanQuestionShape = {
   assessmentRuleId: identifierSchema,
@@ -814,13 +1034,45 @@ export type HumanResolutionRequest = z.infer<
   typeof humanResolutionRequestSchema
 >;
 
-/** Customer-safe activity uses a catalog key, not free-form agent/provider text. */
+/** Bounded, customer-safe facts about one activity. Every field is optional so legacy events stay valid. */
+export const assessmentActivityDetailSchema = z.strictObject({
+  toolCategory: z.enum(ASSESSMENT_ACTIVITY_TOOL_CATEGORIES).optional(),
+  outcome: z.enum(ASSESSMENT_ACTIVITY_OUTCOMES).optional(),
+  durationMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_DURATION_MS)
+    .optional(),
+  resultCount: z
+    .number()
+    .int()
+    .min(0)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT)
+    .optional(),
+  /** The file path or search text of a repository step: one line, no control characters, already scrubbed by the API. */
+  target: z
+    .string()
+    .min(1)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH)
+    .regex(/^[^\p{Cc}]+$/u)
+    .optional(),
+});
+export type AssessmentActivityDetail = z.infer<
+  typeof assessmentActivityDetailSchema
+>;
+
+/** Catalog labels remain structural; optional authored summaries require durable locale projection. */
 export const assessmentActivityPayloadSchema = z.strictObject({
   kind: z.enum(ASSESSMENT_ACTIVITY_KINDS),
   labelKey: z
     .string()
     .regex(/^[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)+$/)
     .max(200),
+  summary: privateTextSchema.optional(),
+  /** Set only by the rule-investigation domain event so the timeline can group work by rule. */
+  assessmentRuleId: identifierSchema.optional(),
+  detail: assessmentActivityDetailSchema.optional(),
 });
 export type AssessmentActivityPayload = z.infer<
   typeof assessmentActivityPayloadSchema
@@ -871,6 +1123,7 @@ export const executionStateChangedPayloadSchema = z
   .strictObject({
     fromState: agentExecutionStateSchema,
     toState: agentExecutionStateSchema,
+    reason: z.string().max(100).optional(),
   })
   .refine(
     (value) =>

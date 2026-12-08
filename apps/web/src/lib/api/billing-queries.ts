@@ -12,10 +12,32 @@ import {
 } from "./billing-client";
 import { apiQueryKeys } from "./query-keys";
 
-export function useBillingWalletQuery() {
+/**
+ * Business purpose: Provide the owner-scoped TanStack Query subscription for customer billing wallet balances.
+ *
+ * Business rules:
+ * - Binds wallet reads under `apiQueryKeys.billing.wallet()` so top-up and 402 flows invalidate one shared cache entry.
+ * - Supports lazy opt-in observers (`enabled: false`) for surfaces that only check balance on explicit action clicks.
+ *
+ * Execution flow:
+ * 1. Register a query under `apiQueryKeys.billing.wallet()` backed by `getBillingWallet`.
+ * 2. Apply optional observer `enabled` (defaulting to true) and `staleTime` overrides.
+ *
+ * Failure cases:
+ * - Propagates `ApiRequestError` via TanStack Query error state without fabricating fallback balances.
+ *
+ * Side effects:
+ * - Subscribes the caller component to shared billing wallet cache invalidations and optional background fetches.
+ */
+export function useBillingWalletQuery(options?: {
+  enabled?: boolean;
+  staleTime?: number;
+}) {
   return useQuery({
     queryKey: apiQueryKeys.billing.wallet(),
     queryFn: getBillingWallet,
+    enabled: options?.enabled ?? true,
+    staleTime: options?.staleTime,
   });
 }
 

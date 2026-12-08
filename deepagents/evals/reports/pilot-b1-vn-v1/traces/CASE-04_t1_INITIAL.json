@@ -1,0 +1,34 @@
+{
+  "caseId": "CASE-04",
+  "mode": "SCRIPTED",
+  "modelResponse": {
+    "citedEvidenceIds": [],
+    "rationale": "Retrieved evidence is missing, irrelevant, or stale.",
+    "rawVerdict": "UNRESOLVED",
+    "validationResult": "VALID"
+  },
+  "outcomeBinding": {
+    "actualVerdict": "UNRESOLVED",
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
+    "lifecycleState": "PAUSED",
+    "passed": false,
+    "split": "DEV"
+  },
+  "promptSha256": "e999752a972224c2c7d69b895da45be661d20b19faca8cc259a1ad12aabf270d",
+  "retrievalArtifact": {
+    "caseId": "CASE-04",
+    "path": "retrieved_evidence.jsonl",
+    "threadId": "e8b3bf50-e60d-4ea9-abd1-ed4c94233681",
+    "trialIndex": 1
+  },
+  "retrievalStatus": "IRRELEVANT_EVIDENCE",
+  "retrievedEvidenceIds": [
+    "b1-law-case-04"
+  ],
+  "runId": "pilot-b1-vn-v1",
+  "stage": "INITIAL",
+  "threadId": "e8b3bf50-e60d-4ea9-abd1-ed4c94233681",
+  "trialIndex": 1
+}

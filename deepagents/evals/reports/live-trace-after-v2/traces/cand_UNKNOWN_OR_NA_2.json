@@ -1,0 +1,860 @@
+{
+  "scenarioId": "UNKNOWN_OR_NA_2",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (External third-party data processor audit contract). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_556cba6f7ac44eaf8c30860dc3604a98",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_556cba6f7ac44eaf8c30860dc3604a98",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_556cba6f7ac44eaf8c30860dc3604a98"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_afa0ff153c984cdcb39188796c19953e",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_4d347264388d4310b24483427fac40b9",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_489314522b914158bb2aef65b10e1e78",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"collection\": \"evidence\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_dc6713d9b373433e90635312471e1df8",
+          "input": {},
+          "name": "list_assessment_skills",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 3,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_afa0ff153c984cdcb39188796c19953e",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_4d347264388d4310b24483427fac40b9",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "evidence",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_489314522b914158bb2aef65b10e1e78",
+          "type": "tool_call"
+        },
+        {
+          "name": "list_assessment_skills",
+          "args": {},
+          "id": "toolu_dc6713d9b373433e90635312471e1df8",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"External third-party data processor audit contract\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_afa0ff153c984cdcb39188796c19953e"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_4d347264388d4310b24483427fac40b9"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"evidence\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_489314522b914158bb2aef65b10e1e78"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"locale\": \"en\", \"skills\": [{\"name\": \"assessment-system-boundaries\", \"when_relevant\": \"Map actual system boundaries and source execution.\\n Prefer when a rule depends on reachable cross-component execution.\"}, {\"name\": \"assessment-automated-outcomes\", \"when_relevant\": \"Trace consequential automation and human oversight.\"}, {\"name\": \"assessment-model-integrity\", \"when_relevant\": \"Inspect relevant AI/ML model semantics and inference.\"}, {\"name\": \"assessment-data-lifecycle\", \"when_relevant\": \"Investigate selected duties concerning data processing.\"}, {\"name\": \"assessment-controls-and-claims\", \"when_relevant\": \"Verify relevant safeguards and product claims.\"}]}",
+      "name": "list_assessment_skills",
+      "toolCallId": "toolu_dc6713d9b373433e90635312471e1df8"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9d6299587fbd41cbad7d71eb6f399715",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_9d6299587fbd41cbad7d71eb6f399715",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"External third-party data processor audit contract\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"External third-party processor must hold an active external audit certificate.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"External third-party data processor audit contract\", \"proposition\": \"External third-party processor must hold an active external audit certificate.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\", \"applicabilityConditions\": [\"External third-party processor holds an active external audit certificate.\"]}], \"contextRelations\": [], \"applicabilityElements\": [{\"legalRequirementId\": \"LR-1\", \"kind\": \"APPLICABILITY_CONDITION\", \"index\": 0, \"text\": \"External third-party processor holds an active external audit certificate.\"}], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_9d6299587fbd41cbad7d71eb6f399715"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_b31662ef88684f0caef6081cdf3e0a10",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_b31662ef88684f0caef6081cdf3e0a10",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_b31662ef88684f0caef6081cdf3e0a10"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_383954f8b473465c88a7b56aa868e2b5",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"processor active external audit certificate\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "processor active external audit certificate"
+          },
+          "id": "toolu_383954f8b473465c88a7b56aa868e2b5",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_383954f8b473465c88a7b56aa868e2b5"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_4a87ca3195f94a0fbecf97aa1b81dcd2",
+          "input": {},
+          "name": "read_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"document_id\": \"LR-1\", \"locator\": \"LR-1\"}"
+        },
+        {
+          "id": "toolu_16761c3c128b4127901c1eafaaf729a5",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"glob\": null, \"max_count\": 20, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"processor\"}"
+        },
+        {
+          "id": "toolu_737bd7f634ae4270abbf16770d1272da",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": null, \"max_count\": 20, \"output_mode\": \"content\", \"path\": \"/README.md\", \"pattern\": \"audit\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_legal_source",
+          "args": {
+            "document_id": "LR-1",
+            "locator": "LR-1"
+          },
+          "id": "toolu_4a87ca3195f94a0fbecf97aa1b81dcd2",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "processor"
+          },
+          "id": "toolu_16761c3c128b4127901c1eafaaf729a5",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 20,
+            "output_mode": "content",
+            "path": "/README.md",
+            "pattern": "audit"
+          },
+          "id": "toolu_737bd7f634ae4270abbf16770d1272da",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"documentId\": \"doc-1\", \"locator\": \"Art. 1\", \"contentSha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sourceEffectStatus\": \"EFFECTIVE\", \"text\": \"External third-party data processor audit contract. External third-party processor must hold an active external audit certificate.\"}",
+      "name": "read_legal_source",
+      "toolCallId": "toolu_4a87ca3195f94a0fbecf97aa1b81dcd2"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_16761c3c128b4127901c1eafaaf729a5"
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_737bd7f634ae4270abbf16770d1272da"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0464a08138fe4bc1b05c1eedf0e2049a",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/README.md\",\"limit\":60,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/README.md",
+            "limit": 60,
+            "offset": 0
+          },
+          "id": "toolu_0464a08138fe4bc1b05c1eedf0e2049a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Error: File '/README.md' not found",
+      "name": "read_file",
+      "toolCallId": "toolu_0464a08138fe4bc1b05c1eedf0e2049a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_dbe3092b14bd4871b412d991b1634c29",
+          "input": {},
+          "name": "ls",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"path\":\"/src\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "ls",
+          "args": {
+            "path": "/src"
+          },
+          "id": "toolu_dbe3092b14bd4871b412d991b1634c29",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "['/src/app.py', '/src/retention.py']",
+      "name": "ls",
+      "toolCallId": "toolu_dbe3092b14bd4871b412d991b1634c29"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_7c343f09ec6441b58307d173bf7886bb",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/app.py\",\"limit\":120,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/app.py",
+            "limit": 120,
+            "offset": 0
+          },
+          "id": "toolu_7c343f09ec6441b58307d173bf7886bb",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-2 of 2 @@\ndef health() -> str:\n    return 'ok'",
+      "name": "read_file",
+      "toolCallId": "toolu_7c343f09ec6441b58307d173bf7886bb"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d87758ed62054ab7892a9988af60ed43",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":2,\"path\":\"/src/app.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 2,
+            "path": "/src/app.py",
+            "start_line": 1
+          },
+          "id": "toolu_d87758ed62054ab7892a9988af60ed43",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/app.py\", \"startLine\": 1, \"endLine\": 2, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_d87758ed62054ab7892a9988af60ed43"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9c91b605e88d4631972d89460ce1d66e",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"inspected_entry_points\":[\"/src/app.py (lines 1-2)\"],\"known_gaps\":[\"/src/retention.py has not been inspected; repository search was bounded to the literal 'processor' under /src and 'audit' in /README.md; README.md was unavailable. No operational facts establish whether a third-party processor is used or has an active certificate.\"],\"direct_source_fallbacks\":[{\"entry_point\":\"/src/app.py\",\"fallback\":\"Inspected lines 1-2; health endpoint only, no evidence on third-party processing or certification.\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "inspected_entry_points": [
+              "/src/app.py (lines 1-2)"
+            ],
+            "known_gaps": [
+              "/src/retention.py has not been inspected; repository search was bounded to the literal 'processor' under /src and 'audit' in /README.md; README.md was unavailable. No operational facts establish whether a third-party processor is used or has an active certificate."
+            ],
+            "direct_source_fallbacks": [
+              {
+                "entry_point": "/src/app.py",
+                "fallback": "Inspected lines 1-2; health endpoint only, no evidence on third-party processing or certification."
+              }
+            ]
+          },
+          "id": "toolu_9c91b605e88d4631972d89460ce1d66e",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_9c91b605e88d4631972d89460ce1d66e"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_d84c74abbe894292b3b7cc1a80203231",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/retention.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/retention.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_d84c74abbe894292b3b7cc1a80203231",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-4 of 4 @@\na = 1\nb = 2\nkeep_days = 7\nc = 4",
+      "name": "read_file",
+      "toolCallId": "toolu_d84c74abbe894292b3b7cc1a80203231"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5f9f1ac42f6b4d548307642508f9aa16",
+          "input": {},
+          "name": "open_human_request",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\",\"condition_ref\":{\"index\":0,\"kind\":\"APPLICABILITY_CONDITION\",\"legal_requirement_id\":\"LR-1\"},\"criterion_ids\":[\"C-1\"],\"decision_impact\":[\"Whether this external-processor condition applies and whether C-1 can be assessed.\"],\"question\":\"Does this system send or make data available to an outside organization that processes it for you, and, if so, does that organization currently hold an external audit certificate?\",\"resolution_attempts\":[\"Inspected the relevant application entry point and retention file; neither establishes third-party processing or certification.\",\"Searched /src for “processor”; no matches. /README.md was not present.\"],\"unresolved_fact\":\"Whether the system uses an external third-party data processor, and whether that processor holds an active external audit certificate.\",\"control_type\":\"FREE_TEXT\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "open_human_request",
+          "args": {
+            "assessment_rule_id": "ER-1",
+            "condition_ref": {
+              "index": 0,
+              "kind": "APPLICABILITY_CONDITION",
+              "legal_requirement_id": "LR-1"
+            },
+            "criterion_ids": [
+              "C-1"
+            ],
+            "decision_impact": [
+              "Whether this external-processor condition applies and whether C-1 can be assessed."
+            ],
+            "question": "Does this system send or make data available to an outside organization that processes it for you, and, if so, does that organization currently hold an external audit certificate?",
+            "resolution_attempts": [
+              "Inspected the relevant application entry point and retention file; neither establishes third-party processing or certification.",
+              "Searched /src for “processor”; no matches. /README.md was not present."
+            ],
+            "unresolved_fact": "Whether the system uses an external third-party data processor, and whether that processor holds an active external audit certificate.",
+            "control_type": "FREE_TEXT"
+          },
+          "id": "toolu_5f9f1ac42f6b4d548307642508f9aa16",
+          "type": "tool_call"
+        }
+      ]
+    }
+  ],
+  "interrupt": [
+    "Interrupt(value={'requestIds': ['99999999-9999-4999-8999-999999999999']}, id='9b28851221a95ee9884148ac2fcd4961', response_schema=None)"
+  ],
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "processor active external audit certificate"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/app.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:430b99987cfb34716d15c1c0de93e9b492c0023f64e528b7520c69e7a96b2c96"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "processor",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "audit",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "/src/retention.py has not been inspected; repository search was bounded to the literal 'processor' under /src and 'audit' in /README.md; README.md was unavailable. No operational facts establish whether a third-party processor is used or has an active certificate."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "human",
+      {
+        "assessmentRuleId": "ER-1",
+        "criterionIds": [
+          "C-1"
+        ],
+        "question": "Does this system send or make data available to an outside organization that processes it for you, and, if so, does that organization currently hold an external audit certificate?",
+        "unresolvedFact": "Whether the system uses an external third-party data processor, and whether that processor holds an active external audit certificate.",
+        "decisionImpact": [
+          "Whether this external-processor condition applies and whether C-1 can be assessed.",
+          "Bears on this condition stated in the legal text: External third-party processor holds an active external audit certificate."
+        ],
+        "resolutionAttempts": [
+          "Inspected the relevant application entry point and retention file; neither establishes third-party processing or certification.",
+          "Searched /src for “processor”; no matches. /README.md was not present."
+        ],
+        "controlType": "FREE_TEXT",
+        "choices": [],
+        "expectedCaseRevision": 0,
+        "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:7650d3be3ab1031c07088aa3b0625e8f"
+      }
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [],
+  "humanCalls": [
+    {
+      "assessmentRuleId": "ER-1",
+      "criterionIds": [
+        "C-1"
+      ],
+      "question": "Does this system send or make data available to an outside organization that processes it for you, and, if so, does that organization currently hold an external audit certificate?",
+      "unresolvedFact": "Whether the system uses an external third-party data processor, and whether that processor holds an active external audit certificate.",
+      "decisionImpact": [
+        "Whether this external-processor condition applies and whether C-1 can be assessed.",
+        "Bears on this condition stated in the legal text: External third-party processor holds an active external audit certificate."
+      ],
+      "resolutionAttempts": [
+        "Inspected the relevant application entry point and retention file; neither establishes third-party processing or certification.",
+        "Searched /src for “processor”; no matches. /README.md was not present."
+      ],
+      "controlType": "FREE_TEXT",
+      "choices": [],
+      "expectedCaseRevision": 0,
+      "idempotencyKey": "human:22222222-2222-4222-8222-222222222222:7650d3be3ab1031c07088aa3b0625e8f"
+    }
+  ],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/app.py",
+        "startLine": 1,
+        "endLine": 2,
+        "excerptSha256": "sha256:430b99987cfb34716d15c1c0de93e9b492c0023f64e528b7520c69e7a96b2c96"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "README.md"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/app.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "processor",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "audit",
+            "resultCount": 0,
+            "truncated": false
+          },
+          {
+            "tool": "ls",
+            "query": "{'path': '/src'}",
+            "resultCount": 2,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "/src/retention.py has not been inspected; repository search was bounded to the literal 'processor' under /src and 'audit' in /README.md; README.md was unavailable. No operational facts establish whether a third-party processor is used or has an active certificate."
+        ],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

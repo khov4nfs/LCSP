@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resolveMessage } from "@lcsp/i18n";
-import { LockIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon, LockIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -42,6 +42,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { appLocale } from "@/lib/locale";
+import { cn } from "@/lib/utils";
 
 export function ConfirmAccessDialog({
   open,
@@ -78,13 +79,21 @@ function ConfirmAccessDialogContent({
   confirmLabelKey,
   confirmingLabelKey,
   closeLabelKey,
+  constrainToViewport,
+  className,
+  finalFocus,
+  headerClassName,
+  iconClassName,
+  titleClassName,
   errorTitleKey,
   errorKey,
   mfa,
+  initialMethod = CONFIRM_ACCESS_METHODS.password,
 }: Omit<ConfirmAccessDialogProps, "open">) {
   const [method, setMethod] = useState<ConfirmAccessMethod>(
-    CONFIRM_ACCESS_METHODS.password,
+    initialMethod,
   );
+  const [showPassword, setShowPassword] = useState(false);
   const passwordForm = useForm<ConfirmAccessPasswordValues>({
     resolver: zodResolver(confirmAccessPasswordSchema),
     defaultValues: { password: "" },
@@ -109,6 +118,7 @@ function ConfirmAccessDialogContent({
 
     if (mfa.isEnabled && mfa.isConfigured) {
       otpForm.reset();
+      setShowPassword(false);
       setMethod(CONFIRM_ACCESS_METHODS.otp);
       return;
     }
@@ -121,6 +131,7 @@ function ConfirmAccessDialogContent({
 
   function handleSelectPassword() {
     passwordForm.reset();
+    setShowPassword(false);
     setMethod(CONFIRM_ACCESS_METHODS.password);
   }
 
@@ -159,14 +170,19 @@ function ConfirmAccessDialogContent({
       onSelect: handleSelectPassword,
     });
   }
+  // The opt-in bound lets the dialog header stay visible while long form content scrolls inside the popup.
   return (
-    <DialogContent closeLabel={resolveMessage(appLocale, closeLabelKey)}>
-        <DialogHeader>
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+    <DialogContent
+      className={cn(constrainToViewport ? "max-h-dvh" : undefined, className)}
+      finalFocus={finalFocus}
+      closeLabel={resolveMessage(appLocale, closeLabelKey)}
+    >
+        <DialogHeader className={headerClassName}>
+          <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary", iconClassName)}>
             <LockIcon className="size-5" />
           </div>
           <div className="space-y-1">
-            <DialogTitle>{resolveMessage(appLocale, titleKey)}</DialogTitle>
+            <DialogTitle className={titleClassName}>{resolveMessage(appLocale, titleKey)}</DialogTitle>
             {descriptionKey ? (
               <DialogDescription>
                 {resolveMessage(appLocale, descriptionKey)}
@@ -175,7 +191,13 @@ function ConfirmAccessDialogContent({
           </div>
         </DialogHeader>
 
-        <DialogBody>
+        <DialogBody
+          className={
+            constrainToViewport
+              ? "min-h-0 flex-1 overflow-y-auto"
+              : undefined
+          }
+        >
           <SignedInAccountPanel
             accountLabelKey={accountLabelKey}
             accountHandle={accountHandle}
@@ -197,17 +219,41 @@ function ConfirmAccessDialogContent({
                   >
                     {resolveMessage(appLocale, passwordLabelKey)}
                   </FieldLabel>
-                  <Input
-                    id="confirm-access-password"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder={
-                      passwordPlaceholderKey
-                        ? resolveMessage(appLocale, passwordPlaceholderKey)
-                        : undefined
-                    }
-                    {...passwordForm.register("password")}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="confirm-access-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      className="pr-10"
+                      placeholder={
+                        passwordPlaceholderKey
+                          ? resolveMessage(appLocale, passwordPlaceholderKey)
+                          : undefined
+                      }
+                      {...passwordForm.register("password")}
+                    />
+                    {/* Skip the inline visibility toggle in Tab order so keyboard focus advances directly to the action button. */}
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={resolveMessage(
+                        appLocale,
+                        (showPassword
+                          ? "pages.signIn.hidePassword"
+                          : "pages.signIn.showPassword") as Parameters<
+                          typeof resolveMessage
+                        >[1],
+                      )}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {showPassword ? (
+                        <EyeOffIcon className="size-4" aria-hidden="true" />
+                      ) : (
+                        <EyeIcon className="size-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                   {forgotPasswordHref && forgotPasswordLabelKey ? (
                     <div className="flex justify-end">
                       <Link
@@ -251,15 +297,15 @@ function ConfirmAccessDialogContent({
                   disabled={passwordForm.formState.isSubmitting}
                   aria-busy={passwordForm.formState.isSubmitting}
                 >
-                  {passwordForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     passwordForm.formState.isSubmitting
                       ? confirmingLabelKey
                       : confirmLabelKey,
                   )}
+                  {passwordForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>
@@ -323,15 +369,15 @@ function ConfirmAccessDialogContent({
                   disabled={otpForm.formState.isSubmitting}
                   aria-busy={otpForm.formState.isSubmitting}
                 >
-                  {otpForm.formState.isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
                   {resolveMessage(
                     appLocale,
                     otpForm.formState.isSubmitting
                       ? mfa.verifyingLabelKey
                       : mfa.verifyLabelKey,
                   )}
+                  {otpForm.formState.isSubmitting ? (
+                    <Spinner data-icon="inline-end" aria-hidden="true" />
+                  ) : null}
                 </Button>
               </FieldGroup>
             </form>

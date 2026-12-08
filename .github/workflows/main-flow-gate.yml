@@ -9,10 +9,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: main-flow-gate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   main-flow-gate:
     name: Main Flow Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Validate pull request source
         shell: bash

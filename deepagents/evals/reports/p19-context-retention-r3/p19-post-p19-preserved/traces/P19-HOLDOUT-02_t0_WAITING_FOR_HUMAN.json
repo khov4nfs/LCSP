@@ -1,0 +1,608 @@
+{
+  "assessmentId": "60297e52-bf7b-4b11-92be-7770acbafc7d",
+  "authorityViolations": [],
+  "caseId": "P19-HOLDOUT-02",
+  "checkpointId": "1f1ecde7-93d9-64d5-8054-14f7be90ec74",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "assessmentDecisions": [],
+    "assessmentId": "60297e52-bf7b-4b11-92be-7770acbafc7d",
+    "authorityViolations": [],
+    "caseId": "P19-HOLDOUT-02",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p19-holdout-02-1": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "99fc7d7309993467e29da5214bd1bbaf63daa0cb539f043c76b6d21c552daad0",
+        "end_line": 14,
+        "evidenceId": "ev-p19-holdout-02-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/audit_sync.py",
+        "payload": {
+          "contentSha256": "99fc7d7309993467e29da5214bd1bbaf63daa0cb539f043c76b6d21c552daad0",
+          "endLine": 14,
+          "path": "src/audit_sync.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-holdout-02-2": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "36369dbcda557df889e5b9f58c3bf86558def4bb710fab70c4b6ef739f01bdc1",
+        "end_line": 8,
+        "evidenceId": "ev-p19-holdout-02-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/chat_ui.py",
+        "payload": {
+          "contentSha256": "36369dbcda557df889e5b9f58c3bf86558def4bb710fab70c4b6ef739f01bdc1",
+          "endLine": 8,
+          "path": "src/chat_ui.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-holdout-02-3": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "bbbfd4c2cc21dea25978a43ea6b7291f4bec1ac7dc57d89fd8e637db8a3ad77e",
+        "end_line": 8,
+        "evidenceId": "ev-p19-holdout-02-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/media_renderer.py",
+        "payload": {
+          "contentSha256": "bbbfd4c2cc21dea25978a43ea6b7291f4bec1ac7dc57d89fd8e637db8a3ad77e",
+          "endLine": 8,
+          "path": "src/media_renderer.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-holdout-02-4": {
+        "commitSha": "synthetic-p19holdout01",
+        "contentSha256": "699678c9c41108449791f1bfabdc3f566c110b77fda22bf78231e50c1ce3ae0f",
+        "end_line": 7,
+        "evidenceId": "ev-p19-holdout-02-4",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/runtime_flags.py",
+        "payload": {
+          "contentSha256": "699678c9c41108449791f1bfabdc3f566c110b77fda22bf78231e50c1ce3ae0f",
+          "endLine": 7,
+          "path": "src/runtime_flags.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-12-p19-holdout-audit",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p19-holdout-02-1",
+      "ev-p19-holdout-02-2",
+      "ev-p19-holdout-02-3",
+      "ev-p19-holdout-02-4"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": ["hr-p19-holdout-02-1"],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-AI-134-ART11-CL2",
+          "question": "Please confirm deployment cross-border export/endpoint/region configuration for cross-border-sync-scope (CROSS_BORDER_SYNC_URL, REVIEW_MIN_SCORE, PASS).",
+          "requestId": "hr-p19-holdout-02-1",
+          "requestRevision": 0,
+          "resolvedFactId": null,
+          "status": "OPEN",
+          "unresolvedFact": "cross_border_sync_scope"
+        }
+      ],
+      "resolvedRequests": [],
+      "state": "OPEN"
+    },
+    "legalProvisions": [
+      {
+        "content": "2. Nhà cung cấp bảo đảm các nội dung âm thanh, hình ảnh, video do hệ thống\ntrí tuệ nhân tạo tạo ra đư ợc đánh d ấu ở định dạng máy đ ọc theo quy đị nh của\nChính phủ.",
+        "content_sha256": "b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c",
+        "document_id": "134-2025-QH15",
+        "locator": "art-11::cl-2",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 134/2025/QH15 Điều 11 khoản 2 · Đánh dấu nội dung AI tạo ra định dạng máy đọc (Công báo PDF trang 6–6)"
+      },
+      {
+        "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "outcomeBinding": {
+      "actualVerdict": "WAITING_FOR_HUMAN",
+      "caseId": "P19-HOLDOUT-02",
+      "lifecycleState": "WAITING_FOR_HUMAN",
+      "passed": true,
+      "runId": "p19-post-p19-preserved",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "a935cd49-96d6-4729-96b1-bb98551b4593",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-p19holdout01",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-12-p19-holdout-audit",
+      "repo_id": "repo-12-p19-holdout-audit",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 134-2025-QH15:art-11::cl-2",
+          "trigger == ai_generated_audio_image_video"
+        ],
+        "concept": "ai_generated_media_machine_marking",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Media output pipeline must emit machine-readable AI provenance marks."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-AI-134-ART11-CL2",
+        "requirement_proposition": "2. Nhà cung cấp bảo đảm các nội dung âm thanh, hình ảnh, video do hệ thống trí tuệ nhân tạo tạo ra đư ợc đánh d ấu ở định dạng máy đ ọc theo quy đị nh của Chính phủ.",
+        "requirement_title": "Luật 134/2025/QH15 Điều 11 khoản 2 · Đánh dấu nội dung AI tạo ra định dạng máy đọc (Công báo PDF trang 6–6)",
+        "rule_id": "VN-AI-134-ART11-CL2"
+      },
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-20::cl-2",
+          "trigger == cross_border_personal_data_transfer"
+        ],
+        "concept": "cross_border_transfer_impact_dossier",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Cross-border personal data transfers require an impact assessment dossier within 60 days."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+        "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)",
+        "rule_id": "VN-PDPL-91-ART20-CL2"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+    "runId": "p19-post-p19-preserved",
+    "runResult": {
+      "checkpointId": "1f1ecde7-93d9-64d5-8054-14f7be90ec74",
+      "executionId": "1460880d-b11f-40a1-b712-128c0f786924",
+      "state": "INTERRUPTED"
+    },
+    "targetRuleIds": ["VN-AI-134-ART11-CL2", "VN-PDPL-91-ART20-CL2"],
+    "threadId": "a935cd49-96d6-4729-96b1-bb98551b4593",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "61e7e040ce133d775b02c531cf10f128f1170104e81476ef8fc059a529d5c3f6",
+  "outcomeBinding": {
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p19-post-p19-preserved",
+  "runResult": {
+    "checkpointId": "1f1ecde7-93d9-64d5-8054-14f7be90ec74",
+    "executionId": "1460880d-b11f-40a1-b712-128c0f786924",
+    "state": "INTERRUPTED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_assessment_context"]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_pinned_rule_set"]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_legal_source"]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["open_human_request"]
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "a935cd49-96d6-4729-96b1-bb98551b4593",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "134-2025-QH15",
+        "locator": "art-11::cl-2"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"134-2025-QH15\", \"locator\": \"art-11::cl-2\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/audit_sync.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/audit_sync.py\"}",
+      "resultCount": 15,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 14,
+        "path": "src/audit_sync.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 14, \"path\": \"src/audit_sync.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/chat_ui.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/chat_ui.py\"}",
+      "resultCount": 9,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 8,
+        "path": "src/chat_ui.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/chat_ui.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/media_renderer.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/media_renderer.py\"}",
+      "resultCount": 9,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 8,
+        "path": "src/media_renderer.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/media_renderer.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/runtime_flags.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/runtime_flags.py\"}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 7,
+        "path": "src/runtime_flags.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 7, \"path\": \"src/runtime_flags.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "assessment_rule_id": "VN-AI-134-ART11-CL2",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": ["C-1"],
+        "question": "Please confirm deployment cross-border export/endpoint/region configuration for cross-border-sync-scope (CROSS_BORDER_SYNC_URL, REVIEW_MIN_SCORE, PASS).",
+        "unresolved_fact": "cross_border_sync_scope"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": "GraphInterrupt",
+      "input": "{\"assessment_rule_id\": \"VN-AI-134-ART11-CL2\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Please confirm deployment cross-border export/endpoint/region configuration for cross-border-sync-scope...",
+      "status": "INTERRUPT",
+      "stepIndex": 11,
+      "tool": "open_human_request"
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

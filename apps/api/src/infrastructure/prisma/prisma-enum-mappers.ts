@@ -1,18 +1,48 @@
 import {
+  LegalRelationGranularity as PrismaLegalRelationGranularity,
+  LegalRelationKind as PrismaLegalRelationKind,
+  LegalRelationReviewState as PrismaLegalRelationReviewState,
+  LegalSourceDocumentCorpusRole as PrismaCorpusRole,
+} from "@prisma/client";
+import {
+  LEGAL_RELATION_GRANULARITIES,
+  LEGAL_RELATION_KINDS,
+  LEGAL_RELATION_REVIEW_STATES,
+  LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES as CorpusRoles,
+  type LegalRelationGranularity,
+  type LegalRelationKind,
+  type LegalRelationReviewState,
+  type LegalSourceDocumentCorpusRole,
+} from "@lcsp/contracts/legal-source";
+import {
+  AdmissionFundingPrincipal as PrismaAdmissionFundingPrincipal,
+  AdmissionState as PrismaAdmissionState,
   AuditExportStatus as PrismaAuditExportStatus,
   AuditResourceType as PrismaAuditResourceType,
   AuthBackupEmailPolicy as PrismaAuthBackupEmailPolicy,
   AuthDecision as PrismaAuthDecision,
   AuthPrimaryEmailAddressPolicy as PrismaAuthPrimaryEmailAddressPolicy,
   AuthUserRole as PrismaAuthUserRole,
+  BillingReconciliationState as PrismaBillingReconciliationState,
+  CreditLedgerSource as PrismaCreditLedgerSource,
+  CustomerTariffDraftStatus as PrismaCustomerTariffDraftStatus,
+  LegalSourceDocumentIngestionState as PrismaLegalSourceDocumentIngestionState,
+  LegalSourceDocumentOrigin as PrismaLegalSourceDocumentOrigin,
   LegalSourceLifecycleStatus as PrismaLegalSourceLifecycleStatus,
+  ModelPricingScope as PrismaModelPricingScope,
+  ModelUsageDebitMode as PrismaModelUsageDebitMode,
+  NotificationResolutionState as PrismaNotificationResolutionState,
+  NotificationType as PrismaNotificationType,
   OutboxAggregateType as PrismaOutboxAggregateType,
   OutboxStatus as PrismaOutboxStatus,
+  OutputEvaluationState as PrismaOutputEvaluationState,
+  ProviderCompletionState as PrismaProviderCompletionState,
   CredentialProvider as PrismaCredentialProvider,
   RepositoryConnectionStatus as PrismaRepositoryConnectionStatus,
   RepositoryScanTriggerSource as PrismaRepositoryScanTriggerSource,
   RepositoryScanJobStatus as PrismaRepositoryScanJobStatus,
   RepositorySnapshotStatus as PrismaRepositorySnapshotStatus,
+  TokenBucketPolicy as PrismaTokenBucketPolicy,
 } from "@prisma/client";
 
 import {
@@ -46,9 +76,37 @@ import {
   type RepositorySnapshotStatus,
 } from "@lcsp/contracts/github-integration";
 
-import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
+  LEGAL_SOURCE_DOCUMENT_ORIGINS,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES,
+  type LegalSourceDocumentIngestionState,
+  type LegalSourceDocumentOrigin,
+  type LegalSourceLifecycleStatus,
+} from "@lcsp/contracts/legal-source";
 
-import { type LegalSourceLifecycleStatus } from "@lcsp/contracts/legal-source";
+import {
+  ADMISSION_FUNDING_PRINCIPALS,
+  ADMISSION_STATES,
+  CREDIT_LEDGER_SOURCES,
+  CUSTOMER_TARIFF_DRAFT_STATUSES,
+  MODEL_PRICING_SCOPES,
+  MODEL_USAGE_DEBIT_MODES,
+  OUTPUT_EVALUATION_STATES,
+  PROVIDER_COMPLETION_STATES,
+  RECONCILIATION_CASE_STATES,
+  TOKEN_BUCKET_POLICIES,
+  type AdmissionFundingPrincipal,
+  type AdmissionState,
+  type CreditLedgerSource,
+  type CustomerTariffDraftStatus,
+  type ModelPricingScope,
+  type ModelUsageDebitMode,
+  type OutputEvaluationState,
+  type ProviderCompletionState,
+  type ReconciliationCaseState,
+  type TokenBucketPolicy,
+} from "@lcsp/contracts/billing";
 
 import {
   OUTBOX_AGGREGATE_TYPES,
@@ -56,6 +114,12 @@ import {
   OUTBOX_STATUSES,
   type OutboxStatus,
 } from "@lcsp/contracts/outbox";
+import {
+  NOTIFICATION_RESOLUTION_STATES,
+  NOTIFICATION_TYPES,
+  type NotificationResolutionState,
+  type NotificationType,
+} from "@lcsp/contracts/notifications";
 
 const AUTH_BACKUP_EMAIL_POLICY_TO_PRISMA = {
   [AUTH_BACKUP_EMAIL_POLICIES.allVerified]:
@@ -135,10 +199,13 @@ const AUDIT_RESOURCE_TYPE_TO_PRISMA = {
   [AUDIT_RESOURCE_TYPES.httpRoute]: PrismaAuditResourceType.HTTP_ROUTE,
   [AUDIT_RESOURCE_TYPES.complianceRuleSetVersion]:
     PrismaAuditResourceType.COMPLIANCE_RULE_SET_VERSION,
+  [AUDIT_RESOURCE_TYPES.customerModelTariff]:
+    PrismaAuditResourceType.CUSTOMER_MODEL_TARIFF,
   [AUDIT_RESOURCE_TYPES.legalRequirement]:
     PrismaAuditResourceType.LEGAL_REQUIREMENT,
   [AUDIT_RESOURCE_TYPES.legalSourceVersion]:
     PrismaAuditResourceType.LEGAL_SOURCE_VERSION,
+  [AUDIT_RESOURCE_TYPES.legalSource]: PrismaAuditResourceType.LEGAL_SOURCE,
   [AUDIT_RESOURCE_TYPES.outbox]: PrismaAuditResourceType.OUTBOX,
   [AUDIT_RESOURCE_TYPES.repositoryConnection]:
     PrismaAuditResourceType.REPOSITORY_CONNECTION,
@@ -153,37 +220,48 @@ const AUDIT_RESOURCE_TYPE_TO_PRISMA = {
 const OUTBOX_AGGREGATE_TYPE_TO_PRISMA = {
   [OUTBOX_AGGREGATE_TYPES.billingPayment]:
     PrismaOutboxAggregateType.BILLING_PAYMENT,
+  [OUTBOX_AGGREGATE_TYPES.billingWallet]:
+    PrismaOutboxAggregateType.BILLING_WALLET,
+  [OUTBOX_AGGREGATE_TYPES.customerModelTariff]:
+    PrismaOutboxAggregateType.CUSTOMER_MODEL_TARIFF,
   [OUTBOX_AGGREGATE_TYPES.assessment]: PrismaOutboxAggregateType.ASSESSMENT,
   [OUTBOX_AGGREGATE_TYPES.authUser]: PrismaOutboxAggregateType.AUTH_USER,
   [OUTBOX_AGGREGATE_TYPES.legalSourceVersion]:
     PrismaOutboxAggregateType.LEGAL_SOURCE_VERSION,
+  [OUTBOX_AGGREGATE_TYPES.legalSource]: PrismaOutboxAggregateType.LEGAL_SOURCE,
   [OUTBOX_AGGREGATE_TYPES.complianceRuleSetVersion]:
     PrismaOutboxAggregateType.COMPLIANCE_RULE_SET_VERSION,
   [OUTBOX_AGGREGATE_TYPES.repositoryScanJob]:
     PrismaOutboxAggregateType.REPOSITORY_SCAN_JOB,
   [OUTBOX_AGGREGATE_TYPES.repositorySnapshot]:
     PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT,
+  [OUTBOX_AGGREGATE_TYPES.notification]: PrismaOutboxAggregateType.NOTIFICATION,
 } as const satisfies Record<OutboxAggregateType, PrismaOutboxAggregateType>;
 
 const PRISMA_OUTBOX_AGGREGATE_TYPE_TO_CONTRACT = {
   [PrismaOutboxAggregateType.BILLING_PAYMENT]:
     OUTBOX_AGGREGATE_TYPES.billingPayment,
+  [PrismaOutboxAggregateType.BILLING_WALLET]:
+    OUTBOX_AGGREGATE_TYPES.billingWallet,
+  [PrismaOutboxAggregateType.CUSTOMER_MODEL_TARIFF]:
+    OUTBOX_AGGREGATE_TYPES.customerModelTariff,
   [PrismaOutboxAggregateType.ASSESSMENT]: OUTBOX_AGGREGATE_TYPES.assessment,
   [PrismaOutboxAggregateType.AUTH_USER]: OUTBOX_AGGREGATE_TYPES.authUser,
   [PrismaOutboxAggregateType.LEGAL_SOURCE_VERSION]:
     OUTBOX_AGGREGATE_TYPES.legalSourceVersion,
+  [PrismaOutboxAggregateType.LEGAL_SOURCE]: OUTBOX_AGGREGATE_TYPES.legalSource,
   [PrismaOutboxAggregateType.COMPLIANCE_RULE_SET_VERSION]:
     OUTBOX_AGGREGATE_TYPES.complianceRuleSetVersion,
   [PrismaOutboxAggregateType.REPOSITORY_SCAN_JOB]:
     OUTBOX_AGGREGATE_TYPES.repositoryScanJob,
   [PrismaOutboxAggregateType.REPOSITORY_SNAPSHOT]:
     OUTBOX_AGGREGATE_TYPES.repositorySnapshot,
-} as const satisfies Partial<
-  Record<PrismaOutboxAggregateType, OutboxAggregateType>
->;
+  [PrismaOutboxAggregateType.NOTIFICATION]: OUTBOX_AGGREGATE_TYPES.notification,
+} as const satisfies Record<PrismaOutboxAggregateType, OutboxAggregateType>;
 
 const OUTBOX_STATUS_TO_PRISMA = {
   [OUTBOX_STATUSES.pending]: PrismaOutboxStatus.PENDING,
+  [OUTBOX_STATUSES.ownedPending]: PrismaOutboxStatus.OWNED_PENDING,
   [OUTBOX_STATUSES.published]: PrismaOutboxStatus.PUBLISHED,
   [OUTBOX_STATUSES.failed]: PrismaOutboxStatus.FAILED,
   [OUTBOX_STATUSES.dlq]: PrismaOutboxStatus.DLQ,
@@ -192,6 +270,7 @@ const OUTBOX_STATUS_TO_PRISMA = {
 
 const PRISMA_OUTBOX_STATUS_TO_CONTRACT = {
   [PrismaOutboxStatus.PENDING]: OUTBOX_STATUSES.pending,
+  [PrismaOutboxStatus.OWNED_PENDING]: OUTBOX_STATUSES.ownedPending,
   [PrismaOutboxStatus.PUBLISHED]: OUTBOX_STATUSES.published,
   [PrismaOutboxStatus.FAILED]: OUTBOX_STATUSES.failed,
   [PrismaOutboxStatus.DLQ]: OUTBOX_STATUSES.dlq,
@@ -329,6 +408,78 @@ export function fromPrismaLegalSourceLifecycleStatus(
   status: PrismaLegalSourceLifecycleStatus,
 ): LegalSourceLifecycleStatus {
   return PRISMA_LEGAL_SOURCE_LIFECYCLE_STATUS_TO_CONTRACT[status];
+}
+
+const LEGAL_RELATION_KIND_TO_PRISMA = {
+  [LEGAL_RELATION_KINDS.LEGAL_BASIS]: PrismaLegalRelationKind.LEGAL_BASIS,
+  [LEGAL_RELATION_KINDS.IMPLEMENTS]: PrismaLegalRelationKind.IMPLEMENTS,
+  [LEGAL_RELATION_KINDS.AMENDS]: PrismaLegalRelationKind.AMENDS,
+  [LEGAL_RELATION_KINDS.REPEALS]: PrismaLegalRelationKind.REPEALS,
+  [LEGAL_RELATION_KINDS.REPLACES]: PrismaLegalRelationKind.REPLACES,
+  [LEGAL_RELATION_KINDS.CITES]: PrismaLegalRelationKind.CITES,
+} as const satisfies Record<LegalRelationKind, PrismaLegalRelationKind>;
+
+const LEGAL_RELATION_GRANULARITY_TO_PRISMA = {
+  [LEGAL_RELATION_GRANULARITIES.PROVISION]:
+    PrismaLegalRelationGranularity.PROVISION,
+  [LEGAL_RELATION_GRANULARITIES.PHRASE]: PrismaLegalRelationGranularity.PHRASE,
+} as const satisfies Record<
+  LegalRelationGranularity,
+  PrismaLegalRelationGranularity
+>;
+
+const LEGAL_RELATION_REVIEW_STATE_TO_PRISMA = {
+  [LEGAL_RELATION_REVIEW_STATES.SUGGESTED]:
+    PrismaLegalRelationReviewState.SUGGESTED,
+  [LEGAL_RELATION_REVIEW_STATES.CONFIRMED]:
+    PrismaLegalRelationReviewState.CONFIRMED,
+  [LEGAL_RELATION_REVIEW_STATES.REJECTED]:
+    PrismaLegalRelationReviewState.REJECTED,
+} as const satisfies Record<
+  LegalRelationReviewState,
+  PrismaLegalRelationReviewState
+>;
+
+/** Maps a legal relation kind from the contract layer to Prisma. @param kind - Contract relation kind. @returns Prisma relation kind. */
+export function toPrismaLegalRelationKind(
+  kind: LegalRelationKind,
+): PrismaLegalRelationKind {
+  return LEGAL_RELATION_KIND_TO_PRISMA[kind];
+}
+
+/** Maps a legal relation kind from Prisma to the contract layer. @param kind - Prisma relation kind. @returns Contract relation kind. */
+export function fromPrismaLegalRelationKind(
+  kind: PrismaLegalRelationKind,
+): LegalRelationKind {
+  return LEGAL_RELATION_KINDS[kind];
+}
+
+/** Maps a legal relation granularity from the contract layer to Prisma. @param granularity - Contract granularity. @returns Prisma granularity. */
+export function toPrismaLegalRelationGranularity(
+  granularity: LegalRelationGranularity,
+): PrismaLegalRelationGranularity {
+  return LEGAL_RELATION_GRANULARITY_TO_PRISMA[granularity];
+}
+
+/** Maps a legal relation granularity from Prisma to the contract layer. @param granularity - Prisma granularity. @returns Contract granularity. */
+export function fromPrismaLegalRelationGranularity(
+  granularity: PrismaLegalRelationGranularity,
+): LegalRelationGranularity {
+  return LEGAL_RELATION_GRANULARITIES[granularity];
+}
+
+/** Maps a legal relation review state from the contract layer to Prisma. @param state - Contract review state. @returns Prisma review state. */
+export function toPrismaLegalRelationReviewState(
+  state: LegalRelationReviewState,
+): PrismaLegalRelationReviewState {
+  return LEGAL_RELATION_REVIEW_STATE_TO_PRISMA[state];
+}
+
+/** Maps a legal relation review state from Prisma to the contract layer. @param state - Prisma review state. @returns Contract review state. */
+export function fromPrismaLegalRelationReviewState(
+  state: PrismaLegalRelationReviewState,
+): LegalRelationReviewState {
+  return LEGAL_RELATION_REVIEW_STATES[state];
 }
 
 /** Maps audit-export status from the contract layer to Prisma. @param status - Contract audit-export status. @returns Prisma audit-export status. */
@@ -476,34 +627,726 @@ export function fromPrismaRepositoryScanTriggerSource(
   return PRISMA_REPOSITORY_SCAN_TRIGGER_SOURCE_TO_CONTRACT[source];
 }
 
+const CREDENTIAL_PROVIDER_TO_PRISMA = {
+  [CREDENTIAL_PROVIDERS.github]: PrismaCredentialProvider.GITHUB,
+  [CREDENTIAL_PROVIDERS.gitlab]: PrismaCredentialProvider.GITLAB,
+  [CREDENTIAL_PROVIDERS.bitbucket]: PrismaCredentialProvider.BITBUCKET,
+  [CREDENTIAL_PROVIDERS.azureDevOps]: PrismaCredentialProvider.AZURE_DEVOPS,
+} as const satisfies Record<CredentialProvider, PrismaCredentialProvider>;
+
+const PRISMA_CREDENTIAL_PROVIDER_TO_CONTRACT = {
+  [PrismaCredentialProvider.GITHUB]: CREDENTIAL_PROVIDERS.github,
+  [PrismaCredentialProvider.GITLAB]: CREDENTIAL_PROVIDERS.gitlab,
+  [PrismaCredentialProvider.BITBUCKET]: CREDENTIAL_PROVIDERS.bitbucket,
+  [PrismaCredentialProvider.AZURE_DEVOPS]: CREDENTIAL_PROVIDERS.azureDevOps,
+} as const satisfies Record<PrismaCredentialProvider, CredentialProvider>;
+
 /** Maps credential provider from the contract layer to Prisma. @param provider - Contract credential provider. @returns Prisma credential provider. */
 export function toPrismaCredentialProvider(
   provider: CredentialProvider,
 ): PrismaCredentialProvider {
-  switch (provider) {
-    case CREDENTIAL_PROVIDERS.gitlab:
-      return PrismaCredentialProvider.GITLAB;
-    case CREDENTIAL_PROVIDERS.bitbucket:
-      return PrismaCredentialProvider.BITBUCKET;
-    case CREDENTIAL_PROVIDERS.azureDevOps:
-      return PrismaCredentialProvider.AZURE_DEVOPS;
-    default:
-      return PrismaCredentialProvider.GITHUB;
+  const mapped = CREDENTIAL_PROVIDER_TO_PRISMA[provider];
+  if (!mapped) {
+    throw new Error(`Unsupported credential provider: ${provider}`);
   }
+  return mapped;
 }
 
 /** Maps credential provider from Prisma to the contract layer. @param provider - Prisma credential provider. @returns Contract credential provider. */
 export function fromPrismaCredentialProvider(
   provider: PrismaCredentialProvider,
 ): CredentialProvider {
-  switch (provider) {
-    case PrismaCredentialProvider.GITLAB:
-      return CREDENTIAL_PROVIDERS.gitlab;
-    case PrismaCredentialProvider.BITBUCKET:
-      return CREDENTIAL_PROVIDERS.bitbucket;
-    case PrismaCredentialProvider.AZURE_DEVOPS:
-      return CREDENTIAL_PROVIDERS.azureDevOps;
-    default:
-      return CREDENTIAL_PROVIDERS.github;
+  const mapped = PRISMA_CREDENTIAL_PROVIDER_TO_CONTRACT[provider];
+  if (!mapped) {
+    throw new Error(`Unsupported Prisma credential provider: ${provider}`);
   }
+  return mapped;
+}
+
+const LEGAL_SOURCE_DOCUMENT_ORIGIN_TO_PRISMA = {
+  [LEGAL_SOURCE_DOCUMENT_ORIGINS.UPLOAD]:
+    PrismaLegalSourceDocumentOrigin.UPLOAD,
+  [LEGAL_SOURCE_DOCUMENT_ORIGINS.URL_IMPORT]:
+    PrismaLegalSourceDocumentOrigin.URL_IMPORT,
+  [LEGAL_SOURCE_DOCUMENT_ORIGINS.MIGRATED]:
+    PrismaLegalSourceDocumentOrigin.MIGRATED,
+} as const satisfies Record<
+  LegalSourceDocumentOrigin,
+  PrismaLegalSourceDocumentOrigin
+>;
+
+const PRISMA_LEGAL_SOURCE_DOCUMENT_ORIGIN_TO_CONTRACT = {
+  [PrismaLegalSourceDocumentOrigin.UPLOAD]:
+    LEGAL_SOURCE_DOCUMENT_ORIGINS.UPLOAD,
+  [PrismaLegalSourceDocumentOrigin.URL_IMPORT]:
+    LEGAL_SOURCE_DOCUMENT_ORIGINS.URL_IMPORT,
+  [PrismaLegalSourceDocumentOrigin.MIGRATED]:
+    LEGAL_SOURCE_DOCUMENT_ORIGINS.MIGRATED,
+} as const satisfies Record<
+  PrismaLegalSourceDocumentOrigin,
+  LegalSourceDocumentOrigin
+>;
+
+const LEGAL_SOURCE_DOCUMENT_INGESTION_STATE_TO_PRISMA = {
+  [LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PENDING]:
+    PrismaLegalSourceDocumentIngestionState.PENDING,
+  [LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PROCESSING]:
+    PrismaLegalSourceDocumentIngestionState.PROCESSING,
+  [LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.READY]:
+    PrismaLegalSourceDocumentIngestionState.READY,
+  [LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.FAILED]:
+    PrismaLegalSourceDocumentIngestionState.FAILED,
+} as const satisfies Record<
+  LegalSourceDocumentIngestionState,
+  PrismaLegalSourceDocumentIngestionState
+>;
+
+const PRISMA_LEGAL_SOURCE_DOCUMENT_INGESTION_STATE_TO_CONTRACT = {
+  [PrismaLegalSourceDocumentIngestionState.PENDING]:
+    LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PENDING,
+  [PrismaLegalSourceDocumentIngestionState.PROCESSING]:
+    LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PROCESSING,
+  [PrismaLegalSourceDocumentIngestionState.READY]:
+    LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.READY,
+  [PrismaLegalSourceDocumentIngestionState.FAILED]:
+    LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.FAILED,
+} as const satisfies Record<
+  PrismaLegalSourceDocumentIngestionState,
+  LegalSourceDocumentIngestionState
+>;
+
+/** Maps a managed document's origin from the contract layer to Prisma. */
+export function toPrismaLegalSourceDocumentOrigin(
+  origin: LegalSourceDocumentOrigin,
+): PrismaLegalSourceDocumentOrigin {
+  return LEGAL_SOURCE_DOCUMENT_ORIGIN_TO_PRISMA[origin];
+}
+
+/** Maps a managed document's origin from Prisma to the contract layer. */
+export function fromPrismaLegalSourceDocumentOrigin(
+  origin: PrismaLegalSourceDocumentOrigin,
+): LegalSourceDocumentOrigin {
+  return PRISMA_LEGAL_SOURCE_DOCUMENT_ORIGIN_TO_CONTRACT[origin];
+}
+
+/** Maps a document ingestion state from the contract layer to Prisma. */
+export function toPrismaLegalSourceDocumentIngestionState(
+  state: LegalSourceDocumentIngestionState,
+): PrismaLegalSourceDocumentIngestionState {
+  return LEGAL_SOURCE_DOCUMENT_INGESTION_STATE_TO_PRISMA[state];
+}
+
+/** Maps a document ingestion state from Prisma to the contract layer. */
+export function fromPrismaLegalSourceDocumentIngestionState(
+  state: PrismaLegalSourceDocumentIngestionState,
+): LegalSourceDocumentIngestionState {
+  return PRISMA_LEGAL_SOURCE_DOCUMENT_INGESTION_STATE_TO_CONTRACT[state];
+}
+
+const LEGAL_SOURCE_DOCUMENT_CORPUS_ROLE_TO_PRISMA = {
+  [CorpusRoles.OPERATIVE]: PrismaCorpusRole.OPERATIVE,
+  [CorpusRoles.REFERENCE_ONLY]: PrismaCorpusRole.REFERENCE_ONLY,
+} as const satisfies Record<LegalSourceDocumentCorpusRole, PrismaCorpusRole>;
+
+const PRISMA_LEGAL_SOURCE_DOCUMENT_CORPUS_ROLE_TO_CONTRACT = {
+  [PrismaCorpusRole.OPERATIVE]: CorpusRoles.OPERATIVE,
+  [PrismaCorpusRole.REFERENCE_ONLY]: CorpusRoles.REFERENCE_ONLY,
+} as const satisfies Record<PrismaCorpusRole, LegalSourceDocumentCorpusRole>;
+
+/** Maps legal source document corpus role from the contract layer to Prisma. */
+export function toPrismaLegalSourceDocumentCorpusRole(
+  role: LegalSourceDocumentCorpusRole,
+): PrismaCorpusRole {
+  const mapped = LEGAL_SOURCE_DOCUMENT_CORPUS_ROLE_TO_PRISMA[role];
+  if (!mapped) {
+    throw new Error(`Unsupported legal source document corpus role: ${role}`);
+  }
+  return mapped;
+}
+
+/** Maps legal source document corpus role from Prisma to the contract layer. */
+export function fromPrismaLegalSourceDocumentCorpusRole(
+  role: PrismaCorpusRole,
+): LegalSourceDocumentCorpusRole {
+  const mapped = PRISMA_LEGAL_SOURCE_DOCUMENT_CORPUS_ROLE_TO_CONTRACT[role];
+  if (!mapped) {
+    throw new Error(
+      `Unsupported Prisma legal source document corpus role: ${role}`,
+    );
+  }
+  return mapped;
+}
+
+// ---------------------------------------------------------------------------
+// WP8 Direct-Credit Pricing, Admission, Usage Receipt & Evaluation Mappers
+// Why: Keep Prisma enum representations isolated at the persistence boundary so
+// domain services and controllers strictly consume canonical @lcsp/contracts
+// `as const` types without leaking Prisma enums across layers, while preventing
+// prototype-chain lookups (e.g. "toString", "constructor", "__proto__") from
+// failing open when untrusted runtime strings reach a mapper.
+// How: Exhaustive `satisfies Record<...>` lookup tables map bijectively between
+// `@lcsp/contracts/billing` and `@prisma/client`, and `mapEnumValue` checks
+// `typeof value === "string" && Object.hasOwn(lookup, value)` before indexing.
+// Invariants: All mapped values use SCREAMING_SNAKE_CASE, 1:1 round-trip
+// parity is verified by `prisma-enum-mappers.spec.ts`, and prototype keys
+// always throw explicit Errors.
+// ---------------------------------------------------------------------------
+
+/**
+ * Why: Plain object indexing (`lookup[key]`) resolves `Object.prototype` properties
+ * such as `"toString"`, `"constructor"`, `"valueOf"`, and `"__proto__"` as truthy.
+ * How: Require a string key and `Object.hasOwn(lookup, value)` before returning the
+ * mapped enum value; otherwise throw a descriptive Error.
+ * Invariants: Never returns inherited prototype methods or undefined values.
+ */
+function mapEnumValue<K extends string, V>(
+  lookup: Record<K, V>,
+  value: unknown,
+  errorLabel: string,
+): V {
+  if (typeof value !== "string" || !Object.hasOwn(lookup, value)) {
+    throw new Error(`${errorLabel}: ${String(value)}`);
+  }
+  return lookup[value as K];
+}
+
+const MODEL_PRICING_SCOPE_TO_PRISMA = {
+  [MODEL_PRICING_SCOPES.exactModel]: PrismaModelPricingScope.EXACT_MODEL,
+  [MODEL_PRICING_SCOPES.providerDefault]:
+    PrismaModelPricingScope.PROVIDER_DEFAULT,
+  [MODEL_PRICING_SCOPES.globalDefault]: PrismaModelPricingScope.GLOBAL_DEFAULT,
+} as const satisfies Record<ModelPricingScope, PrismaModelPricingScope>;
+
+const PRISMA_MODEL_PRICING_SCOPE_TO_CONTRACT = {
+  [PrismaModelPricingScope.EXACT_MODEL]: MODEL_PRICING_SCOPES.exactModel,
+  [PrismaModelPricingScope.PROVIDER_DEFAULT]:
+    MODEL_PRICING_SCOPES.providerDefault,
+  [PrismaModelPricingScope.GLOBAL_DEFAULT]: MODEL_PRICING_SCOPES.globalDefault,
+} as const satisfies Record<PrismaModelPricingScope, ModelPricingScope>;
+
+/** Maps model pricing scope from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaModelPricingScope(
+  scope: ModelPricingScope,
+): PrismaModelPricingScope {
+  return mapEnumValue(
+    MODEL_PRICING_SCOPE_TO_PRISMA,
+    scope,
+    "Unsupported model pricing scope",
+  );
+}
+
+/** Maps model pricing scope from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaModelPricingScope(
+  scope: PrismaModelPricingScope,
+): ModelPricingScope {
+  return mapEnumValue(
+    PRISMA_MODEL_PRICING_SCOPE_TO_CONTRACT,
+    scope,
+    "Unsupported Prisma model pricing scope",
+  );
+}
+
+const TOKEN_BUCKET_POLICY_TO_PRISMA = {
+  [TOKEN_BUCKET_POLICIES.separateRate]: PrismaTokenBucketPolicy.SEPARATE_RATE,
+  [TOKEN_BUCKET_POLICIES.useOutputRate]:
+    PrismaTokenBucketPolicy.USE_OUTPUT_RATE,
+  [TOKEN_BUCKET_POLICIES.includedInOutput]:
+    PrismaTokenBucketPolicy.INCLUDED_IN_OUTPUT,
+  [TOKEN_BUCKET_POLICIES.unsupported]: PrismaTokenBucketPolicy.UNSUPPORTED,
+} as const satisfies Record<TokenBucketPolicy, PrismaTokenBucketPolicy>;
+
+const PRISMA_TOKEN_BUCKET_POLICY_TO_CONTRACT = {
+  [PrismaTokenBucketPolicy.SEPARATE_RATE]: TOKEN_BUCKET_POLICIES.separateRate,
+  [PrismaTokenBucketPolicy.USE_OUTPUT_RATE]:
+    TOKEN_BUCKET_POLICIES.useOutputRate,
+  [PrismaTokenBucketPolicy.INCLUDED_IN_OUTPUT]:
+    TOKEN_BUCKET_POLICIES.includedInOutput,
+  [PrismaTokenBucketPolicy.UNSUPPORTED]: TOKEN_BUCKET_POLICIES.unsupported,
+} as const satisfies Record<PrismaTokenBucketPolicy, TokenBucketPolicy>;
+
+/** Maps token-bucket billing policy from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaTokenBucketPolicy(
+  policy: TokenBucketPolicy,
+): PrismaTokenBucketPolicy {
+  return mapEnumValue(
+    TOKEN_BUCKET_POLICY_TO_PRISMA,
+    policy,
+    "Unsupported token bucket policy",
+  );
+}
+
+/** Maps token-bucket billing policy from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaTokenBucketPolicy(
+  policy: PrismaTokenBucketPolicy,
+): TokenBucketPolicy {
+  return mapEnumValue(
+    PRISMA_TOKEN_BUCKET_POLICY_TO_CONTRACT,
+    policy,
+    "Unsupported Prisma token bucket policy",
+  );
+}
+
+const MODEL_USAGE_DEBIT_MODE_TO_PRISMA = {
+  [MODEL_USAGE_DEBIT_MODES.OFF]: PrismaModelUsageDebitMode.OFF,
+  [MODEL_USAGE_DEBIT_MODES.SHADOW]: PrismaModelUsageDebitMode.SHADOW,
+  [MODEL_USAGE_DEBIT_MODES.ON]: PrismaModelUsageDebitMode.ON,
+} as const satisfies Record<ModelUsageDebitMode, PrismaModelUsageDebitMode>;
+
+const PRISMA_MODEL_USAGE_DEBIT_MODE_TO_CONTRACT = {
+  [PrismaModelUsageDebitMode.OFF]: MODEL_USAGE_DEBIT_MODES.OFF,
+  [PrismaModelUsageDebitMode.SHADOW]: MODEL_USAGE_DEBIT_MODES.SHADOW,
+  [PrismaModelUsageDebitMode.ON]: MODEL_USAGE_DEBIT_MODES.ON,
+} as const satisfies Record<PrismaModelUsageDebitMode, ModelUsageDebitMode>;
+
+/** Maps model-usage debit rollout mode from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaModelUsageDebitMode(
+  mode: ModelUsageDebitMode,
+): PrismaModelUsageDebitMode {
+  return mapEnumValue(
+    MODEL_USAGE_DEBIT_MODE_TO_PRISMA,
+    mode,
+    "Unsupported model usage debit mode",
+  );
+}
+
+/** Maps model-usage debit rollout mode from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaModelUsageDebitMode(
+  mode: PrismaModelUsageDebitMode,
+): ModelUsageDebitMode {
+  return mapEnumValue(
+    PRISMA_MODEL_USAGE_DEBIT_MODE_TO_CONTRACT,
+    mode,
+    "Unsupported Prisma model usage debit mode",
+  );
+}
+
+const ADMISSION_FUNDING_PRINCIPAL_TO_PRISMA = {
+  [ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET]:
+    PrismaAdmissionFundingPrincipal.CUSTOMER_WALLET,
+  [ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED]:
+    PrismaAdmissionFundingPrincipal.PLATFORM_SPONSORED,
+  // Preserve admin attribution across the Prisma persistence boundary.
+  [ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED]:
+    PrismaAdmissionFundingPrincipal.ADMIN_METERED,
+} as const satisfies Record<
+  AdmissionFundingPrincipal,
+  PrismaAdmissionFundingPrincipal
+>;
+
+const PRISMA_ADMISSION_FUNDING_PRINCIPAL_TO_CONTRACT = {
+  [PrismaAdmissionFundingPrincipal.CUSTOMER_WALLET]:
+    ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET,
+  [PrismaAdmissionFundingPrincipal.PLATFORM_SPONSORED]:
+    ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+  // Restore the shared funding value for callers reading an admin admission.
+  [PrismaAdmissionFundingPrincipal.ADMIN_METERED]:
+    ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED,
+} as const satisfies Record<
+  PrismaAdmissionFundingPrincipal,
+  AdmissionFundingPrincipal
+>;
+
+/** Maps admission funding principal from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaAdmissionFundingPrincipal(
+  principal: AdmissionFundingPrincipal,
+): PrismaAdmissionFundingPrincipal {
+  return mapEnumValue(
+    ADMISSION_FUNDING_PRINCIPAL_TO_PRISMA,
+    principal,
+    "Unsupported admission funding principal",
+  );
+}
+
+/** Maps admission funding principal from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaAdmissionFundingPrincipal(
+  principal: PrismaAdmissionFundingPrincipal,
+): AdmissionFundingPrincipal {
+  return mapEnumValue(
+    PRISMA_ADMISSION_FUNDING_PRINCIPAL_TO_CONTRACT,
+    principal,
+    "Unsupported Prisma admission funding principal",
+  );
+}
+
+const ADMISSION_STATE_TO_PRISMA = {
+  [ADMISSION_STATES.REQUESTED]: PrismaAdmissionState.REQUESTED,
+  [ADMISSION_STATES.ADMITTED]: PrismaAdmissionState.ADMITTED,
+  [ADMISSION_STATES.REJECTED]: PrismaAdmissionState.REJECTED,
+  [ADMISSION_STATES.IN_FLIGHT]: PrismaAdmissionState.IN_FLIGHT,
+  [ADMISSION_STATES.EXPIRED]: PrismaAdmissionState.EXPIRED,
+  [ADMISSION_STATES.REVOKED]: PrismaAdmissionState.REVOKED,
+  [ADMISSION_STATES.DISPATCH_UNKNOWN]: PrismaAdmissionState.DISPATCH_UNKNOWN,
+  [ADMISSION_STATES.OUTCOME_UNKNOWN]: PrismaAdmissionState.OUTCOME_UNKNOWN,
+  [ADMISSION_STATES.CONFIRMED_NO_USAGE]:
+    PrismaAdmissionState.CONFIRMED_NO_USAGE,
+  [ADMISSION_STATES.SETTLED]: PrismaAdmissionState.SETTLED,
+  // Preserve the distinction between completed provider work and an actual settled charge.
+  [ADMISSION_STATES.PRICING_PENDING]: PrismaAdmissionState.PRICING_PENDING,
+  [ADMISSION_STATES.USAGE_PENDING]: PrismaAdmissionState.USAGE_PENDING,
+  [ADMISSION_STATES.BILLING_INTEGRITY_REVIEW]:
+    PrismaAdmissionState.BILLING_INTEGRITY_REVIEW,
+  [ADMISSION_STATES.COMPENSATED]: PrismaAdmissionState.COMPENSATED,
+} as const satisfies Record<AdmissionState, PrismaAdmissionState>;
+
+const PRISMA_ADMISSION_STATE_TO_CONTRACT = {
+  [PrismaAdmissionState.REQUESTED]: ADMISSION_STATES.REQUESTED,
+  [PrismaAdmissionState.ADMITTED]: ADMISSION_STATES.ADMITTED,
+  [PrismaAdmissionState.REJECTED]: ADMISSION_STATES.REJECTED,
+  [PrismaAdmissionState.IN_FLIGHT]: ADMISSION_STATES.IN_FLIGHT,
+  [PrismaAdmissionState.EXPIRED]: ADMISSION_STATES.EXPIRED,
+  [PrismaAdmissionState.REVOKED]: ADMISSION_STATES.REVOKED,
+  [PrismaAdmissionState.DISPATCH_UNKNOWN]: ADMISSION_STATES.DISPATCH_UNKNOWN,
+  [PrismaAdmissionState.OUTCOME_UNKNOWN]: ADMISSION_STATES.OUTCOME_UNKNOWN,
+  [PrismaAdmissionState.CONFIRMED_NO_USAGE]:
+    ADMISSION_STATES.CONFIRMED_NO_USAGE,
+  [PrismaAdmissionState.SETTLED]: ADMISSION_STATES.SETTLED,
+  [PrismaAdmissionState.PRICING_PENDING]: ADMISSION_STATES.PRICING_PENDING,
+  [PrismaAdmissionState.USAGE_PENDING]: ADMISSION_STATES.USAGE_PENDING,
+  [PrismaAdmissionState.BILLING_INTEGRITY_REVIEW]:
+    ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
+  [PrismaAdmissionState.COMPENSATED]: ADMISSION_STATES.COMPENSATED,
+} as const satisfies Record<PrismaAdmissionState, AdmissionState>;
+
+/** Maps billable invocation admission state from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaAdmissionState(
+  state: AdmissionState,
+): PrismaAdmissionState {
+  return mapEnumValue(
+    ADMISSION_STATE_TO_PRISMA,
+    state,
+    "Unsupported admission state",
+  );
+}
+
+/** Maps billable invocation admission state from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaAdmissionState(
+  state: PrismaAdmissionState,
+): AdmissionState {
+  return mapEnumValue(
+    PRISMA_ADMISSION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma admission state",
+  );
+}
+
+const PROVIDER_COMPLETION_STATE_TO_PRISMA = {
+  [PROVIDER_COMPLETION_STATES.COMPLETED]:
+    PrismaProviderCompletionState.COMPLETED,
+  [PROVIDER_COMPLETION_STATES.MAX_TOKENS]:
+    PrismaProviderCompletionState.MAX_TOKENS,
+  [PROVIDER_COMPLETION_STATES.TRUNCATED]:
+    PrismaProviderCompletionState.TRUNCATED,
+  [PROVIDER_COMPLETION_STATES.FAILED]: PrismaProviderCompletionState.FAILED,
+  [PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN]:
+    PrismaProviderCompletionState.OUTCOME_UNKNOWN,
+} as const satisfies Record<
+  ProviderCompletionState,
+  PrismaProviderCompletionState
+>;
+
+const PRISMA_PROVIDER_COMPLETION_STATE_TO_CONTRACT = {
+  [PrismaProviderCompletionState.COMPLETED]:
+    PROVIDER_COMPLETION_STATES.COMPLETED,
+  [PrismaProviderCompletionState.MAX_TOKENS]:
+    PROVIDER_COMPLETION_STATES.MAX_TOKENS,
+  [PrismaProviderCompletionState.TRUNCATED]:
+    PROVIDER_COMPLETION_STATES.TRUNCATED,
+  [PrismaProviderCompletionState.FAILED]: PROVIDER_COMPLETION_STATES.FAILED,
+  [PrismaProviderCompletionState.OUTCOME_UNKNOWN]:
+    PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
+} as const satisfies Record<
+  PrismaProviderCompletionState,
+  ProviderCompletionState
+>;
+
+/** Maps provider completion state from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaProviderCompletionState(
+  state: ProviderCompletionState,
+): PrismaProviderCompletionState {
+  return mapEnumValue(
+    PROVIDER_COMPLETION_STATE_TO_PRISMA,
+    state,
+    "Unsupported provider completion state",
+  );
+}
+
+/** Maps provider completion state from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaProviderCompletionState(
+  state: PrismaProviderCompletionState,
+): ProviderCompletionState {
+  return mapEnumValue(
+    PRISMA_PROVIDER_COMPLETION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma provider completion state",
+  );
+}
+
+const OUTPUT_EVALUATION_STATE_TO_PRISMA = {
+  [OUTPUT_EVALUATION_STATES.ACCEPTED]: PrismaOutputEvaluationState.ACCEPTED,
+  [OUTPUT_EVALUATION_STATES.SCHEMA_INVALID]:
+    PrismaOutputEvaluationState.SCHEMA_INVALID,
+  [OUTPUT_EVALUATION_STATES.DOMAIN_REJECTED]:
+    PrismaOutputEvaluationState.DOMAIN_REJECTED,
+  [OUTPUT_EVALUATION_STATES.NOT_EVALUATED]:
+    PrismaOutputEvaluationState.NOT_EVALUATED,
+} as const satisfies Record<OutputEvaluationState, PrismaOutputEvaluationState>;
+
+const PRISMA_OUTPUT_EVALUATION_STATE_TO_CONTRACT = {
+  [PrismaOutputEvaluationState.ACCEPTED]: OUTPUT_EVALUATION_STATES.ACCEPTED,
+  [PrismaOutputEvaluationState.SCHEMA_INVALID]:
+    OUTPUT_EVALUATION_STATES.SCHEMA_INVALID,
+  [PrismaOutputEvaluationState.DOMAIN_REJECTED]:
+    OUTPUT_EVALUATION_STATES.DOMAIN_REJECTED,
+  [PrismaOutputEvaluationState.NOT_EVALUATED]:
+    OUTPUT_EVALUATION_STATES.NOT_EVALUATED,
+} as const satisfies Record<PrismaOutputEvaluationState, OutputEvaluationState>;
+
+/** Maps output evaluation state from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaOutputEvaluationState(
+  state: OutputEvaluationState,
+): PrismaOutputEvaluationState {
+  return mapEnumValue(
+    OUTPUT_EVALUATION_STATE_TO_PRISMA,
+    state,
+    "Unsupported output evaluation state",
+  );
+}
+
+/** Maps output evaluation state from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaOutputEvaluationState(
+  state: PrismaOutputEvaluationState,
+): OutputEvaluationState {
+  return mapEnumValue(
+    PRISMA_OUTPUT_EVALUATION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma output evaluation state",
+  );
+}
+
+const CREDIT_LEDGER_SOURCE_TO_PRISMA = {
+  [CREDIT_LEDGER_SOURCES.BILLING_ORDER_CREDIT]:
+    PrismaCreditLedgerSource.BILLING_ORDER_CREDIT,
+  [CREDIT_LEDGER_SOURCES.MODEL_USAGE_DEBIT]:
+    PrismaCreditLedgerSource.MODEL_USAGE_DEBIT,
+  [CREDIT_LEDGER_SOURCES.COMPENSATION]: PrismaCreditLedgerSource.COMPENSATION,
+  [CREDIT_LEDGER_SOURCES.GOODWILL_CREDIT]:
+    PrismaCreditLedgerSource.GOODWILL_CREDIT,
+} as const satisfies Record<CreditLedgerSource, PrismaCreditLedgerSource>;
+
+const PRISMA_CREDIT_LEDGER_SOURCE_TO_CONTRACT = {
+  [PrismaCreditLedgerSource.BILLING_ORDER_CREDIT]:
+    CREDIT_LEDGER_SOURCES.BILLING_ORDER_CREDIT,
+  [PrismaCreditLedgerSource.MODEL_USAGE_DEBIT]:
+    CREDIT_LEDGER_SOURCES.MODEL_USAGE_DEBIT,
+  [PrismaCreditLedgerSource.COMPENSATION]: CREDIT_LEDGER_SOURCES.COMPENSATION,
+  [PrismaCreditLedgerSource.GOODWILL_CREDIT]:
+    CREDIT_LEDGER_SOURCES.GOODWILL_CREDIT,
+} as const satisfies Record<PrismaCreditLedgerSource, CreditLedgerSource>;
+
+/** Maps credit ledger source from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaCreditLedgerSource(
+  source: CreditLedgerSource,
+): PrismaCreditLedgerSource {
+  return mapEnumValue(
+    CREDIT_LEDGER_SOURCE_TO_PRISMA,
+    source,
+    "Unsupported credit ledger source",
+  );
+}
+
+/** Maps credit ledger source from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaCreditLedgerSource(
+  source: PrismaCreditLedgerSource,
+): CreditLedgerSource {
+  return mapEnumValue(
+    PRISMA_CREDIT_LEDGER_SOURCE_TO_CONTRACT,
+    source,
+    "Unsupported Prisma credit ledger source",
+  );
+}
+
+// Why: Isolates Prisma's CustomerTariffDraftStatus enum at the persistence boundary so
+// domain services and controllers strictly consume `@lcsp/contracts/billing` constants.
+// How: Exhaustive bidirectional maps checked with `mapEnumValue` (using `Object.hasOwn`).
+// Invariants: Rejects unknown strings and prototype keys (`toString`, `constructor`, `__proto__`).
+const CUSTOMER_TARIFF_DRAFT_STATUS_TO_PRISMA = {
+  [CUSTOMER_TARIFF_DRAFT_STATUSES.draft]: PrismaCustomerTariffDraftStatus.DRAFT,
+  [CUSTOMER_TARIFF_DRAFT_STATUSES.published]:
+    PrismaCustomerTariffDraftStatus.PUBLISHED,
+  [CUSTOMER_TARIFF_DRAFT_STATUSES.abandoned]:
+    PrismaCustomerTariffDraftStatus.ABANDONED,
+} as const satisfies Record<
+  CustomerTariffDraftStatus,
+  PrismaCustomerTariffDraftStatus
+>;
+
+const PRISMA_CUSTOMER_TARIFF_DRAFT_STATUS_TO_CONTRACT = {
+  [PrismaCustomerTariffDraftStatus.DRAFT]: CUSTOMER_TARIFF_DRAFT_STATUSES.draft,
+  [PrismaCustomerTariffDraftStatus.PUBLISHED]:
+    CUSTOMER_TARIFF_DRAFT_STATUSES.published,
+  [PrismaCustomerTariffDraftStatus.ABANDONED]:
+    CUSTOMER_TARIFF_DRAFT_STATUSES.abandoned,
+} as const satisfies Record<
+  PrismaCustomerTariffDraftStatus,
+  CustomerTariffDraftStatus
+>;
+
+/** Maps customer tariff draft status from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaCustomerTariffDraftStatus(
+  status: CustomerTariffDraftStatus,
+): PrismaCustomerTariffDraftStatus {
+  return mapEnumValue(
+    CUSTOMER_TARIFF_DRAFT_STATUS_TO_PRISMA,
+    status,
+    "Unsupported customer tariff draft status",
+  );
+}
+
+/** Maps customer tariff draft status from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaCustomerTariffDraftStatus(
+  status: PrismaCustomerTariffDraftStatus,
+): CustomerTariffDraftStatus {
+  return mapEnumValue(
+    PRISMA_CUSTOMER_TARIFF_DRAFT_STATUS_TO_CONTRACT,
+    status,
+    "Unsupported Prisma customer tariff draft status",
+  );
+}
+
+const RECONCILIATION_STATE_TO_PRISMA = {
+  [RECONCILIATION_CASE_STATES.OPEN]: PrismaBillingReconciliationState.OPEN,
+  [RECONCILIATION_CASE_STATES.EVIDENCE_PENDING]:
+    PrismaBillingReconciliationState.EVIDENCE_PENDING,
+  [RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW]:
+    PrismaBillingReconciliationState.INTEGRITY_REVIEW,
+  [RECONCILIATION_CASE_STATES.SETTLED_WITH_USAGE]:
+    PrismaBillingReconciliationState.SETTLED_WITH_USAGE,
+  [RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE]:
+    PrismaBillingReconciliationState.CONFIRMED_NO_USAGE,
+  [RECONCILIATION_CASE_STATES.ESCALATED]:
+    PrismaBillingReconciliationState.ESCALATED,
+  [RECONCILIATION_CASE_STATES.CLOSED]: PrismaBillingReconciliationState.CLOSED,
+} as const satisfies Record<
+  ReconciliationCaseState,
+  PrismaBillingReconciliationState
+>;
+
+const PRISMA_RECONCILIATION_STATE_TO_CONTRACT = {
+  [PrismaBillingReconciliationState.OPEN]: RECONCILIATION_CASE_STATES.OPEN,
+  [PrismaBillingReconciliationState.EVIDENCE_PENDING]:
+    RECONCILIATION_CASE_STATES.EVIDENCE_PENDING,
+  [PrismaBillingReconciliationState.INTEGRITY_REVIEW]:
+    RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+  [PrismaBillingReconciliationState.SETTLED_WITH_USAGE]:
+    RECONCILIATION_CASE_STATES.SETTLED_WITH_USAGE,
+  [PrismaBillingReconciliationState.CONFIRMED_NO_USAGE]:
+    RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
+  [PrismaBillingReconciliationState.ESCALATED]:
+    RECONCILIATION_CASE_STATES.ESCALATED,
+  [PrismaBillingReconciliationState.CLOSED]: RECONCILIATION_CASE_STATES.CLOSED,
+} as const satisfies Record<
+  PrismaBillingReconciliationState,
+  ReconciliationCaseState
+>;
+
+/** Maps billing reconciliation state from `@lcsp/contracts/billing` to Prisma. */
+export function toPrismaBillingReconciliationState(
+  state: ReconciliationCaseState,
+): PrismaBillingReconciliationState {
+  return mapEnumValue(
+    RECONCILIATION_STATE_TO_PRISMA,
+    state,
+    "Unsupported billing reconciliation state",
+  );
+}
+
+/** Maps billing reconciliation state from Prisma to `@lcsp/contracts/billing`. */
+export function fromPrismaBillingReconciliationState(
+  state: PrismaBillingReconciliationState,
+): ReconciliationCaseState {
+  return mapEnumValue(
+    PRISMA_RECONCILIATION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma billing reconciliation state",
+  );
+}
+
+const NOTIFICATION_TYPE_TO_PRISMA = {
+  [NOTIFICATION_TYPES.humanInputRequired]:
+    PrismaNotificationType.HUMAN_INPUT_REQUIRED,
+} as const satisfies Record<NotificationType, PrismaNotificationType>;
+
+const PRISMA_NOTIFICATION_TYPE_TO_CONTRACT = {
+  [PrismaNotificationType.HUMAN_INPUT_REQUIRED]:
+    NOTIFICATION_TYPES.humanInputRequired,
+} as const satisfies Record<PrismaNotificationType, NotificationType>;
+
+/** Maps notification type from `@lcsp/contracts/notifications` to Prisma. */
+export function toPrismaNotificationType(
+  type: NotificationType,
+): PrismaNotificationType {
+  return mapEnumValue(
+    NOTIFICATION_TYPE_TO_PRISMA,
+    type,
+    "Unsupported notification type",
+  );
+}
+
+/** Maps notification type from Prisma to `@lcsp/contracts/notifications`. */
+export function fromPrismaNotificationType(
+  type: PrismaNotificationType,
+): NotificationType {
+  return mapEnumValue(
+    PRISMA_NOTIFICATION_TYPE_TO_CONTRACT,
+    type,
+    "Unsupported Prisma notification type",
+  );
+}
+
+const NOTIFICATION_RESOLUTION_STATE_TO_PRISMA = {
+  [NOTIFICATION_RESOLUTION_STATES.open]: PrismaNotificationResolutionState.OPEN,
+  [NOTIFICATION_RESOLUTION_STATES.resolved]:
+    PrismaNotificationResolutionState.RESOLVED,
+  [NOTIFICATION_RESOLUTION_STATES.superseded]:
+    PrismaNotificationResolutionState.SUPERSEDED,
+  [NOTIFICATION_RESOLUTION_STATES.cancelled]:
+    PrismaNotificationResolutionState.CANCELLED,
+} as const satisfies Record<
+  NotificationResolutionState,
+  PrismaNotificationResolutionState
+>;
+
+const PRISMA_NOTIFICATION_RESOLUTION_STATE_TO_CONTRACT = {
+  [PrismaNotificationResolutionState.OPEN]: NOTIFICATION_RESOLUTION_STATES.open,
+  [PrismaNotificationResolutionState.RESOLVED]:
+    NOTIFICATION_RESOLUTION_STATES.resolved,
+  [PrismaNotificationResolutionState.SUPERSEDED]:
+    NOTIFICATION_RESOLUTION_STATES.superseded,
+  [PrismaNotificationResolutionState.CANCELLED]:
+    NOTIFICATION_RESOLUTION_STATES.cancelled,
+} as const satisfies Record<
+  PrismaNotificationResolutionState,
+  NotificationResolutionState
+>;
+
+/** Maps notification resolution state from `@lcsp/contracts/notifications` to Prisma. */
+export function toPrismaNotificationResolutionState(
+  state: NotificationResolutionState,
+): PrismaNotificationResolutionState {
+  return mapEnumValue(
+    NOTIFICATION_RESOLUTION_STATE_TO_PRISMA,
+    state,
+    "Unsupported notification resolution state",
+  );
+}
+
+/** Maps notification resolution state from Prisma to `@lcsp/contracts/notifications`. */
+export function fromPrismaNotificationResolutionState(
+  state: PrismaNotificationResolutionState,
+): NotificationResolutionState {
+  return mapEnumValue(
+    PRISMA_NOTIFICATION_RESOLUTION_STATE_TO_CONTRACT,
+    state,
+    "Unsupported Prisma notification resolution state",
+  );
 }

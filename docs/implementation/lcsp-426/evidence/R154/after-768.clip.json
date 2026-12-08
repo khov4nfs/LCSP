@@ -1,0 +1,9 @@
+[
+  {
+    "tag": "div",
+    "className": "relative w-full overflow-x-auto",
+    "overflowX": "auto",
+    "scrollWidth": 1037,
+    "clientWidth": 736
+  }
+]

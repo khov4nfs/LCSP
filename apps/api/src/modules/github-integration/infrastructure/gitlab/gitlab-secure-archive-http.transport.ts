@@ -1,4 +1,4 @@
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 
 import {
   GITHUB_ARCHIVE_REDIRECT_VALIDATION_STATUSES,
@@ -27,6 +27,13 @@ export class GitLabSecureArchiveHttpTransport implements GitHubArchiveTransportP
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
+  /**
+   * Business purpose: Deliver the GitLab archive for the repository's immutable pinned commit with repository-relative paths.
+   * Business rules: The exact GitLab project, token lease, and commit SHA select the archive; the current API wrapper convention is derived from the project slug and SHA and is later checked against the complete extracted wrapper.
+   * Execution flow: 1. Validate project path and SHA. 2. Request the exact commit archive through the trusted GitLab host. 3. Return bounded TAR.GZ bytes with the deterministic current wrapper name.
+   * Failure cases: Invalid identity, authorization, timeout, redirect, response, archive format, or a changed wrapper convention fails closed during transport or workspace materialization.
+   * Side effects: Performs read-only HTTPS requests and yields a bounded archive stream; credentials are never logged.
+   */
   async downloadArchive(input: {
     credentialLease: CredentialLease;
     repositoryId?: string;
@@ -38,6 +45,12 @@ export class GitLabSecureArchiveHttpTransport implements GitHubArchiveTransportP
       !PROJECT_PATTERN.test(input.repositoryFullName) ||
       !SHA_PATTERN.test(input.commitSha)
     ) {
+      throw new GitHubArchiveTransportError(
+        GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
+      );
+    }
+    const repositorySlug = input.repositoryFullName.split("/").at(-1);
+    if (!repositorySlug) {
       throw new GitHubArchiveTransportError(
         GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
       );
@@ -124,17 +137,12 @@ export class GitLabSecureArchiveHttpTransport implements GitHubArchiveTransportP
           GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
         );
       }
-      const source = Readable.fromWeb(response.body as never);
-      let bytes = 0;
-      const stream = source.on("data", (chunk: Buffer) => {
-        bytes += chunk.length;
-        if (bytes > this.options.maxArchiveBytes)
-          source.destroy(
-            new GitHubArchiveTransportError(
-              GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
-            ),
-          );
-      });
+      // A Transform stays paused until the consumer attaches. A bare `data` listener would put the
+      // source in flowing mode and drop the leading archive chunks (the gzip header) while the
+      // handler awaits cache setup.
+      const stream = Readable.fromWeb(response.body as never).pipe(
+        createArchiveByteLimit(this.options.maxArchiveBytes),
+      );
       streamOwnsTimeout = true;
       const cleanup = () => {
         clearTimeout(timer);
@@ -146,6 +154,7 @@ export class GitLabSecureArchiveHttpTransport implements GitHubArchiveTransportP
       return {
         stream,
         contentType,
+        archiveRoot: `${repositorySlug}-${input.commitSha}-${input.commitSha}`,
         redirectValidation:
           GITHUB_ARCHIVE_REDIRECT_VALIDATION_STATUSES.verified,
         validatedHost: "gitlab.com",
@@ -170,4 +179,40 @@ export class GitLabSecureArchiveHttpTransport implements GitHubArchiveTransportP
       }
     }
   }
+}
+
+/**
+ * Business purpose: Bound a provider archive to the configured size without consuming it early.
+ *
+ * Business rules:
+ * - An archive larger than the configured byte limit is never delivered to a worker.
+ * - Bytes pass through unchanged and nothing is read until the downstream consumer attaches.
+ *
+ * Execution flow:
+ * 1. Count each chunk as it flows to the consumer.
+ * 2. Forward the chunk while the total stays within the limit.
+ * 3. Fail the stream with a provider-response error once the limit is exceeded.
+ *
+ * Failure cases:
+ * - Exceeding the limit fails the stream with PROVIDER_RESPONSE_INVALID.
+ *
+ * Side effects:
+ * - None beyond the stream error; no persistence, logging or external action.
+ */
+function createArchiveByteLimit(maxBytes: number): Transform {
+  let received = 0;
+  return new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      received += chunk.length;
+      if (received > maxBytes) {
+        callback(
+          new GitHubArchiveTransportError(
+            GITHUB_CREDENTIAL_ERROR_CODES.providerResponseInvalid,
+          ),
+        );
+        return;
+      }
+      callback(null, chunk);
+    },
+  });
 }

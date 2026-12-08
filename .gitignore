@@ -21,10 +21,16 @@ _bmad/
 **/dist/
 **/node_modules/
 **/.next/
+# NEXT_DIST_DIR can put the web app's generated development output here.
+/apps/web/.next-webpack/
 **/next-env.d.ts
 **/out/
 /output/*
 !/output/readiness_template.docx
+# The official corpus receipt pins these historical extraction bytes for clean CI checkouts.
+!/output/ingestion/
+/output/ingestion/*
+!/output/ingestion/*.ingestion.json
 **/coverage/
 **/build/
 **.log
@@ -32,9 +38,10 @@ _bmad/
 .claude/
 **/.cache/
 .prisma/
-.agents/
+.agents/*
 !.agents/rules/
 !.agents/rules/antigravity-project-rules.md
+!.agents/memory/
 **/.env
 .ua/
 **/.codebase-memory/
@@ -54,8 +61,14 @@ tmp/
 /lcsp-python-workers/output/*
 test-results/
 playwright-report/
+# Generated candidate image gate receipts are kept locally or uploaded by CI.
+/reports/release-images/
 .pnpm-store/
 .billing/
+
+# Worker recovery SQLite stores encrypted capabilities and responses on this machine.
+# Keep runtime data and its SQLite sidecar files out of source control.
+/.data/
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 graft/

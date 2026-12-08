@@ -4,6 +4,7 @@ type OAuthIdentityInput = {
   userId: string;
   provider: string;
   providerAccountId: string;
+  providerEmail?: string | null;
   createdAt: number;
 };
 
@@ -12,6 +13,7 @@ export class OAuthIdentity {
   readonly userId: string;
   readonly provider: string;
   readonly providerAccountId: string;
+  readonly providerEmail: string | null;
   readonly createdAt: number;
 
   constructor(input: OAuthIdentityInput) {
@@ -19,6 +21,7 @@ export class OAuthIdentity {
     this.userId = input.userId;
     this.provider = input.provider;
     this.providerAccountId = input.providerAccountId;
+    this.providerEmail = input.providerEmail ?? null;
     this.createdAt = input.createdAt;
   }
 

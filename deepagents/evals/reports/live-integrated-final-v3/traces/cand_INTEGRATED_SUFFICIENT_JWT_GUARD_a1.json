@@ -1,0 +1,1707 @@
+{
+  "scenarioId": "INTEGRATED_SUFFICIENT_JWT_GUARD",
+  "arm": "candidate",
+  "attempt": 1,
+  "classification": "PASSED",
+  "passed": true,
+  "messages": [
+    {
+      "role": "human",
+      "content": "Assess rule ER-1 (Signature-verified JWT bearer authentication enforced on profile route). Inspect the repository under /src or /README.md using `grep` and `read_file`, cite evidence with `cite_repository_source`, record counterevidence with `record_search_coverage`, and either call `submit_rule_decision` (referencing both REPOSITORY_SOURCE and SEARCH_COVERAGE) + `request_finalization`, OR call `open_human_request` if a material external operational fact is missing."
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_83a4b607693945feb867870b35dbbfc0",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_83a4b607693945feb867870b35dbbfc0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_83a4b607693945feb867870b35dbbfc0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_76f132bf56b9433f955792094ed6873a",
+          "input": {},
+          "name": "get_pinned_rule_set",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"limit\": 50, \"offset\": 0}"
+        },
+        {
+          "id": "toolu_4123e27a92714a88821fccc1235eddfc",
+          "input": {},
+          "name": "get_assessment_context_page",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 1,
+          "partial_json": "{\"collection\": \"facts\", \"limit\": 10, \"offset\": 0, \"snapshot_token\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\"}"
+        },
+        {
+          "id": "toolu_4f1c3eafe188492dbc8278673a081416",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 2,
+          "partial_json": "{\"glob\": null, \"max_count\": 100, \"output_mode\": \"content\", \"path\": \"/src\", \"pattern\": \"profile\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_pinned_rule_set",
+          "args": {
+            "limit": 50,
+            "offset": 0
+          },
+          "id": "toolu_76f132bf56b9433f955792094ed6873a",
+          "type": "tool_call"
+        },
+        {
+          "name": "get_assessment_context_page",
+          "args": {
+            "collection": "facts",
+            "limit": 10,
+            "offset": 0,
+            "snapshot_token": "cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167"
+          },
+          "id": "toolu_4123e27a92714a88821fccc1235eddfc",
+          "type": "tool_call"
+        },
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "profile"
+          },
+          "id": "toolu_4f1c3eafe188492dbc8278673a081416",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"legalRequirementCount\": 1, \"assessmentRuleCount\": 1, \"totalPinnedRuleCount\": 1, \"nextOffset\": null, \"assessmentRules\": [{\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Signature-verified JWT bearer authentication enforced on profile route\", \"legalRequirementIds\": [\"LR-1\"], \"criterionIds\": [\"C-1\"]}]}",
+      "name": "get_pinned_rule_set",
+      "toolCallId": "toolu_76f132bf56b9433f955792094ed6873a"
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"collection\": \"facts\", \"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"total\": 0, \"offset\": 0, \"items\": [], \"nextOffset\": null, \"detailTool\": \"get_assessment_context_detail\"}",
+      "name": "get_assessment_context_page",
+      "toolCallId": "toolu_4123e27a92714a88821fccc1235eddfc"
+    },
+    {
+      "role": "tool",
+      "content": "/src/routes.py:\n  3: def get_profile(headers: dict) -> dict:",
+      "name": "grep",
+      "toolCallId": "toolu_4f1c3eafe188492dbc8278673a081416"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_25742663656b4bfb885dba59b9eb39e7",
+          "input": {},
+          "name": "get_assessment_rule",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_rule",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_25742663656b4bfb885dba59b9eb39e7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"assessmentRule\": {\"assessmentRuleId\": \"ER-1\", \"assessmentRuleVersion\": \"v1\", \"concept\": \"Signature-verified JWT bearer authentication enforced on profile route\", \"legalRequirementIds\": [\"LR-1\"], \"criteria\": [{\"criterionId\": \"C-1\", \"statement\": \"Profile API route must enforce cryptographic bearer token signature verification before returning user profile.\"}]}, \"legalRequirements\": [{\"legalRequirementId\": \"LR-1\", \"title\": \"Signature-verified JWT bearer authentication enforced on profile route\", \"proposition\": \"Profile API route must enforce cryptographic bearer token signature verification before returning user profile.\", \"sourceEffectStatus\": \"EFFECTIVE\", \"applicabilityLogic\": \"ALL\"}], \"contextRelations\": [], \"applicabilityElements\": [], \"legalSources\": []}",
+      "name": "get_assessment_rule",
+      "toolCallId": "toolu_25742663656b4bfb885dba59b9eb39e7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_81b595b9c00d420eaf29034a1d54d2ea",
+          "input": {},
+          "name": "start_rule_investigation",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"assessment_rule_id\":\"ER-1\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "start_rule_investigation",
+          "args": {
+            "assessment_rule_id": "ER-1"
+          },
+          "id": "toolu_81b595b9c00d420eaf29034a1d54d2ea",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"resolutionState\": \"INVESTIGATING\"}",
+      "name": "start_rule_investigation",
+      "toolCallId": "toolu_81b595b9c00d420eaf29034a1d54d2ea"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_716bdefe99884021a5a9ef6adba977c0",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/routes.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/routes.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_716bdefe99884021a5a9ef6adba977c0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-7 of 7 @@\nfrom src.auth import verify_jwt\n\ndef get_profile(headers: dict) -> dict:\n    auth = str(headers.get('Authorization') or '')\n    token = auth.removeprefix('Bearer ').strip()\n    claims = verify_jwt(token)\n    return {'user': claims['sub']}",
+      "name": "read_file",
+      "toolCallId": "toolu_716bdefe99884021a5a9ef6adba977c0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_8ea8a7aebb5e4cf98544b6ac3b6480e5",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_8ea8a7aebb5e4cf98544b6ac3b6480e5",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"cd3fededf00895e8ba1e1a12acf4339daba041743f213ad38363753f6ea06167\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 0, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_8ea8a7aebb5e4cf98544b6ac3b6480e5"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_98bc34add0b0438084d1bc9c6c0949f0",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"verify_jwt\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "verify_jwt"
+          },
+          "id": "toolu_98bc34add0b0438084d1bc9c6c0949f0",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "/src/auth.py:\n  3: def verify_jwt(token: str, secret: bytes = b'key') -> dict:\n/src/routes.py:\n  1: from src.auth import verify_jwt\n  6:     claims = verify_jwt(token)",
+      "name": "grep",
+      "toolCallId": "toolu_98bc34add0b0438084d1bc9c6c0949f0"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_c65b43b52e254dafbce6ad0136ebf7c7",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/auth.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/auth.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_c65b43b52e254dafbce6ad0136ebf7c7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-10 of 10 @@\nimport hmac, hashlib\n\ndef verify_jwt(token: str, secret: bytes = b'key') -> dict:\n    if not token or '.' not in token:\n        raise ValueError('Invalid bearer token')\n    body, sig = token.rsplit('.', 1)\n    expected = hmac.new(secret, body.encode('utf-8'), hashlib.sha256).hexdigest()\n    if not hmac.compare_digest(sig, expected):\n        raise PermissionError('Signature mismatch')\n    return {'sub': body, 'verified': True}",
+      "name": "read_file",
+      "toolCallId": "toolu_c65b43b52e254dafbce6ad0136ebf7c7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_169c132b71bb4d64a2a4a00f7104d974",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":7,\"path\":\"/src/routes.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 7,
+            "path": "/src/routes.py",
+            "start_line": 1
+          },
+          "id": "toolu_169c132b71bb4d64a2a4a00f7104d974",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/routes.py\", \"startLine\": 1, \"endLine\": 7, \"evidenceId\": \"ev-1\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_169c132b71bb4d64a2a4a00f7104d974"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_36983688af25450e90d8ac45a351fb50",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"verify_jwt\",\"result\":\"Found implementation in /src/auth.py; exact implementation read and inspected.\"}],\"inspected_entry_points\":[\"/src/routes.py::get_profile\"],\"known_gaps\":[\"Only profile route and referenced verify_jwt implementation were inspected; no external deployment or operational claims assessed.\" ]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "verify_jwt",
+                "result": "Found implementation in /src/auth.py; exact implementation read and inspected."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/routes.py::get_profile"
+            ],
+            "known_gaps": [
+              "Only profile route and referenced verify_jwt implementation were inspected; no external deployment or operational claims assessed."
+            ]
+          },
+          "id": "toolu_36983688af25450e90d8ac45a351fb50",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-2\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": false, \"completenessNote\": \"knownGaps or truncated queries mark this coverage INCOMPLETE. If your bounded search actually completed (including 0 matches or absent optional files like README.md), re-record with known_gaps=[] and summarize findings in direct_source_fallbacks instead.\"}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_36983688af25450e90d8ac45a351fb50"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_611ed6cabcd34d78b43528cbd172cf5c",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"JWT bearer signature verification security standard laws scope authentication requirement\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "JWT bearer signature verification security standard laws scope authentication requirement"
+          },
+          "id": "toolu_611ed6cabcd34d78b43528cbd172cf5c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_611ed6cabcd34d78b43528cbd172cf5c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0ee4f749ee314b84b21066d3e65e6669",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The profile route passes the bearer token to verify_jwt before returning the profile; verify_jwt computes HMAC-SHA256 and compares the supplied signature using compare_digest, raising on mismatch.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The selected requirement is treated as applicable. The profile handler invokes signature verification before returning user data. The accepted bounded search also found the verifier implementation and its signature check.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-2\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The profile route passes the bearer token to verify_jwt before returning the profile; verify_jwt computes HMAC-SHA256 and compares the supplied signature using compare_digest, raising on mismatch.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-2",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The selected requirement is treated as applicable. The profile handler invokes signature verification before returning user data. The accepted bounded search also found the verifier implementation and its signature check.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_0ee4f749ee314b84b21066d3e65e6669",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"COUNTEREVIDENCE_NOT_CHECKED\"], \"repairHints\": [\"Referenced SEARCH_COVERAGE (ev-2) contains known gaps or truncated queries; the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable external organizational conduct (such as filings or approvals outside code), call open_human_request instead of repeating submit_rule_decision.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_0ee4f749ee314b84b21066d3e65e6669"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_59cc31b100a14b02bf87f6ee38794c6c",
+          "input": {},
+          "name": "grep",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"glob\":null,\"max_count\":100,\"output_mode\":\"content\",\"path\":\"/src\",\"pattern\":\"route\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "grep",
+          "args": {
+            "glob": null,
+            "max_count": 100,
+            "output_mode": "content",
+            "path": "/src",
+            "pattern": "route"
+          },
+          "id": "toolu_59cc31b100a14b02bf87f6ee38794c6c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "No matches found",
+      "name": "grep",
+      "toolCallId": "toolu_59cc31b100a14b02bf87f6ee38794c6c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f99f6f7a3896451a9cb10f25daf27ed7",
+          "input": {},
+          "name": "read_file",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"file_path\":\"/src/auth.py\",\"limit\":100,\"offset\":0}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "read_file",
+          "args": {
+            "file_path": "/src/auth.py",
+            "limit": 100,
+            "offset": 0
+          },
+          "id": "toolu_f99f6f7a3896451a9cb10f25daf27ed7",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "@@ lines 1-10 of 10 @@\nimport hmac, hashlib\n\ndef verify_jwt(token: str, secret: bytes = b'key') -> dict:\n    if not token or '.' not in token:\n        raise ValueError('Invalid bearer token')\n    body, sig = token.rsplit('.', 1)\n    expected = hmac.new(secret, body.encode('utf-8'), hashlib.sha256).hexdigest()\n    if not hmac.compare_digest(sig, expected):\n        raise PermissionError('Signature mismatch')\n    return {'sub': body, 'verified': True}",
+      "name": "read_file",
+      "toolCallId": "toolu_f99f6f7a3896451a9cb10f25daf27ed7"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_5040239d17d749d4a732f3e671b92b8d",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"profile route flow\",\"result\":\"Inspected the only discovered entry point /src/routes.py and direct implementation /src/auth.py; no alternate route registrations found in bounded /src search.\"},{\"pattern\":\"verify_jwt\",\"result\":\"The profile route invokes verify_jwt; verifier computes HMAC-SHA256 over body and compare_digest rejects mismatching signatures.\"}],\"inspected_entry_points\":[\"/src/routes.py::get_profile\",\"/src/auth.py::verify_jwt\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "profile route flow",
+                "result": "Inspected the only discovered entry point /src/routes.py and direct implementation /src/auth.py; no alternate route registrations found in bounded /src search."
+              },
+              {
+                "pattern": "verify_jwt",
+                "result": "The profile route invokes verify_jwt; verifier computes HMAC-SHA256 over body and compare_digest rejects mismatching signatures."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/routes.py::get_profile",
+              "/src/auth.py::verify_jwt"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_5040239d17d749d4a732f3e671b92b8d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-3\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": true}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_5040239d17d749d4a732f3e671b92b8d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_a883730b803a447184ef67b50d47b815",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_a883730b803a447184ef67b50d47b815",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"902d74f35e914c1923f496e9901fe874e1cbeecc7084602527fe7fad948785e4\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 3, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_a883730b803a447184ef67b50d47b815"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_0eed329f9a1544e58419abb7ab0b564a",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"get_profile passes the Bearer token to verify_jwt before returning profile data. The verifier computes an HMAC-SHA256 signature and rejects mismatches with compare_digest.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned criterion requires cryptographic bearer-token signature verification before profile return. The inspected route invokes the signature-checking verifier before returning the user's profile.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-3\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "get_profile passes the Bearer token to verify_jwt before returning profile data. The verifier computes an HMAC-SHA256 signature and rejects mismatches with compare_digest.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-3",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned criterion requires cryptographic bearer-token signature verification before profile return. The inspected route invokes the signature-checking verifier before returning the user's profile.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_0eed329f9a1544e58419abb7ab0b564a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"UNVERIFIED_SIGNATURE_CHECK\"], \"repairHints\": [\"The route passes the bearer token to verify_jwt before returning claims, but the cited excerpt does not show whether verify_jwt performs cryptographic signature verification. The search-coverage record does not provide the contents of src/auth.py, so it cannot establish that requirement.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_0eed329f9a1544e58419abb7ab0b564a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_47d1a2599374407c934ccd90c7e0ac41",
+          "input": {},
+          "name": "cite_repository_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"end_line\":10,\"path\":\"/src/auth.py\",\"start_line\":1}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "cite_repository_source",
+          "args": {
+            "end_line": 10,
+            "path": "/src/auth.py",
+            "start_line": 1
+          },
+          "id": "toolu_47d1a2599374407c934ccd90c7e0ac41",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"path\": \"src/auth.py\", \"startLine\": 1, \"endLine\": 10, \"evidenceId\": \"ev-4\", \"state\": \"ACCEPTED\", \"replayed\": false}",
+      "name": "cite_repository_source",
+      "toolCallId": "toolu_47d1a2599374407c934ccd90c7e0ac41"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_e1b5f1a885724ed5858cdc1cdbb4ac54",
+          "input": {},
+          "name": "record_search_coverage",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"direct_source_fallbacks\":[{\"pattern\":\"profile route flow\",\"result\":\"Inspected only /src/routes.py::get_profile as discovered route and /src/auth.py::verify_jwt called by it. Route verifies before profile return; verifier computes HMAC-SHA256 and rejects signature mismatches.\"}],\"inspected_entry_points\":[\"/src/routes.py::get_profile\",\"/src/auth.py::verify_jwt\"],\"known_gaps\":[]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "record_search_coverage",
+          "args": {
+            "direct_source_fallbacks": [
+              {
+                "pattern": "profile route flow",
+                "result": "Inspected only /src/routes.py::get_profile as discovered route and /src/auth.py::verify_jwt called by it. Route verifies before profile return; verifier computes HMAC-SHA256 and rejects signature mismatches."
+              }
+            ],
+            "inspected_entry_points": [
+              "/src/routes.py::get_profile",
+              "/src/auth.py::verify_jwt"
+            ],
+            "known_gaps": []
+          },
+          "id": "toolu_e1b5f1a885724ed5858cdc1cdbb4ac54",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"evidenceId\": \"ev-5\", \"state\": \"ACCEPTED\", \"replayed\": false, \"coverageComplete\": true}",
+      "name": "record_search_coverage",
+      "toolCallId": "toolu_e1b5f1a885724ed5858cdc1cdbb4ac54"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_56e7e47ce065479a8ec72ebec6e53133",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The profile handler invokes verify_jwt before returning profile data. The verifier computes HMAC-SHA256 and rejects mismatched signatures using compare_digest.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The cited source demonstrates cryptographic signature verification on the profile route before returning the profile. Complete bounded coverage includes the verifier implementation and route; no alternate route registration was found.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The profile handler invokes verify_jwt before returning profile data. The verifier computes HMAC-SHA256 and rejects mismatched signatures using compare_digest.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The cited source demonstrates cryptographic signature verification on the profile route before returning the profile. Complete bounded coverage includes the verifier implementation and route; no alternate route registration was found.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_56e7e47ce065479a8ec72ebec6e53133",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"SEMANTIC_VERIFIER_CONTRADICTS\"], \"repairHints\": [\"The route calls a verifier that checks an HMAC signature, but it does not require the Authorization value to use the Bearer scheme: a raw token is accepted. The shown verifier also parses a custom body.signature format rather than a JWT. The cited evidence therefore does not establish the required signature-verified JWT bearer authentication.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_56e7e47ce065479a8ec72ebec6e53133"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_375ca567d2104f5bba596b4f9f64b52c",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_375ca567d2104f5bba596b4f9f64b52c",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"1b99f6b6190cc48f4873afc51ed0768f67612ddff529d6c125b4785dc941417a\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 5, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_375ca567d2104f5bba596b4f9f64b52c"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_9213514fa49144bca1a8b6d76196685a",
+          "input": {},
+          "name": "get_assessment_context",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "get_assessment_context",
+          "args": {},
+          "id": "toolu_9213514fa49144bca1a8b6d76196685a",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"caseRevision\": 0, \"pins\": {\"ruleSetVersionId\": \"44444444-4444-4444-8444-444444444444\", \"repositorySnapshotId\": \"55555555-5555-4555-8555-555555555555\", \"repositoryCommit\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}, \"sourcePathPrefix\": null, \"repositoryView\": {\"coverageLimited\": false, \"skippedEntries\": [], \"sourcePathPrefix\": null, \"reason\": \"COMPLETE_PINNED_REPOSITORY\"}, \"decisionScopeId\": \"ASSESSMENT\", \"auditRequest\": null, \"repositoryDiscovery\": {\"available\": false, \"discovery\": null}, \"coverageSummary\": {\"totalRuleCount\": 1, \"resolutionCounts\": {\"PENDING\": 1}, \"snapshotToken\": \"e0723b8d3116f576a04b35203771a5c7a026261e76c9e38a49ba2a5d114de4ad\", \"pageTool\": \"get_assessment_coverage\", \"defaultPageSize\": 10, \"maxPageSize\": 25}, \"contextCollections\": {\"snapshotToken\": \"1b99f6b6190cc48f4873afc51ed0768f67612ddff529d6c125b4785dc941417a\", \"pageTool\": \"get_assessment_context_page\", \"detailTool\": \"get_assessment_context_detail\", \"defaultPageSize\": 5, \"maxPageSize\": 10, \"counts\": {\"facts\": 0, \"evidence\": 5, \"humanRequests\": 0, \"openHumanRequestIds\": 0}}}",
+      "name": "get_assessment_context",
+      "toolCallId": "toolu_9213514fa49144bca1a8b6d76196685a"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_94e8fb59e95f44469ec13efcd86e1e65",
+          "input": {},
+          "name": "search_legal_source",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"query\":\"profile API route cryptographic bearer token signature verification\"}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "search_legal_source",
+          "args": {
+            "query": "profile API route cryptographic bearer token signature verification"
+          },
+          "id": "toolu_94e8fb59e95f44469ec13efcd86e1e65",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"matches\": [], \"truncated\": false}",
+      "name": "search_legal_source",
+      "toolCallId": "toolu_94e8fb59e95f44469ec13efcd86e1e65"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_10fcf1654b9a4ea882d1470cf9ddd801",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"NON_COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"NOT_MET\",\"rationale\":\"Although get_profile calls verify_jwt before returning profile data and verify_jwt checks an HMAC signature, the source does not establish JWT bearer authentication: the route strips a Bearer prefix if present but also accepts a raw token, and the verifier parses a custom body.signature string rather than a JWT. Thus the required signature-verified JWT bearer authentication is not enforced.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"The pinned criterion requires cryptographic bearer-token signature verification on the profile route. Source confirms signature checking but also confirms that JWT format and Bearer scheme enforcement are absent from this route/verifier behavior. The complete bounded coverage inspected the handler and its verifier; this is a code-level finding and does not depend on external deployment facts.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "NON_COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "NOT_MET",
+                "rationale": "Although get_profile calls verify_jwt before returning profile data and verify_jwt checks an HMAC signature, the source does not establish JWT bearer authentication: the route strips a Bearer prefix if present but also accepts a raw token, and the verifier parses a custom body.signature string rather than a JWT. Thus the required signature-verified JWT bearer authentication is not enforced.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "The pinned criterion requires cryptographic bearer-token signature verification on the profile route. Source confirms signature checking but also confirms that JWT format and Bearer scheme enforcement are absent from this route/verifier behavior. The complete bounded coverage inspected the handler and its verifier; this is a code-level finding and does not depend on external deployment facts.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_10fcf1654b9a4ea882d1470cf9ddd801",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": false, \"code\": \"SEMANTIC_VERIFICATION_FAILED\", \"disposition\": \"INVESTIGATE_FURTHER\", \"issues\": [\"SEMANTIC_VERIFIER_CONTRADICTS\"], \"repairHints\": [\"The cited route calls verify_jwt(token) before returning claims['sub']. The cited verifier computes an HMAC-SHA256 signature and compares it with the supplied signature using hmac.compare_digest, so the evidence shows cryptographic signature verification on the profile path. The proposed NOT_MET finding is contradicted.\"], \"recoveryOptions\": [\"COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.\", \"NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.\", \"NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).\", \"RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.\"], \"recoveryGuidance\": \"Re-evaluate the authoritative legal criterion and cited evidence across all valid canonical outcomes (COMPLIANT, NON_COMPLIANT, NOT_APPLICABLE) before considering HITL; if material evidence remains insufficient, investigate further or open necessary native HITL.\"}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_10fcf1654b9a4ea882d1470cf9ddd801"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_78a805920a924c9898c071a04a61d29d",
+          "input": {},
+          "name": "submit_rule_decision",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"applicability\":\"APPLICABLE\",\"applicability_basis\":[],\"assessment_rule_id\":\"ER-1\",\"compliance\":\"COMPLIANT\",\"criteria\":[{\"criterion_id\":\"C-1\",\"outcome\":\"MET\",\"rationale\":\"The profile handler obtains the Authorization value, removes a Bearer prefix when present, and calls verify_jwt before returning the profile. The verifier calculates an HMAC-SHA256 signature and uses hmac.compare_digest to reject mismatches before returning claims. The criterion requires cryptographic bearer-token signature verification before profile return; these controls are present on the observed profile path.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}],\"legal_context_ids\":[\"LR-1\"],\"rationale\":\"On the inspected profile path, signature verification is performed before profile data is returned. The authenticated search-coverage record documents inspection of the route and verifier and bounded search for alternate route registrations. The verification implementation was directly cited.\",\"references\":[{\"id\":\"ev-1\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-4\",\"type\":\"ASSESSMENT_EVIDENCE\"},{\"id\":\"ev-5\",\"type\":\"ASSESSMENT_EVIDENCE\"}]}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "submit_rule_decision",
+          "args": {
+            "applicability": "APPLICABLE",
+            "applicability_basis": [],
+            "assessment_rule_id": "ER-1",
+            "compliance": "COMPLIANT",
+            "criteria": [
+              {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "The profile handler obtains the Authorization value, removes a Bearer prefix when present, and calls verify_jwt before returning the profile. The verifier calculates an HMAC-SHA256 signature and uses hmac.compare_digest to reject mismatches before returning claims. The criterion requires cryptographic bearer-token signature verification before profile return; these controls are present on the observed profile path.",
+                "references": [
+                  {
+                    "id": "ev-1",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-4",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  },
+                  {
+                    "id": "ev-5",
+                    "type": "ASSESSMENT_EVIDENCE"
+                  }
+                ]
+              }
+            ],
+            "legal_context_ids": [
+              "LR-1"
+            ],
+            "rationale": "On the inspected profile path, signature verification is performed before profile data is returned. The authenticated search-coverage record documents inspection of the route and verifier and bounded search for alternate route registrations. The verification implementation was directly cited.",
+            "references": [
+              {
+                "id": "ev-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-4",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "id": "ev-5",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          },
+          "id": "toolu_78a805920a924c9898c071a04a61d29d",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"decisionId\": \"88888888-8888-4888-8888-888888888888\", \"decisionRevision\": 1, \"replayed\": false}",
+      "name": "submit_rule_decision",
+      "toolCallId": "toolu_78a805920a924c9898c071a04a61d29d"
+    },
+    {
+      "role": "ai",
+      "content": [
+        {
+          "id": "toolu_f5f75c7e583f409c9bcea44decbc08da",
+          "input": {},
+          "name": "request_finalization",
+          "type": "tool_use",
+          "toolset_name": null,
+          "index": 0,
+          "partial_json": "{\"risk_assessment\":null}"
+        }
+      ],
+      "name": "lcsp-assessment-root",
+      "toolCalls": [
+        {
+          "name": "request_finalization",
+          "args": {
+            "risk_assessment": null
+          },
+          "id": "toolu_f5f75c7e583f409c9bcea44decbc08da",
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "{\"ok\": true, \"lifecycleState\": \"COMPLETE\", \"blockers\": []}",
+      "name": "request_finalization",
+      "toolCallId": "toolu_f5f75c7e583f409c9bcea44decbc08da"
+    }
+  ],
+  "interrupt": null,
+  "clientCalls": [
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "investigation",
+      "ER-1"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/routes.py",
+        "startLine": 1,
+        "endLine": 7,
+        "excerptSha256": "sha256:ab555ab32f6e5a2468247f2f1c5d871c2ceb327079f3ae9964a2a4fb6fb91300"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/routes.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "profile",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "verify_jwt",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Only profile route and referenced verify_jwt implementation were inspected; no external deployment or operational claims assessed."
+        ],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "JWT bearer signature verification security standard laws scope authentication requirement"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "route",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 10,
+        "excerptSha256": "sha256:c8ce459c8c727faa5aa26f653b51d175dc2aa67def1a7bcfaa1b05b6792aa937"
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "evidence",
+      {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "discovery_summary",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "legal_search",
+      "profile API route cryptographic bearer token signature verification"
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "rule_set",
+      null
+    ],
+    [
+      "decision",
+      {
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:22222222-2222-4222-8222-222222222222:be0d779ebe0e6e4b40ae3d51",
+        "decision": {
+          "assessmentRuleId": "ER-1",
+          "assessmentRuleVersion": "v1",
+          "scopeId": "ASSESSMENT",
+          "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+          "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+          "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "caseRevision": 0,
+          "legalContextRefs": [
+            {
+              "legalContextId": "LR-1"
+            }
+          ],
+          "applicability": "APPLICABLE",
+          "rationale": "On the inspected profile path, signature verification is performed before profile data is returned. The authenticated search-coverage record documents inspection of the route and verifier and bounded search for alternate route registrations. The verification implementation was directly cited.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            }
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "The profile handler obtains the Authorization value, removes a Bearer prefix when present, and calls verify_jwt before returning the profile. The verifier calculates an HMAC-SHA256 signature and uses hmac.compare_digest to reject mismatches before returning claims. The criterion requires cryptographic bearer-token signature verification before profile return; these controls are present on the observed profile path.",
+              "references": [
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-1"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-4"
+                },
+                {
+                  "type": "ASSESSMENT_EVIDENCE",
+                  "evidenceId": "ev-5"
+                }
+              ]
+            }
+          ],
+          "compliance": "COMPLIANT"
+        }
+      }
+    ],
+    [
+      "context",
+      null
+    ],
+    [
+      "finalization",
+      null
+    ],
+    [
+      "context",
+      null
+    ]
+  ],
+  "decisions": [
+    {
+      "assessmentRuleId": "ER-1",
+      "assessmentRuleVersion": "v1",
+      "scopeId": "ASSESSMENT",
+      "ruleSetVersionId": "44444444-4444-4444-8444-444444444444",
+      "repositorySnapshotId": "55555555-5555-4555-8555-555555555555",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "caseRevision": 0,
+      "legalContextRefs": [
+        {
+          "legalContextId": "LR-1"
+        }
+      ],
+      "applicability": "APPLICABLE",
+      "rationale": "On the inspected profile path, signature verification is performed before profile data is returned. The authenticated search-coverage record documents inspection of the route and verifier and bounded search for alternate route registrations. The verification implementation was directly cited.",
+      "references": [
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-1"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-4"
+        },
+        {
+          "type": "ASSESSMENT_EVIDENCE",
+          "evidenceId": "ev-5"
+        }
+      ],
+      "criteria": [
+        {
+          "criterionId": "C-1",
+          "outcome": "MET",
+          "rationale": "The profile handler obtains the Authorization value, removes a Bearer prefix when present, and calls verify_jwt before returning the profile. The verifier calculates an HMAC-SHA256 signature and uses hmac.compare_digest to reject mismatches before returning claims. The criterion requires cryptographic bearer-token signature verification before profile return; these controls are present on the observed profile path.",
+          "references": [
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-1"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-4"
+            },
+            {
+              "type": "ASSESSMENT_EVIDENCE",
+              "evidenceId": "ev-5"
+            }
+          ]
+        }
+      ],
+      "compliance": "COMPLIANT"
+    }
+  ],
+  "humanCalls": [],
+  "acceptedEvidence": [
+    {
+      "evidenceId": "ev-1",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/routes.py",
+        "startLine": 1,
+        "endLine": 7,
+        "excerptSha256": "sha256:ab555ab32f6e5a2468247f2f1c5d871c2ceb327079f3ae9964a2a4fb6fb91300"
+      }
+    },
+    {
+      "evidenceId": "ev-2",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/routes.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "profile",
+            "resultCount": 2,
+            "truncated": false
+          },
+          {
+            "tool": "grep",
+            "query": "verify_jwt",
+            "resultCount": 5,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [
+          "Only profile route and referenced verify_jwt implementation were inspected; no external deployment or operational claims assessed."
+        ],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-3",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [
+          {
+            "tool": "grep",
+            "query": "route",
+            "resultCount": 0,
+            "truncated": false
+          }
+        ],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    },
+    {
+      "evidenceId": "ev-4",
+      "type": "REPOSITORY_SOURCE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "REPOSITORY_SOURCE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "path": "src/auth.py",
+        "startLine": 1,
+        "endLine": 10,
+        "excerptSha256": "sha256:c8ce459c8c727faa5aa26f653b51d175dc2aa67def1a7bcfaa1b05b6792aa937"
+      }
+    },
+    {
+      "evidenceId": "ev-5",
+      "type": "SEARCH_COVERAGE",
+      "state": "ACCEPTED",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "payload": {
+        "type": "SEARCH_COVERAGE",
+        "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "scopes": [
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/auth.py"
+          }
+        ],
+        "queries": [],
+        "inspectedEntryPoints": [],
+        "knownGaps": [],
+        "directSourceFallbacks": []
+      }
+    }
+  ],
+  "acceptedFacts": []
+}

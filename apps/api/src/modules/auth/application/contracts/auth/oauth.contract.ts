@@ -21,3 +21,12 @@ export type OAuthLinkCallbackSuccess = {
   provider: string;
   linked: boolean;
 };
+
+export type LinkedIdentitiesSuccess = {
+  identities: Array<{
+    id: string;
+    provider: string;
+    provider_email: string | null;
+    linked_at: string;
+  }>;
+};

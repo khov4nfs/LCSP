@@ -1,32 +1,20 @@
 "use client";
 
+import * as React from "react";
 import type { MessageKey } from "@lcsp/i18n";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { formatLocaleDateTime } from "@/lib/date-format";
+import { getAppLocaleSnapshot } from "@/lib/locale";
 import type { AdminUsageSummaryProps } from "@/features/admin/types/admin.types";
 import { AdminMetricCard } from "@/features/admin/components/atoms/admin-metric-card";
-
-function formatTimestamp(isoString: string | null | undefined): string {
-  if (!isoString) return "—";
-  try {
-    const d = new Date(isoString);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "—";
-  }
-}
+import {
+  formatAdminDecimalMoney,
+  formatAdminIntegerStat,
+} from "@/features/admin/utils/admin-number-format";
 
 export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
   const sectionTitle = resolveAppMessage(
     "pages.admin.userDetail.usageSummary.title" as MessageKey,
-  );
-  const sectionDescription = resolveAppMessage(
-    "pages.admin.userDetail.usageSummary.description" as MessageKey,
   );
   const assessments30dLabel = resolveAppMessage(
     "pages.admin.userDetail.usageSummary.metrics.assessments30d" as MessageKey,
@@ -41,45 +29,90 @@ export function AdminUsageSummary({ usageSummary }: AdminUsageSummaryProps) {
     "pages.admin.userDetail.usageSummary.metrics.openFindings" as MessageKey,
   );
 
+  const locale = getAppLocaleSnapshot();
   const formatAssessments =
     usageSummary?.assessments30d !== null && usageSummary?.assessments30d !== undefined
-      ? String(usageSummary.assessments30d)
-      : "—";
+      ? formatAdminIntegerStat(usageSummary.assessments30d, locale)
+      : "0";
 
-  const formatLastAssessment = formatTimestamp(usageSummary?.lastAssessmentAt);
+  const formatLastAssessment = usageSummary?.lastAssessmentAt
+    ? formatLocaleDateTime(usageSummary.lastAssessmentAt)
+    : "—";
 
   const formatCreditSpend =
     usageSummary?.creditSpend30d !== null && usageSummary?.creditSpend30d !== undefined
-      ? `$${usageSummary.creditSpend30d.toFixed(2)}`
-      : "—";
+      ? `₫${formatAdminDecimalMoney(usageSummary.creditSpend30d, locale)}M`
+      : `₫${formatAdminDecimalMoney(0, locale)}`;
 
   const formatFindings =
     usageSummary?.openFindingsCount !== null && usageSummary?.openFindingsCount !== undefined
-      ? String(usageSummary.openFindingsCount)
-      : "—";
+      ? formatAdminIntegerStat(usageSummary.openFindingsCount, locale)
+      : "0";
 
   const cards = [
-    { label: assessments30dLabel, value: formatAssessments, widthClass: "w-full sm:w-[260px]" },
-    { label: lastAssessmentLabel, value: formatLastAssessment, widthClass: "w-full sm:w-[260px]" },
-    { label: creditSpend30dLabel, value: formatCreditSpend, widthClass: "w-full sm:w-[260px]" },
-    { label: openFindingsLabel, value: formatFindings, widthClass: "w-full sm:w-[266px]" },
+    {
+      label: assessments30dLabel,
+      value: formatAssessments,
+      context: formatAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.completedCount" as MessageKey,
+        { count: formatAssessments },
+      ),
+    },
+    {
+      label: lastAssessmentLabel,
+      value: formatLastAssessment,
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.latestExecution" as MessageKey,
+      ),
+    },
+    {
+      label: creditSpend30dLabel,
+      value: formatCreditSpend,
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.last30DaysUsage" as MessageKey,
+      ),
+    },
+    {
+      label: openFindingsLabel,
+      value: formatFindings,
+      context: resolveAppMessage(
+        "pages.admin.userDetail.usageSummary.contexts.reviewResults" as MessageKey,
+      ),
+    },
   ];
 
   return (
-    <section className="flex flex-col space-y-4 pt-8" aria-label={sectionTitle}>
-      <div className="flex flex-col">
-        <h2 className="text-[15px] font-semibold text-foreground">{sectionTitle}</h2>
-        <p className="text-[11.5px] text-muted-foreground">{sectionDescription}</p>
-      </div>
+    <section
+      data-figma-node="1697:4584"
+      data-figma-name="Usage summary"
+      className="flex flex-col space-y-3 pt-2"
+      aria-label={sectionTitle}
+    >
+      <h2 className="text-[19px] font-semibold text-foreground tracking-tight">
+        {sectionTitle}
+      </h2>
 
-      <div className="flex flex-wrap items-center gap-[22px]">
+      {/* KPI grid / 4 columns (Figma 1712:8272) */}
+      <div
+        data-figma-node="1712:8272"
+        data-figma-name="KPI grid / 4 columns"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {cards.map((card) => (
-          <AdminMetricCard
+          <div
             key={card.label}
-            label={card.label}
-            value={card.value}
-            widthClass={card.widthClass}
-          />
+            className="flex h-[104px] flex-col justify-between rounded-[12px] border border-border bg-card p-4 shadow-xs"
+          >
+            <span className="text-[13px] font-semibold text-foreground">
+              {card.label}
+            </span>
+            <span className="text-[26px] font-semibold leading-none text-primary tracking-tight">
+              {card.value}
+            </span>
+            <span className="text-[12px] text-muted-foreground truncate">
+              {card.context}
+            </span>
+          </div>
         ))}
       </div>
     </section>

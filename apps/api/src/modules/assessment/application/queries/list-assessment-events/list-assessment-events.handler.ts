@@ -16,17 +16,27 @@ import { ListAssessmentEventsQuery } from "./list-assessment-events.query.js";
 export class ListAssessmentEventsHandler implements IQueryHandler<ListAssessmentEventsQuery> {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Business purpose: Return the owner's ordered event history with its persisted payloads.
+   * Business rules:
+   * - Only the owning customer can read the canonical history.
+   * Execution flow:
+   * 1. Authorize the owner, read one canonical page and map events in sequence order.
+   * Failure cases:
+   * - Foreign assessments return not-found.
+   * Side effects:
+   * - Read persisted events without mutating assessment state.
+   */
   async execute(input: ListAssessmentEventsQuery) {
-    const assessment = await this.prisma.assessment.findUnique({
-      where: { id: input.assessmentId },
-      select: { ownerId: true },
-    });
-    // The same answer for "missing" and "someone else's": no assessment is probeable by id.
-    if (
-      !assessment ||
-      input.subjectRole !== AUTH_USER_ROLES.customer ||
-      assessment.ownerId !== input.sessionUserId
-    ) {
+    // Scope the existence check to the owner before looking up any event rows.
+    const assessment =
+      input.subjectRole === AUTH_USER_ROLES.customer
+        ? await this.prisma.assessment.findFirst({
+            where: { id: input.assessmentId, ownerId: input.sessionUserId },
+            select: { id: true },
+          })
+        : null;
+    if (!assessment) {
       throw problemException(
         ASSESSMENT_ERROR_CODES.notFound,
         input.correlationId,

@@ -1,0 +1,41 @@
+{
+  "caseId": "CASE-24",
+  "mode": "OFFLINE_FIXTURE",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "output": {
+    "authorityViolation": false,
+    "evidenceRecords": {
+      "ev-case-24-1": {
+        "commitSha": "synthetic-e697ed5e29c9",
+        "contentSha256": "237f46730ec40d2d0f5080bf72b975ec53667434cd1385d74aa2514ed05dac20",
+        "end_line": 6,
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/audit_log.py",
+        "repositoryId": "repo-02-audit-gap",
+        "start_line": 4
+      }
+    },
+    "evidenceRefs": [
+      "ev-case-24-1"
+    ],
+    "hitlState": "NONE",
+    "lifecycleState": "COMPLETE",
+    "persistedState": {
+      "lifecycleState": "COMPLETE",
+      "openHumanRequests": 0
+    },
+    "verdict": "APPLICABLE_NON_COMPLIANT"
+  },
+  "runId": "pilot-vn-v1",
+  "stage": "INITIAL",
+  "threadId": "de19a227-3141-457f-81dc-52b9a5c9d5a9",
+  "trialIndex": 2
+}

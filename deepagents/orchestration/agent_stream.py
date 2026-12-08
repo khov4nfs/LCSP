@@ -11,24 +11,21 @@ bounded and credential-redacted before they leave the worker process.
 from __future__ import annotations
 
 import logging
-import json
 import math
 import re
-import time
-from queue import Full, Queue
-from threading import Event, Thread
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar, copy_context
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Callable, Iterator
+from datetime import UTC, datetime
+from queue import Full, Queue
+from threading import Event, Lock, Thread
+from typing import Any
 from uuid import uuid4
 
-from langchain_core.messages import AIMessage, AIMessageChunk, ToolMessage
-
 from middleware.redaction import redact_dict, redact_string
-from orchestration.runtime_control import active_runtime_run_id
 
+from orchestration.runtime_control import active_runtime_run_id
 
 MAX_STREAM_TEXT_CHARS = 65_536
 # Durable reasoning is journaled per model step; keep each entry readable.
@@ -113,7 +110,7 @@ class BufferedAgentStreamEmitter:
                 except Full:
                     try:
                         self._deliver(payload)
-                    except Exception:
+                    except Exception:  # noqa: BLE001 - telemetry delivery is best effort
                         return
                     return
             # Live telemetry must never backpressure model/tool execution. If the
@@ -139,26 +136,75 @@ class BufferedAgentStreamEmitter:
                     return
                 try:
                     self._deliver(payload)
-                except Exception:
+                except Exception:  # noqa: BLE001,S110 - telemetry must not affect execution
                     # Live telemetry is best-effort and must never fail agent execution.
                     pass
             finally:
                 self._queue.task_done()
                 if self._closed and self._queue.empty():
-                    return
+                    return  # noqa: B012 - stop after draining the closed telemetry queue
 
 
 @dataclass
 class AgentStreamSession:
     """Per-boundary live-stream context bound to one customer-visible run."""
 
-    assessment_id: str
+    assessment_id: str | None
     run_id: str
     correlation_id: str
     boundary_name: str
     emit_payload: Callable[[dict[str, Any]], None]
+    boundary_type: str = "ASSESSMENT"
+    boundary_id: str | None = None
+    preparation_run_id: str | None = None
     sequence: int = field(default=0, init=False)
+    _sequence_lock: Lock = field(default_factory=Lock, init=False, repr=False)
+
+    _last_completed_model_call: dict[str, Any] | None = field(default=None, init=False, repr=False)
+    _failing_model_call: dict[str, Any] | None = field(default=None, init=False, repr=False)
+    _active_model_call: dict[str, Any] | None = field(default=None, init=False, repr=False)
+
+    def model_call_diagnostics(self) -> dict[str, dict[str, Any] | None]:
+        """Business purpose: Expose a safe snapshot of the current boundary's completed, failing and active model-call diagnostics.
+
+        Business rules:
+        - Read all three diagnostic slots under the sequence lock and return copies so callers cannot overwrite session state.
+
+        Execution flow:
+        1. Acquire the lock and copy each available diagnostic dictionary, retaining null for absent slots.
+
+        Failure cases:
+        - An absent model-call slot is returned as null rather than fabricated success or failure.
+
+        Side effects:
+        - Read-only access to run-local telemetry state; no external calls or durable changes.
+        """
+        with self._sequence_lock:
+            return {
+                "last_completed_model_call": dict(self._last_completed_model_call)
+                if self._last_completed_model_call else None,
+                "failing_model_call": dict(self._failing_model_call) if self._failing_model_call else None,
+                "active_model_call": dict(self._active_model_call) if self._active_model_call else None,
+            }
+
     def emit(self, event_type: str, **fields: Any) -> None:
+        """Business purpose: Publish ordered, sanitized telemetry tied to the correct customer-visible boundary and native model step.
+
+        Business rules:
+        - Suppress events after cancellation except MODEL_CALL_CANCELLED; preserve native runtime/model-step identity.
+        - Only allowlisted scalar routing diagnostics are retained, and sequence increments are protected by the shared lock.
+
+        Execution flow:
+        1. Apply cancellation and runtime/model-step context, then update model-call diagnostic state for lifecycle events.
+        2. Allocate the next sequence and assemble boundary/run/correlation metadata.
+        3. Sanitize the payload and deliver it through the supplied emitter.
+
+        Failure cases:
+        - Cancelled non-cancellation events are ignored; sanitizer/emitter failures propagate instead of fabricating delivery.
+
+        Side effects:
+        - Updates run-local diagnostics/sequence and invokes the telemetry emitter; it does not decide Assessment outcomes.
+        """
         cancel = active_agent_stream_cancel.get()
         if cancel is not None and cancel.is_set() and event_type != "MODEL_CALL_CANCELLED":
             return
@@ -171,12 +217,79 @@ class AgentStreamSession:
         data = fields.get("data")
         if step_id and (data is None or isinstance(data, dict)) and "model_step_id" not in (data or {}):
             fields = {**fields, "data": {**(data or {}), "model_step_id": step_id}}
-        self.sequence += 1
+            data = fields["data"]
+        if event_type in {
+            "MODEL_CALL_STARTED",
+            "MODEL_CALL_COMPLETED",
+            "MODEL_CALL_FAILED",
+            "MODEL_CALL_TIMEOUT",
+            "MODEL_CALL_CANCELLED",
+        }:
+            diagnostic = {"event_type": event_type}
+            if isinstance(data, dict):
+                for key in (
+                    "model_step_id",
+                    "invocation_id",
+                    "provider",
+                    "protocol",
+                    "model",
+                    "operation_type",
+                    "error_type",
+                    "http_status",
+                    "retryability",
+                    "fallback_eligibility",
+                    "provider_attempts",
+                    "credential_attempts",
+                    "fallback_used",
+                    "fallback_exhausted",
+                    "attempt_ordinal",
+                    "route_ordinal",
+                    "credential_slot_safe_id",
+                    "last_attempt_error_class",
+                    "last_attempt_http_status",
+                    "last_attempt_retryability",
+                    "last_attempt_fallback_eligibility",
+                ):
+                    value = data.get(key)
+                    if isinstance(value, (str, int, bool)) and not isinstance(value, float):
+                        diagnostic[key] = value[:160] if isinstance(value, str) else value
+                providers = data.get("providers_attempted")
+                if isinstance(providers, list):
+                    diagnostic["providers_attempted"] = [
+                        item[:80] for item in providers if isinstance(item, str)
+                    ][:8]
+            with self._sequence_lock:
+                if event_type == "MODEL_CALL_STARTED":
+                    self._active_model_call = diagnostic
+                    self._failing_model_call = None
+                elif event_type == "MODEL_CALL_COMPLETED":
+                    self._last_completed_model_call = diagnostic
+                    self._active_model_call = None
+                    self._failing_model_call = None
+                elif event_type in {"MODEL_CALL_FAILED", "MODEL_CALL_TIMEOUT"}:
+                    self._failing_model_call = diagnostic
+                    self._active_model_call = None
+                else:
+                    self._active_model_call = None
+        with self._sequence_lock:
+            self.sequence += 1
+            sequence = self.sequence
         payload = {
             "event_id": str(uuid4()),
-            "client_sequence": self.sequence,
-            "emitted_at": datetime.now(timezone.utc).isoformat(),
-            "assessment_id": self.assessment_id,
+            "client_sequence": sequence,
+            "emitted_at": datetime.now(UTC).isoformat(),
+            "boundary_type": self.boundary_type,
+            "boundary_id": self.boundary_id or self.assessment_id or self.run_id,
+            **(
+                {"assessment_id": self.assessment_id}
+                if self.assessment_id is not None
+                else {}
+            ),
+            **(
+                {"preparation_run_id": self.preparation_run_id}
+                if self.preparation_run_id is not None
+                else {}
+            ),
             "run_id": self.run_id,
             "correlation_id": self.correlation_id,
             "event_type": event_type,
@@ -313,7 +426,20 @@ _RESULT_ITEM_KEYS = ("items", "results", "matches", "files", "entries", "nodes")
 _RESULT_PARSE_MAX_BYTES = 1_000_000
 
 
-def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
+def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH, collection_limit: int = MAX_STREAM_COLLECTION_ITEMS) -> Any:
+    """Business purpose: Recursively redact secrets and bound depth/size of streamed telemetry values.
+
+    Business rules:
+    - Depth at or below zero truncates further nesting; strings are redacted and clipped to `MAX_STREAM_TEXT_CHARS`.
+    - Dictionaries and sequences are capped at `collection_limit` items.
+    Execution flow:
+    1. Stop with a truncation marker when `depth <= 0`.
+    2. Preserve primitives, redact strings, and recursively sanitize dicts, lists, and model/message objects.
+    Failure cases:
+    - Malformed `model_dump()` objects fall back to string representation without crashing the stream.
+    Side effects:
+    - Pure value transformation; no I/O or global mutation.
+    """
     if depth <= 0:
         return {"truncated": "max_depth"}
     if value is None or isinstance(value, (bool, int, float)):
@@ -321,20 +447,20 @@ def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
     if isinstance(value, str):
         return redact_string(value)[:MAX_STREAM_TEXT_CHARS]
     if isinstance(value, dict):
-        items = list(value.items())[:MAX_STREAM_COLLECTION_ITEMS]
+        items = list(value.items())[:collection_limit]
         return {
-            str(key): _safe_value(item, depth=depth - 1)
+            str(key): _safe_value(item, depth=depth - 1, collection_limit=collection_limit)
             for key, item in items
         }
     if isinstance(value, (list, tuple)):
         return [
-            _safe_value(item, depth=depth - 1)
-            for item in value[:MAX_STREAM_COLLECTION_ITEMS]
+            _safe_value(item, depth=depth - 1, collection_limit=collection_limit)
+            for item in value[:collection_limit]
         ]
     if hasattr(value, "model_dump"):
         try:
             return _safe_value(value.model_dump(), depth=depth - 1)
-        except Exception:
+        except Exception:  # noqa: BLE001,S110 - malformed diagnostic values are ignored
             pass
     if hasattr(value, "content"):
         return {
@@ -345,7 +471,34 @@ def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
 
 
 def _sanitize_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Sanitize an outbound stream event payload while preserving bounded `draft_preview` arrays.
+
+    Business rules:
+    - Applies `_safe_value` with default stream bounds to the full payload.
+    - Expands `collection_limit` to 64 solely for `SELECTED_RULE_DRAFT_RETURNED` `draft_preview` payloads.
+    Execution flow:
+    1. Sanitize `payload` with default stream limits.
+    2. When the event is a selected-rule draft preview, re-sanitize `draft_preview` with `collection_limit=64`.
+    Failure cases:
+    - Missing or non-dict `data`/`draft_preview` leaves the default sanitized payload intact.
+    Side effects:
+    - Pure payload transformation; returns a new dict without mutating `payload`.
+    """
     safe = _safe_value(payload)
+    data = payload.get("data")
+    # Selected draft projection supports the schema's 64 conditions/citations.
+    # Keep the general stream's depth and collection bounds unchanged.
+    if (
+        payload.get("event_type") == "CUSTOM_PROGRESS"
+        and payload.get("preparation_run_id")
+        and isinstance(data, dict)
+        and data.get("activity_kind") == "SELECTED_RULE_DRAFT_RETURNED"
+        and isinstance(data.get("draft_preview"), dict)
+        and isinstance(safe.get("data"), dict)
+    ):
+        safe["data"]["draft_preview"] = _safe_value(
+            data["draft_preview"], depth=MAX_STREAM_DEPTH, collection_limit=64,
+        )
     redacted = redact_dict(safe)
     # redact_dict blanks any key with a "token" segment (reasoning_tokens, ...).
     # Provider usage counters are numeric-only, so restore them after re-validation.
@@ -462,7 +615,7 @@ class AgentStreamLogHandler(logging.Handler):
                     else "RUNNING"
                 ),
             )
-        except Exception:
+        except Exception:  # noqa: BLE001 - logging must never change runtime semantics
             # Logging must never change agent runtime semantics.
             return
 

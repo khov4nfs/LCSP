@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Mapping
+from urllib.parse import urlsplit
 from uuid import UUID, uuid5
 
 import httpx
@@ -13,10 +15,17 @@ from langgraph_sdk import get_sync_client
 
 from tools.common.capabilities.agent_runtime.boundary import (
     NonRetryableAgentBoundaryError,
+    RetryableAgentBoundaryError,
+)
+from tools.common.capabilities.agent_runtime.root_capacity import (
+    CAPACITY_UNAVAILABLE,
+    ROOT_BOUNDARY,
+    ROOT_COMMAND_OBSOLETE,
+    RootCapacityUnavailable,
+    RootCommandObsolete,
 )
 from tools.common.capabilities.platform.api_client import WorkerApiClient
 from tools.common.capabilities.platform.config import load_config
-
 
 DEFAULT_AGENT_SERVER_URL = "http://127.0.0.1:2024"
 DEFAULT_ASSISTANT_ID = "lcsp-agent"
@@ -24,6 +33,10 @@ DEFAULT_AGENT_SERVER_POLL_SECONDS = 0.5
 DEFAULT_AGENT_SERVER_PENDING_HEARTBEAT_SECONDS = 10.0
 _THREAD_NAMESPACE = UUID("b7b26975-09de-44e5-a7d5-c996523fd289")
 _ACTIVE_RUN_STATUSES = {"pending", "running"}
+# Boundaries whose every command is its own unit of work. Several commands of one Assessment (one per
+# repository of a repository set) share the Assessment's thread, so a redelivery may reattach only to the
+# run that was created for the same work item, never to a sibling command's run.
+_PER_WORK_ITEM_BOUNDARIES = frozenset({"assessment_discovery_requested"})
 
 
 class AgentServerRunError(NonRetryableAgentBoundaryError):
@@ -37,6 +50,33 @@ class AgentServerRunError(NonRetryableAgentBoundaryError):
 
 # Run status LangGraph reports after ``runs.cancel(action="interrupt")``.
 _INTERRUPTED_RUN_STATUS = "interrupted"
+
+
+def _create_bounded_run(client, *args, **kwargs):
+    """Business purpose: Preserve admission refusal as queue backpressure rather than failed Assessment work.
+
+    Business rules:
+    - Only the server's exact operational capacity refusal becomes durable broker deferral.
+    Execution flow:
+    1. Create the native request, translating its typed 429 capacity response when present.
+    Failure cases:
+    - Other HTTP/provider/transport errors retain their existing failure handling.
+    Side effects:
+    - May create a native request; refusal schedules no native work or model call.
+    """
+    try:
+        return client.runs.create(*args, **kwargs)
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code in {409, 429}:
+            try:
+                problem = exc.response.json()
+                if isinstance(problem, dict) and problem.get("error") == CAPACITY_UNAVAILABLE:
+                    raise RootCapacityUnavailable() from exc
+                if isinstance(problem, dict) and problem.get("error") == ROOT_COMMAND_OBSOLETE:
+                    raise RootCommandObsolete() from exc
+            except ValueError:
+                pass
+        raise
 
 
 def _run_budget_seconds(timeout_seconds: float | None) -> float | None:
@@ -54,11 +94,19 @@ def dispatch_agent_runtime_event(
     *,
     timeout_seconds: float | None = None,
 ) -> dict[str, Any] | list[dict[str, Any]]:
-    """Create/reuse one assessment thread and synchronously execute the system event.
+    """Business purpose: Dispatch a durable boundary through one bounded native transport request.
 
-    The run is created asynchronously and then polled instead of holding one long
-    runs.wait request. This exposes scheduler delay, detects terminal errors
-    promptly, and lets the boundary deadline interrupt the actual LangGraph run.
+    Business rules:
+    - Only the same Root command can reattach active work; a new Continue waits for the preceding execution to quiesce.
+    - Global capacity refusal defers delivery without failing the Assessment.
+    - No deadline exists unless the existing boundary explicitly configures one.
+    Execution flow:
+    1. Resolve deterministic transport identity and immutable event context.
+    2. Reattach or create a bounded run, then poll through terminal execution.
+    Failure cases:
+    - Typed capacity refusal propagates for durable broker deferral; existing timeout/terminal errors retain their policy.
+    Side effects:
+    - Creates/polls native transport work and established telemetry; RabbitMQ settlement stays on its connection thread.
     """
     # No deadline unless the boundary opted into one: agent runs take as long
     # as their reasoning needs.
@@ -77,6 +125,17 @@ def dispatch_agent_runtime_event(
         "scan_job_id",
     )
 
+    from orchestration.context import resolve_response_language
+
+    response_language = resolve_response_language(
+        _find_text(message, "responseLanguage", "response_language", "locale", "language", "lcsp_locale")
+        or (message.get("user") or {}).get("locale")
+        or (message.get("metadata") or {}).get("locale")
+        or (message.get("metadata") or {}).get("responseLanguage")
+        or (message.get("runtimeContext") or {}).get("response_language")
+        or (message.get("runtimeContext") or {}).get("responseLanguage")
+    )
+
     context = {
         "assessment_id": assessment_id,
         "workflow_run_id": workflow_run_id,
@@ -89,6 +148,7 @@ def dispatch_agent_runtime_event(
         "system_deadline_at": deadline_at,
         "system_event": message,
         "repository_path": "/",
+        "response_language": response_language,
     }
 
     client = get_sync_client(
@@ -104,10 +164,15 @@ def dispatch_agent_runtime_event(
         if_exists="do_nothing",
         metadata=metadata,
     )
-    run = _find_active_thread_run(client, thread_id, boundary_name)
-    reused_active_run = run is not None
+    work_item_id = workflow_run_id if boundary_name in _PER_WORK_ITEM_BOUNDARIES else None
+    run = _find_active_thread_run(client, thread_id, boundary_name, work_item_id)
+    command_key = _find_text(message, "idempotencyKey")
+    if run is not None and boundary_name == ROOT_BOUNDARY and (
+        not command_key or (run.get("metadata") or {}).get("lcsp_root_command_key") != command_key
+    ):
+        raise RootCapacityUnavailable()
     if run is None:
-        run = client.runs.create(
+        run = _create_bounded_run(client,
             thread_id,
             os.getenv("LCSP_AGENT_ASSISTANT_ID", DEFAULT_ASSISTANT_ID),
             input={
@@ -128,6 +193,8 @@ def dispatch_agent_runtime_event(
                 "lcsp_boundary_name": boundary_name,
                 "correlation_id": correlation_id,
                 "assessment_id": assessment_id,
+                **({"lcsp_root_command_key": command_key} if boundary_name == ROOT_BOUNDARY else {}),
+                **({"lcsp_work_item_id": work_item_id} if work_item_id else {}),
             },
             multitask_strategy="enqueue",
             on_completion="keep",
@@ -150,6 +217,7 @@ def dispatch_agent_runtime_event(
             if budget is not None
             else None
         ),
+        boundary_name=boundary_name,
     )
 
 
@@ -162,8 +230,29 @@ def _poll_run_until_terminal(
     run_id: str,
     run: Mapping[str, Any],
     timeout_seconds: float | None,
+    boundary_name: str | None = None,
 ) -> Any:
-    """Poll a created/reused run to a terminal state and return its result values."""
+    """Poll one dispatched Agent Server run and preserve the dispatcher's retry authority.
+
+    Business purpose:
+    - Wait for a created or reattached Agent Server run and translate its terminal state for broker settlement.
+
+    Business rules:
+    - Only the canonical boundary supplied by the dispatcher may authorize boundary-specific remote error retry.
+    - Run metadata and remote error text are diagnostic data, not authority.
+    - Interrupted runs return their status without manufacturing a retryable failure.
+
+    Execution flow:
+    1. Poll the run until it reaches a terminal status or the trusted deadline expires.
+    2. Read terminal state and classify errors with the supplied canonical boundary identity.
+    3. Return result values only after terminal error validation succeeds.
+
+    Failure cases:
+    - Transport, timeout, malformed state, and terminal task failures preserve their existing typed settlement behavior.
+
+    Side effects:
+    - Performs bounded Agent Server status/state reads; it does not create a new run or alter broker settlement directly.
+    """
     deadline_seconds = _run_budget_seconds(timeout_seconds)
     poll_seconds = _positive_float_env(
         "LCSP_AGENT_SERVER_POLL_SECONDS",
@@ -211,9 +300,9 @@ def _poll_run_until_terminal(
         return {"status": "INTERRUPTED", "runId": run_id}
     state = client.threads.get_state(thread_id)
     if last_status != "success":
-        _raise_for_terminal_run(last_status, state)
+        _raise_for_terminal_run(last_status, state, boundary_name=boundary_name)
     result = state.get("values", state) if isinstance(state, Mapping) else state
-    _raise_for_agent_server_error(result)
+    _raise_for_agent_server_error(result, boundary_name=boundary_name)
     return result
 
 
@@ -250,11 +339,18 @@ def resume_agent_runtime_run(
     *,
     timeout_seconds: float | None = None,
 ) -> dict[str, Any] | list[dict[str, Any]]:
-    """Continue a previously interrupted run from its last checkpoint.
+    """Business purpose: Continue the existing canonical workflow through bounded native re-admission.
 
-    Recomputes the same deterministic thread id and creates a new run with no
-    new input, so the graph resumes purely from checkpointed state (LangGraph's
-    standard resume idiom) instead of appending another turn.
+    Business rules:
+    - Keep the deterministic thread, frozen event and checkpoint; duplicate request IDs reuse their saved request.
+    - Continue competes for physical/global capacity and never creates another decision-owning Root.
+    Execution flow:
+    1. Reconstruct the authoritative continuation context and find a previously published request.
+    2. Reuse or create its bounded native request with no repeated input, then poll to terminal state.
+    Failure cases:
+    - Admission refusal durably defers; invalid checkpoint/transport/terminal failures retain existing handling.
+    Side effects:
+    - May create one native continuation request; preserves existing checkpoint ancestry and settlement authority.
     """
     thread_id = _find_text(message, "threadId") or agent_thread_id(boundary_name, message, correlation_id)
     assessment_id = _find_text(message, "assessmentId", "assessment_id")
@@ -267,6 +363,17 @@ def resume_agent_runtime_run(
         "scanJobId",
         "scan_job_id",
     )
+    from orchestration.context import resolve_response_language
+
+    response_language = resolve_response_language(
+        _find_text(message, "responseLanguage", "response_language", "locale", "language", "lcsp_locale")
+        or (message.get("user") or {}).get("locale")
+        or (message.get("metadata") or {}).get("locale")
+        or (message.get("metadata") or {}).get("responseLanguage")
+        or (message.get("runtimeContext") or {}).get("response_language")
+        or (message.get("runtimeContext") or {}).get("responseLanguage")
+        or (message.get("runtimeContext") or {}).get("locale")
+    )
     context = {
         "assessment_id": assessment_id,
         "workflow_run_id": workflow_run_id,
@@ -278,12 +385,14 @@ def resume_agent_runtime_run(
         "system_boundary_name": boundary_name,
         "system_event": message,
         "repository_path": "/",
+        "response_language": response_language,
     }
     original_context = message.get("runtimeContext")
     if isinstance(original_context, Mapping):
         # Resume the frozen event and repository pins, with a fresh cancellation
         # generation. Never reinterpret the resume command as an Interview answer.
         context = dict(original_context)
+        context["response_language"] = response_language
         context["logical_run_id"] = _find_text(message, "logicalRunId")
         stopped_at = _find_text(message, "stoppedAt")
         deadline_at = context.get("system_deadline_at")
@@ -310,7 +419,7 @@ def resume_agent_runtime_run(
             raise AgentServerRunError("RuntimeAlreadyRunning", "Another native generation owns the thread")
         run = active
     if run is None:
-        run = client.runs.create(
+        run = _create_bounded_run(client,
         thread_id,
         os.getenv("LCSP_AGENT_ASSISTANT_ID", DEFAULT_ASSISTANT_ID),
         input=None,
@@ -338,6 +447,7 @@ def resume_agent_runtime_run(
         run_id=run_id,
         run=run,
         timeout_seconds=timeout_seconds,
+        boundary_name=boundary_name,
     )
 
 
@@ -347,12 +457,24 @@ def _find_active_thread_run(
     client: Any,
     thread_id: str,
     boundary_name: str,
+    work_item_id: str | None = None,
 ) -> Mapping[str, Any] | None:
-    """Return an already-running run for this boundary so redeliveries reattach.
+    """Business purpose: Reattach a redelivered broker command to the run already executing it, so work is neither duplicated nor skipped.
 
-    RabbitMQ can redeliver the same boundary when the local poller times out even
-    though the remote LangGraph run is still alive. Reusing the active run keeps
-    the scan job idempotent and avoids duplicate provider runs.
+    Business rules:
+    - A run is reused only when it belongs to the same boundary and is still pending or running.
+    - When a work item is given (one repository's discovery of a multi-repository Assessment), only the run
+      created for that same item is reused; a sibling's run on the shared Assessment thread is never adopted,
+      or the sibling would wait for it and be acknowledged without ever executing.
+    - Runs recorded before work items were stamped match any item, so existing deployments keep reattaching.
+    Execution flow:
+    1. List recent runs of the thread.
+    2. Skip other boundaries and runs stamped for a different work item.
+    3. Return the first pending or running run, or none.
+    Failure cases:
+    - A failed listing is treated as no active run so the command creates its own run instead of blocking.
+    Side effects:
+    - Read-only listing of Agent Server runs; no run is created, changed or cancelled.
     """
     try:
         runs = client.runs.list(thread_id, limit=25)
@@ -366,6 +488,9 @@ def _find_active_thread_run(
             continue
         candidate_boundary = metadata.get("lcsp_boundary_name")
         if candidate_boundary != boundary_name:
+            continue
+        candidate_item = metadata.get("lcsp_work_item_id")
+        if work_item_id and candidate_item and candidate_item != work_item_id:
             continue
         if _run_status(candidate, "") in _ACTIVE_RUN_STATUSES:
             return candidate
@@ -381,6 +506,89 @@ def _run_status(run: Any, default: str) -> str:
     return default
 
 
+MANAGED_DOCUMENT_INGEST_BOUNDARIES: frozenset[str] = frozenset({
+    "managed_document_ingest_requested",
+})
+BOUNDED_SOURCE_TRANSPORT_RETRY_BOUNDARIES: frozenset[str] = frozenset({
+    *MANAGED_DOCUMENT_INGEST_BOUNDARIES,
+    "legal_source_ingest_requested",
+    "official_text_extraction_requested",
+    "legal_change_detection_requested",
+})
+
+
+def _retryable_remote_task_error(
+    raw_error: Any,
+    boundary_name: str | None = None,
+) -> str | None:
+    """Classify safe transient Agent Server task failures for broker retry.
+
+    Business purpose:
+    - Preserve bounded broker recovery for transient API and transport failures.
+
+    Business rules:
+    - Retry authority is bound to explicit boundaries with a bounded source-work retry policy.
+    - Managed-document API status is recognized only for managed-document ingestion.
+    - Discovery may defer its own typed transient failure, including a lease held by an earlier worker.
+    - Assessment Root and Rule Set Preparation boundaries must NEVER acquire managed-document retry authority.
+    - Remote task error strings are diagnostic evidence only, never standalone authorization.
+    - Retry only explicit boundary-appropriate transient markers, managed-document 429/5xx, or allowlisted transports.
+    - Keep permanent API responses (401, 403, 404, 422), malformed errors, and unknown Agent Server errors terminal.
+
+    Execution flow:
+    1. Verify the originating canonical boundary has an explicit bounded transport retry policy.
+    2. Parse only the remote error type and, for managed documents, the HTTP status.
+    3. Return a sanitized reason for an allowlisted transient failure.
+
+    Failure cases:
+    - Unbound boundaries, missing, malformed, permanent, and unrecognized errors return None.
+
+    Side effects:
+    - None; this helper does not log or expose the remote error message.
+    """
+    if not isinstance(raw_error, str):
+        return None
+    error_prefix = raw_error.split("(", 1)[0].split(":", 1)[0].strip()
+    error_type = error_prefix.rsplit(".", 1)[-1]
+    # Discovery owns its bounded broker schedule; do not turn a live lease conflict into a dead letter.
+    if boundary_name == "assessment_discovery_requested":
+        if error_type == "RetryableAgentBoundaryError":
+            return "Discovery reported a retryable dependency failure"
+        return None
+    if boundary_name not in BOUNDED_SOURCE_TRANSPORT_RETRY_BOUNDARIES:
+        return None
+    if (
+        boundary_name in MANAGED_DOCUMENT_INGEST_BOUNDARIES
+        and error_type == "RetryableAgentBoundaryError"
+    ):
+        return "Agent Server reported a retryable boundary dependency failure"
+    if (
+        boundary_name in MANAGED_DOCUMENT_INGEST_BOUNDARIES
+        and error_type == "IngestionApiError"
+    ):
+        status_match = re.search(r"\((\d{3})\)\W*$", raw_error)
+        if status_match:
+            status = int(status_match.group(1))
+            if status == 429 or 500 <= status <= 599:
+                return f"managed document API returned retryable HTTP status {status}"
+        return None
+    retryable_transport_errors = {
+        "ConnectError",
+        "ConnectTimeout",
+        "NetworkError",
+        "PoolTimeout",
+        "ReadError",
+        "ReadTimeout",
+        "RemoteProtocolError",
+        "TimeoutException",
+        "WriteError",
+        "WriteTimeout",
+    }
+    if error_type in retryable_transport_errors:
+        return "Agent Server reported a retryable API transport failure"
+    return None
+
+
 def _positive_float_env(name: str, default: float) -> float:
     raw = os.getenv(name)
     if raw is None or not raw.strip():
@@ -394,9 +602,45 @@ def _positive_float_env(name: str, default: float) -> float:
     return value
 
 
-def _raise_for_terminal_run(status: str, state: Any) -> None:
+def _raise_for_terminal_run(
+    status: str,
+    state: Any,
+    *,
+    boundary_name: str | None = None,
+) -> None:
+    """Map a terminal Agent Server state to the correct broker settlement.
+
+    Business purpose:
+    - Preserve retry authority for transient managed-document task failures.
+
+    Business rules:
+    - Allowlisted transient remote failures remain retryable; unknown and permanent failures are terminal.
+
+    Execution flow:
+    1. Inspect task errors for a bounded retryable classification.
+    2. Raise the corresponding retryable or terminal boundary exception.
+
+    Failure cases:
+    - Malformed state and unrecognized errors settle as terminal Agent Server failures.
+
+    Side effects:
+    - None; the caller owns broker settlement.
+    """
     raw_error: Any = None
+    # Retry authority must come from the canonical dispatcher, never serialized run state.
+    effective_boundary = boundary_name
     if isinstance(state, Mapping):
+        tasks = state.get("tasks")
+        if isinstance(tasks, (list, tuple)):
+            for task in tasks:
+                if not isinstance(task, Mapping):
+                    continue
+                retry_reason = _retryable_remote_task_error(
+                    task.get("error"),
+                    boundary_name=effective_boundary,
+                )
+                if retry_reason:
+                    raise RetryableAgentBoundaryError(retry_reason)
         raw_error = state.get("error") or state.get("__error__")
         values = state.get("values")
         if raw_error is None and isinstance(values, Mapping):
@@ -415,7 +659,29 @@ def _raise_for_terminal_run(status: str, state: Any) -> None:
     )
 
 
-def _raise_for_agent_server_error(result: Any) -> None:
+def _raise_for_agent_server_error(
+    result: Any,
+    *,
+    boundary_name: str | None = None,
+) -> None:
+    """Translate Agent Server request errors into boundary settlement authority.
+
+    Business purpose:
+    - Keep transient transport and managed-document failures eligible for bounded retry.
+
+    Business rules:
+    - Retry only allowlisted transient errors; permanent and unknown errors remain terminal.
+
+    Execution flow:
+    1. Read the structured Agent Server error envelope.
+    2. Classify transient failures or raise a terminal run error.
+
+    Failure cases:
+    - Missing error envelopes are ignored; malformed or unknown error types remain terminal.
+
+    Side effects:
+    - None; no remote error body is logged or exposed here.
+    """
     if not isinstance(result, Mapping):
         return
     raw_error = result.get("__error__")
@@ -423,6 +689,14 @@ def _raise_for_agent_server_error(result: Any) -> None:
         return
     remote_error_type = raw_error.get("error")
     message = raw_error.get("message")
+    # Result metadata is diagnostic; only the canonical dispatcher can authorize retry.
+    effective_boundary = boundary_name
+    retry_reason = _retryable_remote_task_error(
+        f"{remote_error_type}({message})" if remote_error_type else message,
+        boundary_name=effective_boundary,
+    )
+    if retry_reason:
+        raise RetryableAgentBoundaryError(retry_reason)
     raise AgentServerRunError(
         str(remote_error_type or "AgentServerRunError"),
         str(message or "Agent Server run failed"),
@@ -462,6 +736,24 @@ def reconcile_stale_agent_runs(*, server_url: str | None = None) -> int:
 
 
 def _agent_server_process_started_at(server_url: str) -> datetime:
+    """Business purpose: Establish the safe cutoff used to distinguish current Agent Server runs from stale persisted runs.
+
+    Business rules:
+    - The Agent Server process start metric is authoritative when available.
+    - The generation timestamp fallback is accepted only for the exact launcher-owned loopback server in a non-production runtime and only when it is not in the future.
+    - Production or remote servers without the metric cannot use a local launcher timestamp.
+
+    Execution flow:
+    1. Request `/metrics` and require a successful HTTP response.
+    2. Parse `process_start_time_seconds` when the server exposes it.
+    3. Otherwise validate the guarded local generation URL and timestamp fallback.
+
+    Failure cases:
+    - HTTP, network, or metrics parsing failures propagate; missing metrics without an eligible fallback raises RuntimeError.
+
+    Side effects:
+    - Performs one read-only HTTP request to the Agent Server metrics endpoint; it does not change run state.
+    """
     response = httpx.get(f"{server_url}/metrics", timeout=2.0)
     response.raise_for_status()
     prefix = "process_start_time_seconds "
@@ -469,6 +761,13 @@ def _agent_server_process_started_at(server_url: str) -> datetime:
         if line.startswith(prefix):
             timestamp = float(line.removeprefix(prefix).strip())
             return datetime.fromtimestamp(timestamp, tz=timezone.utc)
+    # Older dev servers omit process metrics; the owning launcher supplies a safe pre-spawn cutoff.
+    generation = _parse_datetime(os.getenv("LCSP_AGENT_SERVER_GENERATION_STARTED_AT"))
+    production = any(os.getenv(key, "").strip().lower() == "production" for key in ("NODE_ENV", "LCSP_AGENT_RUNTIME_MODE"))
+    if (not production and urlsplit(server_url).hostname in {"127.0.0.1", "localhost", "::1"}
+            and server_url == os.getenv("LCSP_AGENT_SERVER_GENERATION_URL")
+            and generation is not None and generation <= datetime.now(timezone.utc)):
+        return generation
     raise RuntimeError("Agent Server metrics did not expose process_start_time_seconds")
 
 

@@ -14,7 +14,7 @@ import type {
   OAuthCallbackSuccess,
   OAuthStartSuccess,
 } from "../src/modules/auth/application/contracts/auth/oauth.contract.js";
-import { hashSecret } from "../src/modules/auth/infrastructure/security/security.utils.js";
+import { hashSecretSync } from "../src/modules/auth/infrastructure/security/security.utils.js";
 import {
   TEST_DATABASE_URL,
   pushPrismaSchema,
@@ -327,9 +327,109 @@ describe("OAuth login (e2e)", () => {
     );
   });
 
-  it("rejects a callback for a provider account with no linked LCSP identity", async () => {
+  // First-time Google sign-in must provision a verified customer whose identity can be used again.
+  it("creates a customer at first Google sign-in and reuses the account", async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const state = await startOAuthFlow();
+      mockGoogleFetch("first-login");
+
+      await httpRequest(app)
+        .get("/auth/oauth/callback")
+        .query({ code: "good-code", state, provider: "google" })
+        .expect(200);
+    }
+
+    const user = await prisma.user.findUniqueOrThrow({
+      where: { email: "oauth-first-login@acme.test" },
+    });
+    assert.equal(user.role, AUTH_USER_ROLES.customer);
+    assert.equal(user.emailVerified, true);
+    const records = await prisma.authRecord.findMany({
+      where: { userId: user.id },
+    });
+    assert.equal(
+      records.filter((record) => record.type === AUTH_RECORD_TYPE.session)
+        .length,
+      2,
+    );
+    assert.equal(
+      records.filter((record) => record.type === AUTH_RECORD_TYPE.oauthIdentity)
+        .length,
+      1,
+    );
+  });
+
+  // Verify actual persistence and confirm the saved subject can sign in again.
+  it.each([AUTH_USER_ROLES.customer, AUTH_USER_ROLES.admin])(
+    "links a verified Gmail address to the existing %s password account",
+    async (role) => {
+      const email = "oauth-existing.customer@gmail.com";
+      const user = await prisma.user.create({
+        data: {
+          id: "existing-gmail-account",
+          mfaRequired: true,
+          failedLoginCount: 0,
+          email,
+          passwordHash: hashSecretSync("UnusedPassword123!"),
+          emailVerified: true,
+          role,
+        },
+      });
+
+      for (const providerEmail of [email, "oauth-updated@gmail.com"]) {
+        const state = await startOAuthFlow();
+        mockGoogleFetch("existing-gmail", true, providerEmail);
+
+        const result = await httpRequest(app)
+          .get("/auth/oauth/callback")
+          .query({ code: "good-code", state, provider: "google" })
+          .expect(200);
+        assert.equal(
+          successBody<OAuthCallbackSuccess>(result).mfa_required,
+          true,
+        );
+      }
+
+      // A different Google subject cannot take over the account's existing link.
+      const state = await startOAuthFlow();
+      mockGoogleFetch("other-gmail-subject", true, email);
+      const conflict = await httpRequest(app)
+        .get("/auth/oauth/callback")
+        .query({ code: "good-code", state, provider: "google" })
+        .expect(404);
+      assert.equal(
+        expectFailure(conflict.body).problem.code,
+        AUTH_ERROR_CODES.accountNotFound,
+      );
+
+      assert.equal(await prisma.user.count(), 1);
+      assert.equal(
+        (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).role,
+        role,
+      );
+      const records = await prisma.authRecord.findMany({
+        where: { userId: user.id },
+      });
+      const identities = records.filter(
+        (record) => record.type === AUTH_RECORD_TYPE.oauthIdentity,
+      );
+      assert.equal(identities.length, 1);
+      assert.equal(
+        authRecordMetadataString(identities[0], "providerEmail"),
+        email,
+      );
+      assert.equal(
+        records.filter((record) => record.type === AUTH_RECORD_TYPE.session)
+          .length,
+        2,
+      );
+    },
+  );
+
+  // Reject unverified emails before creating a user or identity.
+  it("rejects an unlinked Google account with an unverified email", async () => {
     const state = await startOAuthFlow();
-    mockGoogleFetch("999-unknown");
+    mockGoogleFetch("999-unknown", false);
 
     const result = await httpRequest(app)
       .get("/auth/oauth/callback")
@@ -338,6 +438,44 @@ describe("OAuth login (e2e)", () => {
 
     const failure = expectFailure(result.body);
     assert.equal(failure.problem.code, AUTH_ERROR_CODES.accountNotFound);
+    assert.equal(await prisma.user.count(), 0);
+  });
+
+  // A verified email collision must never grant access to an existing account.
+  it("rejects first-time Google sign-in when the email belongs to an unlinked account", async () => {
+    await prisma.user.create({
+      data: {
+        id: "existing-admin",
+        email: "oauth-email-conflict@acme.test",
+        passwordHash: hashSecretSync("UnusedPassword123!"),
+        emailVerified: true,
+        failedLoginCount: 0,
+        role: AUTH_USER_ROLES.admin,
+      },
+    });
+    const state = await startOAuthFlow();
+    mockGoogleFetch("email-conflict");
+
+    const result = await httpRequest(app)
+      .get("/auth/oauth/callback")
+      .query({ code: "good-code", state, provider: "google" })
+      .expect(404);
+
+    assert.equal(
+      expectFailure(result.body).problem.code,
+      AUTH_ERROR_CODES.accountNotFound,
+    );
+    assert.equal(await prisma.user.count(), 1);
+    assert.equal(
+      await prisma.authRecord.count({
+        where: {
+          type: {
+            in: [AUTH_RECORD_TYPE.session, AUTH_RECORD_TYPE.oauthIdentity],
+          },
+        },
+      }),
+      0,
+    );
   });
 
   it("rejects a callback for a linked account whose email is not yet verified", async () => {
@@ -391,15 +529,20 @@ describe("OAuth login (e2e)", () => {
     return state;
   }
 
-  function mockGoogleFetch(providerAccountId: string): void {
+  // Model Google's tokeninfo email-verification claim independently of the subject.
+  function mockGoogleFetch(
+    providerAccountId: string,
+    emailVerified = true,
+    email = `oauth-${providerAccountId}@acme.test`,
+  ): void {
     globalThis.fetch = ((input: string | URL | Request) => {
       const urlStr = input instanceof Request ? input.url : input.toString();
       if (urlStr.includes("oauth2.googleapis.com/tokeninfo")) {
         return Promise.resolve(
           fakeResponse(200, {
             sub: providerAccountId,
-            email: `oauth-${providerAccountId}@acme.test`,
-            email_verified: "true",
+            email,
+            email_verified: String(emailVerified),
             nonce: oauthNonceForMock,
             iss: "https://accounts.google.com",
             aud: process.env.OAUTH_GOOGLE_CLIENT_ID,
@@ -425,7 +568,7 @@ describe("OAuth login (e2e)", () => {
       data: {
         id: userId,
         email: `oauth-${input.providerAccountId}@acme.test`,
-        passwordHash: hashSecret("UnusedPassword123!"),
+        passwordHash: hashSecretSync("UnusedPassword123!"),
         emailVerified: input.emailVerified,
         failedLoginCount: 0,
         role: AUTH_USER_ROLES.customer,

@@ -1,5 +1,8 @@
 import { jest } from "@jest/globals";
+import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_DISCOVERY_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
+import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
@@ -9,11 +12,17 @@ import {
   OUTBOX_AUDIT_EVENT_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
+import {
+  RBAC_OUTBOX_EVENT_TYPES,
+  RBAC_REASON_CODES,
+} from "@lcsp/contracts/rbac";
 import { ConflictException, Logger } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 
 import type { AuditWriterService } from "../audit/audit-writer.service.js";
+import { authorizationDecisionKey } from "../rbac/authorization-decision-key.js";
+import type { NotificationOutboxDeliverer } from "./notification-outbox-deliverer.port.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import { OutboxPublisherService } from "./outbox-publisher.service.js";
 import type { OutboxRepository } from "./outbox.repository.js";
@@ -26,10 +35,19 @@ type WithPendingBatchFn = (
     tx: Prisma.TransactionClient,
   ) => Promise<unknown>,
 ) => Promise<unknown>;
+type WithPendingBatchByEventTypeFn = (
+  eventType: string,
+  batchSize: number,
+  handler: (
+    messages: OutboxMessageEntity[],
+    tx: Prisma.TransactionClient,
+  ) => Promise<unknown>,
+) => Promise<unknown>;
 type MarkPublishedFn = (
   tx: Prisma.TransactionClient,
   id: string,
   publishedAt: Date,
+  recovery?: boolean,
 ) => Promise<void>;
 type MarkFailureFn = (
   tx: Prisma.TransactionClient,
@@ -66,12 +84,18 @@ function makeConfigService(
 
 function makeOutboxRepository(overrides: {
   withPendingBatch?: ReturnType<typeof jest.fn<WithPendingBatchFn>>;
+  withPendingBatchByEventType?: ReturnType<
+    typeof jest.fn<WithPendingBatchByEventTypeFn>
+  >;
   markPublished?: ReturnType<typeof jest.fn<MarkPublishedFn>>;
   markFailure?: ReturnType<typeof jest.fn<MarkFailureFn>>;
 }) {
   return {
     withPendingBatch:
       overrides.withPendingBatch ?? jest.fn<WithPendingBatchFn>(),
+    withPendingBatchByEventType:
+      overrides.withPendingBatchByEventType ??
+      jest.fn<WithPendingBatchByEventTypeFn>().mockResolvedValue(null),
     markPublished: overrides.markPublished ?? jest.fn<MarkPublishedFn>(),
     markFailure: overrides.markFailure ?? jest.fn<MarkFailureFn>(),
   } as unknown as OutboxRepository;
@@ -89,15 +113,21 @@ function makeRabbitMqClient(overrides: {
 
 type AuditWriterDouble = AuditWriterService & {
   writeMock: jest.MockedFunction<AuditWriterService["write"]>;
+  writeInTxMock: jest.MockedFunction<AuditWriterService["writeInTx"]>;
 };
 
 function makeAuditWriter(): AuditWriterDouble {
   const writeMock = jest
     .fn<AuditWriterService["write"]>()
     .mockResolvedValue(undefined);
+  const writeInTxMock = jest
+    .fn<AuditWriterService["writeInTx"]>()
+    .mockResolvedValue(undefined);
   return {
     write: writeMock,
+    writeInTx: writeInTxMock,
     writeMock,
+    writeInTxMock,
   } as unknown as AuditWriterDouble;
 }
 
@@ -152,50 +182,279 @@ describe("OutboxPublisherService", () => {
     service.onModuleDestroy();
   });
 
-  it("T01: publishes a pending message and marks it published", async () => {
-    const message = makeMessage();
+  // The same broker path publishes ordinary and recovered commands with distinct attempt accounting.
+  it.each([
+    [OUTBOX_STATUSES.pending, ASSESSMENT_EVENT_TYPES.createdOutbox, false],
+    [
+      OUTBOX_STATUSES.published,
+      ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
+      true,
+    ],
+  ])(
+    "T01: publishes a %s message and records its recovery flag",
+    async (status, eventType, recovery) => {
+      const message = makeMessage({ status, eventType });
+      const markPublished = jest
+        .fn<MarkPublishedFn>()
+        .mockResolvedValue(undefined);
+      const withPendingBatch = jest
+        .fn<WithPendingBatchFn>()
+        .mockImplementation(async (_batchSize, handler) =>
+          handler([message], {} as Prisma.TransactionClient),
+        );
+      const outboxRepository = makeOutboxRepository({
+        withPendingBatch,
+        markPublished,
+      });
+
+      const publish = jest.fn<PublishFn>().mockResolvedValue(undefined);
+      const rabbitMqClient = makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+        publish,
+      });
+
+      const service = new OutboxPublisherService(
+        outboxRepository,
+        rabbitMqClient,
+        makeConfigService(),
+        makeAuditWriter(),
+      );
+
+      await service.poll();
+
+      expect(publish).toHaveBeenCalledWith("lcsp.events", eventType, {
+        foo: "bar",
+      });
+      expect(markPublished).toHaveBeenCalledWith(
+        {},
+        "outbox-1",
+        expect.any(Date),
+        recovery,
+      );
+    },
+  );
+
+  it("[RED][ASM-RBAC-01] recovers a local authorization audit fallback without publishing it to RabbitMQ", async () => {
+    const message = makeMessage({
+      aggregateType: OUTBOX_AGGREGATE_TYPES.authUser,
+      aggregateId: "user-1",
+      eventType: RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback,
+      payload: {
+        actor_id: "user-1",
+        session_id: "session-1",
+        resource_type: "HTTP_ROUTE",
+        resource_id: "GET /assessments/assessment-1",
+        decision: "ALLOW",
+        reason_code: "AUTHORIZED",
+        correlationId: "corr-rbac-fallback",
+        decision_occurrence_id: "occurrence-1",
+        idempotencyKey: authorizationDecisionKey(
+          {
+            actor_id: "user-1",
+            session_id: "session-1",
+            resource_type: AUDIT_RESOURCE_TYPES.httpRoute,
+            resource_id: "GET /assessments/assessment-1",
+            decision: AUDIT_DECISIONS.allow,
+            reason_code: RBAC_REASON_CODES.authorized,
+            correlationId: "corr-rbac-fallback",
+          },
+          "occurrence-1",
+        ),
+      },
+    });
+    const tx = {} as Prisma.TransactionClient;
     const markPublished = jest
       .fn<MarkPublishedFn>()
       .mockResolvedValue(undefined);
-    const withPendingBatch = jest
-      .fn<WithPendingBatchFn>()
-      .mockImplementation(async (_batchSize, handler) =>
-        handler([message], {} as Prisma.TransactionClient),
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([message], tx),
       );
-    const outboxRepository = makeOutboxRepository({
-      withPendingBatch,
-      markPublished,
-    });
-
     const publish = jest.fn<PublishFn>().mockResolvedValue(undefined);
-    const rabbitMqClient = makeRabbitMqClient({
-      ensureConnected: jest
-        .fn<EnsureConnectedFn>()
-        .mockResolvedValue(undefined),
-      publish,
-    });
-
+    const auditWriter = makeAuditWriter();
     const service = new OutboxPublisherService(
-      outboxRepository,
-      rabbitMqClient,
+      makeOutboxRepository({ withPendingBatchByEventType, markPublished }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockRejectedValue(new Error("broker unavailable")),
+        publish,
+      }),
       makeConfigService(),
-      makeAuditWriter(),
+      auditWriter,
+    );
+
+    const secondPoll = service.poll();
+    await jest.advanceTimersByTimeAsync(10);
+    await secondPoll;
+
+    expect(auditWriter.writeInTxMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        correlationId: "corr-rbac-fallback",
+        decision: "ALLOW",
+      }),
+      tx,
+    );
+    expect(markPublished).toHaveBeenCalledWith(
+      tx,
+      message.id,
+      expect.any(Date),
+    );
+    expect(publish).not.toHaveBeenCalled();
+    expect(withPendingBatchByEventType).toHaveBeenCalledWith(
+      RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback,
+      50,
+      expect.any(Function),
+    );
+  });
+
+  it("keeps a failed local authorization recovery in the bounded retry path", async () => {
+    const message = makeMessage({
+      aggregateType: OUTBOX_AGGREGATE_TYPES.authUser,
+      aggregateId: "user-1",
+      eventType: RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback,
+      payload: {
+        actor_id: "user-1",
+        session_id: "session-1",
+        resource_type: "HTTP_ROUTE",
+        resource_id: "GET /assessments/assessment-1",
+        decision: "ALLOW",
+        reason_code: "AUTHORIZED",
+        correlationId: "corr-rbac-retry",
+        decision_occurrence_id: "occurrence-2",
+        idempotencyKey: authorizationDecisionKey(
+          {
+            actor_id: "user-1",
+            session_id: "session-1",
+            resource_type: AUDIT_RESOURCE_TYPES.httpRoute,
+            resource_id: "GET /assessments/assessment-1",
+            decision: AUDIT_DECISIONS.allow,
+            reason_code: RBAC_REASON_CODES.authorized,
+            correlationId: "corr-rbac-retry",
+          },
+          "occurrence-2",
+        ),
+      },
+    });
+    const tx = {} as Prisma.TransactionClient;
+    const markPublished = jest
+      .fn<MarkPublishedFn>()
+      .mockResolvedValue(undefined);
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([message], tx),
+      );
+    const auditWriter = makeAuditWriter();
+    auditWriter.writeInTxMock.mockRejectedValueOnce(
+      new Error("canonical audit unavailable"),
+    );
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatchByEventType,
+        markPublished,
+        markFailure,
+      }),
+      makeRabbitMqClient({}),
+      makeConfigService(),
+      auditWriter,
     );
 
     await service.poll();
 
-    expect(publish).toHaveBeenCalledWith(
-      "lcsp.events",
-      ASSESSMENT_EVENT_TYPES.createdOutbox,
-      {
-        foo: "bar",
-      },
-    );
-    expect(markPublished).toHaveBeenCalledWith(
-      {},
-      "outbox-1",
+    // Recovery failure must not acknowledge the fallback. The existing
+    // outbox retry/DLQ state machine retains it for a later bounded attempt.
+    expect(markPublished).not.toHaveBeenCalled();
+    expect(markFailure).toHaveBeenCalledWith(
+      tx,
+      message.id,
+      1,
+      5,
+      "AUTHORIZATION_AUDIT_RECOVERY_FAILED",
+      expect.any(Date),
       expect.any(Date),
     );
+    expect(JSON.stringify(markFailure.mock.calls)).not.toContain(
+      "canonical audit unavailable",
+    );
+  });
+
+  it("rejects a fallback with a non-canonical RBAC reason into retry handling", async () => {
+    const message = makeMessage({
+      aggregateType: OUTBOX_AGGREGATE_TYPES.authUser,
+      eventType: RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback,
+      payload: {
+        actor_id: "user-1",
+        session_id: null,
+        resource_type: "HTTP_ROUTE",
+        resource_id: "GET /assessments/assessment-1",
+        decision: "ALLOW",
+        reason_code: "ALLOW_BY_ADMIN_OVERRIDE",
+        correlationId: "corr-invalid-reason",
+        decision_occurrence_id: "occurrence-invalid-reason",
+        idempotencyKey: "decision-key",
+      },
+    });
+    const tx = {} as Prisma.TransactionClient;
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([message], tx),
+      );
+    const auditWriter = makeAuditWriter();
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({ withPendingBatchByEventType, markFailure }),
+      makeRabbitMqClient({}),
+      makeConfigService(),
+      auditWriter,
+    );
+
+    await service.poll();
+
+    expect(auditWriter.writeInTxMock).not.toHaveBeenCalled();
+    expect(markFailure).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a fallback whose stored idempotency key does not match its decision tuple", async () => {
+    const message = makeMessage({
+      aggregateType: OUTBOX_AGGREGATE_TYPES.authUser,
+      eventType: RBAC_OUTBOX_EVENT_TYPES.authorizationDecisionAuditFallback,
+      payload: {
+        actor_id: "user-1",
+        session_id: "session-1",
+        resource_type: "HTTP_ROUTE",
+        resource_id: "GET /assessments/assessment-1",
+        decision: "ALLOW",
+        reason_code: "AUTHORIZED",
+        correlationId: "corr-mismatched-key",
+        decision_occurrence_id: "occurrence-mismatch",
+        idempotencyKey: "rbac-audit:belongs-to-another-decision",
+      },
+    });
+    const tx = {} as Prisma.TransactionClient;
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([message], tx),
+      );
+    const auditWriter = makeAuditWriter();
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({ withPendingBatchByEventType, markFailure }),
+      makeRabbitMqClient({}),
+      makeConfigService(),
+      auditWriter,
+    );
+
+    await service.poll();
+
+    expect(auditWriter.writeInTxMock).not.toHaveBeenCalled();
+    expect(markFailure).toHaveBeenCalledTimes(1);
   });
 
   it("auto-chains scan creation before publishing snapshotCreated", async () => {
@@ -423,24 +682,29 @@ describe("OutboxPublisherService", () => {
     );
 
     await expect(service.poll()).resolves.toBeUndefined();
-    expect(withPendingBatch).not.toHaveBeenCalled();
+    // The batch is still inspected so local authorization-audit recovery can
+    // proceed without RabbitMQ; broker-bound rows remain pending untouched.
+    expect(withPendingBatch).toHaveBeenCalledTimes(1);
     expect(markPublished).not.toHaveBeenCalled();
     expect(markFailure).not.toHaveBeenCalled();
   });
 
   it("does not overlap polls when one is already in progress", async () => {
-    let resolveEnsureConnected: () => void = () => undefined;
-    const ensureConnected = jest.fn<EnsureConnectedFn>(
+    let resolvePendingBatch: () => void = () => undefined;
+    const withPendingBatchByEventType = jest.fn<WithPendingBatchByEventTypeFn>(
       () =>
         new Promise<void>((resolve) => {
-          resolveEnsureConnected = resolve;
+          resolvePendingBatch = resolve;
         }),
     );
     const withPendingBatch = jest
       .fn<WithPendingBatchFn>()
       .mockResolvedValue(null);
-    const outboxRepository = makeOutboxRepository({ withPendingBatch });
-    const rabbitMqClient = makeRabbitMqClient({ ensureConnected });
+    const outboxRepository = makeOutboxRepository({
+      withPendingBatch,
+      withPendingBatchByEventType,
+    });
+    const rabbitMqClient = makeRabbitMqClient({});
 
     const service = new OutboxPublisherService(
       outboxRepository,
@@ -452,12 +716,85 @@ describe("OutboxPublisherService", () => {
     const firstPoll = service.poll();
     const secondPoll = service.poll();
 
-    expect(ensureConnected).toHaveBeenCalledTimes(1);
+    // The dedicated local-recovery batch is the first async boundary, ensuring
+    // a second poll cannot overlap it or begin broker delivery concurrently.
+    expect(withPendingBatchByEventType).toHaveBeenCalledTimes(1);
     expect(withPendingBatch).not.toHaveBeenCalled();
 
-    resolveEnsureConnected();
+    resolvePendingBatch();
     await Promise.all([firstPoll, secondPoll]);
+    expect(withPendingBatchByEventType).toHaveBeenCalledTimes(1);
     expect(withPendingBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("releases the poll latch when broker connection never settles", async () => {
+    jest.useFakeTimers();
+    const message = makeMessage();
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockImplementation(async (_batchSize, handler) =>
+        handler([message], {} as Prisma.TransactionClient),
+      );
+    const ensureConnected = jest.fn<EnsureConnectedFn>(
+      () => new Promise<void>(() => undefined),
+    );
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({ withPendingBatch }),
+      makeRabbitMqClient({ ensureConnected }),
+      makeConfigService({ "outbox.brokerConnectTimeoutMs": 5 }),
+      makeAuditWriter(),
+    );
+
+    let settled = false;
+    const firstPoll = service.poll().finally(() => {
+      settled = true;
+    });
+    await jest.advanceTimersByTimeAsync(10);
+    expect(settled).toBe(true);
+
+    const secondPoll = service.poll();
+    await jest.advanceTimersByTimeAsync(10);
+    await secondPoll;
+    expect(withPendingBatch).toHaveBeenCalledTimes(2);
+    await firstPoll;
+    jest.useRealTimers();
+  });
+
+  it("releases the poll latch when broker publish confirmation never settles", async () => {
+    jest.useFakeTimers();
+    const message = makeMessage();
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockImplementation(async (_batchSize, handler) =>
+        handler([message], {} as Prisma.TransactionClient),
+      );
+    const publish = jest
+      .fn<PublishFn>()
+      .mockImplementationOnce(() => new Promise<void>(() => undefined))
+      .mockResolvedValue(undefined);
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch,
+        markFailure: jest.fn<MarkFailureFn>().mockResolvedValue(undefined),
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+        publish,
+      }),
+      makeConfigService({ "outbox.brokerPublishTimeoutMs": 5 }),
+      makeAuditWriter(),
+    );
+
+    const firstPoll = service.poll();
+    await jest.advanceTimersByTimeAsync(10);
+    await firstPoll;
+
+    await service.poll();
+    expect(publish).toHaveBeenCalledTimes(2);
+    expect(withPendingBatch).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
   });
 
   it("T08: onModuleDestroy stops the poller so no further polls fire", async () => {
@@ -486,5 +823,201 @@ describe("OutboxPublisherService", () => {
 
     // Two ticks fired before destroy (at 100ms and 200ms); none after.
     expect(withPendingBatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("dispatches NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail via NotificationOutboxDeliverer and marks published", async () => {
+    const emailOutboxMessage = makeMessage({
+      id: "notif-outbox-1",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "notif-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        notificationId: "notif-1",
+        recipientUserId: "user-1",
+        assessmentId: "assessment-1",
+        humanRequestId: "request-1",
+        questionCount: 2,
+      },
+    });
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockResolvedValue(null);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (eventType, _batchSize, handler) => {
+        if (eventType === NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail) {
+          return handler([emailOutboxMessage], {} as Prisma.TransactionClient);
+        }
+        return null;
+      });
+    const markPublished = jest
+      .fn<MarkPublishedFn>()
+      .mockResolvedValue(undefined);
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockResolvedValue(undefined);
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch,
+        withPendingBatchByEventType,
+        markPublished,
+        markFailure,
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({}),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(deliverHumanInputEmail).toHaveBeenCalledTimes(1);
+    expect(deliverHumanInputEmail).toHaveBeenCalledWith(
+      emailOutboxMessage,
+      expect.anything(),
+    );
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-1",
+      expect.any(Date),
+    );
+    expect(markFailure).not.toHaveBeenCalled();
+  });
+
+  it("marks failure for retry when NotificationOutboxDeliverer throws on SMTP error", async () => {
+    const emailOutboxMessage = makeMessage({
+      id: "notif-outbox-fail",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "notif-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: { notificationId: "notif-1" },
+      attempts: 0,
+    });
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([emailOutboxMessage], {} as Prisma.TransactionClient),
+      );
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockRejectedValue(new Error("SMTP ECONNREFUSED"));
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch: jest.fn<WithPendingBatchFn>().mockResolvedValue(null),
+        withPendingBatchByEventType,
+        markPublished: jest.fn<MarkPublishedFn>(),
+        markFailure,
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({ "outbox.maxAttempts": 5 }),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(markFailure).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-fail",
+      1,
+      5,
+      "SMTP ECONNREFUSED",
+      expect.any(Date),
+      expect.any(Date),
+    );
+  });
+
+  it("coalesces multiple pending humanInputEmail outbox rows for the same recipient and assessment into one email", async () => {
+    const firstMsg = makeMessage({
+      id: "notif-outbox-coalesce-1",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-coalesce-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        assessmentId: "assessment-coalesce-1",
+        recipientUserId: "user-coalesce-1",
+        batchKey: "batch-1",
+        humanRequestIds: ["req-1"],
+        primaryHumanRequestId: "req-1",
+        questionCount: 1,
+        correlationId: "corr-1",
+      },
+    });
+    const secondMsg = makeMessage({
+      id: "notif-outbox-coalesce-2",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "assessment-coalesce-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        assessmentId: "assessment-coalesce-1",
+        recipientUserId: "user-coalesce-1",
+        batchKey: "batch-2",
+        humanRequestIds: ["req-2"],
+        primaryHumanRequestId: "req-2",
+        questionCount: 1,
+        correlationId: "corr-2",
+      },
+    });
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockResolvedValue(null);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (eventType, _batchSize, handler) => {
+        if (eventType === NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail) {
+          return handler([firstMsg, secondMsg], {} as Prisma.TransactionClient);
+        }
+        return null;
+      });
+    const markPublished = jest
+      .fn<MarkPublishedFn>()
+      .mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockResolvedValue(undefined);
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch,
+        withPendingBatchByEventType,
+        markPublished,
+        markFailure: jest.fn<MarkFailureFn>().mockResolvedValue(undefined),
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({}),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(deliverHumanInputEmail).toHaveBeenCalledTimes(1);
+    expect(markPublished).toHaveBeenCalledTimes(2);
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-coalesce-1",
+      expect.any(Date),
+    );
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-coalesce-2",
+      expect.any(Date),
+    );
   });
 });

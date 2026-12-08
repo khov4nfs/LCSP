@@ -1,4 +1,6 @@
 import type { MessageKey } from "@lcsp/i18n";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -6,25 +8,36 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-runtime-formatter";
 import type { ComplianceRuleSetActiveCardProps } from "../../types/compliance-rule-sets.types";
+import { formatLegalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
+import { formatRuleSetVersionLabel } from "../../utils/legal-source-version-label";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
-/** The one shared rule set every new assessment pins: observability only, never an action. */
+/**
+ * Business purpose: Identify the active Rule Set and its legal source without repeating list metadata.
+ *
+ * Business rules:
+ * - Show the active version once with its coverage totals and activation time.
+ *
+ * Execution flow:
+ * 1. Show the active version label and its result link.
+ * 2. Present the source, requirements, rules and activation timestamp.
+ *
+ * Failure cases:
+ * - A missing active set displays the existing unavailable message.
+ *
+ * Side effects:
+ * - Read-only presentation and navigation to the stored version.
+ */
 export function ComplianceRuleSetActiveCard({
   ruleSet,
 }: ComplianceRuleSetActiveCardProps) {
   const facts = ruleSet
     ? [
-        ["version", ruleSet.version],
-        ["sourceVersion", ruleSet.legalSourceVersion],
+        ["sourceVersion", formatLegalLibraryVersionLabel(ruleSet.legalSourceVersion)],
         ["requirements", String(ruleSet.legalRequirementCount)],
         ["assessmentRules", String(ruleSet.assessmentRuleCount)],
         [
@@ -33,45 +46,47 @@ export function ComplianceRuleSetActiveCard({
             ? formatLocaleTimestamp(ruleSet.activatedAt)
             : "—",
         ],
-        ["digest", ruleSet.ruleSetDigest],
       ]
     : [];
   return (
     <Card data-compliance-rule-set-active={ruleSet?.ruleSetVersionId ?? "NONE"}>
-      <CardHeader>
-        <CardTitle>{t("pages.complianceRuleSets.active")}</CardTitle>
-        <CardDescription>
-          {ruleSet
-            ? ruleSet.version
-            : t("pages.complianceRuleSets.unavailable")}
-        </CardDescription>
+      {/* The heading already identifies the active state, so the subtitle only needs the version. */}
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <CardTitle>{t("pages.complianceRuleSets.active")}</CardTitle>
+          <CardDescription>
+            {ruleSet
+              ? formatRuleSetVersionLabel(
+                  ruleSet.version,
+                  ruleSet.versionNumber,
+                )
+              : t("pages.complianceRuleSets.unavailable")}
+          </CardDescription>
+        </div>
+        {ruleSet ? (
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <Link
+                href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
+              />
+            }
+          >
+            {t("pages.complianceRuleSets.viewResult")}
+          </Button>
+        ) : null}
       </CardHeader>
       {ruleSet ? (
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {facts.map(([key, value]) => (
               <div key={key} className="flex min-w-0 flex-col gap-1">
                 <dt className="text-xs text-muted-foreground">
                   {t(`pages.complianceRuleSets.${key}`)}
                 </dt>
-                <dd
-                  className={
-                    key === "digest"
-                      ? "truncate font-mono text-xs"
-                      : "text-sm font-medium"
-                  }
-                >
-                  {key === "digest" ? (
-                    <Tooltip>
-                      <TooltipTrigger render={<span tabIndex={0} />}>
-                        {value}
-                      </TooltipTrigger>
-                      <TooltipContent>{value}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    value
-                  )}
-                </dd>
+                <dd className="text-sm font-medium">{value}</dd>
               </div>
             ))}
           </dl>

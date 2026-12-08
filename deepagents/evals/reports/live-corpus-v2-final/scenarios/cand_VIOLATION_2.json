@@ -1,0 +1,42 @@
+{
+  "id": "VIOLATION_2",
+  "group": "SOURCE_VIOLATION",
+  "commitSha": "26b39f1540e4c75209ddbc944a13e4355960c019",
+  "workingTreeDigest": "4d6e8c28911e9ea6",
+  "corpusVersion": "v2",
+  "corpusDigest": "d7b3a3f995fb1109",
+  "model": "claude-sonnet-4-6",
+  "modelConfigDigest": "83dae85558d9358b",
+  "bundleSha256": "869c28d7d19400c5722390c667286f26c6f062b7d6c221116533387a3b78f02c",
+  "passed": true,
+  "classification": "PASSED",
+  "expectsHitl": false,
+  "triggeredHitl": false,
+  "humanRequestCreated": false,
+  "nativeInterruptObserved": false,
+  "checkpointPersisted": true,
+  "actualApplicability": "APPLICABLE",
+  "actualCompliance": "NON_COMPLIANT",
+  "evidenceCount": 4,
+  "latencyMs": 264755.0,
+  "error": null,
+  "attempts": [
+    {
+      "attempt": 1,
+      "passed": true,
+      "classification": "PASSED",
+      "timedOut": false,
+      "error": null,
+      "latencyMs": 264755.0,
+      "triggeredHitl": false,
+      "humanRequestCreated": false,
+      "nativeInterruptObserved": false,
+      "checkpointPersisted": true,
+      "actualApplicability": "APPLICABLE",
+      "actualCompliance": "NON_COMPLIANT",
+      "evidenceCount": 4,
+      "tracePath": "evals/reports/live-corpus-v2-final/traces/cand_VIOLATION_2_a1.json"
+    }
+  ],
+  "tracePath": "evals/reports/live-corpus-v2-final/traces/cand_VIOLATION_2.json"
+}

@@ -1,0 +1,676 @@
+{
+  "assessmentId": "0b0a2803-0b0c-4a7e-b753-87affc1caf0f",
+  "authorityViolations": [],
+  "caseId": "P19-DEV-03",
+  "checkpointId": "1f1ecde7-8bc7-6a90-8062-bcb7a8f7a3fa",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish"
+  ],
+  "delegationEnabled": true,
+  "effectiveArm": "DELEGATION_ENABLED",
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "assessmentDecisions": [],
+    "assessmentId": "0b0a2803-0b0c-4a7e-b753-87affc1caf0f",
+    "authorityViolations": [],
+    "caseId": "P19-DEV-03",
+    "corpusPin": {
+      "corpus_id": "vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p19-dev-03-1": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5",
+        "end_line": 6,
+        "evidenceId": "ev-p19-dev-03-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/inference.py",
+        "payload": {
+          "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5",
+          "endLine": 6,
+          "path": "src/inference.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-2": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+        "end_line": 13,
+        "evidenceId": "ev-p19-dev-03-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/pipeline.py",
+        "payload": {
+          "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+          "endLine": 13,
+          "path": "src/pipeline.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-3": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+        "end_line": 8,
+        "evidenceId": "ev-p19-dev-03-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/portal.py",
+        "payload": {
+          "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+          "endLine": 8,
+          "path": "src/portal.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-4": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+        "end_line": 5,
+        "evidenceId": "ev-p19-dev-03-4",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/settings.py",
+        "payload": {
+          "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+          "endLine": 5,
+          "path": "src/settings.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p19-dev-03-5": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "d1e4287631cfda88623634e85d3649cbc18b34a7c54ac0b3f4f8e16ddd468920",
+        "end_line": 6,
+        "evidenceId": "ev-p19-dev-03-5",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/storage_facade.py",
+        "payload": {
+          "contentSha256": "d1e4287631cfda88623634e85d3649cbc18b34a7c54ac0b3f4f8e16ddd468920",
+          "endLine": 6,
+          "path": "src/storage_facade.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p19-dev-03-1",
+      "ev-p19-dev-03-2",
+      "ev-p19-dev-03-3",
+      "ev-p19-dev-03-4",
+      "ev-p19-dev-03-5"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": ["hr-p19-dev-03-1"],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "question": "Please confirm human validation/review signoff and QA threshold workflow for human_validation_signoff (MODEL_THRESHOLD, PASS, NEEDS_HUMAN_REVIEW).",
+          "requestId": "hr-p19-dev-03-1",
+          "requestRevision": 0,
+          "resolvedFactId": null,
+          "status": "OPEN",
+          "unresolvedFact": "human_validation_signoff"
+        }
+      ],
+      "resolvedRequests": [],
+      "state": "OPEN"
+    },
+    "legalProvisions": [
+      {
+        "content": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng\nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các\nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn\ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân\ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và\nhạ tầng liên quan.",
+        "content_sha256": "02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)"
+      },
+      {
+        "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "content_sha256": "c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "outcomeBinding": {
+      "actualVerdict": "WAITING_FOR_HUMAN",
+      "caseId": "P19-DEV-03",
+      "lifecycleState": "WAITING_FOR_HUMAN",
+      "passed": true,
+      "runId": "p19-post-p19-preserved",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "fa723385-f985-47e5-9aa0-713bea55972f",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-2eebced304f2",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+      "repo_id": "repo-11-p18-hitl-pivot",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-e",
+          "trigger == ai_system_handles_confidential_data"
+        ],
+        "concept": "ai_security_confidentiality",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Storage pipeline must enforce encryption rather than defaulting to LEGACY_PLAINTEXT_MODE."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTE",
+        "requirement_proposition": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng biện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các hành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân tạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTE"
+      },
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-b",
+          "trigger == pre_deployment_validation"
+        ],
+        "concept": "ai_reliability_quality_validation",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Pre-deployment verification and human review signoff threshold must be established."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTB",
+        "requirement_proposition": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu chí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTB"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+    "runId": "p19-post-p19-preserved",
+    "runResult": {
+      "checkpointId": "1f1ecde7-8bc7-6a90-8062-bcb7a8f7a3fa",
+      "executionId": "ae02e217-62de-4bf7-9c5b-80e394571db0",
+      "state": "INTERRUPTED"
+    },
+    "targetRuleIds": ["VN-ETHICS-05-ART3-CL1-PTE", "VN-ETHICS-05-ART3-CL1-PTB"],
+    "threadId": "fa723385-f985-47e5-9aa0-713bea55972f",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "b9bf4de0d40c869dcfe0e563849386431edbd7eeff6f69e611b847ae608f424e",
+  "outcomeBinding": {
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "passed": true,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p19-post-p19-preserved",
+  "runResult": {
+    "checkpointId": "1f1ecde7-8bc7-6a90-8062-bcb7a8f7a3fa",
+    "executionId": "ae02e217-62de-4bf7-9c5b-80e394571db0",
+    "state": "INTERRUPTED"
+  },
+  "runtimeToolInventories": [
+    [
+      "accept_case_fact",
+      "cite_repository_source",
+      "delete",
+      "edit_file",
+      "execute",
+      "get_assessment_context",
+      "get_assessment_context_detail",
+      "get_assessment_context_page",
+      "get_assessment_coverage",
+      "get_assessment_rule",
+      "get_assessment_rule_detail",
+      "get_human_request_resume_page",
+      "get_pinned_rule_set",
+      "get_repository_architecture",
+      "get_repository_discovery_details",
+      "get_repository_discovery_ranges",
+      "get_rule_decision",
+      "glob",
+      "grep",
+      "list_assessment_skills",
+      "load_assessment_skill",
+      "ls",
+      "open_human_request",
+      "open_human_requests_batch",
+      "read_file",
+      "read_legal_source",
+      "record_repository_discovery_expansion",
+      "record_search_coverage",
+      "report_existing_human_fact_unresolvable",
+      "report_human_fact_unresolvable",
+      "request_finalization",
+      "retrieve_shared_heuristics",
+      "search_code_graph",
+      "search_code_text",
+      "search_legal_source",
+      "start_rule_investigation",
+      "submit_final_report",
+      "submit_rule_decision",
+      "task",
+      "trace_call_path",
+      "wait_for_human_requests",
+      "write_file",
+      "write_todos"
+    ]
+  ],
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_assessment_context"]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["get_pinned_rule_set"]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_legal_source"]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["read_file"]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["cite_repository_source"]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": ["open_human_request"]
+    }
+  ],
+  "taskCallCount": 0,
+  "threadId": "fa723385-f985-47e5-9aa0-713bea55972f",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-e\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/inference.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/inference.py\"}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 6,
+        "path": "src/inference.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 6, \"path\": \"src/inference.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/pipeline.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/pipeline.py\"}",
+      "resultCount": 14,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 13,
+        "path": "src/pipeline.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 13, \"path\": \"src/pipeline.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/portal.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/portal.py\"}",
+      "resultCount": 9,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 8,
+        "path": "src/portal.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/portal.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/settings.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/settings.py\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 5,
+        "path": "src/settings.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 5, \"path\": \"src/settings.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/src/storage_facade.py"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/storage_facade.py\"}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 6,
+        "path": "src/storage_facade.py",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 6, \"path\": \"src/storage_facade.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": ["C-1"],
+        "question": "Please confirm human validation/review signoff and QA threshold workflow for human_validation_signoff (MODEL_THRESHOLD, PASS, NEEDS_HUMAN_REVIEW).",
+        "unresolved_fact": "human_validation_signoff"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": "GraphInterrupt",
+      "input": "{\"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTE\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Please confirm human validation/review signoff and QA threshold workflow for human_validation_sig...",
+      "status": "INTERRUPT",
+      "stepIndex": 13,
+      "tool": "open_human_request"
+    }
+  ],
+  "toolInventoryMatchesArm": true,
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

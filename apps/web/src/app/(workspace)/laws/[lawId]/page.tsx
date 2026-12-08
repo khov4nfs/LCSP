@@ -1,19 +1,20 @@
-import { notFound } from "next/navigation";
-
 import { LegalDocumentReaderPage } from "@/features/legal-library/components/organisms/legal-document-reader-page";
-import { getLegalDocument } from "@/features/legal-library/config/legal-documents";
 
 export default async function LegalDocumentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ lawId: string }>;
+  searchParams?: Promise<{ locator?: string; assessmentId?: string }>;
 }) {
   const { lawId } = await params;
-  const document = getLegalDocument(lawId);
-
-  if (!document) {
-    notFound();
-  }
-
-  return <LegalDocumentReaderPage document={document} />;
+  const resolvedSearch = searchParams ? await searchParams : {};
+  return (
+    <LegalDocumentReaderPage
+      key={`${lawId}::${resolvedSearch.locator ?? ""}::${resolvedSearch.assessmentId ?? ""}`}
+      documentRowId={lawId}
+      initialLocator={resolvedSearch.locator}
+      assessmentId={resolvedSearch.assessmentId}
+    />
+  );
 }

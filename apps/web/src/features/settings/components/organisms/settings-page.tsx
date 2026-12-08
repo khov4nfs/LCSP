@@ -1,34 +1,43 @@
 "use client";
+import { AccountSettingsPanel } from "./account-settings-panel";
+import { CapabilitiesSettingsPanel } from "./capabilities-settings-panel";
+import { SecuritySettingsPanel } from "./security-settings-panel";
 
 import { LOCALES, type Locale } from "@lcsp/contracts/shared";
-import type { ReactNode } from "react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { resolveMessage } from "@lcsp/i18n";
-import {
-  ChevronDownIcon,
-  InfoIcon,
-  MoreHorizontalIcon,
-} from "lucide-react";
-import { toast } from "sonner";
+import { ChevronDownIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 
 import { ConfirmAccessDialog } from "@/components/organisms/confirm-access-dialog";
-import { ThemePreferenceControl } from "@/components/molecules/theme-preference-control";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CONFIRM_ACCESS_METHODS } from "@/components/types/confirm-access-dialog.types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  CHAT_FONTS,
+  type ChatFont,
+  getAssessmentCompletionNotificationSnapshot,
+  getChatFontSnapshot,
+  setAssessmentCompletionNotificationPreference,
+  setChatFont,
+  subscribeToAssessmentCompletionNotification,
+  subscribeToChatFont,
+} from "@/lib/general-preferences";
+import {
+  useNotificationPreferencesQuery,
+  useUpdateNotificationPreferencesMutation,
+} from "@/lib/api/notification-queries";
+import { requestDesktopNotificationPermission } from "@/features/notifications/utils/service-worker-notifications";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import {
   appLocale,
   getAppLocaleSnapshot,
@@ -37,63 +46,45 @@ import {
   subscribeToAppLocale,
 } from "@/lib/locale";
 import { cn } from "@/lib/utils";
-import type {
-  AuthSessionSummary,
-  AuthSettingsProfile,
-} from "@/lib/api/auth-client";
 import {
   useAuthSessionsQuery,
   useAuthSettingsProfileQuery,
-  useMfaVerifyMutation,
-  usePasswordReauthMutation,
-  useRevokeAuthSessionMutation,
 } from "@/lib/api/auth-queries";
+import {
+  reauthenticateWithPassword,
+  verifyMfaOtp,
+} from "@/lib/api/auth-client";
 import { useProviderCredentialStatusesQuery } from "@/lib/api/github-repository-queries";
 import {
   API_OUTCOME_KINDS,
   API_REDIRECT_LOCATIONS,
 } from "@/lib/api/outcome-kinds";
 import { BillingSettingsPanel } from "@/features/billing/components/organisms/billing-settings-panel";
+import { CustomerUsageSettingsPanel } from "@/features/billing/components/organisms/customer-usage-settings-panel";
 import type { MfaVerifyFormValues } from "@/features/auth/schemas/mfa-verify.schema";
 
 import { RepositoriesSettingsSection } from "./repositories-settings-section";
+import { ProfileSettingsSection } from "./profile-settings-section";
+import { PrivacySettingsPanel } from "./privacy-settings-panel";
 import { SettingsSidebar } from "./settings-sidebar";
 import { SETTINGS_SECTION_IDS } from "../../types/settings.types";
 import type { SettingsSectionId } from "../../types/settings.types";
-import type { SettingsAlertMessage } from "../../types/settings-page.types";
+import type {
+  SettingsAlertMessage,
+  SettingsPageProps,
+  SettingsSensitiveAction,
+} from "../../types/settings-page.types";
+import type { ProfileSettingsSectionProps } from "../../types/profile-settings.types";
 import {
-  formatDateTime,
-  normalizeSettingsSection,
-} from "../../utils/settings-page.utils";
-
-type SettingsPageProps = {
-  activeSection?: SettingsSectionId;
-  onSectionChange?: (section: SettingsSectionId) => void;
-  presentation?: "page" | "modal";
-};
-
-const SETTINGS_SENSITIVE_ACTIONS = {
-  revokeSession: "revoke_session",
-  reauthenticateProviderCredential: "reauthenticate_provider_credential",
-} as const;
-
-type SettingsSensitiveAction = {
-  resolveResult?: (success: boolean) => void;
-} & (
-  | {
-      kind: typeof SETTINGS_SENSITIVE_ACTIONS.revokeSession;
-      sessionId: string;
-    }
-  | {
-      kind: typeof SETTINGS_SENSITIVE_ACTIONS.reauthenticateProviderCredential;
-      retry: () => void;
-    }
-);
+  SETTINGS_PRESENTATIONS,
+  SETTINGS_SENSITIVE_ACTIONS,
+} from "../../config/settings-page.config";
+import { normalizeSettingsSection } from "../../utils/settings-page.utils";
 
 export function SettingsPage({
   activeSection: controlledActiveSection,
   onSectionChange,
-  presentation = "page",
+  presentation = SETTINGS_PRESENTATIONS.page,
 }: SettingsPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -118,25 +109,26 @@ export function SettingsPage({
 
   const profileQuery = useAuthSettingsProfileQuery();
   const sessionsQuery = useAuthSessionsQuery();
-  const verifyMutation = useMfaVerifyMutation();
-  const passwordReauthMutation = usePasswordReauthMutation();
-  const revokeSessionMutation = useRevokeAuthSessionMutation();
   const providerCredentialStatusesQuery = useProviderCredentialStatusesQuery();
+  const oauthLinkParam = searchParams.get("oauth_link");
 
   const [confirmAccessOpen, setConfirmAccessOpen] = useState(false);
+  // Keep a stable parent focus target because the confirmation button may unmount when step-up opens.
+  const settingsPageRef = useRef<HTMLElement | null>(null);
   const [pendingSensitiveAction, setPendingSensitiveAction] =
     useState<SettingsSensitiveAction | null>(null);
+  // Observe dismissal synchronously when an already-submitted proof resolves later.
+  const activeSensitiveAction = useRef<SettingsSensitiveAction | null>(null);
   const [confirmAccessMfaError, setConfirmAccessMfaError] =
     useState<SettingsAlertMessage | null>(null);
   const [confirmAccessPasswordError, setConfirmAccessPasswordError] =
     useState<SettingsAlertMessage | null>(null);
 
   const profile = profileQuery.data;
-  const sessions = sessionsQuery.data ?? [];
-
-  const profileLoadFailed = profileQuery.isError || sessionsQuery.isError;
 
   function openSensitiveAction(action: SettingsSensitiveAction) {
+    activeSensitiveAction.current?.resolveResult?.(false);
+    activeSensitiveAction.current = action;
     setConfirmAccessMfaError(null);
     setConfirmAccessPasswordError(null);
     setPendingSensitiveAction(action);
@@ -144,8 +136,10 @@ export function SettingsPage({
   }
 
   function closeConfirmAccessDialog(cancelled = true) {
+    const action = activeSensitiveAction.current;
+    activeSensitiveAction.current = null;
     if (cancelled) {
-      pendingSensitiveAction?.resolveResult?.(false);
+      action?.resolveResult?.(false);
     }
     setConfirmAccessOpen(false);
     setPendingSensitiveAction(null);
@@ -153,33 +147,22 @@ export function SettingsPage({
     setConfirmAccessPasswordError(null);
   }
 
-  async function executeRevokeSession(sessionId: string) {
-    try {
-      await revokeSessionMutation.mutateAsync(sessionId);
-      toast.success(
-        resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.sessions.revokedTitle",
-        ),
-      );
-      return true;
-    } catch {
-      toast.error(
-        resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.errors.sessionActionDetail",
-        ),
-      );
-      return false;
-    }
-  }
-
-  async function executeSensitiveAction(
-    action: SettingsSensitiveAction,
-  ): Promise<boolean> {
+  /**
+   * Business purpose: Resume the pending Settings action after access has been confirmed.
+   * Business rules:
+   * - Settings challenges release the waiting caller, which owns the pending profile or session mutation.
+   * - Provider credentials retain their existing authenticated retry path.
+   * Execution flow:
+   * 1. Match the pending action and execute it or release its waiting caller.
+   * Failure cases:
+   * - Unrecognized actions fail closed without authorizing the waiting caller.
+   * Side effects:
+   * - May retry credential work or release a Settings reauthentication challenge.
+   */
+  function executeSensitiveAction(action: SettingsSensitiveAction): boolean {
     switch (action.kind) {
-      case SETTINGS_SENSITIVE_ACTIONS.revokeSession:
-        return executeRevokeSession(action.sessionId);
+      case SETTINGS_SENSITIVE_ACTIONS.reauthenticateSettings:
+        return true;
       case SETTINGS_SENSITIVE_ACTIONS.reauthenticateProviderCredential:
         action.retry();
         return true;
@@ -188,22 +171,32 @@ export function SettingsPage({
     }
   }
 
+  /**
+   * Business purpose: Verify the password for the active Settings action.
+   * Business rules: A dismissed or replaced challenge cannot authorize a write.
+   * Execution flow:
+   * 1. Verify the password, check that the challenge is still current, and resume the action.
+   * Failure cases: Invalid proof or expired access stays in the current challenge.
+   * Side effects: May resume a protected Settings operation.
+   */
   async function handleConfirmAccessPasswordSubmit(values: {
     password: string;
   }) {
-    if (!pendingSensitiveAction) {
+    const action = activeSensitiveAction.current;
+    if (!action) {
       return;
     }
 
     setConfirmAccessPasswordError(null);
-    const outcome = await passwordReauthMutation
-      .mutateAsync(values)
-      .catch(() => ({
-        kind: API_OUTCOME_KINDS.error,
-        titleKey: "pages.signIn.errors.requestFailedTitle" as const,
-        detailKey: "pages.signIn.errors.requestFailedDetail" as const,
-      }));
+    // Submit proof directly so neither passwords nor OTPs become query-cache variables.
+    const outcome = await reauthenticateWithPassword(values).catch(() => ({
+      kind: API_OUTCOME_KINDS.error,
+      titleKey: "pages.signIn.errors.requestFailedTitle" as const,
+      detailKey: "pages.signIn.errors.requestFailedDetail" as const,
+    }));
 
+    // A verification response belongs only to the challenge that submitted it.
+    if (activeSensitiveAction.current !== action) return;
     if (outcome.kind === API_OUTCOME_KINDS.invalid) {
       setConfirmAccessPasswordError({
         titleKey: "auth.errors.invalidCredentials.title",
@@ -228,28 +221,36 @@ export function SettingsPage({
       return;
     }
 
-    const success = await executeSensitiveAction(pendingSensitiveAction);
-    pendingSensitiveAction.resolveResult?.(success);
+    const success = executeSensitiveAction(action);
+    action.resolveResult?.(success);
     closeConfirmAccessDialog(false);
   }
 
+  /**
+   * Business purpose: Verify an authenticator code for the active Settings action.
+   * Business rules: The same challenge must still be active after verification and refresh.
+   * Execution flow:
+   * 1. Verify the code and refresh account access before unlocking the action.
+   * Failure cases: Dismissed or unsuccessful challenges cannot resume a write.
+   * Side effects: Refreshes account queries and may resume a protected Settings operation.
+   */
   async function handleConfirmAccessOtpSubmit(values: MfaVerifyFormValues) {
+    const action = activeSensitiveAction.current;
+    if (!action) return;
     setConfirmAccessMfaError(null);
-    const outcome = await verifyMutation.mutateAsync(values).catch(() => ({
+    const outcome = await verifyMfaOtp(values).catch(() => ({
       kind: API_OUTCOME_KINDS.error,
       titleKey: "pages.mfaVerify.errors.requestFailedTitle" as const,
       detailKey: "pages.mfaVerify.errors.requestFailedDetail" as const,
     }));
 
+    if (activeSensitiveAction.current !== action) return;
     if (outcome.kind === API_OUTCOME_KINDS.verified) {
       await Promise.all([profileQuery.refetch(), sessionsQuery.refetch()]);
-      if (!pendingSensitiveAction) {
-        closeConfirmAccessDialog(false);
-        return;
-      }
+      if (activeSensitiveAction.current !== action) return;
 
-      const success = await executeSensitiveAction(pendingSensitiveAction);
-      pendingSensitiveAction.resolveResult?.(success);
+      const success = executeSensitiveAction(action);
+      action.resolveResult?.(success);
       closeConfirmAccessDialog(false);
       return;
     }
@@ -272,11 +273,27 @@ export function SettingsPage({
     );
   }
 
-  async function handleRevokeSession(sessionId: string) {
-    openSensitiveAction({
-      kind: SETTINGS_SENSITIVE_ACTIONS.revokeSession,
-      sessionId,
-    });
+  /**
+   * Business purpose: Obtain explicit access confirmation before a sensitive Settings mutation.
+   * Business rules:
+   * - Reuse password/MFA verification; cancellation resolves false and cannot authorize a mutation.
+   * Execution flow:
+   * 1. Open the shared access dialog and wait for its confirmed or canceled outcome.
+   * Failure cases:
+   * - Failed verification keeps the dialog open; dismissal releases the caller without authorization.
+   * Side effects:
+   * - Opens the access dialog and stores the pending completion callback in Settings state.
+   */
+  function requestSettingsReauthentication(
+    mfaRequired: boolean,
+  ): Promise<boolean> {
+    return new Promise((resolveResult) =>
+      openSensitiveAction({
+        kind: SETTINGS_SENSITIVE_ACTIONS.reauthenticateSettings,
+        mfaRequired,
+        resolveResult,
+      }),
+    );
   }
 
   function handleSectionChange(section: SettingsSectionId) {
@@ -286,10 +303,20 @@ export function SettingsPage({
     }
   }
 
+  /**
+   * Return keyboard focus to the selected Settings tab when an API challenge replaces an unmounted confirmation dialog.
+   */
+  function getConfirmAccessFocusReturnTarget() {
+    return settingsPageRef.current?.querySelector<HTMLElement>(
+      '[data-component="SettingsTab"][aria-current="page"]',
+    ) ?? false;
+  }
+
   return (
     <main
+      ref={settingsPageRef}
       className={
-        presentation === "modal"
+        presentation === SETTINGS_PRESENTATIONS.modal
           ? "flex h-full min-h-0 flex-col overflow-hidden text-foreground md:flex-row"
           : "flex flex-1 flex-col px-4 py-6 text-foreground lg:px-6"
       }
@@ -299,7 +326,7 @@ export function SettingsPage({
     >
       <div
         className={
-          presentation === "modal"
+          presentation === SETTINGS_PRESENTATIONS.modal
             ? "flex min-h-0 flex-1 flex-col md:flex-row"
             : "mx-auto flex w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:min-h-205 md:flex-row"
         }
@@ -308,28 +335,20 @@ export function SettingsPage({
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
         />
-        <section className="min-h-0 flex-1 overflow-hidden">
-          {profileLoadFailed ? (
-            <Alert className="mb-5" variant="destructive">
-              <AlertTitle>
-                {resolveMessage(
-                  appLocale,
-                  "pages.workspace.settingsHub.errors.profileLoadTitle",
-                )}
-              </AlertTitle>
-              <AlertDescription>
-                {resolveMessage(
-                  appLocale,
-                  "pages.workspace.settingsHub.errors.profileLoadDetail",
-                )}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-
+        <section className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <div className="h-full min-h-0">
+            {/* Frame 39 is 480px wide at the base text size; keep this canonical max-width local to Settings. */}
             {profile ? (
               <ConfirmAccessDialog
+                initialMethod={
+                  pendingSensitiveAction?.kind ===
+                    SETTINGS_SENSITIVE_ACTIONS.reauthenticateSettings &&
+                  pendingSensitiveAction.mfaRequired
+                    ? CONFIRM_ACCESS_METHODS.otp
+                    : CONFIRM_ACCESS_METHODS.password
+                }
                 open={confirmAccessOpen}
+                finalFocus={getConfirmAccessFocusReturnTarget}
                 onOpenChange={(open) => {
                   if (open) {
                     setConfirmAccessOpen(true);
@@ -351,6 +370,13 @@ export function SettingsPage({
                 confirmLabelKey="pages.workspace.settingsHub.reauth.confirm"
                 confirmingLabelKey="pages.workspace.settingsHub.reauth.confirming"
                 closeLabelKey="pages.workspace.settingsHub.reauth.close"
+                // Bound this Settings dialog so enlarged text keeps its header and actions reachable.
+                constrainToViewport
+                className="max-w-120"
+                // Stack the Settings confirmation heading on narrow screens so translated text does not consume the scroll viewport.
+                headerClassName="max-sm:flex-col max-sm:gap-1 max-sm:px-2 max-sm:py-2 max-sm:pr-11"
+                iconClassName="max-sm:size-6"
+                titleClassName="max-sm:text-lg"
                 errorTitleKey={confirmAccessPasswordError?.titleKey}
                 errorKey={confirmAccessPasswordError?.detailKey ?? null}
                 mfa={{
@@ -379,29 +405,28 @@ export function SettingsPage({
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.general ? (
-              <GeneralSettingsPanel profile={profile} />
+              <GeneralSettingsPanel
+                onReauthenticate={requestSettingsReauthentication}
+              />
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.account ? (
               <AccountSettingsPanel
-                sessions={sessions}
-                revokePending={revokeSessionMutation.isPending}
-                onRevokeSession={handleRevokeSession}
+                locale={settingsLocale}
+                onReauthenticate={requestSettingsReauthentication}
+                oauthLinkResult={oauthLinkParam}
+              />
+            ) : null}
+
+            {activeSection === SETTINGS_SECTION_IDS.security ? (
+              <SecuritySettingsPanel
+                locale={settingsLocale}
+                onReauthenticate={requestSettingsReauthentication}
               />
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.privacy ? (
-              <UnsupportedSettingsPanel
-                titleKey="pages.workspace.settingsHub.privacy.title"
-                descriptionKey="pages.workspace.settingsHub.privacy.description"
-                rows={[
-                  "pages.workspace.settingsHub.privacy.repositoryMetadata",
-                  "pages.workspace.settingsHub.privacy.improveModels",
-                  "pages.workspace.settingsHub.privacy.exportData",
-                  "pages.workspace.settingsHub.privacy.sharedAssessments",
-                  "pages.workspace.settingsHub.privacy.memoryPreferences",
-                ]}
-              />
+              <PrivacySettingsPanel locale={settingsLocale} />
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.billing ? (
@@ -409,19 +434,16 @@ export function SettingsPage({
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.usage ? (
-              <UnsupportedSettingsPanel
-                titleKey="pages.workspace.settingsHub.usage.title"
-                descriptionKey="pages.workspace.settingsHub.usage.description"
-                rows={[
-                  "pages.workspace.settingsHub.usage.creditUsage",
-                  "pages.workspace.settingsHub.usage.balance",
-                  "pages.workspace.settingsHub.usage.spendingLimit",
-                ]}
+              <CustomerUsageSettingsPanel
+                locale={settingsLocale}
+                onOpenBilling={() =>
+                  handleSectionChange(SETTINGS_SECTION_IDS.billing)
+                }
               />
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.capabilities ? (
-              <CapabilitiesSettingsPanel />
+              <CapabilitiesSettingsPanel locale={settingsLocale} />
             ) : null}
 
             {activeSection === SETTINGS_SECTION_IDS.connectors ? (
@@ -429,10 +451,16 @@ export function SettingsPage({
                 providerCredentialStatuses={
                   providerCredentialStatusesQuery.data ?? []
                 }
-                onReauthenticate={(retry) =>
+                isLoading={providerCredentialStatusesQuery.isPending}
+                loadFailed={providerCredentialStatusesQuery.isError}
+                onRetry={() => void providerCredentialStatusesQuery.refetch()}
+                onReauthenticate={(retry, onCancel) =>
                   openSensitiveAction({
                     kind: SETTINGS_SENSITIVE_ACTIONS.reauthenticateProviderCredential,
                     retry,
+                    resolveResult: (confirmed) => {
+                      if (!confirmed) onCancel?.();
+                    },
                   })
                 }
               />
@@ -458,303 +486,585 @@ function getServerHashSection() {
 }
 
 function GeneralSettingsPanel({
-  profile,
-}: {
-  profile: AuthSettingsProfile | undefined;
-}) {
+  onReauthenticate,
+}: ProfileSettingsSectionProps) {
   return (
-    <SettingsPanelCanvas dataComponent="GeneralSettingsPanel">
-      <SettingsSectionHeading top="top-10">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.general.profileTitle",
-        )}
-      </SettingsSectionHeading>
-      <SettingsControlRow className="top-18">
-        <label className="text-sm" htmlFor="settings-full-name">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.fullName",
-          )}
-        </label>
-        <Input
-          id="settings-full-name"
-          className="h-9 w-51 text-[13px]"
-          value={profile?.display_name ?? ""}
-          readOnly
-        />
-      </SettingsControlRow>
-      <SettingsControlRow className="top-30.5">
-        <label className="text-sm" htmlFor="settings-assistant-name">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.assistantName",
-          )}
-        </label>
-        <Input
-          id="settings-assistant-name"
-          className="h-9 w-51 text-[13px]"
-          value={profile?.display_name ?? ""}
-          readOnly
-        />
-      </SettingsControlRow>
-      <SettingsDivider className="top-43.5" />
-      <SettingsSectionHeading top="top-50">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.general.preferencesTitle",
-        )}
-      </SettingsSectionHeading>
-      <SettingsControlRow className="top-58">
-        <span className="text-sm">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.appearance",
-          )}
-        </span>
-        <ThemePreferenceControl variant="compact" />
-      </SettingsControlRow>
-      <SettingsDivider className="top-71" />
-      <SettingsControlRow className="top-73">
-        <label className="text-sm" htmlFor="settings-language">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.language",
-          )}
-        </label>
-        <SettingsLanguageSelect />
-      </SettingsControlRow>
-      <SettingsDivider className="top-86" />
-      <SettingsControlRow className="top-88">
-        <label className="text-sm" htmlFor="settings-chat-font">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.chatFont",
-          )}
-        </label>
-        <ReadonlySelectValue
-          id="settings-chat-font"
-          className="w-43.5"
-          value={resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.general.chatFontInter",
-          )}
-        />
-      </SettingsControlRow>
-      <SettingsDivider className="top-101" />
-      <SettingsSectionHeading top="top-107.5">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.general.notificationsTitle",
-        )}
-      </SettingsSectionHeading>
-      <ReadonlySwitchRow
-        className="top-118"
-        titleKey="pages.workspace.settingsHub.general.assessmentCompletions"
-        descriptionKey="pages.workspace.settingsHub.general.assessmentCompletionsDescription"
-      />
-      <SettingsDivider className="top-130" />
-      <ReadonlySwitchRow
-        className="top-134.5"
-        titleKey="pages.workspace.settingsHub.general.remediationApprovals"
-        descriptionKey="pages.workspace.settingsHub.general.remediationApprovalsDescription"
-      />
-      <SettingsDivider className="top-146.5" />
-    </SettingsPanelCanvas>
-  );
-}
-
-function AccountSettingsPanel({
-  onRevokeSession,
-  revokePending,
-  sessions,
-}: {
-  onRevokeSession: (sessionId: string) => void | Promise<void>;
-  revokePending: boolean;
-  sessions: AuthSessionSummary[];
-}) {
-  return (
-    <SettingsPanelCanvas dataComponent="AccountSettingsPanel">
-      <SettingsControlRow className="top-17.5">
-        <span className="text-sm">
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.sessions.logOutAllDevicesTitle",
-          )}
-        </span>
-        <Button className="h-9 w-20 text-[13px]" disabled variant="outline">
-          {resolveMessage(appLocale, "pages.appShell.signOut")}
-        </Button>
-      </SettingsControlRow>
-      <SettingsDivider className="top-30" />
-      <SettingsSectionHeading top="top-37">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.labels.trustedDevices",
-        )}
-      </SettingsSectionHeading>
-      <p className="absolute top-45 left-8.5 text-[13px] text-muted-foreground">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.sessions.trustedDevicesDescription",
-        )}
-      </p>
-      <p className="absolute top-53.5 left-8.5 text-sm text-muted-foreground">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.sessions.noTrustedDevices",
-        )}
-      </p>
-      <SettingsSectionHeading top="top-65">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.sessions.activeTitle",
-        )}
-      </SettingsSectionHeading>
-      <div className="absolute top-74.5 left-8.5 grid w-218 grid-cols-[212px_224px_230px_1fr_48px] text-[13px] font-medium text-muted-foreground">
-        <span>
-          {resolveMessage(appLocale, "pages.workspace.settingsHub.labels.device")}
-        </span>
-        <span>
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.labels.location",
-          )}
-        </span>
-        <span>
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.labels.createdAt",
-          )}
-        </span>
-        <span>
-          {resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.labels.updatedAt",
-          )}
-        </span>
-      </div>
-      <SettingsDivider className="top-81" />
-      <div
-        className="absolute top-81.25 left-8.5 max-h-60 w-218 overflow-y-auto overflow-x-hidden"
-        data-component="CompactSessionList"
-      >
-        {sessions.length === 0 ? (
-          <p className="py-5 pl-3 text-sm text-muted-foreground">
-            {resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.states.noSessions",
-            )}
-          </p>
-        ) : (
-          sessions.map((session) => (
-            <CompactSessionRow
-              key={session.id}
-              session={session}
-              revokePending={revokePending}
-              onRevokeSession={onRevokeSession}
-            />
-          ))
-        )}
-      </div>
-    </SettingsPanelCanvas>
-  );
-}
-
-function CompactSessionRow({
-  onRevokeSession,
-  revokePending,
-  session,
-}: {
-  onRevokeSession: (sessionId: string) => void | Promise<void>;
-  revokePending: boolean;
-  session: AuthSessionSummary;
-}) {
-  const canRevoke = !session.is_current && session.revoked_at === null;
-  return (
-    <div
-      className="group relative grid h-12 grid-cols-[212px_224px_230px_1fr_48px] items-center rounded-lg text-[13px] hover:bg-muted/60 focus-within:bg-muted/60"
-      data-component="CompactSessionRow"
+    <section
+      className="h-full min-h-0 space-y-6 overflow-y-auto px-4 py-8 md:px-8"
+      data-component="GeneralSettingsPanel"
     >
-      <div className="flex items-center gap-2 overflow-hidden pl-3">
-        <span className="truncate">
+      <ProfileSettingsSection onReauthenticate={onReauthenticate} />
+      <Separator />
+      <section
+        className="space-y-5"
+        aria-labelledby="settings-preferences-heading"
+      >
+        <h2 id="settings-preferences-heading" className="text-lg font-semibold">
           {resolveMessage(
             appLocale,
-            "pages.workspace.settingsHub.sessions.webSession",
+            "pages.workspace.settingsHub.general.preferencesTitle",
           )}
-        </span>
-        {session.is_current ? (
-          <Badge className="h-6 rounded-md px-2 text-xs" variant="secondary">
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="text-sm" htmlFor="settings-language">
             {resolveMessage(
               appLocale,
-              "pages.workspace.settingsHub.states.currentSession",
+              "pages.workspace.settingsHub.general.language",
             )}
-          </Badge>
-        ) : null}
-      </div>
-      <span className="truncate">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.sessions.unknownLocation",
-        )}
-      </span>
-      <span className="truncate">{formatDateTime(session.created_at)}</span>
-      <span className="truncate">{formatDateTime(session.updated_at)}</span>
-      <div className="flex size-12 items-center justify-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                aria-label={resolveMessage(
-                  appLocale,
-                  "pages.workspace.settingsHub.sessions.actionMenuLabel",
-                )}
-                className="size-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-                disabled={!canRevoke || revokePending}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-              />
-            }
-          >
-            <MoreHorizontalIcon aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-36">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => void onRevokeSession(session.id)}>
+          </label>
+          <SettingsLanguageSelect />
+        </div>
+        <Separator />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <label
+                className="text-sm font-medium"
+                htmlFor="settings-chat-font"
+              >
                 {resolveMessage(
                   appLocale,
-                  "pages.workspace.settingsHub.actions.revoke",
+                  "pages.workspace.settingsHub.general.chatFont",
                 )}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <Separator className="absolute bottom-0 left-0 w-full" />
-    </div>
+              </label>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.chatFontDescription",
+              )}
+            </p>
+          </div>
+          <SettingsChatFontSelect />
+        </div>
+      </section>
+      <Separator />
+      <section
+        className="space-y-5"
+        aria-labelledby="settings-notifications-heading"
+      >
+        <h2
+          id="settings-notifications-heading"
+          className="text-lg font-semibold"
+        >
+          {resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.notificationsTitle",
+          )}
+        </h2>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.assessmentCompletions",
+                )}
+              </span>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.assessmentCompletionsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsNotificationToggle />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.humanInputAlerts",
+                )}
+              </span>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.humanInputAlertsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsHumanInputNotificationToggle />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.emailNotifications",
+                )}
+              </span>
+              <Badge variant="outline" className="text-xs">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.configurableBadge",
+                )}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.emailNotificationsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsEmailNotificationToggle />
+        </div>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">
+                {resolveMessage(
+                  appLocale,
+                  "pages.workspace.settingsHub.general.desktopNotifications",
+                )}
+              </span>
+              <SettingsDesktopPermissionBadge />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {resolveMessage(
+                appLocale,
+                "pages.workspace.settingsHub.general.desktopNotificationsDescription",
+              )}
+            </p>
+          </div>
+          <SettingsDesktopNotificationToggle />
+        </div>
+      </section>
+    </section>
   );
 }
 
-function ReadonlySelectValue({
-  className,
-  id,
-  value,
-}: {
-  className?: string;
-  id: string;
-  value: string;
-}) {
+function SettingsChatFontSelect() {
+  const font = useSyncExternalStore(
+    subscribeToChatFont,
+    getChatFontSnapshot,
+    getChatFontSnapshot,
+  );
+
+  function handleFontChange(value: string) {
+    if (value === CHAT_FONTS.inter || value === CHAT_FONTS.mono) {
+      setChatFont(value);
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.chatFontSaved",
+        ),
+      );
+    }
+  }
+
+  const fontLabels: Record<ChatFont, Parameters<typeof resolveMessage>[1]> = {
+    [CHAT_FONTS.inter]: "pages.workspace.settingsHub.general.chatFontInter",
+    [CHAT_FONTS.mono]: "pages.workspace.settingsHub.general.chatFontMono",
+  };
+  const selectedLabel = resolveMessage(appLocale, fontLabels[font]);
+
   return (
-    <button
-      id={id}
-      type="button"
-      disabled
-      className={`flex h-9 cursor-not-allowed items-center justify-between rounded-lg border border-input bg-muted/20 px-3 text-[13px] text-muted-foreground opacity-80 ${className ?? "w-44"}`}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            id="settings-chat-font"
+            type="button"
+            aria-label={resolveMessage(
+              appLocale,
+              "pages.workspace.settingsHub.general.chatFont",
+            )}
+            className="flex h-9 w-44 items-center justify-between rounded-lg border border-input bg-muted/35 px-3 text-left text-[13px] font-normal text-foreground outline-none transition-colors hover:bg-muted/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            data-component="SettingsChatFontSelectTrigger"
+          >
+            <span className="min-w-0 truncate">{selectedLabel}</span>
+            <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          </button>
+        }
+      />
+      <DropdownMenuContent
+        align="end"
+        className="w-56 rounded-xl border-border bg-popover p-1.75 shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
+      >
+        <DropdownMenuRadioGroup value={font} onValueChange={handleFontChange}>
+          {Object.values(CHAT_FONTS).map((option) => {
+            const selected = option === font;
+            return (
+              <DropdownMenuRadioItem
+                key={option}
+                value={option}
+                className={cn(
+                  "h-9.5 rounded-lg px-3 pr-9 text-sm text-foreground focus:bg-accent focus:text-accent-foreground",
+                  selected && "bg-accent font-medium text-accent-foreground",
+                )}
+                data-chat-font-option={option}
+              >
+                {resolveMessage(appLocale, fontLabels[option])}
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function SettingsNotificationToggle() {
+  const enabled = useSyncExternalStore(
+    subscribeToAssessmentCompletionNotification,
+    getAssessmentCompletionNotificationSnapshot,
+    getAssessmentCompletionNotificationSnapshot,
+  );
+
+  function handleToggle(checked: boolean) {
+    setAssessmentCompletionNotificationPreference(checked);
+    toast.success(
+      resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.notificationsSaved",
+      ),
+    );
+  }
+
+  return (
+    <Switch
+      checked={enabled}
+      onCheckedChange={handleToggle}
+      aria-label={resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.assessmentCompletions",
+      )}
+    />
+  );
+}
+
+function SettingsHumanInputNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const enabled = preferencesQuery.data?.inAppEnabled ?? true;
+
+  /**
+   * Business purpose: Persist the user's in-app HITL notification toggle to the backend.
+   *
+   * Business rules:
+   * - Disables toggle while loading/error or saving so stale state cannot submit.
+   *
+   * Execution flow:
+   * 1. Call `updateMutation.mutateAsync({ inAppEnabled: checked })`.
+   * 2. Show localized success or error toast.
+   *
+   * Failure cases:
+   * - Network/API failures display `notificationsSaveError` toast without mutating cache.
+   *
+   * Side effects:
+   * - Issues `PATCH /api/notifications/preferences`.
+   */
+  async function handleToggle(checked: boolean) {
+    try {
+      await updateMutation.mutateAsync({ inAppEnabled: checked });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <Switch
+      checked={enabled}
+      disabled={preferencesQuery.isPending || updateMutation.isPending}
+      onCheckedChange={(checked) => {
+        void handleToggle(checked);
+      }}
+      aria-label={resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.humanInputAlerts",
+      )}
+    />
+  );
+}
+
+function SettingsEmailNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const enabled = preferencesQuery.data?.emailEnabled ?? true;
+
+  /**
+   * Business purpose: Persist the user's HITL email notification preference to the backend.
+   *
+   * Business rules:
+   * - Enabled by default; disabling suppresses future HITL email outbox jobs for this owner.
+   *
+   * Execution flow:
+   * 1. Call `updateMutation.mutateAsync({ emailEnabled: checked, locale: appLocale })`.
+   * 2. Show localized success or error toast.
+   *
+   * Failure cases:
+   * - Network/API failures surface `notificationsSaveError` toast cleanly.
+   *
+   * Side effects:
+   * - Issues `PATCH /api/notifications/preferences`.
+   */
+  async function handleToggle(checked: boolean) {
+    try {
+      await updateMutation.mutateAsync({
+        emailEnabled: checked,
+        locale: appLocale,
+      });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <Switch
+      checked={enabled}
+      disabled={preferencesQuery.isPending || updateMutation.isPending}
+      onCheckedChange={(checked) => {
+        void handleToggle(checked);
+      }}
+      aria-label={resolveMessage(
+        appLocale,
+        "pages.workspace.settingsHub.general.emailNotifications",
+      )}
+    />
+  );
+}
+
+const DESKTOP_PERMISSION_UNSUPPORTED = "unsupported" as const;
+
+type DesktopNotificationPermissionState =
+  | NotificationPermission
+  | typeof DESKTOP_PERMISSION_UNSUPPORTED;
+
+function readDesktopPermission(): DesktopNotificationPermissionState {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return DESKTOP_PERMISSION_UNSUPPORTED;
+  }
+  return window.Notification.permission;
+}
+
+function getServerDesktopPermission(): DesktopNotificationPermissionState {
+  return "default";
+}
+
+function subscribeDesktopPermission(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("focus", onStoreChange);
+  window.addEventListener(
+    "lcsp:desktop-notification-permission-change",
+    onStoreChange,
+  );
+  return () => {
+    window.removeEventListener("focus", onStoreChange);
+    window.removeEventListener(
+      "lcsp:desktop-notification-permission-change",
+      onStoreChange,
+    );
+  };
+}
+
+function SettingsDesktopPermissionBadge() {
+  const permission = useSyncExternalStore(
+    subscribeDesktopPermission,
+    readDesktopPermission,
+    getServerDesktopPermission,
+  );
+
+  const labelKey =
+    permission === "granted"
+      ? "pages.workspace.settingsHub.general.desktopPermissionGranted"
+      : permission === "denied"
+        ? "pages.workspace.settingsHub.general.desktopPermissionDenied"
+        : permission === DESKTOP_PERMISSION_UNSUPPORTED
+          ? "pages.workspace.settingsHub.general.desktopPermissionUnsupported"
+          : "pages.workspace.settingsHub.general.desktopPermissionDefault";
+
+  return (
+    <Badge
+      variant={permission === "granted" ? "secondary" : "outline"}
+      className="text-xs"
     >
-      <span className="truncate">{value}</span>
-      <ChevronDownIcon aria-hidden="true" className="size-3.5" />
-    </button>
+      {resolveMessage(appLocale, labelKey)}
+    </Badge>
+  );
+}
+
+function SettingsDesktopNotificationToggle() {
+  const preferencesQuery = useNotificationPreferencesQuery();
+  const updateMutation = useUpdateNotificationPreferencesMutation();
+  const permission = useSyncExternalStore(
+    subscribeDesktopPermission,
+    readDesktopPermission,
+    getServerDesktopPermission,
+  );
+  const enabled = preferencesQuery.data?.desktopEnabled ?? false;
+
+  /**
+   * Business purpose: Enable or disable native desktop notifications with explicit user-gesture permission handling and backend persistence.
+   *
+   * Business rules:
+   * - Disabling persists `desktopEnabled = false` without requesting permissions.
+   * - Enabling invokes `requestDesktopNotificationPermission()` directly inside the user click gesture and persists `desktopEnabled = true` only when `"granted"`.
+   * - Denied or unsupported browsers display an explanatory toast and keep `desktopEnabled = false`.
+   *
+   * Execution flow:
+   * 1. Handle disable path via `PATCH /api/notifications/preferences`.
+   * 2. Request browser Notification permission when needed and register `/sw.js`.
+   * 3. Persist `desktopEnabled: true` when granted and show localized feedback.
+   *
+   * Failure cases:
+   * - Permission rejection or API failures display localized toast warnings/errors without corrupting saved preferences.
+   *
+   * Side effects:
+   * - May trigger browser permission prompt, register Service Worker `/sw.js`, and persist `NotificationPreference`.
+   */
+  async function handleEnableOrToggle(checked: boolean) {
+    if (!checked) {
+      try {
+        await updateMutation.mutateAsync({ desktopEnabled: false });
+        toast.success(
+          resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.notificationsSaved",
+          ),
+        );
+      } catch {
+        toast.error(
+          resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.notificationsSaveError",
+          ),
+        );
+      }
+      return;
+    }
+
+    const nextPermission = await requestDesktopNotificationPermission();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new Event("lcsp:desktop-notification-permission-change"),
+      );
+    }
+
+    if (nextPermission === DESKTOP_PERMISSION_UNSUPPORTED) {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionUnsupported",
+        ),
+      );
+      return;
+    }
+
+    if (nextPermission === "denied") {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionDeniedNotice",
+        ),
+      );
+      return;
+    }
+
+    if (nextPermission !== "granted") {
+      toast.warning(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopPermissionNotGrantedNotice",
+        ),
+      );
+      return;
+    }
+
+    try {
+      await updateMutation.mutateAsync({ desktopEnabled: true });
+      toast.success(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaved",
+        ),
+      );
+    } catch {
+      toast.error(
+        resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.notificationsSaveError",
+        ),
+      );
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {permission === "default" ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={preferencesQuery.isPending || updateMutation.isPending}
+          onClick={() => {
+            void handleEnableOrToggle(true);
+          }}
+        >
+          {resolveMessage(
+            appLocale,
+            "pages.workspace.settingsHub.general.enableDesktopButton",
+          )}
+        </Button>
+      ) : null}
+      <Switch
+        checked={enabled && permission === "granted"}
+        disabled={preferencesQuery.isPending || updateMutation.isPending}
+        onCheckedChange={(checked) => {
+          void handleEnableOrToggle(checked);
+        }}
+        aria-label={resolveMessage(
+          appLocale,
+          "pages.workspace.settingsHub.general.desktopNotifications",
+        )}
+      />
+    </div>
   );
 }
 
@@ -791,19 +1101,19 @@ function SettingsLanguageSelect() {
             data-component="SettingsLanguageSelectTrigger"
           >
             <span className="min-w-0 truncate">{selectedLanguageLabel}</span>
-            <ChevronDownIcon
-              aria-hidden="true"
-              className="size-3.5 shrink-0"
-            />
+            <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0" />
           </button>
         }
       />
       <DropdownMenuContent
         align="end"
-        className="w-65 rounded-xl border-border bg-popover p-[7px] shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
+        className="w-65 rounded-xl border-border bg-popover p-1.75 shadow-[0_8px_18px_rgba(0,0,0,0.35)]"
         data-component="SettingsLanguageSelectContent"
       >
-        <DropdownMenuRadioGroup value={locale} onValueChange={handleLocaleChange}>
+        <DropdownMenuRadioGroup
+          value={locale}
+          onValueChange={handleLocaleChange}
+        >
           {LOCALES.map((option) => {
             const selected = option === locale;
             return (
@@ -825,254 +1135,5 @@ function SettingsLanguageSelect() {
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function SettingsPanelCanvas({
-  children,
-  dataComponent,
-}: {
-  children: ReactNode;
-  dataComponent: string;
-}) {
-  return (
-    <section
-      className="relative h-full min-h-0 overflow-hidden px-8.5 py-10 text-foreground"
-      data-component={dataComponent}
-    >
-      {children}
-    </section>
-  );
-}
-
-function ReadonlySwitchRow({
-  checked = true,
-  className,
-  descriptionKey,
-  titleKey,
-}: {
-  checked?: boolean;
-  className?: string;
-  descriptionKey: Parameters<typeof resolveMessage>[1];
-  titleKey: Parameters<typeof resolveMessage>[1];
-}) {
-  return (
-    <div
-      className={`absolute left-8.5 flex h-12 w-218 items-start justify-between gap-4 ${className ?? ""}`}
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-sm">{resolveMessage(appLocale, titleKey)}</span>
-        <span className="text-xs text-muted-foreground">
-          {resolveMessage(appLocale, descriptionKey)}
-        </span>
-      </div>
-      <Switch
-        checked={checked}
-        disabled
-        aria-label={resolveMessage(appLocale, titleKey)}
-      />
-    </div>
-  );
-}
-
-function UnsupportedSettingsPanel({
-  descriptionKey,
-  rows,
-  titleKey,
-}: {
-  descriptionKey: Parameters<typeof resolveMessage>[1];
-  rows: Parameters<typeof resolveMessage>[1][];
-  titleKey: Parameters<typeof resolveMessage>[1];
-}) {
-  return (
-    <SettingsPanelCanvas dataComponent="UnsupportedSettingsPanel">
-      <p className="absolute top-19.5 left-8.5 text-[13px] text-muted-foreground">
-        {resolveMessage(appLocale, descriptionKey)}
-      </p>
-      <SettingsSectionHeading top="top-31.5">
-        {resolveMessage(appLocale, titleKey)}
-      </SettingsSectionHeading>
-      <div className="absolute top-36.5 left-8.5 flex w-218 flex-col">
-        {rows.map((row) => (
-          <div
-            key={row}
-            className="flex h-17.5 items-center justify-between border-b border-border/70"
-          >
-            <span className="text-sm">{resolveMessage(appLocale, row)}</span>
-            <Button type="button" variant="outline" size="sm" disabled>
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.states.notSupported",
-              )}
-            </Button>
-          </div>
-        ))}
-      </div>
-    </SettingsPanelCanvas>
-  );
-}
-
-function CapabilitiesSettingsPanel() {
-  return (
-    <SettingsPanelCanvas dataComponent="CapabilitiesSettingsPanel">
-      <SettingsSectionHeading top="top-10">
-        {resolveMessage(appLocale, "pages.workspace.settingsHub.sections.general")}
-      </SettingsSectionHeading>
-      <SettingsControlRow className="top-18">
-        <div className="flex flex-col gap-1">
-          <label className="text-sm" htmlFor="settings-tool-access-mode">
-            {resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.capabilities.toolAccessMode",
-            )}
-          </label>
-          <span className="text-[13px] text-muted-foreground">
-            {resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.capabilities.toolAccessModeDescription",
-            )}
-          </span>
-        </div>
-        <ReadonlySelectValue
-          id="settings-tool-access-mode"
-          className="w-56.5"
-          value={resolveMessage(
-            appLocale,
-            "pages.workspace.settingsHub.capabilities.loadToolsWhenNeeded",
-          )}
-        />
-      </SettingsControlRow>
-      <SettingsDivider className="top-34.5" />
-      <ReadonlySwitchRow
-        className="top-38.5"
-        titleKey="pages.workspace.settingsHub.capabilities.connectorSearch"
-        descriptionKey="pages.workspace.settingsHub.capabilities.connectorSearchDescription"
-      />
-      <SettingsDivider className="top-53" />
-      <SettingsSectionHeading top="top-60.5">
-        {resolveMessage(
-          appLocale,
-          "pages.workspace.settingsHub.capabilities.executionTitle",
-        )}
-      </SettingsSectionHeading>
-      <ReadonlySwitchRow
-        className="top-70.5"
-        titleKey="pages.workspace.settingsHub.capabilities.artifacts"
-        descriptionKey="pages.workspace.settingsHub.capabilities.artifactsDescription"
-      />
-      <SettingsDivider className="top-85" />
-      <ReadonlySwitchRow
-        checked={false}
-        className="top-89"
-        titleKey="pages.workspace.settingsHub.capabilities.cloudCodeExecution"
-        descriptionKey="pages.workspace.settingsHub.capabilities.cloudCodeExecutionDescription"
-      />
-      <SettingsDivider className="top-103.5" />
-      <ReadonlySwitchRow
-        checked={false}
-        className="top-107.5"
-        titleKey="pages.workspace.settingsHub.capabilities.networkEgress"
-        descriptionKey="pages.workspace.settingsHub.capabilities.networkEgressDescription"
-      />
-      <SettingsDivider className="top-122" />
-      <div className="absolute top-127 left-8.5 flex h-52 w-218 flex-col gap-3 rounded-[14px] border border-border bg-muted/45 p-5">
-        <div className="flex h-9.5 items-center justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium">
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.capabilities.domainAllowlist",
-              )}
-            </p>
-            <p className="text-[13px] text-muted-foreground">
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.capabilities.domainAllowlistDescription",
-              )}
-            </p>
-          </div>
-          <ReadonlySelectValue
-            id="settings-domain-allowlist"
-            className="w-62"
-            value={resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.capabilities.packageManagersOnly",
-            )}
-          />
-        </div>
-        <div className="flex items-center gap-3 rounded-lg bg-background/70 px-4 py-3.5 text-xs text-muted-foreground">
-          <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
-          <span>
-            {resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.capabilities.domainAllowlistNotice",
-            )}
-          </span>
-        </div>
-        <div className="flex flex-col gap-2">
-          <label className="text-[13px] font-medium" htmlFor="settings-domain-input">
-            {resolveMessage(
-              appLocale,
-              "pages.workspace.settingsHub.capabilities.additionalAllowedDomains",
-            )}
-          </label>
-          <div className="flex h-9 gap-3">
-            <Input
-              id="settings-domain-input"
-              className="h-9 flex-1 text-[13px]"
-              disabled
-              placeholder={resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.capabilities.domainInputPlaceholder",
-              )}
-            />
-            <Button className="h-9 w-20 text-[13px]" disabled>
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.settingsHub.capabilities.addDomain",
-              )}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </SettingsPanelCanvas>
-  );
-}
-
-function SettingsSectionHeading({
-  children,
-  top,
-}: {
-  children: ReactNode;
-  top: string;
-}) {
-  return (
-    <h2 className={`absolute left-8.5 text-lg font-semibold ${top}`}>
-      {children}
-    </h2>
-  );
-}
-
-function SettingsControlRow({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`absolute left-8.5 flex h-9.5 w-218 items-center justify-between gap-4 ${className ?? ""}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SettingsDivider({ className }: { className?: string }) {
-  return (
-    <Separator
-      className={`absolute left-8.5 w-218 bg-border/70 ${className ?? ""}`}
-    />
   );
 }

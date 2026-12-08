@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  createHmac,
+  timingSafeEqual,
+  randomUUID,
+} from "node:crypto";
 import {
   BILLING_PROVIDER,
   BILLING_RECONCILIATION_EVENT_TYPES,
@@ -28,6 +33,16 @@ export class SePayWebhookIngress {
     private readonly config: ConfigService,
   ) {}
 
+  /**
+   * Business purpose: Durably accept an authenticated bank callback without crediting a wallet at ingress.
+   * Business rules:
+   * - Verify raw bytes and timestamp before persistence; one provider transaction owns one receipt and outbox intent.
+   * Execution flow: 1. Verify/normalize the callback. 2. Lock its transaction identity. 3. Insert a pending payment and outbox atomically.
+   * Failure cases:
+   * - Invalid signatures, stale timestamps or malformed bodies create no records; outbox failure rolls back the receipt.
+   * Side effects:
+   * - Writes one pending PaymentTransaction and outbox; reconciliation alone may subsequently credit the wallet.
+   */
   async accept(input: {
     rawBody: Buffer;
     signature?: string;
@@ -70,7 +85,9 @@ export class SePayWebhookIngress {
     };
 
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.sePayWebhookEvent.findUnique({
+      // Use the reconciliation kernel's identity lock so parallel callbacks cannot create duplicate receipts.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`payment:${BILLING_PROVIDER.sepay}:${normalized.providerTransactionId}`}))`;
+      const existing = await tx.paymentTransaction.findUnique({
         where: {
           provider_providerTransactionId: {
             provider: BILLING_PROVIDER.sepay,
@@ -82,8 +99,13 @@ export class SePayWebhookIngress {
 
       let eventId: string;
       try {
-        const created: unknown = await tx.sePayWebhookEvent.create({
+        const id = randomUUID();
+        const created: unknown = await tx.paymentTransaction.create({
           data: {
+            id,
+            webhookEventId: id,
+            amountMinorUnits: normalized.amountMinorUnits,
+            processingComplete: false,
             provider: BILLING_PROVIDER.sepay,
             providerTransactionId: normalized.providerTransactionId,
             sanitizedPayload: safePayload,

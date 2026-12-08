@@ -1,6 +1,7 @@
 export const SETTINGS_SECTION_IDS = {
   general: "general",
   account: "account",
+  security: "security",
   privacy: "privacy",
   billing: "billing",
   usage: "usage",

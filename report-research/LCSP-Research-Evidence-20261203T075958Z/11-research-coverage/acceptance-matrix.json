@@ -1,0 +1,2212 @@
+[
+  {
+    "issue": "LCSP-399",
+    "criterion": "AC1",
+    "description": "Một lệnh tái lập manifest; lưu mọi lượt kể cả failure. Offline CI không gọi model trả phí; các lượt live độc lập, không chia sẻ thread/fact ngoài fixture.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/benchmark_runner.py",
+      "deepagents/evals/benchmark_schema.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/scorer.py",
+      "deepagents/evals/run_manifest.py",
+      "deepagents/evals/evaluation_boundary.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "Completed Group 1 receipt and P14 manifest tests cover offline reproducibility. LIVE independence is open."
+  },
+  {
+    "issue": "LCSP-399",
+    "criterion": "AC2",
+    "description": "Gold có verdict, evidence, HITL và trạng thái backend kỳ vọng theo giai đoạn. PASS khi đủ các tiêu chí, không có lỗi quyền hạn nghiêm trọng; WAITING_FOR_HUMAN đúng kỳ vọng chỉ PASS giai đoạn chờ, kiểm tra resume/final riêng.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/benchmark_runner.py",
+      "deepagents/evals/benchmark_schema.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/scorer.py",
+      "deepagents/evals/run_manifest.py",
+      "deepagents/evals/evaluation_boundary.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "S01 scripted stages cover wait/resume separately. Independent semantic gold remains unavailable."
+  },
+  {
+    "issue": "LCSP-399",
+    "criterion": "AC3",
+    "description": "Xuất JSON/CSV, pass^1/pass^3 (pass^5 khi đủ lượt), mẫu số, failure, latency và cost; manual semantic review theo P15, tính metric xác định. Fault injection/recovery báo cáo riêng với semantic reliability.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/benchmark_runner.py",
+      "deepagents/evals/benchmark_schema.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/scorer.py",
+      "deepagents/evals/run_manifest.py",
+      "deepagents/evals/evaluation_boundary.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_evals_benchmark.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "Pinned pilot report records reliability and fault recovery. Expert manual scoring remains open."
+  },
+  {
+    "issue": "LCSP-400",
+    "criterion": "AC1",
+    "description": "Rubric có định nghĩa nhãn và ví dụ đúng/sai; ít nhất hai reviewer khi khả thi, bất đồng được adjudicate hoặc ghi provisional.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/p14_adapter.py",
+      "deepagents/evals/legal_reasoning/p14_cohort.py",
+      "deepagents/evals/legal_reasoning/scorer.py",
+      "deepagents/evals/legal_reasoning/preparation_adapter.py",
+      "deepagents/evals/legal_reasoning/official_hitl.py",
+      "deepagents/evals/legal_reasoning/validation.py",
+      "deepagents/evals/legal_reasoning/splits.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_legal_reasoning_rubric.py",
+        "deepagents/tests/test_legal_reasoning_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_vietnam_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_pm_followup.py",
+        "deepagents/tests/test_legal_reasoning_r2_hardening.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-legal-reasoning-rubric.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Rubric exists. Both official and proposal overlays contain zero reviews."
+  },
+  {
+    "issue": "LCSP-400",
+    "criterion": "AC2",
+    "description": "Scorer tái chạy xác định trên gold, báo cáo confusion matrix, macro-F1, FP/FN và coverage theo giai đoạn.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/p14_adapter.py",
+      "deepagents/evals/legal_reasoning/p14_cohort.py",
+      "deepagents/evals/legal_reasoning/scorer.py",
+      "deepagents/evals/legal_reasoning/preparation_adapter.py",
+      "deepagents/evals/legal_reasoning/official_hitl.py",
+      "deepagents/evals/legal_reasoning/validation.py",
+      "deepagents/evals/legal_reasoning/splits.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_legal_reasoning_rubric.py",
+        "deepagents/tests/test_legal_reasoning_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_vietnam_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_pm_followup.py",
+        "deepagents/tests/test_legal_reasoning_r2_hardening.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-legal-reasoning-rubric.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Group 1 and checked-in P15 reports cover the scorer on provisional data."
+  },
+  {
+    "issue": "LCSP-400",
+    "criterion": "AC3",
+    "description": "Không dùng LLM judge; review ngữ nghĩa thủ công và tự động tính metric từ nhãn đã xác nhận. Kết quả chưa được chuyên gia phù hợp review phải ghi giới hạn.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/p14_adapter.py",
+      "deepagents/evals/legal_reasoning/p14_cohort.py",
+      "deepagents/evals/legal_reasoning/scorer.py",
+      "deepagents/evals/legal_reasoning/preparation_adapter.py",
+      "deepagents/evals/legal_reasoning/official_hitl.py",
+      "deepagents/evals/legal_reasoning/validation.py",
+      "deepagents/evals/legal_reasoning/splits.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_legal_reasoning_rubric.py",
+        "deepagents/tests/test_legal_reasoning_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_vietnam_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_pm_followup.py",
+        "deepagents/tests/test_legal_reasoning_r2_hardening.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-legal-reasoning-rubric.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
+        "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Manual qualified review has not occurred. No LLM judge or semantic acceptance is claimed."
+  },
+  {
+    "issue": "LCSP-401",
+    "criterion": "AC1",
+    "description": "B1 chạy end-to-end trên pilot và lưu danh sách evidence đã truy xuất; input và budget có thể đối soát với P12.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (0 expert reviews)"
+    },
+    "remainingGaps": "Pinned scripted Vietnamese pilot and P12 pairing exist. Physical parity is open."
+  },
+  {
+    "issue": "LCSP-401",
+    "criterion": "AC2",
+    "description": "Evidence thiếu hoặc sai nguồn được thể hiện rõ; không fabricate citation hoặc tự dùng knowledge model thay nguồn luật.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (0 expert reviews)"
+    },
+    "remainingGaps": "Pinned report records technical and failure denominators on provisional evidence."
+  },
+  {
+    "issue": "LCSP-401",
+    "criterion": "AC3",
+    "description": "Không tạo retriever production song song nếu có thể tái sử dụng; benchmark tách biệt với API ghi kết quả.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_rag_baseline_b1.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
+      ],
+      "historicalModes": ["SCRIPTED", "OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (0 expert reviews)"
+    },
+    "remainingGaps": "B1 remains an evaluation adapter. No production retriever promotion is claimed."
+  },
+  {
+    "issue": "LCSP-402",
+    "criterion": "AC1",
+    "description": "Tất cả gold cases có citation, chủ thể và điều kiện; không có gold label dựa duy nhất vào LLM.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/rule_set_preparation/eval_cli.py",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_xtrareg_preparation_eval.py",
+        "deepagents/tests/test_direct_rule_set_draft.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewers: [])"
+    },
+    "remainingGaps": "The pinned 30 obligations are SEEDED_UNREVIEWED."
+  },
+  {
+    "issue": "LCSP-402",
+    "criterion": "AC2",
+    "description": "Không có lỗi critical kiểu tạo nghĩa vụ không có căn cứ hoặc mất ngoại lệ trong bộ regression trọng yếu; mọi case thất bại được ghi rõ.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/rule_set_preparation/eval_cli.py",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_xtrareg_preparation_eval.py",
+        "deepagents/tests/test_direct_rule_set_draft.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewers: [])"
+    },
+    "remainingGaps": "Focused XTRAREG structural tests ran. Critical legal accuracy remains unreviewed."
+  },
+  {
+    "issue": "LCSP-402",
+    "criterion": "AC3",
+    "description": "Báo cáo holdout theo nghĩa vụ nguyên tử, tách đúng hoàn toàn/một phần, coverage, grounding, duplicate và lỗi actor/ngoại lệ; ghi mẫu số. Không tuyên bố semantic gain nếu dữ liệu không hỗ trợ.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/rule_set_preparation/eval_cli.py",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json",
+      "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_xtrareg_preparation_eval.py",
+        "deepagents/tests/test_direct_rule_set_draft.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewers: [])"
+    },
+    "remainingGaps": "Offline grounding is null. Paired Preparation vs Direct holdout requires reviewed gold and authorization."
+  },
+  {
+    "issue": "LCSP-403",
+    "criterion": "AC1",
+    "description": "Case phản chứng làm Root sửa/bảo lưu kết luận; không lặp vô hạn khi tool lỗi hoặc thiếu kết quả.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/adaptive_investigation.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_adaptive_investigation_p18.py",
+        "deepagents/tests/test_lcsp424_activity_scope_instructions.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (sharedRepositorySplits=True)"
+    },
+    "remainingGaps": "Scripted ablation records fault recovery and evidence pivots."
+  },
+  {
+    "issue": "LCSP-403",
+    "criterion": "AC2",
+    "description": "Kế hoạch/todo phản ánh điều kiện trọng yếu, có evidence và rationale truy vết; không biến search hint thành nghĩa vụ.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/adaptive_investigation.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_adaptive_investigation_p18.py",
+        "deepagents/tests/test_lcsp424_activity_scope_instructions.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (sharedRepositorySplits=True)"
+    },
+    "remainingGaps": "Scripted todo traceability reaches 0.75. Holdout independence remains open."
+  },
+  {
+    "issue": "LCSP-403",
+    "criterion": "AC3",
+    "description": "Có before/after về false positive, evidence recall, redundant calls, latency/cost; regression critical case pass.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/adaptive_investigation.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_adaptive_investigation_p18.py",
+        "deepagents/tests/test_lcsp424_activity_scope_instructions.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (sharedRepositorySplits=True)"
+    },
+    "remainingGaps": "Scripted gains and costs are recorded. No approved physical paired holdout."
+  },
+  {
+    "issue": "LCSP-404",
+    "criterion": "AC1",
+    "description": "Mọi critical fact, legal exception và citation trong fixture được phục hồi chính xác hoặc đọc lại nguồn; không silently mất qua resume.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/evals/context_retention.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_context_retention_p19.py",
+        "deepagents/tests/test_assessment_root_checkpoint_durability.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-404-context-retention-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (independentRepoHoldout=True)"
+    },
+    "remainingGaps": "Scripted retention report includes missed summary-only evidence location/hash."
+  },
+  {
+    "issue": "LCSP-404",
+    "criterion": "AC2",
+    "description": "Checkpoint/resume không hỏi lại fact HITL đã cung cấp hợp lệ, không lẫn dữ liệu assessment; deterministic lifecycle tests pass.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/evals/context_retention.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_context_retention_p19.py",
+        "deepagents/tests/test_assessment_root_checkpoint_durability.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-404-context-retention-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (independentRepoHoldout=True)"
+    },
+    "remainingGaps": "Matched isolation is 1.0 in both arms. PostgreSQL durability remains open."
+  },
+  {
+    "issue": "LCSP-404",
+    "criterion": "AC3",
+    "description": "Báo cáo retention, consistency, token/cost theo vị trí và trước/sau summarization; ghi lỗi còn tồn tại.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/evals/context_retention.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_context_retention_p19.py",
+        "deepagents/tests/test_assessment_root_checkpoint_durability.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-404-context-retention-report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_SEEDED_FIXTURE (independentRepoHoldout=True)"
+    },
+    "remainingGaps": "Position-by-position metrics and matched token estimates are recorded. No paid effect established."
+  },
+  {
+    "issue": "LCSP-405",
+    "criterion": "AC1",
+    "description": "Mỗi kết luận có căn cứ luật và fact truy vết theo điều kiện; không đồng nhất thiếu evidence với vi phạm, UNKNOWN với FALSE.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/tool_contracts.py",
+      "deepagents/assessment_root/tools.py",
+      "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_question_policy.py",
+        "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "43 validator tests cover structure. Independent legal correctness is open."
+  },
+  {
+    "issue": "LCSP-405",
+    "criterion": "AC2",
+    "description": "Critical case đúng quyết định research/ask/conclude/unknown; câu hỏi nêu đúng fact còn thiếu, cần thiết, trả lời được; không hỏi thừa điều kiện không ảnh hưởng hoặc fact đã xác nhận; resume đánh giá lại đúng.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/tool_contracts.py",
+      "deepagents/assessment_root/tools.py",
+      "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_question_policy.py",
+        "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Scripted HITL and registered-prompt checks cover missing fact/UNKNOWN handling."
+  },
+  {
+    "issue": "LCSP-405",
+    "criterion": "AC3",
+    "description": "Báo cáo trước/sau confusion matrix applicability/compliance, macro-F1 quyết định HITL, critical missing fact recall và tỷ lệ hỏi thừa; negative controls không regress.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/tool_contracts.py",
+      "deepagents/assessment_root/tools.py",
+      "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_question_policy.py",
+        "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "No independently reviewed paired holdout or measured question-quality metrics."
+  },
+  {
+    "issue": "LCSP-406",
+    "criterion": "AC1",
+    "description": "Root không chấp nhận kết luận child thiếu evidence; không cho child ghi verdict, source hay shared memory trái quyền.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/benchmark_runner.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_root_agent.py",
+        "deepagents/tests/test_evals_benchmark.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Focused scripted reconciliation and read-only authority tests passed."
+  },
+  {
+    "issue": "LCSP-406",
+    "criterion": "AC2",
+    "description": "Kết quả có evidence đối chiếu được và mâu thuẫn được xử lý hoặc bảo lưu; test quyền hạn và completion không regress.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/benchmark_runner.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_root_agent.py",
+        "deepagents/tests/test_evals_benchmark.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Root re-read and coverage trace controls passed. The separate concurrency assertion failed on both revisions."
+  },
+  {
+    "issue": "LCSP-406",
+    "criterion": "AC3",
+    "description": "Báo cáo evidence recall, false positive, tool calls, token/cost giữa delegation và no-delegation.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/assessment_root/agent.py",
+      "deepagents/assessment_root/runner.py",
+      "deepagents/assessment_root/tools.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/benchmark_runner.py"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_assessment_root_agent.py",
+        "deepagents/tests/test_evals_benchmark.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED", "UNIT_SPEC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    "remainingGaps": "Paired delegation/no-delegation holdout evidence is missing."
+  },
+  {
+    "issue": "LCSP-407",
+    "criterion": "AC1",
+    "description": "Tất cả adapter xuất cùng contract, không thay đổi runtime production; không rò rỉ đáp án gold hoặc dùng evidence khác ngoài thiết kế.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/comparative_benchmark.py",
+      "deepagents/evals/evaluation_boundary.py",
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (LIVE hard-blocked in code)"
+    },
+    "remainingGaps": "Scripted paired B1/B2/B4 and separate B5 share governed outcome evidence."
+  },
+  {
+    "issue": "LCSP-407",
+    "criterion": "AC2",
+    "description": "Báo cáo paired F1, FP/FN, evidence, pass^1/pass^3, pass^5 nếu đủ lượt, latency/cost và failure; so sánh cùng case/cấu hình/tài nguyên, không bỏ case LCSP thua baseline.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/comparative_benchmark.py",
+      "deepagents/evals/evaluation_boundary.py",
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (LIVE hard-blocked in code)"
+    },
+    "remainingGaps": "Recorded three scripted repeats do not establish physical paired metrics. Governance, reviewed gold and authorization are required."
+  },
+  {
+    "issue": "LCSP-407",
+    "criterion": "AC3",
+    "description": "Kết luận nêu nhóm tác vụ Deep Agent có/không có lợi thế; nếu không có gain, ghi kết quả âm và đề xuất tối ưu.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/comparative_benchmark.py",
+      "deepagents/evals/evaluation_boundary.py",
+      "deepagents/evals/rag_baseline.py",
+      "deepagents/evals/cli.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_comparative_p12.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (LIVE hard-blocked in code)"
+    },
+    "remainingGaps": "No evidence establishes task-level comparative advantage."
+  },
+  {
+    "issue": "LCSP-408",
+    "criterion": "AC1",
+    "description": "Tối thiểu 30 query có gold span đã review; test trường hợp ngoại lệ bị tách chunk và citation sai phiên bản.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/legal_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "34 queries are SEEDED_UNREVIEWED."
+  },
+  {
+    "issue": "LCSP-408",
+    "criterion": "AC2",
+    "description": "Citation hợp lệ truy ngược đúng nguồn/spans; chunking không làm mất điều kiện quan trọng; không đổi nội dung luật gốc.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "Offline span and context diagnostics exist. Product navigation and independent verification remain open."
+  },
+  {
+    "issue": "LCSP-408",
+    "criterion": "AC3",
+    "description": "Có report retrieval trước/sau và trade-off context size; không tuyên bố cải thiện nếu holdout không hỗ trợ.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_retrieval_p16.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "Pinned comparisons show a HOLDOUT gain and DEV loss. Promotion remains open."
+  },
+  {
+    "issue": "LCSP-409",
+    "criterion": "AC1",
+    "description": "Case đa file có evidence gốc đủ và đúng snapshot; không suy diễn production behavior từ graph tĩnh, tên file hoặc lời gọi không reachable.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/repository_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/cross_file_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_repository_retrieval_eval.py",
+        "deepagents/tests/integration/test_repository_retrieval_native.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
+      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SYNTHETIC_REPO_FIXTURES (0 LLM calls)"
+    },
+    "remainingGaps": "Pinned query-only and symbol-conditioned diagnostics. Static reachability does not establish runtime behavior."
+  },
+  {
+    "issue": "LCSP-409",
+    "criterion": "AC2",
+    "description": "Tối thiểu 20 case review có gold và negative controls; báo cáo A/B/C cùng điều kiện, lỗi coverage và trade-off; quyết định giữ/tinh gọn scanner có căn cứ.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/repository_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/cross_file_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_repository_retrieval_eval.py",
+        "deepagents/tests/integration/test_repository_retrieval_native.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
+      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SYNTHETIC_REPO_FIXTURES (0 LLM calls)"
+    },
+    "remainingGaps": "Same-cohort A/B/C comparisons reported separately. Counterevidence and downstream validation remain open."
+  },
+  {
+    "issue": "LCSP-409",
+    "criterion": "AC3",
+    "description": "Tool access chỉ đọc pinned repo, không ghi hoặc thực thi code không tin cậy; test quyền hạn không regress.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/repository_retrieval.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/benchmark/cross_file_cases.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_repository_retrieval_eval.py",
+        "deepagents/tests/integration/test_repository_retrieval_native.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md"
+      ],
+      "historicalModes": ["NATIVE_GRAPH_LOCAL"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SYNTHETIC_REPO_FIXTURES (0 LLM calls)"
+    },
+    "remainingGaps": "Read-only candidate retained for evaluation. No scanner change or new permission acceptance is claimed."
+  },
+  {
+    "issue": "LCSP-410",
+    "criterion": "AC1",
+    "description": "Các case có điều kiện/ngoại lệ và quan hệ thời gian giữ nguyên ý nghĩa khi tạo rule; không thêm tiêu chí kỹ thuật ngoài nguồn.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/instructions-common.md",
+      "deepagents/rule_set_preparation/instructions-direct.md",
+      "deepagents/instructions/vi/preparation-common.md",
+      "deepagents/instructions/vi/preparation-direct.md",
+      "deepagents/skills/rule-preparation-mixed-claims/",
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/evals/fixtures/p04_vn_relation_review_candidates.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_p04_relation_fidelity.py",
+        "deepagents/tests/test_xtrareg_preparation_eval.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (6 review candidates)"
+    },
+    "remainingGaps": "Structural action/state mutation controls exist. Independent fidelity review is open."
+  },
+  {
+    "issue": "LCSP-410",
+    "criterion": "AC2",
+    "description": "Mọi quan hệ có span/citation trong corpus được pin; validator từ chối tham chiếu sai nhưng không tự diễn giải luật.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/instructions-common.md",
+      "deepagents/rule_set_preparation/instructions-direct.md",
+      "deepagents/instructions/vi/preparation-common.md",
+      "deepagents/instructions/vi/preparation-direct.md",
+      "deepagents/skills/rule-preparation-mixed-claims/",
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/evals/fixtures/p04_vn_relation_review_candidates.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_p04_relation_fidelity.py",
+        "deepagents/tests/test_xtrareg_preparation_eval.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (6 review candidates)"
+    },
+    "remainingGaps": "Reference closure is tested on fixtures. Qualified source-span review is open."
+  },
+  {
+    "issue": "LCSP-410",
+    "criterion": "AC3",
+    "description": "Có báo cáo lỗi trước/sau theo nhóm điều kiện, hành động, tham chiếu; không regress fixture semantic P05.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/rule_set_preparation/instructions-common.md",
+      "deepagents/rule_set_preparation/instructions-direct.md",
+      "deepagents/instructions/vi/preparation-common.md",
+      "deepagents/instructions/vi/preparation-direct.md",
+      "deepagents/skills/rule-preparation-mixed-claims/",
+      "deepagents/rule_set_preparation/xtrareg_eval.py",
+      "deepagents/evals/fixtures/p04_vn_relation_review_candidates.json"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "deepagents/tests/test_p04_relation_fidelity.py",
+        "deepagents/tests/test_xtrareg_preparation_eval.py"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "UNREVIEWED_CANDIDATE (6 review candidates)"
+    },
+    "remainingGaps": "Before/after fidelity and semantic P05 non-regression are unestablished."
+  },
+  {
+    "issue": "LCSP-411",
+    "criterion": "AC1",
+    "description": "Mỗi mapping xuất ra ID/span/source version, loại quan hệ và lý do; citation sai phiên bản hoặc sai span bị từ chối.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_traceability.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_traceability_vn_v1.json",
+      "deepagents/rule_set_preparation/instructions-common.md"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "Pinned diagnostic report and structural rejection controls cover linkage format."
+  },
+  {
+    "issue": "LCSP-411",
+    "criterion": "AC2",
+    "description": "Có ít nhất 30 cặp dương/âm/ambiguous được review và báo cáo holdout theo phương pháp; không chọn model chỉ dựa trên train score.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/legal_traceability.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_traceability_vn_v1.json",
+      "deepagents/rule_set_preparation/instructions-common.md"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "36 pairs are seeded and unreviewed."
+  },
+  {
+    "issue": "LCSP-411",
+    "criterion": "AC3",
+    "description": "Rule không nhận nghĩa vụ từ gợi ý kỹ thuật; liên kết không chắc chắn không được trình bày như căn cứ đã xác nhận.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_traceability.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/legal_traceability_vn_v1.json",
+      "deepagents/rule_set_preparation/instructions-common.md"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_legal_traceability_p06.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.md",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
+        "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json"
+      ],
+      "historicalModes": ["OFFLINE_DIAGNOSTIC"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    "remainingGaps": "AMBIGUOUS F1 is zero across recorded strategies. ac3Passed is false."
+  },
+  {
+    "issue": "LCSP-412",
+    "criterion": "AC1",
+    "description": "Policy có test pass/fail/unknown/not applicable; kết quả deterministic lặp lại trên cùng input.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/policy_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/policy-baseline/",
+      ".github/workflows/test.yml"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "Pinned deterministic fixture replay."
+  },
+  {
+    "issue": "LCSP-412",
+    "criterion": "AC2",
+    "description": "Báo cáo coverage theo loại rule, precision/recall và chi phí/thời gian; rule không biểu diễn được ghi excluded, không coi là fail.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/policy_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/policy-baseline/",
+      ".github/workflows/test.yml"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "Coverage and differences are diagnostic on seeded labels."
+  },
+  {
+    "issue": "LCSP-412",
+    "criterion": "AC3",
+    "description": "Không thay thế Assessment Root hoặc tạo rule pháp lý mới từ check kỹ thuật; mọi policy có nguồn và điều kiện rõ.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/policy_baseline.py",
+      "deepagents/evals/cli.py",
+      "deepagents/evals/fixtures/policy-baseline/",
+      ".github/workflows/test.yml"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_policy_baseline.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md"
+      ],
+      "historicalModes": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "SEEDED_UNREVIEWED"
+    },
+    "remainingGaps": "Benchmark is separate from native Root authority."
+  },
+  {
+    "issue": "LCSP-413",
+    "criterion": "AC1",
+    "description": "Người dùng mở được đúng đoạn luật/version từ câu hỏi hoặc finding; không lộ internal rule, internal prompt hoặc dữ liệu tenant khác.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "packages/contracts/src/assessment-domain/",
+      "packages/i18n/src/locales/",
+      "apps/api/src/modules/assessment/",
+      "apps/api/src/modules/legal-source/",
+      "apps/web/src/features/assessments/",
+      "apps/web/src/features/legal-sources/"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "apps/api/src/modules/assessment/application/queries/get-human-requests/get-human-requests.handler.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/assessment-human-request-support.service.spec.ts",
+        "apps/api/src/modules/assessment/presentation/http/assessment-legal-source.controller.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts",
+        "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+        "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [],
+      "historicalModes": [
+        "UNIT_SPEC",
+        "POSTGRES_INTEGRATION_CI",
+        "PLAYWRIGHT_E2E_CI"
+      ],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "PRODUCT_PLUMBING_AND_UI_VERIFIED"
+    },
+    "remainingGaps": "Focused API/Web and PostgreSQL HTTP passed, including historical chunks/original, wrong-owner and tamper. Browser navigation was not reached."
+  },
+  {
+    "issue": "LCSP-413",
+    "criterion": "AC2",
+    "description": "UI thể hiện rõ câu hỏi gắn với fact/điều kiện và kết luận, không giả vờ citation tồn tại khi API không có.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "packages/contracts/src/assessment-domain/",
+      "packages/i18n/src/locales/",
+      "apps/api/src/modules/assessment/",
+      "apps/api/src/modules/legal-source/",
+      "apps/web/src/features/assessments/",
+      "apps/web/src/features/legal-sources/"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "apps/api/src/modules/assessment/application/queries/get-human-requests/get-human-requests.handler.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/assessment-human-request-support.service.spec.ts",
+        "apps/api/src/modules/assessment/presentation/http/assessment-legal-source.controller.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts",
+        "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+        "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [],
+      "historicalModes": [
+        "UNIT_SPEC",
+        "POSTGRES_INTEGRATION_CI",
+        "PLAYWRIGHT_E2E_CI"
+      ],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "PRODUCT_PLUMBING_AND_UI_VERIFIED"
+    },
+    "remainingGaps": "API and UI tests cover missing citation and linkage behavior. Browser HITL citation text failed to render in the fixture. Independent design alignment remains open."
+  },
+  {
+    "issue": "LCSP-413",
+    "criterion": "AC3",
+    "description": "E2E trên desktop/mobile và keyboard pass; component dùng lại ở các vị trí có cùng mục đích.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "packages/contracts/src/assessment-domain/",
+      "packages/i18n/src/locales/",
+      "apps/api/src/modules/assessment/",
+      "apps/api/src/modules/legal-source/",
+      "apps/web/src/features/assessments/",
+      "apps/web/src/features/legal-sources/"
+    ],
+    "testEvidence": {
+      "indexedTests": [
+        "apps/api/src/modules/assessment/application/queries/get-human-requests/get-human-requests.handler.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/assessment-human-request-support.service.spec.ts",
+        "apps/api/src/modules/assessment/presentation/http/assessment-legal-source.controller.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts",
+        "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+        "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts"
+      ],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [],
+      "historicalModes": [
+        "UNIT_SPEC",
+        "POSTGRES_INTEGRATION_CI",
+        "PLAYWRIGHT_E2E_CI"
+      ],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "PRODUCT_PLUMBING_AND_UI_VERIFIED"
+    },
+    "remainingGaps": "Browser execution stopped before source navigation and desktop/mobile/keyboard completion."
+  },
+  {
+    "issue": "LCSP-414",
+    "criterion": "AC1",
+    "description": "Mỗi finding trong fixture có legal source và evidence phù hợp; trường hợp mâu thuẫn hoặc thiếu thông tin được giải thích, không suy diễn.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/cross_artifact.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/fixtures/s01-cross-artifact/"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "TECHNICAL_CONTROL (caseReviews: 0)"
+    },
+    "remainingGaps": "Four native scripted stages and 19 parameterized negative mutations. No semantic or verified legal-byte claim."
+  },
+  {
+    "issue": "LCSP-414",
+    "criterion": "AC2",
+    "description": "Mở được nguồn luật và source evidence đúng snapshot; quyền truy cập repo và tenant được giữ nguyên.",
+    "status": "BLOCKED",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/cross_artifact.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/fixtures/s01-cross-artifact/"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "TECHNICAL_CONTROL (caseReviews: 0)"
+    },
+    "remainingGaps": "Snapshot and authority controls exist. No shared P10 browser navigation receipt."
+  },
+  {
+    "issue": "LCSP-414",
+    "criterion": "AC3",
+    "description": "Có report cross-artifact coverage, evidence validity và unresolved facts; ghi rõ đây là thử nghiệm LCSP, không tuyên bố tái tạo RegCheck.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/legal_reasoning/cross_artifact.py",
+      "deepagents/assessment_root/instructions.md",
+      "deepagents/assessment_root/instructions.vi.md",
+      "deepagents/assessment_root/researcher.en.md",
+      "deepagents/assessment_root/researcher.vi.md",
+      "deepagents/evals/fixtures/s01-cross-artifact/"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_cross_artifact_s01.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
+      ],
+      "historicalModes": ["SCRIPTED"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "TECHNICAL_CONTROL (caseReviews: 0)"
+    },
+    "remainingGaps": "Native S01 report summary and trace identity are recorded. Legal qualities remain unevaluated."
+  },
+  {
+    "issue": "LCSP-425",
+    "criterion": "AC1",
+    "description": "A single official Vietnam-only legal benchmark corpus and shared reviewed mappings with reproducible hashes. Negative tests reject foreign, invented, wrong-version, wrong-locator and mislabeled source material. No active legal case uses foreign or synthetic legal authority.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
+      "deepagents/evals/source_admission.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
+      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)"
+    },
+    "remainingGaps": "Nine pinned PDF hashes match. Fresh page, duplicate locator and effective-date review is open."
+  },
+  {
+    "issue": "LCSP-425",
+    "criterion": "AC2",
+    "description": "P14/P17/P05/P13 linked controls can reproduce evidence/metrics with the same verified source and repository versions; report separately by mode, split and independent review status. No historical or scripted metrics claimed as verified semantic improvement.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
+      "deepagents/evals/source_admission.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
+      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)"
+    },
+    "remainingGaps": "Shared fixture and version pins exist. Scoped receipts and adverse outcomes are indexed."
+  },
+  {
+    "issue": "LCSP-425",
+    "criterion": "AC3",
+    "description": "All research tasks LCSP-399–414 adopt this policy; LCSP-400 and LCSP-412 replace foreign datasets. Document any blocked evaluation and preserve prior Done implementation history without equating it to new acceptance.",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
+      "deepagents/evals/source_admission.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
+      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)"
+    },
+    "remainingGaps": "Original Jira statuses and adoption evidence are preserved. Independent review remains open."
+  },
+  {
+    "issue": "LCSP-425",
+    "criterion": "AC4",
+    "description": "Tests and CI pass, report actual verified outputs and remaining limitations, no production rule changes or activation without existing validated authority.  ",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "deepagents/evals/corpora/vn-cong-bao-v1/",
+      "deepagents/evals/source_admission.py"
+    ],
+    "testEvidence": {
+      "indexedTests": ["deepagents/tests/test_vn_source_admission.py"],
+      "historicEvidence": "docs/research/LCSP-final-trace-and-results-index.json"
+    },
+    "actualExecutionEvidence": {
+      "archivedReports": [
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/README.md",
+        "09-evaluation/archived-receipts/deepagents/evals/corpora/vn-cong-bao-v1/ingestion-receipt.json"
+      ],
+      "historicalModes": ["OFFLINE_INGESTION_AND_ADMISSION"],
+      "localEvidenceScope": "manifest.json#databaseRowCounts",
+      "recordedLiveEvidence": "NOT_ESTABLISHED"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED",
+      "reviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)"
+    },
+    "remainingGaps": "Focused tests completed. Full CI, independent review and promotion remain open."
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC1",
+    "description": {
+      "id": "AC1",
+      "originalCriterion": "All 17 research tasks mapped to actual integrated implementation, original ACs, test/evaluation evidence and explicit status; no missing or silently dropped study.",
+      "status": "PARTIAL",
+      "ownerRole": "Research owner",
+      "closure": "All 17 GitHub merges and frozen ancestry verified. Original acceptance criteria have individual evidence dispositions. Independent technical review remains open."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC2",
+    "description": {
+      "id": "AC2",
+      "originalCriterion": "Shared official Vietnamese corpus, review rubric, fixture/snapshot pins, trace integrity and experiment comparability verified; unreviewed/foreign/synthetic legal labels excluded from semantic acceptance.",
+      "status": "PARTIAL",
+      "ownerRole": "Legal source owner and qualified independent reviewer",
+      "closure": "Corpus hashes, overlay emptiness and version pins verified. Close with reviewed legal scope, effective dates, exceptions, and reviewed shared gold."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC3",
+    "description": {
+      "id": "AC3",
+      "originalCriterion": "Required integration/regression checks and existing scripted evaluations executed where available, with exact outcomes, baseline attribution and reproducible artifacts. End-to-end rule preparation, assessment, HITL, findings and source navigation validated or explicitly marked blocked with evidence.",
+      "status": "PARTIAL",
+      "ownerRole": "Runtime, API and Web owners",
+      "closure": "Native selected Preparation and product HTTP passed on one official-source trace, with separate Chromium evidence. Close with native Root investigation, applicability, HITL and final browser findings on the same pins plus attributable required CI."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC4",
+    "description": {
+      "id": "AC4",
+      "originalCriterion": "Authorized controlled actual holdout evaluation reports baseline/candidate metrics with equal pins/resources and adequate repeats, adverse results and cost. If external prerequisites are missing, affected metrics remain NOT ESTABLISHED; no research-quality claim or promotion without evidence.",
+      "status": "BLOCKED",
+      "ownerRole": "PM, evaluation owner and qualified independent reviewer",
+      "closure": "Review gold, implement P12 governance and obtain explicit budget/provider authorization before any physical holdout. Record matched metrics and resource cost."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC5",
+    "description": {
+      "id": "AC5",
+      "originalCriterion": "Final report includes reviewed per-study decision matrix and overall evidence-based conclusion explaining what demonstrably improved, what did not, why, costs/limitations and what should remain in LCSP. Technical and legal acceptance are separate. All unresolved gates have explicit owners/required approvals or documented dispositions.",
+      "status": "PARTIAL",
+      "ownerRole": "Research owner and PM",
+      "closure": "Interim consolidation accepted and archive approval owner-confirmed. Independent legal and complete design review remain open for final acceptance."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-428",
+    "criterion": "AC6",
+    "description": {
+      "id": "AC6",
+      "originalCriterion": "Native Deep Agents Root remains semantic authority, Researcher read-only; no new production graph, dispatcher, scoring authority, duplicated memory/runtime or unrelated redesign. No unresolved security, tenant isolation, citation integrity or critical legal regression accepted for promotion.",
+      "status": "PARTIAL",
+      "ownerRole": "Runtime and security owners",
+      "closure": "Scripted read-only Root/Researcher authority and serial task checks passed. P10 PostgreSQL/HTTP verified tenant and citation checks for one fixture. Close with a pinned independent integrated run and attributable CI."
+    },
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/LCSP-final-research-decision-matrix.json",
+      "docs/research/LCSP-final-research-inventory.json"
+    ],
+    "testEvidence": ["docs/research/LCSP-final-trace-and-results-index.json"],
+    "actualExecutionEvidence": {
+      "recorded": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "snapshot": "00-provenance/execution-manifest.json"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "No independent final semantic acceptance in this export"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H01",
+    "description": "mutation boundary",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Offline closed catalog; production audit remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H02",
+    "description": "manifest/pinning",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Exact research Root checkpoint binding; production registry remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H03",
+    "description": "trace classification",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Native public DEV aggregate diagnostics; customer trace acquisition remains disabled"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H04",
+    "description": "editors",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Adaptive catalog selectors and structured scripted model interface; authorized provider execution remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H05",
+    "description": "optimization engine",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Synthetic and native Root adaptive DEV composition/re-probe"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H06",
+    "description": "XTRAREG-VN",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "DEV-only frozen artifact scorer; native generation and reviewed legal gold remain blocked"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H07",
+    "description": "promotion gate",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Unconditionally blocked; independent release integration remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H08",
+    "description": "experience library",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Immutable local candidate registry and exact-pin retrieval; verified shared release library remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H09",
+    "description": "applicability, root, retrieval, HITL",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Native scripted Root probes with scoped resume pin; full P19 and legal-quality evidence remain"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H10",
+    "description": "applicability, root, retrieval, HITL",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Native scripted Root probes with scoped resume pin; full P19 and legal-quality evidence remain"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H11",
+    "description": "applicability, root, retrieval, HITL",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Native scripted Root probes with scoped resume pin; full P19 and legal-quality evidence remain"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H12",
+    "description": "applicability, root, retrieval, HITL",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Native scripted Root probes with scoped resume pin; full P19 and legal-quality evidence remain"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H13",
+    "description": "adaptive recursion",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Bounded adaptive native four-arm DEV loop; actual provider cost controls remain"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H14",
+    "description": "rollback/reproducibility",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Content-addressed research registry and baseline fallback; production registry remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H15",
+    "description": "security regression",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "Focused input/mutation negative controls; full integration security suite remains"
+  },
+  {
+    "issue": "LCSP-429",
+    "criterion": "H16",
+    "description": "report and SRS/SDS",
+    "status": "PARTIAL",
+    "implementationEvidence": [
+      "docs/research/governed-recursive-harness-optimization.md",
+      "deepagents/harness_optimization"
+    ],
+    "testEvidence": {
+      "focusedReleaseTest": "deepagents/tests/test_harness_production_release.py",
+      "validation": "export-validation.json"
+    },
+    "actualExecutionEvidence": {
+      "staticConfig": "06-harness/current-config.json",
+      "historicalAdoption": "06-harness/runtime-adoption.jsonl"
+    },
+    "semanticEvaluationEvidence": {
+      "status": "NOT_SCORED"
+    },
+    "remainingGaps": "This design/status report; comparative live results and formal alignment remain"
+  }
+]

@@ -35,7 +35,7 @@ for _dotenv_key in _SESSION_DOTENV_KEYS:
 _DEFAULT_MODEL_ROUTES_YAML = """\
 version: 1
 routes:
-  primary: {provider: apx, model: model-alpha}
+  primary: {provider: apx, model: model-alpha, options: {context_window_tokens: 1000000, max_output_tokens: 65536}}
 roles:
   default: primary
 """
@@ -51,6 +51,44 @@ def _ensure_default_model_routes() -> None:
 
 
 _ensure_default_model_routes()
+
+
+@pytest.fixture(scope="session")
+def offline_instruction_snapshot(tmp_path_factory):
+    from approved_bundle_fixture import build_test_bundle
+    return build_test_bundle(tmp_path_factory.mktemp("approved-instructions-test-only"))
+
+
+@pytest.fixture(autouse=True)
+def approved_offline_instructions(request, monkeypatch, offline_instruction_snapshot):
+    # Loader/inventory tests exercise real rejection paths and must never inherit injection.
+    if request.node.path.name.startswith(("test_runtime_instruction_bundle", "test_instruction_")) or request.node.get_closest_marker("production_instruction_bundle"):
+        yield
+        return
+    import runtime_instruction_bundle
+    monkeypatch.setattr(runtime_instruction_bundle, "production_runtime_bundle", lambda: offline_instruction_snapshot)
+    yield offline_instruction_snapshot
+
+
+@pytest.fixture(autouse=True)
+def _default_test_worker_envelope_encryption(monkeypatch, tmp_path_factory, isolated_process_environment):
+    """Provide safe ephemeral worker encryption key and recovery store for tests unless explicitly removed."""
+    # Why: The environment isolation fixture removes dotenv-owned keys at test setup.
+    # How: Depend on isolation so the test-only key and SQLite path are installed afterward.
+    # Invariant: Tests never reuse a developer key, while paid calls retain encrypted recovery.
+    if "WORKER_ENVELOPE_ENCRYPTION_KEY" not in os.environ:
+        monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "01" * 32)
+        tmp_db = tmp_path_factory.mktemp("worker_crypto") / "recovery.db"
+        monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(tmp_db))
+    # Why: Historical local-store tests intentionally exercise the SQLite compatibility adapter.
+    # How: Production defaults to the API store; test fixtures opt into the old backend explicitly.
+    # Invariant: Test isolation cannot silently force a worker-local database in deployment.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "SQLITE")
+    # Why: Legacy journal tests intentionally assert local telemetry queue semantics.
+    # How: Opt test fixtures into SQLite while deployment defaults to direct NestJS persistence.
+    # Invariant: This test-only setting must never become a production default.
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "SQLITE")
+    yield
 
 
 @pytest.fixture(autouse=True)
@@ -188,6 +226,30 @@ def isolated_legal_storage_root(
             os.environ.pop("LEGAL_SOURCE_STORAGE_ROOT", None)
         else:
             os.environ["LEGAL_SOURCE_STORAGE_ROOT"] = previous
+
+
+@pytest.fixture(autouse=True)
+def isolated_usage_recovery_store(
+    tmp_path_factory: pytest.TempPathFactory,
+    isolated_process_environment: None,
+) -> Generator[None, None, None]:
+    """Keep usage telemetry recovery journal isolated to an ephemeral path per test.
+
+    Without this isolation, tests that trigger usage recovery or attempt recording write to
+    the shared repository store (`tmp/lcsp-storage/usage-recovery.sqlite3`). When a later test
+    attaches an API client and triggers a drain, pending records from earlier tests leak into
+    its callback queue.
+    """
+    previous = os.environ.get("USAGE_RECOVERY_STORE_PATH")
+    tmp_db = tmp_path_factory.mktemp("usage-recovery") / "usage-recovery.sqlite3"
+    os.environ["USAGE_RECOVERY_STORE_PATH"] = str(tmp_db)
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("USAGE_RECOVERY_STORE_PATH", None)
+        else:
+            os.environ["USAGE_RECOVERY_STORE_PATH"] = previous
 
 
 @pytest.fixture

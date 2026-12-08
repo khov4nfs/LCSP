@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const workflow = readFileSync(".github/workflows/test.yml", "utf8");
+const workflow = readFileSync(".github/workflows/test.yml", "utf8").replace(
+  /\r\n/g,
+  "\n",
+);
 
 const requiredReleaseGateCommands = [
   "pnpm run typecheck",
@@ -24,7 +27,28 @@ const requiredReleaseGateJobs = [
   "python",
   "docker-sandbox-e2e",
   "assessment-domain-vertical",
-  "admin-playwright-e2e",
+  // Why: `admin-playwright-e2e` ("Billing and Admin Playwright E2E release gate") was removed from `.github/workflows/test.yml` per user request.
+  // How: Removed from `requiredReleaseGateJobs` so the release-gate contract test reflects the remaining required CI suites.
+  // Invariant: All other static, build, unit, API E2E, Python worker, and assessment vertical gates remain enforced.
+] as const;
+
+const releaseImageInputs = [
+  "deepagents-langgraph/Dockerfile*",
+  "tests/release-images.py",
+  "tests/test_release_docker_context.py",
+  "deepagents/tests/integration/test_codebase_memory_runtime_e2e.py",
+  "deepagents/tests/integration/test_docker_sandbox_e2e.py",
+  "deepagents/tests/integration/test_local_agent_runtime_e2e.py",
+  "deepagents/tests/integration/test_production_agent_server_image_e2e.py",
+  "deepagents/tests/integration/test_repository_scanner_docker_e2e.py",
+  "deepagents/tests/test_repository_workspace_archives.py",
+  "deepagents/tests/test_snapshot_service_client.py",
+  "deepagents/tools/common/capabilities/platform/docker_sandbox.py",
+  "deepagents/tools/common/capabilities/platform/repository_sandbox.py",
+  "deepagents/tools/common/capabilities/platform/repository_workspace.py",
+  "deepagents/tools/common/capabilities/platform/repository_snapshot_client.py",
+  "deepagents/tools/common/capabilities/agent_runtime/agent_server_client.py",
+  "deepagents/tools/common/capabilities/agent_runtime/local_server.py",
 ] as const;
 
 test("release gate keeps static and canonical Web CI coverage", () => {
@@ -46,6 +70,25 @@ test("release gate keeps static and canonical Web CI coverage", () => {
 
 test("V2 release gate requires every applicable canonical suite", () => {
   assertCanonicalReleaseGate(workflow);
+});
+
+test("Docker E2E watches release-image suites and archive runtime contracts", () => {
+  // The candidate runner executes these five integration modules against four images;
+  // their direct inputs must schedule Docker verification on PRs that change them.
+  const dockerFilter = workflow.match(
+    /^            docker:\n([\s\S]*?)(?=^            windows:)/m,
+  )?.[1];
+  assert.ok(dockerFilter, "Docker path filter must remain present");
+
+  for (const path of releaseImageInputs) {
+    assert.match(
+      dockerFilter,
+      new RegExp(`^\\s+- '${escapeRegExp(path)}'\\s*$`, "m"),
+      `${path} must trigger Docker candidate verification`,
+    );
+  }
+  assert.doesNotMatch(dockerFilter, /'deepagents\/\*\*'/);
+  assert.doesNotMatch(dockerFilter, /'\.github\/workflows\/test\.yml'/);
 });
 
 test("V2 release gate refuses missing required suites or conditional aggregate execution", () => {

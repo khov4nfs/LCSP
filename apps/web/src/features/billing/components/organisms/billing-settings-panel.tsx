@@ -8,22 +8,13 @@ import type { Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import Image from "next/image";
-import {
-  CheckIcon,
-  Clock3Icon,
-  CopyIcon,
-  QrCodeIcon,
-  RefreshCwIcon,
-  WalletCardsIcon,
-} from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LoadingText } from "@/components/atoms/loading-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   useBillingEstimateQuery,
   useBillingHistoryQuery,
@@ -38,7 +29,26 @@ import {
   billingTopUpSchema,
   type BillingTopUpFormValues,
 } from "../../schemas/billing-top-up.schema";
+import { WalletBalanceCard } from "../molecules/wallet-balance-card";
+import { TopUpEstimate } from "../molecules/top-up-estimate";
+import { PaymentOrderCard } from "./payment-order-card";
+import { TopUpForm } from "./top-up-form";
+import { TransactionHistory } from "./transaction-history";
 
+/**
+ * Business purpose: Orchestrate customer prepaid credit wallet balance, top-up order creation, active payment instructions, and transaction history.
+ * Business rules:
+ * - Preserves idempotency keys across failed retries for the same amountVnd and requires confirmation before creating a second pending order.
+ * - Never simulates payment success; wallet balance and order status reflect only authoritative server query responses.
+ * Execution flow:
+ * 1. Fetch wallet balance, paginated order history, live top-up estimate, and active order status.
+ * 2. Synchronize wallet and history caches whenever a pending order transitions to a terminal status.
+ * 3. Show the wallet, the selected or pending order, the new order form, and transaction history in that order.
+ * Failure cases:
+ * - Loading and error states render localized feedback with an explicit retry trigger instead of partial or unverified balances.
+ * Side effects:
+ * - Submits top-up order mutations, invalidates React Query billing keys on settlement, and copies payment codes to the clipboard.
+ */
 export function BillingSettingsPanel({ locale }: { locale: Locale }) {
   const walletQuery = useBillingWalletQuery();
   const refetchWallet = walletQuery.refetch;
@@ -174,6 +184,8 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     if (selectedOrderId && displayedOrder?.id === selectedOrderId) {
+      // Move keyboard focus with the selected order after its details are rendered.
+      paymentSectionRef.current?.focus({ preventScroll: true });
       paymentSectionRef.current?.scrollIntoView?.({
         behavior: "smooth",
         block: "start",
@@ -220,16 +232,38 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
     await createOrder(values);
   }
 
+  /**
+   * Business purpose: Return the customer to an existing order from the top-up form or history.
+   * Business rules: The action only selects an existing order and clears any pending confirmation to create another.
+   * Execution flow:
+   * 1. Clear the prior confirmation and clipboard feedback, then select the requested order.
+   * 2. Return focus to the payment details immediately if this order was already selected.
+   * Failure cases: The existing order read supplies its own fallback and no payment is created.
+   * Side effects: Updates local selection and may scroll the Settings pane.
+   */
   function openOrder(orderId: string) {
     setAdditionalOrderConfirmation(null);
     setSelectedOrderId(orderId);
     setCopiedPaymentCode(false);
+    if (orderId === selectedOrderId) {
+      paymentSectionRef.current?.focus({ preventScroll: true });
+      paymentSectionRef.current?.scrollIntoView?.({ block: "start" });
+    }
   }
 
   async function copyPaymentCode(paymentCode: string) {
     if (!navigator.clipboard) return;
     await navigator.clipboard.writeText(paymentCode);
     setCopiedPaymentCode(true);
+  }
+
+  function refreshOrderStatus() {
+    void Promise.all([
+      orderQuery.refetch(),
+      walletQuery.refetch(),
+      historyQuery.refetch(),
+      latestHistoryQuery.refetch(),
+    ]);
   }
 
   const hasLoadError =
@@ -242,10 +276,12 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
     return (
       <PanelShell locale={locale}>
         <p role="status" className="text-sm text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.loading",
-          )}
+          <LoadingText
+            text={resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.billing.loading",
+            )}
+          />
         </p>
       </PanelShell>
     );
@@ -290,11 +326,12 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
 
   return (
     <PanelShell locale={locale}>
-      <header>
-        <h2 className="text-lg font-medium">
+      {/* Match the account settings pane rhythm and put an existing order before new funding. */}
+      <header className="space-y-1.5 border-b border-border pb-4">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
           {resolveMessage(locale, "pages.workspace.settingsHub.billing.title")}
         </h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.description",
@@ -302,223 +339,79 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
         </p>
       </header>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-2">
-        <section
-          aria-labelledby="billing-balance-heading"
-          className="rounded-xl border border-border/70 bg-muted/20 p-5"
-        >
-          <div className="flex items-center gap-2">
-            <WalletCardsIcon aria-hidden="true" className="size-4" />
-            <h3 id="billing-balance-heading" className="text-sm font-medium">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.balanceTitle",
-              )}
-            </h3>
-          </div>
-          <p className="mt-4 text-2xl font-semibold tabular-nums">
-            {formatVnd(walletQuery.data.availableCredits, locale)}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.availableBalance",
-            )}
-          </p>
-          <p className="mt-4 text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.reservedBalance",
-            )}
-            :{" "}
-            <span className="font-medium text-foreground">
-              {formatVnd(walletQuery.data.reservedCredits, locale)}
-            </span>
-          </p>
-        </section>
+      {/* Wallet values are credits; only payment instructions and orders use VND. */}
+      <WalletBalanceCard
+        locale={locale}
+        formattedAvailableBalance={formatCredits(
+          walletQuery.data.availableCredits,
+          locale,
+        )}
+        formattedReservedBalance={formatCredits(
+          walletQuery.data.reservedCredits,
+          locale,
+        )}
+      />
 
-        <section
-          aria-labelledby="billing-top-up-heading"
-          className="rounded-xl border border-border/70 bg-muted/20 p-5"
-        >
-          <h3 id="billing-top-up-heading" className="text-sm font-medium">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.topUpTitle",
-            )}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.topUpDescription",
-            )}
-          </p>
-          <form
-            className="mt-4 space-y-3"
-            onSubmit={form.handleSubmit(handleSubmit)}
-            noValidate
-          >
-            <div className="space-y-2">
-              <label htmlFor="billing-amount-vnd" className="text-sm">
-                {resolveMessage(
-                  locale,
-                  "pages.workspace.settingsHub.billing.amountLabel",
-                )}
-              </label>
-              <Input
-                id="billing-amount-vnd"
-                inputMode="numeric"
-                disabled={
-                  createOrderMutation.isPending ||
-                  additionalOrderConfirmation !== null
-                }
-                aria-invalid={
-                  form.formState.errors.amountVnd ? "true" : undefined
-                }
-                placeholder={resolveMessage(
-                  locale,
-                  "pages.workspace.settingsHub.billing.amountPlaceholder",
-                )}
-                {...form.register("amountVnd")}
-              />
-              {form.formState.errors.amountVnd ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.amountInvalid",
-                  )}
-                </p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                {resolveMessage(
-                  locale,
-                  "pages.workspace.settingsHub.billing.amountHint",
-                )}
-              </p>
-            </div>
-            <Button
-              type="submit"
-              disabled={
-                createOrderMutation.isPending ||
-                additionalOrderConfirmation !== null
-              }
-            >
-              {createOrderMutation.isPending
-                ? resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.creatingOrder",
-                  )
-                : resolveMessage(
-                    locale,
-                    pendingOrders.length > 0
-                      ? "pages.workspace.settingsHub.billing.createAnotherOrder"
-                      : "pages.workspace.settingsHub.billing.createOrder",
-                  )}
-            </Button>
-            {createOrderMutation.isError ? (
-              <p role="alert" className="text-xs text-destructive">
-                {resolveMessage(
-                  locale,
-                  "pages.workspace.settingsHub.billing.createOrderError",
-                )}
-              </p>
-            ) : null}
-            {additionalOrderConfirmation ? (
-              <Alert>
-                <AlertTitle>
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.confirmAdditionalOrderTitle",
-                  )}
-                </AlertTitle>
-                <AlertDescription>
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.confirmAdditionalOrderDescription",
-                  )}
-                </AlertDescription>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={!pendingHistoryOrder}
-                    onClick={() => {
-                      if (pendingHistoryOrder)
-                        openOrder(pendingHistoryOrder.id);
-                    }}
-                  >
-                    {resolveMessage(
-                      locale,
-                      "pages.workspace.settingsHub.billing.openExistingOrder",
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    disabled={createOrderMutation.isPending}
-                    onClick={() => void confirmAdditionalOrder()}
-                  >
-                    {createOrderMutation.isPending
-                      ? resolveMessage(
-                          locale,
-                          "pages.workspace.settingsHub.billing.creatingOrder",
-                        )
-                      : resolveMessage(
-                          locale,
-                          "pages.workspace.settingsHub.billing.confirmCreateAnotherOrder",
-                        )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setAdditionalOrderConfirmation(null)}
-                  >
-                    {resolveMessage(
-                      locale,
-                      "pages.workspace.settingsHub.billing.cancelAdditionalOrder",
-                    )}
-                  </Button>
-                </div>
-              </Alert>
-            ) : null}
-          </form>
-        </section>
-      </div>
-
-      <EstimateSection locale={locale} query={estimateQuery} />
-
-      <div ref={paymentSectionRef}>
-        {displayedOrder ? (
-          <PaymentOrderSection
+      {displayedOrder ? (
+        <div ref={paymentSectionRef} tabIndex={-1} className="scroll-mt-4">
+          <PaymentOrderCard
             locale={locale}
             order={displayedOrder}
             copied={copiedPaymentCode}
+            isRefreshing={orderQuery.isFetching || walletQuery.isFetching}
+            formattedAmount={formatVnd(displayedOrder.amountVnd, locale)}
+            formattedExpiresAt={
+              displayedOrder.expiresAt
+                ? formatDate(displayedOrder.expiresAt, locale)
+                : undefined
+            }
             onCopy={() => void copyPaymentCode(displayedOrder.paymentCode)}
+            onRefreshStatus={refreshOrderStatus}
           />
-        ) : (
-          <section className="mt-4 rounded-xl border border-dashed border-border/70 p-5">
-            <h3 className="text-sm font-medium">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.activeOrderTitle",
-              )}
-            </h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.noActiveOrder",
-              )}
-            </p>
-          </section>
-        )}
-      </div>
+        </div>
+      ) : null}
 
-      <HistorySection
+      <TopUpForm
+        locale={locale}
+        form={form}
+        isSubmitting={createOrderMutation.isPending}
+        isSubmitError={createOrderMutation.isError}
+        hasPendingOrders={pendingOrders.length > 0}
+        hasPendingHistoryOrder={Boolean(pendingHistoryOrder)}
+        showAdditionalConfirmation={additionalOrderConfirmation !== null}
+        estimateSlot={
+          <TopUpEstimate
+            locale={locale}
+            query={estimateQuery}
+            formatVnd={formatVnd}
+            formatCredits={formatCredits}
+          />
+        }
+        onSubmit={handleSubmit}
+        onOpenExistingOrder={() => {
+          if (pendingHistoryOrder) openOrder(pendingHistoryOrder.id);
+        }}
+        onConfirmAdditionalOrder={() => void confirmAdditionalOrder()}
+        onCancelAdditionalOrder={() => setAdditionalOrderConfirmation(null)}
+      />
+
+      <TransactionHistory
         locale={locale}
         orders={historyQuery.data.orders}
         page={historyQuery.data.page}
         pageSize={historyQuery.data.pageSize}
         totalCount={historyQuery.data.totalCount}
         isFetching={historyQuery.isFetching}
+        previousLabel={resolveMessage(
+          locale,
+          "pages.workspace.settingsHub.billing.previousPage",
+        )}
+        nextLabel={resolveMessage(
+          locale,
+          "pages.workspace.settingsHub.billing.nextPage",
+        )}
+        formatAmount={(value) => formatVnd(value, locale)}
+        formatDate={(value) => formatShortDate(value, locale)}
         onPageChange={setHistoryPage}
         onOpenOrder={openOrder}
       />
@@ -539,456 +432,14 @@ function PanelShell({
         locale,
         "pages.workspace.settingsHub.billing.title",
       )}
-      className="h-full min-h-0 overflow-y-auto px-6 py-8 text-foreground md:px-8.5 md:py-10"
+      className="h-full min-h-0 overflow-y-auto text-foreground"
       data-component="BillingSettingsPanel"
     >
-      {children}
-    </section>
-  );
-}
-
-function EstimateSection({
-  locale,
-  query,
-}: {
-  locale: Locale;
-  query: ReturnType<typeof useBillingEstimateQuery>;
-}) {
-  return (
-    <section
-      aria-labelledby="billing-estimate-heading"
-      className="mt-4 rounded-xl border border-border/70 bg-muted/20 p-5"
-    >
-      <h3 id="billing-estimate-heading" className="text-sm font-medium">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.estimateTitle",
-        )}
-      </h3>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.estimateDescription",
-        )}
-      </p>
-      {!query.data && !query.isFetching ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimatePrompt",
-          )}
-        </p>
-      ) : null}
-      {query.isFetching ? (
-        <p role="status" className="mt-3 text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimateLoading",
-          )}
-        </p>
-      ) : null}
-      {query.isError ? (
-        <p role="alert" className="mt-3 text-xs text-destructive">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimateError",
-          )}
-        </p>
-      ) : null}
-      {query.data ? (
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.estimateAmount",
-            )}
-            value={formatVnd(query.data.amountVnd, locale)}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.estimateCredits",
-            )}
-            value={formatVnd(query.data.creditUnits, locale)}
-          />
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-function PaymentOrderSection({
-  locale,
-  order,
-  copied,
-  onCopy,
-}: {
-  locale: Locale;
-  order: BillingOrderView;
-  copied: boolean;
-  onCopy: () => void;
-}) {
-  const presentation = getBillingOrderPresentation(order.status);
-  return (
-    <section
-      aria-labelledby="billing-order-heading"
-      className="mt-4 rounded-xl border border-border/70 bg-muted/20 p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 id="billing-order-heading" className="text-sm font-medium">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.paymentTitle",
-            )}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.paymentDescription",
-            )}
-          </p>
-        </div>
-        <Badge variant={presentation.badgeVariant}>
-          {resolveMessage(locale, presentation.messageKey)}
-        </Badge>
+      {/* Respond to the width left by the Settings navigation, including in its modal. */}
+      <div className="@container mx-auto max-w-4xl space-y-5 p-4 sm:p-8">
+        {children}
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
-        <div className="grid gap-3 text-sm sm:grid-cols-2">
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.orderAmount",
-            )}
-            value={formatVnd(order.amountVnd, locale)}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.orderCredits",
-            )}
-            value={formatCredits(order.creditUnits, locale)}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.expiresAt",
-            )}
-            value={
-              order.expiresAt
-                ? formatDate(order.expiresAt, locale)
-                : resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.unavailable",
-                  )
-            }
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.createdAt",
-            )}
-            value={formatDate(order.createdAt, locale)}
-          />
-        </div>
-        <div className="flex items-center justify-center rounded-lg border border-border/70 bg-background p-3">
-          {order.paymentInstructions.qrCodeUrl ? (
-            <Image
-              src={order.paymentInstructions.qrCodeUrl}
-              alt={resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.qrAlt",
-              )}
-              width={160}
-              height={160}
-              unoptimized
-              className="size-40 rounded-md bg-white p-2"
-            />
-          ) : (
-            <QrCodeIcon
-              aria-hidden="true"
-              className="size-16 text-muted-foreground"
-            />
-          )}
-        </div>
-      </div>
-      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.bankName",
-          )}
-          value={order.paymentInstructions.bankName}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.accountNumber",
-          )}
-          value={order.paymentInstructions.bankAccountNumber}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.accountHolder",
-          )}
-          value={order.paymentInstructions.accountHolder}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.transferContent",
-          )}
-          value={order.paymentInstructions.transferContent}
-        />
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background p-3">
-        <span className="text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.paymentCode",
-          )}
-        </span>
-        <code className="font-mono text-sm">{order.paymentCode}</code>
-        <Button type="button" size="sm" variant="ghost" onClick={onCopy}>
-          {copied ? (
-            <CheckIcon aria-hidden="true" data-icon="inline-start" />
-          ) : (
-            <CopyIcon aria-hidden="true" data-icon="inline-start" />
-          )}
-          {resolveMessage(
-            locale,
-            copied
-              ? "pages.workspace.settingsHub.billing.copied"
-              : "pages.workspace.settingsHub.billing.copyPaymentCode",
-          )}
-        </Button>
-      </div>
-      {presentation.showPendingPaymentHint ? (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Clock3Icon aria-hidden="true" className="size-3.5" />
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.pendingPaymentHint",
-          )}
-        </p>
-      ) : null}
-      {presentation.showPendingReconciliationAlert ? (
-        <Alert className="mt-4">
-          <AlertTitle>
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.pendingReconciliationTitle",
-            )}
-          </AlertTitle>
-          <AlertDescription>
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.pendingReconciliationDescription",
-            )}
-          </AlertDescription>
-        </Alert>
-      ) : null}
     </section>
-  );
-}
-
-function HistorySection({
-  locale,
-  orders,
-  page,
-  pageSize,
-  totalCount,
-  isFetching,
-  onPageChange,
-  onOpenOrder,
-}: {
-  locale: Locale;
-  orders: BillingOrderView[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  isFetching: boolean;
-  onPageChange: (page: number) => void;
-  onOpenOrder: (orderId: string) => void;
-}) {
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  return (
-    <section aria-labelledby="billing-history-heading" className="mt-4">
-      <h3 id="billing-history-heading" className="text-sm font-medium">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.historyTitle",
-        )}
-      </h3>
-      {orders.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-dashed border-border/70 p-5 text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.historyEmpty",
-          )}
-        </p>
-      ) : (
-        <div className="mt-3 overflow-x-auto rounded-xl border border-border/70">
-          <table className="w-full min-w-145 text-left text-xs">
-            <caption className="sr-only">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.historyTitle",
-              )}
-            </caption>
-            <thead className="bg-muted/30 text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.createdAt",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.orderAmount",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.paymentCode",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.statusLabel",
-                  )}
-                </th>
-                <th className="px-4 py-3 font-medium">
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.billing.historyActions",
-                  )}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order.id} className="border-t border-border/70">
-                  <td className="px-4 py-3">
-                    {formatDate(order.createdAt, locale)}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">
-                    {formatVnd(order.amountVnd, locale)}
-                  </td>
-                  <td className="px-4 py-3 font-mono">{order.paymentCode}</td>
-                  <td className="px-4 py-3">
-                    <Badge
-                      variant={
-                        getBillingOrderPresentation(order.status).badgeVariant
-                      }
-                    >
-                      {resolveMessage(
-                        locale,
-                        getBillingOrderPresentation(order.status).messageKey,
-                      )}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">
-                    {order.status === BILLING_ORDER_STATUSES.PENDING_PAYMENT ? (
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        aria-label={`${resolveMessage(locale, "pages.workspace.settingsHub.billing.viewPayment")} ${order.paymentCode}`}
-                        onClick={() => onOpenOrder(order.id)}
-                      >
-                        {resolveMessage(
-                          locale,
-                          "pages.workspace.settingsHub.billing.viewPayment",
-                        )}
-                      </Button>
-                    ) : order.status ===
-                      BILLING_ORDER_STATUSES.PENDING_RECONCILIATION ? (
-                      <Button
-                        type="button"
-                        variant="link"
-                        size="sm"
-                        aria-label={`${resolveMessage(locale, "pages.workspace.settingsHub.billing.viewOrder")} ${order.paymentCode}`}
-                        onClick={() => onOpenOrder(order.id)}
-                      >
-                        {resolveMessage(
-                          locale,
-                          "pages.workspace.settingsHub.billing.viewOrder",
-                        )}
-                      </Button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {totalCount > 0 ? (
-        <nav
-          aria-label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.historyTitle",
-          )}
-          className="mt-3 flex flex-wrap items-center justify-end gap-3"
-        >
-          <span aria-live="polite" className="text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.historyPage",
-            )}{" "}
-            {page} / {totalPages}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={page <= 1 || isFetching}
-            onClick={() => onPageChange(page - 1)}
-          >
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.previousPage",
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages || isFetching}
-            onClick={() => onPageChange(page + 1)}
-          >
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.nextPage",
-            )}
-          </Button>
-        </nav>
-      ) : null}
-    </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <span className="block text-xs text-muted-foreground">{label}</span>
-      <span className="mt-1 block truncate font-medium">{value}</span>
-    </div>
-  );
-}
-
-function Instruction({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-border/70 bg-background p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 break-words font-medium">{value || "—"}</p>
-    </div>
   );
 }
 
@@ -1014,5 +465,13 @@ function formatDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function formatShortDate(value: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   }).format(new Date(value));
 }

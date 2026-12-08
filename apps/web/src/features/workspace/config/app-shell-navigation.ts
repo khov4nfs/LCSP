@@ -1,7 +1,9 @@
 import {
+  FileTextIcon,
   LayoutDashboardIcon,
-  ListChecksIcon,
   LibraryBigIcon,
+  ListChecksIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 
 type NavigationDefinition = {
@@ -12,6 +14,9 @@ type NavigationDefinition = {
   disabled?: boolean;
 };
 
+/**
+ * Primary Platform navigation matching Figma LCSP Shell / Customer / Overview (1697:4893).
+ */
 export const primaryNavigation = [
   {
     href: "/workspace",
@@ -25,9 +30,19 @@ export const primaryNavigation = [
     icon: ListChecksIcon,
   },
   {
+    href: "/workspace/compliance",
+    labelKey: "pages.appShell.followUpRequests",
+    icon: ShieldCheckIcon,
+  },
+  {
     href: "/laws",
     labelKey: "pages.appShell.legalLibrary",
     icon: LibraryBigIcon,
+  },
+  {
+    href: "/workspace/reports",
+    labelKey: "pages.appShell.reports",
+    icon: FileTextIcon,
   },
 ] as const satisfies readonly NavigationDefinition[];
 

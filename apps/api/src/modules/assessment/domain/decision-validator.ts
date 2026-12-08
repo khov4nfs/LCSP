@@ -1,6 +1,11 @@
 import {
+  APPLICABILITY_CONDITION_LOGIC,
   RULE_DECISION_APPLICABILITIES,
+  RULE_DECISION_BASIS_FINDINGS,
+  RULE_DECISION_BASIS_KINDS,
   RULE_DECISION_REFERENCE_TYPES,
+  ruleDecisionReferences,
+  type ApplicabilityConditionLogic,
   type RuleDecision,
 } from "@lcsp/contracts/assessment";
 import {
@@ -20,10 +25,19 @@ export interface DecisionValidationFailure {
 
 export interface DecisionValidationContext {
   caseRevision: number;
+  /** Permits an older immutable decision only after the caller has verified its exact normalized dependency graph. */
+  allowHistoricalCaseRevision?: boolean;
   pins: {
     ruleSetVersionId: string;
     repositorySnapshotId: string;
     repositoryCommit: string;
+    /** Proof of the complete pinned repository set; absent only for contexts built before the set existed. */
+    repositorySetDigest?: string;
+    /** Every pinned repository; evidence may belong to any of them. Defaults to the single scalar pin. */
+    repositories?: ReadonlyArray<{
+      repositoryKey: string;
+      repositoryCommit: string;
+    }>;
   };
   /** The pinned rule set's AssessmentRule, or null when the ID is not in it. */
   rule: {
@@ -32,10 +46,22 @@ export interface DecisionValidationContext {
     criterionIds: ReadonlySet<string>;
     /** LegalRequirement IDs linked to the rule (and their directly related context rules). */
     legalContextIds: ReadonlySet<string>;
+    /**
+     * How many applicability elements each LINKED LegalRequirement declares, per kind. These lists
+     * are authored from the legal source; the validator only counts and indexes them.
+     */
+    declaredElements: DeclaredElements;
   } | null;
   evidence: ReadonlyMap<
     string,
-    { state: string; repositoryCommit: string; type: string; payload: unknown }
+    {
+      state: string;
+      repositoryCommit: string;
+      /** Null for evidence not bound to one repository (for example a human answer). */
+      repositoryKey?: string | null;
+      type: string;
+      payload: unknown;
+    }
   >;
   facts: ReadonlyMap<
     string,
@@ -49,10 +75,56 @@ export interface DecisionValidationContext {
 }
 
 /**
- * DETERMINISTIC_GUARD. Checks a Root-authored packet's exact identity, pins, revisions,
- * criterion completeness and reference authority against server state. It never re-evaluates
- * what the Root decided: applicability, criterion outcomes, compliance, rationale and the
- * sufficiency of evidence are all left untouched.
+ * Business purpose: Decide whether a piece of evidence was gathered from one of the repositories this
+ * assessment is pinned to, so conclusions never rest on code from an unpinned commit.
+ * Business rules:
+ * - Evidence belongs to the set when its commit equals the commit of a pinned repository.
+ * - Evidence bound to a repository key must match that repository's own commit, so a commit pinned for one
+ *   repository cannot vouch for another; evidence without a key (older rows, human answers) matches by commit.
+ * - A context without a recorded set is treated as a set of one: its scalar pinned commit.
+ * Execution flow:
+ * 1. Resolve the pinned repositories, defaulting to the single scalar pin.
+ * 2. Accept when any pinned repository matches the evidence commit and, when present, its key.
+ * Failure cases:
+ * - A commit or key outside the set returns false; the caller records EVIDENCE_PIN_MISMATCH.
+ * Side effects:
+ * - None; pure comparison.
+ */
+export function evidenceBelongsToPinnedSet(
+  evidence: { repositoryCommit: string; repositoryKey?: string | null },
+  pins: {
+    repositoryCommit: string;
+    repositories?: ReadonlyArray<{
+      repositoryKey: string | null;
+      repositoryCommit: string;
+    }>;
+  },
+): boolean {
+  const repositories = pins.repositories ?? [
+    { repositoryKey: null, repositoryCommit: pins.repositoryCommit },
+  ];
+  return repositories.some(
+    (repository) =>
+      repository.repositoryCommit === evidence.repositoryCommit &&
+      (evidence.repositoryKey == null ||
+        repository.repositoryKey === evidence.repositoryKey),
+  );
+}
+
+/**
+ * Business purpose: Gate Root-authored decisions against the authoritative Customer case.
+ * Business rules:
+ * - Rule identity/version, repository/source pins, criteria and accepted evidence/fact references must match the persisted authority.
+ * - A decision revision normally matches the current case; an older revision is accepted only when the caller has independently verified its complete normalized dependency graph.
+ * Execution flow:
+ * 1. Check exact identities, applicability-basis structure and all referenced evidence and
+ *   facts, collecting individual validation failures.
+ * Failure cases:
+ * - Missing, stale, rejected or incomplete references produce typed failures.
+ * Side effects:
+ * - None; the stored case and model-authored conclusions remain unchanged.
+ *   DETERMINISTIC_GUARD: Applicability, compliance, rationale and factual sufficiency remain
+ *   decisions of the Root rather than this structural validator.
  */
 export function validateRuleDecision(
   decision: RuleDecision,
@@ -115,7 +187,13 @@ export function validateRuleDecision(
       decision.repositorySnapshotId,
     );
   }
-  if (decision.caseRevision !== context.caseRevision) {
+  if (
+    decision.caseRevision !== context.caseRevision &&
+    !(
+      context.allowHistoricalCaseRevision === true &&
+      decision.caseRevision < context.caseRevision
+    )
+  ) {
     fail(
       DECISION_VALIDATION_FAILURE_CODES.CASE_REVISION_STALE,
       String(decision.caseRevision),
@@ -125,11 +203,28 @@ export function validateRuleDecision(
     fail(DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_SCOPE, decision.scopeId);
   }
 
-  const references = [
-    ...decision.references,
-    ...decision.criteria.flatMap((criterion) => criterion.references),
-  ];
+  if (context.rule) {
+    validateApplicabilityBasis(decision, context.rule.declaredElements, fail);
+  }
+
+  const references = ruleDecisionReferences(decision);
   const seen = new Set<string>();
+  /**
+   * Business purpose: Accept an evidence reference only when it is a current, in-scope, complete piece of
+   * evidence from one of the repositories the assessment is pinned to.
+   * Business rules:
+   * - Evidence must exist, be ACCEPTED and belong to the pinned repository set (commit, and key when bound).
+   * - Search-coverage evidence cannot support a decision when it has known gaps or truncated queries.
+   * - Each evidence ID is checked once per decision.
+   * Execution flow:
+   * 1. Skip IDs already checked, then resolve the evidence row.
+   * 2. Reject missing, non-accepted or out-of-set evidence, then incomplete search coverage.
+   * Failure cases:
+   * - Records UNKNOWN_EVIDENCE_REFERENCE, EVIDENCE_NOT_ACCEPTED, EVIDENCE_PIN_MISMATCH or
+   *   SEARCH_COVERAGE_INCOMPLETE against the evidence ID.
+   * Side effects:
+   * - Appends failures to the enclosing validation result; no persistence.
+   */
   const validateEvidence = (evidenceId: string) => {
     const key = `E:${evidenceId}`;
     if (seen.has(key)) return;
@@ -142,7 +237,7 @@ export function validateRuleDecision(
       );
     } else if (evidence.state !== ASSESSMENT_RECORD_STATES.ACCEPTED) {
       fail(DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_NOT_ACCEPTED, evidenceId);
-    } else if (evidence.repositoryCommit !== context.pins.repositoryCommit) {
+    } else if (!evidenceBelongsToPinnedSet(evidence, context.pins)) {
       fail(DECISION_VALIDATION_FAILURE_CODES.EVIDENCE_PIN_MISMATCH, evidenceId);
     } else if (evidence.type === ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE) {
       const coverage = searchCoverageEvidenceRequestSchema
@@ -198,4 +293,288 @@ export function validateRuleDecision(
     }
   }
   return failures;
+}
+
+export interface DeclaredLegalElementCounts {
+  applicabilityConditions: number;
+  qualifiers: number;
+  exceptions: number;
+  /** One actor/activity/scope assessment per source-authored operative proposition. */
+  operativeScopes?: number;
+  /**
+   * Logical connector for applicability conditions:
+   * - "ALL" (conjunction / AND): all applicability conditions must be ESTABLISHED for APPLICABLE.
+   *   Any REFUTED condition refutes the requirement and contradicts APPLICABLE.
+   * - "ANY" (disjunction / OR): at least one applicability condition must be ESTABLISHED for APPLICABLE.
+   *   Refuting one branch does not contradict APPLICABLE if an alternative branch is ESTABLISHED.
+   *   NOT_APPLICABLE requires all branches to be REFUTED (or exception established / operative scope refuted).
+   */
+  conditionLogic?: ApplicabilityConditionLogic;
+  /**
+   * Indices of conditions that are material and must not be left NOT_ESTABLISHED or omitted when asserting APPLICABLE.
+   */
+  materialConditionIndices?: readonly number[];
+}
+
+export type DeclaredElements = ReadonlyMap<string, DeclaredLegalElementCounts>;
+
+const ELEMENT_COUNT_KEY = {
+  [RULE_DECISION_BASIS_KINDS.OPERATIVE_SCOPE]: "operativeScopes",
+  [RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION]:
+    "applicabilityConditions",
+  [RULE_DECISION_BASIS_KINDS.QUALIFIER]: "qualifiers",
+  [RULE_DECISION_BASIS_KINDS.EXCEPTION]: "exceptions",
+} as const;
+
+/**
+ * Business purpose: Validate the legal-element basis behind submitted applicability findings.
+ * Business rules:
+ * - Findings name real source-declared operative scopes, conditions, qualifiers or exceptions; referenced
+ *   established/refuted findings must support the overall applicability outcome.
+ * - Every operative scope needs an explicit ESTABLISHED finding for APPLICABLE; an unknown actor,
+ *   activity or inherited scope cannot be omitted because the duty has no separate condition list.
+ * - Under disjunctive ("ANY") condition logic, establishing one condition branch supports APPLICABLE even
+ *   if another condition branch is REFUTED, and NOT_APPLICABLE requires all alternative branches to be REFUTED.
+ * - Under conjunctive ("ALL") condition logic, every required/material condition must be ESTABLISHED, and any
+ *   REFUTED condition contradicts APPLICABLE while establishing NOT_APPLICABLE.
+ * - NOT_ESTABLISHED alone never establishes NOT_APPLICABLE or COMPLIANT.
+ * - With no source-authored connector, unresolved conditions block a verdict; complete establishment/refutation is sufficient without inferring AND/OR.
+ * Execution flow:
+ * 1. Validate source addresses, bounds, and referenced findings for each applicability basis entry.
+ * 2. Validate operative scopes: require all declared operative scopes to be ESTABLISHED for APPLICABLE, and refute applicability if any scope is REFUTED.
+ * 3. Validate exceptions: refute applicability and contradict APPLICABLE if any declared exception is ESTABLISHED.
+ * 4. Validate conditions according to the requirement's condition logic ("ALL" vs "ANY") and material indices:
+ *    verify required findings match the submitted APPLICABLE or NOT_APPLICABLE conclusion.
+ * Failure cases:
+ * - Unknown elements emit UNKNOWN_APPLICABILITY_ELEMENT.
+ * - Missing references on ESTABLISHED/REFUTED findings emit APPLICABILITY_BASIS_UNREFERENCED.
+ * - Contradictory findings or verdicts emit APPLICABILITY_BASIS_CONTRADICTION.
+ * - Missing required scope, unresolved material conditions, or missing refuting basis emit APPLICABILITY_BASIS_REQUIRED.
+ * Side effects:
+ * - Pure diagnostic function; only the provided failure collector receives entries.
+ */
+function validateApplicabilityBasis(
+  decision: RuleDecision,
+  declared: DeclaredElements,
+  fail: (code: DecisionValidationFailureCode, ref: string) => void,
+): void {
+  const basis = decision.applicabilityBasis ?? [];
+  let refutingScope = false;
+  let establishedException = false;
+
+  for (const entry of basis) {
+    const ref = `${entry.legalRequirementId}:${entry.kind}:${entry.index}`;
+    const counts = declared.get(entry.legalRequirementId);
+    if (
+      !counts ||
+      entry.index >= (counts[ELEMENT_COUNT_KEY[entry.kind]] ?? 0)
+    ) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.UNKNOWN_APPLICABILITY_ELEMENT,
+        ref,
+      );
+      continue;
+    }
+    if (
+      entry.finding !== RULE_DECISION_BASIS_FINDINGS.NOT_ESTABLISHED &&
+      entry.references.length === 0
+    ) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.APPLICABILITY_BASIS_UNREFERENCED,
+        ref,
+      );
+    }
+  }
+
+  let totalConditionCount = 0;
+  let totalElementCount = 0;
+  let missingScope = false;
+  let hasValidConditionRefutation = false;
+  let hasValidConditionEstablishment = false;
+  let hasConditionContradiction = false;
+  let hasUnresolvedRequiredCondition = false;
+
+  for (const [requirementId, counts] of declared) {
+    const conditionCount = counts.applicabilityConditions;
+    const operativeScopeCount = counts.operativeScopes ?? 0;
+    const exceptionCount = counts.exceptions;
+    if (
+      counts.materialConditionIndices?.some(
+        (index) =>
+          !basis.some(
+            (entry) =>
+              entry.legalRequirementId === requirementId &&
+              entry.kind ===
+                RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION &&
+              entry.index === index &&
+              entry.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED,
+          ),
+      )
+    ) {
+      hasUnresolvedRequiredCondition = true;
+    }
+    totalConditionCount += conditionCount;
+    totalElementCount += conditionCount + exceptionCount + operativeScopeCount;
+
+    // Check operative scopes
+    for (let index = 0; index < operativeScopeCount; index++) {
+      const scope = basis.find(
+        (entry) =>
+          entry.legalRequirementId === requirementId &&
+          entry.kind === RULE_DECISION_BASIS_KINDS.OPERATIVE_SCOPE &&
+          entry.index === index,
+      );
+      if (scope?.finding === RULE_DECISION_BASIS_FINDINGS.REFUTED) {
+        refutingScope = true;
+      }
+      if (scope?.finding !== RULE_DECISION_BASIS_FINDINGS.ESTABLISHED) {
+        missingScope = true;
+      }
+    }
+
+    // Check exceptions
+    for (let index = 0; index < exceptionCount; index++) {
+      const ex = basis.find(
+        (entry) =>
+          entry.legalRequirementId === requirementId &&
+          entry.kind === RULE_DECISION_BASIS_KINDS.EXCEPTION &&
+          entry.index === index,
+      );
+      if (ex?.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED) {
+        establishedException = true;
+      }
+    }
+
+    // Check conditions for this requirement
+    if (conditionCount > 0) {
+      const conditionEntries = basis.filter(
+        (entry) =>
+          entry.legalRequirementId === requirementId &&
+          entry.kind === RULE_DECISION_BASIS_KINDS.APPLICABILITY_CONDITION,
+      );
+      const establishedIndices = new Set(
+        conditionEntries
+          .filter(
+            (entry) =>
+              entry.finding === RULE_DECISION_BASIS_FINDINGS.ESTABLISHED,
+          )
+          .map((entry) => entry.index),
+      );
+      const refutedIndices = new Set(
+        conditionEntries
+          .filter(
+            (entry) => entry.finding === RULE_DECISION_BASIS_FINDINGS.REFUTED,
+          )
+          .map((entry) => entry.index),
+      );
+
+      const isDisjunctive =
+        counts.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ANY;
+      const isConjunctive =
+        counts.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ALL;
+
+      if (isDisjunctive) {
+        // ANY (disjunctive / OR) logic:
+        // - At least one condition established suffices for APPLICABLE
+        // - Refuting an alternative branch does not contradict APPLICABLE if another is ESTABLISHED
+        // - APPLICABLE contradicts only if ALL conditions are REFUTED
+        // - NOT_APPLICABLE requires ALL conditions to be REFUTED
+        if (establishedIndices.size > 0) {
+          hasValidConditionEstablishment = true;
+        }
+        if (refutedIndices.size === conditionCount) {
+          hasValidConditionRefutation = true;
+          if (
+            decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE
+          ) {
+            hasConditionContradiction = true;
+          }
+        }
+        if (establishedIndices.size === 0) {
+          hasUnresolvedRequiredCondition = true;
+        }
+      } else if (isConjunctive) {
+        // Explicit ALL (conjunctive / AND) logic:
+        // - All conditions must be ESTABLISHED for APPLICABLE
+        // - Any REFUTED condition refutes the requirement and contradicts APPLICABLE
+        if (refutedIndices.size > 0) {
+          hasValidConditionRefutation = true;
+          if (
+            decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE
+          ) {
+            hasConditionContradiction = true;
+          }
+        }
+        if (establishedIndices.size === conditionCount) {
+          hasValidConditionEstablishment = true;
+        } else {
+          hasUnresolvedRequiredCondition = true;
+        }
+      } else {
+        // Without a reviewed connector, only complete positive/negative findings
+        // establish a verdict across both conjunction and disjunction.
+        if (refutedIndices.size === conditionCount) {
+          hasValidConditionRefutation = true;
+          if (
+            decision.applicability === RULE_DECISION_APPLICABILITIES.APPLICABLE
+          ) {
+            hasConditionContradiction = true;
+          }
+        }
+        if (
+          counts.materialConditionIndices &&
+          counts.materialConditionIndices.length > 0
+        ) {
+          const allMaterialEstablished = counts.materialConditionIndices.every(
+            (idx) => establishedIndices.has(idx),
+          );
+          if (allMaterialEstablished) {
+            hasValidConditionEstablishment = true;
+          } else {
+            hasUnresolvedRequiredCondition = true;
+          }
+        } else {
+          if (establishedIndices.size === conditionCount) {
+            hasValidConditionEstablishment = true;
+          }
+          if (establishedIndices.size !== conditionCount) {
+            hasUnresolvedRequiredCondition = true;
+          }
+        }
+      }
+    }
+  }
+
+  // Final evaluation for NOT_APPLICABLE
+  if (decision.applicability === RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE) {
+    const hasRefutingBasis =
+      refutingScope || establishedException || hasValidConditionRefutation;
+    if (totalElementCount > 0 && !hasRefutingBasis) {
+      fail(
+        DECISION_VALIDATION_FAILURE_CODES.APPLICABILITY_BASIS_REQUIRED,
+        decision.assessmentRuleId,
+      );
+    }
+    return;
+  }
+
+  // Final evaluation for APPLICABLE
+  if (refutingScope || establishedException || hasConditionContradiction) {
+    fail(
+      DECISION_VALIDATION_FAILURE_CODES.APPLICABILITY_BASIS_CONTRADICTION,
+      decision.assessmentRuleId,
+    );
+    return;
+  }
+
+  if (
+    missingScope ||
+    (totalConditionCount > 0 &&
+      (!hasValidConditionEstablishment || hasUnresolvedRequiredCondition))
+  ) {
+    fail(
+      DECISION_VALIDATION_FAILURE_CODES.APPLICABILITY_BASIS_REQUIRED,
+      decision.assessmentRuleId,
+    );
+  }
 }

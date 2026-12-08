@@ -38,11 +38,17 @@ test("Settings repository section supports provider rows and never renders a sto
   assert.match(component, /gitlabProvider/);
   assert.match(component, /bitbucketProvider/);
   assert.match(component, /azureDevOpsProvider/);
-  assert.match(component, /logo-github\.svg/);
-  assert.match(component, /logo-gitlab\.svg/);
-  assert.match(component, /logo-bitbucket\.svg/);
-  assert.match(component, /logo-azure-devops\.svg/);
+  assert.match(component, /GIT_PROVIDER_LOGOS\.GITHUB/);
+  assert.match(component, /GIT_PROVIDER_LOGOS\.GITLAB/);
+  assert.match(component, /GIT_PROVIDER_LOGOS\.BITBUCKET/);
+  assert.match(component, /GIT_PROVIDER_LOGOS\.AZURE_DEVOPS/);
+  assert.match(component, /providerDeploymentEnabled && providerAvailable/);
+  assert.match(component, /providerTemporarilyUnavailable/);
   assert.doesNotMatch(component, /Personal access token value/);
+
+  const dialog = await readFile(credentialDialogPath, "utf8");
+  assert.match(dialog, /azureDevOpsOrganizationAccess/);
+  assert.match(dialog, /azureDevOpsIdentityNotice/);
 });
 
 test("provider credential input is isolated in the credential dialog", async () => {
@@ -50,11 +56,12 @@ test("provider credential input is isolated in the credential dialog", async () 
   assert.match(dialog, /provider-credential/);
   assert.match(dialog, /type="password"/);
   assert.match(dialog, /autoComplete="new-password"/);
-  assert.match(dialog, /value={credential}/);
+  // The protected input is owned by form state instead of persisted or cached state.
+  assert.match(dialog, /register\("credential"\)/);
   assert.doesNotMatch(dialog, /defaultValue=/);
 });
 
-test("initial configure and rotation refresh the shared provider credential status query", async () => {
+test("initial configure, rotation and disconnect refresh the shared provider credential status query", async () => {
   const [queries, queryKeys] = await Promise.all([
     readFile(queriesPath, "utf8"),
     readFile(queryKeysPath, "utf8"),
@@ -67,7 +74,7 @@ test("initial configure and rotation refresh the shared provider credential stat
   assert.equal(
     queries.match(/apiQueryKeys\.githubIntegration\.providerCredentials\(\)/g)
       ?.length,
-    2,
+    3,
   );
   assert.match(
     queries,
@@ -77,17 +84,17 @@ test("initial configure and rotation refresh the shared provider credential stat
 
 test("successful credential submission clears the plaintext PAT without exposing it", async () => {
   const dialog = await readFile(credentialDialogPath, "utf8");
-  assert.match(dialog, /function handleMutationSuccess\(\)\s*{\s*setCredential\(""\)/);
+  assert.match(dialog, /!acknowledged\.account\) return;\s*form\.reset\(\)/);
   assert.match(dialog, /type="password"/);
-  assert.doesNotMatch(dialog, /setCredential\([^"e]/);
+  assert.doesNotMatch(dialog, /useConfigureProviderCredentialMutation/);
 });
 
 test("reauthentication retries the pending credential update", async () => {
   const component = await readFile(credentialDialogPath, "utf8");
-  assert.match(component, /onReauthenticate\?\.\(\(\)\s*=>\s*{/);
+  // Verification success and cancellation each settle the same pending request.
   assert.match(
     component,
-    /queueMicrotask\(\(\)\s*=>\s*{[\s\S]*?submitCredential\(submittedCredential\)/,
+    /onReauthenticate\?\.\(\s*\(\) => resolve\(true\),\s*\(\) => resolve\(false\)/,
   );
 });
 
@@ -113,7 +120,10 @@ test("provider rows select mode from configured status and disconnected GitHub h
     connectors,
     /configured[\s\S]*?\? PROVIDER_CREDENTIAL_DIALOG_MODES\.manage[\s\S]*?: PROVIDER_CREDENTIAL_DIALOG_MODES\.connect/,
   );
-  assert.match(connectors, /disabled={!githubConfigured}/);
+  assert.match(
+    connectors,
+    /statusesKnown && hasProviderCredential\(githubStatus\) \? \(\s*<section/,
+  );
   assert.match(
     connectors,
     /onClick=\{\(\) =>[\s\S]*?openCredentialDialog\(\s*CREDENTIAL_PROVIDERS\.github,\s*PROVIDER_CREDENTIAL_DIALOG_MODES\.update/,
@@ -124,11 +134,17 @@ test("provider credential dialog uses provider-specific Figma titles, not generi
   const [dialog, en, vi] = await Promise.all([
     readFile(credentialDialogPath, "utf8"),
     readFile(
-      new URL("../../../packages/i18n/src/locales/en/pages.ts", import.meta.url),
+      new URL(
+        "../../../packages/i18n/src/locales/en/pages.ts",
+        import.meta.url,
+      ),
       "utf8",
     ),
     readFile(
-      new URL("../../../packages/i18n/src/locales/vi/pages.ts", import.meta.url),
+      new URL(
+        "../../../packages/i18n/src/locales/vi/pages.ts",
+        import.meta.url,
+      ),
       "utf8",
     ),
   ]);
@@ -159,17 +175,21 @@ test("manage and update modes do not fabricate PAT, username, or repository scop
   assert.doesNotMatch(dialog, /connected-user|abcd|Read \+ Write/);
 });
 
-test("credential mutation submits only provider and credential", async () => {
+test("credential request submits the provider-specific typed payload and declared expiry", async () => {
   const dialog = await readFile(credentialDialogPath, "utf8");
 
-  assert.match(dialog, /mutation\.mutate\(\s*\{\s*provider,\s*credential:\s*submittedCredential\s*\}/);
+  assert.match(dialog, /configureProviderCredential\(submission, signal\)/);
+  assert.match(dialog, /BITBUCKET_CREDENTIAL_TYPES\.atlassianApiToken/);
+  assert.match(dialog, /AZURE_DEVOPS_CREDENTIAL_TYPES\.organizationPat/);
+  assert.match(dialog, /credential_expires_at:\s*credentialExpiresAt/);
   assert.doesNotMatch(dialog, /username:\s*/);
 });
 
 test("credential dialog uses Figma desktop shell and right-aligned footer buttons", async () => {
   const dialog = await readFile(credentialDialogPath, "utf8");
 
-  assert.match(dialog, /h-\[430px\]/);
+  // The canonical spacing utility preserves the 430px desktop design height.
+  assert.match(dialog, /h-107\.5/);
   assert.match(dialog, /max-w-140/);
   assert.match(dialog, /p-6/);
   assert.match(dialog, /size-7/);
@@ -186,5 +206,51 @@ test("all 4 git providers are supported in connector list and disabled state res
   assert.match(connectors, /gitlabProvider[\s\S]*?supported:\s*true/);
   assert.match(connectors, /bitbucketProvider[\s\S]*?supported:\s*true/);
   assert.match(connectors, /azureDevOpsProvider[\s\S]*?supported:\s*true/);
-  assert.match(connectors, /disabled={!option\.supported}/);
+  assert.match(
+    connectors,
+    /disabled={!option\.supported \|\| \(!providerEnabled && !configured\)}/,
+  );
+});
+
+test("disconnect requires an explicit confirmation step and only reports success after the backend acknowledges it", async () => {
+  const dialog = await readFile(credentialDialogPath, "utf8");
+
+  assert.match(dialog, /ProviderCredentialDisconnectConfirm/);
+  assert.match(
+    dialog,
+    /onDisconnectRequest=\{\(\) => setConfirmingDisconnect\(true\)\}/,
+  );
+  assert.match(dialog, /disconnectMutation\.mutate\(provider,/);
+  assert.doesNotMatch(dialog, /disconnectUnavailable/);
+  const success = dialog.match(
+    /function submitDisconnect\(\)[\s\S]*?onSuccess:\s*\(\)\s*=>\s*{([\s\S]*?)},\s*onError/,
+  );
+  assert.ok(success, "disconnect success handler must exist");
+  assert.match(success[1], /disconnectSuccessTitle/);
+});
+
+test("disconnect reauthentication retries once after confirmation and reports cancellation without retrying", async () => {
+  const dialog = await readFile(credentialDialogPath, "utf8");
+  const section =
+    dialog.match(
+      /function submitDisconnect\(\)[\s\S]*?\n  function changeMode\(/,
+    )?.[0] ?? "";
+
+  assert.match(section, /REQUIRED_ACTIONS\.reauthenticate/);
+  assert.match(section, /queueMicrotask\(submitDisconnect\)/);
+  assert.match(section, /disconnectReauthCancelled/);
+  assert.equal(section.match(/queueMicrotask/g)?.length, 1);
+});
+
+test("connector statuses distinguish loading, failed reads and empty data", async () => {
+  const connectors = await source();
+
+  assert.match(connectors, /isLoading \? \(/);
+  assert.match(connectors, /data-component="ConnectorLoadError"/);
+  assert.match(connectors, /onClick=\{onRetry\}/);
+  assert.match(connectors, /noneConnectedDescription/);
+  assert.match(
+    connectors,
+    /statusesKnown\s*\n?\s*\? CONNECTOR_PROVIDER_OPTIONS\.map/,
+  );
 });

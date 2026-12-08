@@ -22,12 +22,13 @@ export default defineConfig({
       timeout: 30 * 1000,
     },
     {
-      command: "node node_modules/next/dist/bin/next dev --port 3100",
+      // Use the same Windows-safe bundler selection exercised by normal dev starts.
+      command: "pnpm dev --port 3100",
       cwd: "apps/web",
       url: "http://127.0.0.1:3100",
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
-      env: { LCSP_API_BASE_URL: "http://127.0.0.1:3102" },
+      env: { LCSP_API_BASE_URL: "http://127.0.0.1:3102", NEXT_DIST_DIR: ".next/e2e" },
     },
   ],
   projects: [

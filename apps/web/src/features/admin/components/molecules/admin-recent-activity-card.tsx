@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react";
 import type { MessageKey } from "@lcsp/i18n";
 import {
   ADMIN_OVERVIEW_ACTION_KEYS,
@@ -5,16 +8,15 @@ import {
 } from "@lcsp/contracts/auth";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatLocaleActivityTime } from "@/lib/date-format";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import {
+  AdminEventsTableRow,
+  AdminSectionCardHeader,
+  AdminStatusBadge,
+} from "./admin-overview-primitives";
 
 type AdminRecentActivityCardProps = {
   items?: AdminRecentActivityItem[];
@@ -23,21 +25,6 @@ type AdminRecentActivityCardProps = {
   onRetry?: () => void;
   className?: string;
 };
-
-function formatOccurredTime(occurredAt: string): string {
-  if (!occurredAt) return "—";
-  const date = new Date(occurredAt);
-  if (Number.isNaN(date.getTime())) return occurredAt;
-
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  const timeStr = `${hours}:${minutes}`;
-
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${month}/${day} ${timeStr}`;
-}
 
 export function AdminRecentActivityCard({
   items = [],
@@ -51,25 +38,6 @@ export function AdminRecentActivityCard({
   );
   const subtitle = resolveAppMessage(
     "pages.admin.overview.recentActivity.subtitle" as MessageKey,
-  );
-  const tableAria = resolveAppMessage(
-    "pages.admin.overview.recentActivity.tableAria" as MessageKey,
-  );
-  const timeHeader = resolveAppMessage(
-    "pages.admin.overview.recentActivity.columns.time" as MessageKey,
-  );
-  const adminHeader = resolveAppMessage(
-    "pages.admin.overview.recentActivity.columns.admin" as MessageKey,
-  );
-  const actionHeader = resolveAppMessage(
-    "pages.admin.overview.recentActivity.columns.action" as MessageKey,
-  );
-  const targetHeader = resolveAppMessage(
-    "pages.admin.overview.recentActivity.columns.target" as MessageKey,
-  );
-
-  const systemActorText = resolveAppMessage(
-    "pages.admin.overview.recentActivity.systemActor" as MessageKey,
   );
 
   const resolveActionLabel = (item: AdminRecentActivityItem): string => {
@@ -91,29 +59,114 @@ export function AdminRecentActivityCard({
           "pages.admin.overview.recentActivity.actions.activatedLegalSource" as MessageKey,
         );
       default:
-        return actionHeader;
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.targets.system" as MessageKey,
+        );
     }
   };
 
-  const resolveTargetLabel = (item: AdminRecentActivityItem): string => {
-    if (item.target) return item.target;
+  // Why: Raw eventType strings ("event.legal-source.activated.v1") and prefixed UUIDs ("legal-source-version:<uuid>")
+  // are internal audit identifiers that end users cannot understand.
+  // How: Combine the localized action label with the human-readable target when available, stripping opaque prefixes.
+  // Invariant: Never expose raw "event.*" or "legal-source-version:<uuid>" strings in the Event column.
+  const formatEventTitle = (item: AdminRecentActivityItem): string => {
+    const actionLabel = resolveActionLabel(item);
+    const rawTarget = item.target?.trim();
+    const isOpaqueTarget =
+      !rawTarget ||
+      /^legal-source-version:[0-9a-f-]+$/i.test(rawTarget) ||
+      /^event\.[a-z0-9.-]+$/i.test(rawTarget);
 
+    return isOpaqueTarget ? actionLabel : `${actionLabel} · ${rawTarget}`;
+  };
+
+  const resolveAreaLabel = (item: AdminRecentActivityItem): string => {
     switch (item.actionKey) {
       case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
       case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
-        return resolveAppMessage(
-          "pages.admin.overview.recentActivity.targets.userAccount" as MessageKey,
-        );
       case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
         return resolveAppMessage(
-          "pages.admin.overview.recentActivity.targets.newUser" as MessageKey,
+          "pages.admin.overview.recentActivity.areas.users" as MessageKey,
         );
       case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
         return resolveAppMessage(
-          "pages.admin.overview.recentActivity.targets.legalSourceVersion" as MessageKey,
+          "pages.admin.overview.recentActivity.areas.legalSources" as MessageKey,
         );
       default:
-        return "—";
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.areas.operations" as MessageKey,
+        );
+    }
+  };
+
+  const resolveStatusVariant = (
+    item: AdminRecentActivityItem,
+  ): "success" | "warning" | "danger" | "info" => {
+    switch (item.actionKey) {
+      case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
+        return "danger";
+      case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
+      case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
+        return "success";
+      case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
+        return "info";
+      default:
+        return "info";
+    }
+  };
+
+  const resolveStatusLabel = (item: AdminRecentActivityItem): string => {
+    switch (item.actionKey) {
+      case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.suspended" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.restored" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.invited" as MessageKey,
+        );
+      case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.published" as MessageKey,
+        );
+      default:
+        return resolveAppMessage(
+          "pages.admin.overview.recentActivity.statuses.completed" as MessageKey,
+        );
+    }
+  };
+
+  const resolveNextAction = (
+    item: AdminRecentActivityItem,
+  ): { label: string; href: string } => {
+    switch (item.actionKey) {
+      case ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount:
+      case ADMIN_OVERVIEW_ACTION_KEYS.restoredAccount:
+      case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewUser" as MessageKey,
+          ),
+          href: "/admin/users",
+        };
+      case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewSource" as MessageKey,
+          ),
+          href: "/admin/legal-source-versions",
+        };
+      default:
+        return {
+          label: resolveAppMessage(
+            "pages.admin.overview.recentActivity.nextActions.viewEvent" as MessageKey,
+          ),
+          href: "/admin/overview",
+        };
     }
   };
 
@@ -173,75 +226,112 @@ export function AdminRecentActivityCard({
 
   return (
     <div
+      data-figma-node="1682:1761"
+      data-figma-name="Data table / events"
       className={cn(
-        "flex min-h-72 w-full flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs",
+        "flex min-h-72 w-full flex-col justify-between rounded-xl border border-[#D6DFE7] bg-white p-5 shadow-xs",
         className,
       )}
     >
-      {/* Header */}
-      <div>
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
-      </div>
+      {/* Section CardHeader */}
+      <AdminSectionCardHeader
+        title={title}
+        description={subtitle}
+        className="mb-3"
+      />
 
       {/* Table Container */}
-      <div className="mt-3 flex-1 overflow-hidden rounded-lg border border-border bg-background/50">
+      <div className="mt-2 flex-1 overflow-x-auto rounded-lg border border-[#D6DFE7] bg-white">
         {items.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-            <p className="text-xs font-medium text-foreground">
+          <div className="flex h-40 flex-col items-center justify-center p-6 text-center">
+            <p className="text-xs font-medium text-[#101C29]">
               {resolveAppMessage(
                 "pages.admin.overview.recentActivity.emptyTitle" as MessageKey,
               )}
             </p>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-[#48586A] mt-0.5">
               {resolveAppMessage(
                 "pages.admin.overview.recentActivity.emptyDescription" as MessageKey,
               )}
             </p>
           </div>
         ) : (
-          <div className="max-h-48 overflow-y-auto">
-            <Table aria-label={tableAria}>
-              <TableHeader className="bg-muted/40 sticky top-0">
-                <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="h-8 w-28 px-3 text-[10.5px] font-semibold text-muted-foreground uppercase">
-                    {timeHeader}
-                  </TableHead>
-                  <TableHead className="h-8 px-3 text-[10.5px] font-semibold text-muted-foreground uppercase">
-                    {adminHeader}
-                  </TableHead>
-                  <TableHead className="h-8 px-3 text-[10.5px] font-semibold text-muted-foreground uppercase">
-                    {actionHeader}
-                  </TableHead>
-                  <TableHead className="h-8 px-3 text-[10.5px] font-semibold text-muted-foreground uppercase">
-                    {targetHeader}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.slice(0, 4).map((item) => (
-                  <TableRow
+          <div>
+            {/* Table Header (#1711:9049) */}
+            <div className="flex min-h-9.5 items-center bg-[#E8EEF3] px-4 text-xs font-semibold text-[#435367]">
+              {/* Resolve column headers from @lcsp/i18n while keeping the LCSP-436 humanized event titles below. */}
+              <div className="w-70 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.event" as MessageKey,
+                )}
+              </div>
+              <div className="w-45 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.area" as MessageKey,
+                )}
+              </div>
+              <div className="w-40 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.status" as MessageKey,
+                )}
+              </div>
+              <div className="w-42.5 shrink-0">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.updated" as MessageKey,
+                )}
+              </div>
+              <div className="flex-1 text-right">
+                {resolveAppMessage(
+                  "pages.admin.overview.recentActivity.tableColumns.nextAction" as MessageKey,
+                )}
+              </div>
+            </div>
+
+            {/* Table Rows (#1682:1255) */}
+            <div className="divide-y divide-[#D6DFE7]">
+              {items.slice(0, 6).map((item) => {
+                const action = resolveNextAction(item);
+                return (
+                  <AdminEventsTableRow
                     key={item.id}
-                    className="border-border/60 hover:bg-muted/30 text-xs"
-                  >
-                    <TableCell className="px-3 py-2.5 font-medium text-foreground whitespace-nowrap">
-                      {formatOccurredTime(item.occurredAt)}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-muted-foreground truncate max-w-40">
-                      {item.adminEmail ?? item.adminName ?? systemActorText}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-muted-foreground truncate max-w-40">
-                      {resolveActionLabel(item)}
-                    </TableCell>
-                    <TableCell className="px-3 py-2.5 text-muted-foreground truncate max-w-44">
-                      {resolveTargetLabel(item)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                    event={formatEventTitle(item)}
+                    area={resolveAreaLabel(item)}
+                    statusBadge={
+                      <AdminStatusBadge
+                        label={resolveStatusLabel(item)}
+                        variant={resolveStatusVariant(item)}
+                      />
+                    }
+                    updated={formatLocaleActivityTime(item.occurredAt)}
+                    nextActionLabel={action.label}
+                    nextActionHref={action.href}
+                  />
+                );
+              })}
+            </div>
           </div>
         )}
+      </div>
+
+      {/* Table Footer / Pagination summary (#1711:9050) */}
+      <div className="mt-3 flex items-center justify-between text-xs text-[#48586A]">
+        <span>
+          {formatAppMessage(
+            "pages.admin.overview.recentActivity.showingCount" as MessageKey,
+            { count: Math.min(items.length, 6) },
+          )}
+        </span>
+        <Link
+          href="/admin/overview"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#11545B] hover:text-[#0b383d] transition-colors"
+        >
+          <span>
+            {resolveAppMessage(
+              "pages.admin.overview.recentActivity.viewHistory" as MessageKey,
+            )}
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
       </div>
     </div>
   );

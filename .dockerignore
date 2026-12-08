@@ -12,6 +12,7 @@ node_modules
 **/.vscode
 **/__pycache__
 **/.pytest_cache
+deepagents/.pytest-tmp-*/
 **/.mypy_cache
 **/.ruff_cache
 **/.venv
@@ -20,8 +21,10 @@ node_modules
 .env.*
 **/.env
 **/.env.*
+# Keep tracked examples with literal exceptions so BuildKit can prune ignored
+# directories instead of searching them for a potentially re-included template.
 !.env.example
-!**/.env.example
+!fogewise-dev-launchers/common/.env.example
 output
 reports/*
 !reports/legal-corpus-ocr
@@ -35,8 +38,12 @@ likec4
 .rtk
 .husky
 .venv
+# Scoped and root agent instructions and markdown docs are excluded from release images
+**/AGENTS.md
 AGENTS.md
 CLAUDE.md
+# Keep nested agent instructions out of every release image that copies the repository.
+**/CLAUDE.md
 CHANGELOG.md
 DESIGN.md
 RTK.md
@@ -48,6 +55,15 @@ claude-session-*.md
 # Runtime images contain application code, not release fixtures or archived architecture.
 deepagents/tests
 deepagents/decision
+# Retired deepagents application paths are excluded from runtime images. Keep
+# active source-backed capabilities (including reporting/report/audit_export).
+deepagents/skills/interview-[c]ontext
+deepagents/tools/common/capabilities/agentic_evidence/governance
+deepagents/tools/common/capabilities/reporting/report/delivery
+deepagents/tools/common/capabilities/reporting/report/dossiers
+deepagents/tools/common/capabilities/reporting/report/final_report
+deepagents/tools/common/capabilities/reporting/report/projection
+deepagents/tools/legal/sources/recovery
 frozen
 graft
 graphify-out

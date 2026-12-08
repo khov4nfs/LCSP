@@ -18,6 +18,7 @@ type SafeSignInOutcome =
       detailKey: MessageKey;
       lockedUntil?: string;
       retryAfterSeconds?: number;
+      emailVerificationRequired?: boolean;
     };
 
 export function toSafeSignInOutcome(

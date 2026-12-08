@@ -12,23 +12,25 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-from langchain_core.messages import AIMessage
 from conftest import use_model_routes
 from google.genai.errors import ClientError
-from langchain.agents.middleware import ModelRequest, ModelResponse, ModelRetryMiddleware
+from langchain.agents.middleware import (
+    ModelRequest,
+    ModelResponse,
+    ModelRetryMiddleware,
+)
+from langchain_core.messages import AIMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_google_genai.chat_models import (
     GoogleAuthenticationError,
     GoogleModelNotFoundError,
     GooglePermissionDeniedError,
 )
-from langchain_openai.chat_models.base import OpenAIAuthenticationError, OpenAIPermissionDeniedError
-
-from middleware.usage_metering import (
-    AgentRunState,
-    UsageMeteringMiddleware,
-    activate_agent_run_state,
+from langchain_openai.chat_models.base import (
+    OpenAIAuthenticationError,
+    OpenAIPermissionDeniedError,
 )
+
 from middleware.failure_policy import (
     TerminalCredentialError,
     error_status,
@@ -44,8 +46,13 @@ from middleware.provider_fallback import (
     route_key,
 )
 from middleware.token_fallback import TokenFallbackMiddleware
+from middleware.usage_metering import (
+    AgentRunState,
+    UsageMeteringMiddleware,
+    activate_agent_run_state,
+)
 from provider_credentials import credential_init_kwargs
-
+from test_usage_metering import AdmittedFakeClient
 
 GOOGLE_KEY_SLOTS = "google-slot-0-test-token,google-slot-1-test-token,google-slot-2-test-token"
 
@@ -69,6 +76,7 @@ def isolated_credential_health(monkeypatch):
     )
     token_fallback._DEAD_CREDENTIAL_SLOTS.clear()
     token_fallback._RATE_LIMITED_UNTIL.clear()
+    token_fallback._CREDENTIAL_POOL_FINGERPRINTS.clear()
 
     def forbid_sleep(seconds: float) -> None:
         raise AssertionError(f"auth failures must never wait; slept {seconds}s")
@@ -81,6 +89,7 @@ def isolated_credential_health(monkeypatch):
     yield
     token_fallback._DEAD_CREDENTIAL_SLOTS.clear()
     token_fallback._RATE_LIMITED_UNTIL.clear()
+    token_fallback._CREDENTIAL_POOL_FINGERPRINTS.clear()
 
 
 def _google_auth_error() -> GoogleAuthenticationError:
@@ -116,7 +125,7 @@ def _google_permission_error() -> GooglePermissionDeniedError:
 
 
 def _openai_error(error_type, status: int):
-    request = httpx.Request("POST", "https://api.apmix.ai/v1/chat/completions")
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
     return error_type(
         "credential rejected",
         response=httpx.Response(status, request=request),
@@ -307,13 +316,11 @@ async def test_exhausted_google_pool_with_typed_auth_moves_to_next_provider(monk
 
     assert result is response
     models = [call.args[0].model for call in handler.call_args_list]
-    assert [type(model).__name__ for model in models] == [
-        "ChatGoogleGenerativeAI",
-        "ChatGoogleGenerativeAI",
-        "ChatGoogleGenerativeAI",
-        "ChatOpenAI",
-    ]
-    assert models[-1].openai_api_key.get_secret_value() == "apx-only-test-token"
+    from langchain_anthropic import ChatAnthropic
+    assert len(models) == 4
+    assert all(isinstance(model, ChatGoogleGenerativeAI) for model in models[:-1])
+    assert isinstance(models[-1], ChatAnthropic)
+    assert models[-1].anthropic_api_key.get_secret_value() == "apx-only-test-token"
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
@@ -322,27 +329,40 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
     monkeypatch, asynchronous
 ):
     import middleware.provider_fallback as fallback_module
+    # Why: the circuit test enters the real metering boundary, which now requires server admission.
+    # How: provide a bounded offline route, run lease and in-memory encrypted recovery authority.
+    # Invariant: auth fallback still follows request, consume and settlement per physical attempt.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "64" * 32)
+    use_model_routes(monkeypatch, {"routes": {
+        "g": {"provider": "google_genai", "protocol": "google_genai", "model": "future-model-v99",
+              "options": {"context_window_tokens": 1000000, "max_output_tokens": 4096}},
+        "l": {"provider": "apx", "protocol": "anthropic", "model": "model-gamma",
+              "options": {"context_window_tokens": 200000, "max_output_tokens": 4096}},
+    }, "roles": {"default": "g"}, "fallbacks": {"g": ["l"]}})
 
     class _FakeModel:
         def __init__(self, provider: str, model_name: str = "future-model-v99"):
             self.provider = provider
             self.model_name = model_name
+            self.protocol = "google_genai" if provider == "google_genai" else "anthropic"
+            self.options = {"context_window_tokens": 1000000, "max_output_tokens": 4096}
+            self.profile = {"max_output_tokens": 4096}
 
     class _FakeRequest:
         def __init__(self, model):
             self.model = model
             self.messages = []
             self.tools = []
+            self.run_id = "run-typed-auth"
+            self.logical_operation_id = "typed-auth-circuit"
+            self.execution_lease_token = "lease-typed-auth"
 
         def override(self, **kwargs):
             return _FakeRequest(kwargs.get("model", self.model))
 
-    class UsageClient:
+    class UsageClient(AdmittedFakeClient):
         def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
+            super().__init__()
 
     monkeypatch.setattr(fallback_module, "fallback_model", lambda config: _FakeModel(config.provider, config.model))
     client = UsageClient()
@@ -352,6 +372,7 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
         run_id="run-typed-auth",
         agent_role="investigator",
     )
+    session.execution_lease_token = "lease-typed-auth"
     provider_calls = []
 
     def provider_handler(request):
@@ -385,11 +406,20 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
 
     # Google is tried once, its run-scoped circuit opens, and the next call skips it.
     assert provider_calls == ["google_genai", "apx", "apx"]
-    assert session.provider_route_disabled(route_key("google_genai", "future-model-v99")) is True
-    # Only the two answered apx calls report provider usage; the failed google attempt
-    # reports nothing (no invented zero-usage record).
-
-    assert [payload.provider for payload in client.payloads] == ["APX", "APX"]
+    assert session.provider_route_disabled(route_key("google_genai", "future-model-v99", "google_genai")) is True
+    # Why: the shared admission fake exposes completed callbacks through payloads for legacy assertions.
+    # How: inspect all attempt callbacks when checking STARTED and OUTCOME_UNKNOWN ordering.
+    # Invariant: every physical attempt remains observable, including the failed credential.
+    assert [(payload.provider, payload.attemptStatus) for payload in client.attempts] == [
+        ("GOOGLE_GENAI", "STARTED"), ("GOOGLE_GENAI", "OUTCOME_UNKNOWN"),
+        ("APX", "STARTED"), ("APX", "COMPLETED"),
+        ("APX", "STARTED"), ("APX", "COMPLETED"),
+    ]
+    completed = [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
+    assert len({payload.invocationId for payload in client.attempts}) == len(provider_calls)
+    assert [payload.inputTokensIncludingCache for payload in completed] == ["3", "3"]
+    assert [payload.outputTokens for payload in completed] == ["2", "2"]
+    assert all(payload.totalTokens is None for payload in client.attempts if payload not in completed)
 
 @pytest.mark.parametrize("auth_error", [_google_auth_error, _google_permission_error])
 @pytest.mark.parametrize("asynchronous", [False, True])
@@ -411,7 +441,9 @@ async def test_model_retry_never_resends_typed_auth_failure_on_same_credential(a
 
 
 def test_non_retryable_boundary_failures_are_terminal_at_the_boundary():
-    from tools.common.capabilities.agent_runtime.boundary import NonRetryableAgentBoundaryError
+    from tools.common.capabilities.agent_runtime.boundary import (
+        NonRetryableAgentBoundaryError,
+    )
 
     # Never redelivered by the broker.
     assert is_terminal_boundary_error(NonRetryableAgentBoundaryError("scan job is terminal")) is True

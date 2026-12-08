@@ -13,13 +13,21 @@ import type { Response } from "express";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION,
+  ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION,
   claimAssessmentRootRequestSchema,
 } from "@lcsp/contracts/assessment-domain";
-import type { AuthenticatedRequest } from "../../../../common/interfaces/authenticated-request.interface.js";
-import { ZodValidationPipe } from "../../../../common/pipes/zod-validation.pipe.js";
+import { assessmentFinalReportArtifactVersionedSchema } from "@lcsp/contracts/assessment-report";
+import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
+import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
+import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles.decorator.js";
 import { GetAssessmentReportQuery } from "../../application/queries/get-assessment-report/get-assessment-report.query.js";
+import { AssessmentPdfRenderer } from "../../infrastructure/report/assessment-pdf-renderer.service.js";
+import { problemException } from "../../../../platform/http/filters/error.factory.js";
 
 function idPipe() {
   return new ZodValidationPipe(
@@ -29,12 +37,36 @@ function idPipe() {
   );
 }
 
+export function buildPdfResponseHeaders(
+  artifactId: string,
+  sourceArtifactSha256: string,
+  contentLength: number,
+): Record<string, string> {
+  return {
+    "Cache-Control": "private, no-store",
+    "Content-Type": "application/pdf",
+    "Content-Disposition": `attachment; filename="assessment-${artifactId}.pdf"`,
+    "Content-Length": String(contentLength),
+    "X-LCSP-Source-Artifact-SHA256": sourceArtifactSha256,
+  };
+}
+
 @Controller("assessments/:assessmentId/artifacts")
 @UseGuards(RbacGuard)
 @RequireRoles(AUTH_USER_ROLES.customer)
 export class AssessmentArtifactController {
-  constructor(private readonly queries: QueryBus) {}
+  constructor(
+    private readonly queries: QueryBus,
+    private readonly pdfRenderer: AssessmentPdfRenderer,
+  ) {}
 
+  /**
+   * Business purpose: Download the verified JSON artifact from the owner's completed assessment.
+   * Business rules: The report query checks ownership, lifecycle, and artifact integrity.
+   * Execution flow: 1. Read verified bytes. 2. Stream them with the artifact digest.
+   * Failure cases: Query failures propagate as standard API problems.
+   * Side effects: Reads storage and writes private download headers.
+   */
   @Get(":artifactId/download")
   async download(
     @Param("assessmentId", idPipe()) assessmentId: string,
@@ -53,10 +85,98 @@ export class AssessmentArtifactController {
     );
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("ETag", `"${report.contentSha256}"`);
+    response.setHeader(
+      "X-LCSP-Source-Artifact-SHA256",
+      report.sourceArtifactSha256,
+    );
     return new StreamableFile(report.content, {
       type: "application/json",
       disposition: `attachment; filename="assessment-${report.artifactId}.json"`,
       length: report.content.length,
+    });
+  }
+
+  @Get(":artifactId/report.pdf")
+  /**
+   * Business purpose: Download the authorized immutable assessment report as a PDF with validated provider source citations.
+   * Business rules: The report query verifies the pinned artifact; source links use only the exact snapshot provenance returned by that query and never Agent-supplied URLs.
+   * Execution flow: 1. Load the owner-authorized report. 2. Validate the original artifact against its versioned contract. 3. Render the corresponding PDF with safe repository source context and set integrity headers.
+   * Failure cases: Missing or invalid report data returns the established API problem; unsafe source context suppresses links inside the PDF.
+   * Side effects: Performs read-only database/storage operations and uses the local PDF renderer; no assessment or evidence is changed.
+   */
+  async downloadPdf(
+    @Param("assessmentId", idPipe()) assessmentId: string,
+    @Param("artifactId", idPipe()) artifactId: string,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const report = await this.queries.execute(
+      new GetAssessmentReportQuery(
+        assessmentId,
+        artifactId,
+        req.rbacContext.userId,
+        req.rbacContext.role,
+        req.correlationId || randomUUID(),
+      ),
+    );
+    const canonical: unknown = JSON.parse(report.content.toString("utf8"));
+    const locale = req.headers?.["x-lcsp-locale"];
+    // Why: downloadPdf previously left PDF HTML chrome and footers in default Vietnamese regardless of request language.
+    // How: Pass the validated ResponseLanguage to every PDF renderer entrypoint while omitting it when the header is absent.
+    // Invariant: Narrative artifact content and PDF layout/footer labels resolve consistently without mutating stored bytes.
+    const resolvedLocale =
+      typeof locale === "string" ? resolveResponseLanguage(locale) : undefined;
+    const parsed =
+      assessmentFinalReportArtifactVersionedSchema.safeParse(canonical);
+    if (!parsed.success) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.FINAL_REPORT_INVALID,
+        req.correlationId || randomUUID(),
+        { status: 409 },
+      );
+    }
+    const content =
+      parsed.data.schemaVersion === ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION
+        ? await this.pdfRenderer.renderLegacyV1(parsed.data, {
+            ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+          })
+        : parsed.data.schemaVersion ===
+            ASSESSMENT_FINAL_REPORT_V2_SCHEMA_VERSION
+          ? await this.pdfRenderer.render(parsed.data, {
+              repositorySource: report.repositorySource,
+              ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+            })
+          : parsed.data.schemaVersion ===
+              ASSESSMENT_FINAL_REPORT_V3_SCHEMA_VERSION
+            ? await this.pdfRenderer.renderV3(parsed.data, {
+                repositorySource: report.repositorySource,
+                ...(report.reportMeta ? { reportMeta: report.reportMeta } : {}),
+                ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+              })
+            : parsed.data.schemaVersion ===
+                ASSESSMENT_FINAL_REPORT_V4_SCHEMA_VERSION
+              ? await this.pdfRenderer.renderV4(parsed.data, {
+                  ...(report.reportMeta
+                    ? { reportMeta: report.reportMeta }
+                    : {}),
+                  ...(resolvedLocale ? { locale: resolvedLocale } : {}),
+                })
+              : await Promise.reject(
+                  new Error("Unsupported report schema version"),
+                );
+    for (const [name, value] of Object.entries(
+      buildPdfResponseHeaders(
+        report.artifactId,
+        report.contentSha256,
+        content.length,
+      ),
+    )) {
+      response.setHeader(name, value);
+    }
+    return new StreamableFile(content, {
+      type: "application/pdf",
+      disposition: `attachment; filename="assessment-${artifactId}.pdf"`,
+      length: content.length,
     });
   }
 }

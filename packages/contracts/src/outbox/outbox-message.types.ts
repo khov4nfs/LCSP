@@ -7,6 +7,8 @@ import {
 
 export const OUTBOX_STATUSES = {
   pending: "PENDING",
+  /** Only the enrolled PostgreSQL writer role may publish this Assessment's events. */
+  ownedPending: "OWNED_PENDING",
   published: "PUBLISHED",
   failed: "FAILED",
   dlq: "DLQ",
@@ -20,11 +22,13 @@ export const OUTBOX_AUDIT_EVENT_TYPES = {
   dlqReplayDenied: "OUTBOX_DLQ_REPLAY_DENIED",
   dlqReplayed: "OUTBOX_DLQ_REPLAYED",
   dlqDiscarded: "OUTBOX_DLQ_DISCARDED",
+  dlqDiscardDenied: "OUTBOX_DLQ_DISCARD_DENIED",
 } as const;
 
 export const OUTBOX_ERROR_CODES = {
   dlqMessageNotFound: "OUTBOX_DLQ_MESSAGE_NOT_FOUND",
   dlqReplayUnsafeTarget: "OUTBOX_DLQ_REPLAY_UNSAFE_TARGET",
+  dlqDiscardUnsafeTarget: "OUTBOX_DLQ_DISCARD_UNSAFE_TARGET",
 } as const;
 
 export const OUTBOX_MESSAGE_SCHEMA_VERSION = "outbox.message.v1";
@@ -36,12 +40,22 @@ export const OUTBOX_EVENT_EXCHANGES = {
 
 export const OUTBOX_AGGREGATE_TYPES = {
   billingPayment: "BILLING_PAYMENT",
+  billingWallet: "BILLING_WALLET",
+  // Why: Enables transactional outbox emission for WP8 Phase B2 customer model tariff lifecycle events.
+  // How: Canonical SCREAMING_SNAKE_CASE value aligned 1:1 with Prisma OutboxAggregateType.CUSTOMER_MODEL_TARIFF.
+  // Invariants: Mapped exhaustively in apps/api prisma-enum-mappers.ts.
+  customerModelTariff: "CUSTOMER_MODEL_TARIFF",
   assessment: "ASSESSMENT",
   authUser: "AUTH_USER",
   legalSourceVersion: "LEGAL_SOURCE_VERSION",
+  legalSource: "LEGAL_SOURCE",
   complianceRuleSetVersion: "COMPLIANCE_RULE_SET_VERSION",
   repositoryScanJob: "REPOSITORY_SCAN_JOB",
   repositorySnapshot: "REPOSITORY_SNAPSHOT",
+  // Why: Enables durable transactional outbox emission for customer HITL notifications.
+  // How: Canonical SCREAMING_SNAKE_CASE value aligned 1:1 with Prisma OutboxAggregateType.NOTIFICATION.
+  // Invariants: Mapped exhaustively in apps/api prisma-enum-mappers.ts.
+  notification: "NOTIFICATION",
 } as const;
 
 export type OutboxStatus =

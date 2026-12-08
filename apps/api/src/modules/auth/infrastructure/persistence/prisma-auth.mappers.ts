@@ -39,6 +39,8 @@ export function mapUserRecord(record: PrismaUser): User {
     ),
     role: fromPrismaAuthUserRole(record.role),
     mfaRequired: record.mfaRequired,
+    mfaGenerationId: record.mfaGenerationId,
+    mfaVerifiedAt: record.mfaVerifiedAt?.getTime() ?? null,
   });
 }
 
@@ -59,6 +61,7 @@ export function mapSessionRecord(record: AuthRecord): Session {
     accessVersion: Number(
       (record.metadata as Record<string, unknown> | null)?.accessVersion ?? 0,
     ),
+    mfaGenerationId: authRecordMetadataString(record, "mfaGenerationId"),
     tokenHash: required(record.secretHash, "Session token hash"),
     expiresAt: required(record.expiresAt, "Session expiry").getTime(),
     revokedAt: record.revokedAt?.getTime() ?? null,
@@ -67,7 +70,48 @@ export function mapSessionRecord(record: AuthRecord): Session {
     sensitiveActionVerifiedAt:
       authRecordMetadataDate(record, "sensitiveActionVerifiedAt")?.getTime() ??
       null,
+    passwordReauthenticatedAt:
+      authRecordMetadataDate(record, "passwordReauthenticatedAt")?.getTime() ??
+      null,
+    candidateMfaEnrollment: mapCandidateMfaEnrollment(record.metadata),
+    metadata: (record.metadata as Record<string, unknown> | null) ?? null,
   });
+}
+
+function mapCandidateMfaEnrollment(metadata: unknown): {
+  encryptedSecret: string;
+  generationId: string;
+  batchId: string;
+  enrolledAt: number;
+} | null {
+  if (
+    !metadata ||
+    typeof metadata !== "object" ||
+    Array.isArray(metadata) ||
+    !("candidateMfaEnrollment" in metadata)
+  ) {
+    return null;
+  }
+  const candidate = (metadata as Record<string, unknown>)
+    .candidateMfaEnrollment;
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return null;
+  }
+  const c = candidate as Record<string, unknown>;
+  if (
+    typeof c.encryptedSecret === "string" &&
+    typeof c.generationId === "string" &&
+    typeof c.batchId === "string" &&
+    typeof c.enrolledAt === "number"
+  ) {
+    return {
+      encryptedSecret: c.encryptedSecret,
+      generationId: c.generationId,
+      batchId: c.batchId,
+      enrolledAt: c.enrolledAt,
+    };
+  }
+  return null;
 }
 
 export function mapMfaEnrollmentRecord(record: PrismaUser): MfaEnrollment {
@@ -77,6 +121,7 @@ export function mapMfaEnrollmentRecord(record: PrismaUser): MfaEnrollment {
       record.mfaEncryptedSecret,
       "MFA encrypted secret",
     ),
+    mfaGenerationId: record.mfaGenerationId,
     enrolledAt: required(record.mfaEnrolledAt, "MFA enrollment time").getTime(),
     verifiedAt: record.mfaVerifiedAt?.getTime() ?? null,
   });
@@ -127,6 +172,7 @@ export function mapOAuthIdentityRecord(record: AuthRecord): OAuthIdentity {
       authRecordMetadataString(record, "providerAccountId"),
       "OAuth provider account ID",
     ),
+    providerEmail: authRecordMetadataString(record, "providerEmail"),
     createdAt: record.createdAt.getTime(),
   });
 }

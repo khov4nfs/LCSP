@@ -1,0 +1,6 @@
+{
+  "detail": { "id": "demo-payment-1", "reconciliationVersion": 0, "reconciliationStatus": "UNMATCHED", "decision": null },
+  "preview": { "amountVnd": "100000", "order": { "id": "demo-order-1", "paymentCode": "DEMO-LCSP-1", "amountVnd": "100000", "creditUnits": "100000", "status": "PENDING_RECONCILIATION", "account": { "displayName": "Demo · Trần Minh Anh", "email": "demo-1@lcsp.local" } } },
+  "result": { "id": "demo-payment-1", "status": "MATCHED" },
+  "refundedDetail": { "id": "demo-payment-1", "reconciliationVersion": 1, "reconciliationStatus": "REJECTED", "decision": { "rationale": "Verified full bank refund", "refundReference": "BANK-REFUND-001", "recordedAt": "2026-12-06T06:00:00.000Z" } }
+}

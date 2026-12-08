@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { MODEL_USAGE_DEBIT_MODES } from "@lcsp/contracts/billing";
 import { config, createConfigValidationSchema } from "./config.js";
 
 const VALIDATION_WORKSPACE_ROOT = resolve("test-workspace");
@@ -19,6 +20,8 @@ const VALID_ENV = {
   OUTBOX_POLL_INTERVAL_MS: "1000",
   OUTBOX_BATCH_SIZE: "50",
   OUTBOX_MAX_ATTEMPTS: "5",
+  OUTBOX_BROKER_CONNECT_TIMEOUT_MS: "5000",
+  OUTBOX_BROKER_PUBLISH_TIMEOUT_MS: "5000",
   MFA_SECRET_ENCRYPTION_KEY: "0123456789abcdef".repeat(4),
   GITHUB_CLI_CREDENTIAL_KEK_ACTIVE_VERSION: "kek-v1",
   GITHUB_CLI_CREDENTIAL_KEK_KEYRING: JSON.stringify({
@@ -117,6 +120,46 @@ describe("configValidationSchema", () => {
     });
 
     expect(error?.message).toContain("MFA_SECRET_ENCRYPTION_KEY");
+  });
+
+  it("keeps new REST providers disabled unless the non-production schema gate is explicit", () => {
+    const { error: noSchema } = validate({
+      ...VALID_ENV,
+      BITBUCKET_REST_ENABLED: "true",
+      PROVIDER_CREDENTIAL_EXTERNAL_IDENTITY_SCHEMA_READY: "false",
+    });
+    expect(noSchema?.message).toContain(
+      "External provider identity persistence",
+    );
+
+    const { error: accepted } = validate({
+      ...VALID_ENV,
+      BITBUCKET_REST_ENABLED: "true",
+      AZURE_DEVOPS_REST_ENABLED: "true",
+      PROVIDER_CREDENTIAL_EXTERNAL_IDENTITY_SCHEMA_READY: "true",
+    });
+    expect(accepted).toBeUndefined();
+  });
+
+  it("allows explicitly configured production activation only with the schema assertion", () => {
+    const { error: schemaReady } = validate({
+      ...VALID_ENV,
+      NODE_ENV: "production",
+      BITBUCKET_REST_ENABLED: "true",
+      AZURE_DEVOPS_REST_ENABLED: "true",
+      PROVIDER_CREDENTIAL_EXTERNAL_IDENTITY_SCHEMA_READY: "true",
+    });
+    expect(schemaReady).toBeUndefined();
+
+    const { error: schemaMissing } = validate({
+      ...VALID_ENV,
+      NODE_ENV: "production",
+      BITBUCKET_REST_ENABLED: "true",
+      PROVIDER_CREDENTIAL_EXTERNAL_IDENTITY_SCHEMA_READY: "false",
+    });
+    expect(schemaMissing?.message).toContain(
+      "External provider identity persistence",
+    );
   });
 
   it("T05: ORCHESTRATION_DEBUG is off by default and opt-in", () => {
@@ -252,11 +295,13 @@ describe("configValidationSchema", () => {
       expect(result.value).not.toHaveProperty(removed);
   });
 
-  it("keeps only customer-payment keys in the billing config", () => {
+  it("keeps only customer-payment and billing engine keys in the billing config", () => {
     const previous = process.env;
     process.env = { ...VALID_ENV };
     try {
       expect(Object.keys(config().billing).sort()).toEqual([
+        "admissionMasterKey",
+        "reconciliationSweeper",
         "sePayAccountHolder",
         "sePayBankAccountNumber",
         "sePayBankName",
@@ -368,11 +413,16 @@ describe("config()", () => {
 
     expect(result).toEqual({
       nodeEnv: "test",
+      port: 3000,
+      agentServerUrl: VALID_ENV.LCSP_AGENT_SERVER_URL,
       database: { url: VALID_ENV.DATABASE_URL },
       oauth: {
         googleClientId: VALID_ENV.OAUTH_GOOGLE_CLIENT_ID,
         googleClientSecret: VALID_ENV.OAUTH_GOOGLE_CLIENT_SECRET,
         allowedRedirectOrigins: [VALID_ENV.OAUTH_ALLOWED_REDIRECT_ORIGINS],
+      },
+      cors: {
+        allowedOrigins: [VALID_ENV.OAUTH_ALLOWED_REDIRECT_ORIGINS],
       },
       githubCli: {
         executablePath: VALID_ENV.GITHUB_CLI_EXECUTABLE_PATH,
@@ -396,11 +446,6 @@ describe("config()", () => {
         timeoutMs: 30000,
         maxJsonOutputBytes: 1048576,
       },
-      azureDevOpsCli: {
-        executablePath: "",
-        timeoutMs: 30000,
-        maxJsonOutputBytes: 1048576,
-      },
       rabbitmq: {
         url: VALID_ENV.RABBITMQ_URL,
         exchange: VALID_ENV.RABBITMQ_EXCHANGE,
@@ -413,6 +458,8 @@ describe("config()", () => {
         pollIntervalMs: 1000,
         batchSize: 50,
         maxAttempts: 5,
+        brokerConnectTimeoutMs: 5000,
+        brokerPublishTimeoutMs: 5000,
       },
       githubCredentialPersistence: {
         activeKekVersion: VALID_ENV.GITHUB_CLI_CREDENTIAL_KEK_ACTIVE_VERSION,
@@ -429,12 +476,123 @@ describe("config()", () => {
       worker: { apiKey: VALID_ENV.WORKER_API_KEY },
       orchestration: { debug: false },
       billing: {
+        admissionMasterKey: "",
+        reconciliationSweeper: {
+          enabled: true,
+          intervalMs: 60000,
+        },
         sePayBankName: "Test Bank",
         sePayBankAccountNumber: "1234567890",
         sePayAccountHolder: "LCSP TEST",
         sePayQrUrlTemplate:
           "https://payments.test/qr?amount={amountVnd}&content={paymentCode}",
       },
+      mfa: {
+        secretEncryptionKey: VALID_ENV.MFA_SECRET_ENCRYPTION_KEY,
+      },
+      storage: {
+        artifactStoragePath: "",
+        snapshotArchiveCacheDir: "",
+      },
+      modelUsageDebit: {
+        mode: MODEL_USAGE_DEBIT_MODES.OFF,
+      },
+      providerAvailability: {
+        bitbucketRestEnabled: false,
+        azureDevOpsRestEnabled: false,
+        externalIdentitySchemaReady: false,
+      },
+    });
+  });
+
+  describe("MODEL_USAGE_DEBIT configuration", () => {
+    it.each([
+      ["development", "postgresql://user:pass@163.61.183.129:5432/lcsp_prod"],
+      ["production", "postgresql://user:pass@127.0.0.1:5432/lcsp_prod"],
+      ["development", "postgresql://user:pass@127.0.0.1:5432/lcsp_local"],
+    ])(
+      "accepts explicit ON for configured PostgreSQL target in %s",
+      (nodeEnv, url) => {
+        // The explicitly authorized remote production datasource is usable from development.
+        const env = {
+          ...VALID_ENV,
+          NODE_ENV: nodeEnv,
+          DATABASE_URL: url,
+          MODEL_USAGE_DEBIT: "ON",
+        };
+        expect(validate(env).error).toBeUndefined();
+        Object.assign(process.env, env);
+        expect(config().modelUsageDebit.mode).toBe(MODEL_USAGE_DEBIT_MODES.ON);
+      },
+    );
+    it.each(["not-a-url", "https://database.example/db"])(
+      "rejects invalid PostgreSQL targets without exposing credentials",
+      (url) => {
+        const env = {
+          ...VALID_ENV,
+          MODEL_USAGE_DEBIT: "ON",
+          DATABASE_URL: url,
+        };
+        expect(validate(env).error).toBeDefined();
+        Object.assign(process.env, env);
+        expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+      },
+    );
+    it("defaults MODEL_USAGE_DEBIT to OFF when unset or blank in schema and config()", () => {
+      const unset = validate(VALID_ENV);
+      expect(unset.error).toBeUndefined();
+      expect((unset.value as Record<string, unknown>).MODEL_USAGE_DEBIT).toBe(
+        MODEL_USAGE_DEBIT_MODES.OFF,
+      );
+
+      const blank = validate({ ...VALID_ENV, MODEL_USAGE_DEBIT: "   " });
+      expect(blank.error).toBeUndefined();
+      expect((blank.value as Record<string, unknown>).MODEL_USAGE_DEBIT).toBe(
+        MODEL_USAGE_DEBIT_MODES.OFF,
+      );
+
+      delete process.env.MODEL_USAGE_DEBIT;
+      expect(config().modelUsageDebit).toEqual({
+        mode: MODEL_USAGE_DEBIT_MODES.OFF,
+      });
+
+      process.env.MODEL_USAGE_DEBIT = "";
+      expect(config().modelUsageDebit).toEqual({
+        mode: MODEL_USAGE_DEBIT_MODES.OFF,
+      });
+    });
+
+    it("accepts OFF and SHADOW in validation schema and config()", () => {
+      const shadowValidation = validate({
+        ...VALID_ENV,
+        MODEL_USAGE_DEBIT: MODEL_USAGE_DEBIT_MODES.SHADOW,
+      });
+      expect(shadowValidation.error).toBeUndefined();
+
+      process.env.MODEL_USAGE_DEBIT = " SHADOW ";
+      expect(config().modelUsageDebit).toEqual({
+        mode: MODEL_USAGE_DEBIT_MODES.SHADOW,
+      });
+    });
+
+    it("rejects ON and invalid MODEL_USAGE_DEBIT values in schema and config()", () => {
+      const onValidation = validate({
+        ...VALID_ENV,
+        MODEL_USAGE_DEBIT: MODEL_USAGE_DEBIT_MODES.ON,
+      });
+      expect(onValidation.error?.message).toContain("MODEL_USAGE_DEBIT");
+
+      const invalidValidation = validate({
+        ...VALID_ENV,
+        MODEL_USAGE_DEBIT: "ENABLED",
+      });
+      expect(invalidValidation.error?.message).toContain("MODEL_USAGE_DEBIT");
+
+      process.env.MODEL_USAGE_DEBIT = MODEL_USAGE_DEBIT_MODES.ON;
+      expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+
+      process.env.MODEL_USAGE_DEBIT = "ENABLED";
+      expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
     });
   });
 
@@ -442,5 +600,100 @@ describe("config()", () => {
     const { error } = validate(withoutKeys(VALID_ENV, ["WORKER_API_KEY"]));
 
     expect(error?.message).toContain("WORKER_API_KEY");
+  });
+
+  describe("TDD Reproducers for Config Bugs & Edge Cases (RED Tests)", () => {
+    it("R01: rejects invalid PORT values (string or out of range)", () => {
+      const stringPort = validate({ ...VALID_ENV, PORT: "invalid-port" });
+      expect(stringPort.error?.message).toContain("PORT");
+
+      const outOfRangePort = validate({ ...VALID_ENV, PORT: "999999" });
+      expect(outOfRangePort.error?.message).toContain("PORT");
+    });
+
+    it("R02: rejects non-postgresql protocol for DATABASE_URL", () => {
+      const mysqlUrl = validate({
+        ...VALID_ENV,
+        DATABASE_URL: "mysql://user:pass@localhost:3306/db",
+      });
+      expect(mysqlUrl.error?.message).toContain("DATABASE_URL");
+    });
+
+    it("R03: rejects non-amqp protocol for RABBITMQ_URL", () => {
+      const httpUrl = validate({
+        ...VALID_ENV,
+        RABBITMQ_URL: "http://localhost:5672",
+      });
+      expect(httpUrl.error?.message).toContain("RABBITMQ_URL");
+    });
+
+    it("R04: rejects malformed BILLING_SEPAY_QR_URL_TEMPLATE even in development when provided", () => {
+      const devMalformed = validate({
+        ...VALID_ENV,
+        NODE_ENV: "development",
+        BILLING_SEPAY_QR_URL_TEMPLATE: "https://qr.test/invalid-template",
+      });
+      expect(devMalformed.error?.message).toContain(
+        "BILLING_SEPAY_QR_URL_TEMPLATE",
+      );
+    });
+
+    it("R05: does not coerce empty string env to 0 for numeric timeouts (falls back to default)", () => {
+      const previous = process.env.GITHUB_CLI_METADATA_TIMEOUT_MS;
+      try {
+        process.env.GITHUB_CLI_METADATA_TIMEOUT_MS = "";
+        const cfg = config();
+        expect(cfg.githubCli.metadataTimeoutMs).toBe(15000);
+      } finally {
+        if (previous === undefined) {
+          delete process.env.GITHUB_CLI_METADATA_TIMEOUT_MS;
+        } else {
+          process.env.GITHUB_CLI_METADATA_TIMEOUT_MS = previous;
+        }
+      }
+    });
+
+    it("R06: parses boolean string '1' as true in config() identical to Joi boolean", () => {
+      const previous = process.env.ORCHESTRATION_DEBUG;
+      try {
+        process.env.ORCHESTRATION_DEBUG = "1";
+        const cfg = config();
+        expect(cfg.orchestration.debug).toBe(true);
+      } finally {
+        if (previous === undefined) {
+          delete process.env.ORCHESTRATION_DEBUG;
+        } else {
+          process.env.ORCHESTRATION_DEBUG = previous;
+        }
+      }
+    });
+
+    it("R07: deduplicates repeated origins in CORS configuration", () => {
+      const previous = process.env.CORS_ALLOWED_ORIGINS;
+      try {
+        process.env.CORS_ALLOWED_ORIGINS =
+          "http://localhost:3000, http://localhost:3000, http://localhost:3001";
+        const cfg = config();
+        expect(cfg.cors.allowedOrigins).toEqual([
+          "http://localhost:3000",
+          "http://localhost:3001",
+        ]);
+      } finally {
+        if (previous === undefined) {
+          delete process.env.CORS_ALLOWED_ORIGINS;
+        } else {
+          process.env.CORS_ALLOWED_ORIGINS = previous;
+        }
+      }
+    });
+
+    it("R08: exposes mfa, agentServerUrl, port, and storage on typed config()", () => {
+      const cfg = config() as unknown as Record<string, unknown>;
+      expect(cfg.port).toBe(3000);
+      expect((cfg.mfa as Record<string, unknown>)?.secretEncryptionKey).toBe(
+        process.env.MFA_SECRET_ENCRYPTION_KEY,
+      );
+      expect(cfg.agentServerUrl).toBe(process.env.LCSP_AGENT_SERVER_URL ?? "");
+    });
   });
 });

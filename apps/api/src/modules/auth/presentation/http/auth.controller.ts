@@ -9,21 +9,29 @@ import {
 import { CommandBus } from "@nestjs/cqrs";
 
 import {
+  confirmEmailVerificationSchema,
+  resendEmailVerificationSchema,
   revokeSessionSchema,
   signInSchema,
   signUpSchema,
+  type ConfirmEmailVerificationInput,
+  type ResendEmailVerificationInput,
   type RevokeSessionInput,
   type SignInInput,
   type SignUpInput,
 } from "@lcsp/contracts/auth";
 
-import { ZodValidationPipe } from "../../../../common/pipes/zod-validation.pipe.ts";
+import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validation.pipe.ts";
 import {
+  ConfirmEmailVerificationCommand,
+  ResendEmailVerificationCommand,
   RevokeSessionCommand,
   SignInCommand,
   SignUpCommand,
 } from "../../application/commands/index.ts";
 import type {
+  ConfirmEmailVerificationSuccess,
+  ResendEmailVerificationSuccess,
   RevokeSessionSuccess,
   SignInSuccess,
   SignUpResponse,
@@ -53,12 +61,13 @@ export class AuthController {
 
   /**
    * Public self-service sign-up endpoint.
-   * Validates payload against `signUpSchema` and creates new user and session.
+   * Validates payload against `signUpSchema`, creates an unverified user, and dispatches verification email.
    */
   @Post("sign-up")
   async signUp(
     @Body(new ZodValidationPipe(signUpSchema)) payload: SignUpInput,
     @Headers("x-correlation-id") correlationId?: string,
+    @Headers("x-app-origin") appOrigin?: string,
   ): Promise<SignUpResponse> {
     return this.commandBus.execute<SignUpCommand, SignUpResponse>(
       new SignUpCommand({
@@ -66,6 +75,47 @@ export class AuthController {
         displayName: payload.display_name,
         password: payload.password,
         correlationId,
+        appOrigin,
+      }),
+    );
+  }
+
+  /**
+   * Public email verification confirmation endpoint.
+   * Validates the opaque verification token and marks the account email verified.
+   */
+  @Post("verify-email/confirm")
+  @HttpCode(HttpStatus.OK)
+  async confirmEmailVerification(
+    @Body(new ZodValidationPipe(confirmEmailVerificationSchema))
+    payload: ConfirmEmailVerificationInput,
+    @Headers("x-correlation-id") correlationId?: string,
+  ): Promise<ConfirmEmailVerificationSuccess> {
+    return this.commandBus.execute<
+      ConfirmEmailVerificationCommand,
+      ConfirmEmailVerificationSuccess
+    >(new ConfirmEmailVerificationCommand(payload, { correlationId }));
+  }
+
+  /**
+   * Public verification email resend endpoint.
+   * Dispatches a fresh single-use verification link when an unverified active account matches.
+   */
+  @Post("verify-email/resend")
+  @HttpCode(HttpStatus.OK)
+  async resendEmailVerification(
+    @Body(new ZodValidationPipe(resendEmailVerificationSchema))
+    payload: ResendEmailVerificationInput,
+    @Headers("x-correlation-id") correlationId?: string,
+    @Headers("x-app-origin") appOrigin?: string,
+  ): Promise<ResendEmailVerificationSuccess> {
+    return this.commandBus.execute<
+      ResendEmailVerificationCommand,
+      ResendEmailVerificationSuccess
+    >(
+      new ResendEmailVerificationCommand(payload, {
+        correlationId,
+        app_origin: appOrigin,
       }),
     );
   }

@@ -1,0 +1,2569 @@
+{
+  "schemaVersion": "LCSP_P12_COMPARATIVE_V1",
+  "mode": "SCRIPTED",
+  "status": "COMPLETE",
+  "semanticAcceptance": "NOT_SCORED_SCRIPTED_ONLY",
+  "resourceParity": "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY",
+  "matchedPairCoverage": {
+    "totalPairs": 9,
+    "matchedSuccessfulPairs": 0,
+    "coverageRate": 0.0
+  },
+  "providerSettings": {
+    "model_route": "offline-scripted",
+    "temperature": 0.0,
+    "max_input_tokens": 32768,
+    "max_output_tokens": 4096,
+    "max_model_calls_per_trial": 12,
+    "max_trial_budget_usd": null,
+    "estimated_cost_per_call_usd": null,
+    "timeout_seconds": 120.0
+  },
+  "pairedInputPins": {
+    "casesDatasetSha256": "b87c098aa5ac43e8e954bfda54f09a8878e52c95a328147570534677de59d018",
+    "repoPinsSha256": "d314bacb2785e4c1f84d95ff008936abe420cfecd22ecf07480cd5da0012e067",
+    "corpusPinsSha256": "4be43cb1d58ca730e299fd945ca67a70f772fc4e1451304742c5f284fbec65a2",
+    "ruleSetPinsSha256": "d8f26c0c2316c1e0f46ccd536374572663ff04b74d80f30fb071f5eb438aca88",
+    "expectedInventorySha256": "df190b7b8cb261bf865e856ab071245c235d58277278fa1d46477d443ed96d7f",
+    "runConfigSha256": "313945e043a5649c40a1fd18621478ea643333fe34af858f2967b99aaf16309e",
+    "sourceAdmission": {
+      "disposition": "OFFICIAL_VN_VERIFIED",
+      "requiredOfficialVn": true
+    }
+  },
+  "manifestDigests": {
+    "B1": "811c9fd0cadbbd49838c6cd202e7f30379308f056757151071a0f50d61cc3480",
+    "B2": "99ed16a51a22b12a4f73d49c25b2e05cd9a7f555ad0cf5ceec88764bc7b327a1",
+    "B4": "12da5f835657040e1ba62bb65632f10fbcdd3d1937839cb460732918532b2f30"
+  },
+  "complexityStrata": {
+    "counts": {
+      "NEGATIVE_CONTROL": 3
+    },
+    "byCaseId": {
+      "archive-VN-AI-RISK-VERSION": "NEGATIVE_CONTROL",
+      "archive-VN-AI-INTERACTION-DISCLOSURE": "NEGATIVE_CONTROL",
+      "archive-VN-AI-MEDIA-MARK": "NEGATIVE_CONTROL"
+    },
+    "strataSha256": "c8b251c31f4ca3b8d9159878f5dee22e9f901649d7d084b0200b9e5fd7370320"
+  },
+  "goldProvenance": {
+    "goldRevisions": [
+      "vn-ai-development-fixtures-v2-unreviewed"
+    ],
+    "reviewers": [
+      "UNREVIEWED_FIXTURE"
+    ],
+    "independentReviewOverlayCount": 0,
+    "semanticAcceptanceStatus": "NOT_ACCEPTED_UNREVIEWED_GOLD"
+  },
+  "pairedTrials": [
+    {
+      "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
+      "stage": "INITIAL",
+      "trialIndex": 0,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
+      "stage": "INITIAL",
+      "trialIndex": 1,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-INTERACTION-DISCLOSURE",
+      "stage": "INITIAL",
+      "trialIndex": 2,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-MEDIA-MARK",
+      "stage": "INITIAL",
+      "trialIndex": 0,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-MEDIA-MARK",
+      "stage": "INITIAL",
+      "trialIndex": 1,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-MEDIA-MARK",
+      "stage": "INITIAL",
+      "trialIndex": 2,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-RISK-VERSION",
+      "stage": "INITIAL",
+      "trialIndex": 0,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-RISK-VERSION",
+      "stage": "INITIAL",
+      "trialIndex": 1,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    },
+    {
+      "caseId": "archive-VN-AI-RISK-VERSION",
+      "stage": "INITIAL",
+      "trialIndex": 2,
+      "category": "vn_ai_documentary_policy",
+      "complexityStratum": "NEGATIVE_CONTROL",
+      "retrievalParity": "MATCHED",
+      "arms": {
+        "B1": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B2": {
+          "verdict": "UNRESOLVED",
+          "passed": false,
+          "verdictMatch": true,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        },
+        "B4": {
+          "verdict": "APPLICABLE_COMPLIANT",
+          "passed": false,
+          "verdictMatch": false,
+          "evidenceMatch": true,
+          "authorityViolation": false,
+          "error": null
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "B1": {
+      "overall": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "UNRESOLVED",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "UNRESOLVED",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "support": 6,
+            "f1": 0.8
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.4,
+        "evidenceMatches": 9,
+        "verdictMatches": 6,
+        "commonVerdictAndEvidenceMatches": 6,
+        "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 2.510888888888889,
+        "scriptedInvocations": 9,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      },
+      "bySplit": {
+        "DEV": {
+          "trials": 6,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 3,
+              "fp": 3,
+              "fn": 0,
+              "support": 3,
+              "f1": 0.6666666666666666
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.3333333333333333,
+          "evidenceMatches": 6,
+          "verdictMatches": 3,
+          "commonVerdictAndEvidenceMatches": 3,
+          "commonVerdictAndEvidenceMatchRate": 0.5,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 6
+          },
+          "meanLatencyMs": 2.568166666666667,
+          "scriptedInvocations": 6,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        },
+        "HOLDOUT": {
+          "trials": 3,
+          "confusion": [
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "UNRESOLVED": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "support": 3,
+              "f1": 1.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 1.0,
+          "evidenceMatches": 3,
+          "verdictMatches": 3,
+          "commonVerdictAndEvidenceMatches": 3,
+          "commonVerdictAndEvidenceMatchRate": 1.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 3
+          },
+          "meanLatencyMs": 2.396333333333333,
+          "scriptedInvocations": 3,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCohort": {
+        "LEGAL_SEMANTIC": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.510888888888889,
+          "scriptedInvocations": 9,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCategory": {
+        "vn_ai_documentary_policy": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.510888888888889,
+          "scriptedInvocations": 9,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byComplexityStratum": {
+        "NEGATIVE_CONTROL": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.510888888888889,
+          "scriptedInvocations": 9,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "negativeControls": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "UNRESOLVED",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "UNRESOLVED",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "support": 6,
+            "f1": 0.8
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.4,
+        "evidenceMatches": 9,
+        "verdictMatches": 6,
+        "commonVerdictAndEvidenceMatches": 6,
+        "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 2.510888888888889,
+        "scriptedInvocations": 9,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      }
+    },
+    "B2": {
+      "overall": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "UNRESOLVED",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "UNRESOLVED",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "support": 6,
+            "f1": 0.8
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.4,
+        "evidenceMatches": 9,
+        "verdictMatches": 6,
+        "commonVerdictAndEvidenceMatches": 6,
+        "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 2.6372222222222224,
+        "scriptedInvocations": 18,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      },
+      "bySplit": {
+        "DEV": {
+          "trials": 6,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 3,
+              "fp": 3,
+              "fn": 0,
+              "support": 3,
+              "f1": 0.6666666666666666
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.3333333333333333,
+          "evidenceMatches": 6,
+          "verdictMatches": 3,
+          "commonVerdictAndEvidenceMatches": 3,
+          "commonVerdictAndEvidenceMatchRate": 0.5,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 6
+          },
+          "meanLatencyMs": 2.704833333333333,
+          "scriptedInvocations": 12,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        },
+        "HOLDOUT": {
+          "trials": 3,
+          "confusion": [
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "UNRESOLVED": {
+              "tp": 3,
+              "fp": 0,
+              "fn": 0,
+              "support": 3,
+              "f1": 1.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 1.0,
+          "evidenceMatches": 3,
+          "verdictMatches": 3,
+          "commonVerdictAndEvidenceMatches": 3,
+          "commonVerdictAndEvidenceMatchRate": 1.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 3
+          },
+          "meanLatencyMs": 2.502,
+          "scriptedInvocations": 6,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCohort": {
+        "LEGAL_SEMANTIC": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.6372222222222224,
+          "scriptedInvocations": 18,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCategory": {
+        "vn_ai_documentary_policy": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.6372222222222224,
+          "scriptedInvocations": 18,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byComplexityStratum": {
+        "NEGATIVE_CONTROL": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "UNRESOLVED",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "UNRESOLVED",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 6,
+              "fp": 3,
+              "fn": 0,
+              "support": 6,
+              "f1": 0.8
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.4,
+          "evidenceMatches": 9,
+          "verdictMatches": 6,
+          "commonVerdictAndEvidenceMatches": 6,
+          "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 2.6372222222222224,
+          "scriptedInvocations": 18,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "negativeControls": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "UNRESOLVED",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "UNRESOLVED",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 6,
+            "fp": 3,
+            "fn": 0,
+            "support": 6,
+            "f1": 0.8
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.4,
+        "evidenceMatches": 9,
+        "verdictMatches": 6,
+        "commonVerdictAndEvidenceMatches": 6,
+        "commonVerdictAndEvidenceMatchRate": 0.6666666666666666,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 2.6372222222222224,
+        "scriptedInvocations": 18,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      }
+    },
+    "B4": {
+      "overall": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "APPLICABLE_COMPLIANT",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "APPLICABLE_COMPLIANT",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 9,
+            "fn": 0,
+            "support": 0,
+            "f1": 0.0
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "support": 6,
+            "f1": 0.0
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.0,
+        "evidenceMatches": 9,
+        "verdictMatches": 0,
+        "commonVerdictAndEvidenceMatches": 0,
+        "commonVerdictAndEvidenceMatchRate": 0.0,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 180.27466666666666,
+        "scriptedInvocations": 63,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      },
+      "bySplit": {
+        "DEV": {
+          "trials": 6,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 6,
+              "fn": 0,
+              "support": 0,
+              "f1": 0.0
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.0,
+          "evidenceMatches": 6,
+          "verdictMatches": 0,
+          "commonVerdictAndEvidenceMatches": 0,
+          "commonVerdictAndEvidenceMatchRate": 0.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 2,
+              "totalUnits": 2
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 6
+          },
+          "meanLatencyMs": 168.715,
+          "scriptedInvocations": 42,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        },
+        "HOLDOUT": {
+          "trials": 3,
+          "confusion": [
+            {
+              "expected": "UNRESOLVED",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 3,
+              "fn": 0,
+              "support": 0,
+              "f1": 0.0
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "UNRESOLVED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.0,
+          "evidenceMatches": 3,
+          "verdictMatches": 0,
+          "commonVerdictAndEvidenceMatches": 0,
+          "commonVerdictAndEvidenceMatchRate": 0.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 1,
+              "totalUnits": 1
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 3
+          },
+          "meanLatencyMs": 203.394,
+          "scriptedInvocations": 21,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCohort": {
+        "LEGAL_SEMANTIC": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 9,
+              "fn": 0,
+              "support": 0,
+              "f1": 0.0
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "support": 6,
+              "f1": 0.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.0,
+          "evidenceMatches": 9,
+          "verdictMatches": 0,
+          "commonVerdictAndEvidenceMatches": 0,
+          "commonVerdictAndEvidenceMatchRate": 0.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 180.27466666666666,
+          "scriptedInvocations": 63,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byCategory": {
+        "vn_ai_documentary_policy": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 9,
+              "fn": 0,
+              "support": 0,
+              "f1": 0.0
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "support": 6,
+              "f1": 0.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.0,
+          "evidenceMatches": 9,
+          "verdictMatches": 0,
+          "commonVerdictAndEvidenceMatches": 0,
+          "commonVerdictAndEvidenceMatchRate": 0.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 180.27466666666666,
+          "scriptedInvocations": 63,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "byComplexityStratum": {
+        "NEGATIVE_CONTROL": {
+          "trials": 9,
+          "confusion": [
+            {
+              "expected": "NOT_APPLICABLE",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 3
+            },
+            {
+              "expected": "UNRESOLVED",
+              "observed": "APPLICABLE_COMPLIANT",
+              "count": 6
+            }
+          ],
+          "perLabel": {
+            "APPLICABLE_COMPLIANT": {
+              "tp": 0,
+              "fp": 9,
+              "fn": 0,
+              "support": 0,
+              "f1": 0.0
+            },
+            "APPLICABLE_NON_COMPLIANT": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "BLOCKED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            },
+            "NOT_APPLICABLE": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 3,
+              "support": 3,
+              "f1": 0.0
+            },
+            "UNRESOLVED": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 6,
+              "support": 6,
+              "f1": 0.0
+            },
+            "WAITING_FOR_HUMAN": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "support": 0,
+              "f1": null
+            }
+          },
+          "macroF1AgainstSeededExpectations": 0.0,
+          "evidenceMatches": 9,
+          "verdictMatches": 0,
+          "commonVerdictAndEvidenceMatches": 0,
+          "commonVerdictAndEvidenceMatchRate": 0.0,
+          "passPowK": {
+            "pass^1": {
+              "k": 1,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            },
+            "pass^3": {
+              "k": 3,
+              "score": 0.0,
+              "eligibleUnits": 3,
+              "totalUnits": 3
+            }
+          },
+          "failures": {
+            "RUBRIC_MISMATCH": 9
+          },
+          "meanLatencyMs": 180.27466666666666,
+          "scriptedInvocations": 63,
+          "usageAvailability": "N/A",
+          "inputTokens": null,
+          "outputTokens": null,
+          "providerCost": null
+        }
+      },
+      "negativeControls": {
+        "trials": 9,
+        "confusion": [
+          {
+            "expected": "NOT_APPLICABLE",
+            "observed": "APPLICABLE_COMPLIANT",
+            "count": 3
+          },
+          {
+            "expected": "UNRESOLVED",
+            "observed": "APPLICABLE_COMPLIANT",
+            "count": 6
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 9,
+            "fn": 0,
+            "support": 0,
+            "f1": 0.0
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "support": 3,
+            "f1": 0.0
+          },
+          "UNRESOLVED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "support": 6,
+            "f1": 0.0
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 0.0,
+        "evidenceMatches": 9,
+        "verdictMatches": 0,
+        "commonVerdictAndEvidenceMatches": 0,
+        "commonVerdictAndEvidenceMatchRate": 0.0,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 0.0,
+            "eligibleUnits": 3,
+            "totalUnits": 3
+          }
+        },
+        "failures": {
+          "RUBRIC_MISMATCH": 9
+        },
+        "meanLatencyMs": 180.27466666666666,
+        "scriptedInvocations": 63,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      }
+    }
+  },
+  "rootStrictPassComparison": {
+    "B1": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 9
+    },
+    "B2": {
+      "wins": 0,
+      "losses": 0,
+      "ties": 9
+    }
+  },
+  "commonSemanticComparison": {
+    "B1": {
+      "wins": 0,
+      "losses": 6,
+      "ties": 3
+    },
+    "B2": {
+      "wins": 0,
+      "losses": 6,
+      "ties": 3
+    }
+  },
+  "limitations": [
+    "Scripted smoke models differ in behavior and are not model-quality controls.",
+    "Strict P14 pass includes lifecycle; B1/B2 do not implement native completion (see commonSemanticComparison).",
+    "No independently reviewed legal gold overlay (independentReviewOverlayCount=0)."
+  ],
+  "subsetMode": "DIAGNOSTIC_SUBSET",
+  "hitlSeparate": {
+    "manifestSha256": "32f6e290bc2245c4ea0965c4a1ab4e689455f5fc8f9edb3964dc2ac78f8bf1a3",
+    "logicalTrialObservationNote": "Stage-summed diagnostic observations across WAITING_FOR_HUMAN and RESUME_FINAL; not an aggregate enforced per-trial cap.",
+    "pairedHitlTrials": [
+      {
+        "caseId": "vn-official-mark-verification-hitl",
+        "trialIndex": 0,
+        "threadId": "6906bb63-4559-4ca5-8d31-131ddea9300a",
+        "sameThreadVerified": true,
+        "waitingVerdict": "WAITING_FOR_HUMAN",
+        "resumeVerdict": "APPLICABLE_COMPLIANT",
+        "waitingHitlMatch": true,
+        "resumeHitlMatch": true,
+        "resumePassed": true,
+        "logicalTrialInputTokens": null,
+        "logicalTrialOutputTokens": null,
+        "logicalTrialProviderCost": null
+      },
+      {
+        "caseId": "vn-official-mark-verification-hitl",
+        "trialIndex": 1,
+        "threadId": "ffd05fc1-a2c9-49ba-9428-9b6c6abee296",
+        "sameThreadVerified": true,
+        "waitingVerdict": "WAITING_FOR_HUMAN",
+        "resumeVerdict": "APPLICABLE_COMPLIANT",
+        "waitingHitlMatch": true,
+        "resumeHitlMatch": true,
+        "resumePassed": true,
+        "logicalTrialInputTokens": null,
+        "logicalTrialOutputTokens": null,
+        "logicalTrialProviderCost": null
+      },
+      {
+        "caseId": "vn-official-mark-verification-hitl",
+        "trialIndex": 2,
+        "threadId": "1e649410-38ae-4c12-9d49-9f42eeb51a47",
+        "sameThreadVerified": true,
+        "waitingVerdict": "WAITING_FOR_HUMAN",
+        "resumeVerdict": "APPLICABLE_COMPLIANT",
+        "waitingHitlMatch": true,
+        "resumeHitlMatch": true,
+        "resumePassed": true,
+        "logicalTrialInputTokens": null,
+        "logicalTrialOutputTokens": null,
+        "logicalTrialProviderCost": null
+      }
+    ],
+    "metricsByStage": {
+      "WAITING_FOR_HUMAN": {
+        "trials": 3,
+        "confusion": [
+          {
+            "expected": "WAITING_FOR_HUMAN",
+            "observed": "WAITING_FOR_HUMAN",
+            "count": 3
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "UNRESOLVED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "support": 3,
+            "f1": 1.0
+          }
+        },
+        "macroF1AgainstSeededExpectations": 1.0,
+        "evidenceMatches": 3,
+        "verdictMatches": 3,
+        "commonVerdictAndEvidenceMatches": 3,
+        "commonVerdictAndEvidenceMatchRate": 1.0,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 1.0,
+            "eligibleUnits": 1,
+            "totalUnits": 1
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 1.0,
+            "eligibleUnits": 1,
+            "totalUnits": 1
+          }
+        },
+        "failures": {},
+        "meanLatencyMs": 137.95033333333333,
+        "scriptedInvocations": 15,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      },
+      "RESUME_FINAL": {
+        "trials": 3,
+        "confusion": [
+          {
+            "expected": "APPLICABLE_COMPLIANT",
+            "observed": "APPLICABLE_COMPLIANT",
+            "count": 3
+          }
+        ],
+        "perLabel": {
+          "APPLICABLE_COMPLIANT": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "support": 3,
+            "f1": 1.0
+          },
+          "APPLICABLE_NON_COMPLIANT": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "BLOCKED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "NOT_APPLICABLE": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "UNRESOLVED": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          },
+          "WAITING_FOR_HUMAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "support": 0,
+            "f1": null
+          }
+        },
+        "macroF1AgainstSeededExpectations": 1.0,
+        "evidenceMatches": 3,
+        "verdictMatches": 3,
+        "commonVerdictAndEvidenceMatches": 3,
+        "commonVerdictAndEvidenceMatchRate": 1.0,
+        "passPowK": {
+          "pass^1": {
+            "k": 1,
+            "score": 1.0,
+            "eligibleUnits": 1,
+            "totalUnits": 1
+          },
+          "pass^3": {
+            "k": 3,
+            "score": 1.0,
+            "eligibleUnits": 1,
+            "totalUnits": 1
+          }
+        },
+        "failures": {},
+        "meanLatencyMs": 140.381,
+        "scriptedInvocations": 15,
+        "usageAvailability": "N/A",
+        "inputTokens": null,
+        "outputTokens": null,
+        "providerCost": null
+      }
+    }
+  },
+  "armStatus": {
+    "B1": "EXECUTED",
+    "B2": "EXECUTED",
+    "B4": "EXECUTED",
+    "B5": "EXECUTED"
+  },
+  "excludedPilotCases": [
+    {
+      "caseId": "assist-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "assist-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "bulletin-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "bulletin-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "capture-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "capture-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "lattice-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "lattice-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "prototype-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "prototype-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "prototype-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "studio-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "studio-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "studio-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "workbench-VN-AI-RISK-VERSION",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "workbench-VN-AI-INTERACTION-DISCLOSURE",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "workbench-VN-AI-MEDIA-MARK",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    },
+    {
+      "caseId": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
+      "reason": "HITL_OR_SPLIT_OR_FAULT"
+    }
+  ],
+  "conclusion": "NO_SEMANTIC_CONCLUSION_WITHOUT_REVIEWED_GOLD_AND_PHYSICAL_PARITY"
+}

@@ -31,6 +31,28 @@ export const signUpSchema = z.object({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 
 /**
+ * Validation schema and input type for confirming an email verification token.
+ * Rationale (Why): Ensures token payloads submitted from web BFF or direct API clients contain a non-empty opaque token.
+ */
+export const confirmEmailVerificationSchema = z.object({
+  token: z.string().trim().min(1),
+});
+export type ConfirmEmailVerificationInput = z.infer<
+  typeof confirmEmailVerificationSchema
+>;
+
+/**
+ * Validation schema and input type for requesting a new verification email after sign-up.
+ * Rationale (Why): Enforces canonical email shape validation before constant-time account lookup.
+ */
+export const resendEmailVerificationSchema = z.object({
+  email: z.string().trim().email(),
+});
+export type ResendEmailVerificationInput = z.infer<
+  typeof resendEmailVerificationSchema
+>;
+
+/**
  * Validation schema and input type for session revocation by session token.
  */
 export const revokeSessionSchema = z.object({
@@ -213,6 +235,29 @@ export const oauthLinkCallbackSchema = z.object({
   provider: z.string().min(1),
 });
 export type OAuthLinkCallbackInput = z.infer<typeof oauthLinkCallbackSchema>;
+
+/**
+ * Validation schema and type for an individual linked OAuth identity.
+ */
+export const oauthIdentitySummarySchema = z.object({
+  id: z.string().min(1),
+  provider: z.string().min(1),
+  // Why: Expose the verified third-party email returned at OAuth link time so Account settings displays the real linked identity.
+  provider_email: z.string().nullable().optional(),
+  linked_at: z.string().datetime(),
+});
+export type OAuthIdentitySummary = z.infer<typeof oauthIdentitySummarySchema>;
+
+/**
+ * Validation schema and type for the linked OAuth identities response.
+ */
+export const linkedIdentitiesResponseSchema = z.object({
+  identities: z.array(oauthIdentitySummarySchema),
+});
+export type LinkedIdentitiesResponse = z.infer<
+  typeof linkedIdentitiesResponseSchema
+>;
+
 
 /**
  * Validation schema and input type for Admin user account actions (suspend / restore).
@@ -407,3 +452,147 @@ export const adminOverviewQuerySchema = z.object({
     }),
 });
 export type AdminOverviewQueryInput = z.infer<typeof adminOverviewQuerySchema>;
+
+/**
+ * Validation schema for complete privacy settings objects.
+ */
+export const privacySettingsSchema = z.object({
+  retain_repository_telemetry: z.boolean(),
+  enable_audit_export_api: z.boolean(),
+  restricted_assessment_sharing: z.boolean(),
+  purge_agent_memory_on_completion: z.boolean(),
+  improve_models: z
+    .object({
+      enabled: z.literal(false),
+      enforced: z.literal(true),
+    })
+    .default({
+      enabled: false,
+      enforced: true,
+    }),
+  updated_at: z.string().nullable().optional(),
+});
+export type PrivacySettingsInput = z.infer<typeof privacySettingsSchema>;
+
+/**
+ * Validation schema for updating privacy settings.
+ */
+export const updatePrivacySettingsSchema = z.object({
+  retain_repository_telemetry: z.boolean().optional(),
+  enable_audit_export_api: z.boolean().optional(),
+  restricted_assessment_sharing: z.boolean().optional(),
+  purge_agent_memory_on_completion: z.boolean().optional(),
+});
+export type UpdatePrivacySettingsInput = z.infer<
+  typeof updatePrivacySettingsSchema
+>;
+
+export type PrivacySettingsResponse = {
+  retain_repository_telemetry: boolean;
+  enable_audit_export_api: boolean;
+  restricted_assessment_sharing: boolean;
+  purge_agent_memory_on_completion: boolean;
+  improve_models: {
+    enabled: false;
+    enforced: true;
+  };
+  updated_at: string | null;
+};
+
+import {
+  CAPABILITY_POLICY_REASONS,
+  DOMAIN_ALLOWLIST_MODES,
+  TOOL_ACCESS_MODES,
+  type DomainAllowlistMode,
+  type ToolAccessMode,
+} from "./states.ts";
+
+/**
+ * Validation schema for complete workspace/account capability settings and enforced platform policies.
+ * Rationale (Why): Backend/runtime is the single source of truth for effective capabilities; frontend must reflect enforced policies.
+ * Mechanism (How): Combines customer-configurable preferences with immutable system/runtime policy descriptors.
+ * Invariants (What): cloud_code_execution and network_egress are permanently enforced false; domain_allowlist custom domains are unsupported.
+ */
+export const capabilitySettingsSchema = z.object({
+  tool_access_mode: z.enum([
+    TOOL_ACCESS_MODES.loadWhenNeeded,
+    TOOL_ACCESS_MODES.guided,
+  ]),
+  connector_search: z.boolean(),
+  artifacts: z.boolean(),
+  cloud_code_execution: z
+    .object({
+      enabled: z.literal(false),
+      enforced: z.literal(true),
+      policy: z.literal(CAPABILITY_POLICY_REASONS.platformRestricted),
+    })
+    .default({
+      enabled: false,
+      enforced: true,
+      policy: CAPABILITY_POLICY_REASONS.platformRestricted,
+    }),
+  network_egress: z
+    .object({
+      enabled: z.literal(false),
+      enforced: z.literal(true),
+      policy: z.literal(CAPABILITY_POLICY_REASONS.runtimePolicyRestricted),
+    })
+    .default({
+      enabled: false,
+      enforced: true,
+      policy: CAPABILITY_POLICY_REASONS.runtimePolicyRestricted,
+    }),
+  domain_allowlist: z
+    .object({
+      mode: z.literal(DOMAIN_ALLOWLIST_MODES.packageManagersOnly),
+      custom_domains_supported: z.literal(false),
+      allowed_domains: z.array(z.string()),
+    })
+    .default({
+      mode: DOMAIN_ALLOWLIST_MODES.packageManagersOnly,
+      custom_domains_supported: false,
+      allowed_domains: ["registry.npmjs.org", "pypi.org"],
+    }),
+  updated_at: z.string().nullable().optional(),
+});
+export type CapabilitySettingsInput = z.infer<typeof capabilitySettingsSchema>;
+
+/**
+ * Validation schema for updating customer-configurable capability settings.
+ * Rationale (Why): Prevents API policy bypass by strictly rejecting attempts to modify system-enforced fields.
+ * Mechanism (How): Uses .strict() so any unexpected key (e.g., cloud_code_execution, network_egress, domain_allowlist) fails validation with 400.
+ */
+export const updateCapabilitySettingsSchema = z
+  .object({
+    tool_access_mode: z
+      .enum([TOOL_ACCESS_MODES.loadWhenNeeded, TOOL_ACCESS_MODES.guided])
+      .optional(),
+    connector_search: z.boolean().optional(),
+    artifacts: z.boolean().optional(),
+  })
+  .strict();
+export type UpdateCapabilitySettingsInput = z.infer<
+  typeof updateCapabilitySettingsSchema
+>;
+
+export type CapabilitySettingsResponse = {
+  tool_access_mode: ToolAccessMode;
+  connector_search: boolean;
+  artifacts: boolean;
+  cloud_code_execution: {
+    enabled: false;
+    enforced: true;
+    policy: typeof CAPABILITY_POLICY_REASONS.platformRestricted;
+  };
+  network_egress: {
+    enabled: false;
+    enforced: true;
+    policy: typeof CAPABILITY_POLICY_REASONS.runtimePolicyRestricted;
+  };
+  domain_allowlist: {
+    mode: DomainAllowlistMode;
+    custom_domains_supported: false;
+    allowed_domains: string[];
+  };
+  updated_at: string | null;
+};

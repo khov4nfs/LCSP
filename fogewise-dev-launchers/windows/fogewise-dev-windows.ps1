@@ -214,6 +214,11 @@ function Ensure-Caddyfile {
         reverse_proxy 127.0.0.1:6006
     }
 
+    @sepay_webhook path /billing/sepay/webhook
+    handle @sepay_webhook {
+        reverse_proxy 127.0.0.1:{$FOGEWISE_API_PORT}
+    }
+
     @api path /api /api/*
     handle @api {
         reverse_proxy 127.0.0.1:{$FOGEWISE_API_PORT}
@@ -273,9 +278,11 @@ function Remove-HostsOverride([string]$Domain) {
 function Ensure-Hosts([string]$Domain) {
     $escaped = [regex]::Escape($Domain)
 
-    # Allow stale entries that are ours; reject anything else.
+    # Windows ignores text after the first #. Match only active aliases to avoid
+    # rejecting comments, but keep the full line to check the ownership marker.
     $matching = Get-Content $HostsPath | Where-Object {
-        $_ -match ("(^|\s)" + $escaped + "(\s|$)")
+        $activeMapping = ($_ -split '#', 2)[0]
+        $activeMapping -match ("(^|\s)" + $escaped + "(\s|$)")
     }
 
     $foreign = $matching | Where-Object {

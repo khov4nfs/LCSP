@@ -1,12 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { describe, expect, it } from "@jest/globals";
 
 /**
- * Architecture proof: Rule Set Preparation is platform-owned. A validated Legal Source Version
- * activation starts it (through the durable event, the consumer and the CommandBus); an assessment
- * only ever pins an existing ACTIVE rule set and never builds, retries or waits on a preparation.
+ * Preparation is platform-owned; the shared Agent Stream boundary may resolve a preparation run
+ * identity for durable activity, but assessment lifecycle paths cannot start or read its domain data.
  */
 const SRC = join(process.cwd(), "src");
 
@@ -21,44 +20,74 @@ function sourceFiles(directory: string): string[] {
 }
 
 const relativePaths = (files: string[]) =>
-  files.map((file) => relative(SRC, file)).sort();
+  files.map((file) => relative(SRC, file).split(sep).join("/")).sort();
 const withMatch = (files: string[], pattern: RegExp) =>
   relativePaths(
     files.filter((file) => pattern.test(readFileSync(file, "utf8"))),
   );
 
-const START_API =
-  /StartRuleSetPreparation|RetryRuleSetPreparation|ruleSetPreparationRun|RuleSetPreparationRun|ruleSetPreparationIdempotencyKey|RULE_SET_PREPARATION_/u;
+const PREPARATION_LIFECYCLE =
+  /StartRuleSetPreparation|RetryRuleSetPreparation|PrepareCurrentRuleSet|ClaimRuleSetPreparation|ruleSetPreparationIdempotencyKey|LegalSourceSnapshotLoader|ComplianceRuleSetActivation/u;
 
 describe("Rule Set Preparation ownership", () => {
-  it("is never started, retried or read by any assessment production path", () => {
+  it("is never started, retried or read by assessment paths except the shared stream boundary", () => {
     const assessmentPaths = [
       join(SRC, "modules", "assessment"),
       join(SRC, "platform", "runtime-events"),
     ].flatMap(sourceFiles);
     expect(assessmentPaths.length).toBeGreaterThan(20);
-    expect(withMatch(assessmentPaths, START_API)).toEqual([]);
+    const streamBoundary = assessmentPaths.filter((path) =>
+      path.endsWith("publish-agent-stream-event.handler.ts"),
+    );
+    expect(streamBoundary).toHaveLength(1);
+    const lifecyclePaths = assessmentPaths.filter(
+      (path) => !streamBoundary.includes(path),
+    );
+    expect(withMatch(lifecyclePaths, PREPARATION_LIFECYCLE)).toEqual([]);
+    expect(withMatch(streamBoundary, PREPARATION_LIFECYCLE)).toEqual([]);
     expect(
       withMatch(assessmentPaths, /compliance-rule-set\/application\/commands/u),
     ).toEqual([]);
   });
 
-  it("is started only by the Legal Source activation consumer and the explicit operator retry", () => {
+  it("keeps historical starts in explicit Admin/retry handlers and selected starts in the catalog owner", () => {
     const all = sourceFiles(SRC);
     expect(withMatch(all, /new StartRuleSetPreparationCommand\(/u)).toEqual([
+      "modules/compliance-rule-set/application/commands/prepare-current-rule-set/prepare-current-rule-set.handler.ts",
       "modules/compliance-rule-set/application/commands/retry-rule-set-preparation/retry-rule-set-preparation.handler.ts",
-      "modules/compliance-rule-set/infrastructure/messaging/legal-source-activated.consumer.ts",
     ]);
   });
 
-  it("is never invoked directly by the Legal Source lifecycle, only through its outbox event", () => {
+  it("keeps the Legal Source lifecycle observational and preparation starts explicit", () => {
     const catalog = sourceFiles(join(SRC, "modules", "legal-source"));
+    // The single legal library has no source archival path, so no legal-source file touches preparation.
     expect(
       withMatch(catalog, /compliance-rule-set|RuleSetPreparation/u),
     ).toEqual([]);
+    expect(
+      withMatch(
+        catalog,
+        /StartRuleSetPreparationCommand|RetryRuleSetPreparationCommand|StartRuleSetPreparationHandler|RetryRuleSetPreparationHandler/u,
+      ),
+    ).toEqual([]);
+    const activation = readFileSync(
+      join(
+        SRC,
+        "modules",
+        "legal-source",
+        "application",
+        "services",
+        "legal-source.service.ts",
+      ),
+      "utf8",
+    );
+    expect(activation).toMatch(
+      /LEGAL_SOURCE_EVENT_TYPES\.legalSourceVersionActivated/u,
+    );
+    expect(activation).toMatch(/outboxRepository\.enqueue/u);
   });
 
-  it("exposes no HTTP route that starts a preparation", () => {
+  it("keeps HTTP transport free of low-level preparation orchestration", () => {
     const controllers = sourceFiles(
       join(SRC, "modules", "compliance-rule-set", "presentation"),
     );
@@ -74,6 +103,7 @@ describe("Rule Set Preparation ownership", () => {
         /compliance-rule-set.*\/preparations$/u.test(route),
       ),
     ).toEqual([]);
+    expect(list).toContain("POST /admin/compliance-rule-sets/prepare");
   });
 
   it("keeps the consumer free of persistence", () => {
@@ -84,6 +114,14 @@ describe("Rule Set Preparation ownership", () => {
       ),
       "utf8",
     );
-    expect(consumer).not.toMatch(/PrismaService|prisma\./u);
+    expect(consumer).not.toMatch(
+      /PrismaService|prisma\.|StartRuleSetPreparationCommand|commands\.execute/u,
+    );
+    const all = sourceFiles(SRC);
+    // The model-free import command owns atomic result writes too; consumers stay read-only.
+    expect(withMatch(all, /preparationRuleResult\.create/u)).toEqual([
+      "modules/legal-rule-catalog/application/commands/import-assessment-rules/import-assessment-rules.handler.ts",
+      "modules/legal-rule-catalog/application/services/preparation-rule.service.ts",
+    ]);
   });
 });

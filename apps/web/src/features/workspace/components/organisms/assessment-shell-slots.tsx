@@ -40,10 +40,15 @@ export function CenterContentSlot({
     >
       <div
         data-slot="assessment-center-scroll"
-        className="min-h-0 flex-1 overflow-hidden"
+        className={cn(
+          "min-h-0 flex-1",
+          assessmentId ? "overflow-hidden" : "overflow-y-auto",
+        )}
       >
+        {/* Why: Full-width assessment surfaces own their internal gutters and scrollbars, so outer frame padding must collapse to zero for them to keep scrollbars flush against the right edge of the viewport.
+            How: Keep max-w-3xl + responsive gutters for standalone transcripts/views, while `:has([data-surface=...])` resets max-width and horizontal padding for assessment-workspace and repository-setup. */}
         {assessmentId ? (
-          <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col sm:px-4 md:px-5 lg:px-6">
+          <div className="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col sm:px-4 md:px-5 lg:px-6 has-data-[surface=assessment-workspace]:max-w-none has-data-[surface=assessment-workspace]:px-0 has-data-[surface=repository-setup]:max-w-none has-data-[surface=repository-setup]:px-0">
             {children}
           </div>
         ) : (

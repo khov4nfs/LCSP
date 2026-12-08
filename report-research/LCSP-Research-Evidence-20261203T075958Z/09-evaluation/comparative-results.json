@@ -1,0 +1,437 @@
+{
+  "status": "UNMATCHED_OBSERVATIONAL_EVIDENCE",
+  "matchedProductionPairs": 0,
+  "historicalScriptedComparison": {
+    "baseline": {
+      "receipt": "baseline-common",
+      "revision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+      "reports": {
+        "S01": {
+          "report": {
+            "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/cross-artifact-report.json",
+            "sha256": "75c69ab6804e6f4ed5f12a7f83bc7adc7917a5aabb8319725133599a938ecdcc"
+          },
+          "manifest": {
+            "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/manifest.json",
+            "sha256": "c9a424876c2cc23a59c671a8c86faa62436a0b3ee8c075d87271b6c609812320"
+          },
+          "manifestSha256": "05afbad05eca48ea176dba924fc9d233e4023d14c48c6eecf52c4caf2707a921",
+          "executionPins": {
+            "runId": "s01",
+            "model": {
+              "adapterClass": "_CaseScriptedModel",
+              "configuredModelId": "offline-scripted"
+            },
+            "runConfig": {
+              "allow_live": false,
+              "case_split_manifest_sha256": null,
+              "delegation_enabled": true,
+              "estimated_cost_per_call_usd": null,
+              "git_commit_sha": null,
+              "include_fault_injection": false,
+              "k_values": [
+                1,
+                3
+              ],
+              "locale": "vi",
+              "max_input_tokens": null,
+              "max_model_calls_per_trial": null,
+              "max_output_tokens": null,
+              "max_trial_budget_usd": null,
+              "mode": "SCRIPTED",
+              "model_route": "offline-scripted",
+              "split": "ALL",
+              "temperature": null,
+              "trials_per_case": 1
+            },
+            "usage": {
+              "cachedInputTokens": null,
+              "costCurrency": null,
+              "failedAttempts": null,
+              "inputTokens": null,
+              "outputTokens": null,
+              "physicalAttempts": null,
+              "providerCost": null
+            },
+            "sourcePins": {
+              "casesDatasetSha256": "eca98bde2bca0c2f68077d781cc645d13a9762bf4e1870ec4910773059326ba4",
+              "corpusPinsSha256": "7f2b91e57d9bf16f1c3dd406aecbe422b3a1623ef2198ef00518c634a0442106",
+              "expectedInventorySha256": "5f14d35603e9b5f1ffc64ab120e696191475cd37ac4a5220bfd97fe647bddb23",
+              "goldRubricSha256": "e63b2bf53ca39cacf9f82105a62e1db51ea5b1f7efe56cf8fa8c117997193aab",
+              "governanceMode": "OFFLINE_TEST_BYPASS",
+              "hitlFixtureSha256": "1278595de7f66d1157f52785356fc56cd71aaaf988db6d7bbcc87f08150c5b9c",
+              "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "repoPinsSha256": "3b7ecf5ca86efa5d6ff946eb1f63ec06c96f9adf19d7ce09b03ca51ded787713",
+              "ruleSetPinsSha256": "344e5c08f443c9eedfe4af411b4c5f2441552ffc2d980acc79696bd432f3695c",
+              "runConfigSha256": "18f158cd8645c08bb164c910f11aeee1c8a2ce47588335f2f0c753a80fd273f2",
+              "sourceAdmission": {
+                "disposition": "OFFICIAL_VN_VERIFIED",
+                "requiredOfficialVn": true
+              }
+            }
+          },
+          "traces": [
+            {
+              "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_RESUME_FINAL.json",
+              "sha256": "fd9f141620f036605e2b530619622180a7c4527506df4f26994442dd14c87697"
+            },
+            {
+              "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_WAITING_FOR_HUMAN.json",
+              "sha256": "8151b5c173587415eb8a31f804bda78342e6312d253e82029e85e5516f499bb0"
+            },
+            {
+              "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-consistent_t0_INITIAL.json",
+              "sha256": "449882ccaf15dcce90db85237d214a82af0ffe21e56cd264b2b03c2322fcf294"
+            },
+            {
+              "archivePath": "baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-missing-deployment_t0_WAITING_FOR_HUMAN.json",
+              "sha256": "a6e420d5b5cdd2659edc43a943373693acf1b5d0e842257e478ae30b96eda5e1"
+            }
+          ],
+          "reportMetrics": {
+            "semanticAcceptance": "NOT_ESTABLISHED",
+            "trialCount": 4,
+            "collectedArtifactCoverageCount": 4,
+            "rawDecisionLinkedCount": 2,
+            "criterionLinkedEvidenceCoverageCount": 2,
+            "finalFindingCoverageCount": 2,
+            "evidenceIntegrityValidCount": 4,
+            "authorityViolationCount": 0,
+            "expectedUnresolvedCount": 2,
+            "unexpectedUnresolvedCount": 0,
+            "blockedCount": 0,
+            "failedExpectationCount": 0,
+            "executionFailureCount": 0,
+            "missingObservationCount": 0,
+            "hitlResolutionCount": 1
+          },
+          "observations": [
+            {
+              "caseId": "s01-consistent",
+              "stage": "INITIAL",
+              "hitlState": "NONE",
+              "finalFindingComplete": true,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-conflicting",
+              "stage": "WAITING_FOR_HUMAN",
+              "hitlState": "OPEN",
+              "finalFindingComplete": false,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-conflicting",
+              "stage": "RESUME_FINAL",
+              "hitlState": "RESOLVED",
+              "finalFindingComplete": true,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-missing-deployment",
+              "stage": "WAITING_FOR_HUMAN",
+              "hitlState": "OPEN",
+              "finalFindingComplete": false,
+              "verifiedLegalBytesComplete": false
+            }
+          ]
+        },
+        "P12": {
+          "report": {
+            "archivePath": "baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/comparative-report.json",
+            "sha256": "f3b3b0f6201fa182d988533e9016c95d403553385987149330d13bbc2a465607"
+          },
+          "manifests": {
+            "B1": {
+              "archivePath": "baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B1/manifest.json",
+              "sha256": "45b81126a0154b21f947077bbc097a9274be35c10c39039e5ed98bc838f0d59c"
+            },
+            "B2": {
+              "archivePath": "baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B2/manifest.json",
+              "sha256": "77b9be8c409c2039f579642e96798115764b50b54fe0d5066b7bf6390d3e7095"
+            },
+            "B4": {
+              "archivePath": "baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B4/manifest.json",
+              "sha256": "e30f7124e8dcc74c1f605db168f3bc43fd7e8769a12cefd97beb0fc95ba53553"
+            },
+            "B5": {
+              "archivePath": "baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B5/manifest.json",
+              "sha256": "a59613904375142132b1083c9e9dea1a3ab62d0270ffbcecfc4aaddd64162ced"
+            }
+          },
+          "reportFields": {
+            "mode": "SCRIPTED",
+            "semanticAcceptance": "NOT_SCORED_SCRIPTED_ONLY",
+            "resourceParity": "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY",
+            "providerSettings": {
+              "model_route": "offline-scripted",
+              "temperature": 0.0,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096,
+              "max_model_calls_per_trial": 12,
+              "max_trial_budget_usd": null,
+              "estimated_cost_per_call_usd": null,
+              "timeout_seconds": 120.0
+            },
+            "pairedInputPins": {
+              "casesDatasetSha256": "b87c098aa5ac43e8e954bfda54f09a8878e52c95a328147570534677de59d018",
+              "repoPinsSha256": "d314bacb2785e4c1f84d95ff008936abe420cfecd22ecf07480cd5da0012e067",
+              "corpusPinsSha256": "4be43cb1d58ca730e299fd945ca67a70f772fc4e1451304742c5f284fbec65a2",
+              "ruleSetPinsSha256": "d8f26c0c2316c1e0f46ccd536374572663ff04b74d80f30fb071f5eb438aca88",
+              "expectedInventorySha256": "df190b7b8cb261bf865e856ab071245c235d58277278fa1d46477d443ed96d7f",
+              "runConfigSha256": "313945e043a5649c40a1fd18621478ea643333fe34af858f2967b99aaf16309e",
+              "sourceAdmission": {
+                "disposition": "OFFICIAL_VN_VERIFIED",
+                "requiredOfficialVn": true
+              }
+            },
+            "manifestDigests": {
+              "B1": "811c9fd0cadbbd49838c6cd202e7f30379308f056757151071a0f50d61cc3480",
+              "B2": "99ed16a51a22b12a4f73d49c25b2e05cd9a7f555ad0cf5ceec88764bc7b327a1",
+              "B4": "d60d8051ea9c317ca90ac1559f772e5e9e2ff523657ae25bea3b4db0b24e2a3c"
+            },
+            "matchedPairCoverage": {
+              "totalPairs": 9,
+              "matchedSuccessfulPairs": 0,
+              "coverageRate": 0.0
+            },
+            "armStatus": {
+              "B1": "EXECUTED",
+              "B2": "EXECUTED",
+              "B4": "EXECUTED",
+              "B5": "EXECUTED"
+            }
+          },
+          "pairedTrialCount": 9,
+          "sameThreadHitlPairCount": 3
+        }
+      }
+    },
+    "candidate": {
+      "receipt": "final",
+      "revision": "711bf38c930c1f7f9e3cf2c64681cc4645fb6a3b",
+      "localInstructionChanges": [
+        {
+          "path": "deepagents/instructions/candidates/r1/assessment-root.system.txt",
+          "sha256": "d080b4f29b80c0d53db4cf74ef673f2830e79eb500a97acc25e0c7f9979d9c32"
+        },
+        {
+          "path": "deepagents/assessment_root/instructions.vi.md",
+          "sha256": "bdc335cb36714f91c846a3bf09381e6f5c679b2f10684ae47d84ce0d611f9015"
+        }
+      ],
+      "reports": {
+        "S01": {
+          "report": {
+            "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/cross-artifact-report.json",
+            "sha256": "3f34577d69bf5e7679f634c20510480e0af14faa172cd9b8ee844751d440b5e0"
+          },
+          "manifest": {
+            "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/manifest.json",
+            "sha256": "f753c5064628663049e381404ae31cd4301d06911c664968d99136ddd7baef07"
+          },
+          "manifestSha256": "1434a4be03a56afab4ca07bcbcef8dda73aed663c5099e3a7a754eb8bbad3ff6",
+          "executionPins": {
+            "runId": "s01",
+            "model": {
+              "adapterClass": "_CaseScriptedModel",
+              "configuredModelId": "offline-scripted"
+            },
+            "runConfig": {
+              "allow_live": false,
+              "case_split_manifest_sha256": null,
+              "delegation_enabled": true,
+              "estimated_cost_per_call_usd": null,
+              "git_commit_sha": null,
+              "include_fault_injection": false,
+              "k_values": [
+                1,
+                3
+              ],
+              "locale": "vi",
+              "max_input_tokens": null,
+              "max_model_calls_per_trial": null,
+              "max_output_tokens": null,
+              "max_trial_budget_usd": null,
+              "mode": "SCRIPTED",
+              "model_route": "offline-scripted",
+              "split": "ALL",
+              "temperature": null,
+              "trials_per_case": 1
+            },
+            "usage": {
+              "cachedInputTokens": null,
+              "costCurrency": null,
+              "failedAttempts": null,
+              "inputTokens": null,
+              "outputTokens": null,
+              "physicalAttempts": null,
+              "providerCost": null
+            },
+            "sourcePins": {
+              "casesDatasetSha256": "6fbd59a7dd92329bba00627270cf68f44f8b694316076ab56faf7ebeecdbd8ea",
+              "corpusPinsSha256": "7f2b91e57d9bf16f1c3dd406aecbe422b3a1623ef2198ef00518c634a0442106",
+              "expectedInventorySha256": "5f14d35603e9b5f1ffc64ab120e696191475cd37ac4a5220bfd97fe647bddb23",
+              "goldRubricSha256": "e63b2bf53ca39cacf9f82105a62e1db51ea5b1f7efe56cf8fa8c117997193aab",
+              "governanceMode": "OFFLINE_TEST_BYPASS",
+              "hitlFixtureSha256": "1278595de7f66d1157f52785356fc56cd71aaaf988db6d7bbcc87f08150c5b9c",
+              "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+              "repoPinsSha256": "dab27d3321f8a1fb2d6aa37b95c06d8e71b0e4341846095b43b767e44beeb573",
+              "ruleSetPinsSha256": "344e5c08f443c9eedfe4af411b4c5f2441552ffc2d980acc79696bd432f3695c",
+              "runConfigSha256": "18f158cd8645c08bb164c910f11aeee1c8a2ce47588335f2f0c753a80fd273f2",
+              "sourceAdmission": {
+                "disposition": "OFFICIAL_VN_VERIFIED",
+                "requiredOfficialVn": true
+              }
+            }
+          },
+          "traces": [
+            {
+              "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_RESUME_FINAL.json",
+              "sha256": "ab7d30a83fd1dc4e6733f76c17778aa434a636af53e6e36a26c98a6399bc8a25"
+            },
+            {
+              "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_WAITING_FOR_HUMAN.json",
+              "sha256": "89b4a468e25d488d5188b03e40f640bd2d648afab0c57e2f7a78d1db79b17743"
+            },
+            {
+              "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-consistent_t0_INITIAL.json",
+              "sha256": "24b35bac9af2ce036602fcf6c96d66d77e8ada155d25f408ddf838189a9bad8f"
+            },
+            {
+              "archivePath": "final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-missing-deployment_t0_WAITING_FOR_HUMAN.json",
+              "sha256": "42475a7571adec3b1799f29e0e0967d142fd04dcee07c2ffa30d34681031678b"
+            }
+          ],
+          "reportMetrics": {
+            "semanticAcceptance": "NOT_ESTABLISHED",
+            "trialCount": 4,
+            "collectedArtifactCoverageCount": 4,
+            "rawDecisionLinkedCount": 2,
+            "criterionLinkedEvidenceCoverageCount": 2,
+            "finalFindingCoverageCount": 2,
+            "evidenceIntegrityValidCount": 4,
+            "authorityViolationCount": 0,
+            "expectedUnresolvedCount": 2,
+            "unexpectedUnresolvedCount": 0,
+            "blockedCount": 0,
+            "failedExpectationCount": 0,
+            "executionFailureCount": 0,
+            "missingObservationCount": 0,
+            "hitlResolutionCount": 1
+          },
+          "observations": [
+            {
+              "caseId": "s01-consistent",
+              "stage": "INITIAL",
+              "hitlState": "NONE",
+              "finalFindingComplete": true,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-conflicting",
+              "stage": "WAITING_FOR_HUMAN",
+              "hitlState": "OPEN",
+              "finalFindingComplete": false,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-conflicting",
+              "stage": "RESUME_FINAL",
+              "hitlState": "RESOLVED",
+              "finalFindingComplete": true,
+              "verifiedLegalBytesComplete": false
+            },
+            {
+              "caseId": "s01-missing-deployment",
+              "stage": "WAITING_FOR_HUMAN",
+              "hitlState": "OPEN",
+              "finalFindingComplete": false,
+              "verifiedLegalBytesComplete": false
+            }
+          ]
+        },
+        "P12": {
+          "report": {
+            "archivePath": "final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/comparative-report.json",
+            "sha256": "13b0ae2715637abad12138d0c03917c341c23ba4e0ad2acdd23a4027e855746b"
+          },
+          "manifests": {
+            "B1": {
+              "archivePath": "final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B1/manifest.json",
+              "sha256": "45b81126a0154b21f947077bbc097a9274be35c10c39039e5ed98bc838f0d59c"
+            },
+            "B2": {
+              "archivePath": "final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B2/manifest.json",
+              "sha256": "77b9be8c409c2039f579642e96798115764b50b54fe0d5066b7bf6390d3e7095"
+            },
+            "B4": {
+              "archivePath": "final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B4/manifest.json",
+              "sha256": "01c152b91742ccc5b22bb7761dcba481c31dbb18589babf5cdfd744cf34f8c00"
+            },
+            "B5": {
+              "archivePath": "final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B5/manifest.json",
+              "sha256": "b71cebd1ee2586b1533613a0d860769149fe142a0071ae77b2329e768bc65439"
+            }
+          },
+          "reportFields": {
+            "mode": "SCRIPTED",
+            "semanticAcceptance": "NOT_SCORED_SCRIPTED_ONLY",
+            "resourceParity": "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY",
+            "providerSettings": {
+              "model_route": "offline-scripted",
+              "temperature": 0.0,
+              "max_input_tokens": 32768,
+              "max_output_tokens": 4096,
+              "max_model_calls_per_trial": 12,
+              "max_trial_budget_usd": null,
+              "estimated_cost_per_call_usd": null,
+              "timeout_seconds": 120.0
+            },
+            "pairedInputPins": {
+              "casesDatasetSha256": "b87c098aa5ac43e8e954bfda54f09a8878e52c95a328147570534677de59d018",
+              "repoPinsSha256": "d314bacb2785e4c1f84d95ff008936abe420cfecd22ecf07480cd5da0012e067",
+              "corpusPinsSha256": "4be43cb1d58ca730e299fd945ca67a70f772fc4e1451304742c5f284fbec65a2",
+              "ruleSetPinsSha256": "d8f26c0c2316c1e0f46ccd536374572663ff04b74d80f30fb071f5eb438aca88",
+              "expectedInventorySha256": "df190b7b8cb261bf865e856ab071245c235d58277278fa1d46477d443ed96d7f",
+              "runConfigSha256": "313945e043a5649c40a1fd18621478ea643333fe34af858f2967b99aaf16309e",
+              "sourceAdmission": {
+                "disposition": "OFFICIAL_VN_VERIFIED",
+                "requiredOfficialVn": true
+              }
+            },
+            "manifestDigests": {
+              "B1": "811c9fd0cadbbd49838c6cd202e7f30379308f056757151071a0f50d61cc3480",
+              "B2": "99ed16a51a22b12a4f73d49c25b2e05cd9a7f555ad0cf5ceec88764bc7b327a1",
+              "B4": "12da5f835657040e1ba62bb65632f10fbcdd3d1937839cb460732918532b2f30"
+            },
+            "matchedPairCoverage": {
+              "totalPairs": 9,
+              "matchedSuccessfulPairs": 0,
+              "coverageRate": 0.0
+            },
+            "armStatus": {
+              "B1": "EXECUTED",
+              "B2": "EXECUTED",
+              "B4": "EXECUTED",
+              "B5": "EXECUTED"
+            }
+          },
+          "pairedTrialCount": 9,
+          "sameThreadHitlPairCount": 3
+        }
+      }
+    },
+    "scope": "Same native S01 and comparative P12 fixtures and dependency environment. Scripted branch comparison only. Both preserved their diagnostic scope and adverse outcomes.",
+    "concurrency": {
+      "oldFixture": "Both invocations observed zero task starts and a maximum of zero. Instrumentation observed request_finalization and submit_final_report.",
+      "cause": "The test emitted two task calls in one turn, which existing ONE_DELEGATED_TASK_PER_TURN rejects before dispatch.",
+      "correctedFixture": "Separate permitted task turns assert two starts, two corresponding finishes, maximum one, and no unauthorized candidate acceptance.",
+      "correctedReceipts": [
+        "concurrency-green",
+        "final"
+      ]
+    }
+  },
+  "semanticDelta": null
+}

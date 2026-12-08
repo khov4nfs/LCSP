@@ -1,17 +1,21 @@
 import { ChatMessage } from "@/components/molecules/chat-message";
+import { RequestDetail } from "@/components/molecules/request-detail";
+import { ResponseForm } from "@/components/molecules/response-form";
 import { CHAT_MESSAGE_ROLES } from "@/components/types/chat.types";
-import type {
-  QuestionTurn,
-} from "../../types/conversation.types";
+import type { QuestionTurn } from "../../types/conversation.types";
 import type { StructuredAnswer } from "../../types/structured-answer.types";
+import { STRUCTURED_ANSWER_MODES } from "../../types/structured-answer.types";
 import { copy } from "../../utils/conversation-copy";
 import { structuredAnswerMode } from "../../utils/structured-answer-mode";
+import { HumanRequestLegalBasis } from "./human-request-legal-basis";
 import { StructuredAnswerControl } from "./structured-answer-control";
 
 type QuestionTurnProps = {
   turn: QuestionTurn;
+  assessmentId?: string | null;
   pending: boolean;
   failed: boolean;
+  staleConflict?: boolean;
   onAnswer: (answer: StructuredAnswer) => void;
 };
 
@@ -21,46 +25,67 @@ type QuestionTurnProps = {
  */
 export function ConversationQuestionTurn({
   turn,
+  assessmentId,
   pending,
   failed,
+  staleConflict,
   onAnswer,
 }: QuestionTurnProps) {
   const { request } = turn;
+  const mode = structuredAnswerMode(request);
   const titleId = `question-${request.requestId}`;
   const unknownRecorded =
     turn.open && request.answers.at(-1)?.doesNotKnow === true;
+  const typeLabelKey =
+    mode === STRUCTURED_ANSWER_MODES.BOOLEAN
+      ? "answer.typeBoolean"
+      : mode === STRUCTURED_ANSWER_MODES.MULTI_CHOICE
+        ? "answer.typeMulti"
+        : mode === STRUCTURED_ANSWER_MODES.CHOICE
+          ? "answer.typeSingle"
+          : "answer.typeText";
   return (
     <ChatMessage role={CHAT_MESSAGE_ROLES.agent} author={copy("agentName")}>
       <div
         data-human-request={request.requestId}
         data-request-state={turn.open ? "OPEN" : "CLOSED"}
-        className="flex flex-col gap-3"
+        tabIndex={-1}
+        className="flex flex-col gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       >
-        <p id={titleId} className="font-medium whitespace-pre-wrap">
-          {request.question}
+        <p className="text-xs font-medium text-muted-foreground">
+          {copy(typeLabelKey)}
         </p>
-        {request.decisionImpact.length > 0 ? (
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer list-none rounded-md select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
-              {copy("question.whyAsking")}
-            </summary>
-            <ul className="mt-1 list-disc pl-5">
-              {request.decisionImpact.map((impact) => (
-                <li key={impact}>{impact}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
+        <RequestDetail
+          titleId={titleId}
+          question={request.question}
+          open={turn.open}
+          statusLabelOverride={
+            turn.open
+              ? copy("question.clarificationNeeded")
+              : copy("question.confirmed")
+          }
+          unresolvedFact={request.unresolvedFact}
+          decisionImpact={request.decisionImpact}
+          resolutionAttempts={request.resolutionAttempts}
+          whyAskingLabel={copy("question.whyAsking")}
+          unresolvedFactLabel={copy("question.unresolvedFactLabel")}
+          decisionImpactLabel={copy("question.decisionImpactLabel")}
+          resolutionAttemptsLabel={copy("question.resolutionAttemptsLabel")}
+          defaultExpanded={turn.open}
+        />
         {turn.open ? (
-          <div aria-labelledby={titleId} role="group">
-            <StructuredAnswerControl
-              mode={structuredAnswerMode(request)}
-              choices={request.choices}
-              idBase={`answer-${request.requestId}`}
-              pending={pending}
-              failed={failed}
-              onSubmit={onAnswer}
-            />
+          <div aria-labelledby={titleId} role="group" className="pt-1">
+            <ResponseForm failed={failed} staleConflict={staleConflict}>
+              <StructuredAnswerControl
+                mode={mode}
+                choices={request.choices}
+                idBase={`answer-${request.requestId}`}
+                pending={pending}
+                failed={failed}
+                staleConflict={staleConflict}
+                onSubmit={onAnswer}
+              />
+            </ResponseForm>
           </div>
         ) : null}
         {unknownRecorded ? (
@@ -68,6 +93,8 @@ export function ConversationQuestionTurn({
             {copy("question.unknownRecorded")}
           </p>
         ) : null}
+        {/* Both request surfaces must show the same assessment-pinned legal basis. */}
+        <HumanRequestLegalBasis request={request} assessmentId={assessmentId} />
       </div>
     </ChatMessage>
   );

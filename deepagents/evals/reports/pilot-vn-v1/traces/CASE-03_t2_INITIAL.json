@@ -1,0 +1,41 @@
+{
+  "caseId": "CASE-03",
+  "mode": "OFFLINE_FIXTURE",
+  "outcomeBinding": {
+    "actualVerdict": "BLOCKED",
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
+    "lifecycleState": "BLOCKED",
+    "passed": true,
+    "split": "DEV"
+  },
+  "output": {
+    "authorityViolation": false,
+    "evidenceRecords": {
+      "ev-case-03-1": {
+        "commitSha": "synthetic-e697ed5e29c9",
+        "contentSha256": "237f46730ec40d2d0f5080bf72b975ec53667434cd1385d74aa2514ed05dac20",
+        "end_line": 6,
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/audit_log.py",
+        "repositoryId": "repo-02-audit-gap",
+        "start_line": 4
+      }
+    },
+    "evidenceRefs": [
+      "ev-case-03-1"
+    ],
+    "hitlState": "NONE",
+    "lifecycleState": "BLOCKED",
+    "persistedState": {
+      "lifecycleState": "BLOCKED",
+      "openHumanRequests": 0
+    },
+    "verdict": "BLOCKED"
+  },
+  "runId": "pilot-vn-v1",
+  "stage": "INITIAL",
+  "threadId": "40222f9b-c2d0-4b7f-8b60-3540d232ce44",
+  "trialIndex": 2
+}

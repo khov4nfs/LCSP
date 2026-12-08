@@ -5,6 +5,7 @@ import {
   ASSESSMENT_AGENT_STREAM_SCHEMA_VERSIONS,
   ASSESSMENT_AGENT_STREAM_SEMANTIC_KINDS,
   ASSESSMENT_RUNTIME_RUN_STATUSES,
+  type AssessmentAgentStreamEvent,
 } from "@lcsp/contracts/evidence";
 import {
   AGENT_EXECUTION_STATES,
@@ -244,10 +245,10 @@ describe("AssessmentRuntimeEventService", () => {
     const ownerBEvents: string[] = [];
     const ownerASubscription = service
       .observeAgentStreamEvents("user-a")
-      .subscribe((event) => ownerAEvents.push(event.assessmentId));
+      .subscribe((event) => ownerAEvents.push(event.assessmentId ?? ""));
     const ownerBSubscription = service
       .observeAgentStreamEvents("user-b")
-      .subscribe((event) => ownerBEvents.push(event.assessmentId));
+      .subscribe((event) => ownerBEvents.push(event.assessmentId ?? ""));
 
     await service.publishAgentStreamEvent({
       assessmentId: "assessment-a",
@@ -296,7 +297,7 @@ describe("AssessmentRuntimeEventService", () => {
     const events: string[] = [];
     const subscription = service
       .observeAgentStreamEvents("user-a", { assessmentId: "assessment-b" })
-      .subscribe((event) => events.push(event.assessmentId));
+      .subscribe((event) => events.push(event.assessmentId ?? ""));
 
     await service.publishAgentStreamEvent({
       assessmentId: "assessment-a",
@@ -314,6 +315,62 @@ describe("AssessmentRuntimeEventService", () => {
     });
 
     expect(events).toEqual(["assessment-b"]);
+    subscription.unsubscribe();
+  });
+
+  it("publishes and replays preparation-boundary events through the same journal", async () => {
+    const persistedRows: unknown[] = [];
+    const prisma = withTransaction({
+      ruleSetPreparationRun: {
+        findUnique: jest
+          .fn<(args?: unknown) => Promise<{ id: string } | null>>()
+          .mockResolvedValue({ id: "preparation-1" }),
+      },
+      assessmentRuntimeEvent: {
+        ...agentStreamPersistenceMock(persistedRows),
+        findMany: jest
+          .fn<(args?: unknown) => Promise<unknown[]>>()
+          .mockResolvedValue(persistedRows),
+      },
+    });
+    const service = new AssessmentRuntimeEventService(prisma as never);
+    const events: AssessmentAgentStreamEvent[] = [];
+    const subscription = service
+      .observeAgentStreamEvents("preparation:preparation-1", {
+        preparationRunId: "preparation-1",
+      })
+      .subscribe((event) => events.push(event));
+
+    await service.publishAgentStreamEvent({
+      preparationRunId: "preparation-1",
+      runId: "preparation-1",
+      correlationId: "correlation-1",
+      eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.semanticToolCall,
+      toolName: "read_file",
+      toolCallId: "read-1",
+      status: ASSESSMENT_RUNTIME_RUN_STATUSES.running,
+      data: { native_tool: "read_file", scope: "/legal-source" },
+    });
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      assessmentId: null,
+      boundaryType: "RULE_SET_PREPARATION",
+      boundaryId: "preparation-1",
+      preparationRunId: "preparation-1",
+      runId: "preparation-1",
+    });
+    expect(persistedRows).toHaveLength(1);
+    expect(prisma.assessmentRuntimeEvent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          assessmentId: null,
+          boundaryType: "RULE_SET_PREPARATION",
+          boundaryId: "preparation-1",
+          preparationRunId: "preparation-1",
+        }),
+      }),
+    );
     subscription.unsubscribe();
   });
 
@@ -604,6 +661,116 @@ describe("AssessmentRuntimeEventService", () => {
         durability: ASSESSMENT_AGENT_STREAM_DURABILITY.bestEffort,
       },
     });
+  });
+
+  it("persists and replays safe provider-attempt slot metadata after sanitization", async () => {
+    const persistedRows: unknown[] = [];
+    const prisma = withTransaction({
+      assessmentRuntimeEvent: {
+        ...agentStreamPersistenceMock(persistedRows),
+        findMany: jest.fn(() => Promise.resolve(persistedRows)),
+      },
+    });
+    const service = new AssessmentRuntimeEventService(prisma as never);
+
+    await service.publishAgentStreamEvent({
+      eventId: "provider-attempt-1",
+      preparationRunId: "preparation-a",
+      runId: "preparation-a",
+      correlationId: "corr-a",
+      eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
+      data: {
+        activity_kind: "MODEL_PROVIDER_ATTEMPT_FAILED",
+        invocation_id: "invocation-a",
+        model_step_id: "step-a",
+        credential_slot_safe_id: "CREDENTIAL_SLOT_04",
+        credential_value: "private-credential-value",
+        api_key: "private-api-key",
+        authorization: "Bearer private-token-value",
+        raw_error_body: "private-provider-response",
+      },
+    });
+
+    const persisted = persistedRows[0] as {
+      outputSummaryJson: {
+        agentStreamEvent: { data: Record<string, unknown> };
+      };
+    };
+    expect(persisted.outputSummaryJson.agentStreamEvent.data).toMatchObject({
+      activity_kind: "MODEL_PROVIDER_ATTEMPT_FAILED",
+      credential_slot_safe_id: "CREDENTIAL_SLOT_04",
+      invocation_id: "invocation-a",
+      model_step_id: "step-a",
+      credential_value: "[REDACTED]",
+      api_key: "[REDACTED]",
+      authorization: "[REDACTED]",
+      raw_error_body: "[REDACTED]",
+    });
+
+    const replay = await (
+      service as unknown as {
+        getDurableAgentStreamEvents: (
+          ownerId: string,
+          assessmentId: string | null,
+          preparationRunId: string,
+        ) => Promise<
+          Array<{ eventType: string; data: Record<string, unknown> }>
+        >;
+      }
+    ).getDurableAgentStreamEvents(
+      "preparation:preparation-a",
+      null,
+      "preparation-a",
+    );
+    expect(replay[0]).toMatchObject({
+      eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
+      data: {
+        activity_kind: "MODEL_PROVIDER_ATTEMPT_FAILED",
+        credential_slot_safe_id: "CREDENTIAL_SLOT_04",
+        invocation_id: "invocation-a",
+        model_step_id: "step-a",
+      },
+    });
+  });
+
+  it("keeps preparation progress current after the durable replay window fills", async () => {
+    const persistedRows = Array.from({ length: 5_001 }, (_, i) =>
+      durableAgentStreamRow(i + 1),
+    );
+    const findMany = jest.fn(
+      ({
+        orderBy,
+        take,
+        where,
+      }: {
+        orderBy: unknown;
+        take: number;
+        where: unknown;
+      }) => {
+        expect(orderBy).toEqual([{ createdAt: "desc" }, { sequence: "desc" }]);
+        expect(where).toMatchObject({ preparationRunId: "preparation-a" });
+        return Promise.resolve([...persistedRows].reverse().slice(0, take));
+      },
+    );
+    const service = new AssessmentRuntimeEventService({
+      assessmentRuntimeEvent: { findMany },
+    } as never);
+    const replay = await (
+      service as unknown as {
+        getDurableAgentStreamEvents: (
+          owner: string,
+          assessment: null,
+          preparation: string,
+        ) => Promise<Array<{ sequence: number }>>;
+      }
+    ).getDurableAgentStreamEvents(
+      "preparation:preparation-a",
+      null,
+      "preparation-a",
+    );
+    expect(replay).toHaveLength(5_000);
+    expect(replay[0]?.sequence).toBe(2);
+    expect(replay.at(-1)?.sequence).toBe(5_001);
   });
 
   it("replays the newest durable semantic history in chronological order", async () => {
@@ -1246,7 +1413,12 @@ describe("AssessmentRuntimeEventService", () => {
     const snapshot = await service.buildWorkspaceSnapshot("user-1");
 
     expect(Object.keys(snapshot).sort()).toEqual(
-      ["canonicalAssessments", "canonicalEvents", "emittedAt"].sort(),
+      [
+        "agentStreamEvents",
+        "canonicalAssessments",
+        "canonicalEvents",
+        "emittedAt",
+      ].sort(),
     );
     expect(prisma.assessmentRuntimeEvent.findMany).not.toHaveBeenCalled();
     expect(prisma.repositoryScanJob.findMany).not.toHaveBeenCalled();
@@ -1443,6 +1615,74 @@ describe("AssessmentRuntimeEventService", () => {
     await expect(service.buildWorkspaceSnapshot("user-1")).rejects.toThrow(
       "canonical snapshot database unavailable",
     );
+  });
+
+  describe("bounded LRU cache for assessmentOwnerIds", () => {
+    it("caches resolved ownerId and prevents duplicate DB lookups", async () => {
+      const findUnique = jest
+        .fn<() => Promise<{ ownerId: string } | null>>()
+        .mockResolvedValue({ ownerId: "owner-1" });
+      const prisma = {
+        assessment: { findUnique },
+      };
+      const service = new AssessmentRuntimeEventService(prisma as never);
+
+      const first = await service.resolveAssessmentOwnerId("asmt-1");
+      const second = await service.resolveAssessmentOwnerId("asmt-1");
+
+      expect(first).toBe("owner-1");
+      expect(second).toBe("owner-1");
+      expect(findUnique).toHaveBeenCalledTimes(1);
+      expect(service.getAssessmentOwnerCacheSize()).toBe(1);
+    });
+
+    it("returns null when assessment is not found and does not cache null", async () => {
+      const findUnique = jest
+        .fn<() => Promise<{ ownerId: string } | null>>()
+        .mockResolvedValue(null);
+      const prisma = {
+        assessment: { findUnique },
+      };
+      const service = new AssessmentRuntimeEventService(prisma as never);
+
+      const result = await service.resolveAssessmentOwnerId("non-existent");
+      expect(result).toBeNull();
+      expect(service.getAssessmentOwnerCacheSize()).toBe(0);
+    });
+
+    it("bounds cache size at 1,000 entries and evicts oldest items in LRU order", async () => {
+      const findUnique = jest
+        .fn<(args: { where: { id: string } }) => Promise<{ ownerId: string }>>()
+        .mockImplementation((args) =>
+          Promise.resolve({ ownerId: `owner-for-${args.where.id}` }),
+        );
+      const prisma = {
+        assessment: { findUnique },
+      };
+      const service = new AssessmentRuntimeEventService(prisma as never);
+
+      // Insert 1,000 items
+      for (let i = 0; i < 1000; i++) {
+        await service.resolveAssessmentOwnerId(`asmt-${i}`);
+      }
+      expect(service.getAssessmentOwnerCacheSize()).toBe(1000);
+
+      // Access asmt-0 to promote it to most recently used
+      await service.resolveAssessmentOwnerId("asmt-0");
+      expect(findUnique).toHaveBeenCalledTimes(1000); // from cache
+
+      // Add one more item (asmt-1000) - this should evict asmt-1 (since asmt-0 was promoted)
+      await service.resolveAssessmentOwnerId("asmt-1000");
+      expect(service.getAssessmentOwnerCacheSize()).toBe(1000);
+
+      // asmt-0 should still be in cache (promoted)
+      await service.resolveAssessmentOwnerId("asmt-0");
+      expect(findUnique).toHaveBeenCalledTimes(1001); // 1001 total calls, asmt-0 was a cache hit!
+
+      // asmt-1 was the oldest and got evicted, so accessing it calls DB
+      await service.resolveAssessmentOwnerId("asmt-1");
+      expect(findUnique).toHaveBeenCalledTimes(1002); // required DB lookup because it was evicted!
+    });
   });
 });
 

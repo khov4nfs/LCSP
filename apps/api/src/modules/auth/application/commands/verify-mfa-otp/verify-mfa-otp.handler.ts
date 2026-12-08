@@ -2,17 +2,21 @@ import { AUDIT_DECISIONS } from "@lcsp/contracts/audit";
 import {
   AUTH_ERROR_CODES,
   AUTH_LEGACY_AUDIT_EVENT_TYPES,
+  REQUIRED_ACTIONS,
 } from "@lcsp/contracts/auth";
 import { Inject, Logger } from "@nestjs/common";
 
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 
-import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { MfaRateLimit } from "../../../domain/entities/mfa-rate-limit.entity.ts";
+import { authFailure } from "../../errors/auth-application.error.ts";
 import {
-  decryptMfaSecret,
+  unconsumeTotpOtp,
   verifyTotpOtp,
-} from "../../../infrastructure/security/security.utils.ts";
+} from "../../../../../platform/security/totp.utils.js";
+import {
+  AUTH_MFA_SECRET_CIPHER,
+  type MfaSecretCipher,
+} from "../../ports/security/mfa-secret-cipher.port.ts";
 import type { VerifyMfaOtpSuccess } from "../../contracts/auth/mfa.contract.ts";
 import {
   AUTH_MFA_ENROLLMENT_REPOSITORY,
@@ -26,13 +30,17 @@ import {
   type SessionRepository,
   type UserRepository,
 } from "../../ports/persistence/index.ts";
+import {
+  AUTH_MFA_LIFECYCLE_PERSISTENCE,
+  MFA_PROOF_TYPES,
+  type MfaLifecyclePersistence,
+  type MfaProofCommitResult,
+} from "../../ports/persistence/mfa-lifecycle.persistence.ts";
 import { AuthSupportService } from "../../services/auth/auth-support.service.ts";
 import { VerifyMfaOtpCommand } from "./verify-mfa-otp.command.ts";
 
 const MFA_RATE_LIMIT = 5;
 const MFA_LOCK_WINDOW_MS = 15 * 60_000;
-// ±1 TOTP step (30s) plus clock-skew slack; anything older can never be replayed.
-const OTP_USED_RETENTION_MS = 5 * 60_000;
 
 /**
  * Handles verifying TOTP time-based one-time password (OTP) during sign-in elevation.
@@ -61,13 +69,33 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
     private readonly mfaRateLimits: MfaRateLimitRepository,
     @Inject(AUTH_MFA_OTP_USED_REPOSITORY)
     private readonly mfaOtpUsed: MfaOtpUsedRepository,
+    @Inject(AUTH_MFA_SECRET_CIPHER)
+    private readonly cipher: MfaSecretCipher,
+    @Inject(AUTH_MFA_LIFECYCLE_PERSISTENCE)
+    private readonly lifecycle: MfaLifecyclePersistence,
   ) {}
 
   /**
-   * Executes TOTP OTP verification.
+   * Business purpose: Verify time-based one-time password (OTP) and elevate the session to MFA-verified.
    *
-   * @param command - Contains sessionToken, otp code, and request correlation metadata.
-   * @returns Success response with correlation ID.
+   * Business rules:
+   * - Session must be active and unexpired.
+   * - Must not exceed failed attempt rate limits (5 attempts per 15 minutes).
+   * - TOTP secret must be decryptable and OTP must match with clock skew tolerance (+/- 1 step).
+   * - Replayed OTPs within the replay protection window must be rejected.
+   * - On success, elevates session MFA status and records audit atomically.
+   *
+   * Execution flow:
+   * 1. Validate session and rate limit status.
+   * 2. Decrypt secret; if undecryptable, reject with retryRecovery required action.
+   * 3. Verify OTP against current time; check replay protection.
+   * 4. Atomically commit proof, session elevation, and audit via lifecycle persistence.
+   *
+   * Failure cases:
+   * - Invalid session, rate-limited lockout, undecryptable secret, or wrong OTP rejects elevation and increments failure counters.
+   *
+   * Side effects:
+   * - Consumes OTP token, elevates session, records security audit events.
    */
   async execute(command: VerifyMfaOtpCommand): Promise<VerifyMfaOtpSuccess> {
     const { sessionToken, otp, requestMeta } = command;
@@ -81,12 +109,15 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
       sessionToken,
     );
     if (!session) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.sessionInvalid, correlationId);
     }
 
     const enrollment = await mfaEnrollments.findByUserId(session.userId);
-    if (!enrollment) {
-      throw problemException(AUTH_ERROR_CODES.mfaInvalid, correlationId);
+    const candidate = session.candidateMfaEnrollment;
+    const targetEncryptedSecret =
+      candidate?.encryptedSecret ?? enrollment?.encryptedSecret;
+    if (!targetEncryptedSecret) {
+      throw authFailure(AUTH_ERROR_CODES.mfaInvalid, correlationId);
     }
 
     const now = this.support.now();
@@ -100,7 +131,7 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
         reason_code: AUTH_ERROR_CODES.mfaRateLimited,
         correlationId: correlationId,
       });
-      throw problemException(AUTH_ERROR_CODES.mfaRateLimited, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.mfaRateLimited, correlationId);
     }
 
     const alreadyUsed = await mfaOtpUsed.isUsed(session.userId, otp);
@@ -111,12 +142,12 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
         correlationId,
         "replayed",
       );
-      throw problemException(AUTH_ERROR_CODES.mfaInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.mfaInvalid, correlationId);
     }
 
     let plaintextSecret: string;
     try {
-      plaintextSecret = decryptMfaSecret(enrollment.encryptedSecret);
+      plaintextSecret = this.cipher.decrypt(targetEncryptedSecret);
     } catch {
       await this.recordFailedAttempt(
         session.userId,
@@ -124,7 +155,9 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
         correlationId,
         "decrypt_error",
       );
-      throw problemException(AUTH_ERROR_CODES.mfaRequired, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.mfaInvalid, correlationId, {
+        requiredAction: REQUIRED_ACTIONS.retryRecovery,
+      });
     }
 
     const valid = verifyTotpOtp(plaintextSecret, otp, now);
@@ -135,46 +168,41 @@ export class VerifyMfaOtpHandler implements ICommandHandler<VerifyMfaOtpCommand>
         correlationId,
         "invalid",
       );
-      throw problemException(AUTH_ERROR_CODES.mfaInvalid, correlationId);
+      throw authFailure(AUTH_ERROR_CODES.mfaInvalid, correlationId);
     }
 
-    const claimed = await mfaOtpUsed.tryMarkUsed(session.userId, otp);
-    if (!claimed) {
-      // Lost a concurrent race to consume this exact code — treat as replay.
-      await this.recordFailedAttempt(
-        session.userId,
+    let proofResult: MfaProofCommitResult;
+    try {
+      proofResult = await this.lifecycle.verifyProof({
+        userId: session.userId,
+        sessionId: session.id,
+        expectedEncryptedSecret: targetEncryptedSecret,
         now,
         correlationId,
-        "replayed",
-      );
-      throw problemException(AUTH_ERROR_CODES.mfaInvalid, correlationId);
+        proof: { kind: MFA_PROOF_TYPES.otp, otp },
+        candidate,
+      });
+    } catch (error) {
+      // Invariant: If database transaction fails and rolls back (e.g. audit failure),
+      // unmark the consumed in-memory time-step so legitimate client retry can succeed.
+      unconsumeTotpOtp(plaintextSecret, now);
+      throw error;
     }
-    await mfaOtpUsed.pruneOlderThan(now - OTP_USED_RETENTION_MS);
-
-    enrollment.verifiedAt = now;
-    await mfaEnrollments.save(enrollment);
-    session.markMfaVerified(now);
-    session.markSensitiveActionVerified(now);
-    await sessions.save(session);
-
-    const user = await users.findById(session.userId);
-    if (!user) {
-      throw problemException(AUTH_ERROR_CODES.sessionInvalid, correlationId);
+    if (!proofResult.ok) {
+      if (proofResult.code === AUTH_ERROR_CODES.mfaInvalid) {
+        await this.recordFailedAttempt(
+          session.userId,
+          now,
+          correlationId,
+          "replayed",
+        );
+      }
+      throw authFailure(proofResult.code, correlationId, {
+        ...(proofResult.code === AUTH_ERROR_CODES.mfaEnrollmentExpired
+          ? { requiredAction: REQUIRED_ACTIONS.restartEnrollment }
+          : {}),
+      });
     }
-    user.mfaRequired = true;
-    await users.save(user);
-
-    const existingRateLimit =
-      rateLimit ?? new MfaRateLimit({ userId: session.userId });
-    existingRateLimit.clearOnSuccess();
-    await mfaRateLimits.save(existingRateLimit);
-
-    await this.support.recordAudit({
-      event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.mfaVerified,
-      actor_id: session.userId,
-      decision: AUDIT_DECISIONS.allow,
-      correlationId: correlationId,
-    });
 
     return { ok: true, correlationId: correlationId };
   }

@@ -1,84 +1,114 @@
 "use client";
-
 import { useState } from "react";
+import { DownloadIcon, FilterIcon, RotateCwIcon, XIcon } from "lucide-react";
 import {
   BILLING_ADMIN_GATEWAYS,
   BILLING_ADMIN_PAYMENT_FILTERS,
-  BILLING_ADMIN_PERIODS,
   BILLING_ORDER_STATUSES,
-  PAYMENT_RECONCILIATION_STATUSES,
-} from "@lcsp/contracts/billing";
-import type {
-  BillingAdminGateway,
-  BillingAdminPaymentFilter,
-  BillingAdminPaymentRow,
-  BillingAdminPeriod,
+  type BillingAdminPaymentRow,
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Spinner } from "@/components/ui/spinner";
+import { LoadingText } from "@/components/atoms/loading-text";
+import { resolveAppMessage, formatAppMessage } from "@/lib/i18n";
+import { getAppLocaleSnapshot } from "@/lib/locale";
+import { useAdminBillingQuery } from "@/lib/api/admin-billing-queries";
+import { fetchAdminBillingExport } from "@/lib/api/admin-billing-client";
 import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { AdminPagination } from "../molecules/admin-pagination";
-import { AdminBillingMetricCard } from "../molecules/admin-billing-metric-card";
-import { AdminBillingTrendCard } from "../molecules/admin-billing-trend-card";
-import {
-  BILLING_ADMIN_FILTER_OPTIONS,
-  BILLING_ADMIN_GATEWAY_OPTIONS,
   BILLING_ADMIN_PAGE_SIZE,
   BILLING_ADMIN_PERIOD_OPTIONS,
   BILLING_ADMIN_STATUS_LABEL_KEYS,
+  BILLING_ADMIN_VIEWS,
 } from "../../config/billing-admin.config";
-import {
-  fetchAdminBillingExport,
-  type AdminBillingQuery,
-} from "@/lib/api/admin-billing-client";
-import { useAdminBillingQuery } from "@/lib/api/admin-billing-queries";
-import { resolveAppMessage } from "@/lib/i18n";
-import { getAppLocaleSnapshot } from "@/lib/locale";
+import { useAdminBillingNavigation } from "../../hooks/use-admin-billing-navigation";
+import { billingPaymentSuccessRate } from "../../utils/admin-billing-presentation";
+import { formatAdminMoneyVnd } from "../../utils/admin-number-format";
+import { escapeBillingCsvValue } from "../../utils/admin-billing-navigation";
+import { AdminBillingFilterSelect } from "../molecules/admin-billing-filter-select";
+import { AdminBillingMetricCard } from "../molecules/admin-billing-metric-card";
+import { AdminBillingTrendCard } from "../molecules/admin-billing-trend-card";
+import { AdminPagination } from "../molecules/admin-pagination";
+import { AdminPaymentTable } from "./admin-payment-table";
+import { PaymentInvestigationDialog } from "./payment-investigation-dialog";
+import { AdminBillingFiltersDialog } from "./admin-billing-filters-dialog";
 
-const NEEDS_REVIEW_STATUSES = [
-  PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
-  PAYMENT_RECONCILIATION_STATUSES.AMOUNT_MISMATCH,
-  PAYMENT_RECONCILIATION_STATUSES.NEEDS_REVIEW,
-] as const;
-
+/**
+ * Business purpose: Provide a compact Admin overview and a separate searchable transaction workbench.
+ * Business rules:
+ * - Restore validated URL state before querying; filters/search/pagination are server-owned and preserved on navigation.
+ * - Summary metrics follow the report period; list filters affect only transactions and the complete export.
+ * Execution flow:
+ * 1. Restore report navigation and load the authorized dashboard.
+ * 2. Show overview or paginated payments, stage filters in a modal, and open read-only payment details.
+ * Failure cases:
+ * - Query/export failures show localized feedback without invented totals or financial changes.
+ * Side effects:
+ * - Read-only API requests, browser history and inert CSV download only; no wallet mutations.
+ */
 export function AdminBillingPage() {
-  const [period, setPeriod] = useState<BillingAdminPeriod>(
-    BILLING_ADMIN_PERIODS.mtd,
-  );
-  const [status, setStatus] = useState<BillingAdminPaymentFilter>(
-    BILLING_ADMIN_PAYMENT_FILTERS.all,
-  );
-  const [gateway, setGateway] = useState<BillingAdminGateway>(
-    BILLING_ADMIN_GATEWAYS.sepay,
-  );
-  const [page, setPage] = useState(1);
+  const { selection, navigate, ready } = useAdminBillingNavigation();
+  const { period, status, gateway, search, page, view } = selection;
   const [selectedPayment, setSelectedPayment] =
     useState<BillingAdminPaymentRow | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
-  const query: AdminBillingQuery = {
-    period,
-    status,
-    gateway,
-    page,
-    pageSize: BILLING_ADMIN_PAGE_SIZE,
-  };
-  const { data, isLoading, isError, refetch } = useAdminBillingQuery(query);
+  const { data, isLoading, isError, isFetching, refetch } =
+    useAdminBillingQuery(
+      {
+        period,
+        status,
+        gateway,
+        search,
+        page,
+        pageSize: BILLING_ADMIN_PAGE_SIZE,
+      },
+      ready,
+    );
   const dashboard = isError ? undefined : data;
   const message = (key: string) => resolveAppMessage(key as MessageKey);
   const formatVnd = (amount: string | undefined) =>
-    amount === undefined
-      ? "\u2014"
-      : `\u20ab${new Intl.NumberFormat(getAppLocaleSnapshot()).format(BigInt(amount))}`;
-
+    // Why: Admin monetary amounts display 2 fractional digits consistently across Billing views.
+    formatAdminMoneyVnd(amount, getAppLocaleSnapshot());
+  const filtered =
+    status !== BILLING_ADMIN_PAYMENT_FILTERS.all ||
+    gateway !== BILLING_ADMIN_GATEWAYS.all ||
+    Boolean(search);
+  /**
+   * Business purpose: Open the exact unresolved payment population represented by the overview KPI.
+   * Business rules:
+   * - Clear account/gateway filters, preserve the period, and reset pagination to match the global KPI scope.
+   * Execution flow:
+   * 1. Navigate to Transactions with the canonical attention group and empty search.
+   * Failure cases:
+   * - Backend query errors keep their retry UI; no payments are changed.
+   * Side effects:
+   * - URL/history and read-only query changes.
+   */
+  function showAttentionPayments() {
+    navigate({
+      view: BILLING_ADMIN_VIEWS.transactions,
+      status: BILLING_ADMIN_PAYMENT_FILTERS.needsAttention,
+      gateway: BILLING_ADMIN_GATEWAYS.all,
+      search: "",
+      page: 1,
+    });
+  }
+  /**
+   * Business purpose: Download the complete filtered payment report as spreadsheet-safe text.
+   * Business rules:
+   * - Reuse the applied period, search and filters; financial amounts remain exact integer strings.
+   * Execution flow:
+   * 1. Load authorized export rows and serialize quoted, formula-neutralized cells.
+   * 2. Start a CSV download and release its object URL.
+   * Failure cases:
+   * - Failed requests display localized feedback and always clear the exporting state.
+   * Side effects:
+   * - Read-only API request and client download; no payment or wallet mutation.
+   */
   async function exportReport() {
     setIsExporting(true);
     setExportFailed(false);
@@ -87,6 +117,7 @@ export function AdminBillingPage() {
         period,
         status,
         gateway,
+        search,
       });
       const rows = report.items;
 
@@ -98,18 +129,23 @@ export function AdminBillingPage() {
         message("pages.admin.billing.columns.gateway"),
         message("pages.admin.billing.columns.webhook"),
         message("pages.admin.billing.columns.status"),
+        message("pages.admin.billing.columns.receivedUtc"),
       ];
       const csvRows = rows.map((item) => [
         item.order?.paymentCode ?? item.providerTransactionId,
-        item.account?.email ?? "",
+        // Preserve the same account identity in exports without dropping its email.
+        item.account?.displayName?.trim()
+          ? `${item.account.displayName.trim()} · ${item.account.email}`
+          : (item.account?.email ?? ""),
         item.amountVnd,
         item.order?.creditUnits ?? "",
         item.provider,
         item.reconciliationStatus,
         item.order?.status ?? "",
+        item.receivedAt,
       ]);
       const csv = [columns, ...csvRows]
-        .map((row) => row.map(escapeCsvValue).join(","))
+        .map((row) => row.map(escapeBillingCsvValue).join(","))
         .join("\r\n");
       const url = URL.createObjectURL(
         new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }),
@@ -128,391 +164,352 @@ export function AdminBillingPage() {
 
   return (
     <div
-      className="space-y-0"
+      className="space-y-6"
       data-testid="admin-billing-page"
       data-figma-node="1320:2"
     >
       <header>
-        <h1 className="text-[32px] leading-9 font-semibold tracking-tight text-foreground">
+        <h1 className="text-3xl font-semibold tracking-tight">
           {message("pages.admin.billing.title")}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {message("pages.admin.billing.description")}
-        </p>
       </header>
-
-      <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-3">
-          <label className="sr-only" htmlFor="billing-period">
-            {message("pages.admin.billing.periodAria")}
-          </label>
-          <select
-            id="billing-period"
-            aria-label={message("pages.admin.billing.periodAria")}
-            className="h-12 w-54 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
-            value={period}
-            onChange={(event) => {
-              setPeriod(event.currentTarget.value as BillingAdminPeriod);
-              setPage(1);
-            }}
-          >
-            {BILLING_ADMIN_PERIOD_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="billing-status">
-            {message("pages.admin.billing.statusAria")}
-          </label>
-          <select
-            id="billing-status"
-            aria-label={message("pages.admin.billing.statusAria")}
-            className="h-12 w-46 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.currentTarget.value as BillingAdminPaymentFilter);
-              setPage(1);
-            }}
-          >
-            {BILLING_ADMIN_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
-
-          <label className="sr-only" htmlFor="billing-gateway">
-            {message("pages.admin.billing.gatewayAria")}
-          </label>
-          <select
-            id="billing-gateway"
-            aria-label={message("pages.admin.billing.gatewayAria")}
-            className="h-12 w-54 rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground"
-            value={gateway}
-            onChange={(event) => {
-              setGateway(event.currentTarget.value as BillingAdminGateway);
-              setPage(1);
-            }}
-          >
-            {BILLING_ADMIN_GATEWAY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {message(option.labelKey)}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Keep all report controls together; the title no longer reserves a separate reload row. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <AdminBillingFilterSelect
+          id="billing-period"
+          className="w-44 data-[size=default]:h-10"
+          ariaLabel={message("pages.admin.billing.periodAria")}
+          value={period}
+          options={BILLING_ADMIN_PERIOD_OPTIONS.map((option) => ({
+            value: option.value,
+            label: message(option.labelKey),
+          }))}
+          onValueChange={(next) => navigate({ period: next, page: 1 })}
+        />
+        {dashboard?.periodFrom && dashboard.periodTo ? (
+          <span className="order-last w-full text-sm tabular-nums text-muted-foreground sm:order-none sm:w-auto">
+            {dashboard.periodFrom.slice(0, 10)} —{" "}
+            {dashboard.periodTo.slice(0, 10)} · UTC
+          </span>
+        ) : null}
         <Button
-          className="h-12 px-6"
-          disabled={isLoading || isError || !dashboard || isExporting}
-          onClick={() => void exportReport()}
+          className="ml-auto"
+          variant="outline"
+          disabled={!ready || isFetching}
+          onClick={() => void refetch()}
         >
-          {message(
-            isExporting
-              ? "pages.admin.billing.exporting"
-              : "pages.admin.billing.exportReport",
-          )}
+          <RotateCwIcon
+            className={isFetching ? "size-4 animate-spin" : "size-4"}
+            aria-hidden="true"
+          />
+          {message("pages.admin.billing.reload")}
         </Button>
       </div>
-
       {isError ? (
-        <Alert variant="destructive" role="alert">
+        <Alert variant="destructive">
           <AlertTitle>{message("pages.admin.billing.errorTitle")}</AlertTitle>
-          <AlertDescription className="flex items-center justify-between">
-            <span>{message("pages.admin.billing.errorDescription")}</span>
+          <AlertDescription>
+            {message("pages.admin.billing.errorDescription")}
             <Button variant="outline" size="sm" onClick={() => void refetch()}>
               {message("pages.admin.billing.retry")}
             </Button>
           </AlertDescription>
         </Alert>
       ) : null}
-      {exportFailed ? (
-        <p className="text-sm text-destructive" role="alert">
-          {message("pages.admin.billing.exportError")}
-        </p>
-      ) : null}
-
-      <section
-        aria-label={message("pages.admin.billing.title")}
-        className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 xl:gap-8"
+      <Tabs
+        value={view}
+        onValueChange={(next) => navigate({ view: next as typeof view })}
       >
-        <AdminBillingMetricCard
-          label={message("pages.admin.billing.metrics.settledTopUps")}
-          value={
-            dashboard ? formatVnd(dashboard.summary.settledTopUpVnd) : undefined
-          }
-          subtitle={message("pages.admin.billing.metrics.topUpSubtitle")}
-          isLoading={isLoading}
-        />
-        <AdminBillingMetricCard
-          label={message("pages.admin.billing.metrics.pendingReconciliation")}
-          value={
-            dashboard
-              ? `${dashboard.summary.pendingReconciliationCount} ${message("pages.admin.billing.metrics.eventSuffix")}`
-              : undefined
-          }
-          subtitle={message("pages.admin.billing.status.needsReview")}
-          isLoading={isLoading}
-        />
-        <AdminBillingMetricCard
-          label={message("pages.admin.billing.metrics.duplicates")}
-          value={
-            dashboard
-              ? `${dashboard.summary.duplicatePaymentCount} ${message("pages.admin.billing.metrics.eventSuffix")}`
-              : undefined
-          }
-          subtitle={message("pages.admin.billing.status.duplicate")}
-          isLoading={isLoading}
-        />
-      </section>
-
-      <section
-        aria-label={message("pages.admin.billing.trend.title")}
-        className="mt-9 grid grid-cols-1 gap-5 xl:gap-7"
-      >
-        <div>
+        <TabsList>
+          <TabsTrigger value={BILLING_ADMIN_VIEWS.overview}>
+            {message("pages.admin.billing.overviewTab")}
+          </TabsTrigger>
+          <TabsTrigger value={BILLING_ADMIN_VIEWS.transactions}>
+            {message("pages.admin.billing.transactionsTab")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value={BILLING_ADMIN_VIEWS.overview}
+          className="space-y-5 pt-4"
+        >
+          <div className="grid items-stretch gap-4 lg:grid-cols-3">
+            <AdminBillingMetricCard
+              label={message("pages.admin.billing.metrics.settledTopUps")}
+              value={
+                dashboard
+                  ? formatVnd(dashboard.summary.settledTopUpVnd)
+                  : undefined
+              }
+              subtitle={message("pages.admin.billing.metrics.topUpSubtitle")}
+              isLoading={isLoading}
+            />
+            {/* A native button avoids ghost-button opacity flattening the nested KPI on hover. */}
+            <button
+              type="button"
+              className="group h-full w-full cursor-pointer rounded-xl text-left outline-none transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-50"
+              aria-label={message("pages.admin.billing.viewAttention")}
+              disabled={!dashboard || isLoading}
+              onClick={showAttentionPayments}
+            >
+              <AdminBillingMetricCard
+                className={
+                  dashboard && dashboard.summary.pendingReconciliationCount > 0
+                    ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 [&_span]:text-inherit"
+                    : "group-hover:border-primary/40"
+                }
+                label={message(
+                  "pages.admin.billing.metrics.pendingReconciliation",
+                )}
+                value={dashboard?.summary.pendingReconciliationCount}
+                subtitle={formatAppMessage(
+                  "pages.admin.billing.metrics.pendingAmount",
+                  {
+                    amount: formatVnd(
+                      dashboard?.summary.pendingReconciliationAmountVnd,
+                    ),
+                  },
+                )}
+                isLoading={isLoading}
+              />
+            </button>
+            <AdminBillingMetricCard
+              label={message("pages.admin.billing.metrics.successRate")}
+              explanation={message(
+                "pages.admin.billing.metrics.successExplanation",
+              )}
+              value={
+                dashboard
+                  ? billingPaymentSuccessRate(
+                      dashboard.summary.successfulPaymentCount,
+                      dashboard.summary.processedPaymentCount,
+                    )
+                  : undefined
+              }
+              subtitle={
+                dashboard?.summary.processedPaymentCount === undefined ||
+                dashboard.summary.successfulPaymentCount === undefined
+                  ? message("pages.admin.billing.metrics.successUnknown")
+                  : dashboard.summary.processedPaymentCount === 0
+                    ? message("pages.admin.billing.metrics.successEmpty")
+                    : formatAppMessage(
+                        "pages.admin.billing.metrics.successCohort",
+                        {
+                          successful: new Intl.NumberFormat(
+                            getAppLocaleSnapshot(),
+                          ).format(dashboard.summary.successfulPaymentCount),
+                          processed: new Intl.NumberFormat(
+                            getAppLocaleSnapshot(),
+                          ).format(dashboard.summary.processedPaymentCount),
+                        },
+                      )
+              }
+              isLoading={isLoading}
+            />
+          </div>
           {dashboard ? (
             <AdminBillingTrendCard
               trend={dashboard.summary.settledTopUpTrend}
             />
-          ) : (
-            <div className="min-h-53 rounded-xl border border-border bg-card p-4" />
-          )}
-        </div>
-      </section>
-
-      <section className="mt-9 min-h-70 overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-        {isError ? null : !isLoading && dashboard?.items.length === 0 ? (
-          <div className="p-10 text-center" data-testid="admin-billing-empty">
-            <h2 className="font-medium text-foreground">
-              {message("pages.admin.billing.emptyTitle")}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {message("pages.admin.billing.emptyDescription")}
-            </p>
-          </div>
-        ) : null}
-
-        {dashboard && dashboard.items.length > 0 ? (
-          <div className="overflow-x-auto px-3 pt-2">
-            <table
-              aria-label={message("pages.admin.billing.tableAria")}
-              className="w-full min-w-190 table-fixed text-left text-sm"
-            >
-              <colgroup>
-                <col style={{ width: "14.92%" }} />
-                <col style={{ width: "14%" }} />
-                <col style={{ width: "11.14%" }} />
-                <col style={{ width: "11.4%" }} />
-                <col style={{ width: "13.02%" }} />
-                <col style={{ width: "14.32%" }} />
-                <col style={{ width: "11.72%" }} />
-                <col style={{ width: "9.48%" }} />
-              </colgroup>
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.order")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.customer")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.amount")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.credits")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.gateway")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.webhook")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.status")}
-                  </th>
-                  <th className="px-2 py-3 font-medium">
-                    {message("pages.admin.billing.columns.action")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {dashboard.items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="whitespace-nowrap px-2 py-4">
-                      <div className="font-medium text-foreground">
-                        {item.order?.paymentCode ??
-                          message("pages.admin.billing.unknownOrder")}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-4 text-muted-foreground">
-                      {item.account?.email ??
-                        message("pages.admin.billing.unknownAccount")}
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-4 text-muted-foreground">
-                      {formatVnd(item.amountVnd)}
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-4 text-muted-foreground">
-                      {item.order?.creditUnits
-                        ? formatVnd(item.order.creditUnits)
-                        : "\u2014"}
-                    </td>
-                    <td className="px-2 py-4 text-muted-foreground">
-                      {item.provider === BILLING_ADMIN_GATEWAYS.sepay
-                        ? message("pages.admin.billing.gateways.sepayName")
-                        : item.provider}
-                    </td>
-                    <td className="px-2 py-4 text-muted-foreground">
-                      {webhookStatusLabel(item, message)}
-                    </td>
-                    <td className="px-2 py-4 text-muted-foreground">
-                      {orderStatusLabel(item, message)}
-                    </td>
-                    <td className="px-2 py-4">
-                      <Button
-                        className="h-auto px-0 text-muted-foreground hover:text-foreground"
-                        variant="link"
-                        size="sm"
-                        onClick={() => setSelectedPayment(item)}
-                      >
-                        {NEEDS_REVIEW_STATUSES.includes(
-                          item.reconciliationStatus as (typeof NEEDS_REVIEW_STATUSES)[number],
-                        )
-                          ? message("pages.admin.billing.actions.review")
-                          : message("pages.admin.billing.actions.view")}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {isLoading ? (
-          <div
-            className="p-10 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            {message("pages.admin.billing.loading")}
-          </div>
-        ) : null}
-      </section>
-
-      <p className="mt-4 text-sm text-muted-foreground">
-        {message("pages.admin.billing.footer")}
-      </p>
-
-      {dashboard ? (
-        <div className="mt-4" data-testid="admin-billing-pagination">
-          <AdminPagination
-            page={dashboard.page}
-            totalPages={Math.max(
-              1,
-              Math.ceil(dashboard.totalCount / dashboard.pageSize),
-            )}
-            disabled={isLoading}
-            onPageChange={setPage}
-          />
-        </div>
-      ) : null}
-
-      <Dialog
-        open={selectedPayment !== null}
-        onOpenChange={(open) => {
-          if (!open) setSelectedPayment(null);
-        }}
-      >
-        <DialogContent
-          closeLabel={message("pages.admin.billing.actions.close")}
-        >
-          {selectedPayment ? (
-            <>
-              <DialogHeader>
-                <div className="space-y-2">
-                  <DialogTitle>
-                    {selectedPayment.order?.paymentCode ??
-                      selectedPayment.providerTransactionId}
-                  </DialogTitle>
-                  <DialogDescription>
-                    {message("pages.admin.billing.tableAria")}
-                  </DialogDescription>
-                </div>
-              </DialogHeader>
-              <DialogBody className="grid grid-cols-2 gap-4 text-sm">
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.customer")}
-                  value={
-                    selectedPayment.account?.email ??
-                    message("pages.admin.billing.unknownAccount")
-                  }
-                />
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.amount")}
-                  value={formatVnd(selectedPayment.amountVnd)}
-                />
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.credits")}
-                  value={
-                    selectedPayment.order?.creditUnits
-                      ? formatVnd(selectedPayment.order.creditUnits)
-                      : "\u2014"
-                  }
-                />
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.webhook")}
-                  value={webhookStatusLabel(selectedPayment, message)}
-                />
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.status")}
-                  value={orderStatusLabel(selectedPayment, message)}
-                />
-                <PaymentDetail
-                  label={message("pages.admin.billing.columns.gateway")}
-                  value={
-                    selectedPayment.provider === BILLING_ADMIN_GATEWAYS.sepay
-                      ? message("pages.admin.billing.gateways.sepayName")
-                      : selectedPayment.provider
-                  }
-                />
-              </DialogBody>
-            </>
           ) : null}
-        </DialogContent>
-      </Dialog>
+        </TabsContent>
+        <TabsContent
+          value={BILLING_ADMIN_VIEWS.transactions}
+          className="space-y-4 pt-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-muted-foreground">
+              {dashboard
+                ? formatAppMessage("pages.admin.billing.results", {
+                    count: new Intl.NumberFormat(getAppLocaleSnapshot()).format(
+                      dashboard.totalCount,
+                    ),
+                  })
+                : "—"}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setFiltersOpen(true)}>
+                <FilterIcon className="size-4" aria-hidden="true" />
+                {message("pages.admin.billing.filtersButton")}
+                {filtered ? (
+                  <span className="size-1.5 rounded-full bg-primary" />
+                ) : null}
+              </Button>
+              {filtered ? (
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    navigate({
+                      status: BILLING_ADMIN_PAYMENT_FILTERS.all,
+                      gateway: BILLING_ADMIN_GATEWAYS.all,
+                      search: "",
+                      page: 1,
+                    })
+                  }
+                >
+                  <XIcon className="size-4" aria-hidden="true" />
+                  {message("pages.admin.billing.clearFilters")}
+                </Button>
+              ) : null}
+              <Button
+                disabled={!dashboard || isError || isLoading || isExporting}
+                onClick={() => void exportReport()}
+              >
+                {isExporting ? (
+                  <Spinner aria-hidden="true" />
+                ) : (
+                  <DownloadIcon className="size-4" aria-hidden="true" />
+                )}
+                {message(
+                  isExporting
+                    ? "pages.admin.billing.exporting"
+                    : "pages.admin.billing.exportReport",
+                )}
+              </Button>
+            </div>
+          </div>
+          {search ? (
+            <p className="text-sm text-muted-foreground">
+              {formatAppMessage("pages.admin.billing.activeSearch", { search })}
+            </p>
+          ) : null}
+          {exportFailed ? (
+            <p role="alert" className="text-sm text-destructive">
+              {message("pages.admin.billing.exportError")}
+            </p>
+          ) : null}
+          {isLoading ? (
+            <div role="status">
+              <LoadingText text={message("pages.admin.billing.loading")} />
+            </div>
+          ) : null}
+          {!isLoading && dashboard?.items.length === 0 ? (
+            <div
+              className="rounded-xl border bg-card p-8 text-center"
+              data-testid="admin-billing-empty"
+            >
+              <h2 className="font-medium">
+                {message("pages.admin.billing.emptyTitle")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {message("pages.admin.billing.emptyDescription")}
+              </p>
+            </div>
+          ) : null}
+          {dashboard && dashboard.items.length > 0 ? (
+            <section className="overflow-hidden rounded-xl border bg-card">
+              <AdminPaymentTable
+                items={dashboard.items}
+                tableAriaLabel={message("pages.admin.billing.tableAria")}
+                columns={{
+                  order: message("pages.admin.billing.columns.order"),
+                  customer: message("pages.admin.billing.columns.customer"),
+                  amount: message("pages.admin.billing.columns.amount"),
+                  credits: message("pages.admin.billing.columns.credits"),
+                  gateway: message("pages.admin.billing.columns.gateway"),
+                  webhook: message("pages.admin.billing.columns.webhook"),
+                  status: message("pages.admin.billing.columns.status"),
+                  action: message("pages.admin.billing.columns.action"),
+                }}
+                unknownOrderLabel={message("pages.admin.billing.unknownOrder")}
+                unknownAccountLabel={message(
+                  "pages.admin.billing.unknownAccount",
+                )}
+                sepayNameLabel={message(
+                  "pages.admin.billing.gateways.sepayName",
+                )}
+                viewActionLabel={message("pages.admin.billing.actions.view")}
+                reviewActionLabel={message(
+                  "pages.admin.billing.actions.review",
+                )}
+                formatVnd={formatVnd}
+                getWebhookStatusLabel={(item) =>
+                  webhookStatusLabel(item, message)
+                }
+                getOrderStatusLabel={(item) => orderStatusLabel(item, message)}
+                onSelectPayment={setSelectedPayment}
+              />
+            </section>
+          ) : null}
+          {dashboard ? (
+            <AdminPagination
+              page={dashboard.page}
+              totalPages={Math.max(
+                1,
+                Math.ceil(dashboard.totalCount / dashboard.pageSize),
+              )}
+              disabled={isFetching}
+              onPageChange={(next) => navigate({ page: next })}
+            />
+          ) : null}
+        </TabsContent>
+      </Tabs>
+      <AdminBillingFiltersDialog
+        open={filtersOpen}
+        values={selection}
+        onClose={() => setFiltersOpen(false)}
+        onApply={(values) => {
+          navigate({ ...values, page: 1 });
+          setFiltersOpen(false);
+        }}
+      />
+      <PaymentInvestigationDialog
+        payment={selectedPayment}
+        closeLabel={message("pages.admin.billing.actions.close")}
+        description={message("pages.admin.billing.tableAria")}
+        labels={{
+          customer: message("pages.admin.billing.columns.customer"),
+          amount: message("pages.admin.billing.columns.amount"),
+          credits: message("pages.admin.billing.columns.credits"),
+          webhook: message("pages.admin.billing.columns.webhook"),
+          status: message("pages.admin.billing.columns.status"),
+          gateway: message("pages.admin.billing.columns.gateway"),
+        }}
+        unknownAccountLabel={message("pages.admin.billing.unknownAccount")}
+        sepayNameLabel={message("pages.admin.billing.gateways.sepayName")}
+        formatVnd={formatVnd}
+        getWebhookStatusLabel={(item) => webhookStatusLabel(item, message)}
+        getOrderStatusLabel={(item) => orderStatusLabel(item, message)}
+        onClose={() => setSelectedPayment(null)}
+      />
     </div>
   );
 }
 
+/**
+ * Business purpose: Show the exact recorded reconciliation state for a received payment.
+ * Business rules:
+ * - Distinct unmatched, amount-mismatch and review states must retain their own translated labels.
+ * Execution flow:
+ * 1. Resolve the canonical reconciliation status through the shared label mapping.
+ * Failure cases:
+ * - API validation rejects unsupported statuses before this presentation mapping.
+ * Side effects:
+ * - Read-only message mapping; no payment or wallet changes.
+ */
 function webhookStatusLabel(
   item: BillingAdminPaymentRow,
   message: (key: string) => string,
 ) {
-  if (item.reconciliationStatus === PAYMENT_RECONCILIATION_STATUSES.MATCHED) {
-    return message(BILLING_ADMIN_STATUS_LABEL_KEYS.MATCHED);
-  }
-  if (item.reconciliationStatus === PAYMENT_RECONCILIATION_STATUSES.DUPLICATE) {
-    return message(BILLING_ADMIN_STATUS_LABEL_KEYS.DUPLICATE);
-  }
-  if (
-    NEEDS_REVIEW_STATUSES.includes(
-      item.reconciliationStatus as (typeof NEEDS_REVIEW_STATUSES)[number],
-    )
-  ) {
-    return message("pages.admin.billing.orderStatus.pending");
-  }
+  // Preserve the exact reconciliation reason instead of flattening mismatches into Pending.
+
   return message(BILLING_ADMIN_STATUS_LABEL_KEYS[item.reconciliationStatus]);
 }
 
+/**
+ * Business purpose: Distinguish order fulfillment from the separate payment reconciliation result.
+ * Business rules:
+ * - Only CREDITED means credits were posted; duplicate evidence must not rewrite the order status.
+ * Execution flow:
+ * 1. Map the recorded order status to its translated label.
+ * Failure cases:
+ * - A missing linked order displays a dash instead of inventing a pending state.
+ * Side effects:
+ * - Read-only message mapping; no payment or wallet changes.
+ */
 function orderStatusLabel(
   item: BillingAdminPaymentRow,
   message: (key: string) => string,
 ) {
-  if (item.reconciliationStatus === PAYMENT_RECONCILIATION_STATUSES.DUPLICATE) {
-    return message("pages.admin.billing.orderStatus.blocked");
-  }
   switch (item.order?.status) {
     case BILLING_ORDER_STATUSES.CREDITED:
       return message("pages.admin.billing.orderStatus.credited");
@@ -524,19 +521,6 @@ function orderStatusLabel(
     case BILLING_ORDER_STATUSES.CANCELLED:
       return message("pages.admin.billing.orderStatus.cancelled");
     default:
-      return message("pages.admin.billing.orderStatus.pending");
+      return "—";
   }
-}
-
-function PaymentDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="break-words font-medium text-foreground">{value}</div>
-    </div>
-  );
-}
-
-function escapeCsvValue(value: string) {
-  return `"${value.replaceAll('"', '""')}"`;
 }

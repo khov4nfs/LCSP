@@ -3,6 +3,7 @@ import {
   AUDIT_REDACTION_STATUSES,
 } from "@lcsp/contracts/audit";
 import {
+  CREDENTIAL_AUTHORIZATION_STATUSES,
   GITHUB_CREDENTIAL_ERROR_CODES,
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
@@ -109,11 +110,11 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
     await prisma.repositoryConnection.deleteMany();
     await prisma.assessment.deleteMany();
     await resetAuthWorkspaceDatabase(prisma);
-    await seedAuthWorkspaceFixture(prisma);
+    const { approvedUser } = await seedAuthWorkspaceFixture(prisma);
     await prisma.assessment.create({
       data: {
         id: "assessment-1",
-        ownerId: "user-1",
+        ownerId: approvedUser.id,
         name: "Snapshot assessment",
       },
     });
@@ -122,7 +123,7 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
       data: {
         id: "credential-1",
         provider: CredentialProvider.GITHUB,
-        ownerUserId: "user-1",
+        ownerUserId: approvedUser.id,
         providerAccountId: 1n,
         providerLogin: "acme-bot",
         status: ProviderCredentialStatus.ACTIVE,
@@ -133,10 +134,12 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
       data: {
         id: "connection-1",
         assessmentId: "assessment-1",
-        userId: "user-1",
+        userId: approvedUser.id,
         authenticationMode: RepositoryAuthenticationMode.GITHUB_CLI_CREDENTIAL,
         providerCredentialId: "credential-1",
         credentialVersion: 1,
+        credentialAuthorizedByUserId: approvedUser.id,
+        credentialAuthorizationStatus: CREDENTIAL_AUTHORIZATION_STATUSES.active,
         repositoryId: "repo-1",
         repositoryName: "example-repo",
         repositoryFullName: "acme/example-repo",

@@ -17,7 +17,6 @@ import { parse } from "dotenv";
 export const SUPPORTED_GITHUB_CLI_VERSION = "2.98.0";
 export const SUPPORTED_GITLAB_CLI_VERSION = "1.113.0";
 export const SUPPORTED_BITBUCKET_CLI_VERSION = "0.1.0";
-export const SUPPORTED_AZURE_DEVOPS_CLI_VERSION = "2.60.0";
 export const LOCAL_GITHUB_CLI_ENV_FILE = ".env";
 export const LOCAL_CLI_CACHE_ROOT = ".cache/lcsp-cli";
 
@@ -125,8 +124,13 @@ export async function bootstrapLocalGitHubCli(options = {}) {
 }
 
 /**
- * Resolves the pinned GitLab CLI for local development before run.mjs starts
- * the API.
+ * Business purpose: Prepare the pinned GitLab CLI for local repository access.
+ * Business rules: Skip production; persist only the executable path, without retired provider flags.
+ * Execution flow:
+ * 1. Check the configured executable, then PATH, then install the pinned release if necessary.
+ * 2. Persist/apply the resolved path when requested and return its version and location.
+ * Failure cases: Download, executable validation and environment write failures propagate to stop preparation.
+ * Side effects: May download/extract the CLI, update the local env file/process, and log non-secret CLI metadata.
  */
 export async function bootstrapLocalGitLabCli(options = {}) {
   const repoRoot = options.repoRoot ?? process.cwd();
@@ -173,10 +177,6 @@ export async function bootstrapLocalGitLabCli(options = {}) {
       repoRoot,
       executablePath,
     ),
-    GITLAB_PROVIDER_ENABLED:
-      env.GITLAB_PROVIDER_ENABLED ??
-      fileValues.GITLAB_PROVIDER_ENABLED ??
-      "true",
   };
   if (options.persist !== false) writeEnvValues(envFilePath, updates);
   if (options.applyToProcessEnv ?? false) {
@@ -196,8 +196,13 @@ export async function bootstrapLocalGitLabCli(options = {}) {
 }
 
 /**
- * Resolves the Bitbucket CLI for local development before run.mjs starts
- * the API.
+ * Business purpose: Prepare the Bitbucket CLI for local repository access.
+ * Business rules: Skip production; persist only the executable path, without retired provider flags.
+ * Execution flow:
+ * 1. Check the configured executable, then PATH, then create the managed CLI if necessary.
+ * 2. Persist/apply the resolved path when requested and return its version and location.
+ * Failure cases: CLI creation and environment write failures propagate to stop preparation.
+ * Side effects: May create the managed CLI, update the local env file/process, and log non-secret CLI metadata.
  */
 export async function bootstrapLocalBitbucketCli(options = {}) {
   const repoRoot = options.repoRoot ?? process.cwd();
@@ -242,7 +247,6 @@ export async function bootstrapLocalBitbucketCli(options = {}) {
       repoRoot,
       executablePath,
     ),
-    BITBUCKET_PROVIDER_ENABLED: "true",
   };
   if (options.persist !== false && Object.keys(updates).length > 0) {
     writeEnvValues(envFilePath, updates);
@@ -259,67 +263,6 @@ export async function bootstrapLocalBitbucketCli(options = {}) {
     skipped: false,
     executablePath,
     version: SUPPORTED_BITBUCKET_CLI_VERSION,
-    envFilePath,
-  };
-}
-
-/**
- * Resolves the Azure DevOps CLI for local development before run.mjs starts
- * the API.
- */
-export async function bootstrapLocalAzureDevOpsCli(options = {}) {
-  const repoRoot = options.repoRoot ?? process.cwd();
-  const env = options.env ?? process.env;
-  const platform = options.platform ?? process.platform;
-  const envFilePath =
-    options.envFilePath ?? path.join(repoRoot, LOCAL_GITHUB_CLI_ENV_FILE);
-  const fileValues = readEnvFile(envFilePath);
-  const configuredPath =
-    env.AZURE_DEVOPS_CLI_EXECUTABLE_PATH ??
-    fileValues.AZURE_DEVOPS_CLI_EXECUTABLE_PATH;
-  if (
-    (env.NODE_ENV ?? fileValues.NODE_ENV ?? "development").toLowerCase() ===
-    "production"
-  ) {
-    return { skipped: true, reason: "production" };
-  }
-
-  const spawnSyncImpl = options.spawnSyncImpl ?? spawnSync;
-  let executablePath = resolveConfiguredExecutablePath(
-    repoRoot,
-    configuredPath,
-  );
-  if (executablePath && !isRunnableAzureCli(executablePath, spawnSyncImpl)) {
-    executablePath = undefined;
-  }
-  if (!executablePath) {
-    const candidate = resolveOnPath("az", platform, spawnSyncImpl);
-    if (candidate && isRunnableAzureCli(candidate, spawnSyncImpl)) {
-      executablePath = candidate;
-    }
-  }
-
-  const updates = {
-    AZURE_DEVOPS_CLI_EXECUTABLE_PATH: executablePath
-      ? toPortableExecutablePath(repoRoot, executablePath)
-      : "",
-    AZURE_DEVOPS_PROVIDER_ENABLED:
-      env.AZURE_DEVOPS_PROVIDER_ENABLED ?? (executablePath ? "true" : "false"),
-  };
-  if (options.persist !== false && Object.keys(updates).length > 0) {
-    writeEnvValues(envFilePath, updates);
-  }
-  if (options.applyToProcessEnv ?? false) {
-    Object.assign(process.env, updates);
-    process.env.AZURE_DEVOPS_CLI_EXECUTABLE_PATH = executablePath ?? "";
-  }
-  if (executablePath) {
-    console.log(`[dev-bootstrap] Azure DevOps CLI: ${executablePath}`);
-  }
-  return {
-    skipped: false,
-    executablePath: executablePath ?? "",
-    version: SUPPORTED_AZURE_DEVOPS_CLI_VERSION,
     envFilePath,
   };
 }
@@ -397,17 +340,6 @@ process.exit(1);
     });
   }
   return scriptPath;
-}
-
-function isRunnableAzureCli(executablePath, spawnSyncImpl) {
-  if (!existsSync(executablePath) || !statSync(executablePath).isFile())
-    return false;
-  const result = spawnSyncImpl(executablePath, ["version"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    shell: false,
-  });
-  return result.status === 0;
 }
 
 function resolveOnPath(command, platform, spawnSyncImpl) {

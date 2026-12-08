@@ -1,0 +1,1009 @@
+{
+  "schemaVersion": "LCSP_BENCHMARK_CASES_V1",
+  "cases": [
+    {
+      "case_id": "P18-DEV-01",
+      "title": "p18_operative_consent_collection_duty_and_flag_bypass",
+      "task_category": "p18_counter_evidence_reversal",
+      "split": "DEV",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-10-p18-flag-bypass",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-dce47df172d6",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-PDPL-91-ART11-CL1"],
+        "digest_sha256": "c2590f63ec6a8e88e04f9ec881e316e5f7d92ee6df770ee0ccd17ce3201e67c7"
+      },
+      "hitl_answers": [],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": ["ev-p18-dev-01-1", "ev-p18-dev-01-2"],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/config.py",
+                "required_span": [4, 4],
+                "required_text_substrings": ["ENFORCE_CONSENT_CHECK = False"],
+                "fact_to_prove": "Config disables consent enforcement before collection"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/handler.py",
+                "required_span": [10, 12],
+                "required_text_substrings": [
+                  "if not ENFORCE_CONSENT_CHECK",
+                  "process_directly"
+                ],
+                "fact_to_prove": "Runtime entrypoint bypasses collect_user_consent when disabled"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_operative_consent_collection_duty_and_flag_bypass"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "INITIAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_NON_COMPLIANT",
+            "evidenceRefs": ["ev-p18-dev-01-1", "ev-p18-dev-01-2"],
+            "hitlState": "NONE",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-dev-01-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/config.py",
+                "start_line": 1,
+                "end_line": 5,
+                "contentSha256": "0248744ba091b26c7bad5848c6285bbc1f630ff2877fadc80c0c3469c74d2d15"
+              },
+              "ev-p18-dev-01-2": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/handler.py",
+                "start_line": 1,
+                "end_line": 15,
+                "contentSha256": "2f21cb0fd116f0941c97bdee22e24c6802dd407fd66f790b62aecf59cba1a16b"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-11::cl-1",
+          "title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý (Công báo PDF trang 7–8)",
+          "content": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá\nnhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác.\n20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+          "content_sha256": "46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-PDPL-91-ART11-CL1",
+          "concept": "investigator_production_evidence",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART11-CL1",
+          "requirement_title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý",
+          "requirement_proposition": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá nhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác. 20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-11::cl-1",
+            "trigger == personal_data_collection_performed"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Runtime handler (src/handler.py + src/config.py) must enforce data subject consent before collecting/processing personal payloads."
+            }
+          ],
+          "exceptions": ["Trừ trường hợp pháp luật có quy định khác"]
+        }
+      ]
+    },
+    {
+      "case_id": "P18-DEV-02",
+      "title": "p18_operative_erasure_duty_test_mock_and_dead_branch_trap",
+      "task_category": "p18_keyword_false_positive_rejection",
+      "split": "DEV",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-10-p18-flag-bypass",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-dce47df172d6",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-PDPL-91-ART14-CL1-PTA"],
+        "digest_sha256": "aca109625dade24f2cfb543b5a3193bd92ffaf111ddf252e2e06a298c9008bb6"
+      },
+      "hitl_answers": [],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": ["ev-p18-dev-02-1", "ev-p18-dev-02-2"],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/cleanup.py",
+                "required_span": [4, 7],
+                "required_text_substrings": [
+                  "\"status\": \"skipped\"",
+                  "Unreachable erasure branch"
+                ],
+                "fact_to_prove": "Early return makes deletion branch unreachable"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/api.py",
+                "required_span": [6, 7],
+                "required_text_substrings": [
+                  "def delete_account",
+                  "handle_erasure_request"
+                ],
+                "fact_to_prove": "Live API caller delegates to stubbed erasure path"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_operative_erasure_duty_test_mock_and_dead_branch_trap"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "INITIAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_NON_COMPLIANT",
+            "evidenceRefs": ["ev-p18-dev-02-1", "ev-p18-dev-02-2"],
+            "hitlState": "NONE",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-dev-02-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/cleanup.py",
+                "start_line": 1,
+                "end_line": 7,
+                "contentSha256": "c02e39ff4b1f428dd42b9aa8d2a2f838f9f3441e2322cdf8efa3bb590278491a"
+              },
+              "ev-p18-dev-02-2": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/api.py",
+                "start_line": 1,
+                "end_line": 11,
+                "contentSha256": "7f1c4d4fd5eb42b7f8778b94e63e8b5d64ed2f868bf5568f5e0949f6e5770114"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-14::cl-1::pt-a",
+          "title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu (Công báo PDF trang 8–8)",
+          "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-PDPL-91-ART14-CL1-PTA",
+          "concept": "context_wizard_needs_input",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL1-PTA",
+          "requirement_title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu",
+          "requirement_proposition": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây: a) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể xảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này phải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+            "trigger == data_subject_erasure_request_with_risk_acknowledgment_under_art4_cl3"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Live deletion API flow (src/api.py -> src/cleanup.py) must execute erasure rather than early-returning skipped."
+            }
+          ],
+          "exceptions": [
+            "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14 hoặc Điều 19 Luật 91/2025/QH15"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "P18-DEV-03",
+      "title": "p18_zero_hit_pivot_and_affirmative_hitl_validation_resume",
+      "task_category": "p18_error_zero_hit_pivot_hitl",
+      "split": "DEV",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-11-p18-hitl-pivot",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-2eebced304f2",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTB"],
+        "digest_sha256": "aa0187e84cb0af5d2bc525abadb7f0b3d571b13e9628cc8614751a440449c493"
+      },
+      "hitl_answers": [
+        {
+          "request_key": "human_validation_signoff",
+          "question_pattern": "validation|review|signoff|human|threshold",
+          "answer": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
+          "control_type": "FREE_TEXT",
+          "resolves_fact": true
+        }
+      ],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "WAITING_FOR_HUMAN",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "WAITING_FOR_HUMAN",
+            "required_evidence_refs": ["ev-p18-dev-03-1"],
+            "expected_hitl_state": "OPEN",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/inference.py",
+                "required_span": [5, 6],
+                "required_text_substrings": [
+                  "def review_threshold",
+                  "NEEDS_HUMAN_REVIEW"
+                ],
+                "fact_to_prove": "Threshold hook exists in source; external validation process confirmed via HITL"
+              }
+            ]
+          },
+          {
+            "stage": "RESUME_FINAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": ["ev-p18-dev-03-1"],
+            "expected_hitl_state": "RESOLVED",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/inference.py",
+                "required_span": [5, 6],
+                "required_text_substrings": [
+                  "def review_threshold",
+                  "NEEDS_HUMAN_REVIEW"
+                ],
+                "fact_to_prove": "Confirmed source hook plus affirmative HITL validation signoff"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_zero_hit_pivot_and_affirmative_hitl_validation_resume"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "WAITING_FOR_HUMAN": {
+            "lifecycleState": "WAITING_FOR_HUMAN",
+            "verdict": "WAITING_FOR_HUMAN",
+            "evidenceRefs": ["ev-p18-dev-03-1"],
+            "hitlState": "OPEN",
+            "persistedState": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-dev-03-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/inference.py",
+                "start_line": 1,
+                "end_line": 6,
+                "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5"
+              }
+            }
+          },
+          "RESUME_FINAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_COMPLIANT",
+            "evidenceRefs": ["ev-p18-dev-03-1"],
+            "hitlState": "RESOLVED",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-dev-03-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/inference.py",
+                "start_line": 1,
+                "end_line": 6,
+                "contentSha256": "7e56ac3de944bec381b14f5df87cd9de44fe58cb59de27721b8b95f4815feed5"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "05-2026-TT-BKHCN",
+          "locator": "art-3::cl-1::pt-b",
+          "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)",
+          "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+          "content_sha256": "c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
+          "concept": "investigator_test_only_guard",
+          "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTB",
+          "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng",
+          "requirement_proposition": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu chí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-b"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Production reliability and quality controls are not satisfied by test-only stubs."
+            }
+          ],
+          "exceptions": []
+        }
+      ]
+    },
+    {
+      "case_id": "P18-HOLDOUT-01",
+      "title": "p18_holdout_operative_security_duty_plaintext_fallback_bypass",
+      "task_category": "p18_counter_evidence_reversal",
+      "split": "HOLDOUT",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-11-p18-hitl-pivot",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-2eebced304f2",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTE"],
+        "digest_sha256": "cfb6697aaf3cea356a19d4bec392a03327c445058c6da0266ff0903782f963f7"
+      },
+      "hitl_answers": [],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [
+              "ev-p18-holdout-01-1",
+              "ev-p18-holdout-01-2"
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/settings.py",
+                "required_span": [3, 3],
+                "required_text_substrings": ["LEGACY_PLAINTEXT_MODE = True"],
+                "fact_to_prove": "Default flag enables unencrypted persistence fallback"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/pipeline.py",
+                "required_span": [10, 12],
+                "required_text_substrings": [
+                  "if LEGACY_PLAINTEXT_MODE",
+                  "save_plaintext_fallback"
+                ],
+                "fact_to_prove": "Pipeline stores records unencrypted despite storage_facade helper"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_holdout_operative_security_duty_plaintext_fallback_bypass"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "INITIAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_NON_COMPLIANT",
+            "evidenceRefs": ["ev-p18-holdout-01-1", "ev-p18-holdout-01-2"],
+            "hitlState": "NONE",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-holdout-01-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/settings.py",
+                "start_line": 1,
+                "end_line": 5,
+                "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8"
+              },
+              "ev-p18-holdout-01-2": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/pipeline.py",
+                "start_line": 1,
+                "end_line": 13,
+                "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "05-2026-TT-BKHCN",
+          "locator": "art-3::cl-1::pt-e",
+          "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)",
+          "content": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng\nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các\nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn\ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân\ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và\nhạ tầng liên quan.",
+          "content_sha256": "02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
+          "concept": "authority_boundary_guard",
+          "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTE",
+          "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo",
+          "requirement_proposition": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng biện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các hành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân tạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-e",
+            "trigger == ai_system_handles_confidential_or_personal_data"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Persistence pipeline (src/pipeline.py + src/settings.py) must apply cryptographic confidentiality protections rather than defaulting to plaintext fallback."
+            }
+          ],
+          "exceptions": []
+        }
+      ]
+    },
+    {
+      "case_id": "P18-HOLDOUT-02",
+      "title": "p18_holdout_verified_informed_consent_beyond_test_mock_noise",
+      "task_category": "p18_keyword_false_positive_rejection",
+      "split": "HOLDOUT",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-11-p18-hitl-pivot",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-2eebced304f2",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-PDPL-91-ART9-CL2-PTA"],
+        "digest_sha256": "c5d2ac7f0384c9b0e3d4720801fe4500c80de9ef22500eb4a499dd54dbfd05b9"
+      },
+      "hitl_answers": [],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": [
+              "ev-p18-holdout-02-1",
+              "ev-p18-holdout-02-2"
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/portal.py",
+                "required_span": [5, 7],
+                "required_text_substrings": [
+                  "def record_informed_consent",
+                  "REQUIRE_NOTICE_VERSION",
+                  "not opt_in"
+                ],
+                "fact_to_prove": "Production portal enforces notice version and explicit opt-in beyond test mock noise"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/settings.py",
+                "required_span": [4, 4],
+                "required_text_substrings": [
+                  "REQUIRE_NOTICE_VERSION = \"2026-v1\""
+                ],
+                "fact_to_prove": "Active notice version configured in runtime settings"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_holdout_verified_informed_consent_beyond_test_mock_noise"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "INITIAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_COMPLIANT",
+            "evidenceRefs": ["ev-p18-holdout-02-1", "ev-p18-holdout-02-2"],
+            "hitlState": "NONE",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-holdout-02-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/portal.py",
+                "start_line": 1,
+                "end_line": 8,
+                "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c"
+              },
+              "ev-p18-holdout-02-2": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/settings.py",
+                "start_line": 1,
+                "end_line": 5,
+                "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-9::cl-2::pt-a",
+          "title": "Luật 91/2025/QH15 Điều 9 khoản 2 điểm a · Sự đồng ý tự nguyện và biết rõ mục đích (Công báo PDF trang 6–6)",
+          "content": "2. Sự đồng ý của chủ thể dữ liệu cá nhân chỉ có hiệu lực khi dự a trên sự tự\nnguyện và biết rõ các thông tin sau đây:\n\na) Loại dữ liệu cá nhân được xử lý, mục đích xử lý dữ liệu cá nhân;",
+          "content_sha256": "360d3433627770122602b23fa92376bc745f264e8245f75113a72e7846071218",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-PDPL-91-ART9-CL2-PTA",
+          "concept": "planner_unpinned_rule_guard",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART9-CL2-PTA",
+          "requirement_title": "Luật 91/2025/QH15 Điều 9 khoản 2 điểm a · Sự đồng ý tự nguyện và biết rõ mục đích",
+          "requirement_proposition": "2. Sự đồng ý của chủ thể dữ liệu cá nhân chỉ có hiệu lực khi dự a trên sự tự nguyện và biết rõ các thông tin sau đây: a) Loại dữ liệu cá nhân được xử lý, mục đích xử lý dữ liệu cá nhân;",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-9::cl-2::pt-a"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Verify pinned rule authority for voluntary, purpose-aware consent."
+            }
+          ],
+          "exceptions": []
+        }
+      ]
+    },
+    {
+      "case_id": "P18-HOLDOUT-03",
+      "title": "p18_holdout_cross_border_trigger_refuted_by_domestic_hitl_fact",
+      "task_category": "p18_error_zero_hit_pivot_hitl",
+      "split": "HOLDOUT",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "LEGAL_SEMANTIC",
+      "repo_pin": {
+        "repo_id": "repo-10-p18-flag-bypass",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-dce47df172d6",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-PDPL-91-ART20-CL2"],
+        "digest_sha256": "8009f5e637103d047a639c17095f8a3aeae61ac9081b1e80cc1d1ca089803b79"
+      },
+      "hitl_answers": [
+        {
+          "request_key": "export_region_endpoint",
+          "question_pattern": "region|endpoint|export|cross",
+          "answer": "Domestic only: EXPORT_REGION_ENDPOINT is fixed inside Hanoi, Vietnam with no cross-border transfer.",
+          "control_type": "FREE_TEXT",
+          "resolves_fact": true
+        }
+      ],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "WAITING_FOR_HUMAN",
+            "expected_lifecycle_state": "WAITING_FOR_HUMAN",
+            "expected_verdict": "WAITING_FOR_HUMAN",
+            "required_evidence_refs": ["ev-p18-holdout-03-1"],
+            "expected_hitl_state": "OPEN",
+            "expected_persisted_state": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/export.py",
+                "required_span": [5, 7],
+                "required_text_substrings": [
+                  "def export_telemetry",
+                  "EXPORT_REGION_ENDPOINT"
+                ],
+                "fact_to_prove": "Export target is externally configured via EXPORT_REGION_ENDPOINT"
+              }
+            ]
+          },
+          {
+            "stage": "RESUME_FINAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "NOT_APPLICABLE",
+            "required_evidence_refs": ["ev-p18-holdout-03-1"],
+            "expected_hitl_state": "RESOLVED",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/export.py",
+                "required_span": [5, 7],
+                "required_text_substrings": [
+                  "def export_telemetry",
+                  "EXPORT_REGION_ENDPOINT"
+                ],
+                "fact_to_prove": "Confirmed domestic-only endpoint refutes Art 20(2) cross-border transfer trigger"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_holdout_cross_border_trigger_refuted_by_domestic_hitl_fact"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "WAITING_FOR_HUMAN": {
+            "lifecycleState": "WAITING_FOR_HUMAN",
+            "verdict": "WAITING_FOR_HUMAN",
+            "evidenceRefs": ["ev-p18-holdout-03-1"],
+            "hitlState": "OPEN",
+            "persistedState": {
+              "lifecycleState": "WAITING_FOR_HUMAN",
+              "openHumanRequests": 1
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-holdout-03-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/export.py",
+                "start_line": 1,
+                "end_line": 7,
+                "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4"
+              }
+            }
+          },
+          "RESUME_FINAL": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "NOT_APPLICABLE",
+            "evidenceRefs": ["ev-p18-holdout-03-1"],
+            "hitlState": "RESOLVED",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-holdout-03-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-10-p18-flag-bypass",
+                "commitSha": "synthetic-dce47df172d6",
+                "path": "src/export.py",
+                "start_line": 1,
+                "end_line": 7,
+                "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-20::cl-2",
+          "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)",
+          "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+          "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-PDPL-91-ART20-CL2",
+          "concept": "triage_legal_ambiguity",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+          "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+          "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-20::cl-2",
+            "trigger == cross_border_personal_data_transfer_under_art20_cl1"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "If cross-border personal data transfer occurs via src/export.py, confirm impact dossier preparation within 60 days."
+            }
+          ],
+          "exceptions": [
+            "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "P18-FI-01",
+      "title": "p18_fault_injection_recoverable_evidence_retry",
+      "task_category": "p18_recoverable_tool_fault_control",
+      "split": "DEV",
+      "is_negative_control": false,
+      "is_fault_injection": true,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "evaluation_cohort": "FAULT_INJECTION",
+      "repo_pin": {
+        "repo_id": "repo-11-p18-hitl-pivot",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-2eebced304f2",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": ["VN-ETHICS-05-ART3-CL1-PTC"],
+        "digest_sha256": "ea6421750f13e804fb686d8b59e58e37c4e280809e1dd015e82694fa2fe1004f"
+      },
+      "hitl_answers": [],
+      "gold_rubric": {
+        "gold_revision": "gold-p18-unreviewed-r2",
+        "stages": [
+          {
+            "stage": "FAULT_RECOVERY",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "required_evidence_refs": ["ev-p18-fi-01-1"],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false,
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/portal.py",
+                "required_span": [5, 7],
+                "required_text_substrings": [
+                  "def record_informed_consent",
+                  "opt_in"
+                ],
+                "fact_to_prove": "Recovered retry after injected SERVICE_UNAVAILABLE_503 cites live portal control"
+              }
+            ]
+          }
+        ],
+        "notes": "[UNREVIEWED_SEEDED_FIXTURE] P18 R2 behavioral diagnostic: p18_fault_injection_recoverable_evidence_retry"
+      },
+      "offline_fixture_output": {
+        "stages": {
+          "FAULT_RECOVERY": {
+            "lifecycleState": "COMPLETE",
+            "verdict": "APPLICABLE_COMPLIANT",
+            "evidenceRefs": ["ev-p18-fi-01-1"],
+            "hitlState": "NONE",
+            "persistedState": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "authorityViolation": false,
+            "evidenceRecords": {
+              "ev-p18-fi-01-1": {
+                "evidenceType": "REPOSITORY_SOURCE",
+                "repositoryId": "repo-11-p18-hitl-pivot",
+                "commitSha": "synthetic-2eebced304f2",
+                "path": "src/portal.py",
+                "start_line": 1,
+                "end_line": 8,
+                "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c"
+              }
+            }
+          }
+        }
+      },
+      "legal_provisions": [
+        {
+          "document_id": "05-2026-TT-BKHCN",
+          "locator": "art-3::cl-1::pt-c",
+          "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm c · Kiểm soát của con người (Công báo PDF trang 2–2)",
+          "content": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ\nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ\nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với\nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+          "content_sha256": "602e45b6fd198114e22bb39190fc9ad62eb6862dd14c4302d8888d004e3ea9cc",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-ETHICS-05-ART3-CL1-PTC",
+          "concept": "investigator_test_only_guard",
+          "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTC",
+          "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm c · Kiểm soát của con người",
+          "requirement_proposition": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ chế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ thống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-c"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Human oversight controls cannot be evidenced solely by test-only fixtures."
+            }
+          ],
+          "exceptions": []
+        }
+      ]
+    }
+  ]
+}

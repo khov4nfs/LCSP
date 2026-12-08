@@ -1,3 +1,4 @@
+import { fixtureSourceAuthority } from "./support/fixture-source-authority.js";
 import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -7,6 +8,7 @@ import { createHash } from "node:crypto";
 import { httpRequest, successBody } from "./support/http.js";
 
 import { AppModule } from "../src/app.module.js";
+import { LegalSourceAuthorityService } from "../src/modules/legal-source/application/services/legal-source-authority.service.js";
 import {
   TEST_DATABASE_URL,
   pushPrismaSchema,
@@ -22,6 +24,7 @@ import {
 describe("Legal Rule Catalog Endpoints (e2e)", () => {
   const WORKER_KEY = "worker-api-key-for-legal-source-123";
   const SYSTEM_ACTOR = "legal-source-activation-service";
+  const originalWorkerApiKey = process.env.WORKER_API_KEY;
   let app: INestApplication;
   let prisma: PrismaClient;
 
@@ -35,15 +38,27 @@ describe("Legal Rule Catalog Endpoints (e2e)", () => {
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(LegalSourceAuthorityService)
+      .useValue(fixtureSourceAuthority)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
   });
 
   afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
+    try {
+      await app.close();
+      await prisma.$disconnect();
+    } finally {
+      // Worker auth is a per-suite fixture, not global state for later suites.
+      if (originalWorkerApiKey === undefined) {
+        delete process.env.WORKER_API_KEY;
+      } else {
+        process.env.WORKER_API_KEY = originalWorkerApiKey;
+      }
+    }
   });
 
   beforeEach(async () => {
@@ -58,11 +73,6 @@ describe("Legal Rule Catalog Endpoints (e2e)", () => {
     await seedAuthWorkspaceFixture(prisma);
 
     await seedApprovedLegalSource(prisma);
-  });
-
-  afterAll(async () => {
-    await app.close();
-    await prisma.$disconnect();
   });
 
   describe("legal legalSource ingest and mechanical activation", () => {
@@ -259,7 +269,7 @@ describe("Legal Rule Catalog Endpoints (e2e)", () => {
           scopeDescription: "Should require worker auth",
         });
 
-      assert.equal(activation.status, 401);
+      assert.equal(activation.status, 401, JSON.stringify(activation.body));
       const stored = await prisma.legalSourceVersion.findUnique({
         where: { id: draft.id },
       });
@@ -417,8 +427,24 @@ describe("Legal Rule Catalog Endpoints (e2e)", () => {
         });
       assert.equal(firstApproval.status, 200);
 
-      // Same idempotency key replays prior terminal result
+      // Why: A retry may replay the terminal result only when all activation authority fields are unchanged.
+      // How: Repeat the original request byte-for-byte in its business fields.
+      // Invariant: No second activation or audit is authorized for an exact retry.
       const secondApproval = await httpRequest(app)
+        .post(`/internal/legal-sources/${draft.id}/activate-validated`)
+        .set("x-worker-api-key", WORKER_KEY)
+        .send({
+          integrityManifestRef: "integrity-manifest:approved-v1",
+          retrievalValidationRef: "retrieval-validation:approved-v1",
+          idempotencyKey: "33333333-3333-4333-8333-333333333333",
+          scopeDescription: "Initial activation",
+        });
+      assert.equal(secondApproval.status, 200);
+
+      // Why: A reused key with a new scope would otherwise inherit the first approval silently.
+      // How: Change only the scope and require the replay-conflict response.
+      // Invariant: One key cannot authorize two different activation decisions.
+      const changedScope = await httpRequest(app)
         .post(`/internal/legal-sources/${draft.id}/activate-validated`)
         .set("x-worker-api-key", WORKER_KEY)
         .send({
@@ -427,7 +453,7 @@ describe("Legal Rule Catalog Endpoints (e2e)", () => {
           idempotencyKey: "33333333-3333-4333-8333-333333333333",
           scopeDescription: "Duplicate activation attempt",
         });
-      assert.equal(secondApproval.status, 200);
+      assert.equal(changedScope.status, 409);
 
       const conflictingApproval = await httpRequest(app)
         .post(`/internal/legal-sources/${draft.id}/activate-validated`)

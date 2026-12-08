@@ -1,0 +1,726 @@
+{
+  "claimSources": [],
+  "claimRelations": [],
+  "claimRequirementBindings": [],
+  "claimBindingStatus": "NOT_RECORDED",
+  "requirementRuleLinks": [
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "28c78cfb-794f-43a5-9766-d21c9082f697",
+      "legalRequirementRowId": "bfa35be5-f018-4d16-9eda-3ef6d7d11bdb"
+    },
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "30123ac8-16af-47a0-807a-0434b5408861",
+      "legalRequirementRowId": "bb41d91c-bc56-4a12-9ef3-4c5a42659be6"
+    },
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "609f2186-92fb-4693-a290-afd45358561a",
+      "legalRequirementRowId": "f19aa331-6155-4ea3-9147-4115cee10bf4"
+    },
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "756f7dae-e113-44f6-bcb6-029c7950e47d",
+      "legalRequirementRowId": "7a573604-f017-4a1d-afb3-2d0d1c33c08b"
+    },
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "cd022116-818e-4ac8-a5e1-47f2c4200dc1",
+      "legalRequirementRowId": "1381399b-5a0f-4bb9-8bee-8b726ace4b71"
+    },
+    {
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "assessmentRuleRowId": "f801a802-a751-4038-a7c3-86f7e695c8ef",
+      "legalRequirementRowId": "4c533514-71d2-45cf-b3f4-eadb889cc047"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "369657ba-bf4e-4bf2-98e1-4a01bf0affbd",
+      "legalRequirementRowId": "7eb81df7-23da-4793-bc8e-22059c049857"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "8696637a-d1cf-4e4d-93e8-ddcdd353218f",
+      "legalRequirementRowId": "c2eeca82-cd0a-4cf8-9c2a-d3a49dc5d834"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "c46bbc58-b8a6-4e02-9402-1935c1eb6668",
+      "legalRequirementRowId": "8a02af1b-bb8f-43f8-96a7-6dea273284ff"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "d28d8061-6ec2-416a-b6bc-971a07ccde54",
+      "legalRequirementRowId": "8166c58d-f8bb-4c91-bfe0-dca518ad9ddf"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "dfdef035-fd74-4392-b406-5b37d7984249",
+      "legalRequirementRowId": "460105cc-32c8-4d3f-83b8-4b334e349e39"
+    },
+    {
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "assessmentRuleRowId": "e8d27bd8-aa74-49a9-8bc6-0223244dea37",
+      "legalRequirementRowId": "8c6c1365-ccbc-49ae-b552-5c1f7ffa6cf0"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "25ff9172-f336-4f44-8e80-74546725ad77",
+      "legalRequirementRowId": "50ab5c63-6e36-438c-b760-8d62d2000a0f"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "3a6fa251-dda2-42fb-a30a-5a7a96225a63",
+      "legalRequirementRowId": "d43d24b8-6055-4e52-8aea-280d2858f0c2"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "5b634265-68ea-401b-a7b1-d67fe9176836",
+      "legalRequirementRowId": "ce5523f9-1839-4e84-b735-553a5fabfd78"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "5ca99e84-5b23-45e9-99f9-6225dcb9f6dd",
+      "legalRequirementRowId": "c68aa254-ea23-4bac-9c98-9a1e15efd866"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "80db3677-78e0-4960-a798-a19cac5a9ce5",
+      "legalRequirementRowId": "87f56468-2c9d-4ba3-9a16-ec23b4f3facc"
+    },
+    {
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "assessmentRuleRowId": "fc14e028-983d-427e-ab60-df4c4b3af723",
+      "legalRequirementRowId": "5aa30f43-e8ff-49cb-a822-1b3210f6e3fe"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "1e8e3306-9d4d-417f-b7fa-c1b95dc015ef",
+      "legalRequirementRowId": "40a1ab35-b0b0-4961-ae08-2d5e9d2ae00a"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "34f79e2a-0fb5-4700-9b32-94b43533001f",
+      "legalRequirementRowId": "63d2361f-c967-44b1-a756-498141faa728"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "59d3036d-8530-4b2f-9a94-2145ab695311",
+      "legalRequirementRowId": "3b581dea-f10f-4e5c-b6bd-9d530ffa5f2e"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "7dfcc720-9304-4f7c-b776-7bfe16ad34e1",
+      "legalRequirementRowId": "55e01bca-2e55-45ec-990d-3d6b6e24ced3"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "e690c7fe-b993-47a7-8748-c5f3942c98b0",
+      "legalRequirementRowId": "8435d983-667d-4b7d-a5d5-ef73e64516f7"
+    },
+    {
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "assessmentRuleRowId": "f998bfff-9087-4892-aa41-830a3f6ded7d",
+      "legalRequirementRowId": "f1186510-87f4-4944-96e8-1496ae3a2ae2"
+    }
+  ],
+  "requirementSourceBindings": [
+    {
+      "id": "0c3b5bd7-9a99-4953-a376-48163267194e",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "63d2361f-c967-44b1-a756-498141faa728",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-c",
+      "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "243c5903-43cc-47b3-a5a3-3db9ed494548",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "8c6c1365-ccbc-49ae-b552-5c1f7ffa6cf0",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-4::cl-2",
+      "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "275c0f71-7d7c-4162-8259-e21ce9ec95bf",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "f19aa331-6155-4ea3-9147-4115cee10bf4",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-d",
+      "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "293878d2-5521-46de-8ac7-5eeeb66956b1",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "460105cc-32c8-4d3f-83b8-4b334e349e39",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-c",
+      "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "2bbad2c3-2d0e-4e60-9c23-10400278a1b9",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "f1186510-87f4-4944-96e8-1496ae3a2ae2",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-5",
+      "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "488403c2-901c-487e-a204-8c2fdc5eca9a",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "c68aa254-ea23-4bac-9c98-9a1e15efd866",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-c",
+      "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "588d88ad-4dfc-4a30-a3a0-0ed4defcac9e",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "1381399b-5a0f-4bb9-8bee-8b726ace4b71",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-3",
+      "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "59dd8801-bec6-4b33-89b5-28d94c2a4e13",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "55e01bca-2e55-45ec-990d-3d6b6e24ced3",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-d",
+      "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "718e863a-cd69-4fbb-87ca-c446e8286c3f",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "ce5523f9-1839-4e84-b735-553a5fabfd78",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-4::cl-2",
+      "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "7a57567c-236a-4f94-b58d-b4d51170e4cd",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "8a02af1b-bb8f-43f8-96a7-6dea273284ff",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-b",
+      "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "94edffc8-2c9f-4e7a-ace9-ab7a5f2d1273",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "c2eeca82-cd0a-4cf8-9c2a-d3a49dc5d834",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-d",
+      "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "99b2a2ab-d076-4735-8400-151143cee589",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "bfa35be5-f018-4d16-9eda-3ef6d7d11bdb",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-b",
+      "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "9cabaf25-4453-4c12-9a1b-7f40474f1925",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "87f56468-2c9d-4ba3-9a16-ec23b4f3facc",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-b",
+      "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "a73e4ed1-2cf1-4b9b-8e0e-1b96d033a9a8",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "50ab5c63-6e36-438c-b760-8d62d2000a0f",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-d",
+      "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "ab55c5c9-6a1c-4e28-9f6b-8596639383b2",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "bb41d91c-bc56-4a12-9ef3-4c5a42659be6",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-5",
+      "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "afac19ab-01d6-4eca-95b5-88e6e0a2c227",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "8435d983-667d-4b7d-a5d5-ef73e64516f7",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-b",
+      "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "ce66e039-6cf8-40e1-9665-f9de838403cd",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "3b581dea-f10f-4e5c-b6bd-9d530ffa5f2e",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-4::cl-2",
+      "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "d79a3a12-a1e7-4587-ac93-5a26307f5265",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "d43d24b8-6055-4e52-8aea-280d2858f0c2",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-5",
+      "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "dc6e9cc1-0468-4fce-b919-53aa9c7b0de7",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "7eb81df7-23da-4793-bc8e-22059c049857",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-3",
+      "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "dde09e4b-8979-486b-99ba-55a7f7de1b7c",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "4c533514-71d2-45cf-b3f4-eadb889cc047",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-2::pt-c",
+      "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "e06deee1-f261-4bea-ace1-ddeaee954eb5",
+      "ruleSetVersionId": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "legalRequirementRowId": "5aa30f43-e8ff-49cb-a822-1b3210f6e3fe",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-3",
+      "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "e614c2c7-ff66-4dc8-aeaf-0f8e35611988",
+      "ruleSetVersionId": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "legalRequirementRowId": "8166c58d-f8bb-4c91-bfe0-dca518ad9ddf",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-5",
+      "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "e7da5152-a32f-4491-ac5a-cfde65fcce83",
+      "ruleSetVersionId": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "legalRequirementRowId": "7a573604-f017-4a1d-afb3-2d0d1c33c08b",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-4::cl-2",
+      "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    },
+    {
+      "id": "f985997d-490b-4a1d-a616-34e4686152e0",
+      "ruleSetVersionId": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "legalRequirementRowId": "40a1ab35-b0b0-4961-ae08-2d5e9d2ae00a",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+      "documentId": "nghi-dinh-134",
+      "locator": "art-7::cl-3",
+      "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb",
+      "sourceEffectStatus": "EFFECTIVE",
+      "ordinal": 0,
+      "legalEffectStatus": "EFFECTIVE",
+      "legalStatusSourceRef": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-134-2026-nd-cp-469388.htm"
+    }
+  ],
+  "ruleSets": [
+    {
+      "id": "3c966123-4f0f-41dd-9d43-ec942a0b66e0",
+      "version": "luat-ai-viet-nam.v1.p3",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "preparationRunId": null,
+      "lifecycleState": "SUPERSEDED",
+      "ruleSetDigest": "0f0a4037d20952352b2c00cbb83233b1773ec7f9ade30c08eff601a5d708cb34",
+      "validationOutcome": "PASSED",
+      "validationFailures": [],
+      "createdAt": "2026-12-01T23:01:50.845Z",
+      "validatedAt": "2026-12-01T23:01:50.821Z",
+      "activatedAt": "2026-12-01T23:01:50.821Z",
+      "supersededAt": "2026-12-02T04:09:53.429Z",
+      "selectedPreparationResults": [
+        {
+          "ruleId": "036f9255-af3c-412f-ad44-7287a383e5d5",
+          "resultId": "c6aeeb18-4591-4d88-b38f-8d2808ab9697",
+          "revision": 2,
+          "outputDigest": "9d6a59b0c5fb02ae9daf6d9e6cc02a323d4c091c2192c2629b7d282841b1360a",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "scopeAuthorizationKey": "0850988a6724fa817ee66ad0c3493ede8a0467cfd5c24c83df6d9128f29f1e76"
+        },
+        {
+          "ruleId": "445dba3c-28fa-4ffb-b057-799049318dad",
+          "resultId": "00854c4e-1909-486c-a04a-84011f79bd4c",
+          "revision": 2,
+          "outputDigest": "d9d2a4878346e01b1fd330ceceb595f04f90e94710201fb03d1a7a1cd7a9a6ee",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "scopeAuthorizationKey": "0b4cb21207454daa3ad6c2a563ef7df9320a64eec2e2b659b24daed60416484b"
+        },
+        {
+          "ruleId": "626f59be-4306-415f-9b20-e16db466db2d",
+          "resultId": "3bbf38e1-620c-4843-bdc1-300e505782df",
+          "revision": 2,
+          "outputDigest": "7324c4b1637f0e98e68614a2e6c810150a239a05f03c5cd7e6a9285c5b5ab85e",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "scopeAuthorizationKey": "cc1e3731163dfd508d79f3713ed66702131ea2c3a5e0187e17a72f4c8c95ea48"
+        },
+        {
+          "ruleId": "79517892-48fa-4ce5-916f-ca0f98324bcf",
+          "resultId": "3e31c3df-7494-4c5a-a02c-cf8ca1544745",
+          "revision": 2,
+          "outputDigest": "49d2069bede3d0cc87224e45ec01cbbcb40a6ee46c4ee9cdb12e1b8faf70ab6f",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "scopeAuthorizationKey": "378f37e62ed1f06d22ae816ac882edc94c330582cd4e30d2d3af3ecb63e6e04a"
+        },
+        {
+          "ruleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a",
+          "resultId": "e5d1a02c-8b35-48ad-86dc-77d912916944",
+          "revision": 2,
+          "outputDigest": "eb7bafb9e7e6a871a29ffdf466a787c034d6a9ce72d3bc80eccdf133460c68ae",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "scopeAuthorizationKey": "70cad022fe566a73258bf9c4e32888b336d68a8dcd4bfb17ada7c5b3bd86cf48"
+        },
+        {
+          "ruleId": "bd301f36-073c-4b26-9db9-46c38ab8526d",
+          "resultId": "97d735d0-79d0-4f4c-b0fa-8ccae6cf3ab8",
+          "revision": 2,
+          "outputDigest": "7ed96f8caf80549b2f08f7009ab80d0ec560c5f43b4084560f5f48eb4e966c10",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "scopeAuthorizationKey": "d09fd545e941a9397b3ff8ccd7a5c9a131d2143ea14035e9c43e60c0fd7d5c61"
+        }
+      ]
+    },
+    {
+      "id": "45ab0fb4-bae1-4453-b461-df7e2a8e6224",
+      "version": "luat-ai-viet-nam.v1.p2",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "preparationRunId": null,
+      "lifecycleState": "SUPERSEDED",
+      "ruleSetDigest": "0f0a4037d20952352b2c00cbb83233b1773ec7f9ade30c08eff601a5d708cb34",
+      "validationOutcome": "PASSED",
+      "validationFailures": [],
+      "createdAt": "2026-12-01T22:18:48.797Z",
+      "validatedAt": "2026-12-01T22:18:48.773Z",
+      "activatedAt": "2026-12-01T22:18:48.773Z",
+      "supersededAt": "2026-12-01T23:01:50.821Z",
+      "selectedPreparationResults": [
+        {
+          "ruleId": "036f9255-af3c-412f-ad44-7287a383e5d5",
+          "resultId": "c6aeeb18-4591-4d88-b38f-8d2808ab9697",
+          "revision": 2,
+          "outputDigest": "9d6a59b0c5fb02ae9daf6d9e6cc02a323d4c091c2192c2629b7d282841b1360a",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "scopeAuthorizationKey": "0850988a6724fa817ee66ad0c3493ede8a0467cfd5c24c83df6d9128f29f1e76"
+        },
+        {
+          "ruleId": "445dba3c-28fa-4ffb-b057-799049318dad",
+          "resultId": "00854c4e-1909-486c-a04a-84011f79bd4c",
+          "revision": 2,
+          "outputDigest": "d9d2a4878346e01b1fd330ceceb595f04f90e94710201fb03d1a7a1cd7a9a6ee",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "scopeAuthorizationKey": "0b4cb21207454daa3ad6c2a563ef7df9320a64eec2e2b659b24daed60416484b"
+        },
+        {
+          "ruleId": "626f59be-4306-415f-9b20-e16db466db2d",
+          "resultId": "3bbf38e1-620c-4843-bdc1-300e505782df",
+          "revision": 2,
+          "outputDigest": "7324c4b1637f0e98e68614a2e6c810150a239a05f03c5cd7e6a9285c5b5ab85e",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "scopeAuthorizationKey": "cc1e3731163dfd508d79f3713ed66702131ea2c3a5e0187e17a72f4c8c95ea48"
+        },
+        {
+          "ruleId": "79517892-48fa-4ce5-916f-ca0f98324bcf",
+          "resultId": "3e31c3df-7494-4c5a-a02c-cf8ca1544745",
+          "revision": 2,
+          "outputDigest": "49d2069bede3d0cc87224e45ec01cbbcb40a6ee46c4ee9cdb12e1b8faf70ab6f",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "scopeAuthorizationKey": "378f37e62ed1f06d22ae816ac882edc94c330582cd4e30d2d3af3ecb63e6e04a"
+        },
+        {
+          "ruleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a",
+          "resultId": "e5d1a02c-8b35-48ad-86dc-77d912916944",
+          "revision": 2,
+          "outputDigest": "eb7bafb9e7e6a871a29ffdf466a787c034d6a9ce72d3bc80eccdf133460c68ae",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "scopeAuthorizationKey": "70cad022fe566a73258bf9c4e32888b336d68a8dcd4bfb17ada7c5b3bd86cf48"
+        },
+        {
+          "ruleId": "bd301f36-073c-4b26-9db9-46c38ab8526d",
+          "resultId": "97d735d0-79d0-4f4c-b0fa-8ccae6cf3ab8",
+          "revision": 2,
+          "outputDigest": "7ed96f8caf80549b2f08f7009ab80d0ec560c5f43b4084560f5f48eb4e966c10",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "scopeAuthorizationKey": "d09fd545e941a9397b3ff8ccd7a5c9a131d2143ea14035e9c43e60c0fd7d5c61"
+        }
+      ]
+    },
+    {
+      "id": "d1fce584-c276-431e-8e3f-b96eb6e4ba52",
+      "version": "luat-ai-viet-nam.v1.p4",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "preparationRunId": null,
+      "lifecycleState": "ACTIVE",
+      "ruleSetDigest": "0f0a4037d20952352b2c00cbb83233b1773ec7f9ade30c08eff601a5d708cb34",
+      "validationOutcome": "PASSED",
+      "validationFailures": [],
+      "createdAt": "2026-12-02T04:09:53.435Z",
+      "validatedAt": "2026-12-02T04:09:53.429Z",
+      "activatedAt": "2026-12-02T04:09:53.429Z",
+      "supersededAt": null,
+      "selectedPreparationResults": [
+        {
+          "ruleId": "036f9255-af3c-412f-ad44-7287a383e5d5",
+          "resultId": "c6aeeb18-4591-4d88-b38f-8d2808ab9697",
+          "revision": 2,
+          "outputDigest": "9d6a59b0c5fb02ae9daf6d9e6cc02a323d4c091c2192c2629b7d282841b1360a",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "scopeAuthorizationKey": "0850988a6724fa817ee66ad0c3493ede8a0467cfd5c24c83df6d9128f29f1e76"
+        },
+        {
+          "ruleId": "445dba3c-28fa-4ffb-b057-799049318dad",
+          "resultId": "00854c4e-1909-486c-a04a-84011f79bd4c",
+          "revision": 2,
+          "outputDigest": "d9d2a4878346e01b1fd330ceceb595f04f90e94710201fb03d1a7a1cd7a9a6ee",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "scopeAuthorizationKey": "0b4cb21207454daa3ad6c2a563ef7df9320a64eec2e2b659b24daed60416484b"
+        },
+        {
+          "ruleId": "626f59be-4306-415f-9b20-e16db466db2d",
+          "resultId": "3bbf38e1-620c-4843-bdc1-300e505782df",
+          "revision": 2,
+          "outputDigest": "7324c4b1637f0e98e68614a2e6c810150a239a05f03c5cd7e6a9285c5b5ab85e",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "scopeAuthorizationKey": "cc1e3731163dfd508d79f3713ed66702131ea2c3a5e0187e17a72f4c8c95ea48"
+        },
+        {
+          "ruleId": "79517892-48fa-4ce5-916f-ca0f98324bcf",
+          "resultId": "3e31c3df-7494-4c5a-a02c-cf8ca1544745",
+          "revision": 2,
+          "outputDigest": "49d2069bede3d0cc87224e45ec01cbbcb40a6ee46c4ee9cdb12e1b8faf70ab6f",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "scopeAuthorizationKey": "378f37e62ed1f06d22ae816ac882edc94c330582cd4e30d2d3af3ecb63e6e04a"
+        },
+        {
+          "ruleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a",
+          "resultId": "e5d1a02c-8b35-48ad-86dc-77d912916944",
+          "revision": 2,
+          "outputDigest": "eb7bafb9e7e6a871a29ffdf466a787c034d6a9ce72d3bc80eccdf133460c68ae",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "scopeAuthorizationKey": "70cad022fe566a73258bf9c4e32888b336d68a8dcd4bfb17ada7c5b3bd86cf48"
+        },
+        {
+          "ruleId": "bd301f36-073c-4b26-9db9-46c38ab8526d",
+          "resultId": "97d735d0-79d0-4f4c-b0fa-8ccae6cf3ab8",
+          "revision": 2,
+          "outputDigest": "7ed96f8caf80549b2f08f7009ab80d0ec560c5f43b4084560f5f48eb4e966c10",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "scopeAuthorizationKey": "d09fd545e941a9397b3ff8ccd7a5c9a131d2143ea14035e9c43e60c0fd7d5c61"
+        }
+      ]
+    },
+    {
+      "id": "e7696679-512c-4241-b88a-a9a38d8a8295",
+      "version": "luat-ai-viet-nam.v1.p1",
+      "legalSourceVersionId": "4fbafeb5-7dda-41f7-898d-e508a2be366b",
+      "preparationRunId": null,
+      "lifecycleState": "SUPERSEDED",
+      "ruleSetDigest": "0f0a4037d20952352b2c00cbb83233b1773ec7f9ade30c08eff601a5d708cb34",
+      "validationOutcome": "PASSED",
+      "validationFailures": [],
+      "createdAt": "2026-12-01T04:30:00.512Z",
+      "validatedAt": "2026-12-01T04:30:00.511Z",
+      "activatedAt": "2026-12-01T04:30:00.511Z",
+      "supersededAt": "2026-12-01T22:18:48.773Z",
+      "selectedPreparationResults": [
+        {
+          "ruleId": "036f9255-af3c-412f-ad44-7287a383e5d5",
+          "resultId": "c6aeeb18-4591-4d88-b38f-8d2808ab9697",
+          "revision": 2,
+          "outputDigest": "9d6a59b0c5fb02ae9daf6d9e6cc02a323d4c091c2192c2629b7d282841b1360a",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "scopeAuthorizationKey": "0850988a6724fa817ee66ad0c3493ede8a0467cfd5c24c83df6d9128f29f1e76"
+        },
+        {
+          "ruleId": "445dba3c-28fa-4ffb-b057-799049318dad",
+          "resultId": "00854c4e-1909-486c-a04a-84011f79bd4c",
+          "revision": 2,
+          "outputDigest": "d9d2a4878346e01b1fd330ceceb595f04f90e94710201fb03d1a7a1cd7a9a6ee",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "scopeAuthorizationKey": "0b4cb21207454daa3ad6c2a563ef7df9320a64eec2e2b659b24daed60416484b"
+        },
+        {
+          "ruleId": "626f59be-4306-415f-9b20-e16db466db2d",
+          "resultId": "3bbf38e1-620c-4843-bdc1-300e505782df",
+          "revision": 2,
+          "outputDigest": "7324c4b1637f0e98e68614a2e6c810150a239a05f03c5cd7e6a9285c5b5ab85e",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "scopeAuthorizationKey": "cc1e3731163dfd508d79f3713ed66702131ea2c3a5e0187e17a72f4c8c95ea48"
+        },
+        {
+          "ruleId": "79517892-48fa-4ce5-916f-ca0f98324bcf",
+          "resultId": "3e31c3df-7494-4c5a-a02c-cf8ca1544745",
+          "revision": 2,
+          "outputDigest": "49d2069bede3d0cc87224e45ec01cbbcb40a6ee46c4ee9cdb12e1b8faf70ab6f",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "scopeAuthorizationKey": "378f37e62ed1f06d22ae816ac882edc94c330582cd4e30d2d3af3ecb63e6e04a"
+        },
+        {
+          "ruleId": "873e6bcb-4f90-4368-9ee1-ea507e7ecf6a",
+          "resultId": "e5d1a02c-8b35-48ad-86dc-77d912916944",
+          "revision": 2,
+          "outputDigest": "eb7bafb9e7e6a871a29ffdf466a787c034d6a9ce72d3bc80eccdf133460c68ae",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "scopeAuthorizationKey": "70cad022fe566a73258bf9c4e32888b336d68a8dcd4bfb17ada7c5b3bd86cf48"
+        },
+        {
+          "ruleId": "bd301f36-073c-4b26-9db9-46c38ab8526d",
+          "resultId": "97d735d0-79d0-4f4c-b0fa-8ccae6cf3ab8",
+          "revision": 2,
+          "outputDigest": "7ed96f8caf80549b2f08f7009ab80d0ec560c5f43b4084560f5f48eb4e966c10",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "scopeAuthorizationKey": "d09fd545e941a9397b3ff8ccd7a5c9a131d2143ea14035e9c43e60c0fd7d5c61"
+        }
+      ]
+    }
+  ],
+  "semanticGraphs": [],
+  "historical142": "02-preparation/historical-production-142/; retain production-derived normalization status"
+}
