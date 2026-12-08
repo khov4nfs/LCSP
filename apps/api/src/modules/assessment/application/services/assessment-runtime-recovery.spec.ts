@@ -1502,4 +1502,25 @@ describe("unknown response review on the existing native thread", () => {
     expect(claim).toBeDefined();
     expect(claim.leaseToken).toBeDefined();
   });
+
+  it("preserves the committed checkpoint when claiming ACTIVE recovery after an orphaned RUNNING human wait resolved", async () => {
+    const f = fixture(Lifecycle.ACTIVE, true);
+    const waitCheckpointId = f.row.checkpointId;
+    Object.assign(f.row, {
+      executionState: Execution.RUNNING,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
+    Object.assign(f.turn, {
+      state: Controls.completed,
+      checkpointJson: { checkpointId: waitCheckpointId },
+    });
+
+    const claim = await f.authority.claimRoot({
+      assessmentId: f.assessmentId,
+      correlationId: randomUUID(),
+      runtimeRunId: randomUUID(),
+    });
+    expect(claim.resumeCheckpointId).toBe(waitCheckpointId);
+  });
 });

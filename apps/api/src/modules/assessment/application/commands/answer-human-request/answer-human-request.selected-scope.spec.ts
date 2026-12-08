@@ -28,13 +28,13 @@ function fixture(
   const requestId = randomUUID();
   const auditRequestId = randomUUID();
   const threadId = randomUUID();
-  const checkpointId = randomUUID();
+  const checkpointId = randomUUID() as string;
   const ownerId = randomUUID();
   const request = {
     assessmentId,
     requestId,
     threadId,
-    checkpointId,
+    checkpointId: checkpointId as string | null,
     assessmentRuleId: "RULE-HISTORICAL",
     criterionIds: ["criterion-1"],
     dependencies: [
@@ -634,7 +634,10 @@ describe("an answer to a wait whose Root execution died", () => {
   it("accepts the answer and queues a new review under a key that is not the failed attempt's", async () => {
     const f = fixture(["RULE-SELECTED"], orphan);
     const result = await f.handler.execute(
-      f.input(false, "Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế."),
+      f.input(
+        false,
+        "Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế.",
+      ),
     );
     expect(result.resumed).toBe(true);
     expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
@@ -652,9 +655,95 @@ describe("an answer to a wait whose Root execution died", () => {
     });
     await expect(f.handler.execute(f.input(false))).rejects.toMatchObject({
       response: expect.objectContaining({
-        problem: expect.objectContaining({ code: "ASSESSMENT_CHECKPOINT_INVALID" }),
+        problem: expect.objectContaining({
+          code: "ASSESSMENT_CHECKPOINT_INVALID",
+        }),
       }),
     });
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("accepts an answer when Root settled FAILED at the wait checkpoint while still WAITING_FOR_HUMAN", async () => {
+    const f = fixture(["RULE-SELECTED"], {
+      executionState: AGENT_EXECUTION_STATES.FAILED,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
+    const result = await f.handler.execute(
+      f.input(false, "The system runs in Singapore region with TLS enabled."),
+    );
+    expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    expect(result.resumed).toBe(true);
+    expect(f.coordinator.transitionVerifiedInTx).toHaveBeenCalledTimes(1);
+    expect(f.outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^human-resume:.+:recovered:1$/),
+      }),
+      f.tx,
+    );
+  });
+
+  it("accepts an answer when FAILED review advanced runtime.checkpointId past the original request checkpoint", async () => {
+    const f = fixture(["RULE-SELECTED"], {
+      executionState: AGENT_EXECUTION_STATES.FAILED,
+      currentExecutionId: "failed-review-turn",
+      checkpointId: "newer-failed-checkpoint",
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
+    (f.tx as Record<string, unknown>).assessmentRuntimeTurn = {
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          id: "failed-review-turn",
+          assessmentId: f.request.assessmentId,
+          threadId: f.request.threadId,
+          contextJson: {
+            humanAnswerReview: {
+              checkpointId: f.request.checkpointId,
+              requests: [
+                {
+                  requestId: f.request.requestId,
+                  requestRevision: f.request.requestRevision,
+                },
+              ],
+            },
+          },
+        }),
+      ),
+    };
+    const result = await f.handler.execute(
+      f.input(false, "Confirmed operator is Example Holdings Pte Ltd."),
+    );
+    expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    expect(result.resumed).toBe(true);
+    expect(f.outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(/^human-resume:.+:recovered:1$/),
+      }),
+      f.tx,
+    );
+  });
+
+  it("accepts a factual answer when Root died before binding checkpointId on an orphaned WAITING_FOR_HUMAN request", async () => {
+    const f = fixture(["RULE-SELECTED"], {
+      executionState: AGENT_EXECUTION_STATES.RUNNING,
+      checkpointId: null,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
+    f.request.checkpointId = null;
+    const result = await f.handler.execute(
+      f.input(false, "Audit logging is retained for 365 days."),
+    );
+    expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    expect(result.resumed).toBe(true);
+    expect(f.outbox.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: expect.stringMatching(
+          /^human-resume:.+:unbound:recovered:1$/,
+        ),
+      }),
+      f.tx,
+    );
   });
 });

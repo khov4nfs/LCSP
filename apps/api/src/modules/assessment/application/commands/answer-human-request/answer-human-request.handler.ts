@@ -93,7 +93,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
    * - A shared request resolves one fact; only dependencies in the current audit return to investigation after their other open requests resolve, while unrelated dependency-complete decisions remain accepted.
    * - A typed FactNeed resolves to the same accepted human fact atomically; legacy requests without a FactNeed keep their historical behavior.
    * - Historical requests outside selected membership neither authorize an answer nor block this audit's continuation.
-   * - A WAITING_FOR_HUMAN runtime left RUNNING with an expired or fenced lease has lost its Root execution; its answer is accepted and re-dispatches under a revision-scoped key, while a live lease is still rejected.
+   * - A WAITING_FOR_HUMAN or HUMAN_FACT_UNRESOLVABLE-BLOCKED runtime left RUNNING with an expired/fenced lease, or settled FAILED with no live lease (even when a failed review turn captured a newer native checkpoint or crash preceded checkpoint binding), accepts customer answers and re-dispatches under a revision-scoped key; live leases remain rejected.
    *
    * Execution flow:
    * 1. Lock the owned Assessment and validate replay identity, revisions, checkpoint, selected choice and typed value.
@@ -198,24 +198,114 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       if (pins.caseRevision !== input.request.expectedCaseRevision)
         throw reject(ASSESSMENT_DOMAIN_ERROR_CODES.CASE_REVISION_STALE);
       const runtime = assessment.runtime;
-      // A Root run that died after pausing for a human leaves RUNNING with a dead lease. The claim
-      // path already recovers that exact state, so the answer must be accepted to re-dispatch it.
+      const blocker = assessmentBlockerSchema.safeParse({
+        reason: assessment.blockerReason,
+        reference: assessment.blockerReference,
+      });
+      const blockedHumanWait =
+        assessment.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.BLOCKED &&
+        blocker.success &&
+        blocker.data.reason === BLOCKER_REASONS.HUMAN_FACT_UNRESOLVABLE;
+      const inHumanWaitLifecycle =
+        assessment.lifecycleState ===
+          ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN || blockedHumanWait;
+
+      // Why: A Root run that died or failed while waiting for a customer (or during human-answer review)
+      //   leaves the lifecycle in WAITING_FOR_HUMAN / HUMAN_FACT_UNRESOLVABLE BLOCKED with either an
+      //   orphaned dead-lease RUNNING state or a non-leased FAILED state. Rejecting those answers strands
+      //   the assessment because rule-audit retries require ACTIVE lifecycle state.
+      // How: Treat non-leased FAILED and dead-lease RUNNING human-wait states as recoverable human waits,
+      //   allowing checkpoint binding via `runtime.checkpointId`, the active turn's `humanAnswerReview`
+      //   origin checkpoint when review failed at a newer checkpoint, or unbound crash recovery when `!row.checkpointId`.
+      // Invariant: Live leases (`RUNNING` with unexpired `leaseExpiresAt`) and non-crashed checkpoint mismatches still throw 409 CHECKPOINT_INVALID.
       const orphanedHumanWait =
         !!runtime &&
         runtime.executionState === AGENT_EXECUTION_STATES.RUNNING &&
-        assessment.lifecycleState ===
-          ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN &&
+        inHumanWaitLifecycle &&
         ((runtime.leaseToken === null && runtime.leaseExpiresAt === null) ||
           (runtime.leaseExpiresAt !== null &&
             runtime.leaseExpiresAt <= new Date()));
+      const failedHumanWait =
+        !!runtime &&
+        runtime.executionState === AGENT_EXECUTION_STATES.FAILED &&
+        !runtime.leaseToken &&
+        inHumanWaitLifecycle;
+      const recoveredHumanWait = orphanedHumanWait || failedHumanWait;
       const awaitingHuman =
-        orphanedHumanWait ||
+        recoveredHumanWait ||
         runtime?.executionState === AGENT_EXECUTION_STATES.INTERRUPTED;
+
+      let reviewOriginCheckpointId: string | null = null;
+      if (
+        failedHumanWait &&
+        runtime.currentExecutionId &&
+        row.checkpointId &&
+        row.checkpointId !== runtime.checkpointId
+      ) {
+        const turnDelegate = (
+          tx as unknown as {
+            assessmentRuntimeTurn?: {
+              findUnique?: (args: {
+                where: { id: string };
+                select: {
+                  assessmentId: boolean;
+                  threadId: boolean;
+                  contextJson: boolean;
+                };
+              }) => Promise<{
+                assessmentId: string;
+                threadId: string;
+                contextJson: unknown;
+              } | null>;
+            };
+          }
+        ).assessmentRuntimeTurn;
+        const turn = turnDelegate?.findUnique
+          ? await turnDelegate.findUnique({
+              where: { id: runtime.currentExecutionId },
+              select: {
+                assessmentId: true,
+                threadId: true,
+                contextJson: true,
+              },
+            })
+          : null;
+        const contextJson =
+          turn?.contextJson &&
+          typeof turn.contextJson === "object" &&
+          !Array.isArray(turn.contextJson)
+            ? (turn.contextJson as Record<string, unknown>)
+            : null;
+        const review =
+          contextJson?.humanAnswerReview &&
+          typeof contextJson.humanAnswerReview === "object" &&
+          !Array.isArray(contextJson.humanAnswerReview)
+            ? (contextJson.humanAnswerReview as Record<string, unknown>)
+            : null;
+        if (
+          turn?.assessmentId === input.assessmentId &&
+          turn.threadId === row.threadId &&
+          typeof review?.checkpointId === "string" &&
+          review.checkpointId === row.checkpointId
+        ) {
+          reviewOriginCheckpointId = review.checkpointId;
+        }
+      }
+
+      const checkpointMatched =
+        Boolean(
+          row.checkpointId && row.checkpointId === runtime?.checkpointId,
+        ) ||
+        Boolean(
+          reviewOriginCheckpointId &&
+          row.checkpointId === reviewOriginCheckpointId,
+        ) ||
+        (recoveredHumanWait && !row.checkpointId);
+
       if (
         !runtime ||
         runtime.threadId !== row.threadId ||
-        !row.checkpointId ||
-        row.checkpointId !== runtime.checkpointId ||
+        !checkpointMatched ||
         !(
           awaitingHuman ||
           runtime.executionState === AGENT_EXECUTION_STATES.PAUSED
@@ -400,6 +490,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         });
       }
       if (answer !== null && proposalId && proposalStatus) {
+        const proposalCheckpointId =
+          row.checkpointId ?? runtime.checkpointId ?? row.threadId;
         await tx.assessmentHumanFactProposal.create({
           data: {
             proposalId,
@@ -408,7 +500,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             factNeedId: row.factNeedId,
             caseRevision,
             requestRevision,
-            checkpointId: row.checkpointId,
+            checkpointId: proposalCheckpointId,
             idempotencyKey: input.request.idempotencyKey,
             requestDigest,
             actorId: actor.id,
@@ -454,7 +546,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
               selectedChoice: selectedChoice
                 ? { value: selectedChoice.value, label: selectedChoice.label }
                 : null,
-              checkpointId: row.checkpointId,
+              ...(row.checkpointId ? { checkpointId: row.checkpointId } : {}),
               ...(proposalId ? { proposalId } : {}),
               ...(proposalStatus ? { proposalStatus } : {}),
               ...(guardFailure ? { guardFailure } : {}),
@@ -539,10 +631,6 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           status: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
         },
       });
-      const blocker = assessmentBlockerSchema.safeParse({
-        reason: assessment.blockerReason,
-        reference: assessment.blockerReference,
-      });
       const resolvedHumanBlocker =
         assessment.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.BLOCKED &&
         blocker.success &&
@@ -554,6 +642,11 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             status: HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED,
           },
         })) === 1;
+      const checkpointKeySegment =
+        reviewOriginCheckpointId ?? runtime.checkpointId ?? "unbound";
+      const recoveryKeySuffix = recoveredHumanWait
+        ? `:recovered:${requestRevision}`
+        : "";
       if (
         factId &&
         openCount === 0 &&
@@ -594,7 +687,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             actor,
             result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
             redactionStatus: AUDIT_REDACTION_STATUSES.none,
-            idempotencyKey: `human-resume:${input.assessmentId}:${runtime.checkpointId}${orphanedHumanWait ? `:recovered:${requestRevision}` : ""}`,
+            idempotencyKey: `human-resume:${input.assessmentId}:${checkpointKeySegment}${recoveryKeySuffix}`,
             payload: {
               assessmentId: input.assessmentId,
             },
@@ -620,7 +713,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           {
             assessmentId: input.assessmentId,
             threadId: runtime.threadId,
-            checkpointId: runtime.checkpointId,
+            checkpointId:
+              reviewOriginCheckpointId ?? runtime.checkpointId ?? null,
           },
         );
         if (review) {
@@ -635,7 +729,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
               actor,
               result: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
               redactionStatus: AUDIT_REDACTION_STATUSES.none,
-              idempotencyKey: `human-review:${input.assessmentId}:${runtime.checkpointId}${orphanedHumanWait ? `:recovered:${requestRevision}` : ""}`,
+              idempotencyKey: `human-review:${input.assessmentId}:${checkpointKeySegment}${recoveryKeySuffix}`,
               payload: {
                 assessmentId: input.assessmentId,
               },
