@@ -329,6 +329,25 @@ describe("discovery range ranking", () => {
     ).toHaveLength(3_000);
   });
 
+  it("shares a bounded relevance budget between the ranges of a large repository", () => {
+    const sourceRanges = Array.from({ length: 1_000 }, (_, index) =>
+      range(index),
+    );
+    const rules = Array.from({ length: 60 }, (_, ordinal) =>
+      rule(["retention"], ordinal),
+    );
+    const result = match({ ...emptyDiscovery, sourceRanges }, rules);
+    expect(result.ruleCandidates).toHaveLength(60);
+    expect(
+      new Set(result.sourceRanges.map((item) => item.ruleRelevance.length)),
+    ).toEqual(new Set([20]));
+    expect(result.knownGaps).toEqual([
+      expect.objectContaining({
+        reason: DISCOVERY_GAP_REASONS.incompleteCoverage,
+      }),
+    ]);
+  });
+
   it.each([
     { fixture: media, repo: "repo_media", hint: "watermark" },
     { fixture: chat, repo: "repo_chat", hint: "disclosure" },

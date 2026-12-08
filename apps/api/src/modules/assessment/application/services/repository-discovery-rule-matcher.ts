@@ -15,6 +15,9 @@ const MAX_MATCHED_TERMS = 100;
 // Apply the existing candidate range cap after ranking; the full set still informs coverage.
 const MAX_SUPPORTING_RANGES = 1_000;
 const MAX_RULE_RELEVANCE_PER_RANGE = 1_000;
+// Each relevance entry carries its own explanation (about 2 KB). Unbounded across a large repository the
+// artifact exceeds the longest string Node can serialize, and discovery completion fails.
+const MAX_TOTAL_RANGE_RELEVANCE = 20_000;
 
 /** Narrow, controlled engineering synonyms for candidate prioritization only.
  * These terms never establish applicability, evidence acceptance, or compliance.
@@ -340,7 +343,8 @@ function compareRankingText(left: string, right: string): number {
  * - Missing matches never produce NOT_SELECTED, and this matcher never emits SELECTED, RECOMMENDED, applicability, or compliance outcomes.
  * - Coverage gaps, unresolved reachability, and rule conditions force NEEDS_CONTEXT; only accepted, scoped FactNeeds may satisfy a scanner question.
  * - Every candidate retains authorizesAssessment=false regardless of question resolution.
- * - Rule relevance is an investigation priority only and is bounded per source range.
+ * - Rule relevance is an investigation priority only and is bounded per source range and across the artifact,
+ *   shared evenly between ranges.
  * - Supporting ranges rank by total shared-term rarity, then path, line and ID. Use-case-only ranges have zero score.
  * - Keep the full matched range and use-case sets for state and relevance before capping the candidate's references.
  *
@@ -383,6 +387,16 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
     ),
   );
   const candidates: RepositoryDiscovery["ruleCandidates"] = [];
+  const relevancePerRange = Math.max(
+    1,
+    Math.min(
+      MAX_RULE_RELEVANCE_PER_RANGE,
+      Math.floor(
+        MAX_TOTAL_RANGE_RELEVANCE /
+          Math.max(1, input.discovery.sourceRanges.length),
+      ),
+    ),
+  );
   let candidateTruncated = false;
   let rangeRelevanceTruncated = false;
 
@@ -577,7 +591,7 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       );
     for (const rangeId of supportingRangeIds) {
       const current = rangeRelevance.get(rangeId) ?? [];
-      if (current.length >= MAX_RULE_RELEVANCE_PER_RANGE) {
+      if (current.length >= relevancePerRange) {
         rangeRelevanceTruncated = true;
         continue;
       }
