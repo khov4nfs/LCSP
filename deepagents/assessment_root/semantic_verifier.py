@@ -7,6 +7,8 @@ verification from authoritative evidence/fact records rather than optimistic def
 from __future__ import annotations
 
 from dataclasses import dataclass
+from difflib import get_close_matches
+from itertools import combinations
 import json
 import re
 from typing import Any, Callable
@@ -243,6 +245,11 @@ def verify_rule_decision_proposal(
     if missing_ev:
         issues.append(f"UNKNOWN_EVIDENCE_REFS:{','.join(missing_ev)}")
         repair_hints.append("Cite only accepted evidence IDs returned by cite_repository_source or record_search_coverage.")
+        repair_hints.extend(
+            f"{eid} does not exist; the closest accepted evidence ID is {close[0]}, check that it is the one you mean."
+            for eid in missing_ev
+            if (close := get_close_matches(eid, list(evidence_by_id), n=1, cutoff=0.8))
+        )
     if missing_facts:
         issues.append(f"UNKNOWN_FACT_REFS:{','.join(missing_facts)}")
         repair_hints.append("Reference only accepted fact IDs from get_assessment_context_page or accept_case_fact.")
@@ -317,10 +324,14 @@ def verify_rule_decision_proposal(
 
     # Derive material conflict from referenced facts and criterion rationale alignment.
     referenced_facts = [fact_by_id[fid] for fid in fact_ids if fid in fact_by_id]
-    has_material_conflict = has_conflicting_fact_polarity(referenced_facts)
-    if has_material_conflict:
-        issues.append("CONFLICTING_REFERENCED_FACTS")
-        repair_hints.append("Resolve contradictory accepted facts before concluding.")
+    conflicting_pair = next(
+        (pair for pair in combinations(referenced_facts, 2) if has_conflicting_fact_polarity(list(pair))), None
+    )
+    has_material_conflict = conflicting_pair is not None
+    if conflicting_pair:
+        ids = ",".join(str(fact.get("factId") or fact.get("id")) for fact in conflicting_pair)
+        issues.append(f"CONFLICTING_REFERENCED_FACTS:{ids}")
+        repair_hints.append("Resolve contradictory accepted facts before concluding; the two that disagree are named above.")
 
     ev_types = [evidence_by_id[eid].get("type") for eid in evidence_ids if eid in evidence_by_id]
     has_positive_source = bool(fact_ids) or any(t != "SEARCH_COVERAGE" for t in ev_types)

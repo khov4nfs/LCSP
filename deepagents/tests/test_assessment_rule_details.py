@@ -229,7 +229,7 @@ def test_oversized_rule_round_trips_every_field_through_byte_bounded_views(tmp_p
     assert overview["assessmentRuleVersion"] == "v1"
     assert overview["ruleSetVersionId"] == PINS["ruleSetVersionId"]
     assert overview["detailTool"] == "get_assessment_rule_detail"
-    assert len(overview["detailToken"]) == 64
+    assert len(overview["detailToken"]) == 16
     assert overview["detail"]["pointer"] == ""
     assert "assessmentRule" not in overview
     restored = _reconstruct(tools, overview["detailToken"], client.expected_payload(), kinds=kinds)
@@ -427,7 +427,7 @@ def test_out_of_range_offsets_cannot_silently_omit_source_content(tmp_path, poin
 
 @pytest.mark.parametrize("patch", [
     {"detail_token": ""},
-    {"detail_token": "g" * 64},
+    {"detail_token": "g" * 16},
     {"detail_token": "a" * 63},
     {"detail_token": "a" * 65},
     {"pointer": "/" + "x" * 512},
@@ -513,7 +513,7 @@ def test_an_unissued_token_never_returns_even_one_source_field(tmp_path):
     client = RuleDetailClient()
     tools = _tools(_run(tmp_path, client))
 
-    result = _detail(tools, "f" * 64, pointer="/assessmentRule/concept")
+    result = _detail(tools, "f" * 16, pointer="/assessmentRule/concept")
 
     assert result["ok"] is False and result["code"] == "RULE_DETAIL_SNAPSHOT_STALE"
     assert "detail" not in result

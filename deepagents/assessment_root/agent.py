@@ -72,7 +72,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run independent repository-researcher tasks together, with no other tools in that turn. quota is the number of researchers one task may use, itself included; give more than 1 only when that task should delegate further. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields per task. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
+    "task": "Run independent repository-researcher tasks together, alone in the turn; start here when work spans two or more source areas. quota is the researchers one task may use, itself included; above 1 only to delegate further. Give a bounded source question, search scope, competing hypothesis and report fields. Claims, spans, coverage and gaps are untrusted leads: Root cites their ranges (the excerpt is returned) and reconciles them before facts or decisions; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -170,6 +170,49 @@ def _runs_without_root_lock(request) -> bool:
     return False
 
 
+_DISCOVERY_KEYS = ("repositoryDiscovery", "repositoryDiscoveries")
+
+
+def _omit_repeated_discovery(request, result):
+    """Business purpose: Stop each context reload from copying the unchanged discovery overview into model history.
+
+    Business rules:
+    - Omit it only when an identical copy is still visible to the model, after the latest summarization cutoff.
+    - Pins, coverage and context tokens in the reload are always returned in full.
+
+    Execution flow:
+    1. Read the discovery fields of the new context result.
+    2. Find an earlier visible context result carrying the same values.
+    3. Replace those fields with a short pointer to the earlier result.
+
+    Failure cases:
+    - Non-JSON results, rejections and changed or summarized-away overviews are returned unchanged.
+
+    Side effects:
+    - Rewrites only this tool message's content.
+    """
+    if request.tool_call["name"] != "get_assessment_context" or not isinstance(result, ToolMessage):
+        return result
+    state = getattr(request, "state", None) or {}
+    cutoff = (state.get("_summarization_event") or {}).get("cutoff_index", 0)
+    try:
+        current = json.loads(result.content)
+        discovery = {key: current[key] for key in _DISCOVERY_KEYS if current.get(key) is not None}
+        if not discovery:
+            return result
+        for message in state.get("messages", [])[cutoff:]:
+            if not isinstance(message, ToolMessage) or message.name != "get_assessment_context":
+                continue
+            earlier = json.loads(message.content)
+            if {key: earlier[key] for key in _DISCOVERY_KEYS if earlier.get(key) is not None} == discovery:
+                for key in discovery:
+                    current[key] = {"unchanged": True, "shownInToolCallId": message.tool_call_id}
+                return result.model_copy(update={"content": json.dumps(current, ensure_ascii=False)})
+    except (ValueError, TypeError, AttributeError):
+        return result
+    return result
+
+
 class AssessmentCompletionMiddleware(AgentMiddleware):
     """Only API-owned COMPLETE ends the persistent workflow without an interrupt."""
 
@@ -200,10 +243,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Runs the selected tool under its existing authority and checkpoint context.
         """
         if _runs_without_root_lock(request):
-            return handler(request)
+            return _omit_repeated_discovery(request, handler(request))
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
-            return handler(request)
+            return _omit_repeated_discovery(request, handler(request))
 
     async def awrap_tool_call(self, request, handler):
         """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
@@ -218,10 +261,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         - Runs the authorized tool with its existing async context and checkpoint.
         """
         if _runs_without_root_lock(request):
-            return await handler(request)
+            return _omit_repeated_discovery(request, await handler(request))
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
-            return await handler(request)
+            return _omit_repeated_discovery(request, await handler(request))
 
     @hook_config(can_jump_to=["end"])
     def before_model(self, state: AgentState, runtime: Runtime) -> dict[str, Any] | None:

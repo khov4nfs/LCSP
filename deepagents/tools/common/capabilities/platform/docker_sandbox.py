@@ -44,10 +44,10 @@ DEFAULT_NETWORK = "none"
 DEFAULT_CPUS = "2"
 DEFAULT_MEMORY = "2g"
 # Codebase Memory publishes its index by writing a validated staging database next to the previous
-# one, so the cache needs about twice the index. LCSP's own repository (3.4k files) indexes to 352 MB
-# and failed with `persist_failed` on the former 512m cap. The cap is a ceiling, not a reservation:
+# one, so the cache needs about twice the index. LCSP's own repository has failed with
+# `persist_failed` on both former caps: 512m (352 MB index) and 1024m (8.5k files, 704 MB index). The cap is a ceiling, not a reservation:
 # usage is still bounded by the container memory limit.
-DEFAULT_RUNTIME_TMPFS = "1024m"
+DEFAULT_RUNTIME_TMPFS = "2048m"
 DEFAULT_PIDS_LIMIT = "512"
 DEFAULT_EXEC_TIMEOUT = 300
 # Linux rejects a single exec argument over 128 KiB (MAX_ARG_STRLEN) with E2BIG. `write`/`edit` embed the

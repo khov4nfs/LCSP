@@ -21,7 +21,7 @@ from typing import Any, Callable, Literal
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
@@ -609,6 +609,12 @@ class RootRun:
 # ---- argument schemas (semantic content only) ---------------------------------------------------
 
 
+# Models retype these tokens by hand and mistype 64 characters often; 16 still detect staleness.
+_SNAPSHOT_TOKEN_CHARS = 16
+_CITED_EXCERPT_MAX_BYTES = 4096
+_SNAPSHOT_TOKEN_PATTERN = rf"^[0-9a-f]{{{_SNAPSHOT_TOKEN_CHARS}}}$"
+
+
 class _Args(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -659,7 +665,7 @@ class GetPinnedRuleSetArgs(_Args):
 
 
 class GetAssessmentRuleDetailArgs(GetRuleArgs):
-    detail_token: str = Field(pattern=r"^[0-9a-f]{64}$", description="detailToken returned by an oversized get_assessment_rule result.")
+    detail_token: str = Field(pattern=_SNAPSHOT_TOKEN_PATTERN, description="detailToken returned by an oversized get_assessment_rule result.")
     pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER, description="Exact JSON pointer from a detail index; empty selects the complete rule payload.")
     offset: int = Field(default=0, ge=0, description="Follow nextOffset: entry index for indexes, Unicode code-point index for fragments.")
     max_items: int = Field(default=10, ge=1, le=20, description="Maximum direct entries/items; nested VALUE content remains subject to the response byte bound.")
@@ -668,7 +674,7 @@ class GetAssessmentRuleDetailArgs(GetRuleArgs):
 
 class GetAssessmentCoverageArgs(_Args):
     snapshot_token: str = Field(
-        pattern=r"^[0-9a-f]{64}$",
+        pattern=_SNAPSHOT_TOKEN_PATTERN,
         description="coverageSummary.snapshotToken from get_assessment_context; a stale snapshot must be reloaded.",
     )
     offset: int = Field(default=0, ge=0, description="Start at zero, then follow nextOffset until null for complete coverage.")
@@ -680,7 +686,7 @@ class GetAssessmentCoverageArgs(_Args):
 
 class GetAssessmentContextPageArgs(_Args):
     snapshot_token: str = Field(
-        pattern=r"^[0-9a-f]{64}$",
+        pattern=_SNAPSHOT_TOKEN_PATTERN,
         description="contextCollections.snapshotToken from get_assessment_context; reload context when stale.",
     )
     collection: Literal["facts", "evidence", "humanRequests", "openHumanRequestIds"]
@@ -689,7 +695,7 @@ class GetAssessmentContextPageArgs(_Args):
 
 
 class GetAssessmentContextDetailArgs(_Args):
-    snapshot_token: str = Field(pattern=r"^[0-9a-f]{64}$")
+    snapshot_token: str = Field(pattern=_SNAPSHOT_TOKEN_PATTERN)
     collection: Literal["facts", "evidence", "humanRequests"]
     index: int = Field(ge=0, description="detailIndex returned by get_assessment_context_page.")
     pointer: str = Field(default="", max_length=_RULE_DETAIL_MAX_POINTER)
@@ -742,7 +748,7 @@ class RecordRepositoryDiscoveryExpansionArgs(_Args):
 
 class GetHumanRequestResumePageArgs(_Args):
     snapshot_token: str = Field(
-        pattern=r"^[0-9a-f]{64}$",
+        pattern=_SNAPSHOT_TOKEN_PATTERN,
         description="contextSnapshotToken returned by HITL continuation; reload/resume when stale.",
     )
     offset: int = Field(default=0, ge=0)
@@ -904,9 +910,10 @@ class OpenHumanRequestArgs(_Args):
     decision_impact: list[str] = Field(min_length=1)
     resolution_attempts: list[str] = Field(min_length=1, description="How you already tried to settle it from sources.")
     # Expose the server-supported controls in the model-visible schema.
+    # Shown to the model as required: while it was optional every question came out as free text.
+    # The validator below still fills it, so checkpointed calls without it replay unchanged.
     control_type: Literal["FREE_TEXT", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT"] = Field(
-        default="FREE_TEXT",
-        description="Prefer BOOLEAN for a binary fact, SINGLE_SELECT for one alternative, MULTI_SELECT for coexisting alternatives. Use FREE_TEXT for open facts.",
+        description="Pick from the shape of the answer: BOOLEAN for yes/no, SINGLE_SELECT for one of several listable states, MULTI_SELECT when several can hold at once. FREE_TEXT only when the plausible answers cannot be listed.",
     )
     choices: list[dict[str, str | bool]] = Field(
         default_factory=list,
@@ -919,6 +926,25 @@ class OpenHumanRequestArgs(_Args):
             "ask for a fact that settles that element, never for a legal verdict."
         ),
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_control(cls, data: Any) -> Any:
+        """Business purpose: Keep recorded questions without a control replayable while new ones must choose.
+
+        Business rules:
+        - A missing control means free text, the behaviour those calls had when they were recorded.
+
+        Execution flow:
+        1. Add the free-text control to a mapping that names none; a supplied control wins.
+
+        Failure cases:
+        - Non-mapping input is left for schema validation to reject.
+
+        Side effects:
+        - Pure; returns a new mapping.
+        """
+        return {"control_type": "FREE_TEXT", **data} if isinstance(data, dict) else data
 
 
 class OpenHumanRequestsBatchArgs(_Args):
@@ -1729,8 +1755,36 @@ def _context_snapshot(run: RootRun, context: dict[str, Any]) -> tuple[dict[str, 
     }
     token = hashlib.sha256(json.dumps(
         binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False, default=str,
-    ).encode("utf-8")).hexdigest()
+    ).encode("utf-8")).hexdigest()[:_SNAPSHOT_TOKEN_CHARS]
     return collections, token
+
+
+_STALE_RETRY_HINT = (
+    "Retry this read from offset 0 with the snapshotToken returned here. "
+    "Reload get_assessment_context only if caseRevision differs from the one you hold."
+)
+
+
+def _stale_context_snapshot(
+    context: dict[str, Any], collections: dict[str, list[Any]], current_token: str,
+) -> dict[str, Any]:
+    """Business purpose: Let a stale context read continue without reloading the whole assessment context.
+    Business rules:
+    - No rows are returned for a stale token; only the current binding and collection counts are disclosed.
+    - New evidence changes the token, so a reload is needed only when the case revision itself moved.
+    Execution flow:
+    1. Return the current token, case revision and counts with the retry instruction.
+    Failure cases:
+    - The result stays a rejection; the caller must repeat the read.
+    Side effects:
+    - Pure formatting.
+    """
+    return {
+        "ok": False, "code": "CONTEXT_SNAPSHOT_STALE", "snapshotToken": current_token,
+        "caseRevision": context["caseRevision"],
+        "counts": {name: len(items) for name, items in collections.items()},
+        "hint": _STALE_RETRY_HINT,
+    }
 
 
 def _context_item_summary(collection: str, item: Any, index: int) -> dict[str, Any]:
@@ -1847,7 +1901,7 @@ def _coverage_snapshot(run: RootRun, context: dict[str, Any]) -> tuple[list[dict
     }
     token = hashlib.sha256(json.dumps(
         binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
-    ).encode("utf-8")).hexdigest()
+    ).encode("utf-8")).hexdigest()[:_SNAPSHOT_TOKEN_CHARS]
     return rows, token
 
 
@@ -2017,7 +2071,7 @@ def _rule_detail_response(
     }
     token = hashlib.sha256(json.dumps(
         binding, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
-    ).encode("utf-8")).hexdigest()
+    ).encode("utf-8")).hexdigest()[:_SNAPSHOT_TOKEN_CHARS]
     if detail_token is not None and detail_token != token:
         return {"ok": False, "code": "RULE_DETAIL_SNAPSHOT_STALE",
                 "hint": "Reload get_assessment_rule and use its current detailToken."}
@@ -2380,8 +2434,7 @@ def build_root_tools(
         context = client.context()
         collections, current_token = _context_snapshot(run, context)
         if snapshot_token != current_token:
-            return {"ok": False, "code": "CONTEXT_SNAPSHOT_STALE",
-                    "hint": "Reload get_assessment_context and restart context paging."}
+            return _stale_context_snapshot(context, collections, current_token)
         if collection not in collections:
             return {"ok": False, "code": "INVALID_CONTEXT_COLLECTION"}
         run.adopt_context(context)
@@ -2405,8 +2458,7 @@ def build_root_tools(
         context = client.context()
         collections, current_token = _context_snapshot(run, context)
         if snapshot_token != current_token:
-            return {"ok": False, "code": "CONTEXT_SNAPSHOT_STALE",
-                    "hint": "Reload get_assessment_context before reading details."}
+            return _stale_context_snapshot(context, collections, current_token)
         if collection not in {"facts", "evidence", "humanRequests"}:
             return {"ok": False, "code": "INVALID_CONTEXT_COLLECTION"}
         items = collections[collection]
@@ -2464,7 +2516,8 @@ def build_root_tools(
         if snapshot_token != current_token:
             return {
                 "ok": False, "code": "COVERAGE_SNAPSHOT_STALE",
-                "hint": "Reload get_assessment_context and restart coverage paging with its snapshotToken.",
+                "snapshotToken": current_token, "caseRevision": context["caseRevision"],
+                "hint": _STALE_RETRY_HINT,
             }
         if offset > len(coverage):
             return {
@@ -2722,6 +2775,7 @@ def build_root_tools(
         Execution flow:
         1. Bind context, reject paths outside the selection and verify scoped runtime metadata.
         2. Read the source range, compute its digest and submit the pinned evidence to the API.
+        3. Return the cited lines when they fit the reply bound, so they can be checked without another read.
 
         Failure cases:
         - Invalid scope, missing source and invalid ranges never create evidence.
@@ -2781,7 +2835,10 @@ def build_root_tools(
             }
         )
         return {"ok": True, **({"repositoryKey": repository_key} if repository_key else {}),
-                "path": normalized, "startLine": start_line, "endLine": end_line, **result}
+                "path": normalized, "startLine": start_line, "endLine": end_line,
+                # Showing what was cited saves the Root a second read of the same lines.
+                **({"excerpt": excerpt.decode("utf-8")} if len(excerpt) <= _CITED_EXCERPT_MAX_BYTES else {}),
+                **result}
 
     def record_search_coverage(
         inspected_entry_points: list[str] | None = None,
@@ -3069,8 +3126,10 @@ def build_root_tools(
                     and run.backend is not None
                 ):
                     # Hydrate the pinned source excerpt locally for criterion-level entailment
-                    # verification without mutating the API post_evidence DTO.
-                    repo_key = e.get("repositoryKey") or payload.get("repositoryKey")
+                    # verification without mutating the API post_evidence DTO. The API records a
+                    # repositoryKey even for one repository, whose files are not key-prefixed,
+                    # and keeps the excerpt digest beside the payload as contentSha256.
+                    repo_key = (e.get("repositoryKey") or payload.get("repositoryKey")) if run.multi else None
                     rel_path = str(payload["path"]).lstrip("/")
                     dl_path = f"/{repo_key}/{rel_path}" if repo_key else f"/{rel_path}"
                     try:
@@ -3081,7 +3140,7 @@ def build_root_tools(
                             s_ln = max(1, int(payload["startLine"]))
                             e_ln = min(len(lines), int(payload["endLine"]))
                             snippet = "\n".join(lines[s_ln - 1 : e_ln])
-                            expected_sha = payload.get("excerptSha256")
+                            expected_sha = e.get("contentSha256") or payload.get("excerptSha256")
                             actual_sha = "sha256:" + hashlib.sha256(snippet.encode("utf-8")).hexdigest()
                             hash_mismatch = (
                                 actual_sha != expected_sha if semantic_judge is not None
