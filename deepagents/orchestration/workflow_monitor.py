@@ -5,14 +5,17 @@ It records only trusted agent roles, callback identities, timings and lifecycle.
 """
 from __future__ import annotations
 
+from asyncio import CancelledError
 from collections import OrderedDict, deque
 from contextvars import ContextVar
 from datetime import UTC, datetime
 from threading import RLock
+from time import monotonic
 from typing import Any
 from uuid import uuid4
 
 from langchain_core.callbacks import BaseCallbackHandler
+from langgraph.errors import GraphBubbleUp, GraphRecursionError
 
 MAX_NODES = 512
 MAX_CALLBACKS = 8192
@@ -29,6 +32,54 @@ BOUNDARY_NAMES = {
     "assessment_root_requested": "ASSESSMENT_RUN",
     "assessment_discovery_requested": "DISCOVERY_RUN",
 }
+
+# Latency is grouped by what the tool does; names are compared, never retained.
+TIMED_TOOLS = {
+    "search_code_graph": "graphMs", "search_code_text": "graphMs",
+    "get_repository_architecture": "graphMs", "trace_call_path": "graphMs",
+    "cite_repository_source": "evidenceMs",
+}
+# Set by delegation around each researcher call: its quota, then its node. Never task content.
+delegation_observation: ContextVar[dict[str, Any] | None] = ContextVar("lcsp_research_observation", default=None)
+
+
+def record_queue_wait(seconds: float) -> None:
+    """Business purpose: Show how long a researcher waited for a model slot.
+
+    Business rules:
+    - Counts only waiting before dispatch, against the researcher that is running now.
+    Execution flow:
+    1. Find the current researcher observation and add the wait to its node.
+    Failure cases:
+    - Without an observed researcher nothing is recorded.
+    Side effects:
+    - Updates process-local telemetry only.
+    """
+    observation = delegation_observation.get()
+    if observation and "node" in observation:
+        observation["registry"].measure(observation["node"], "queueMs", seconds)
+
+
+def _failure_reason(error: BaseException) -> str:
+    """Business purpose: Name why an observed agent failed without keeping error text.
+
+    Business rules:
+    - Only a closed set of codes derived from the error type leaves the process.
+    Execution flow:
+    1. Match the step limit, timeout and cancellation types, otherwise report unexpected.
+    Failure cases:
+    - Any other error type is reported as unexpected, with no further detail retained.
+    Side effects:
+    - Pure classification; reads no message or arguments.
+    """
+    if isinstance(error, GraphRecursionError):
+        return "STEP_LIMIT"
+    if isinstance(error, TimeoutError):
+        return "CALL_TIMEOUT"
+    if isinstance(error, CancelledError):
+        return "TASK_CANCELLED"
+    return "UNEXPECTED_ERROR"
+
 
 def _now() -> str:
     """Business purpose: Timestamp observed execution events consistently.
@@ -117,6 +168,7 @@ class WorkflowMonitor:
 
         Business rules:
         - Retain unique instances, bounded memory and valid active ancestry.
+        - A researcher records the quota its delegation reserved; other roles record none.
 
         Execution flow:
         1. Lock the registry, reserve space, resolve the root and append the start event.
@@ -141,8 +193,14 @@ class WorkflowMonitor:
             self.nodes[node_id] = {
                 "id": node_id, "rootId": root, "parentId": parent, "role": role,
                 "status": "RUNNING", "startedAt": now, "endedAt": None,
-                "toolCalls": 0, "events": [{"kind": "STARTED", "at": now}],
+                "toolCalls": 0, "modelCalls": 0, "inputTokens": 0, "outputTokens": 0,
+                "queueMs": 0, "graphMs": 0, "evidenceMs": 0,
+                "events": [{"kind": "STARTED", "at": now}],
             }
+            observation = delegation_observation.get()
+            if role == AGENT_NAMES["repository-researcher"] and observation:
+                self.nodes[node_id]["quota"] = observation["quota"]
+                observation.update(registry=self, node=node_id)
             if parent is None:
                 self.active_roots.add(root)
             self._record(self.nodes[node_id], "STARTED", now)
@@ -152,7 +210,7 @@ class WorkflowMonitor:
         """Business purpose: Append a lifecycle event to an observed invocation.
 
         Business rules:
-        - Only running retained nodes accept events; tool starts increment the counter.
+        - Only running retained nodes accept events; tool and model starts increment their counters.
 
         Execution flow:
         1. Lock the registry, locate the node and append the bounded event history.
@@ -161,7 +219,7 @@ class WorkflowMonitor:
         - Missing or already-terminal nodes are ignored.
 
         Side effects:
-        - Updates the observed tool count and recent events.
+        - Updates the observed tool and model counts and recent events.
         """
         with self.lock:
             node = self.nodes.get(node_id)
@@ -169,11 +227,54 @@ class WorkflowMonitor:
                 return
             if kind == "TOOL_STARTED":
                 node["toolCalls"] += 1
+            elif kind == "MODEL_STARTED":
+                node["modelCalls"] += 1
             now = _now()
             node["events"] = [*node["events"], {"kind": kind, "at": now}][-MAX_EVENTS:]
             self._record(node, kind, now, invocation_id)
 
-    def finish(self, node_id: str | None, status: str) -> None:
+    def usage(self, node_id: str | None, input_tokens: int, output_tokens: int) -> None:
+        """Business purpose: Show how many tokens each observed agent used.
+
+        Business rules:
+        - Counts are provider-reported display values, never billing authority.
+
+        Execution flow:
+        1. Under the lock, add the counts to the running node.
+
+        Failure cases:
+        - Missing or already-terminal nodes are ignored.
+
+        Side effects:
+        - Updates process-local telemetry only.
+        """
+        with self.lock:
+            node = self.nodes.get(node_id)
+            if node is not None and node["status"] == "RUNNING":
+                node["inputTokens"] += input_tokens
+                node["outputTokens"] += output_tokens
+
+    def measure(self, node_id: str | None, field: str, seconds: float) -> None:
+        """Business purpose: Accumulate where an observed agent spent its time.
+
+        Business rules:
+        - Only running retained nodes accept time; values are whole milliseconds.
+
+        Execution flow:
+        1. Under the lock, add the duration to the named total.
+
+        Failure cases:
+        - Missing or already-terminal nodes are ignored.
+
+        Side effects:
+        - Updates process-local telemetry only.
+        """
+        with self.lock:
+            node = self.nodes.get(node_id)
+            if node is not None and node["status"] == "RUNNING":
+                node[field] += round(seconds * 1000)
+
+    def finish(self, node_id: str | None, status: str, reason: str | None = None) -> None:
         """Business purpose: Close observed work when its native callback terminates.
 
         Business rules:
@@ -195,6 +296,8 @@ class WorkflowMonitor:
             now = _now()
             node["status"] = status
             node["endedAt"] = now
+            if reason:
+                node["failureReason"] = reason
             node["events"] = [*node["events"], {"kind": status, "at": now}][-MAX_EVENTS:]
             self._record(node, status, now)
             if node["parentId"] is None:
@@ -246,6 +349,7 @@ class WorkflowCallbacks(BaseCallbackHandler):
         self.parents: dict[str, str | None] = {}
         self.agent_nodes: dict[str, str] = {}
         self.operations: dict[str, str] = {}
+        self.timers: dict[str, tuple[str, float]] = {}
         self.finished_operations: OrderedDict[str, None] = OrderedDict()
         self.lock = RLock()
 
@@ -331,6 +435,7 @@ class WorkflowCallbacks(BaseCallbackHandler):
 
         Business rules:
         - Only previously observed agent invocations can be marked failed.
+        - A native interrupt is a pause, not a failure; a failure keeps only a closed reason code.
 
         Execution flow:
         1. Remove the callback mapping and finish its associated node as failed.
@@ -345,7 +450,10 @@ class WorkflowCallbacks(BaseCallbackHandler):
         with self.lock:
             node = self.agent_nodes.pop(str(run_id), None)
             if node:
-                self.registry.finish(node, "FAILED")
+                if isinstance(error, GraphBubbleUp):
+                    self.registry.finish(node, "WAITING")
+                else:
+                    self.registry.finish(node, "FAILED", _failure_reason(error))
             self.parents.pop(str(run_id), None)
 
     def on_tool_start(self, serialized, input_str, *, run_id, parent_run_id=None, **kwargs):
@@ -364,6 +472,10 @@ class WorkflowCallbacks(BaseCallbackHandler):
         - Updates callback lineage and increments the observed tool count.
         """
         self._operation_started(run_id, parent_run_id, "TOOL")
+        field = TIMED_TOOLS.get((serialized or {}).get("name") or kwargs.get("name"))
+        with self.lock:
+            if field and str(run_id) in self.operations:
+                self.timers[str(run_id)] = (field, monotonic())
 
     def _operation_started(self, run_id, parent_run_id, channel):
         """Business purpose: Correlate model and tool traffic independently of agent nodes.
@@ -404,14 +516,21 @@ class WorkflowCallbacks(BaseCallbackHandler):
     def on_llm_end(self, response, *, run_id, **kwargs):
         """Business purpose: Observe a provider response without retaining its content.
         Business rules:
-        - Only an observed model request can be closed.
+        - Only an observed model request can be closed; only its token counts are read.
         Execution flow:
-        1. Match the callback ID and emit completion.
+        1. Add reported token counts to the caller, then match the callback ID and emit completion.
         Failure cases:
-        - A repeated or missing response is ignored.
+        - A repeated or missing response is ignored; a response without usage adds nothing.
         Side effects:
         - Closes the observation, with no model or billing mutation.
         """
+        with self.lock:
+            if self.operations.get(str(run_id)) == "MODEL":
+                message = next((getattr(item, "message", None) for batch in getattr(response, "generations", [])
+                                for item in batch), None)
+                counts = getattr(message, "usage_metadata", None) or {}
+                self.registry.usage(self.parents.get(str(run_id)),
+                                    counts.get("input_tokens", 0), counts.get("output_tokens", 0))
         self._operation_finished(run_id, "MODEL", "COMPLETED")
 
     def on_llm_error(self, error, *, run_id, **kwargs):
@@ -445,7 +564,11 @@ class WorkflowCallbacks(BaseCallbackHandler):
                 self.finished_operations[key] = None
                 if len(self.finished_operations) > MAX_CALLBACKS:
                     self.finished_operations.popitem(last=False)
-                self.registry.event(self.parents.pop(key, None), channel + "_" + result, key)
+                node = self.parents.pop(key, None)
+                timer = self.timers.pop(key, None)
+                if timer:
+                    self.registry.measure(node, timer[0], monotonic() - timer[1])
+                self.registry.event(node, channel + "_" + result, key)
 
     def _tool_finished(self, run_id, kind):
         """Business purpose: Close the lineage of a completed native tool callback.

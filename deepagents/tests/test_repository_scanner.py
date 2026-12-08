@@ -621,6 +621,23 @@ def test_discovery_finds_custom_ai_gateway_http_without_sdk(tmp_path: Path) -> N
     assert all("gateway.ts" in item for item in discovery["unresolvedCalls"])
 
 
+def test_discovery_finds_curl_model_proxy_without_treating_data_api_as_inference(tmp_path: Path) -> None:
+    (tmp_path / "gateway.sh").write_text(
+        "curl --silent \\\n"
+        '  "$MODEL_PROXY_URL/v1/chat/completions" --data "$REQUEST"\n'
+        'curl --silent "$SERVICE_URL/v1/customer-profile"\n',
+        encoding="utf-8",
+    )
+    discovery = scan_repository_discovery(
+        tmp_path, repository_id="repo-curl-proxy", commit_sha="a" * 40,
+    )
+    calls = [item for item in discovery["sourceRanges"] if item["signalType"] == "RAW_AI_HTTP_CALL"]
+    assert len(calls) == 1
+    assert calls[0]["path"] == "gateway.sh"
+    assert calls[0]["reachability"] == "NOT_ESTABLISHED"
+    assert discovery["aiUseCases"][0]["providerOrFramework"] is None
+
+
 def test_discovery_does_not_treat_generic_http_post_as_ai_use(tmp_path: Path) -> None:
     (tmp_path / "billing.ts").write_text(
         "export async function charge(payload) {\n"

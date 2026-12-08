@@ -589,6 +589,79 @@ describe("shared human answers inside a selected audit", () => {
     expect(f.outbox.enqueue).not.toHaveBeenCalled();
   });
 
+  it("rejects a multi-select answer containing an unoffered value", async () => {
+    const f = fixture();
+    Object.assign(f.request, {
+      controlType: HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT,
+      choices: [
+        { value: "WEB", label: "Web" },
+        { value: "MOBILE", label: "Mobile" },
+      ],
+    });
+    await expect(
+      f.handler.execute(f.input(false, "WEB, OTHER")),
+    ).rejects.toMatchObject({
+      status: 422,
+    });
+    expect(f.tx.assessmentCaseFact.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, "true"],
+    [HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, "false"],
+    [HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT, "Web and email"],
+  ])(
+    "accepts an answer to a stored %s request without choices: %s",
+    async (controlType, answer) => {
+      const f = fixture();
+      Object.assign(f.request, { controlType, choices: [] });
+      const result = await f.handler.execute(f.input(false, answer));
+      expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    },
+  );
+
+  it("rejects a non-boolean answer to a boolean request without choices", async () => {
+    const f = fixture();
+    Object.assign(f.request, {
+      controlType: HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN,
+      choices: [],
+    });
+    await expect(
+      f.handler.execute(f.input(false, "maybe")),
+    ).rejects.toMatchObject({ status: 422 });
+    expect(f.tx.assessmentCaseFact.create).not.toHaveBeenCalled();
+  });
+
+  it("persists only the chosen multiple options as the customer fact", async () => {
+    const f = fixture();
+    Object.assign(f.request, {
+      controlType: HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT,
+      choices: [
+        { value: "WEB", label: "Web" },
+        { value: "MOBILE", label: "Mobile" },
+        { value: "EMAIL", label: "Email", recommended: true },
+      ],
+    });
+    const result = await f.handler.execute(f.input(false, "WEB, MOBILE"));
+    expect(result.status).toBe(HUMAN_RESOLUTION_REQUEST_STATUSES.RESOLVED);
+    expect(f.tx.assessmentEvidence.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          payload: expect.objectContaining({ answer: "WEB, MOBILE" }),
+        }),
+      }),
+    );
+    expect(f.tx.assessmentCaseFact.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          statement: expect.stringMatching(
+            /^Customer answer: Web [(]WEB[)], Mobile [(]MOBILE[)]\n/,
+          ),
+        }),
+      }),
+    );
+  });
+
   it("preserves typed choice value and canonical label in evidence payload and fact statement", async () => {
     const f = fixture();
     f.request.controlType = HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT;

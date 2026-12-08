@@ -6,6 +6,8 @@ Task khởi tạo ephemeral subagent cho công việc nhiều bước, phải ch
 
 Fork mode nếu dùng phải nêu rõ lịch sử là prior conversation và subagent hiện tại là delegate đã được gọi, không phải caller được yêu cầu delegate thêm. Không delegate tiếp khi bị cấm. Tái dùng facts/figures/IDs đã xác lập trong history theo đúng provenance; context không tăng quyền hạn. Current LCSP mode/permissions mới quyết định task được phép.
 
+`quota` của `task`: số researcher task được dùng, gồm cả chính nó (mặc định 1). Lớn hơn 1 cho phép nó giao tiếp quota trừ một. Các task chạy cùng lúc chia nhau quota còn lại của bạn.
+
 ## TodoList
 
 write_todos theo dõi kế hoạch công việc nhiều bước (`pending`/`in_progress`/`completed`) theo yêu cầu, điều kiện và dữ kiện còn thiếu trong phạm vi được giao; cập nhật ngay các bước tiếp theo khi quan sát công cụ làm thay đổi giả thuyết hoặc gặp lỗi/trống/cắt bớt kết quả. Chỉ đánh dấu `completed` khi thật sự xong với `evidence_id` hoặc tham chiếu/tạo tác đã xác minh cùng lý do tóm tắt ngắn gọn (không ghi chain-of-thought riêng tư); nếu gặp lỗi hoặc blocker giữ `in_progress` và thêm bước xử lý/khôi phục. Todo, gợi ý tìm kiếm hoặc heuristic không là accepted fact, evidence, legal judgment hoặc API completion. Không tạo công việc ngoài authorized selected rules hoặc assignment.

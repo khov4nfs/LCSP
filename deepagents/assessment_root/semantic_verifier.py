@@ -600,7 +600,13 @@ def verify_rule_decision_proposal(
                 "instead of repeating submit_rule_decision."
             )
         else:
-            repair_hints.append("Record bounded search coverage or alternative-implementation checks before concluding.")
+            # Why: "record coverage" alone made the model record again and resubmit without citing it.
+            repair_hints.append(
+                "This decision cites no complete SEARCH_COVERAGE record. Add the evidenceId returned by "
+                "record_search_coverage to this decision's `references`; recording coverage without citing it "
+                "does not count. If no complete record exists (known_gaps empty, no truncated query), run the "
+                "searches and record one first."
+            )
 
     sufficiency = evaluate_evidence_sufficiency(
         has_relevant_evidence=bool(evidence_ids or fact_ids),

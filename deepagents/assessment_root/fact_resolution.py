@@ -615,6 +615,28 @@ _CODE_WIRING_MARKERS = (
 )
 
 
+# shortcut: catches direct decision-path questions, extend using reviewed false negatives.
+_IMPLEMENTED_DECISION_QUESTION = re.compile(
+    r"\bwho (?:makes|has) (?:the )?(?:final )?(?:decision|approval authority)\b"
+    r"|\bwho (?:decides|approves|authorizes)\b"
+    r"|\b(?:does|can) (?:the|this) (?:system|application|model) automatically "
+    r"(?:decide|approve|reject|apply|execute|trigger)\b"
+    r"|\b(?:does|can) (?:the|this) (?:third-party )?(?:api|http|gateway|proxy)"
+    r" response (?:determine|decide|trigger|approve|reject)\b"
+    r"|\b(?:response|phản hồi) từ (?:http )?(?:api|gateway|proxy) có quyết định\b"
+    r"|\bai (?:là người )?(?:ra )?quyết định\b"
+    r"|\b(?:hệ thống|ứng dụng|mô hình) (?:có )?tự động "
+    r"(?:quyết định|phê duyệt|từ chối|thực thi|kích hoạt)\b",
+    re.IGNORECASE,
+)
+_EXTERNAL_DECISION_CONTEXT = (
+    "outside this repository", "outside the repository", "outside the application",
+    "off-platform", "live deployment", "deployed instance", "actual production",
+    "ngoài repo", "ngoài kho mã", "ngoài ứng dụng", "triển khai thực tế",
+    "môi trường đang chạy", "hệ thống khác",
+)
+
+
 def is_repository_observable_question(
     question: str,
     unresolved_fact: str,
@@ -629,6 +651,8 @@ def is_repository_observable_question(
     Business rules:
     - Operational/organizational questions (production deployment, commercial use,
       external audit certificates) take precedence and are never blocked here.
+    - Questions about who authorizes an implemented action or whether software applies it
+      automatically require tracing unless the question identifies a live or off-repository workflow.
     - Technical questions asking whether an already-inspected function or code path
       is wired/called are always blocked, even if resolution_attempts cites a search.
     - Technical questions after a genuine zero-hit search (e.g. '0 hits') for an
@@ -636,10 +660,10 @@ def is_repository_observable_question(
       already-located function.
 
     Execution flow:
-    1. Combine question and unresolved_fact and classify into a canonical fact category.
-    2. If not TECHNICAL, return False.
-    3. If a zero-hit search is documented and no code-wiring markers are present, return False.
-    4. Otherwise return True.
+    1. Check direct decision-path questions for an explicit external workflow boundary.
+    2. Classify the remaining question and unresolved fact, preserving external facts.
+    3. Block code wiring questions even after a zero-hit search.
+    4. For other technical questions, allow only the existing zero-hit exception.
 
     Failure cases:
     - Empty or operational questions return False so genuine operational HITL proceeds.
@@ -647,6 +671,12 @@ def is_repository_observable_question(
     Side effects:
     - None: pure classification check.
     """
+    # The requested fact determines the scope. Agent-authored rationale cannot
+    # turn a code-path question into a production or organizational unknown.
+    normalized_question = " ".join(question.lower().split())
+    if _IMPLEMENTED_DECISION_QUESTION.search(normalized_question):
+        return not _has_category_marker(normalized_question, _EXTERNAL_DECISION_CONTEXT)
+
     combined = f"{question} {unresolved_fact}".strip()
     combined_lower = combined.lower()
     attempts_text = " ".join(resolution_attempts).lower()
@@ -682,6 +712,24 @@ _NON_MATERIAL_IMPACT_MARKERS = (
 )
 
 
+# shortcut: catches explicit verdict phrasing, extend with reviewed examples when paraphrases escape.
+_AUDIT_JUDGMENT_QUESTION = re.compile(
+    r"\b(?:has|is|was) (?:this|the|your) (?:ai )?system (?:been )?"
+    r"(?:(?:classified|determined|designated) as )?(?:an? )?(?:high|medium|low)[ -]risk\b"
+    r"|\bhas (?:this|the|your) system been assigned (?:a |the )?statutory risk class\b"
+    r"|\b(?:hệ thống (?:này )?(?:đã được (?:xác định|phân loại) là )?"
+    r"(?:hệ thống )?(?:ai )?(?:có |thuộc nhóm )?rủi ro (?:cao|trung bình|thấp))"
+    r"(?= (?:chưa|không|hay))"
+    r"|\bis (?:this|the) (?:rule|obligation|requirement) applicable\b"
+    r"|\bdoes (?:this|the|your) system comply with (?:this|the) (?:rule|obligation|requirement)\b"
+    r"|\bwhat risk level (?:would|do) you (?:assign|give|choose)\b"
+    r"|\b(?:quy định|nghĩa vụ|điều khoản) này có áp dụng\b"
+    r"|\bhệ thống (?:này |của bạn )?có tuân thủ (?:quy định|nghĩa vụ|điều khoản)\b"
+    r"|\bbạn (?:đánh giá|xếp|chọn) (?:mức độ |mức )?rủi ro\b",
+    re.IGNORECASE,
+)
+
+
 def evaluate_hitl_necessity(
     *,
     question: str,
@@ -707,16 +755,18 @@ def evaluate_hitl_necessity(
       (2) repository observability (including structural source/symbol evidence),
       (3) materiality to an anchored criterion or applicability condition, and
       (4) material & unresolved external facts.
-    - Genuine operational/legal unknowns remain allowed so necessary HITL recall stays 100%.
+    - Root owns applicability, compliance, and risk judgments. External facts, including
+      the existence of a specific official determination, can still qualify.
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
-    2. Check repository observability (semantic category + structural source citations in attempts/evidence).
-    3. Check already-established facts via canonical proposition identity + lexical overlap.
-    4. Otherwise allow native HITL.
+    2. Reject explicit questions that delegate an audit judgment to the customer.
+    3. Check repository observability (semantic category + structural source citations in attempts/evidence).
+    4. Check already-established facts via canonical proposition identity + lexical overlap.
+    5. Otherwise allow native HITL.
 
     Failure cases:
-    - Non-material, repo-observable, or duplicate requests return allow_hitl=False with structured disposition.
+    - Delegated judgments, non-material, repo-observable, or duplicate requests return allow_hitl=False with structured disposition.
 
     Side effects:
     - None: pure necessity evaluation.
@@ -732,12 +782,29 @@ def evaluate_hitl_necessity(
             reason="Human request lacks material impact on an anchored criterion or applicability condition.",
         )
 
+    # Check the customer question alone: the legal anchor may legitimately name a risk class.
+    if _AUDIT_JUDGMENT_QUESTION.search(" ".join(question.split())):
+        return HITLNecessityResult(
+            allow_hitl=False,
+            disposition="INVESTIGATE_FURTHER",
+            code="AUDIT_JUDGMENT_REQUIRES_ROOT",
+            reason=(
+                "Root must determine applicability, compliance and risk from pinned law and evidence. "
+                "Evaluate the legal predicate now. Ask only for a concrete external fact that could "
+                "change the outcome, or retain the unresolved condition if no such question is available."
+            ),
+        )
+
     if is_repository_observable_question(question, unresolved_fact, resolution_attempts):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
             code="REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION",
-            reason="Missing fact concerns repository-observable code, config, or behavior rather than an external operational fact.",
+            reason=(
+                "Trace the pinned implementation from entrypoint to the consequential effect. "
+                "Check the final writer, authorization, approval gates, branch configuration and bypasses. "
+                "Ask only about an explicit material off-repository fact that the trace cannot establish."
+            ),
         )
 
     # A matching purpose or an unrelated repository excerpt cannot establish

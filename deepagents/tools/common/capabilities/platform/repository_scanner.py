@@ -96,12 +96,12 @@ _DISCOVERY_DIRECT_CALL_PATTERN = re.compile(
 
 _DISCOVERY_HTTP_CLIENT_PATTERN = re.compile(
     r"(?:\bfetch\s*\(|\baxios\.(?:post|request)\s*\(|"
-    r"\brequests\.(?:post|request)\s*\(|\bhttpx\.(?:post|request)\s*\()",
+    r"\brequests\.(?:post|request)\s*\(|\bhttpx\.(?:post|request)\s*\(|(?:^|[;|&]\s*)\s*curl\s+)",
     re.I,
 )
 
 _DISCOVERY_CUSTOM_AI_ENDPOINT_PATTERN = re.compile(
-    r"(?:AI[_-]?GATEWAY|LLM[_-]?GATEWAY|MODEL[_-]?ENDPOINT|"
+    r"(?:AI[_-]?GATEWAY|LLM[_-]?GATEWAY|MODEL[_-]?(?:ENDPOINT|PROXY)|"
     r"/v\d+/(?:chat/)?completions|/v\d+/responses|/v\d+/messages|"
     r"/(?:generate|inference)(?:/|['\"`]))",
     re.I,
@@ -2254,7 +2254,7 @@ def scan_repository_discovery(
     Discover source-backed AI invocation candidates and nearby relevant logic before rule assessment.
 
     Business rules:
-    - Scan JavaScript, TypeScript, Python and bounded AI-related configuration statically; never execute customer code or contact a network/model.
+    - Scan JavaScript, TypeScript, Python, shell and bounded AI-related configuration statically; never execute customer code or contact a network/model.
     - Keep classification distinct from verified reachability and record unsupported languages, skipped paths,
       unresolved calls and incomplete coverage instead of treating missing observations as evidence of absence.
     - Retain only digests and bounded metadata, never raw source excerpts.
@@ -2295,7 +2295,7 @@ def scan_repository_discovery(
     unsupported_languages: set[str] = set()
     scanned_file_count = 0
     bytes_inspected = 0
-    supported_suffixes = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py"}
+    supported_suffixes = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".sh", ".bash"}
     configuration_suffixes = {".json", ".yaml", ".yml", ".toml"}
     code_suffixes = set(LANGUAGE_EXTENSIONS) - {".json", ".yaml", ".yml", ".toml", ".xml", ".html", ".css", ".scss", ".sql"}
 
@@ -2459,9 +2459,19 @@ def scan_repository_discovery(
                     matching_providers = [
                         provider for provider, pattern in _DISCOVERY_PROVIDER_PATTERNS if pattern.search(line)
                     ]
+                    # Bind endpoint hints to the actual call, including a continued line.
+                    # Cite the physical endpoint line so the retained digest stays exact.
+                    previous = lines[line_number - 2].rstrip() if line_number > 1 else ""
                     is_custom_ai_http_call = bool(
-                        _DISCOVERY_HTTP_CLIENT_PATTERN.search(line)
-                        and _DISCOVERY_CUSTOM_AI_ENDPOINT_PATTERN.search(line)
+                        _DISCOVERY_CUSTOM_AI_ENDPOINT_PATTERN.search(line)
+                        and (
+                            _DISCOVERY_HTTP_CLIENT_PATTERN.search(line)
+                            or (
+                                previous.endswith(("(", "\\"))
+                                and _DISCOVERY_HTTP_CLIENT_PATTERN.search(previous)
+                                and not _DISCOVERY_CUSTOM_AI_ENDPOINT_PATTERN.search(previous)
+                            )
+                        )
                     )
                     is_direct_call = bool(
                         _DISCOVERY_DIRECT_CALL_PATTERN.search(line)

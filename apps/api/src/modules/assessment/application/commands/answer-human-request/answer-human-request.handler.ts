@@ -19,6 +19,8 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   HUMAN_FACT_PROPOSAL_STATUSES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_RESOLUTION_BOOLEAN_VALUES,
+  HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR,
   humanAnswerAuditSchema,
   type AnswerAssessmentHumanRequestResult,
   type HumanFactGuardFailure,
@@ -314,13 +316,39 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         throw reject(ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID);
       }
       const answer = input.request.doesNotKnow ? null : input.request.answer;
+      // Validate submitted IDs against the frozen options before writing any evidence.
+      // The advisory option plays no role in acceptance or answer attribution.
       const choices = z
-        .array(z.object({ value: z.string() }))
+        .array(z.object({ value: z.string(), label: z.string() }))
         .parse(row.choices);
+      // Stored requests can have no choices. The customer then gets true/false for BOOLEAN
+      // and free text for MULTI_SELECT, so accept exactly those answers.
+      const offeredValues =
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN &&
+        choices.length === 0
+          ? Object.values<string>(HUMAN_RESOLUTION_BOOLEAN_VALUES)
+          : choices.map((choice) => choice.value);
+      const multiSelect =
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT &&
+        choices.length > 0;
+      const selectedValues =
+        answer === null
+          ? []
+          : multiSelect
+            ? answer.split(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+            : [answer];
+      const structured =
+        multiSelect ||
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT ||
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN;
+      const selectedChoices = choices.filter((choice) =>
+        selectedValues.includes(choice.value),
+      );
       if (
+        structured &&
         answer !== null &&
-        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT &&
-        !choices.some((choice) => choice.value === answer)
+        (new Set(selectedValues).size !== selectedValues.length ||
+          !selectedValues.every((value) => offeredValues.includes(value)))
       ) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
@@ -332,13 +360,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       let evidenceId: string | null = null;
       let caseRevision = pins.caseRevision;
       const requestRevision = row.requestRevision + 1;
-      const choicesList = Array.isArray(row.choices)
-        ? (row.choices as Array<{ value: string; label: string }>)
-        : [];
-      const selectedChoice =
-        answer !== null
-          ? (choicesList.find((choice) => choice.value === answer) ?? null)
-          : null;
+      const selectedChoice = multiSelect ? null : (selectedChoices[0] ?? null);
       let normalizedAnswer: NormalizedFactNeedAnswer | null = null;
       let guardFailure: HumanFactGuardFailure | null =
         answer !== null
@@ -440,9 +462,14 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           },
         });
         factId = randomUUID();
-        const answerDisplay = selectedChoice
-          ? `${selectedChoice.label} (${selectedChoice.value})`
-          : answer;
+        // Keep the original submission in the audit payload and expose the selected
+        // labels as customer facts for the resumed investigation.
+        const answerDisplay =
+          selectedChoices.length > 0
+            ? selectedChoices
+                .map((choice) => `${choice.label} (${choice.value})`)
+                .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+            : answer;
         await tx.assessmentCaseFact.create({
           data: {
             factId,

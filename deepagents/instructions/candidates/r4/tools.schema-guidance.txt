@@ -31,6 +31,7 @@
   "LoadAssessmentSkillArgs.name": "Exact registered skill name, not a source path.",
   "OpenHumanRequestArgs.choices": "[{value, label}] when a fixed set applies.",
   "OpenHumanRequestArgs.condition_ref": "The source-stated element of this rule the fact bears on. A request needs this or criterion_ids: ask for a fact that settles that element, never for a legal verdict.",
+  "OpenHumanRequestArgs.control_type": "Prefer BOOLEAN for a binary fact, SINGLE_SELECT for one alternative, MULTI_SELECT for coexisting alternatives. Use FREE_TEXT for open facts.",
   "OpenHumanRequestArgs.dependencies": "Other rule/criterion dependencies on this same material fact. Do not broaden the selected scope.",
   "OpenHumanRequestArgs.question": "Customer-safe wording; no file paths, hashes or internal IDs.",
   "OpenHumanRequestArgs.resolution_attempts": "How you already tried to settle it from sources.",

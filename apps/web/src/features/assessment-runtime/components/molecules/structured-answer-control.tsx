@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Maximize2Icon, Minimize2Icon, SendHorizontalIcon } from "lucide-react";
 import { resolveMessage, type MessageKey } from "@lcsp/i18n";
+import { HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR } from "@lcsp/contracts/assessment-domain";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -123,7 +124,9 @@ export function toggleMultiSelectChoice(
  * - Invokes `onSubmit(answer)` only on explicit user submission.
  */
 export function StructuredAnswerControl(props: StructuredAnswerControlProps) {
-  // This control submits only the selected or typed answer. Historical unknown responses remain readable.
+  // Show advice without preselecting an answer or altering the submission.
+  const recommendation = props.choices.find((choice) => choice.recommended);
+
   return (
     <div
       data-slot="structured-answer-control"
@@ -131,6 +134,11 @@ export function StructuredAnswerControl(props: StructuredAnswerControlProps) {
       aria-busy={props.pending ? true : undefined}
       className="flex flex-col gap-2.5"
     >
+      {recommendation && props.mode !== STRUCTURED_ANSWER_MODES.TEXT ? (
+        <p className="text-sm text-muted-foreground">
+          {t("pages.assessmentConversation.answer.suggestedChoice", { choice: recommendation.label })}
+        </p>
+      ) : null}
       {props.mode === STRUCTURED_ANSWER_MODES.CHOICE ? (
         <ChoiceAnswer {...props} />
       ) : props.mode === STRUCTURED_ANSWER_MODES.MULTI_CHOICE ? (
@@ -379,7 +387,7 @@ function MultiChoiceAnswer(props: StructuredAnswerControlProps) {
               answer: props.choices
                 .filter((choice) => picked.includes(choice.value))
                 .map((choice) => choice.value)
-                .join(", "),
+                .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR),
             })
           }
         >

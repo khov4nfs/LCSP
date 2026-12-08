@@ -50,3 +50,21 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
     assert "LCSP evaluates software and AI systems across development, deployment, and operation" in selected
     assert "NO_REQUIREMENT" in selected
     assert "semanticValidation" in selected
+
+
+def test_runtime_bundle_assigns_risk_dependent_scope_to_root_before_hitl():
+    bundle = production_runtime_bundle()
+    root = bundle.instruction("assessment-root.system")
+    guidance = bundle.instruction("assessment-tool.open_human_request.guidance")
+    skill = bundle.instruction("skill.assessment-system-boundaries")
+
+    assert "evaluate that predicate during rule investigation" in root
+    assert "SELECTED_RULES runs" in root
+    assert "Follow fetch, curl, generic HTTP clients" in root
+    assert "backend a configured gateway routes to" in bundle.instruction("repository-researcher.system")
+    assert "recommended=true" in guidance and "MULTI_SELECT" in guidance
+    assert "Trace decision authority from the entrypoint to the state change" in root
+    assert "enforced approval or bypass" in bundle.instruction("repository-researcher.system")
+    assert "A completed search alone does not settle decision authority." in guidance
+    assert "AUDIT_JUDGMENT_REQUIRES_ROOT" in guidance
+    assert "pinned classification conditions and exceptions during rule investigation" in skill

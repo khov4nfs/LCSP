@@ -1053,6 +1053,7 @@ export type PagesMessages = {
       booleanHint: string;
       yes: string;
       no: string;
+      suggestedChoice: string;
       typeSingle: string;
       typeMulti: string;
       typeBoolean: string;
@@ -4436,6 +4437,8 @@ export type PagesMessages = {
       activeAgents: string;
       observedAgents: string;
       failedAgents: string;
+      activeResearchers: string;
+      waitingResearchers: string;
       showRecent: string;
       empty: string;
       unavailable: string;
@@ -4443,6 +4446,18 @@ export type PagesMessages = {
       startedAt: string;
       endedAt: string;
       toolCalls: string;
+      modelCalls: string;
+      tokens: string;
+      allocatedQuota: string;
+      remainingQuota: string;
+      queueMs: string;
+      graphMs: string;
+      evidenceMs: string;
+      failureReason: string;
+      STEP_LIMIT: string;
+      CALL_TIMEOUT: string;
+      TASK_CANCELLED: string;
+      UNEXPECTED_ERROR: string;
       children: string;
       events: string;
       safeEvents: string;

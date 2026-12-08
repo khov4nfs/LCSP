@@ -175,6 +175,9 @@ class BenchmarkCase(BaseModel):
     legal_provisions: tuple[LegalProvisionFixture, ...] = Field(min_length=1)
     rule_definitions: tuple[RuleDefinitionFixture, ...] = Field(min_length=1)
     hitl_answers: tuple[HitlFixtureAnswer, ...] = ()
+    # Business facts the Customer confirmed before the run starts. Omitted when empty so
+    # existing case dataset hashes do not change.
+    accepted_facts: tuple[str, ...] = Field(default=(), exclude_if=lambda value: not value)
     gold_rubric: GoldRubric
     # Pre-baked offline fixture output used ONLY in OFFLINE_FIXTURE mode (never SCRIPTED/LIVE).
     offline_fixture_output: dict[str, Any] | None = None

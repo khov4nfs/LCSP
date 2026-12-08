@@ -1,7 +1,14 @@
 from uuid import uuid4
 import asyncio
 
-from orchestration.workflow_monitor import WorkflowCallbacks, WorkflowMonitor
+from langgraph.errors import GraphRecursionError
+
+from orchestration.workflow_monitor import (
+    WorkflowCallbacks,
+    WorkflowMonitor,
+    delegation_observation,
+    record_queue_wait,
+)
 
 
 def test_observation_events_distinguish_parallel_callback_round_trips():
@@ -132,3 +139,26 @@ def test_parallel_real_graphs_keep_nested_callback_ancestry_through_thread_hando
             assert own[2]["parentId"] == own[1]["id"]
 
     asyncio.run(run_pair())
+
+
+def test_timings_queue_wait_and_failure_reason_are_content_free(monkeypatch):
+    clock = iter([10.0, 10.5, 20.0, 20.25])
+    monkeypatch.setattr("orchestration.workflow_monitor.monotonic", lambda: next(clock))
+    registry = WorkflowMonitor()
+    root = registry.start("ASSESSMENT_RUN")
+    callbacks = WorkflowCallbacks(registry, root)
+    agent, graph, evidence = [uuid4() for _ in range(3)]
+    token = delegation_observation.set({"quota": 2})
+    try:
+        callbacks.on_chain_start(None, {}, run_id=agent, name="repository-researcher")
+        record_queue_wait(1.5)
+    finally:
+        delegation_observation.reset(token)
+    for run_id, name in ((graph, "search_code_graph"), (evidence, "cite_repository_source")):
+        callbacks.on_tool_start({"name": name}, "PRIVATE", run_id=run_id, parent_run_id=agent)
+        callbacks.on_tool_end("PRIVATE", run_id=run_id)
+    callbacks.on_chain_error(GraphRecursionError("SECRET"), run_id=agent)
+    node = registry.snapshot()["nodes"][1]
+    assert (node["quota"], node["queueMs"], node["graphMs"], node["evidenceMs"]) == (2, 1500, 500, 250)
+    assert (node["status"], node["failureReason"]) == ("FAILED", "STEP_LIMIT")
+    assert "SECRET" not in str(node) and "PRIVATE" not in str(node)

@@ -11,7 +11,7 @@ from runtime_instruction_bundle import runtime_instruction
 
 from pathlib import Path
 from asyncio import Lock
-from threading import RLock
+from threading import BoundedSemaphore, RLock
 import json
 import os
 from types import SimpleNamespace
@@ -25,6 +25,15 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.runtime import Runtime
 
+from assessment_root.delegation import (
+    MAX_CONCURRENT_RESEARCH_MODEL_CALLS,
+    Allocation,
+    DelegationMiddleware,
+    ResearcherDelegationMiddleware,
+    nested_task_tool,
+    requested_quota,
+    researchers_per_assessment,
+)
 from assessment_root.researcher import RESEARCHER_NAME, researcher_prompt_for_locale, researcher_subagent
 from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
 from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes
@@ -37,9 +46,10 @@ from tools.common.capabilities.platform.logging import get_logger
 ROOT_INSTRUCTIONS = (Path(__file__).with_name("instructions.md")).read_text(encoding="utf-8")
 ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name("instructions.vi.md")).read_text(encoding="utf-8")
 ASSESSMENT_ROOT_ROLE = "assessment-root"
-MAX_PARALLEL_RESEARCHERS = 4
 # Graph tools search; governed Root tools mint accepted source references.
 _GRAPH_TOOL_NAMES = {"search_code_graph", "trace_call_path", "search_code_text", "get_repository_architecture"}
+# Repository reads that touch no governed Root state.
+_PARALLEL_READ_TOOLS = _GRAPH_TOOL_NAMES | {"ls", "read_file", "glob", "grep"}
 logger = get_logger(__name__)
 
 
@@ -62,7 +72,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run up to four independent repository-researcher tasks together, with no other tools in that turn. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields per task. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
+    "task": "Run independent repository-researcher tasks together, with no other tools in that turn. quota is the number of researchers one task may use, itself included; give more than 1 only when that task should delegate further. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields per task. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -135,6 +145,31 @@ class AssessmentToolDescriptionsMiddleware(AgentMiddleware):
         return await handler(self._compact_request(request))
 
 
+def _runs_without_root_lock(request) -> bool:
+    """Business purpose: Decide whether one Root tool call may overlap its siblings.
+
+    Business rules:
+    - Delegation always overlaps. Repository reads overlap only when every call in the model turn is a read, so
+      no read can land between the search trace snapshot and reset of a coverage record.
+    Execution flow:
+    1. Check the tool, then every call of the model turn that requested it.
+    Failure cases:
+    - An unknown turn keeps the call serialized.
+    Side effects:
+    - Reads the tool call and message state without changing either.
+    """
+    name = request.tool_call["name"]
+    if name == "task":
+        return True
+    if name not in _PARALLEL_READ_TOOLS:
+        return False
+    state = getattr(request, "state", None) or {}
+    for message in reversed(state.get("messages", [])):
+        if isinstance(message, AIMessage):
+            return all(call["name"] in _PARALLEL_READ_TOOLS for call in message.tool_calls)
+    return False
+
+
 class AssessmentCompletionMiddleware(AgentMiddleware):
     """Only API-owned COMPLETE ends the persistent workflow without an interrupt."""
 
@@ -153,10 +188,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         self._repeated_tool_turns: int = 0
 
     def wrap_tool_call(self, request, handler):
-        """Business purpose: Parallelize read-only delegation while serializing Root authority.
+        """Business purpose: Parallelize read-only work while serializing Root authority.
 
         Business rules:
-        - Only the researcher task bypasses the Root tool lock; other tools may read or change shared state.
+        - Delegation and all-read turns bypass the Root tool lock; other tools may read or change shared state.
         Execution flow:
         1. Dispatch delegated research directly, or hold the run-local lock during a Root tool call.
         Failure cases:
@@ -164,7 +199,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the selected tool under its existing authority and checkpoint context.
         """
-        if request.tool_call["name"] == "task":
+        if _runs_without_root_lock(request):
             return handler(request)
         # Root tools share repository evidence, checkpoint and decision state.
         with self._root_tools_lock:
@@ -174,7 +209,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         """Business purpose: Preserve Root tool serialization during asynchronous graph execution.
 
         Business rules:
-        - Research tasks can overlap; other tools have exclusive access to shared Root state.
+        - Research tasks and all-read turns can overlap; other tools have exclusive access to shared Root state.
         Execution flow:
         1. Await research directly or hold the async run-local lock for a Root tool.
         Failure cases:
@@ -182,7 +217,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Side effects:
         - Runs the authorized tool with its existing async context and checkpoint.
         """
-        if request.tool_call["name"] == "task":
+        if _runs_without_root_lock(request):
             return await handler(request)
         # Use an awaitable lock so pending tools do not block the event loop.
         async with self._async_root_tools_lock:
@@ -214,7 +249,7 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
-        - Reject the whole tool turn when it would ask multiple questions, exceed four delegated tasks or mix delegated research with other calls.
+        - Reject the whole tool turn when it would ask multiple questions, request more researcher quota than the assessment holds or mix delegated research with other calls.
         Execution flow:
         1. Inspect the model response.
         2. Return tool feedback for a turn that violates the question or delegation limits.
@@ -230,14 +265,16 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
             return None
         # A child result is not available when the same model turn is constructed. Reject mixed
         # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
-        task_count = sum(call["name"] == "task" for call in response.tool_calls)
-        if task_count and (
-            task_count != len(response.tool_calls) or task_count > MAX_PARALLEL_RESEARCHERS
+        task_calls = [call for call in response.tool_calls if call["name"] == "task"]
+        limit = researchers_per_assessment()
+        if task_calls and (
+            len(task_calls) != len(response.tool_calls)
+            or sum(requested_quota(call["args"]) or 1 for call in task_calls) > limit
         ):
             feedback = json.dumps({
                 "ok": False,
                 "reason": "INVALID_RESEARCH_BATCH",
-                "message": "Run up to four independent research tasks without other tools in the same turn, then reconcile their results.",
+                "message": f"Run research tasks without other tools in the same turn, with quotas totalling at most {limit}, then reconcile their results.",
             })
             return {
                 "messages": [
@@ -430,7 +467,8 @@ def create_assessment_root_agent(
     - Production metering also governs independent semantic review; scripted rehearsals may explicitly enable the reviewer without changing production policy.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
-    - Up to four isolated read-only delegates can investigate independent questions concurrently; the Root serializes its own tools and reconciles all leads before making decisions.
+    - Isolated read-only delegates investigate concurrently and may delegate further inside their quota; the whole tree never holds more researchers than the assessment quota.
+    - The Root serializes its governed tools and reconciles all leads before making decisions.
 
     Execution flow:
     1. Resolve the configured model and default governance when callers do not supply them.
@@ -572,6 +610,13 @@ def create_assessment_root_agent(
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
         required_pins_provider=_summary_required_pins,
     )]
+    quota = researchers_per_assessment()
+    allocation = Allocation(quota, run.execution_id)
+    native_tools: dict[str, BaseTool] = {}
+    researcher_tools = [*tools, nested_task_tool(native_tools, _ROOT_TOOL_DESCRIPTIONS["task"])]
+    # Wallet slots exist only for metered calls; unmetered rehearsals keep full overlap.
+    permits = BoundedSemaphore(MAX_CONCURRENT_RESEARCH_MODEL_CALLS) if metered_review else None
+    researcher_middleware = [ResearcherDelegationMiddleware(run, allocation, permits), *researcher_middleware]
     # The default general-purpose subagent would inherit the governed tools; disable it so the
     # researcher is the only delegate and it holds none of them.
     with _without_general_purpose_subagent(_lookup_profile_key(model)):
@@ -582,16 +627,19 @@ def create_assessment_root_agent(
             system_prompt=root_prompt,
             tools=[*root_tools, *tools],
             # Evaluation changes only delegate availability; production keeps the existing default.
-            subagents=[researcher_subagent(tools, middleware=researcher_middleware, locale=runtime_locale)]
+            subagents=[researcher_subagent(researcher_tools, middleware=researcher_middleware, locale=runtime_locale)]
             if delegation_enabled else [],
             permissions=root_permissions(),
-            middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]), *governance,
+            middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]),
+                        # Before governance: its argument check and admission must see the schema the model is given.
+                        *([DelegationMiddleware(run, allocation)] if delegation_enabled else []), *governance,
                         governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
                             system_prompt=root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
                             receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
                             required_pins_provider=_summary_required_pins),
-                        AssessmentCompletionMiddleware(run), *middleware,
+                        AssessmentCompletionMiddleware(run),
+                        *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language,
                                 "pins": run.pins or {"assessmentId": run.assessment_id}, "skill_names": ASSESSMENT_SKILLS, "selected_skills": run.used_skill_hashes},
@@ -600,7 +648,7 @@ def create_assessment_root_agent(
             context_schema=LCSPRunContext,
             checkpointer=checkpointer,
             store=store,
-        ).with_config(agent_graph_config({"max_concurrency": MAX_PARALLEL_RESEARCHERS}))
+        ).with_config(agent_graph_config({"max_concurrency": max(4, quota)}))
     # Record the actual registered graph tools on the run so callers/evals can verify the active arm.
     get_graph = getattr(compiled, "get_graph", None)
     if callable(get_graph):
@@ -608,5 +656,7 @@ def create_assessment_root_agent(
         tools_data = getattr(tools_node, "data", None)
         tools_by_name = getattr(tools_data, "tools_by_name", None)
         if isinstance(tools_by_name, dict):
+            if "task" in tools_by_name:
+                native_tools["task"] = tools_by_name["task"]
             run.runtime_tool_inventory = sorted(tools_by_name.keys())
     return compiled

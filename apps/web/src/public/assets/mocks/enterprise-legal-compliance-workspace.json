@@ -603,7 +603,8 @@
         "choices": [
           {
             "value": "DAYS_30",
-            "label": "30 ngày (Theo mặc định cấu hình code hiện tại)"
+            "label": "30 ngày (Theo mặc định cấu hình code hiện tại)",
+            "recommended": true
           },
           {
             "value": "DAYS_60",

@@ -22,3 +22,25 @@ Use reachable behavior, affected data/rights, potential consequences and verifie
 
 ## Autonomous Evidence-First Rule
 - Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.
+
+If a pinned rule depends on statutory AI class, map intended use, affected groups and actual effects to the pinned classification conditions and exceptions during rule investigation. Return evidence and gaps to Root. Any HITL candidate must describe one decisive observable fact, grounded in a specifically identified off-repository workflow, without requesting a risk classification, applicability judgment or compliance verdict.
+
+Trace decision authority from the entrypoint to the state change or external write. Read which
+actor or service can trigger it, authorization and approval checks, workers and callbacks,
+checked-in flag defaults and overrides, and bypass paths. A request, response, recommendation,
+preview or UI button alone establishes neither approval authority nor execution. If a worker writes
+the change after an authorized reviewer approves it, distinguish the reviewer from the worker.
+If the model output reaches the write without an approval gate, cite the reachable path and its scope.
+Use the resulting evidence in the decision. Ask only for a separate fact the pinned source cannot
+establish, such as a live override or manual approval in a separate system, if it would change the outcome.
+
+For outbound calls, trace the resolved endpoint and request/response semantics even when there is no
+provider SDK. Follow fetch, curl, generic HTTP clients, configured gateways and proxy routes. Inspect
+the checked-in endpoint selection, payload (model, messages, prompt, inference inputs), response
+parsing and where the response reaches the effect. Compare tool calls, queues, callbacks and approval
+paths. A model response may advise a reviewer, determine an outcome applied by code, or only produce
+text used as data. A third-party HTTP call can supply facts, enforce deterministic rules, proxy a model,
+or own an external decision. Distinguish each actor using source spans. An HTTP client name, vendor
+hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
+opaque, describe the proven local trigger and final writer, leave the internal actor unresolved, and
+ask only for a concrete missing deployment fact such as which backend a configured gateway routes to.

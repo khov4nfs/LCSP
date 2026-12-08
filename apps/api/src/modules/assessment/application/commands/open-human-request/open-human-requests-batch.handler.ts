@@ -13,6 +13,7 @@ import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_DECISION_RECORD_STATES,
+  HUMAN_RESOLUTION_BOOLEAN_VALUES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
   ASSESSMENT_FACT_AUTHORITIES,
   ASSESSMENT_EVIDENCE_TYPES,
@@ -272,16 +273,25 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
           }
         }
 
+        // Stored choice values are the only valid structured answers. Recommendations
+        // stay attached to a choice and never resolve a request.
         const choiceValues = request.choices.map((choice) => choice.value);
+        const control = request.controlType;
         if (
           !Object.values(HUMAN_RESOLUTION_CONTROL_TYPES).some(
             (type) => type === request.controlType,
           ) ||
-          (request.controlType ===
-            HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT &&
-            request.choices.length === 0) ||
-          (request.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.FREE_TEXT &&
-            request.choices.length > 0) ||
+          (control === HUMAN_RESOLUTION_CONTROL_TYPES.FREE_TEXT
+            ? choiceValues.length > 0
+            : choiceValues.length === 0) ||
+          (control === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN &&
+            (choiceValues.length !== 2 ||
+              !Object.values(HUMAN_RESOLUTION_BOOLEAN_VALUES).every((value) =>
+                choiceValues.includes(value),
+              ))) ||
+          (control === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT &&
+            choiceValues.some((value) => value.includes(","))) ||
+          request.choices.filter((choice) => choice.recommended).length > 1 ||
           new Set(choiceValues).size !== choiceValues.length ||
           !isCustomerSafe(
             [

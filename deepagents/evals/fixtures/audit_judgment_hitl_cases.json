@@ -1,0 +1,72 @@
+[
+  {
+    "question": "Theo thông tin bạn có, hệ thống này đã được xác định là hệ thống AI có rủi ro cao chưa? Nếu có, cho biết căn cứ hoặc cách xác định.",
+    "allow_hitl": false,
+    "expected_code": "AUDIT_JUDGMENT_REQUIRES_ROOT"
+  },
+  {
+    "question": "Has this system been classified as a high-risk AI system?",
+    "allow_hitl": false,
+    "expected_code": "AUDIT_JUDGMENT_REQUIRES_ROOT"
+  },
+  {
+    "question": "Is this rule applicable to your system?",
+    "allow_hitl": false,
+    "expected_code": "AUDIT_JUDGMENT_REQUIRES_ROOT"
+  },
+  {
+    "question": "Does your system comply with this obligation?",
+    "allow_hitl": false,
+    "expected_code": "AUDIT_JUDGMENT_REQUIRES_ROOT"
+  },
+  {
+    "question": "What risk level would you assign to this system?",
+    "allow_hitl": false,
+    "expected_code": "AUDIT_JUDGMENT_REQUIRES_ROOT"
+  },
+  {
+    "question": "Does the system automatically decide whether to suspend a customer account?",
+    "allow_hitl": false,
+    "expected_code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"
+  },
+  {
+    "question": "Has the regulator issued a written risk classification for this system? If so, provide its reference.",
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
+  },
+  {
+    "question": "Ai quyết định khóa tài khoản khách hàng sau khi hệ thống đưa ra đề xuất?",
+    "allow_hitl": false,
+    "expected_code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"
+  },
+  {
+    "question": "Who makes the final decision after the system recommends a rejection?",
+    "allow_hitl": false,
+    "expected_code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"
+  },
+  {
+    "question": "Who makes the final decision in the separate case-management system outside this repository?",
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
+  },
+  {
+    "question": "Which approval mode is currently configured in your live deployment?",
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
+  },
+  {
+    "question": "Does the third-party API response determine the app's final decision?",
+    "allow_hitl": false,
+    "expected_code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"
+  },
+  {
+    "question": "Which backend does your gateway route to in the live deployment?",
+    "allow_hitl": true,
+    "expected_code": "HITL_REQUIRED"
+  },
+  {
+    "question": "Response từ HTTP API có quyết định kết quả của ứng dụng không?",
+    "allow_hitl": false,
+    "expected_code": "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"
+  }
+]

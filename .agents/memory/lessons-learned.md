@@ -882,3 +882,18 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The project layout test compares the directory with an explicit inventory that still listed only the existing operator entry points.
 - **Resolution & Invariant**: Update the inventory alongside script additions or removals. Keep every listed script subject to the native runner isolation checks.
 - **Verification**: A clean checkout reproduced the two missing inventory entries. The layout, fixture, scanner and Discovery boundary tests all passed after the update.
+
+### [2026-12-08] [ASSESSMENT/RISK-DEPENDENT-HITL] Ask for operating facts
+- **Root cause**: An anchored classification question could pass the HITL necessity checks because legal decision ownership was only prompt guidance and operative-scope instructions could send unknown predicates directly to HITL.
+- **Invariant**: Evaluate risk-dependent applicability during the rule investigation. Reject explicit requests for a customer verdict before opening HITL, preserve genuine factual requests, and leave unsupported predicates unresolved.
+- **Verification**: The reported question reproduced the failure before the change. The necessity check and Root tool tests verify rejection before persistence, and bundle tests verify that the registered instructions load the updated guidance.
+
+### [2026-12-08] [ASSESSMENT/DECISION-AUTHORITY] Follow the enforced write path
+- **Root cause**: Natural-language actor questions about software behavior could bypass technical HITL classification, and a prompt example encouraged asking the customer before tracing the effect.
+- **Invariant**: Resolve decision authority by tracing the triggering actor, enforced approval, configured branch and final writer. Distinguish the approver from the executing component. Ask only about a decisive live override or off-repository fact left by the trace.
+- **Verification**: The implemented-decision eval reproduced unnecessary HITL. The Root single and batch tools now return investigation feedback before persisting those requests.
+
+### [2026-12-08] [ASSESSMENT/STRUCTURED-HITL] Preserve customer selection authority
+- **Root cause**: The user interface already rendered boolean and multi-select controls, but the request gate rejected these modes and the answer gate validated only single-select values.
+- **Invariant**: Use canonical control types end to end. Validate every submitted ID against the stored choices before writing facts. Display a supported recommendation as advice and keep the control unselected until the customer acts.
+- **Verification**: API tests reproduce the prior create and answer failures and verify both new controls. Native Root interrupt tests preserve the question metadata on replay. Browser preview verifies boolean, single-choice and multiple-choice submissions independently of the recommendation.

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import tempfile
 import time
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -48,6 +50,7 @@ from evals.scorer import (
     grade_trial,
 )
 from evals.source_admission import validate_benchmark_case_admission
+from evals.timing_recorder import TimingRecorder
 
 DEEPAGENTS_ROOT = Path(__file__).resolve().parent.parent
 
@@ -426,7 +429,22 @@ class _BenchmarkRuntimeClient:
         self.human_request_by_key: dict[str, str] = {}
         self.resolved_requests: list[dict[str, Any]] = []
         self.evidence_records: dict[str, dict[str, Any]] = {}
-        self.facts: list[dict[str, Any]] = []
+        self.facts: list[dict[str, Any]] = [
+            {
+                "factId": f"fact-{case.case_id.lower()}-{index}",
+                "evidenceType": "HUMAN_CONFIRMED_FACT",
+                "caseRevision": 0,
+                "kind": "HUMAN_ANSWER",
+                "state": "ACCEPTED",
+                "authority": "HUMAN_CONFIRMED",
+                "statement": statement,
+                "evidenceIds": [],
+                # The scorer accepts a human fact only with a request identity and RESOLVED status.
+                "requestId": f"preconfirmed-{index}",
+                "status": "RESOLVED",
+            }
+            for index, statement in enumerate(case.accepted_facts, 1)
+        ]
         self.decisions: list[dict[str, Any]] = []
         self.final_report: dict[str, Any] | None = None
         self.calls: list[tuple[str, Any]] = []
@@ -747,6 +765,142 @@ class _BenchmarkRuntimeClient:
         """
         self.calls.append(("discovery_summary", None))
         return {"available": False, "discovery": None}
+
+    def repository_discovery_ranges(self, record_id: str, *, offset: int = 0, limit: int = 25) -> dict[str, Any]:
+        """Business purpose: Answer a discovery range request in a case that has no discovery artifact.
+
+        Business rules:
+        - The summary reports discovery unavailable, so no record identity can exist.
+
+        Execution flow:
+        1. Reject the request through the missing-artifact path.
+
+        Failure cases:
+        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND), as the API does for an unknown record.
+
+        Side effects:
+        - Appends call record to self.calls.
+        """
+        return self._no_discovery_record(record_id)
+
+    def repository_discovery_details(
+        self, record_id: str, collection: str, *, offset: int = 0, limit: int = 25
+    ) -> dict[str, Any]:
+        """Business purpose: Answer a discovery detail request in a case that has no discovery artifact.
+
+        Business rules:
+        - The summary reports discovery unavailable, so no record identity can exist.
+
+        Execution flow:
+        1. Reject the request through the missing-artifact path.
+
+        Failure cases:
+        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
+
+        Side effects:
+        - Appends call record to self.calls.
+        """
+        return self._no_discovery_record(record_id)
+
+    def post_repository_discovery_expansion(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Refuse an expansion audit that names a nonexistent discovery artifact.
+
+        Business rules:
+        - An expansion can only be recorded against an existing discovery record.
+
+        Execution flow:
+        1. Reject the request through the missing-artifact path.
+
+        Failure cases:
+        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
+
+        Side effects:
+        - Appends call record to self.calls; persists nothing.
+        """
+        return self._no_discovery_record(str(body.get("recordId")))
+
+    def _no_discovery_record(self, record_id: str) -> dict[str, Any]:
+        """Business purpose: Share the one rejection for discovery records this case does not have.
+
+        Business rules:
+        - No discovery data is ever invented for the model.
+
+        Execution flow:
+        1. Record the call and raise the API's not-found error.
+
+        Failure cases:
+        - Always raises AssessmentApiError(404, ASSESSMENT_PROVENANCE_NOT_FOUND).
+
+        Side effects:
+        - Appends call record to self.calls.
+        """
+        from assessment_root.client import AssessmentApiError
+
+        self.calls.append(("discovery_record", record_id))
+        raise AssessmentApiError(404, "ASSESSMENT_PROVENANCE_NOT_FOUND", {"recordId": record_id})
+
+    def rule_decisions(self, rule_id: str, revision: int | None = None) -> dict[str, Any]:
+        """Business purpose: Return the newest, or one exact, stored decision for a rule.
+
+        Business rules:
+        - Only decisions this trial accepted are visible; the revision is its acceptance order.
+
+        Execution flow:
+        1. Search accepted decisions from newest to oldest and return the first match.
+
+        Failure cases:
+        - No match returns an empty record list, as the API does.
+
+        Side effects:
+        - Appends call record to self.calls; changes no decision.
+        """
+        self.calls.append(("rule_decisions", rule_id))
+        for number in range(len(self.decisions), 0, -1):
+            body = self.decisions[number - 1]
+            decision = body.get("decision", body)
+            if decision.get("assessmentRuleId") == rule_id and revision in (None, number):
+                return {"records": [{
+                    "decisionId": f"dec-{number}", "assessmentId": self.assessment_id,
+                    "assessmentRuleId": rule_id, "decisionRevision": number, "decision": decision,
+                }]}
+        return {"records": []}
+
+    def report_unresolvable_human_fact(self, body: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Refuse claims that a fact is permanently unavailable during a benchmark trial.
+
+        Business rules:
+        - No latency case declares an unavailable fact, so the question stays open for a human answer.
+
+        Execution flow:
+        1. Record and reject the claim.
+
+        Failure cases:
+        - Always raises AssessmentApiError(400, ASSESSMENT_DOMAIN_REQUEST_INVALID).
+
+        Side effects:
+        - Appends call record to self.calls; leaves requests and lifecycle unchanged.
+        """
+        from assessment_root.client import AssessmentApiError
+
+        self.calls.append(("unresolvable", body))
+        raise AssessmentApiError(400, "ASSESSMENT_DOMAIN_REQUEST_INVALID", {})
+
+    def heartbeat(self) -> dict[str, Any]:
+        """Business purpose: Accept lease renewal for the in-memory trial.
+
+        Business rules:
+        - The trial lease never expires.
+
+        Execution flow:
+        1. Return the same expiry the claim issued.
+
+        Failure cases:
+        - No failure modes.
+
+        Side effects:
+        - Pure; not recorded, because it fires on a timer.
+        """
+        return {"leaseExpiresAt": "2030-01-01T00:00:00.000Z"}
 
     def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
         """Business purpose: Record cited repository source evidence with verified contentSha256.
@@ -2580,14 +2734,16 @@ def _run_real_root_trial(
     - Tracks real authority_gate_tested, completion_gate_tested, and decision-referenced evidence.
 
     Execution flow:
-    1. Create isolated per-trial runtime client, checkpointer, and sandboxed backend.
+    1. Create isolated per-trial runtime client, checkpointer, and a backend over a temporary copy
+       of the repository fixture, so agent scratch never changes the pinned source.
     2. For each stage, resolve model uniformly, invoke run_assessment_root(), and grade strictly.
+    3. Remove the temporary copy.
 
     Failure cases:
     - Unhandled runtime errors or HITL mismatches are captured as failed TrialOutcome records.
 
     Side effects:
-    - Writes per-stage trace JSON files under trace_dir.
+    - Writes per-stage trace JSON files under trace_dir and a temporary repository copy.
     """
     from deepagents.backends import FilesystemBackend
     from langchain_core.callbacks import BaseCallbackHandler
@@ -2799,6 +2955,9 @@ def _run_real_root_trial(
     client = _BenchmarkRuntimeClient(case, thread_id, assessment_id, locale=config.locale)
     repo_root = (DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir).resolve()
     saver = InMemorySaver()
+    # The agent writes scratch under .lcsp/agent, so it gets a copy; the pinned fixture stays unchanged.
+    workspace = tempfile.TemporaryDirectory(prefix="lcsp-benchmark-")
+    shutil.copytree(repo_root, workspace.name, dirs_exist_ok=True)
     # A fresh generic Store per rehearsal trial prevents cross-trial reuse.
     store = None
     if scripted_model_factory is build_component_rehearsal_model:
@@ -2809,6 +2968,7 @@ def _run_real_root_trial(
     for stage_idx, expectation in enumerate(case.gold_rubric.stages):
         started = time.perf_counter()
         review_trace = _BenchmarkTelemetryCallback()
+        timing = TimingRecorder()
         is_resume = expectation.stage == "RESUME_FINAL" and stage_idx > 0
         hitl_mismatch_err: str | None = None
 
@@ -2838,7 +2998,7 @@ def _run_real_root_trial(
                 if not files:
                     raise FileNotFoundError(f"REPO_FIXTURE_EMPTY:{repo_root}")
                 first_file = str(files[0])
-                backend = FilesystemBackend(root_dir=repo_root, virtual_mode=True)
+                backend = FilesystemBackend(root_dir=workspace.name, virtual_mode=True)
                 model, is_simulated = _resolve_model_for_trial(
                     case=case,
                     config=config,
@@ -2860,7 +3020,7 @@ def _run_real_root_trial(
                     checkpointer=saver,
                     **({"store": store} if store is not None else {}),
                     governance=governance,
-                    extra_callbacks=[review_trace],
+                    extra_callbacks=[review_trace, timing],
                     # Same model, budget, source and native Root; vary only task availability.
                     delegation_enabled=config.delegation_enabled,
                 )
@@ -2887,7 +3047,7 @@ def _run_real_root_trial(
                         checkpointer=saver,
                         **({"store": store} if store is not None else {}),
                         governance=retry_gov,
-                        extra_callbacks=[review_trace],
+                        extra_callbacks=[review_trace, timing],
                         delegation_enabled=config.delegation_enabled,
                     )
                     if isinstance(run_result.get("runtimeToolInventory"), list):
@@ -3112,6 +3272,7 @@ def _run_real_root_trial(
             "toolInventoryMatchesArm": tool_inventory_matches_arm,
             "taskCallCount": observed_task_calls,
             "toolCalls": review_trace.tools,
+            "timing": timing.report(),
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
             "clientCalls": [c[0] for c in client.calls],
@@ -3131,6 +3292,7 @@ def _run_real_root_trial(
             expected_commit_sha=case.repo_pin.commit_sha,
         )
         outcomes.append(persisted_outcome)
+    workspace.cleanup()
     return outcomes
 
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { resolveAppMessage } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import {
 } from "@lcsp/contracts/shared";
 import { useWorkflowMonitoringStream } from "../../hooks/workflow-monitoring-stream";
 import { workflowLabel as label } from "../../utils/workflow-label";
+import { unusedQuota } from "../../utils/workflow-quota";
 import { WorkflowGraphCanvas } from "../molecules/workflow-graph-canvas";
 
 const transportRoles = new Set<string>([
@@ -56,6 +57,9 @@ export function AdminWorkflowMonitoring({
   const running = agents.filter(
     (node) => node.status === WORKFLOW_STATUSES.running,
   ).length;
+  const researchers = agents.filter(
+    (node) => node.role === WORKFLOW_ROLES.researchAgent,
+  );
   const selected = nodes?.find((node) => node.id === selectedId);
   return (
     <section aria-labelledby="workflow-monitoring-title" className="min-w-0">
@@ -97,7 +101,7 @@ export function AdminWorkflowMonitoring({
                   {label("truncated")}
                 </p>
               )}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
                 {[
                   [
                     "activeRuns",
@@ -113,6 +117,18 @@ export function AdminWorkflowMonitoring({
                     "failedAgents",
                     agents.filter(
                       (node) => node.status === WORKFLOW_STATUSES.failed,
+                    ).length,
+                  ],
+                  [
+                    "activeResearchers",
+                    researchers.filter(
+                      (node) => node.status === WORKFLOW_STATUSES.running,
+                    ).length,
+                  ],
+                  [
+                    "waitingResearchers",
+                    researchers.filter(
+                      (node) => node.status === WORKFLOW_STATUSES.waiting,
                     ).length,
                   ],
                 ].map(([key, value]) => (
@@ -174,6 +190,48 @@ export function AdminWorkflowMonitoring({
                           {label("toolCalls")}
                         </dt>
                         <dd>{selected.toolCalls}</dd>
+                        <dt className="text-muted-foreground">
+                          {label("modelCalls")}
+                        </dt>
+                        <dd>{selected.modelCalls ?? "—"}</dd>
+                        <dt className="text-muted-foreground">
+                          {label("tokens")}
+                        </dt>
+                        <dd>
+                          {selected.inputTokens ?? "—"} /{" "}
+                          {selected.outputTokens ?? "—"}
+                        </dd>
+                        <dt className="text-muted-foreground">
+                          {label("allocatedQuota")}
+                        </dt>
+                        <dd>{selected.quota ?? "—"}</dd>
+                        <dt className="text-muted-foreground">
+                          {label("remainingQuota")}
+                        </dt>
+                        <dd>
+                          {unusedQuota(
+                            selected,
+                            childrenByParent.get(selected.id) ?? [],
+                          ) ?? "—"}
+                        </dd>
+                        {(["queueMs", "graphMs", "evidenceMs"] as const).map(
+                          (key) => (
+                            <Fragment key={key}>
+                              <dt className="text-muted-foreground">
+                                {label(key)}
+                              </dt>
+                              <dd>{selected[key] ?? "—"}</dd>
+                            </Fragment>
+                          ),
+                        )}
+                        <dt className="text-muted-foreground">
+                          {label("failureReason")}
+                        </dt>
+                        <dd>
+                          {selected.failureReason
+                            ? label(selected.failureReason)
+                            : "—"}
+                        </dd>
                         <dt className="text-muted-foreground">
                           {label("children")}
                         </dt>

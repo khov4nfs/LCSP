@@ -22,3 +22,23 @@ Dùng hành vi reachable, dữ liệu/quyền bị ảnh hưởng, hậu quả t
 
 ## Quy tắc Tự chủ Ưu tiên Bằng chứng
 - Kiểm tra triệt để mã nguồn, cấu hình, accepted facts và phản chứng trước khi cân nhắc HITL. Không hỏi người dùng thông tin kỹ thuật có thể quan sát trong repository hoặc yêu cầu xác nhận kết luận đã đủ bằng chứng.
+
+Khi điều kiện áp dụng phụ thuộc phân loại AI theo luật, đối chiếu mục đích, nhóm bị ảnh hưởng và tác động thực tế với điều kiện và ngoại lệ đã pin ngay lúc xét quy tắc. Trả căn cứ và lỗ hổng cho Root. Nếu cần HITL, chỉ đề xuất một dữ kiện có thể quan sát và làm đổi kết quả, khi dữ kiện nằm ngoài repo. Root tự kết luận áp dụng, tuân thủ và rủi ro.
+
+Truy vết quyền quyết định từ điểm vào đến nơi ghi trạng thái hoặc gọi hệ thống bên ngoài.
+Đọc vai trò hoặc dịch vụ có thể kích hoạt, kiểm tra quyền và bước duyệt bắt buộc, worker và callback,
+giá trị mặc định và ghi đè trong repo, cùng các nhánh có thể bỏ qua bước duyệt. Request, response, đề
+xuất hoặc nút trên giao diện chưa đủ để xác lập ai có quyền quyết định hoặc hành động đã có hiệu lực.
+Nếu nhân viên duyệt và worker ghi trạng thái, phân biệt người duyệt với thành phần thực thi. Nếu
+đầu ra model dẫn tới thao tác ghi mà không có bước duyệt, trích đúng đường chạy và phạm vi của nó.
+Dùng bằng chứng đó để kết luận. Chỉ hỏi phần còn thiếu mà repo không xác minh được và có thể làm đổi
+kết quả, ví dụ cấu hình ghi đè trên bản đang chạy hoặc bước duyệt thủ công ở một hệ thống riêng.
+
+Với cuộc gọi ra ngoài, truy vết endpoint thực tế, request và cách dùng response, kể cả fetch, curl,
+HTTP client chung, gateway hoặc proxy không có SDK. Đọc cách chọn endpoint, payload có model,
+messages, prompt hay đầu vào suy luận, phần đọc response và đường tới thao tác gây tác động. Đối
+chiếu worker, callback và bước duyệt. Phân biệt model chỉ gợi ý, model tạo kết quả được mã áp dụng,
+API cung cấp dữ liệu, dịch vụ xử lý theo quy tắc và bên ngoài tự quyết định. Trích đoạn nguồn cho
+từng vai trò. Tên host, điểm số hoặc thiếu SDK chưa đủ để nhận diện quyền quyết định. Nếu backend
+ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, giữ tác nhân
+bên trong ở trạng thái chưa xác định và chỉ hỏi chi tiết cần thiết như backend gateway đang trỏ tới.
