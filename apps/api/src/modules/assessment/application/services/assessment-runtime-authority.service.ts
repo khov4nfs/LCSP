@@ -272,8 +272,20 @@ export class AssessmentRuntimeAuthority {
         !Array.isArray(previousTurn.checkpointJson)
           ? previousTurn.checkpointJson
           : null;
+      const releasedOrExpiredLease =
+        (row.leaseToken === null && row.leaseExpiresAt === null) ||
+        (row.leaseExpiresAt !== null && row.leaseExpiresAt <= new Date());
+      // Why: When an orphaned dead-lease RUNNING human wait resolves all open questions,
+      //   AnswerHumanRequestHandler transitions WAITING_FOR_HUMAN -> ACTIVE while executionState
+      //   stays RUNNING with a dead/null lease. Preserving the committed turn checkpoint prevents
+      //   runner NativeCheckpointAuthorizationError on resume.
+      // How: Treat ACTIVE dead-lease RUNNING turns with completed checkpointJson identically to FAILED checkpoint proof.
+      // Invariant: Live leases and uncompleted/uncertain turns without matching checkpointJson remain un-resumed.
       const failedCheckpointId =
-        row.executionState === AGENT_EXECUTION_STATES.FAILED &&
+        (row.executionState === AGENT_EXECUTION_STATES.FAILED ||
+          (row.executionState === AGENT_EXECUTION_STATES.RUNNING &&
+            releasedOrExpiredLease &&
+            row.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.ACTIVE)) &&
         row.checkpointId &&
         previousTurn?.assessmentId === input.assessmentId &&
         previousTurn.threadId === row.threadId &&
