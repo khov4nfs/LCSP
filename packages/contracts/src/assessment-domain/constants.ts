@@ -141,7 +141,13 @@ export const ASSESSMENT_DECISION_SCOPE = "ASSESSMENT" as const;
 export const HUMAN_RESOLUTION_CONTROL_TYPES = {
   FREE_TEXT: "FREE_TEXT",
   SINGLE_SELECT: "SINGLE_SELECT",
+  BOOLEAN: "BOOLEAN",
+  MULTI_SELECT: "MULTI_SELECT",
 } as const;
+
+// Keep existing answer transport compatible while reserving the separator for multi-select.
+export const HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR = ", ";
+export const HUMAN_RESOLUTION_BOOLEAN_VALUES = { TRUE: "true", FALSE: "false" } as const;
 
 /** Mechanical DecisionValidator failures. These reject a packet's identity/structure only;
  * they never re-evaluate what the Root decided. */

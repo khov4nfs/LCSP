@@ -1,5 +1,8 @@
 """Tests for hardened fact_resolution and semantic_verifier modules (P0-02, P0-03)."""
 
+import json
+from pathlib import Path
+
 from assessment_root.fact_resolution import (
     classify_fact_category,
     evaluate_hitl_necessity,
@@ -160,6 +163,8 @@ def test_semantic_verifier_rejects_missing_counterevidence_stale_commit_and_cont
     )
     assert unreferenced_ce.verified is False
     assert "COUNTEREVIDENCE_NOT_CHECKED" in unreferenced_ce.issues
+    # Recording coverage is not enough; the hint must tell the model to cite it.
+    assert any("`references`" in hint for hint in unreferenced_ce.repair_hints)
 
     # 4. Valid with rule-bound SEARCH_COVERAGE + matching commit -> verified
     ok = verify_rule_decision_proposal(
@@ -737,3 +742,18 @@ def test_typed_fact_need_duplicate_check_and_rejected_decision_loop_guard(tmp_pa
     second_rej = json.loads(tools["submit_rule_decision"].func(**bad_args))
     assert second_rej["ok"] is False
     assert second_rej["code"] == "DUPLICATE_REJECTED_DECISION_PROPOSAL"
+
+
+def test_hitl_keeps_audit_judgments_with_root() -> None:
+    fixture = Path(__file__).resolve().parents[1] / "evals/fixtures/audit_judgment_hitl_cases.json"
+    for case in json.loads(fixture.read_text(encoding="utf-8")):
+        question = case["question"]
+        allowed = case["allow_hitl"]
+        result = evaluate_hitl_necessity(
+            question=question,
+            unresolved_fact="A material condition of the pinned obligation",
+            decision_impact=["Determines whether the pinned obligation applies."],
+            condition_ref={"elementId": "risk-scope"},
+        )
+        assert result.allow_hitl is allowed, question
+        assert result.code == case["expected_code"], question

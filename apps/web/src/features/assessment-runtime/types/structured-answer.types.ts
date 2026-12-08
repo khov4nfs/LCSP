@@ -16,6 +16,8 @@ export type StructuredAnswerChoice = {
   value: string;
   label: string;
   exclusive?: boolean;
+  /** Advice remains visible without changing the user's selection. */
+  recommended?: boolean;
 };
 
 /** The customer's answer: a fact, or an honest "I don't know". Never a verdict. */

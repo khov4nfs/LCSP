@@ -934,6 +934,8 @@ const humanQuestionShape = {
     z.strictObject({
       value: identifierSchema,
       label: privateTextSchema,
+      // Advisory metadata is optional for historical requests and has no answer authority.
+      recommended: z.boolean().optional(),
     }),
   ),
 };

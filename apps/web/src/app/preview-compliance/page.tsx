@@ -16,6 +16,7 @@ import {
   type QuestionTurn,
   type AnswerTurn,
 } from "@/features/assessment-runtime/types/conversation.types";
+import { selectedAnswerLabel } from "@/features/assessment-runtime/utils/structured-answer-mode";
 import type { StructuredAnswer } from "@/features/assessment-runtime/types/structured-answer.types";
 import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
 import { assessmentDomainKeys } from "@/lib/api/assessment-domain-queries";
@@ -101,12 +102,10 @@ function PreviewComplianceContent() {
       })
     );
 
-    // Selected choice label lookup if applicable
+    // Use the same submitted-choice projection as assessment history.
     const targetReq = requests.find((r) => r.requestId === requestId);
     const answerText = !answer.doesNotKnow ? answer.answer : null;
-    const selectedLabel = answerText
-      ? targetReq?.choices.find((c) => c.value === answerText)?.label
-      : null;
+    const selectedLabel = selectedAnswerLabel(targetReq, answerText);
 
     setDynamicAnswers((prev) => ({
       ...prev,

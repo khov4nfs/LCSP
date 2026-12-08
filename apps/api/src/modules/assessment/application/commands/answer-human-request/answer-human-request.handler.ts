@@ -19,6 +19,7 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   HUMAN_FACT_PROPOSAL_STATUSES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR,
   humanAnswerAuditSchema,
   type AnswerAssessmentHumanRequestResult,
   type HumanFactGuardFailure,
@@ -224,14 +225,18 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         throw reject(ASSESSMENT_DOMAIN_ERROR_CODES.CHECKPOINT_INVALID);
       }
       const answer = input.request.doesNotKnow ? null : input.request.answer;
-      const choices = z
-        .array(z.object({ value: z.string() }))
-        .parse(row.choices);
-      if (
-        answer !== null &&
-        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT &&
-        !choices.some((choice) => choice.value === answer)
-      ) {
+      // Validate submitted IDs against the frozen options before writing any evidence.
+      // The advisory option plays no role in acceptance or answer attribution.
+      const choices = z.array(z.object({ value: z.string(), label: z.string() })).parse(row.choices);
+      const multiSelect = row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT;
+      const selectedValues = answer === null
+        ? []
+        : multiSelect ? answer.split(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR) : [answer];
+      const structured = multiSelect ||
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT ||
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN;
+      const selectedChoices = choices.filter((choice) => selectedValues.includes(choice.value));
+      if (structured && answer !== null && selectedChoices.length !== selectedValues.length) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
           input.correlationId,
@@ -242,13 +247,7 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       let evidenceId: string | null = null;
       let caseRevision = pins.caseRevision;
       const requestRevision = row.requestRevision + 1;
-      const choicesList = Array.isArray(row.choices)
-        ? (row.choices as Array<{ value: string; label: string }>)
-        : [];
-      const selectedChoice =
-        answer !== null
-          ? (choicesList.find((choice) => choice.value === answer) ?? null)
-          : null;
+      const selectedChoice = multiSelect ? null : (selectedChoices[0] ?? null);
       let normalizedAnswer: NormalizedFactNeedAnswer | null = null;
       let guardFailure: HumanFactGuardFailure | null =
         answer !== null
@@ -350,8 +349,11 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
           },
         });
         factId = randomUUID();
-        const answerDisplay = selectedChoice
-          ? `${selectedChoice.label} (${selectedChoice.value})`
+        // Keep the original submission in the audit payload and expose the selected
+        // labels as customer facts for the resumed investigation.
+        const answerDisplay = selectedChoices.length > 0
+          ? selectedChoices.map((choice) => `${choice.label} (${choice.value})`)
+              .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
           : answer;
         await tx.assessmentCaseFact.create({
           data: {

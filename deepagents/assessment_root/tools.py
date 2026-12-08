@@ -246,6 +246,9 @@ class SearchTrace(BaseCallbackHandler):
         if name not in _SEARCH_TOOLS and name not in _READ_TOOLS:
             return
         args = inputs if isinstance(inputs, dict) else {}
+        # Runtime scratch (offloaded results, shared research reports) is not repository coverage.
+        if str(args.get("file_path") or args.get("path") or "").lstrip("/").startswith(".lcsp/agent"):
+            return
         with self._lock:
             self._open[str(run_id)] = {"tool": name, "args": args, "input": str(input_str)[:300]}
             self._started[str(run_id)] = time.monotonic()
@@ -900,8 +903,15 @@ class OpenHumanRequestArgs(_Args):
     unresolved_fact: str = Field(min_length=1)
     decision_impact: list[str] = Field(min_length=1)
     resolution_attempts: list[str] = Field(min_length=1, description="How you already tried to settle it from sources.")
-    control_type: str = "FREE_TEXT"
-    choices: list[dict[str, str]] = Field(default_factory=list, description="[{value, label}] when a fixed set applies.")
+    # Expose the server-supported controls in the model-visible schema.
+    control_type: Literal["FREE_TEXT", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT"] = Field(
+        default="FREE_TEXT",
+        description="Prefer BOOLEAN for a binary fact, SINGLE_SELECT for one alternative, MULTI_SELECT for coexisting alternatives. Use FREE_TEXT for open facts.",
+    )
+    choices: list[dict[str, str | bool]] = Field(
+        default_factory=list,
+        description="Supply customer-language {value, label} options. BOOLEAN uses true and false values. Set recommended=true on at most one evidence-supported option; never pre-answer.",
+    )
     condition_ref: ConditionRefArgs | None = Field(
         default=None,
         description=(
@@ -3250,7 +3260,7 @@ def build_root_tools(
         resolution_attempts: list[str],
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
-        choices: list[dict[str, str]] | None = None,
+        choices: list[dict[str, str | bool]] | None = None,
         dependencies: list[dict[str, Any]] | None = None,
         source_request_id: str | None = None,
         fact_need: FactNeedArgs | dict[str, Any] | None = None,
@@ -3259,6 +3269,7 @@ def build_root_tools(
 
         Business rules:
         - Server validation owns source-request equivalence, accepted facts and dependency eligibility.
+        - Forward the question control and advisory option as question metadata, without selecting an answer.
         - A typed FactNeed provides semantic reuse across wording/locales; legacy callers retain exact-content sharing.
         - Exact semantic content and explicit source identity determine replay identity on this Root thread.
         Execution flow:
@@ -3727,7 +3738,7 @@ def build_root_tools(
         resolution_attempts: list[str],
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
-        choices: list[dict[str, str]] | None = None,
+        choices: list[dict[str, str | bool]] | None = None,
         condition_ref: dict[str, Any] | None = None,
         dependencies: list[dict[str, Any]] | None = None,
         source_request_id: str | None = None,
@@ -3774,6 +3785,7 @@ def build_root_tools(
             skip_duplicate_check=bool(source_request_id),
         )
         if not necessity.allow_hitl:
+            # A source gap requires the shared investigation hint before any decision submission.
             resp: dict[str, Any] = {
                 "ok": False,
                 "code": necessity.code,
@@ -3802,14 +3814,6 @@ def build_root_tools(
                         else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
                     ),
                 })
-            elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
-                resp["nextStep"] = (
-                    "Do NOT re-ask this repository-observable question or repeat identical searches. "
-                    "If you have already read the bounded repository and recorded SEARCH_COVERAGE, "
-                    "evaluate the authoritative criterion under DEVELOPMENT_ONLY scope and call submit_rule_decision "
-                    "(APPLICABLE with COMPLIANT/NON_COMPLIANT, or NOT_APPLICABLE if applicability is refuted); "
-                    "if material evidence remains genuinely missing, recover via accepted facts or necessary HITL."
-                )
             return resp
         result = persist_human_request(assessment_rule_id, question, unresolved_fact,
             impact, resolution_attempts, criterion_ids, control_type, choices, dependencies, source_request_id, fact_need)
@@ -3916,11 +3920,7 @@ def build_root_tools(
                             else "Reuse this resolved FactNeed's evidenceIds or reload get_assessment_context_page(collection='facts')."
                         ),
                     })
-                elif necessity.code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
-                    resp_b["nextStep"] = (
-                        "Do NOT re-ask this repository-observable question or repeat identical searches. "
-                        "If bounded repository evidence and SEARCH_COVERAGE are recorded, call submit_rule_decision."
-                    )
+                # Return the shared investigation hint without advancing the decision.
                 return resp_b
             content = {
                 "assessmentRuleId": item.assessment_rule_id,
@@ -3973,7 +3973,7 @@ def build_root_tools(
         evidence_ids: list[str],
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
-        choices: list[dict[str, str]] | None = None,
+        choices: list[dict[str, str | bool]] | None = None,
         condition_ref: dict[str, Any] | None = None,
         dependencies: list[dict[str, Any]] | None = None,
         source_request_id: str | None = None,

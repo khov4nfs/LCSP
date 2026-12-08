@@ -33,6 +33,12 @@ export const WORKFLOW_EVENTS = {
   timedOut: "TIMED_OUT",
   ...WORKFLOW_STATUSES,
 } as const;
+export const WORKFLOW_FAILURE_REASONS = {
+  stepLimit: "STEP_LIMIT",
+  callTimeout: "CALL_TIMEOUT",
+  taskCancelled: "TASK_CANCELLED",
+  unexpectedError: "UNEXPECTED_ERROR",
+} as const;
 export const workflowNodeSchema = z.strictObject({
   id: z.uuid(),
   rootId: z.uuid(),
@@ -42,6 +48,15 @@ export const workflowNodeSchema = z.strictObject({
   startedAt: z.iso.datetime(),
   endedAt: z.iso.datetime().nullable(),
   toolCalls: z.number().int().nonnegative(),
+  // Optional so a runtime that does not report them yet still renders.
+  modelCalls: z.number().int().nonnegative().optional(),
+  inputTokens: z.number().int().nonnegative().optional(),
+  outputTokens: z.number().int().nonnegative().optional(),
+  quota: z.number().int().min(1).max(20).optional(),
+  queueMs: z.number().int().nonnegative().optional(),
+  graphMs: z.number().int().nonnegative().optional(),
+  evidenceMs: z.number().int().nonnegative().optional(),
+  failureReason: z.enum(WORKFLOW_FAILURE_REASONS).optional(),
   events: z
     .array(
       z.strictObject({ kind: z.enum(WORKFLOW_EVENTS), at: z.iso.datetime() }),

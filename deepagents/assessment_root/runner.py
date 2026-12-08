@@ -15,6 +15,7 @@ from langchain_core.messages import AIMessage
 from langgraph.types import Command
 
 from assessment_root.agent import create_assessment_root_agent
+from assessment_root.delegation import current_allocation
 from assessment_root.failure_reasons import NativeCheckpointAuthorizationError, classify_runtime_failure
 from evals.run_manifest import save_runtime_manifest, settle_runtime_manifest
 from pathlib import Path
@@ -59,21 +60,32 @@ _START_MESSAGE = (
 class TaskLineage(BaseCallbackHandler):
     """Reports native ``task()`` delegations as SUBAGENT activity with execution lineage.
 
-    Each delegated task gets its own execution ID under the Root execution; the API checks the
-    parent against the Root's lease and derives thread/actor/sequence itself.
+    Each delegated task gets its own execution ID under its parent agent; the API checks that the
+    chain ends at the Root's lease and derives thread/actor/sequence itself.
     """
 
     def __init__(self, client: AssessmentRuntimeClient, root_execution_id: str) -> None:
         self._client = client
         self._root = root_execution_id
-        self._tasks: dict[str, tuple[str, str]] = {}
+        self._tasks: dict[str, tuple[str, str, str]] = {}
 
-    def _emit(self, execution_id: str, task_id: str, label: str) -> None:
+    def _emit(self, execution_id: str, task_id: str, parent_id: str, label: str) -> None:
+        """Business purpose: Publish one delegated task lifecycle step for the Assessment timeline.
+
+        Business rules:
+        - Identity and parent come from runtime lineage; no question or report content is sent.
+        Execution flow:
+        1. Post the subagent task activity with its execution, parent and label.
+        Failure cases:
+        - An API rejection is logged and does not stop the assessment.
+        Side effects:
+        - Persists one activity event through the worker API.
+        """
         try:
             self._client.post_activity(
                 {
                     "executionId": execution_id,
-                    "parentExecutionId": self._root,
+                    "parentExecutionId": parent_id,
                     "taskId": task_id,
                     "actorType": "SUBAGENT",
                     "kind": "TASK",
@@ -88,7 +100,7 @@ class TaskLineage(BaseCallbackHandler):
 
         Business rules:
         - Record planning invocation metadata only; never publish todo contents.
-        - Associate each delegated task with a child execution under the claimed Root.
+        - Associate each delegated task with a child execution under the agent that delegated it, ending at the claimed Root.
         Execution flow:
         1. Identify the native tool from its serialized metadata.
         2. Publish bounded planning telemetry for the planning tool.
@@ -107,15 +119,29 @@ class TaskLineage(BaseCallbackHandler):
             })
         if name != "task":
             return
-        child = str(uuid.uuid4())
+        # The delegation middleware binds the child identity around this call.
+        allocation = current_allocation()
+        child = allocation.execution_id if allocation else str(uuid.uuid4())
+        parent = allocation.parent.execution_id if allocation and allocation.parent else self._root
         task_id = str(kwargs.get("tool_call_id") or run_id)[:200]
-        self._tasks[str(run_id)] = (child, task_id)
-        self._emit(child, task_id, LABEL_TASK_STARTED)
+        self._tasks[str(run_id)] = (child, task_id, parent)
+        self._emit(child, task_id, parent, LABEL_TASK_STARTED)
 
     def on_tool_end(self, output, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose: Close the lineage of a delegated task when its call returns.
+
+        Business rules:
+        - Only a previously started task is closed, once; its output is not read.
+        Execution flow:
+        1. Remove the stored lineage and publish the finished label.
+        Failure cases:
+        - Other tools and repeated callbacks publish nothing.
+        Side effects:
+        - May persist one activity event through the worker API.
+        """
         entry = self._tasks.pop(str(run_id), None)
         if entry:
-            self._emit(entry[0], entry[1], LABEL_TASK_FINISHED)
+            self._emit(*entry, LABEL_TASK_FINISHED)
 
     def on_tool_error(self, error, *, run_id, **kwargs):  # noqa: ANN001
         self.on_tool_end(None, run_id=run_id)

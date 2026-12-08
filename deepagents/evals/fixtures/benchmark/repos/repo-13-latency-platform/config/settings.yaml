@@ -1,0 +1,22 @@
+mailer:
+  base_url: https://mail.internal.example.vn
+  region: vn-hanoi
+analytics:
+  base_url: https://metrics.internal.example.vn
+  region: vn-hanoi
+triage_vendor:
+  base_url: https://api.triage-vendor.example.sg
+  region: ap-southeast-1
+  go_live_date: 2026-03-02
+authority:
+  base_url: https://notices.authority.example.vn
+retention:
+  audit_events: 730
+  model_traces: 365
+schedule:
+  incident_deadlines: "*/15 * * * *"
+  nightly_partner_sync: "0 2 * * *"
+  send_reminders: "0 8 * * *"
+  purge_logs: "30 3 * * *"
+legacy:
+  breach_report_hours: 120

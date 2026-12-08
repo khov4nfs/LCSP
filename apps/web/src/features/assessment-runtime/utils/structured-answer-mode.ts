@@ -1,5 +1,7 @@
-import { HUMAN_RESOLUTION_CONTROL_TYPES } from "@lcsp/contracts/assessment-domain";
-import { ANSWER_CONTROL_TYPES } from "../config/structured-answer";
+import {
+  HUMAN_RESOLUTION_CONTROL_TYPES,
+  HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR,
+} from "@lcsp/contracts/assessment-domain";
 import {
   STRUCTURED_ANSWER_MODES,
   type AnswerableRequest,
@@ -35,13 +37,41 @@ export function structuredAnswerMode(
       return hasChoices
         ? STRUCTURED_ANSWER_MODES.CHOICE
         : STRUCTURED_ANSWER_MODES.TEXT;
-    case ANSWER_CONTROL_TYPES.BOOLEAN:
+    case HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN:
       return STRUCTURED_ANSWER_MODES.BOOLEAN;
-    case ANSWER_CONTROL_TYPES.MULTI_SELECT:
+    case HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT:
       return hasChoices
         ? STRUCTURED_ANSWER_MODES.MULTI_CHOICE
         : STRUCTURED_ANSWER_MODES.TEXT;
     default:
       return STRUCTURED_ANSWER_MODES.TEXT;
   }
+}
+
+/**
+ * Business purpose: Display submitted option labels in assessment answer history.
+ * Business rules:
+ * - Resolve labels only for submitted selections. Recommendation metadata has no effect.
+ * Execution flow:
+ * 1. Decode selections using the request control.
+ * 2. Resolve each ID against its frozen choice.
+ * Failure cases:
+ * - An absent answer or unmatched option returns null so history can show the original answer.
+ * Side effects:
+ * - Pure display projection. Does not mutate the saved answer.
+ */
+export function selectedAnswerLabel(
+  request: AnswerableRequest | undefined,
+  answer: string | null | undefined,
+): string | null {
+  if (!request || !answer) return null;
+  const values = request.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT
+    ? answer.split(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+    : [answer];
+  const labels = values.map((value) =>
+    request.choices.find((choice) => choice.value === value)?.label,
+  );
+  return labels.every((label) => label !== undefined)
+    ? labels.join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+    : null;
 }

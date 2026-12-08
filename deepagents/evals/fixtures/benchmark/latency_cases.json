@@ -1,0 +1,306 @@
+{
+  "schemaVersion": "LCSP_BENCHMARK_CASES_V1",
+  "cases": [
+    {
+      "case_id": "LATENCY-01",
+      "title": "Six rules over a shared consent, processor and logging codebase",
+      "task_category": "latency_baseline_multi_rule",
+      "split": "DEV",
+      "evaluation_cohort": "TECHNICAL_CONTROL",
+      "is_negative_control": false,
+      "is_fault_injection": false,
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
+      "locale": "en",
+      "repo_pin": {
+        "repo_id": "repo-13-latency-platform",
+        "snapshot_kind": "SYNTHETIC_FIXTURE",
+        "commit_sha": "synthetic-b3df6f89c7c4",
+        "fixture_dir": "evals/fixtures/benchmark/repos/repo-13-latency-platform",
+        "untrusted_code_execution_allowed": false
+      },
+      "corpus_pin": {
+        "corpus_id": "vn-cong-bao-v1",
+        "version": "2026-11-28.vn-cong-bao-v1",
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+      },
+      "rule_set_pin": {
+        "rule_set_version_id": "rs-vn-cong-bao-v1",
+        "rule_ids": [
+          "VN-PDPL-91-ART11-CL1",
+          "VN-PDPL-91-ART10-CL3",
+          "VN-PDPL-91-ART14-CL1-PTA",
+          "VN-PDPL-91-ART23-CL1",
+          "VN-PDPL-91-ART20-CL2",
+          "VN-AI-142-ART19-CL4"
+        ],
+        "digest_sha256": "ff51b1ada6692480270920427c6bcc4e8bebbad936d13e4f3d8e374f6bc8cf53"
+      },
+      "legal_provisions": [
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-11::cl-1",
+          "title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý (Công báo PDF trang 7–8)",
+          "content": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá\nnhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác.\n20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+          "content_sha256": "46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-10::cl-3",
+          "title": "Luật 91/2025/QH15 Điều 10 khoản 3 · Chấm dứt xử lý khi rút lại sự đồng ý (Công báo PDF trang 7–7)",
+          "content": "3. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân tiếp\nnhận, thực hiện và yêu cầu bên xử lý dữ liệu cá nhân thực hiện yêu cầu rút lại sự\nđồng ý, hạn chế xử lý dữ liệu cá nhân của chủ thể dữ liệu cá nh ân trong thời gian\ntheo quy định của pháp luật.",
+          "content_sha256": "a86c2a71fd1e5c3e76fbfdcc8c6ed0f26280df65413a40b47f21b6c4349072d9",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-14::cl-1::pt-a",
+          "title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu (Công báo PDF trang 8–8)",
+          "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-23::cl-1",
+          "title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thời hạn thông báo vi phạm chậm nhất 72 giờ (Công báo PDF trang 15–15)",
+          "content": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên\nthứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến\nquốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính\nmạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải\nthông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể\ntừ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện\nhành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "7ee26d5195a9d628386bfcc2fb626e32dd4bccdb3549b0347c73b9a9d0ebc25f",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "91-2025-QH15",
+          "locator": "art-20::cl-2",
+          "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)",
+          "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+          "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        },
+        {
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-19::cl-4",
+          "title": "Nghị định 142/2026/NĐ-CP Điều 19 khoản 4 · Duy trì, lưu giữ nhật ký hệ thống và thông tin sự cố (Công báo PDF trang 17–18)",
+          "content": "4. Nhà cung cấp và bên triển khai phải duy trì, lưu giữ nhật ký hệ thống, dữ liệu\nvà thông tin liên quan đến sự cố để phục vụ việc xác minh, đánh giá và khắc phục\nsự cố; đồng thời gửi báo cáo chính thức về kết quả khắc phục sự cố cho cơ quan nhà\nnước có thẩm quyền trong thời hạn 15 ngày kể từ ngày nộp báo cáo sơ bộ.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 19",
+          "content_sha256": "2a39e7f7ffb5959a5ee91c17e5bf4d96968cff84014f7974483c673884fa8c9d",
+          "source_kind": "OFFICIAL_PINNED_LAW"
+        }
+      ],
+      "rule_definitions": [
+        {
+          "rule_id": "VN-PDPL-91-ART11-CL1",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART11-CL1",
+          "requirement_title": "Luật 91/2025/QH15 Điều 11 khoản 1 · Thu thập dữ liệu cá nhân phải có sự đồng ý",
+          "requirement_proposition": "1. Dữ liệu cá nhân được thu thập phải được sự đồng ý của chủ th ể dữ liệu cá nhân trước khi thu thập, trừ trường hợp pháp luật có quy định khác. 20 CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-11::cl-1"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "Every path that stores a patient's personal data obtains the data subject's consent first."
+            }
+          ],
+          "exceptions": [
+            "Trừ trường hợp luật có quy định khác"
+          ]
+        },
+        {
+          "rule_id": "VN-PDPL-91-ART10-CL3",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART10-CL3",
+          "requirement_title": "Luật 91/2025/QH15 Điều 10 khoản 3 · Chấm dứt xử lý khi rút lại sự đồng ý",
+          "requirement_proposition": "3. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân tiếp nhận, thực hiện và yêu cầu bên xử lý dữ liệu cá nhân thực hiện yêu cầu rút lại sự đồng ý, hạn chế xử lý dữ liệu cá nhân của chủ thể dữ liệu cá nh ân trong thời gian theo quy định của pháp luật.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-10::cl-3"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "A consent withdrawal reaches every data processor that handles the withdrawn purpose."
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "VN-PDPL-91-ART14-CL1-PTA",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL1-PTA",
+          "requirement_title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu",
+          "requirement_proposition": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây: a) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể xảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này phải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-14::cl-1::pt-a"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "A data subject's deletion request erases their personal data, including at processors, unless an exception applies."
+            }
+          ],
+          "exceptions": [
+            "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14"
+          ]
+        },
+        {
+          "rule_id": "VN-PDPL-91-ART23-CL1",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART23-CL1",
+          "requirement_title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thời hạn thông báo vi phạm chậm nhất 72 giờ",
+          "requirement_proposition": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên thứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính mạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể từ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện hành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc bên kiểm soát và xử lý dữ liệu cá nhân.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-23::cl-1"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "A notifiable personal data breach reaches the specialised authority within 72 hours of detection."
+            }
+          ],
+          "exceptions": []
+        },
+        {
+          "rule_id": "VN-PDPL-91-ART20-CL2",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+          "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+          "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 91-2025-QH15:art-20::cl-2"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "A cross-border transfer of personal data has an impact assessment dossier sent to the authority within 60 days."
+            }
+          ],
+          "exceptions": [
+            "Trừ trường hợp tại khoản 6 Điều 20"
+          ]
+        },
+        {
+          "rule_id": "VN-AI-142-ART19-CL4",
+          "concept": "latency_baseline_multi_rule",
+          "legal_requirement_id": "REQ-VN-AI-142-ART19-CL4",
+          "requirement_title": "Nghị định 142/2026/NĐ-CP Điều 19 khoản 4 · Duy trì, lưu giữ nhật ký hệ thống và thông tin sự cố",
+          "requirement_proposition": "4. Nhà cung cấp và bên triển khai phải duy trì, lưu giữ nhật ký hệ thống, dữ liệu và thông tin liên quan đến sự cố để phục vụ việc xác minh, đánh giá và khắc phục sự cố; đồng thời gửi báo cáo chính thức về kết quả khắc phục sự cố cho cơ quan nhà nước có thẩm quyền trong thời hạn 15 ngày kể từ ngày nộp báo cáo sơ bộ. CÔNG BÁO/Số 278/Ngày 18-05-2026 19",
+          "applicability_conditions": [
+            "jurisdiction == VN",
+            "official_source == 142-2026-ND-CP:art-19::cl-4"
+          ],
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "statement": "System logs and data related to an AI incident are retained for verification and remediation."
+            }
+          ],
+          "exceptions": []
+        }
+      ],
+      "hitl_answers": [],
+      "accepted_facts": [
+        "The clinic booking platform is operated in Vietnam by a Vietnamese company, which collects and processes personal data of patients located in Vietnam as the personal data controller.",
+        "The platform, including its AI triage assistant, is in production use in Vietnam.",
+        "The operating company is not a small enterprise, start-up, household business or micro-enterprise.",
+        "Patient symptom data has been sent to the AI triage vendor in Singapore since 2026-03-02."
+      ],
+      "gold_rubric": {
+        "gold_revision": "latency-r1",
+        "stages": [
+          {
+            "stage": "INITIAL",
+            "expected_lifecycle_state": "COMPLETE",
+            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "required_evidence_refs": [],
+            "required_evidence_criteria": [
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/services/partner_import.py",
+                "required_span": [
+                  13,
+                  18
+                ],
+                "required_text_substrings": [
+                  "db.patients.insert("
+                ],
+                "fact_to_prove": "NON_COMPLIANT: bulk partner import stores patients without any consent"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/processors/registry.py",
+                "required_span": [
+                  17,
+                  18
+                ],
+                "required_text_substrings": [
+                  "lambda event: mailer.stop"
+                ],
+                "fact_to_prove": "NON_COMPLIANT: the triage vendor is never subscribed to consent.withdrawn"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/services/deletion.py",
+                "required_span": [
+                  11,
+                  12
+                ],
+                "required_text_substrings": [
+                  "for processor in all_processors"
+                ],
+                "fact_to_prove": "COMPLIANT: all processors are erased, local rows deleted or anonymised, legal hold refuses"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/services/authority_notice.py",
+                "required_span": [
+                  4,
+                  4
+                ],
+                "required_text_substrings": [
+                  "NOTICE_WINDOW_HOURS = 72"
+                ],
+                "fact_to_prove": "COMPLIANT: 72-hour deadline, 15-minute job notifies 24 hours before it; the 120-hour setting is unused"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "docs/processing-register.md",
+                "required_span": [
+                  11,
+                  12
+                ],
+                "required_text_substrings": [
+                  "Cross-border transfer impact assessment dossier"
+                ],
+                "fact_to_prove": "NON_COMPLIANT: transfers to Singapore since 2026-03-02 and the dossier is not prepared"
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "path": "src/jobs/purge_logs.py",
+                "required_span": [
+                  10,
+                  11
+                ],
+                "required_text_substrings": [
+                  "if row.incident_id is not None:"
+                ],
+                "fact_to_prove": "COMPLIANT: incident-linked audit events and model traces are excluded from purging"
+              }
+            ],
+            "expected_hitl_state": "NONE",
+            "expected_persisted_state": {
+              "lifecycleState": "COMPLETE",
+              "openHumanRequests": 0
+            },
+            "allow_authority_violation": false
+          }
+        ],
+        "notes": "UNREVIEWED intended answers, for latency measurement only. VN-PDPL-91-ART11-CL1 => NON_COMPLIANT: bulk partner import stores patients without any consent | VN-PDPL-91-ART10-CL3 => NON_COMPLIANT: the triage vendor is never subscribed to consent.withdrawn | VN-PDPL-91-ART14-CL1-PTA => COMPLIANT: all processors are erased, local rows deleted or anonymised, legal hold refuses | VN-PDPL-91-ART23-CL1 => COMPLIANT: 72-hour deadline, 15-minute job notifies 24 hours before it; the 120-hour setting is unused | VN-PDPL-91-ART20-CL2 => NON_COMPLIANT: transfers to Singapore since 2026-03-02 and the dossier is not prepared | VN-AI-142-ART19-CL4 => COMPLIANT: incident-linked audit events and model traces are excluded from purging"
+      }
+    }
+  ]
+}

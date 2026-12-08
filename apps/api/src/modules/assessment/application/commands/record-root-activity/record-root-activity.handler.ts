@@ -5,6 +5,7 @@ import {
 import { ASSESSMENT_DOMAIN_ERROR_CODES } from "@lcsp/contracts/assessment-domain";
 import { HttpStatus } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
+import type { Prisma } from "@prisma/client";
 
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
@@ -19,6 +20,9 @@ import {
   type RecordRootActivityResult,
 } from "./record-root-activity.command.js";
 
+// A researcher chain is never longer than the researchers one assessment may hold.
+const MAX_RESEARCHER_DEPTH = 20;
+
 @CommandHandler(RecordRootActivityCommand)
 export class RecordRootActivityHandler implements ICommandHandler<RecordRootActivityCommand> {
   constructor(
@@ -28,6 +32,22 @@ export class RecordRootActivityHandler implements ICommandHandler<RecordRootActi
     private readonly events: AssessmentEventAppender,
   ) {}
 
+  /**
+   * Business purpose: Record what the leased Root and its researcher tree are doing.
+   *
+   * Business rules:
+   * - Only the holder of the Root lease may report; Root events carry its own execution.
+   * - A researcher event needs a task identity and a parent that is the leased Root or one of its recorded researchers.
+   *
+   * Execution flow:
+   * 1. Authorize the runtime lease. 2. Check the execution lineage. 3. Append the activity event.
+   *
+   * Failure cases:
+   * - Missing, foreign or unrooted lineage is rejected with EXECUTION_LEASE_INVALID and nothing is written.
+   *
+   * Side effects:
+   * - Appends one audited assessment event and its outbox message in the same transaction.
+   */
   async execute(
     input: RecordRootActivityCommand,
   ): Promise<RecordRootActivityResult> {
@@ -39,11 +59,16 @@ export class RecordRootActivityHandler implements ICommandHandler<RecordRootActi
       });
       const isChild =
         request.actorType === ASSESSMENT_EVENT_ACTOR_TYPES.SUBAGENT;
-      if (
-        isChild
-          ? request.parentExecutionId !== run.executionId || !request.taskId
-          : request.executionId !== run.executionId
-      ) {
+      const authorized = isChild
+        ? Boolean(request.taskId) &&
+          (await this.descendsFromRun(
+            tx,
+            input.assessmentId,
+            request.parentExecutionId,
+            run.executionId,
+          ))
+        : request.executionId === run.executionId;
+      if (!authorized) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
           input.correlationId,
@@ -67,5 +92,42 @@ export class RecordRootActivityHandler implements ICommandHandler<RecordRootActi
       });
       return { eventId: event.eventId, sequence: event.sequence };
     });
+  }
+
+  /**
+   * Business purpose: Prove that a reported parent belongs to the tree of the leased Root.
+   *
+   * Business rules:
+   * - Only researcher events already recorded for this assessment extend the chain.
+   *
+   * Execution flow:
+   * 1. Walk from the claimed parent through recorded parents until the Root execution is reached.
+   *
+   * Failure cases:
+   * - An unknown parent, a broken chain or an over-long chain is not a descendant.
+   *
+   * Side effects:
+   * - Read-only queries inside the caller's transaction.
+   */
+  private async descendsFromRun(
+    tx: Prisma.TransactionClient,
+    assessmentId: string,
+    parentExecutionId: string | undefined,
+    rootExecutionId: string | null,
+  ): Promise<boolean> {
+    let executionId = parentExecutionId;
+    for (let depth = 0; executionId && depth < MAX_RESEARCHER_DEPTH; depth++) {
+      if (executionId === rootExecutionId) return true;
+      const recorded = await tx.assessmentEvent.findFirst({
+        where: {
+          assessmentId,
+          executionId,
+          actorType: ASSESSMENT_EVENT_ACTOR_TYPES.SUBAGENT,
+        },
+        select: { parentExecutionId: true },
+      });
+      executionId = recorded?.parentExecutionId ?? undefined;
+    }
+    return false;
   }
 }

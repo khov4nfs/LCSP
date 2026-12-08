@@ -39,6 +39,7 @@ import {
 } from "../types/conversation.types";
 import { addUsage, sumTurnUsage, takeUsage } from "./conversation-usage";
 import { isRuntimeRunning } from "./customer-assessment-state";
+import { selectedAnswerLabel } from "./structured-answer-mode";
 
 type StepAccumulator = {
   kind: WorkStepKind;
@@ -368,10 +369,11 @@ export function projectConversation(
       const matchingRequest = input.requests.find(
         (request) => request.requestId === answer.requestId,
       );
-      const matchingChoice =
-        !answer.doesNotKnow && answer.answer && matchingRequest?.choices
-          ? matchingRequest.choices.find((c) => c.value === answer.answer)
-          : null;
+      // Use frozen labels for all selected IDs, including multiple answers.
+      const selectedLabel = selectedAnswerLabel(
+        matchingRequest,
+        answer.doesNotKnow ? null : answer.answer,
+      );
       turns.push({
         kind: CONVERSATION_TURN_KINDS.ANSWER,
         id: `answer:${answer.requestId}:${answer.index}`,
@@ -379,7 +381,7 @@ export function projectConversation(
         at: answer.answeredAt,
         requestId: answer.requestId,
         answer: answer.doesNotKnow ? null : answer.answer,
-        selectedLabel: matchingChoice?.label ?? null,
+        selectedLabel,
         doesNotKnow: answer.doesNotKnow,
       });
     }

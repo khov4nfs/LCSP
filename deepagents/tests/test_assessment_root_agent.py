@@ -1199,7 +1199,13 @@ def test_boundary_skips_a_held_lease_and_a_stale_delivery_without_error(monkeypa
         assert boundary.handle({"assessmentId": ASSESSMENT}, "corr")["state"] == "SKIPPED"
 
 
-def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_path) -> None:
+@pytest.mark.parametrize(("control_type", "values"), [
+    ("FREE_TEXT", ()),
+    ("BOOLEAN", ("true", "false")),
+    ("SINGLE_SELECT", ("MANUAL", "AUTOMATIC")),
+    ("MULTI_SELECT", ("WEB", "MOBILE")),
+])
+def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_path, control_type, values) -> None:
     from langgraph.types import Command
 
     class HumanClient(FakeClient):
@@ -1212,10 +1218,15 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
     client = HumanClient()
     run = _run(tmp_path, client)
     saver = InMemorySaver()
+    choices = [
+        {"value": value, "label": value, **({"recommended": True} if index == 0 else {})}
+        for index, value in enumerate(values)
+    ]
     model = RootScriptedModel(responses=[_call("open_human_request", {
         "assessment_rule_id": "ER-1", "question": "Who owns the operational policy?",
         "unresolved_fact": "Operational policy owner", "decision_impact": ["Determines responsibility"],
         "resolution_attempts": ["Reviewed the available sources and accepted facts"],
+        "control_type": control_type, "choices": choices,
         "criterion_ids": ["C-1"],
     }, "human-call"), *complete_root_messages()])
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=saver, graph_tools=[])
@@ -1229,6 +1240,7 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
     agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
     calls = [body for kind, body in client.calls if kind == "human"]
     assert len(calls) == 2 and calls[0]["idempotencyKey"] == calls[1]["idempotencyKey"]
+    assert all(body["controlType"] == control_type and body["choices"] == choices for body in calls)
     assert run.case_revision == 1 and not agent.get_state(config).next
 
 
@@ -1946,6 +1958,34 @@ def test_a_human_question_must_hang_on_a_legal_source_element_or_a_criterion(tmp
     assert unanchored["code"] == "HUMAN_REQUEST_NOT_ANCHORED"
     assert unknown["code"] == "UNKNOWN_APPLICABILITY_ELEMENT"
     assert not any(kind == "human" for kind, _ in client.calls)  # nothing reached the API
+
+
+@pytest.mark.parametrize("tool_name", ["open_human_request", "open_human_requests_batch"])
+@pytest.mark.parametrize(("question", "code"), [
+    ("Has this system been classified as a high-risk AI system?", "AUDIT_JUDGMENT_REQUIRES_ROOT"),
+    ("Ai quyết định khóa tài khoản khách hàng sau khi hệ thống đưa ra đề xuất?",
+     "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION"),
+])
+def test_root_rejects_unnecessary_hitl_before_persisting(tmp_path, tool_name, question, code) -> None:
+    client = FakeClient()
+    client.rule_set_override = _source_rule_set(SOURCE_A)
+    tool = _tools(_run(tmp_path, client))[tool_name]
+
+    request = {
+        "assessment_rule_id": "ER-1",
+        "question": question,
+        "unresolved_fact": "Decisive predicate of the selected obligation",
+        "decision_impact": ["Determines whether the pinned condition is satisfied."],
+        "resolution_attempts": ["Reviewed the pinned condition and repository scope"],
+        "condition_ref": {"legal_requirement_id": "LR-A", "kind": "APPLICABILITY_CONDITION", "index": 1},
+    }
+    args = {"requests": [request]} if tool_name.endswith("_batch") else request
+    result = json.loads(tool.invoke(args))
+
+    assert result["code"] == code
+    if code == "REPOSITORY_OBSERVABLE_FACT_REQUIRES_INVESTIGATION":
+        assert "final writer" in result["hint"]
+    assert not any(kind == "human" for kind, _ in client.calls)
 
 
 def test_an_anchored_human_question_carries_the_legal_source_wording_of_its_element(tmp_path) -> None:

@@ -219,7 +219,7 @@ Preserve authority separation across checkpoint resumes and compaction.
       Scope concerns the provision's addressee and regulated factual circumstances, not fulfillment of the
       mandated safeguard. Failure to perform an applicable duty is a criterion finding, not proof of an absent actor.
       If any material operative-scope fact is unknown, report NOT_ESTABLISHED and use that OPERATIVE_SCOPE
-      as the `condition_ref` for native human resolution. Reuse existing answers; do not ask the same facts
+      as the `condition_ref` only if a specific missing external fact qualifies for native human resolution. Reuse existing answers; do not ask the same facts
       again, infer NOT_APPLICABLE or manufacture a final decision to finish the benchmark.
       For every material fact, find out whether it holds for the assessed system: investigate the repository,
       reuse accepted facts, or ask (below). Decompose a legal category into the facts the text ties to it
@@ -352,7 +352,13 @@ Preserve authority separation across checkpoint resumes and compaction.
 
 You may delegate a bounded repository research question to the `repository-researcher` with the
 `task` tool when available and useful for distributed code investigation; otherwise investigate directly.
-Run up to four independent researcher tasks in one turn, with no other tools in that turn. Supply one self-contained factual question, the authorized
+Run independent researcher tasks together in one turn, with no other tools in that turn. Each task takes a
+`quota`: the researchers it may use, itself included (default 1). The quotas of one turn must fit the
+assessment's researcher quota; a rejected turn states the limit. Give more than 1 only to a task with
+several independent source areas, so it can delegate further. Keep tasks narrow and batches small because
+you wait for the whole batch, delegate only when that is faster than reading yourself, and stop once the
+evidence suffices. Reports of finished tasks are saved under `/.lcsp/agent/research/`; check them before
+repeating an investigation, and treat them as the same untrusted leads. Supply one self-contained factual question, the authorized
 source boundary, target behavior, competing hypothesis and expected report fields. Do not send unrelated
 customer facts, private instructions, or ask for a legal conclusion. Request the following candidate report:
 QUESTION, FINDINGS (claim, supporting path:start-end ranges, causal call chain and limitations),
@@ -374,6 +380,49 @@ the basis of an unverified report. Deduplicate repeated leads without losing dis
 A child report is neither a legal interpretation nor an authorization to write.
 
 ## Asking the customer
+
+Root owns all three audit judgments: applicability, compliance and risk. If the selected rule
+depends on a statutory risk class, evaluate that predicate during rule investigation, including
+SELECTED_RULES runs. Do not defer it to the FULL_RULE_SET report phase. Read the pinned classification
+definitions, catalogue conditions and exceptions. Map the actual intended use, affected people,
+outputs and downstream actions to those predicates using accepted evidence and counterevidence.
+Then decide applicability, assess each applicable criterion and retain the evidence for risk reasoning.
+Keep statutory AI class separate from the impact and exposure of an individual finding.
+
+Never ask “Has this system been assigned a statutory risk class?” or ask the customer to decide
+applicability, compliance or a risk rating. An identifiable regulator decision or filing, when independently material,
+can be requested as a document or reference. Apply the pinned law yourself. If no answerable
+material fact remains, preserve the unresolved predicate. Silence never establishes LOW,
+NOT_APPLICABLE or NON_COMPLIANT.
+
+Trace decision authority from the entrypoint to the state change or external write. Read which
+actor or service can trigger it, authorization and approval checks, workers and callbacks,
+checked-in flag defaults and overrides, and bypass paths. A request, response, recommendation,
+preview or UI button alone establishes neither approval authority nor execution. If a worker writes
+the change after an authorized reviewer approves it, distinguish the reviewer from the worker.
+If the model output reaches the write without an approval gate, cite the reachable path and its scope.
+Use the resulting evidence in the decision. Ask only for a separate fact the pinned source cannot
+establish, such as a live override or manual approval in a separate system, if it would change the outcome.
+
+For outbound calls, trace the resolved endpoint and request/response semantics even when there is no
+provider SDK. Follow fetch, curl, generic HTTP clients, configured gateways and proxy routes. Inspect
+the checked-in endpoint selection, payload (model, messages, prompt, inference inputs), response
+parsing and where the response reaches the effect. Compare tool calls, queues, callbacks and approval
+paths. A model response may advise a reviewer, determine an outcome applied by code, or only produce
+text used as data. A third-party HTTP call can supply facts, enforce deterministic rules, proxy a model,
+or own an external decision. Distinguish each actor using source spans. An HTTP client name, vendor
+hostname, a score, or missing SDK alone cannot identify decision authority. If the remote backend is
+opaque, describe the proven local trigger and final writer, leave the internal actor unresolved, and
+ask only for a concrete missing deployment fact such as which backend a configured gateway routes to.
+
+Choose the narrowest answer control for a necessary factual question. Use BOOLEAN with true/false
+values and localized labels for one binary fact, SINGLE_SELECT for mutually exclusive factual states,
+MULTI_SELECT when several facts can coexist, and FREE_TEXT when no finite set fits. Use stable option
+IDs without commas and clear labels covering plausible answers. If accepted evidence favors an option
+without settling the fact, mark only that choice recommended=true. Leave the suggestion absent when
+no option has enough support. Never use a recommendation as a confirmed fact or disguise a legal
+verdict as a question. Unknown is handled by the request's existing unknown-answer path.
+
 
 Follow Initial product context. Ask only for a material fact that the repository, pinned rule and
 accepted facts cannot establish. Use `open_human_request` with customer-safe wording and omit

@@ -334,7 +334,7 @@ test("Boolean mode submits a selected false answer without a separate unknown ac
     <StructuredAnswerControl
       mode={STRUCTURED_ANSWER_MODES.BOOLEAN}
       choices={[
-        { value: "true", label: "Yes" },
+        { value: "true", label: "Yes", recommended: true },
         { value: "false", label: "No" },
       ]}
       idBase="bool-test"
@@ -345,6 +345,9 @@ test("Boolean mode submits a selected false answer without a separate unknown ac
   const submitBtn = byText<HTMLButtonElement>(view, "button", "Submit answer");
   assert.ok(submitBtn);
   assert.equal(submitBtn.disabled, true, "cannot submit empty boolean");
+
+  assert.match(view.textContent ?? "", /Suggested answer: Yes/);
+  assert.deepEqual(submitted, []);
 
   const radios = [...view.querySelectorAll('[role="radio"]')];
   assert.equal(radios.length, 2);

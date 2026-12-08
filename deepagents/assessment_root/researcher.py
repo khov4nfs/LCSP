@@ -1,6 +1,7 @@
 """The bounded, ephemeral Repository Researcher (native ``task()`` subagent).
 
-It is read-only for assessment semantics and shared memory: no governed tools, no write
+It may delegate further through the same ``task`` tool when its quota allows (see
+:mod:`assessment_root.delegation`). It is read-only for assessment semantics and shared memory: no governed tools, no write
 permission to the repository, no human or lifecycle authority. It returns candidate findings
 with source references; only the Root verifies and accepts evidence.
 """
@@ -67,6 +68,7 @@ def researcher_subagent(graph_tools: list[Any], *, middleware: Sequence[Any] = (
 
     Business rules:
     - Explicit research tools prevent inheritance of governed Assessment tools; filesystem writes and domain decisions remain unavailable.
+    - The only delegation tool passed in runs this same read-only researcher.
     - Supplied middleware governs delegated inference without making research findings authoritative facts or decisions.
 
     Execution flow:
