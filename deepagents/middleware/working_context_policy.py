@@ -3268,6 +3268,10 @@ def classify_critical_legal_evidence_context(
                         code = payload.get("code") or "REJECTED"
                         if code in {"CONTEXT_SNAPSHOT_STALE", "COVERAGE_SNAPSHOT_STALE"}:
                             stale_tok = str(call_args.get("snapshot_token") or "")
+                            # The rejection itself names the current server-computed snapshot.
+                            current_tok = str(payload.get("snapshotToken") or "")
+                            if seen_prior_summary and current_tok and current_tok not in invalidated_snapshots:
+                                post_summary_fresh_tokens.add(current_tok)
                             if stale_tok:
                                 invalidated_snapshots.add(stale_tok)
                                 post_summary_fresh_tokens.discard(stale_tok)

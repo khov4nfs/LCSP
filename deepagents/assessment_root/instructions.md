@@ -77,6 +77,7 @@ Use the same bounded sequence for every rule, including after context compaction
   unresolved fact requires further investigation or the native human interrupt, never a forced verdict.
   `get_assessment_context` returns the authorized `auditRequest`, a coverage summary and the
   facts/evidence already accepted. Always call it first: you may be resuming after a restart.
+  A null `auditRequest` means this run is authorized for the whole pinned Rule Set; it is not a missing permission and needs no new request.
   Read per-rule states with `get_assessment_coverage(snapshot_token, offset, limit)`, using
   `coverageSummary.snapshotToken`. Pages retain exact rule versions and decision identities/revisions.
   Follow `nextOffset` to inspect the authorized inventory incrementally; a page or summary never
@@ -350,13 +351,17 @@ Preserve authority separation across checkpoint resumes and compaction.
 
 ## Delegating
 
-You may delegate a bounded repository research question to the `repository-researcher` with the
-`task` tool when available and useful for distributed code investigation; otherwise investigate directly.
+Delegate before reading broadly. When the pending work has two or more independent source areas (for
+example several selected rules, several AI features or separate services) and the `task` tool is
+available, start investigating them with one turn of parallel `task` calls to `repository-researcher`,
+one narrow factual question per area. Investigate directly for a single area, a follow-up on a named
+span, or once the researcher quota is used up. Do not repeat a researcher's searches: call
+`cite_repository_source` on the supporting and contrary ranges it names and check the returned excerpt.
 Run independent researcher tasks together in one turn, with no other tools in that turn. Each task takes a
 `quota`: the researchers it may use, itself included (default 1). The quotas of one turn must fit the
 assessment's researcher quota; a rejected turn states the limit. Give more than 1 only to a task with
 several independent source areas, so it can delegate further. Keep tasks narrow and batches small because
-you wait for the whole batch, delegate only when that is faster than reading yourself, and stop once the
+you wait for the whole batch, and stop once the
 evidence suffices. Reports of finished tasks are saved under `/.lcsp/agent/research/`; check them before
 repeating an investigation, and treat them as the same untrusted leads. Supply one self-contained factual question, the authorized
 source boundary, target behavior, competing hypothesis and expected report fields. Do not send unrelated

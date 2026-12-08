@@ -118,7 +118,7 @@ def test_context_summarizes_all_rules_and_keeps_full_authoritative_identity_cach
     assert summary["pageTool"] == "get_assessment_coverage"
     assert summary["defaultPageSize"] == 10
     assert summary["maxPageSize"] == 25
-    assert len(summary["snapshotToken"]) == 64
+    assert len(summary["snapshotToken"]) == 16
     assert result["caseRevision"] == 0
     assert result["pins"] == PINS
     assert result["decisionScopeId"] == "ASSESSMENT"
@@ -380,15 +380,15 @@ def test_api_row_reordering_keeps_stable_snapshot_and_page_order(tmp_path):
     {},
     {"snapshot_token": ""},
     {"snapshot_token": "not-a-snapshot"},
-    {"snapshot_token": "g" * 64},
+    {"snapshot_token": "g" * 16},
     {"snapshot_token": "a" * 63},
     {"snapshot_token": "a" * 65},
-    {"snapshot_token": "a" * 64, "limit": 0},
-    {"snapshot_token": "a" * 64, "limit": 26},
-    {"snapshot_token": "a" * 64, "limit": 1.5},
-    {"snapshot_token": "a" * 64, "offset": -1},
-    {"snapshot_token": "a" * 64, "offset": 0.5},
-    {"snapshot_token": "a" * 64, "assessment_id": "caller-selected"},
+    {"snapshot_token": "a" * 16, "limit": 0},
+    {"snapshot_token": "a" * 16, "limit": 26},
+    {"snapshot_token": "a" * 16, "limit": 1.5},
+    {"snapshot_token": "a" * 16, "offset": -1},
+    {"snapshot_token": "a" * 16, "offset": 0.5},
+    {"snapshot_token": "a" * 16, "assessment_id": "caller-selected"},
 ])
 def test_invalid_page_arguments_fail_before_any_authoritative_read(tmp_path, arguments):
     client = CoverageClient()
@@ -405,7 +405,7 @@ def test_invalid_page_arguments_fail_before_any_authoritative_read(tmp_path, arg
 def test_well_formed_but_unissued_snapshot_cannot_return_rows(tmp_path):
     client = CoverageClient()
     tools = _tools(_run(tmp_path, client))
-    result = _page(tools, "f" * 64)
+    result = _page(tools, "f" * 16)
 
     assert result["ok"] is False and result["code"] == "COVERAGE_SNAPSHOT_STALE"
     assert "coverage" not in result

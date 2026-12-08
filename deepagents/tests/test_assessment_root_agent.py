@@ -2281,7 +2281,7 @@ def test_unknown_response_review_rewaits_without_fact_or_duplicate_question(tmp_
     assert results[-1]["responseKind"] == "UNKNOWN"
     assert results[-1]["resolved"] is False
     assert "facts" not in results[-1] and "humanRequest" not in results[-1]
-    assert len(results[-1]["contextSnapshotToken"]) == 64
+    assert len(results[-1]["contextSnapshotToken"]) == 16
     assert results[-1]["request"] == {
         "requestId": client.requests[0]["requestId"],
         "requestRevision": 1,
@@ -2375,7 +2375,7 @@ def test_hitl_resume_stays_bounded_with_large_facts_and_unknown_answer_history(t
     assert "facts" not in result
     assert "humanRequest" not in json.dumps(result)
     assert result["requests"][0]["responseKind"] == "UNKNOWN"
-    assert len(result["contextSnapshotToken"]) == 64
+    assert len(result["contextSnapshotToken"]) == 16
     assert "contextSnapshotToken" not in result["requests"][0]
 
 
@@ -2438,7 +2438,7 @@ def test_hitl_resume_many_open_requests_is_byte_bounded_and_losslessly_pageable(
     )
 
     assert len(json.dumps(first_page, ensure_ascii=False).encode("utf-8")) <= 4096
-    assert len(first_page["contextSnapshotToken"]) == 64
+    assert len(first_page["contextSnapshotToken"]) == 16
     assert first_page["totalRequests"] == len(request_ids)
     assert first_page["nextOffset"] is not None
     assert all("facts" not in row and "humanRequest" not in row for row in first_page["requests"])
@@ -3607,3 +3607,91 @@ def test_risk_phase_submission_transports_statutory_predicates_without_rating_or
     assert wire["statutory"]["isAiSystem"]["finding"] == "UNKNOWN"
     assert wire["statutory"]["mediumRiskExclusion"]["legalRefs"] == []
     assert "riskLevel" not in wire["statutory"]
+
+
+def test_api_shaped_single_repository_source_evidence_reaches_the_semantic_reviewer(tmp_path) -> None:
+    # The API stores a repositoryKey even for one repository (whose files are not key-prefixed)
+    # and keeps the excerpt digest as contentSha256, outside the payload.
+    evidence_id = "99999999-9999-4999-8999-999999999999"
+    coverage_id = "55555555-5555-4555-8555-555555555555"
+
+    class ApiShapedClient(FakeClient):
+        def context(self) -> dict[str, Any]:
+            out = super().context()
+            out["evidence"] = [{
+                "evidenceId": evidence_id,
+                "type": "REPOSITORY_SOURCE",
+                "state": "ACCEPTED",
+                "repositoryCommit": COMMIT,
+                "repositoryKey": "ai-resume-filtering",
+                "contentSha256": "sha256:" + hashlib.sha256(b"keep_days = 7").hexdigest(),
+                "payload": {"path": "src/retention.py", "startLine": 3, "endLine": 3},
+            }, {
+                "evidenceId": coverage_id, "type": "SEARCH_COVERAGE", "state": "ACCEPTED", "repositoryCommit": COMMIT,
+                "payload": {"queries": [{"tool": "grep", "query": "keep_days", "resultCount": 1, "truncated": False}],
+                            "inspectedEntryPoints": ["src/retention.py"], "knownGaps": []},
+            }]
+            return out
+
+    reviewed: list[dict[str, Any]] = []
+
+    def judge(payload: dict[str, Any]) -> dict[str, Any]:
+        reviewed.append(payload)
+        return {"status": "ENTAILS"}
+
+    run = _run(tmp_path, ApiShapedClient())
+    tools = {tool.name: tool for tool in build_root_tools(run, semantic_judge=judge)}
+    reference = [{"type": "ASSESSMENT_EVIDENCE", "id": evidence_id}, {"type": "ASSESSMENT_EVIDENCE", "id": coverage_id}]
+    out = json.loads(tools["submit_rule_decision"].invoke({
+        "assessment_rule_id": "ER-1", "applicability": "APPLICABLE", "rationale": "keep_days = 7 is configured.",
+        "legal_context_ids": ["LR-1"], "references": reference, "compliance": "COMPLIANT",
+        "criteria": [{"criterion_id": "C-1", "outcome": "MET", "rationale": "keep_days = 7 is configured.",
+                      "references": reference}],
+    }))
+    assert "STALE_OR_INVALID_EVIDENCE" not in json.dumps(out)
+    assert "EVIDENCE_EXCERPT_HASH_MISMATCH" not in json.dumps(out)
+    assert reviewed and "keep_days = 7" in json.dumps(reviewed[0]), out
+
+
+def test_repeated_context_reload_omits_only_a_still_visible_unchanged_discovery() -> None:
+    from types import SimpleNamespace
+
+    from assessment_root.agent import _omit_repeated_discovery
+
+    def result(call_id: str, record: str) -> ToolMessage:
+        body = {"ok": True, "repositoryDiscovery": {"recordId": record}, "coverageSummary": {"totalRuleCount": 1}}
+        return ToolMessage(content=json.dumps(body), name="get_assessment_context", tool_call_id=call_id)
+
+    def reload(history: list[Any], new: ToolMessage, cutoff: int = 0) -> dict[str, Any]:
+        state = {"messages": history, "_summarization_event": {"cutoff_index": cutoff}}
+        request = SimpleNamespace(tool_call={"name": "get_assessment_context"}, state=state)
+        return json.loads(_omit_repeated_discovery(request, new).content)
+
+    first = result("one", "r1")
+    repeated = reload([first], result("two", "r1"))
+    assert repeated["repositoryDiscovery"] == {"unchanged": True, "shownInToolCallId": "one"}
+    assert repeated["coverageSummary"] == {"totalRuleCount": 1}
+    assert reload([first], result("two", "r2"))["repositoryDiscovery"] == {"recordId": "r2"}
+    assert reload([first], result("two", "r1"), cutoff=1)["repositoryDiscovery"] == {"recordId": "r1"}
+
+
+def test_question_control_is_required_for_the_model_and_optional_for_replayed_calls(tmp_path) -> None:
+    from assessment_root.tools import OpenHumanRequestArgs
+
+    tools = _tools(_run(tmp_path, FakeClient()))
+    assert "control_type" in tools["open_human_request"].tool_call_schema.model_json_schema()["required"]
+    replayed = OpenHumanRequestArgs.model_validate({
+        "assessment_rule_id": "ER-1", "question": "Is it used in production?", "unresolved_fact": "production use",
+        "decision_impact": ["applicability"], "resolution_attempts": ["searched the repository"],
+    })
+    assert replayed.control_type == "FREE_TEXT"
+
+
+def test_cited_source_returns_its_excerpt_only_within_the_reply_bound(tmp_path) -> None:
+    run = _run(tmp_path, FakeClient())
+    tools = _tools(run)
+    small = json.loads(tools["cite_repository_source"].invoke({"path": "src/retention.py", "start_line": 3, "end_line": 3}))
+    assert small["excerpt"] == "keep_days = 7"
+    (tmp_path / "repo" / "src" / "wide.py").write_text("x" * 5000 + "\n", encoding="utf-8")
+    wide = json.loads(tools["cite_repository_source"].invoke({"path": "src/wide.py", "start_line": 1, "end_line": 1}))
+    assert wide["ok"] is True and "excerpt" not in wide
