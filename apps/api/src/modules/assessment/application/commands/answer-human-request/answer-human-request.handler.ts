@@ -227,16 +227,29 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
       const answer = input.request.doesNotKnow ? null : input.request.answer;
       // Validate submitted IDs against the frozen options before writing any evidence.
       // The advisory option plays no role in acceptance or answer attribution.
-      const choices = z.array(z.object({ value: z.string(), label: z.string() })).parse(row.choices);
-      const multiSelect = row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT;
-      const selectedValues = answer === null
-        ? []
-        : multiSelect ? answer.split(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR) : [answer];
-      const structured = multiSelect ||
+      const choices = z
+        .array(z.object({ value: z.string(), label: z.string() }))
+        .parse(row.choices);
+      const multiSelect =
+        row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT;
+      const selectedValues =
+        answer === null
+          ? []
+          : multiSelect
+            ? answer.split(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+            : [answer];
+      const structured =
+        multiSelect ||
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT ||
         row.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN;
-      const selectedChoices = choices.filter((choice) => selectedValues.includes(choice.value));
-      if (structured && answer !== null && selectedChoices.length !== selectedValues.length) {
+      const selectedChoices = choices.filter((choice) =>
+        selectedValues.includes(choice.value),
+      );
+      if (
+        structured &&
+        answer !== null &&
+        selectedChoices.length !== selectedValues.length
+      ) {
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_ANSWER_INVALID,
           input.correlationId,
@@ -351,10 +364,12 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
         factId = randomUUID();
         // Keep the original submission in the audit payload and expose the selected
         // labels as customer facts for the resumed investigation.
-        const answerDisplay = selectedChoices.length > 0
-          ? selectedChoices.map((choice) => `${choice.label} (${choice.value})`)
-              .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
-          : answer;
+        const answerDisplay =
+          selectedChoices.length > 0
+            ? selectedChoices
+                .map((choice) => `${choice.label} (${choice.value})`)
+                .join(HUMAN_RESOLUTION_MULTI_SELECT_SEPARATOR)
+            : answer;
         await tx.assessmentCaseFact.create({
           data: {
             factId,

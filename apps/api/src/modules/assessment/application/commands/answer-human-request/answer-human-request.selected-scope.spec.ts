@@ -593,9 +593,14 @@ describe("shared human answers inside a selected audit", () => {
     const f = fixture();
     Object.assign(f.request, {
       controlType: HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT,
-      choices: [{ value: "WEB", label: "Web" }, { value: "MOBILE", label: "Mobile" }],
+      choices: [
+        { value: "WEB", label: "Web" },
+        { value: "MOBILE", label: "Mobile" },
+      ],
     });
-    await expect(f.handler.execute(f.input(false, "WEB, OTHER"))).rejects.toMatchObject({
+    await expect(
+      f.handler.execute(f.input(false, "WEB, OTHER")),
+    ).rejects.toMatchObject({
       status: 422,
     });
     expect(f.tx.assessmentCaseFact.create).not.toHaveBeenCalled();
@@ -623,7 +628,9 @@ describe("shared human answers inside a selected audit", () => {
     expect(f.tx.assessmentCaseFact.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
-          statement: expect.stringMatching(/^Customer answer: Web [(]WEB[)], Mobile [(]MOBILE[)]\n/),
+          statement: expect.stringMatching(
+            /^Customer answer: Web [(]WEB[)], Mobile [(]MOBILE[)]\n/,
+          ),
         }),
       }),
     );
@@ -674,7 +681,10 @@ describe("an answer to a wait whose Root execution died", () => {
   it("accepts the answer and queues a new review under a key that is not the failed attempt's", async () => {
     const f = fixture(["RULE-SELECTED"], orphan);
     const result = await f.handler.execute(
-      f.input(false, "Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế."),
+      f.input(
+        false,
+        "Chúng tôi chưa xác nhận có bên đưa hệ thống vào sử dụng thực tế.",
+      ),
     );
     expect(result.resumed).toBe(true);
     expect(f.outbox.enqueue).toHaveBeenCalledTimes(1);
@@ -692,7 +702,9 @@ describe("an answer to a wait whose Root execution died", () => {
     });
     await expect(f.handler.execute(f.input(false))).rejects.toMatchObject({
       response: expect.objectContaining({
-        problem: expect.objectContaining({ code: "ASSESSMENT_CHECKPOINT_INVALID" }),
+        problem: expect.objectContaining({
+          code: "ASSESSMENT_CHECKPOINT_INVALID",
+        }),
       }),
     });
     expect(f.outbox.enqueue).not.toHaveBeenCalled();

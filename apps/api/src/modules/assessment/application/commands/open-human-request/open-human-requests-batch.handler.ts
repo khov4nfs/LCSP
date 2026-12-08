@@ -286,8 +286,8 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
             : choiceValues.length === 0) ||
           (control === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN &&
             (choiceValues.length !== 2 ||
-              !Object.values(HUMAN_RESOLUTION_BOOLEAN_VALUES).every(
-                (value) => choiceValues.includes(value),
+              !Object.values(HUMAN_RESOLUTION_BOOLEAN_VALUES).every((value) =>
+                choiceValues.includes(value),
               ))) ||
           (control === HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT &&
             choiceValues.some((value) => value.includes(","))) ||

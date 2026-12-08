@@ -404,26 +404,35 @@ describe("shared human-request dependencies", () => {
   it.each([
     [HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, ["true", "false"]],
     [HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT, ["WEB", "MOBILE"]],
-  ] as const)("persists %s and an advisory choice", async (controlType, values) => {
-    const f = fixture();
-    const choices = values.map((value, index) => ({
-      value,
-      label: value,
-      ...(index === 0 ? { recommended: true } : {}),
-    }));
-    await f.handler.execute(f.input({ controlType, choices }));
-    expect(f.requests[0]).toEqual(expect.objectContaining({ controlType, choices }));
-  });
+  ] as const)(
+    "persists %s and an advisory choice",
+    async (controlType, values) => {
+      const f = fixture();
+      const choices = values.map((value, index) => ({
+        value,
+        label: value,
+        ...(index === 0 ? { recommended: true } : {}),
+      }));
+      await f.handler.execute(f.input({ controlType, choices }));
+      expect(f.requests[0]).toEqual(
+        expect.objectContaining({ controlType, choices }),
+      );
+    },
+  );
 
   it("rejects conflicting advisory choices", async () => {
     const f = fixture();
-    await expect(f.handler.execute(f.input({
-      controlType: HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT,
-      choices: [
-        { value: "WEB", label: "Web", recommended: true },
-        { value: "MOBILE", label: "Mobile", recommended: true },
-      ],
-    }))).rejects.toMatchObject({ status: 422 });
+    await expect(
+      f.handler.execute(
+        f.input({
+          controlType: HUMAN_RESOLUTION_CONTROL_TYPES.SINGLE_SELECT,
+          choices: [
+            { value: "WEB", label: "Web", recommended: true },
+            { value: "MOBILE", label: "Mobile", recommended: true },
+          ],
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 422 });
     expect(f.requests).toHaveLength(0);
   });
 
