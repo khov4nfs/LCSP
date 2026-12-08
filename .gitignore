@@ -83,3 +83,7 @@ graphify-out/
 # Private local agent session/handoff transcripts: never staged, committed or imaged.
 /codex-session-*.md
 /claude-session-*.md
+/core
+core
+/core/
+core/
