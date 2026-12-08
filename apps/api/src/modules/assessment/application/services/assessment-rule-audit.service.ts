@@ -63,6 +63,7 @@ import {
   verifyAndProjectPinnedChunk,
   type PinnedProvenanceChunkInput,
 } from "../../infrastructure/persistence/pinned-legal-citation.helper.js";
+import { failExpiredDiscoveryRuns } from "./assessment-discovery-run.service.js";
 import { legalIntentForDisplay } from "./legal-intent-display.js";
 
 const ORCHESTRATOR = {
@@ -565,6 +566,7 @@ export class AssessmentRuleAuditService {
    * - Conflicting replay, stale pins/revision, invalid lifecycle or scope aborts the transaction.
    * Side effects:
    * - Writes request, new coverage, runtime target and transactional outbox once.
+   * - Marks discovery runs with an expired worker lease FAILED so they stop blocking.
    */
   async submit(
     assessmentId: string,
@@ -625,6 +627,8 @@ export class AssessmentRuleAuditService {
       // Never start Root against a half-finished discovery batch. Historical cases
       // without a run and terminal failed scans may still be audited: Root performs
       // its own governed discovery when a valid reusable artifact is unavailable.
+      // A run whose worker lease expired is such a failed scan, not a batch in progress.
+      await failExpiredDiscoveryRuns(tx, assessmentId);
       const activeDiscovery = await tx.assessmentDiscoveryRun.findFirst({
         where: {
           assessmentId,
