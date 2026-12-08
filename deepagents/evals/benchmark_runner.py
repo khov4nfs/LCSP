@@ -48,6 +48,7 @@ from evals.scorer import (
     grade_trial,
 )
 from evals.source_admission import validate_benchmark_case_admission
+from evals.timing_recorder import TimingRecorder
 
 DEEPAGENTS_ROOT = Path(__file__).resolve().parent.parent
 
@@ -2809,6 +2810,7 @@ def _run_real_root_trial(
     for stage_idx, expectation in enumerate(case.gold_rubric.stages):
         started = time.perf_counter()
         review_trace = _BenchmarkTelemetryCallback()
+        timing = TimingRecorder()
         is_resume = expectation.stage == "RESUME_FINAL" and stage_idx > 0
         hitl_mismatch_err: str | None = None
 
@@ -2860,7 +2862,7 @@ def _run_real_root_trial(
                     checkpointer=saver,
                     **({"store": store} if store is not None else {}),
                     governance=governance,
-                    extra_callbacks=[review_trace],
+                    extra_callbacks=[review_trace, timing],
                     # Same model, budget, source and native Root; vary only task availability.
                     delegation_enabled=config.delegation_enabled,
                 )
@@ -2887,7 +2889,7 @@ def _run_real_root_trial(
                         checkpointer=saver,
                         **({"store": store} if store is not None else {}),
                         governance=retry_gov,
-                        extra_callbacks=[review_trace],
+                        extra_callbacks=[review_trace, timing],
                         delegation_enabled=config.delegation_enabled,
                     )
                     if isinstance(run_result.get("runtimeToolInventory"), list):
@@ -3112,6 +3114,7 @@ def _run_real_root_trial(
             "toolInventoryMatchesArm": tool_inventory_matches_arm,
             "taskCallCount": observed_task_calls,
             "toolCalls": review_trace.tools,
+            "timing": timing.report(),
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
             "clientCalls": [c[0] for c in client.calls],
