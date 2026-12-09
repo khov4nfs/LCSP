@@ -58,6 +58,7 @@
   "GET /admin/workflow-monitoring/stream",
   "GET /assessments",
   "GET /assessments/:assessmentId",
+  "GET /assessments/:assessmentId/agent-logs/download",
   "GET /assessments/:assessmentId/artifacts/:artifactId/download",
   "GET /assessments/:assessmentId/artifacts/:artifactId/report.pdf",
   "GET /assessments/:assessmentId/discovery-runs/:runId",

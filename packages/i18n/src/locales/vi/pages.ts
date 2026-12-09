@@ -1350,6 +1350,7 @@ export const viPages = {
       viewProvenance: "Xem nguồn gốc đánh giá",
       downloadProvenance: "Tải nguồn gốc đánh giá",
       downloadPdf: "Tải PDF",
+      downloadAgentLog: "Tải log",
     },
     bar: {
       working: "Đang rà soát tuân thủ cho bạn",
@@ -5100,6 +5101,9 @@ export const viPages = {
       TOOL_STARTED: "Bắt đầu gọi tool",
       TOOL_COMPLETED: "Tool trả kết quả",
       TOOL_FAILED: "Tool lỗi",
+      agentsByRole: "Số lượng agent theo loại",
+      retained: "đang lưu",
+      waitingShort: "đang chờ",
     },
     systemMonitoring: { sectionTitle: "Hạ tầng và runtime", runtime: "Agent runtime", activeNativeRuns: "Native run chưa kết thúc", activeNativeRoots: "Root đang thực thi", reservedRootRuns: "Slot Root đã giữ", admission: "Trạng thái tiếp nhận", draining: "Đang drain", notDraining: "Không drain",  title: "Giám sát hệ thống", loading: "Đang tải số liệu", unavailable: "Không có số liệu", stale: "Dữ liệu đã cũ", live: "Trực tiếp", cpu: "CPU", memory: "RAM", disk: "Ổ đĩa gốc", swap: "Swap", containers: "Docker container đang chạy", container: "Container", partial: "Số liệu container không khả dụng hoặc chưa đầy đủ", empty: "Không có container đang chạy" },
     actions: {

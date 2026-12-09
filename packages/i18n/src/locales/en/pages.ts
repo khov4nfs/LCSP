@@ -1346,6 +1346,7 @@ export const enPages = {
       viewProvenance: "View provenance",
       downloadProvenance: "Download provenance",
       downloadPdf: "Download PDF",
+      downloadAgentLog: "Export agent log",
     },
     bar: {
       working: "Reviewing your compliance",
@@ -5078,6 +5079,9 @@ export const enPages = {
       TOOL_STARTED: "Tool started",
       TOOL_COMPLETED: "Tool returned",
       TOOL_FAILED: "Tool failed",
+      agentsByRole: "Agents by role",
+      retained: "retained",
+      waitingShort: "waiting",
     },
     systemMonitoring: { sectionTitle: "Runtime and infrastructure", runtime: "Agent runtime", activeNativeRuns: "Outstanding native runs", activeNativeRoots: "Executing roots", reservedRootRuns: "Reserved root slots", admission: "Admission state", draining: "Draining", notDraining: "Not draining",  title: "System monitoring", loading: "Loading metrics", unavailable: "Metrics unavailable", stale: "Stale sample", live: "Live", cpu: "CPU", memory: "RAM", disk: "Root filesystem", swap: "Swap", containers: "Running Docker containers", container: "Container", partial: "Container metrics unavailable or incomplete", empty: "No running containers" },
     actions: {

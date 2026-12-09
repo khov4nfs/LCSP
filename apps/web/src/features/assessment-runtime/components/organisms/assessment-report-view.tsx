@@ -48,7 +48,10 @@ import {
   resolveReportRuleContext,
   type CatalogRuleEntry,
 } from "../../utils/report-rule-context";
-import { AssessmentReportActions } from "../molecules/assessment-report-actions";
+import {
+  AgentLogDownloadLink,
+  AssessmentReportActions,
+} from "../molecules/assessment-report-actions";
 import { ReportRepositorySet } from "../molecules/report-repository-set";
 import {
   ReportRiskSection,
@@ -1608,20 +1611,24 @@ export function AssessmentReportView({
           <p className="text-sm text-muted-foreground">
             {resolveAppMessage("pages.assessmentWorkspace.report.interimBody")}
           </p>
-          <Button
-            type="button"
-            size="sm"
-            disabled={generateReport.isPending}
-            onClick={() => generateReport.mutate()}
-            data-report-action="generate-partial"
-          >
-            <FileTextIcon aria-hidden="true" />
-            {resolveAppMessage(
-              generateReport.isPending
-                ? "pages.assessmentWorkspace.report.generatingReport"
-                : "pages.assessmentWorkspace.report.generateReport",
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={generateReport.isPending}
+              onClick={() => generateReport.mutate()}
+              data-report-action="generate-partial"
+            >
+              <FileTextIcon aria-hidden="true" />
+              {resolveAppMessage(
+                generateReport.isPending
+                  ? "pages.assessmentWorkspace.report.generatingReport"
+                  : "pages.assessmentWorkspace.report.generateReport",
+              )}
+            </Button>
+            {/* Allow exporting recorded agent activity even before generating a final report artifact. */}
+            <AgentLogDownloadLink assessmentId={assessmentId} />
+          </div>
           {generateReport.isError ? (
             <Alert variant="destructive">
               <AlertDescription>
@@ -1680,6 +1687,7 @@ export function AssessmentReportView({
           assessmentId={assessmentId}
           artifactId={model.header.artifactId}
           pdfSupported
+          agentLogSupported
         />
       </header>
       {embedded ? null : (

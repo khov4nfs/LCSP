@@ -21,6 +21,16 @@ const transportRoles = new Set<string>([
   WORKFLOW_ROLES.discoveryRun,
 ]);
 
+// Display running and retained counts for every non-generic agent and discovery worker type on /monitoring.
+const MONITORED_ROLE_SUMMARY_ORDER = [
+  WORKFLOW_ROLES.assessmentAgent,
+  WORKFLOW_ROLES.researchAgent,
+  WORKFLOW_ROLES.rulePreparationAgent,
+  WORKFLOW_ROLES.claimAuthor,
+  WORKFLOW_ROLES.generalPurposeAgent,
+  WORKFLOW_ROLES.discoveryRun,
+] as const;
+
 // The graph is scoped to one runtime incarnation and shows actual children, never templates.
 export function AdminWorkflowMonitoring({
   stream,
@@ -141,6 +151,66 @@ export function AdminWorkflowMonitoring({
                     </div>
                   </div>
                 ))}
+              </div>
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-muted-foreground">
+                  {label("agentsByRole")}
+                </div>
+                {/* Show active and retained counts for every agent role so non-assessment workers remain visible even when Assessment agents dominate the graph viewport. */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  {MONITORED_ROLE_SUMMARY_ORDER.map((role) => {
+                    const roleNodes = (nodes ?? []).filter(
+                      (node) => node.role === role,
+                    );
+                    const roleRunning = roleNodes.filter(
+                      (node) => node.status === WORKFLOW_STATUSES.running,
+                    ).length;
+                    const roleWaiting = roleNodes.filter(
+                      (node) =>
+                        node.status === WORKFLOW_STATUSES.waiting ||
+                        node.status === WORKFLOW_STATUSES.interrupted,
+                    ).length;
+                    const roleFailed = roleNodes.filter(
+                      (node) => node.status === WORKFLOW_STATUSES.failed,
+                    ).length;
+                    return (
+                      <div
+                        key={role}
+                        data-workflow-role-summary={role}
+                        className="rounded-lg border bg-card p-2.5"
+                      >
+                        <div className="truncate text-xs font-medium text-muted-foreground">
+                          {label(role)}
+                        </div>
+                        <div className="mt-1 flex items-baseline gap-1.5">
+                          <span
+                            className={`text-xl font-semibold tracking-tight tabular-nums ${roleRunning > 0 ? "text-primary" : "text-foreground"}`}
+                          >
+                            {roleRunning}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {label("RUNNING")}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
+                          <span>
+                            {roleNodes.length} {label("retained")}
+                          </span>
+                          {roleWaiting > 0 ? (
+                            <span>
+                              · {roleWaiting} {label("waitingShort")}
+                            </span>
+                          ) : null}
+                          {roleFailed > 0 ? (
+                            <span className="text-destructive">
+                              · {roleFailed} {label("FAILED")}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <label className="flex w-fit items-center gap-2 text-sm">
                 <Checkbox

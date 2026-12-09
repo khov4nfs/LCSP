@@ -155,7 +155,10 @@ export function ShellHeaderMain({
     });
   }
   for (const item of trailItems) {
-    segments.push(item);
+    // Why: Skip blank dynamic labels while loading or transitioning routes so an empty crumb never renders adjacent `> >` chevrons.
+    if (item.label.trim()) {
+      segments.push(item);
+    }
   }
 
   return (
@@ -173,13 +176,29 @@ export function ShellHeaderMain({
               segments.map((segment, index) => {
                 const isFirst = index === 0;
                 const isCurrent = index === segments.length - 1;
+                const previousSegment = !isFirst ? segments[index - 1] : undefined;
+                // Why: Render exactly ONE separator before segment `index > 0`, promoting the leading section's sibling dropdown onto that separator when transitioning from segment 0 to segment 1.
+                // How: Only attach a trailing dropdown separator after segment 0 when it is the sole segment (`segments.length === 1`).
+                // Invariant: Two consecutive chevron separators (`> >`) can never appear between any pair of segments.
+                const leadingDropdown = !isFirst
+                  ? segment.siblings && segment.siblings.length > 0
+                    ? { label: segment.label, siblings: segment.siblings }
+                    : index === 1 &&
+                        previousSegment?.siblings &&
+                        previousSegment.siblings.length > 0
+                      ? {
+                          label: previousSegment.label,
+                          siblings: previousSegment.siblings,
+                        }
+                      : null
+                  : null;
                 return (
                   <Fragment key={`${segment.key}:${index}`}>
                     {!isFirst ? (
-                      segment.siblings && segment.siblings.length > 0 ? (
+                      leadingDropdown ? (
                         <WorkspaceBreadcrumbSeparatorDropdown
-                          label={segment.label}
-                          siblings={segment.siblings}
+                          label={leadingDropdown.label}
+                          siblings={leadingDropdown.siblings}
                         />
                       ) : (
                         <BreadcrumbSeparator />
@@ -217,7 +236,10 @@ export function ShellHeaderMain({
                         )}
                       </BreadcrumbItem>
                     )}
-                    {isFirst && segment.siblings && segment.siblings.length > 0 ? (
+                    {isFirst &&
+                    segments.length === 1 &&
+                    segment.siblings &&
+                    segment.siblings.length > 0 ? (
                       <WorkspaceBreadcrumbSeparatorDropdown
                         label={segment.label}
                         siblings={segment.siblings}
