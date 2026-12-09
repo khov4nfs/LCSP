@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   FACT_NEED_VALUE_KINDS,
+  HUMAN_RESOLUTION_BOOLEAN_VALUES,
   HUMAN_RESOLUTION_CONTROL_TYPES,
   computeRepositoryDiscoveryDigest,
   factNeedDiscoveryRefSchema,
@@ -391,7 +392,8 @@ export function computeFactNeedIdentityDigest(input: {
  *
  * Business rules:
  * - ENUM needs use SINGLE_SELECT and exactly the same canonical choice values.
- * - Non-ENUM needs use FREE_TEXT and cannot smuggle a separate fixed value set through labels.
+ * - BOOLEAN needs may use the BOOLEAN control, offering only the canonical true/false values.
+ * - Other needs use FREE_TEXT and cannot smuggle a separate fixed value set through labels.
  *
  * Execution flow:
  * 1. Canonicalize the request choice values.
@@ -420,8 +422,15 @@ export function assertFactNeedControlCompatibility(input: {
         canonicalFactNeedValues(
           input.choices.map((choice) => choice.value),
         ).join("\u0000")
-    : input.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.FREE_TEXT &&
-      input.choices.length === 0;
+    : (input.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.FREE_TEXT &&
+        input.choices.length === 0) ||
+      (input.factNeed.valueSchema.kind === FACT_NEED_VALUE_KINDS.boolean &&
+        input.controlType === HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN &&
+        input.choices.every((choice) =>
+          Object.values<string>(HUMAN_RESOLUTION_BOOLEAN_VALUES).includes(
+            choice.value,
+          ),
+        ));
   if (!valid) {
     throw problemException(
       ASSESSMENT_DOMAIN_ERROR_CODES.HUMAN_REQUEST_INVALID,

@@ -788,7 +788,7 @@ def test_catalog_requested_fifty_rows_never_exceeds_bytes_or_skips_any_of_243_ru
 
 def test_oversized_unicode_catalog_summary_links_to_the_exact_complete_rule_detail(tmp_path):
     client = CatalogClient(count=3, long_concepts=False)
-    concept = ('Bảo vệ "dữ liệu" \\ biểu mẫu 😀\n' * 240)
+    concept = ('Bảo vệ "dữ liệu" \\ biểu mẫu 😀\n' * 360)
     client.rule_set_override["assessmentRules"][1]["concept"] = concept
     before = deepcopy(client.rule_set_override)
     tools = _tools(_run(tmp_path, client))

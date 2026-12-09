@@ -738,6 +738,53 @@ def test_repository_discovery_pages_are_reused_as_non_authoritative_priorities(t
     ) in client.calls
 
 
+def test_discovery_ranges_name_relevant_rules_without_repeating_their_rationale(tmp_path) -> None:
+    client = FakeClient()
+    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
+        "rangeId": "r1",
+        "ruleRelevance": [{"assessmentRuleId": "rule-1", "evidenceNeed": "need", "rationale": "long text"}],
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
+    ))
+
+    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"]}]
+
+
+def test_discovery_details_bound_long_id_lists_and_keep_their_totals(tmp_path) -> None:
+    client = FakeClient()
+    ids = [f"range-{index}" for index in range(1000)]
+    client.repository_discovery_details = lambda record_id, collection, *, offset, limit: {"items": [{
+        "assessmentRuleId": "rule-1", "supportingRangeIds": ids, "supportingFactIds": ["fact-1"],
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_details"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "collection": "RULE_CANDIDATES"}
+    ))
+
+    assert page["items"] == [{
+        "assessmentRuleId": "rule-1", "supportingRangeIds": ids[:20],
+        "supportingRangeIdsTotal": 1000, "supportingFactIds": ["fact-1"],
+    }]
+
+
+def test_a_question_option_keyed_by_id_is_sent_as_value_and_the_schema_names_the_keys() -> None:
+    from assessment_root.tools import OpenHumanRequestArgs
+
+    args = OpenHumanRequestArgs.model_validate({
+        "assessment_rule_id": "rule-1", "question": "q", "unresolved_fact": "f", "decision_impact": ["d"],
+        "resolution_attempts": ["a"], "control_type": "SINGLE_SELECT",
+        "choices": [{"id": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}],
+    })
+
+    assert args.choices == [{"value": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}]
+    items = OpenHumanRequestArgs.model_json_schema()["properties"]["choices"]["items"]
+    assert items["required"] == ["value", "label"]
+
+
 def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
     tmp_path,
 ) -> None:
