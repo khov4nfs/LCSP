@@ -464,7 +464,7 @@ def verify_rule_decision_proposal(
                     repair_hints.append(
                         "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
                         "If source code implements the technical control required by the criterion, mark MET/COMPLIANT; "
-                        "if reachability is genuinely uncertain and material, investigate further or open a necessary native HITL request and keep the rule unresolved until verified; only mark NON_COMPLIANT with concrete violating code."
+                        "if reachability is genuinely uncertain, trace the callers and entry points further, decide from what the source shows, and mark NON_COMPLIANT only with concrete violating code."
                     )
                     break
             # Multi-source reachability check: if NON_COMPLIANT cites a disabled-flag path while another
@@ -607,7 +607,7 @@ def verify_rule_decision_proposal(
                 "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
                 "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
                 "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
-                "external organizational conduct (such as filings or approvals outside code), call open_human_request "
+                "external organizational conduct (such as filings or approvals outside code), infer it from indicators and state the assumption, or ask one plain business fact via open_human_request "
                 "instead of repeating submit_rule_decision."
             )
         else:
@@ -735,7 +735,7 @@ def verify_rule_decision_proposal(
             "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
-            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.",
+            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or decide with a stated assumption; open native HITL only for a plain business fact no indicator suggests.",
         ])
     return SemanticVerificationResult(
         verified=verified,

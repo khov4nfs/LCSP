@@ -45,7 +45,12 @@ CRITICAL_CONTEXT_CATEGORIES = (
 
 SUMMARY_NON_PROMOTION_MARKER = (
     "AUTHORITY: SUMMARY_WORKING_CONTEXT_ONLY — NOT_ACCEPTED_EVIDENCE_OR_VERDICT; "
-    "RE-READ_PINNED_SOURCES_BEFORE_DECISION"
+    "USE_PRESERVED_IDS_FETCH_ONLY_WHAT_IS_MISSING"
+)
+# Summaries persisted before the auditor-autonomy change carry the former marker; strip it on the next compaction.
+_LEGACY_SUMMARY_NON_PROMOTION_MARKERS = (
+    "AUTHORITY: SUMMARY_WORKING_CONTEXT_ONLY — NOT_ACCEPTED_EVIDENCE_OR_VERDICT; "
+    "RE-READ_PINNED_SOURCES_BEFORE_DECISION",
 )
 
 _MAX_INLINE_ITEMS_DEFAULT = 32
@@ -3384,10 +3389,10 @@ def classify_critical_legal_evidence_context(
 
 
 def _re_read_pointers_for_role(role: str) -> str:
-    """Business purpose: Return role-scoped authoritative source re-read instructions without granting write or root tools to researchers.
+    """Business purpose: Return role-scoped authoritative source fetch pointers, used only when the summary lacks an item, without granting write or root tools to researchers.
 
     Business rules:
-    - Assessment Root reloads via governed context, rule, and legal-source APIs.
+    - Assessment Root fetches a missing item via governed context, rule, and legal-source APIs.
     - Repository Researcher receives only read-only repository lookup pointers.
 
     Execution flow:
@@ -3513,7 +3518,9 @@ def preserve_critical_context_in_summary(
         summary_text or "",
         flags=re.DOTALL,
     )
-    stripped_summary = stripped_summary.replace(SUMMARY_NON_PROMOTION_MARKER, "").strip()
+    for marker in (SUMMARY_NON_PROMOTION_MARKER, *_LEGACY_SUMMARY_NON_PROMOTION_MARKERS):
+        stripped_summary = stripped_summary.replace(marker, "")
+    stripped_summary = stripped_summary.strip()
     base = stripped_summary or "No summary text generated."
 
     lines: list[str] = [SUMMARY_NON_PROMOTION_MARKER]
@@ -3575,7 +3582,7 @@ def preserve_critical_context_in_summary(
     if ledger_lines:
         lines.append("<preserved_pinned_context>")
         lines.extend(ledger_lines)
-        lines.append(f"- RE_READ_POINTERS: {_re_read_pointers_for_role(role)}")
+        lines.append(f"- FETCH_POINTERS_IF_MISSING: {_re_read_pointers_for_role(role)}")
         lines.append("</preserved_pinned_context>")
 
     return base + "\n\n" + "\n".join(lines)

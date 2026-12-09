@@ -39,3 +39,39 @@ def test_a_plain_business_question_is_still_allowed():
     result = _evaluate("Những ai trong công ty bạn dùng kết quả của công cụ này, và cho công việc gì?", PUBLIC_SERVICE)
 
     assert result.allow_hitl is True
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Do you consider your system to be a high-risk AI system?",
+        "In your opinion, could the output cause harm to anyone's life, health or rights?",
+        "Would you classify this service as a public service?",
+        "Is your company a provider of AI systems under the law?",
+        "Please confirm that the system is not high-risk.",
+        "Does your application qualify as a high-risk system?",
+        "Is the system subject to the AI law?",
+        "Theo bạn, hệ thống này có rủi ro cao không?",
+        "Bạn có cho rằng hệ thống gây thiệt hại đáng kể không?",
+        "Hệ thống của bạn có thuộc phạm vi điều chỉnh của luật không?",
+        "Bạn có phải là nhà cung cấp hệ thống AI theo luật không?",
+        "Bạn có đồng ý với kết luận này không?",
+    ],
+)
+def test_opinion_classification_and_confirmation_questions_are_refused(question):
+    result = _evaluate(question, PUBLIC_SERVICE)
+
+    assert (result.allow_hitl, result.code) == (False, "AUDIT_JUDGMENT_REQUIRES_ROOT")
+    assert "Assumption:" in result.reason
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Which teams in your company use this tool's output, and for which work?",
+        "Hệ thống được triển khai cho những nhóm người dùng nào, ở nước nào?",
+        "Who reviews the AI recommendation before it is applied in your live process?",
+    ],
+)
+def test_plain_business_facts_are_still_asked(question):
+    assert _evaluate(question, PUBLIC_SERVICE).allow_hitl is True
