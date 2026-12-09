@@ -18,6 +18,8 @@ class RawCandidate:
     issued_date: str | None
     effective_date: str | None
     source_url: str
+    # The effect status as the source states it (VBPL backfill); None when the source does not say.
+    effect_status: str | None = None
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,18 @@ class DiscoveryPage:
 
     candidates: tuple[RawCandidate, ...]
     next_cursor: str | None
+
+
+@dataclass(frozen=True)
+class BackfillBatch:
+    """One backfill batch: the candidates found, where to resume, and what the batch scanned."""
+
+    candidates: tuple[RawCandidate, ...]
+    next_cursor: str
+    finished: bool
+    scanned_urls: int
+    gateway_reads: int
+    skipped_documents: int
 
 
 @dataclass(frozen=True)

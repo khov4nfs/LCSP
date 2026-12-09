@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from tools.legal.discovery.adapters.base import LegalSourceAdapter
 from tools.legal.discovery.adapters.congbao import CONGBAO_HOST, CongBaoAdapter
-from tools.legal.discovery.adapters.vbpl import GATEWAY_HOST, VbplAdapter
+from tools.legal.discovery.adapters.vbpl import GATEWAY_HOST, PORTAL_HOST, VbplAdapter
 from tools.legal.discovery.http_client import PoliteHttpClient, SourceRejectedError
 
 SOURCE_CONG_BAO = "CONG_BAO"
@@ -24,7 +24,7 @@ class SourceSettings:
 
 SOURCE_SETTINGS: dict[str, SourceSettings] = {
     SOURCE_CONG_BAO: SourceSettings(frozenset({CONGBAO_HOST}), 5 * 1024 * 1024, 2.0),
-    SOURCE_VBPL: SourceSettings(frozenset({GATEWAY_HOST}), 20 * 1024 * 1024, 2.0),
+    SOURCE_VBPL: SourceSettings(frozenset({GATEWAY_HOST, PORTAL_HOST}), 20 * 1024 * 1024, 2.0),
 }
 
 

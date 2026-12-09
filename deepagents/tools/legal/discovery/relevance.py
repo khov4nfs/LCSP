@@ -8,6 +8,7 @@ import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from tools.legal.discovery.models import RawCandidate
 
@@ -69,6 +70,18 @@ class RelevanceResult:
 
 
 @dataclass(frozen=True)
+class BackfillSettings:
+    """How a VBPL backfill batch behaves: what to leave out, how many gateway reads per batch, when to give up."""
+
+    excluded_number_suffixes: frozenset[str]
+    max_gateway_reads: int
+    max_consecutive_failures: int
+
+
+DEFAULT_BACKFILL_SETTINGS = BackfillSettings(frozenset({"UBND", "HDND"}), 100, 10)
+
+
+@dataclass(frozen=True)
 class _KeywordGroup:
     name: str
     weight: float
@@ -96,6 +109,7 @@ class RelevanceFilter:
             raise ValueError("relevance config requires documentTypes")
         self._allowed_types = tuple(normalize_text(t) for t in _require_list(types, "allowed", where="documentTypes"))
         self._excluded_types = tuple(normalize_text(t) for t in _require_list(types, "excluded", where="documentTypes"))
+        self.backfill = _read_backfill(config.get("backfill"))
         bodies = config.get("issuingBodies") or {}
         self._body_weight = float(bodies.get("weight", 0.0))
         self._body_codes = frozenset(str(code).upper() for code in bodies.get("codes", []))
@@ -157,6 +171,28 @@ class RelevanceFilter:
         if gate_reason:
             reasons.append(gate_reason)
         return RelevanceResult(score=score, reasons=tuple(reasons), passed=gate_reason is None and score >= self._threshold)
+
+    def matches_slug(self, slug: str) -> bool:
+        """Business purpose: Decide from a document's web address alone whether its subject is one we track, so the
+        VBPL backfill only asks the source for documents that can matter.
+
+        Business rules:
+        - The slug is the title written without accents and with dashes; it is read as ordinary words, so the same
+          accent-insensitive whole-phrase keyword groups apply. Only keyword groups count (no type or body rules).
+        - Percent-encoded characters are decoded first; a keyword inside a longer word does not match.
+
+        Execution flow:
+        1. Decode the slug, turn dashes and underscores into spaces and normalize it.
+        2. Test every keyword group's phrases.
+
+        Failure cases:
+        - None raised; a slug with no tracked subject simply returns False.
+
+        Side effects:
+        - Pure: no I/O, persistence or network.
+        """
+        text = normalize_text(unquote(slug).replace("-", " ").replace("_", " "))
+        return any(pattern.search(text) for group in self._groups for pattern in group.patterns)
 
     def _type_gate(self, document_type: str | None) -> str | None:
         """Business purpose: Keep documents that are not new normative law (for example consolidated texts) out of
@@ -260,3 +296,39 @@ def _require_list(container: dict[str, Any], key: str, *, where: str) -> list[st
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise ValueError(f"{where} requires a list of strings for {key}")
     return value
+
+
+def _read_backfill(section: Any) -> BackfillSettings:
+    """Business purpose: Read the backfill settings from config, refusing malformed values so a typo cannot make the
+    scan unbounded or skip nothing.
+
+    Business rules:
+    - A missing section means the defaults; a present one must hold a list of suffix strings and positive integers.
+    - Suffixes are compared in upper case without accents (`HDND` for `HĐND`).
+
+    Execution flow:
+    1. Return the defaults for a missing section.
+    2. Validate the three keys and build the settings.
+
+    Failure cases:
+    - Raises ValueError naming the key, which fails the discovery job before any network call.
+
+    Side effects:
+    - Pure: no I/O, persistence or network.
+    """
+    if section is None:
+        return DEFAULT_BACKFILL_SETTINGS
+    if not isinstance(section, dict):
+        raise ValueError("relevance config backfill must be an object")
+    suffixes = _require_list(section, "excludedNumberSuffixes", where="backfill")
+    limits: dict[str, int] = {}
+    for key in ("maxGatewayReads", "maxConsecutiveFailures"):
+        value = section.get(key)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError(f"relevance config backfill requires a positive integer {key}")
+        limits[key] = value
+    return BackfillSettings(
+        frozenset(normalize_text(suffix).upper() for suffix in suffixes),
+        limits["maxGatewayReads"],
+        limits["maxConsecutiveFailures"],
+    )
