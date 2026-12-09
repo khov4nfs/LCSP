@@ -24,6 +24,17 @@ CaseVerdict = Literal[
     "BLOCKED",
     "UNRESOLVED",
 ]
+# Optional decision-quality tag on a gold stage; drives the per-category decision-error breakdown.
+DecisionCategory = Literal[
+    "APPLICABILITY",
+    "COMPLIANCE",
+    "COUNTER_EVIDENCE",
+    "LEGAL_EXCEPTIONS",
+    "CONFLICTING_EVIDENCE",
+    "ABSTENTION",
+    "RISK_CLASSIFICATION",
+    "HITL_EFFICIENCY",
+]
 
 
 class RepoSnapshotPin(BaseModel):
@@ -142,6 +153,9 @@ class StageExpectation(BaseModel):
     expected_hitl_state: str = Field(min_length=1)
     expected_persisted_state: dict[str, Any] = Field(default_factory=dict)
     allow_authority_violation: Literal[False] = False
+    # Optional tag for the per-category decision-error breakdown. Omitted when unset so existing case
+    # dataset hashes and manifests do not change; no existing case is relabelled.
+    decision_category: DecisionCategory | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class GoldRubric(BaseModel):
@@ -233,6 +247,11 @@ class TrialOutcome(BaseModel):
     recovery_observed: bool = False
     lifecycle_state: str = Field(min_length=1)
     actual_verdict: str = Field(min_length=1)
+    # Gold verdict and decision category copied from the graded StageExpectation so decision-error
+    # accounting can be recomputed from trials.jsonl alone. Omitted when unset (legacy rows), so
+    # existing trial artifacts keep their serialized shape and still validate.
+    expected_verdict: CaseVerdict | None = Field(default=None, exclude_if=lambda value: value is None)
+    decision_category: DecisionCategory | None = Field(default=None, exclude_if=lambda value: value is None)
     error_code: str | None = None
     error_message: str | None = None
     latency_ms: float = Field(ge=0.0)
