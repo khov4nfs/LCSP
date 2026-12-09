@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "threshold": 0.3,
+  "keywordGroups": {
+    "technology": {
+      "weight": 0.4,
+      "keywords": [
+        "công nghệ thông tin",
+        "công nghệ số",
+        "chuyển đổi số",
+        "viễn thông",
+        "hạ tầng số",
+        "dịch vụ số",
+        "phần mềm",
+        "điện toán đám mây",
+        "trung tâm dữ liệu"
+      ]
+    },
+    "artificial_intelligence": {
+      "weight": 0.6,
+      "keywords": ["trí tuệ nhân tạo", "học máy", "mô hình ngôn ngữ"]
+    },
+    "data_protection": {
+      "weight": 0.4,
+      "keywords": ["dữ liệu cá nhân", "bảo vệ dữ liệu", "quản trị dữ liệu", "dữ liệu quốc gia"]
+    },
+    "cybersecurity": {
+      "weight": 0.5,
+      "keywords": ["an ninh mạng", "an toàn thông tin", "bảo mật", "mật mã"]
+    },
+    "electronic_transactions": {
+      "weight": 0.4,
+      "keywords": [
+        "giao dịch điện tử",
+        "chữ ký số",
+        "chữ ký điện tử",
+        "định danh điện tử",
+        "xác thực điện tử",
+        "hóa đơn điện tử",
+        "thương mại điện tử"
+      ]
+    }
+  },
+  "documentTypes": {
+    "allowed": [
+      "Luật",
+      "Bộ luật",
+      "Pháp lệnh",
+      "Nghị quyết",
+      "Nghị định",
+      "Thông tư",
+      "Thông tư liên tịch",
+      "Quyết định",
+      "Chỉ thị"
+    ],
+    "excluded": ["Hợp nhất"]
+  },
+  "issuingBodies": {
+    "weight": 0.1,
+    "codes": ["BKHCN", "BTTTT", "BCA", "NHNN"],
+    "names": ["Bộ Khoa học và Công nghệ", "Bộ Thông tin và Truyền thông", "Bộ Công an"]
+  }
+}
