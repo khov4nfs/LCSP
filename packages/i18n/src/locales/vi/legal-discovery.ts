@@ -28,6 +28,7 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
   jobKinds: {
     DISCOVER: "Tìm văn bản mới",
     CHECK_LIBRARY: "Kiểm tra văn bản trong thư viện",
+    BACKFILL: "Nạp các luật hiện có từ cơ sở dữ liệu quốc gia",
   },
   matchedReasons: {
     technology: "Công nghệ",

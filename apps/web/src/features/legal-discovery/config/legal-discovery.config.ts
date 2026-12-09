@@ -91,6 +91,7 @@ export const SOURCE_MESSAGE_KEYS: Record<LegalDiscoverySource, MessageKey> = {
 export const JOB_KIND_MESSAGE_KEYS: Record<LegalDiscoveryJobKind, MessageKey> = {
   [LEGAL_DISCOVERY_JOB_KINDS.discover]: "pages.legalDiscovery.jobKinds.DISCOVER",
   [LEGAL_DISCOVERY_JOB_KINDS.checkLibrary]: "pages.legalDiscovery.jobKinds.CHECK_LIBRARY",
+  [LEGAL_DISCOVERY_JOB_KINDS.backfill]: "pages.legalDiscovery.jobKinds.BACKFILL",
 };
 
 /** Topic groups the relevance filter reports, mapped to localized names; anything else shows a generic topic. */

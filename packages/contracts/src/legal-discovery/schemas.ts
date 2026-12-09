@@ -5,6 +5,7 @@ import {
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_RUN_STATES,
   LEGAL_DISCOVERY_SOURCES,
 } from "./constants.ts";
 
@@ -13,6 +14,7 @@ const jobKindSchema = z.enum(LEGAL_DISCOVERY_JOB_KINDS);
 const candidateStatusSchema = z.enum(LEGAL_DISCOVERY_CANDIDATE_STATUSES);
 const alertStatusSchema = z.enum(LEGAL_DISCOVERY_ALERT_STATUSES);
 const alertReasonSchema = z.enum(LEGAL_DISCOVERY_ALERT_REASONS);
+const runStateSchema = z.enum(LEGAL_DISCOVERY_RUN_STATES);
 
 const httpsUrlSchema = z
   .url()
@@ -34,6 +36,8 @@ export const rawCandidateSchema = z.object({
   issuedDate: isoDateSchema.nullable(),
   effectiveDate: isoDateSchema.nullable(),
   sourceUrl: httpsUrlSchema,
+  /** The official effect status as the source states it (VBPL backfill); null when the source does not say. */
+  effectStatus: z.string().max(200).nullable().default(null),
   relevanceScore: z.number().min(0).max(1),
   matchedReasons: z.array(z.string().max(100)).max(50),
   passedFilter: z.boolean(),
@@ -41,11 +45,30 @@ export const rawCandidateSchema = z.object({
 export type RawCandidate = z.infer<typeof rawCandidateSchema>;
 
 /** Candidates and the next cursor travel together so the cursor never advances past unsaved work. */
+/** What one backfill batch scanned, added to the running totals by the API. */
+export const backfillBatchProgressSchema = z.object({
+  scannedUrls: z.number().int().min(0),
+  gatewayReads: z.number().int().min(0),
+  skippedDocuments: z.number().int().min(0),
+});
+export type BackfillBatchProgress = z.infer<typeof backfillBatchProgressSchema>;
+
+/** Running totals of a backfill, shown to the administrator. `fileIndex` is the sitemap file being read (1 to 4). */
+export const backfillProgressSchema = backfillBatchProgressSchema.extend({
+  candidatesFound: z.number().int().min(0),
+  fileIndex: z.number().int().min(1).max(4),
+});
+export type BackfillProgress = z.infer<typeof backfillProgressSchema>;
+
 export const discoveryPageRequestSchema = z.object({
   source: sourceSchema,
   jobKind: jobKindSchema,
   candidates: z.array(rawCandidateSchema).max(500),
   nextCursor: z.string().max(500).nullable(),
+  /** Backfill only: totals for this batch. */
+  progress: backfillBatchProgressSchema.optional(),
+  /** Backfill only: true when the last sitemap file has been read to its end. */
+  finished: z.boolean().default(false),
 });
 export type DiscoveryPageRequest = z.infer<typeof discoveryPageRequestSchema>;
 
@@ -69,11 +92,17 @@ export const jobStateSchema = z.object({
   lastSuccessAt: z.string().nullable(),
   lastFailureAt: z.string().nullable(),
   lastFailureCode: z.string().nullable(),
+  /** Backfill only; null for the scheduled jobs. */
+  runState: runStateSchema.nullable().default(null),
+  progress: backfillProgressSchema.nullable().default(null),
+  progressAt: z.string().nullable().default(null),
 });
 export type JobState = z.infer<typeof jobStateSchema>;
 
 export const sourceStatusListSchema = z.object({
   items: z.array(jobStateSchema),
+  /** Whether the VBPL backfill is switched on in this deployment. */
+  backfillEnabled: z.boolean().default(false),
 });
 export type SourceStatusList = z.infer<typeof sourceStatusListSchema>;
 
@@ -157,6 +186,7 @@ export type AlertList = z.infer<typeof alertListSchema>;
 
 export const candidateListQuerySchema = z.object({
   status: candidateStatusSchema.optional(),
+  source: sourceSchema.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   cursor: z.string().max(500).optional(),
 });

@@ -89,6 +89,8 @@ interface LegalDiscoveryJobConfig {
 /** Automated legal discovery schedule. Off by default; each job has its own switch and interval. */
 export interface LegalDiscoveryConfig {
   enabled: boolean;
+  /** Whether an administrator may start the VBPL backfill; independent of the scheduled jobs. */
+  vbplBackfillEnabled: boolean;
   jobs: {
     congBaoDiscover: LegalDiscoveryJobConfig;
     congBaoCheckLibrary: LegalDiscoveryJobConfig;

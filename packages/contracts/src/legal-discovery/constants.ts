@@ -6,13 +6,26 @@ export const LEGAL_DISCOVERY_SOURCES = {
 export type LegalDiscoverySource =
   (typeof LEGAL_DISCOVERY_SOURCES)[keyof typeof LEGAL_DISCOVERY_SOURCES];
 
-/** Scheduled job kinds: find new documents, or re-check documents already in the library. */
+/**
+ * Job kinds: find new documents, re-check documents already in the library, or (administrator-started, never
+ * scheduled) scan a source's whole document list once to offer the existing laws.
+ */
 export const LEGAL_DISCOVERY_JOB_KINDS = {
   discover: "DISCOVER",
   checkLibrary: "CHECK_LIBRARY",
+  backfill: "BACKFILL",
 } as const;
 export type LegalDiscoveryJobKind =
   (typeof LEGAL_DISCOVERY_JOB_KINDS)[keyof typeof LEGAL_DISCOVERY_JOB_KINDS];
+
+/** Whether an administrator-started backfill is currently being chained, was stopped (also by a failure) or reached its end. */
+export const LEGAL_DISCOVERY_RUN_STATES = {
+  running: "RUNNING",
+  stopped: "STOPPED",
+  finished: "FINISHED",
+} as const;
+export type LegalDiscoveryRunState =
+  (typeof LEGAL_DISCOVERY_RUN_STATES)[keyof typeof LEGAL_DISCOVERY_RUN_STATES];
 
 /** Candidate review lifecycle. APPROVED is transient while the import runs. */
 export const LEGAL_DISCOVERY_CANDIDATE_STATUSES = {
@@ -64,6 +77,8 @@ export const LEGAL_DISCOVERY_ERROR_CODES = {
   CANDIDATE_STATE_INVALID: "CANDIDATE_STATE_INVALID",
   ALERT_NOT_FOUND: "ALERT_NOT_FOUND",
   IMPORT_URL_REJECTED: "IMPORT_URL_REJECTED",
+  BACKFILL_DISABLED: "BACKFILL_DISABLED",
+  BACKFILL_ALREADY_RUNNING: "BACKFILL_ALREADY_RUNNING",
 } as const;
 export type LegalDiscoveryErrorCode =
   (typeof LEGAL_DISCOVERY_ERROR_CODES)[keyof typeof LEGAL_DISCOVERY_ERROR_CODES];

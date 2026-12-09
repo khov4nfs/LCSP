@@ -43,6 +43,7 @@ const candidate = (over: Partial<RawCandidate> = {}): RawCandidate => ({
   relevanceScore: 0.5,
   matchedReasons: ["technology"],
   passedFilter: true,
+  effectStatus: null,
   ...over,
 });
 
@@ -354,6 +355,9 @@ const keyOf = (number: string) =>
         lastSuccessAt: null,
         lastFailureAt: null,
         lastFailureCode: null,
+        runState: null,
+        progress: null,
+        progressAt: null,
       });
     });
 

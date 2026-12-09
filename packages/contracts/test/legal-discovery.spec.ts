@@ -6,12 +6,17 @@ import {
   LEGAL_DISCOVERY_ERROR_CODES,
   LEGAL_DISCOVERY_JOB_KINDS,
   LEGAL_DISCOVERY_RUN_COMMAND,
+  LEGAL_DISCOVERY_RUN_STATES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
+  backfillProgressSchema,
+  candidateListQuerySchema,
   discoveryPageRequestSchema,
+  jobStateSchema,
   observationRequestSchema,
   rawCandidateSchema,
   runCommandPayloadSchema,
+  sourceStatusListSchema,
 } from "../src/legal-discovery/index.ts";
 
 const candidate = {
@@ -110,6 +115,94 @@ describe("legal discovery contract", () => {
     expect(LEGAL_DISCOVERY_SYSTEM_ACTOR).toBe("legal-discovery");
   });
 
+  it("defines the backfill job kind, run states and error codes", () => {
+    expect(LEGAL_DISCOVERY_JOB_KINDS.backfill).toBe("BACKFILL");
+    expect(Object.values(LEGAL_DISCOVERY_RUN_STATES)).toEqual([
+      "RUNNING",
+      "STOPPED",
+      "FINISHED",
+    ]);
+    expect(LEGAL_DISCOVERY_ERROR_CODES.BACKFILL_DISABLED).toBe(
+      "BACKFILL_DISABLED",
+    );
+    expect(LEGAL_DISCOVERY_ERROR_CODES.BACKFILL_ALREADY_RUNNING).toBe(
+      "BACKFILL_ALREADY_RUNNING",
+    );
+  });
+
+  it("validates backfill progress counters and the sitemap file index", () => {
+    const valid = {
+      scannedUrls: 10,
+      gatewayReads: 3,
+      candidatesFound: 1,
+      skippedDocuments: 2,
+      fileIndex: 1,
+    };
+    expect(backfillProgressSchema.safeParse(valid).success).toBe(true);
+    expect(
+      backfillProgressSchema.safeParse({ ...valid, scannedUrls: -1 }).success,
+    ).toBe(false);
+    expect(
+      backfillProgressSchema.safeParse({ ...valid, fileIndex: 5 }).success,
+    ).toBe(false);
+  });
+
+  it("defaults a candidate effectStatus to null and accepts a stated one", () => {
+    expect(rawCandidateSchema.parse(candidate).effectStatus).toBeNull();
+    expect(
+      rawCandidateSchema.parse({ ...candidate, effectStatus: "Còn hiệu lực" })
+        .effectStatus,
+    ).toBe("Còn hiệu lực");
+  });
+
+  it("lets a page carry batch progress and a finished flag, defaulting finished to false", () => {
+    const base = {
+      source: LEGAL_DISCOVERY_SOURCES.vbpl,
+      jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+      candidates: [],
+      nextCursor: "1:100",
+    };
+    expect(discoveryPageRequestSchema.parse(base).finished).toBe(false);
+    expect(
+      discoveryPageRequestSchema.safeParse({
+        ...base,
+        finished: true,
+        progress: { scannedUrls: 100, gatewayReads: 4, skippedDocuments: 1 },
+      }).success,
+    ).toBe(true);
+  });
+
+  it("describes a job state with an optional run state and progress", () => {
+    const state = {
+      source: LEGAL_DISCOVERY_SOURCES.vbpl,
+      jobKind: LEGAL_DISCOVERY_JOB_KINDS.checkLibrary,
+      cursor: null,
+      lastSuccessAt: null,
+      lastFailureAt: null,
+      lastFailureCode: null,
+      runState: null,
+      progress: null,
+      progressAt: null,
+    };
+    expect(jobStateSchema.safeParse(state).success).toBe(true);
+    expect(
+      sourceStatusListSchema.safeParse({
+        items: [state],
+        backfillEnabled: false,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("filters the candidate list by source", () => {
+    expect(
+      candidateListQuerySchema.parse({ source: LEGAL_DISCOVERY_SOURCES.vbpl })
+        .source,
+    ).toBe("VBPL");
+    expect(
+      candidateListQuerySchema.safeParse({ source: "OTHER" }).success,
+    ).toBe(false);
+  });
+
   it("keeps every value set SCREAMING_SNAKE_CASE", () => {
     const sets = [
       LEGAL_DISCOVERY_SOURCES,
@@ -118,6 +211,7 @@ describe("legal discovery contract", () => {
       LEGAL_DISCOVERY_ALERT_STATUSES,
       LEGAL_DISCOVERY_ALERT_REASONS,
       LEGAL_DISCOVERY_ERROR_CODES,
+      LEGAL_DISCOVERY_RUN_STATES,
     ];
     for (const set of sets) {
       for (const value of Object.values(set)) {

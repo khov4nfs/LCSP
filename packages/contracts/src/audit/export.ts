@@ -40,6 +40,8 @@ export const AUDIT_EVENT_TYPES = {
   legalDiscoveryCandidateDismissed: "LEGAL_DISCOVERY_CANDIDATE_DISMISSED",
   legalDiscoveryCandidatePromoted: "LEGAL_DISCOVERY_CANDIDATE_PROMOTED",
   legalDiscoveryAlertAcknowledged: "LEGAL_DISCOVERY_ALERT_ACKNOWLEDGED",
+  legalDiscoveryBackfillStarted: "LEGAL_DISCOVERY_BACKFILL_STARTED",
+  legalDiscoveryBackfillStopped: "LEGAL_DISCOVERY_BACKFILL_STOPPED",
 } as const;
 
 /** Published audit export formats recorded in the audit ledger. */

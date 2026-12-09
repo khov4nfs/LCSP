@@ -3455,6 +3455,13 @@ enum LegalDiscoverySource {
 enum LegalDiscoveryJobKind {
   DISCOVER
   CHECK_LIBRARY
+  BACKFILL
+}
+
+enum LegalDiscoveryRunState {
+  RUNNING
+  STOPPED
+  FINISHED
 }
 
 enum LegalDiscoveryCandidateStatus {
@@ -3513,6 +3520,11 @@ model LegalDiscoveryJobState {
   lastSuccessAt   DateTime?
   lastFailureAt   DateTime?
   lastFailureCode String?
+  /// Backfill only: whether the run is being chained, and when the current run began and last made progress.
+  runState        LegalDiscoveryRunState?
+  runStartedAt    DateTime?
+  progress        Json?
+  progressAt      DateTime?
   updatedAt       DateTime              @updatedAt
 
   @@unique([source, jobKind])

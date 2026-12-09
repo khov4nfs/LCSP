@@ -333,6 +333,21 @@ describe("configValidationSchema", () => {
     }
   });
 
+  it("keeps the VBPL backfill off unless it is switched on", () => {
+    const previous = process.env;
+    try {
+      process.env = { ...VALID_ENV };
+      expect(config().legalDiscovery.vbplBackfillEnabled).toBe(false);
+      process.env = {
+        ...VALID_ENV,
+        LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED: "true",
+      };
+      expect(config().legalDiscovery.vbplBackfillEnabled).toBe(true);
+    } finally {
+      process.env = previous;
+    }
+  });
+
   it("rejects a legal discovery interval below one minute", () => {
     const result = validate({
       ...VALID_ENV,
@@ -520,6 +535,7 @@ describe("config()", () => {
       },
       legalDiscovery: {
         enabled: false,
+        vbplBackfillEnabled: false,
         jobs: {
           congBaoDiscover: { enabled: true, intervalMs: 21_600_000 },
           congBaoCheckLibrary: { enabled: false, intervalMs: 86_400_000 },

@@ -3,6 +3,7 @@ import {
   LegalDiscoveryAlertStatus as PrismaAlertStatus,
   LegalDiscoveryCandidateStatus as PrismaCandidateStatus,
   LegalDiscoveryJobKind as PrismaJobKind,
+  LegalDiscoveryRunState as PrismaRunState,
   LegalDiscoverySource as PrismaSource,
 } from "@prisma/client";
 import {
@@ -10,11 +11,13 @@ import {
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_RUN_STATES,
   LEGAL_DISCOVERY_SOURCES,
   type LegalDiscoveryAlertReason,
   type LegalDiscoveryAlertStatus,
   type LegalDiscoveryCandidateStatus,
   type LegalDiscoveryJobKind,
+  type LegalDiscoveryRunState,
   type LegalDiscoverySource,
 } from "@lcsp/contracts/legal-discovery";
 
@@ -35,11 +38,24 @@ const SOURCE_FROM_PRISMA = {
 const JOB_KIND_TO_PRISMA = {
   [LEGAL_DISCOVERY_JOB_KINDS.discover]: PrismaJobKind.DISCOVER,
   [LEGAL_DISCOVERY_JOB_KINDS.checkLibrary]: PrismaJobKind.CHECK_LIBRARY,
+  [LEGAL_DISCOVERY_JOB_KINDS.backfill]: PrismaJobKind.BACKFILL,
 } as const satisfies Record<LegalDiscoveryJobKind, PrismaJobKind>;
 const JOB_KIND_FROM_PRISMA = {
   [PrismaJobKind.DISCOVER]: LEGAL_DISCOVERY_JOB_KINDS.discover,
   [PrismaJobKind.CHECK_LIBRARY]: LEGAL_DISCOVERY_JOB_KINDS.checkLibrary,
+  [PrismaJobKind.BACKFILL]: LEGAL_DISCOVERY_JOB_KINDS.backfill,
 } as const satisfies Record<PrismaJobKind, LegalDiscoveryJobKind>;
+
+const RUN_STATE_TO_PRISMA = {
+  [LEGAL_DISCOVERY_RUN_STATES.running]: PrismaRunState.RUNNING,
+  [LEGAL_DISCOVERY_RUN_STATES.stopped]: PrismaRunState.STOPPED,
+  [LEGAL_DISCOVERY_RUN_STATES.finished]: PrismaRunState.FINISHED,
+} as const satisfies Record<LegalDiscoveryRunState, PrismaRunState>;
+const RUN_STATE_FROM_PRISMA = {
+  [PrismaRunState.RUNNING]: LEGAL_DISCOVERY_RUN_STATES.running,
+  [PrismaRunState.STOPPED]: LEGAL_DISCOVERY_RUN_STATES.stopped,
+  [PrismaRunState.FINISHED]: LEGAL_DISCOVERY_RUN_STATES.finished,
+} as const satisfies Record<PrismaRunState, LegalDiscoveryRunState>;
 
 const CANDIDATE_STATUS_TO_PRISMA = {
   [LEGAL_DISCOVERY_CANDIDATE_STATUSES.pendingReview]:
@@ -112,6 +128,10 @@ export const toPrismaJobKind = (value: LegalDiscoveryJobKind) =>
   lookup(JOB_KIND_TO_PRISMA, value, "discovery job kind");
 export const fromPrismaJobKind = (value: PrismaJobKind) =>
   lookup(JOB_KIND_FROM_PRISMA, value, "Prisma discovery job kind");
+export const toPrismaRunState = (value: LegalDiscoveryRunState) =>
+  lookup(RUN_STATE_TO_PRISMA, value, "discovery run state");
+export const fromPrismaRunState = (value: PrismaRunState) =>
+  lookup(RUN_STATE_FROM_PRISMA, value, "Prisma discovery run state");
 export const toPrismaCandidateStatus = (value: LegalDiscoveryCandidateStatus) =>
   lookup(CANDIDATE_STATUS_TO_PRISMA, value, "candidate status");
 export const fromPrismaCandidateStatus = (value: PrismaCandidateStatus) =>

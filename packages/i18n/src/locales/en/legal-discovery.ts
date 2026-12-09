@@ -26,6 +26,7 @@ export const enLegalDiscovery = {
   jobKinds: {
     DISCOVER: "Finding new laws",
     CHECK_LIBRARY: "Checking library documents",
+    BACKFILL: "Loading existing laws from the national legal database",
   },
   matchedReasons: {
     technology: "Technology",

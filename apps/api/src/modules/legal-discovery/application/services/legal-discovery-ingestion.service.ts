@@ -1,10 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
+import type {
+  LegalDiscoveryRunState as PrismaRunState,
+  Prisma,
+} from "@prisma/client";
 import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
+  backfillProgressSchema,
   type JobState,
   type LegalDiscoveryJobKind,
   type LegalDiscoverySource,
@@ -23,6 +27,7 @@ import {
 import { LEGAL_DISCOVERY_JOB_DEFINITIONS } from "../../config/legal-discovery-jobs.config.js";
 import {
   fromPrismaJobKind,
+  fromPrismaRunState,
   fromPrismaSource,
   toPrismaCandidateStatus,
   toPrismaJobKind,
@@ -440,7 +445,8 @@ export class LegalDiscoveryIngestionService {
  * - A job that never ran is reported with no cursor and no timestamps; times are ISO strings.
  *
  * Execution flow:
- * 1. Copy the cursor and failure fields and convert dates to ISO strings, defaulting every field to null.
+ * 1. Copy the cursor, failure and (backfill only) run-state and progress fields and convert dates to ISO strings,
+ *    defaulting every field to null.
  *
  * Failure cases:
  * - Nothing is thrown; a missing row is the normal "never ran" case.
@@ -456,6 +462,9 @@ function toJobState(
     lastSuccessAt: Date | null;
     lastFailureAt: Date | null;
     lastFailureCode: string | null;
+    runState?: PrismaRunState | null;
+    progress?: Prisma.JsonValue | null;
+    progressAt?: Date | null;
   } | null,
 ): JobState {
   return {
@@ -465,5 +474,11 @@ function toJobState(
     lastSuccessAt: row?.lastSuccessAt?.toISOString() ?? null,
     lastFailureAt: row?.lastFailureAt?.toISOString() ?? null,
     lastFailureCode: row?.lastFailureCode ?? null,
+    runState: row?.runState ? fromPrismaRunState(row.runState) : null,
+    progress: backfillProgressSchema
+      .nullable()
+      .catch(null)
+      .parse(row?.progress ?? null),
+    progressAt: row?.progressAt?.toISOString() ?? null,
   };
 }

@@ -95,6 +95,7 @@ describe("LegalDiscoveryWorkerController", () => {
       jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
       candidates: [],
       nextCursor: "2026-12-01",
+      finished: false,
     };
     expect(await controller.page(body, req)).toEqual({
       ok: true,

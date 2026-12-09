@@ -301,6 +301,9 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .integer()
       .min(60_000)
       .default(86_400_000),
+    // Why/How/Invariants: the administrator-started VBPL backfill scans a third-party site for hours, so it is off
+    // unless a person has reviewed the source's terms and switched it on for the deployment.
+    LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED: Joi.boolean().default(false),
     LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED: Joi.boolean().default(true),
     LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_INTERVAL_MS: Joi.number()
       .integer()
@@ -764,6 +767,10 @@ export function config(): AppConfig {
     },
     legalDiscovery: {
       enabled: parseBoolean(env.LEGAL_DISCOVERY_ENABLED, false),
+      vbplBackfillEnabled: parseBoolean(
+        env.LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED,
+        false,
+      ),
       jobs: {
         congBaoDiscover: {
           enabled: parseBoolean(
