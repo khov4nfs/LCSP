@@ -125,7 +125,8 @@ vbpl.py        VBPL gateway/listing
 The same law appears in both sources. A candidate is identified by its normalized document number
 (e.g. `134-2025-QH15`, the same normalization used by `OFFICIAL_LEGAL_CORPUS`), with a fallback key of
 (source, external id) when no number can be parsed. One candidate keeps every source reference. The import
-URL prefers Công báo, because it is the authoritative text source. Documents already in the library, or
+URL prefers VBPL when both sources hold the law (changed by `2026-12-09-vbpl-backfill-design.md`: only a VBPL
+import carries the effect status and the re-check link); otherwise it is the Công báo address. Documents already in the library, or
 already decided (dismissed or imported), are not proposed again.
 
 ### Relevance filter
@@ -236,7 +237,7 @@ aborting the page.
 - Candidates and alerts are stored in the API's Postgres (Prisma), written by the worker through
   `WorkerApiClient`.
 - Adapter interface drops `search` and `fetch_document` from the pasted proposal.
-- Dedup key is the normalized document number; Công báo is the preferred import URL.
+- Dedup key is the normalized document number; the VBPL address is the preferred import URL (superseded the earlier Công báo preference in `2026-12-09-vbpl-backfill-design.md`, because only a VBPL import carries the effect status and re-check link).
 - Filtered-out candidates are stored rather than discarded.
 - Deferred: weekly reconciliation, unresolved-reference checks, effective-date reminders, outbound
   notifications.

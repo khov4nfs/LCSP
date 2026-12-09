@@ -31,6 +31,26 @@ const CONG_BAO_URL = `https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-${NUMBER.
 const IN_FORCE = "Còn hiệu lực";
 const EXPIRED = "Hết hiệu lực toàn bộ";
 const sha = (char: string) => `sha256:${char.repeat(64)}`;
+const VBPL_PORTAL_URL =
+  "https://vbpl.vn/van-ban/chi-tiet/x--99999999-2222-3333-4444-555555555555";
+const VBPL_GATEWAY_HOST = "vbpl-bientap-gateway.moj.gov.vn";
+
+function gatewayDocument(title: string) {
+  return JSON.stringify({
+    data: {
+      title,
+      docNum: NUMBER,
+      docType: { name: "Nghị định" },
+      agencyName: "Chính phủ",
+      issueDate: "2099-11-30T00:00:00",
+      effFrom: "2100-01-01T00:00:00",
+      effStatus: { name: IN_FORCE },
+      documentContent: {
+        content: "<html><body><p>Điều 1. Phạm vi điều chỉnh</p></body></html>",
+      },
+    },
+  });
+}
 
 describe("Legal discovery (e2e)", () => {
   let app: INestApplication;
@@ -82,6 +102,8 @@ describe("Legal discovery (e2e)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
+    // The backfill is off unless a deployment switches it on; this suite exercises it.
+    process.env.LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED = "true";
     await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -91,9 +113,14 @@ describe("Legal discovery (e2e)", () => {
         fetch: (url: string) =>
           Promise.resolve({
             bytes: Buffer.from(
-              "<!doctype html><html><body><p>Điều 1. Phạm vi điều chỉnh</p></body></html>",
+              new URL(url).hostname === VBPL_GATEWAY_HOST
+                ? gatewayDocument("Về kinh doanh casino")
+                : "<!doctype html><html><body><p>Điều 1. Phạm vi điều chỉnh</p></body></html>",
             ),
-            contentType: "text/html",
+            contentType:
+              new URL(url).hostname === VBPL_GATEWAY_HOST
+                ? "application/json"
+                : "text/html",
             requestedUrl: url,
             finalUrl: url,
             status: 200,
@@ -185,8 +212,7 @@ describe("Legal discovery (e2e)", () => {
             source: LEGAL_DISCOVERY_SOURCES.vbpl,
             externalId: "vbpl-1",
             documentNumber: NUMBER.toLowerCase().replace(/\//g, "-"),
-            sourceUrl:
-              "https://vbpl.vn/van-ban/chi-tiet/x--99999999-2222-3333-4444-555555555555",
+            sourceUrl: VBPL_PORTAL_URL,
           }),
         ],
         nextCursor: "2099-11-30",
@@ -222,11 +248,12 @@ describe("Legal discovery (e2e)", () => {
     }>(approved);
     assert.equal(view.status, STATUS.imported, JSON.stringify(view));
 
-    // The document is in the open DRAFT, imported from the Công báo URL, and the ACTIVE library is untouched.
+    // The document is in the open DRAFT, imported from the VBPL address (it wins over Công báo), and the ACTIVE
+    // library is untouched.
     const draftDocs = await prisma.legalSourceDocument.findMany({
       where: { legalSourceVersionId: view.targetDraftVersionId },
     });
-    assert.ok(draftDocs.some((doc) => doc.sourceUrl === CONG_BAO_URL));
+    assert.ok(draftDocs.some((doc) => doc.sourceUrl === VBPL_PORTAL_URL));
     const active = await prisma.legalSourceVersion.findUniqueOrThrow({
       where: { id: activeVersionId },
     });
@@ -301,5 +328,91 @@ describe("Legal discovery (e2e)", () => {
       )
       .set(admin());
     assert.equal(successBody<{ items: unknown[] }>(after).items.length, 0);
+  });
+  it("runs a VBPL backfill: start, a batch with candidates queues the next batch, the last batch finishes it", async () => {
+    const started = await httpRequest(app)
+      .post("/admin/legal-discovery/backfill/start")
+      .set(admin());
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.equal(
+      successBody<{ runState: string }>(started).runState,
+      "RUNNING",
+    );
+    const refused = await httpRequest(app)
+      .post("/admin/legal-discovery/backfill/start")
+      .set(admin());
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    const customerTry = await httpRequest(app)
+      .post("/admin/legal-discovery/backfill/stop")
+      .set("Authorization", `Bearer ${customerToken}`);
+    assert.equal(customerTry.status, 403);
+
+    const commandCount = () =>
+      prisma.outboxMessage.count({
+        where: {
+          eventType: "cron.legal-discovery.run.v1",
+          aggregateId: "VBPL:BACKFILL",
+        },
+      });
+    const before = await commandCount();
+    const backfillNumber = `${700000 + Math.floor(Math.random() * 99999)}/2099/ND-CP`;
+    const batch = (
+      nextCursor: string,
+      finished: boolean,
+      effectStatus: string,
+    ) =>
+      httpRequest(app)
+        .post("/internal/legal-discovery/pages")
+        .set(worker())
+        .send({
+          source: LEGAL_DISCOVERY_SOURCES.vbpl,
+          jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+          candidates: [
+            candidatePayload({
+              source: LEGAL_DISCOVERY_SOURCES.vbpl,
+              externalId: "bf-1",
+              documentNumber: backfillNumber,
+              sourceUrl: `https://vbpl.vn/van-ban/chi-tiet/bf-${crypto.randomUUID()}--${crypto.randomUUID()}`,
+              effectStatus,
+            }),
+          ],
+          nextCursor,
+          finished,
+          progress: { scannedUrls: 100, gatewayReads: 1, skippedDocuments: 0 },
+        });
+    const first = await batch("1:100", false, IN_FORCE);
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    assert.deepEqual(successBody<{ created: number }>(first).created, 1);
+    assert.equal(await commandCount(), before + 1, "the next batch is queued");
+
+    const last = await batch("4:5000", true, EXPIRED);
+    assert.equal(last.status, 200, JSON.stringify(last.body));
+    assert.equal(
+      successBody<{ skipped: number }>(last).skipped,
+      1,
+      "an expired law is not offered",
+    );
+    assert.equal(
+      await commandCount(),
+      before + 1,
+      "a finished run queues nothing",
+    );
+
+    const status = await httpRequest(app)
+      .get("/admin/legal-discovery/sources/status")
+      .set(admin());
+    const body = successBody<{
+      backfillEnabled: boolean;
+      items: Array<{
+        jobKind: string;
+        runState: string | null;
+        progress: { scannedUrls: number; candidatesFound: number } | null;
+      }>;
+    }>(status);
+    assert.equal(body.backfillEnabled, true);
+    const job = body.items.find((item) => item.jobKind === "BACKFILL");
+    assert.equal(job?.runState, "FINISHED");
+    assert.equal(job?.progress?.scannedUrls, 200);
+    assert.equal(job?.progress?.candidatesFound, 1);
   });
 });

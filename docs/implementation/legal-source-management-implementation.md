@@ -121,14 +121,47 @@ Configuration (all optional; discovery is **off** until `LEGAL_DISCOVERY_ENABLED
 | `LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `true` / 24 h |
 | `LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
 | `LEGAL_DISCOVERY_VBPL_DISCOVER_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
+| `LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED` | `false` (administrator-started scan, see below) |
 
 Each enabled job also runs once at API start; repeated enqueues in the same interval bucket are deduplicated by
 the outbox idempotency key. The worker is polite: HTTPS only, per-source host allowlist, at most one request per
 two seconds, exponential backoff, bounded response size, no redirects. The written terms of use of both sites
 were not reviewed during implementation and must be checked before enabling discovery in production.
 
+### VBPL backfill and import (LCSP-446)
+
+Design: `docs/superpowers/specs/2026-12-09-vbpl-backfill-design.md`. A one-time, administrator-started scan of
+VBPL's document list that offers the existing laws on the tracked subjects as candidates, and an import path that
+takes an approved VBPL law straight from VBPL, so no PDF has to be uploaded (PDF upload stays as the fallback).
+
+- **Off by default.** `LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED=true` switches it on for a deployment (independent of
+  the scheduled jobs). VBPL's written terms of use were not reviewed; a person must check them first. The scan
+  takes hours at the polite limit of one request per two seconds.
+- **Run control.** The Legal discovery page shows a "Load existing laws" panel (Start / Resume / Start again /
+  Stop, progress, the reason it stopped). `POST /admin/legal-discovery/backfill/start|stop`. State lives on the
+  `VBPL/BACKFILL` job-state row (`runState` RUNNING, STOPPED or FINISHED, `cursor`, `progress`, `progressAt`).
+  Each worker command processes one batch; recording a batch queues the next while the run is RUNNING, so there
+  is no long-running process to lose. A run with no progress for 30 minutes counts as stalled and Start re-queues
+  it from its cursor; a finished run starts over from the first file. A worker failure stops the run (its reason
+  stays visible) and the cursor is kept.
+- **A batch** reads one `https://vbpl.vn/sitemap/{1..4}.xml` file (file 0 holds only site pages), matches each
+  document URL's slug (the title without accents) against the relevance keyword groups, reads the VBPL gateway
+  only for the matches (at most 100 per batch, cursor `<file>:<offset>`), skips local-authority documents
+  (`UBND`, `HĐND` number suffixes), malformed documents and failed reads, and posts the candidates, cursor,
+  totals and a finished flag in one call. The API stores only in-force, partly expired and not-yet-in-force laws
+  (the same effect classifier as the library re-check); relevance rejects are kept as `FILTERED_OUT`.
+- **Approve.** A candidate whose import address is a VBPL page is imported from the gateway JSON as one fixed HTML
+  snapshot (title, facts, text) whose source address stays the portal URL, with VBPL's effect status and
+  effective date, so the library re-check recognizes it. A law found by both sources imports from VBPL.
+- **Library limit.** A library version holds at most 100 documents (`LEGAL_SOURCE_LIMITS.maxDocumentsPerVersion`),
+  so a backfill offering more can only be imported 100 at a time: further approvals fail as `IMPORT_FAILED`
+  ("the draft is full") until the version is activated and the rest go into the next draft.
+- **Configuration** (`deepagents/config/legal_discovery_relevance.json`, section `backfill`): excluded number
+  suffixes, gateway reads per batch (100) and the consecutive-failure limit (10).
+
 Deferred: weekly full reconciliation, unresolved-reference checks, effective-date reminders, outbound
-notifications, a VBPL sitemap-diff discovery source.
+notifications, a recurring VBPL sitemap comparison for new laws (the backfill keeps only a cursor, not the URLs
+it has seen).
 
 ## Known limits
 
