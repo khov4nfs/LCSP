@@ -1,0 +1,435 @@
+import { Injectable } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
+import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
+import {
+  LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+  LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_SOURCES,
+  LEGAL_DISCOVERY_SYSTEM_ACTOR,
+  type JobState,
+  type LegalDiscoveryJobKind,
+  type LegalDiscoverySource,
+  type LibraryDocumentForCheck,
+  type RawCandidate,
+} from "@lcsp/contracts/legal-discovery";
+import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
+
+import { toPrismaLegalSourceLifecycleStatus } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
+import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import {
+  candidateKeyFor,
+  isCandidatePresentInLibrary,
+} from "../../domain/legal-document-number.js";
+import {
+  fromPrismaJobKind,
+  fromPrismaSource,
+  toPrismaCandidateStatus,
+  toPrismaJobKind,
+  toPrismaSource,
+} from "../../infrastructure/discovery-status.mapper.js";
+
+type SourceRef = {
+  source: LegalDiscoverySource;
+  externalId: string;
+  url: string;
+};
+
+/** URL prefixes by which a library document is recognised as cited from an official source. */
+const SOURCE_URL_PREFIXES: Record<LegalDiscoverySource, readonly string[]> = {
+  [LEGAL_DISCOVERY_SOURCES.congBao]: [
+    "https://congbao.chinhphu.vn/",
+    "https://congbaocdn.chinhphu.vn/",
+  ],
+  [LEGAL_DISCOVERY_SOURCES.vbpl]: ["https://vbpl.vn/"],
+};
+
+const STATUS = LEGAL_DISCOVERY_CANDIDATE_STATUSES;
+
+/** Persists what the discovery worker found: candidates, job cursors and failures; never touches the library. */
+@Injectable()
+export class LegalDiscoveryIngestionService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditWriterService,
+  ) {}
+
+  /**
+   * Business purpose: Save one page of newly published official documents as reviewable candidates and move the
+   * job cursor forward only together with them, so a crash can never skip documents an administrator should see.
+   *
+   * Business rules:
+   * - A candidate's identity is its normalized document number (see `candidateKeyFor`); the same law arriving
+   *   from the second source merges into that candidate and keeps Công báo as the import URL.
+   * - A law already in the legal library (any version) is not proposed again.
+   * - A decided candidate (dismissed, approved, imported, import-failed) is never reopened by discovery; a
+   *   filtered-out candidate becomes reviewable when a later copy passes the relevance filter.
+   * - Below-threshold items are stored as FILTERED_OUT so the filter can be tuned and they are not re-scored.
+   * - Posting the same page twice changes nothing.
+   *
+   * Execution flow:
+   * 1. In one transaction read the library documents once.
+   * 2. For each candidate: merge into an existing row, skip if already in the library, otherwise create it.
+   * 3. Advance the job cursor and last-success time, and write one audit event with the counts.
+   *
+   * Failure cases:
+   * - Any failure (including the audit write) rolls back candidates and cursor together, so the worker re-posts
+   *   the same page on its next run.
+   *
+   * Side effects:
+   * - Writes candidates, the job state and one audit event (actor `legal-discovery`) in a single transaction.
+   */
+  async recordPage(input: {
+    source: LegalDiscoverySource;
+    jobKind: LegalDiscoveryJobKind;
+    candidates: readonly RawCandidate[];
+    nextCursor: string | null;
+    correlationId: string;
+  }): Promise<{ created: number; merged: number; skipped: number }> {
+    return this.prisma.$transaction(async (tx) => {
+      const library = await tx.legalSourceDocument.findMany({
+        select: { title: true, documentId: true, sourceUrl: true },
+      });
+      const counts = { created: 0, merged: 0, skipped: 0 };
+      for (const item of input.candidates) {
+        const outcome = await this.recordCandidate(tx, item, library);
+        counts[outcome] += 1;
+      }
+      const now = new Date();
+      const source = toPrismaSource(input.source);
+      const jobKind = toPrismaJobKind(input.jobKind);
+      await tx.legalDiscoveryJobState.upsert({
+        where: { source_jobKind: { source, jobKind } },
+        create: {
+          source,
+          jobKind,
+          cursor: input.nextCursor,
+          lastSuccessAt: now,
+        },
+        // A page that found nothing new keeps the existing cursor.
+        update: { cursor: input.nextCursor ?? undefined, lastSuccessAt: now },
+      });
+      await this.audit.writeInTx(
+        {
+          eventType: AUDIT_EVENT_TYPES.legalDiscoveryPageRecorded,
+          actorId: LEGAL_DISCOVERY_SYSTEM_ACTOR,
+          decision: AUDIT_DECISIONS.allow,
+          correlationId: input.correlationId,
+          payload: { source: input.source, jobKind: input.jobKind, ...counts },
+        },
+        tx,
+      );
+      return counts;
+    });
+  }
+
+  /**
+   * Business purpose: Decide what a single discovered document means for the candidate store.
+   *
+   * Business rules:
+   * - Merge into an existing candidate when the key matches; otherwise skip a law already in the library; else
+   *   create a candidate (PENDING_REVIEW when the filter passed, FILTERED_OUT when not).
+   * - A merge only counts when it adds a new source reference.
+   *
+   * Execution flow:
+   * 1. Compute the candidate key and source reference.
+   * 2. Update, skip or create accordingly and report which one happened.
+   *
+   * Failure cases:
+   * - Database errors propagate and roll back the page transaction.
+   *
+   * Side effects:
+   * - Creates or updates one candidate row inside the caller's transaction.
+   */
+  private async recordCandidate(
+    tx: Prisma.TransactionClient,
+    item: RawCandidate,
+    library: ReadonlyArray<{
+      title: string;
+      documentId: string;
+      sourceUrl: string;
+    }>,
+  ): Promise<"created" | "merged" | "skipped"> {
+    const candidateKey = candidateKeyFor(item);
+    const ref: SourceRef = {
+      source: item.source,
+      externalId: item.externalId,
+      url: item.sourceUrl,
+    };
+    const existing = await tx.legalDiscoveryCandidate.findUnique({
+      where: { candidateKey },
+    });
+    if (existing) return this.mergeIntoExisting(tx, existing, item, ref);
+    if (
+      isCandidatePresentInLibrary(
+        { candidateKey, urls: [item.sourceUrl] },
+        library,
+      )
+    )
+      return "skipped";
+    await tx.legalDiscoveryCandidate.create({
+      data: {
+        candidateKey,
+        status: toPrismaCandidateStatus(
+          item.passedFilter ? STATUS.pendingReview : STATUS.filteredOut,
+        ),
+        title: item.title,
+        documentNumber: item.documentNumber,
+        documentType: item.documentType,
+        issuingBody: item.issuingBody,
+        issuedDate: item.issuedDate,
+        effectiveDate: item.effectiveDate,
+        importUrl: item.sourceUrl,
+        sourceRefs: [ref],
+        relevanceScore: item.relevanceScore,
+        matchedReasons: item.matchedReasons,
+      },
+    });
+    return "created";
+  }
+
+  /**
+   * Business purpose: Fold a second sighting of the same law into its candidate without reopening decisions.
+   *
+   * Business rules:
+   * - Only a new source reference changes the row: it is added, Công báo becomes the import URL, missing
+   *   metadata is filled, the higher relevance score is kept, and a FILTERED_OUT candidate that now passes the
+   *   filter becomes PENDING_REVIEW.
+   * - Candidates already decided keep their status; an identical sighting is a no-op.
+   *
+   * Execution flow:
+   * 1. Return skipped when the reference is already recorded.
+   * 2. Otherwise update the row and return merged.
+   *
+   * Failure cases:
+   * - Database errors propagate and roll back the page transaction.
+   *
+   * Side effects:
+   * - Updates one candidate row inside the caller's transaction.
+   */
+  private async mergeIntoExisting(
+    tx: Prisma.TransactionClient,
+    existing: {
+      candidateKey: string;
+      status: string;
+      importUrl: string;
+      sourceRefs: Prisma.JsonValue;
+      relevanceScore: number;
+      documentNumber: string | null;
+      documentType: string | null;
+      issuingBody: string | null;
+      issuedDate: string | null;
+      effectiveDate: string | null;
+    },
+    item: RawCandidate,
+    ref: SourceRef,
+  ): Promise<"merged" | "skipped"> {
+    const refs = (existing.sourceRefs as SourceRef[]) ?? [];
+    if (
+      refs.some(
+        (r) => r.source === ref.source && r.externalId === ref.externalId,
+      )
+    )
+      return "skipped";
+    const reopen =
+      existing.status === toPrismaCandidateStatus(STATUS.filteredOut) &&
+      item.passedFilter;
+    await tx.legalDiscoveryCandidate.update({
+      where: { candidateKey: existing.candidateKey },
+      data: {
+        sourceRefs: [...refs, ref],
+        importUrl:
+          item.source === LEGAL_DISCOVERY_SOURCES.congBao
+            ? item.sourceUrl
+            : existing.importUrl,
+        relevanceScore: Math.max(existing.relevanceScore, item.relevanceScore),
+        documentNumber: existing.documentNumber ?? item.documentNumber,
+        documentType: existing.documentType ?? item.documentType,
+        issuingBody: existing.issuingBody ?? item.issuingBody,
+        issuedDate: existing.issuedDate ?? item.issuedDate,
+        effectiveDate: existing.effectiveDate ?? item.effectiveDate,
+        ...(reopen
+          ? { status: toPrismaCandidateStatus(STATUS.pendingReview) }
+          : {}),
+      },
+    });
+    return "merged";
+  }
+
+  /**
+   * Business purpose: Show administrators which official source last failed and why, without losing the place
+   * the job should resume from.
+   *
+   * Business rules:
+   * - A failure never moves the cursor or the last-success time.
+   *
+   * Execution flow:
+   * 1. Upsert the job state with the failure time and code.
+   *
+   * Failure cases:
+   * - Database errors propagate to the worker, which logs and ignores them.
+   *
+   * Side effects:
+   * - Writes one job-state row.
+   */
+  async recordFailure(input: {
+    source: LegalDiscoverySource;
+    jobKind: LegalDiscoveryJobKind;
+    failureCode: string;
+  }): Promise<void> {
+    const source = toPrismaSource(input.source);
+    const jobKind = toPrismaJobKind(input.jobKind);
+    const now = new Date();
+    await this.prisma.legalDiscoveryJobState.upsert({
+      where: { source_jobKind: { source, jobKind } },
+      create: {
+        source,
+        jobKind,
+        lastFailureAt: now,
+        lastFailureCode: input.failureCode,
+      },
+      update: { lastFailureAt: now, lastFailureCode: input.failureCode },
+    });
+  }
+
+  /**
+   * Business purpose: Tell the worker where its job should resume, and let the admin page show source health.
+   *
+   * Business rules:
+   * - A job that never ran has an empty state (no cursor), meaning "start from the beginning".
+   *
+   * Execution flow:
+   * 1. Read the job-state row and map it to the contract shape, defaulting to an empty state.
+   *
+   * Failure cases:
+   * - Database errors propagate.
+   *
+   * Side effects:
+   * - Read-only: database reads only, no writes and no audit event.
+   */
+  async getJobState(
+    source: LegalDiscoverySource,
+    jobKind: LegalDiscoveryJobKind,
+  ): Promise<JobState> {
+    const row = await this.prisma.legalDiscoveryJobState.findUnique({
+      where: {
+        source_jobKind: {
+          source: toPrismaSource(source),
+          jobKind: toPrismaJobKind(jobKind),
+        },
+      },
+    });
+    return toJobState(source, jobKind, row);
+  }
+
+  /**
+   * Business purpose: Show the health of every discovery job on the admin page.
+   *
+   * Business rules:
+   * - Every source and job kind appears, with an empty state when it never ran.
+   *
+   * Execution flow:
+   * 1. Read all job-state rows and fill the missing combinations with empty states.
+   *
+   * Failure cases:
+   * - Database errors propagate.
+   *
+   * Side effects:
+   * - Read-only: database reads only, no writes and no audit event.
+   */
+  async listJobStates(): Promise<{ items: JobState[] }> {
+    const rows = await this.prisma.legalDiscoveryJobState.findMany();
+    const items: JobState[] = [];
+    for (const source of Object.values(LEGAL_DISCOVERY_SOURCES)) {
+      for (const jobKind of Object.values(LEGAL_DISCOVERY_JOB_KINDS)) {
+        const row = rows.find(
+          (r) =>
+            fromPrismaSource(r.source) === source &&
+            fromPrismaJobKind(r.jobKind) === jobKind,
+        );
+        items.push(toJobState(source, jobKind, row ?? null));
+      }
+    }
+    return { items };
+  }
+
+  /**
+   * Business purpose: Tell the worker which library documents to re-check against their official source.
+   *
+   * Business rules:
+   * - Only documents of the ACTIVE version are considered, because that is the corpus the platform relies on.
+   * - A document belongs to a source when its source URL is an https URL on that source's hosts.
+   *
+   * Execution flow:
+   * 1. Find the ACTIVE version, then its documents whose source URL starts with a host prefix of the source.
+   *
+   * Failure cases:
+   * - No ACTIVE version yields an empty list.
+   *
+   * Side effects:
+   * - Read-only: database reads only, no writes and no audit event.
+   */
+  async listLibraryDocumentsForCheck(
+    source: LegalDiscoverySource,
+  ): Promise<{ items: LibraryDocumentForCheck[] }> {
+    const active = await this.prisma.legalSourceVersion.findFirst({
+      where: {
+        status: toPrismaLegalSourceLifecycleStatus(
+          LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
+        ),
+      },
+      orderBy: [{ activatedAt: "desc" }, { createdAt: "desc" }],
+      select: { id: true },
+    });
+    if (!active) return { items: [] };
+    const documents = await this.prisma.legalSourceDocument.findMany({
+      where: {
+        legalSourceVersionId: active.id,
+        OR: SOURCE_URL_PREFIXES[source].map((prefix) => ({
+          sourceUrl: { startsWith: prefix },
+        })),
+      },
+      select: { documentId: true, sourceUrl: true, sourceEffectStatus: true },
+      orderBy: { documentId: "asc" },
+    });
+    return {
+      items: documents.map((doc) => ({ ...doc, source })),
+    };
+  }
+}
+
+/**
+ * Business purpose: Present a stored job state (or the absence of one) in the shape administrators and the
+ * worker see.
+ *
+ * Business rules:
+ * - A job that never ran is reported with no cursor and no timestamps; times are ISO strings.
+ *
+ * Execution flow:
+ * 1. Copy the cursor and failure fields and convert dates to ISO strings, defaulting every field to null.
+ *
+ * Failure cases:
+ * - Nothing is thrown; a missing row is the normal "never ran" case.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function toJobState(
+  source: LegalDiscoverySource,
+  jobKind: LegalDiscoveryJobKind,
+  row: {
+    cursor: string | null;
+    lastSuccessAt: Date | null;
+    lastFailureAt: Date | null;
+    lastFailureCode: string | null;
+  } | null,
+): JobState {
+  return {
+    source,
+    jobKind,
+    cursor: row?.cursor ?? null,
+    lastSuccessAt: row?.lastSuccessAt?.toISOString() ?? null,
+    lastFailureAt: row?.lastFailureAt?.toISOString() ?? null,
+    lastFailureCode: row?.lastFailureCode ?? null,
+  };
+}

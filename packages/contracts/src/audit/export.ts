@@ -33,6 +33,13 @@ export const AUDIT_EVENT_TYPES = {
   legalSourceRelationReviewed: "LEGAL_SOURCE_RELATION_REVIEWED",
   // Finalising a draft applies auto-confirmed repeals without any administrator click, so the outcome is audited.
   legalSourceRelationEffectsApplied: "LEGAL_SOURCE_RELATION_EFFECTS_APPLIED",
+  // Discovery persists scored candidates and raises alerts without a human; admin decisions are audited too.
+  legalDiscoveryPageRecorded: "LEGAL_DISCOVERY_PAGE_RECORDED",
+  legalDiscoveryAlertRaised: "LEGAL_DISCOVERY_ALERT_RAISED",
+  legalDiscoveryCandidateApproved: "LEGAL_DISCOVERY_CANDIDATE_APPROVED",
+  legalDiscoveryCandidateDismissed: "LEGAL_DISCOVERY_CANDIDATE_DISMISSED",
+  legalDiscoveryCandidatePromoted: "LEGAL_DISCOVERY_CANDIDATE_PROMOTED",
+  legalDiscoveryAlertAcknowledged: "LEGAL_DISCOVERY_ALERT_ACKNOWLEDGED",
 } as const;
 
 /** Published audit export formats recorded in the audit ledger. */

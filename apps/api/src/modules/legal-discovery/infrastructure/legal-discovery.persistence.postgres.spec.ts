@@ -3,6 +3,7 @@ import { describe, expect, it } from "@jest/globals";
 import {
   LEGAL_DISCOVERY_ALERT_REASONS,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+  LEGAL_DISCOVERY_JOB_KINDS,
   LEGAL_DISCOVERY_SOURCES,
 } from "@lcsp/contracts/legal-discovery";
 
@@ -10,6 +11,8 @@ import { PrismaService } from "../../../infrastructure/prisma/prisma.service.js"
 import {
   toPrismaAlertReason,
   toPrismaCandidateStatus,
+  toPrismaJobKind,
+  toPrismaSource,
 } from "./discovery-status.mapper.js";
 
 const databaseUrl = new URL(
@@ -92,7 +95,10 @@ const candidateData = (candidateKey: string) => ({
       await prisma.$connect();
       try {
         await prisma.legalDiscoveryJobState.deleteMany({});
-        const data = { source: "CONG_BAO", jobKind: "DISCOVER" } as const;
+        const data = {
+          source: toPrismaSource(LEGAL_DISCOVERY_SOURCES.congBao),
+          jobKind: toPrismaJobKind(LEGAL_DISCOVERY_JOB_KINDS.discover),
+        };
         await prisma.legalDiscoveryJobState.create({ data });
         await expect(
           prisma.legalDiscoveryJobState.create({ data }),

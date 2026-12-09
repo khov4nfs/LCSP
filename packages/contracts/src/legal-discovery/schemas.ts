@@ -160,3 +160,14 @@ export const alertListQuerySchema = z.object({
   cursor: z.string().max(500).optional(),
 });
 export type AlertListQuery = z.infer<typeof alertListQuerySchema>;
+
+export const jobStateQuerySchema = z.strictObject({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+});
+export type JobStateQuery = z.infer<typeof jobStateQuerySchema>;
+
+export const libraryDocumentsQuerySchema = z.strictObject({
+  source: sourceSchema,
+});
+export type LibraryDocumentsQuery = z.infer<typeof libraryDocumentsQuerySchema>;
