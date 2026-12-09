@@ -6,7 +6,32 @@ export const enLegalDiscovery = {
   description:
     "New laws found in the Official Gazette, waiting for your decision. Nothing is added to the library until you approve it, and approving never activates a version.",
   tabs: { candidates: "New laws", alerts: "Needs update" },
-  filters: { statusLabel: "Show" },
+  filters: {
+    statusLabel: "Show",
+    sourceLabel: "Source",
+    allSources: "All sources",
+  },
+  backfill: {
+    title: "Load existing laws from the national legal database",
+    description:
+      "Scans the national legal database once and offers the laws on the tracked subjects that are in force for your review under New laws. It takes several hours; you can stop it and resume later.",
+    actions: {
+      start: "Start loading",
+      resume: "Resume",
+      startAgain: "Start again",
+      stop: "Stop",
+    },
+    states: {
+      notStarted: "Not started",
+      running: "Running",
+      stopped: "Stopped",
+      finished: "Finished",
+      stalled: "No progress for a while. Resume to continue.",
+    },
+    progress:
+      "Part {file} of {total}: {scanned} documents checked, {read} read, {found} offered for review.",
+    problemLabel: "Why it stopped",
+  },
   statuses: {
     PENDING_REVIEW: "Awaiting review",
     FILTERED_OUT: "Filtered out",
@@ -61,6 +86,16 @@ export const enLegalDiscovery = {
     VBPL_RESPONSE_INVALID: "The national legal database answered in an unexpected way.",
     VBPL_EFFECT_STATUS_MISSING: "The national legal database did not state the legal effect.",
     IMPORT_FAILED: "The document could not be added to the draft.",
+    LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED:
+      "The draft already holds the most documents a library version allows. Activate this version, then add the rest to the next draft.",
+    SOURCE_RESPONSE_INVALID:
+      "The national legal database answered in an unexpected way.",
+    BACKFILL_TOO_MANY_FAILURES:
+      "The national legal database kept failing, so the loading was stopped.",
+    BACKFILL_CURSOR_INVALID:
+      "The saved position of the loading could not be read.",
+    SITEMAP_SHAPE_CHANGED:
+      "The national legal database changed how it lists documents.",
     API_REJECTED: "The system refused the data the search sent, so the run was stopped.",
     API_UNAVAILABLE: "The system could not be reached to save the results; the next run will try again.",
     RSS_SHAPE_CHANGED: "The source feed changed its layout and could not be understood.",
@@ -80,6 +115,7 @@ export const enLegalDiscovery = {
     openSource: "Open the source",
     addedToDraft: "Added to the library draft.",
     failureLabel: "Why it failed",
+    showMore: "Show more",
     importInProgress: "The import is running. You can decide again if it does not finish.",
     importStalled: "The import did not finish. You can try it again or dismiss it.",
   },

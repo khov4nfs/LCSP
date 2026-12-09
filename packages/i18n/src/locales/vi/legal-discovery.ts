@@ -8,7 +8,32 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
   description:
     "Các văn bản mới trên Công báo đang chờ bạn quyết định. Không có gì được thêm vào thư viện cho đến khi bạn duyệt, và việc duyệt không bao giờ kích hoạt một phiên bản.",
   tabs: { candidates: "Văn bản mới", alerts: "Cần cập nhật" },
-  filters: { statusLabel: "Hiển thị" },
+  filters: {
+    statusLabel: "Hiển thị",
+    sourceLabel: "Nguồn",
+    allSources: "Tất cả nguồn",
+  },
+  backfill: {
+    title: "Nạp các luật hiện có từ cơ sở dữ liệu quốc gia",
+    description:
+      "Quét cơ sở dữ liệu quốc gia một lần và đề xuất các luật còn hiệu lực thuộc những chủ đề đang theo dõi để bạn xem xét trong mục Văn bản mới. Việc này mất vài giờ; bạn có thể dừng và tiếp tục sau.",
+    actions: {
+      start: "Bắt đầu nạp",
+      resume: "Tiếp tục",
+      startAgain: "Bắt đầu lại",
+      stop: "Dừng",
+    },
+    states: {
+      notStarted: "Chưa bắt đầu",
+      running: "Đang chạy",
+      stopped: "Đã dừng",
+      finished: "Đã xong",
+      stalled: "Đã lâu không có tiến triển. Hãy tiếp tục để chạy lại.",
+    },
+    progress:
+      "Phần {file}/{total}: đã kiểm tra {scanned} văn bản, đã đọc {read}, đã đề xuất {found} để xem xét.",
+    problemLabel: "Lý do dừng",
+  },
   statuses: {
     PENDING_REVIEW: "Chờ xem xét",
     FILTERED_OUT: "Đã lọc bỏ",
@@ -63,6 +88,15 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     VBPL_RESPONSE_INVALID: "Cơ sở dữ liệu quốc gia trả lời theo cách không mong đợi.",
     VBPL_EFFECT_STATUS_MISSING: "Cơ sở dữ liệu quốc gia không nêu hiệu lực pháp lý.",
     IMPORT_FAILED: "Không thể thêm văn bản vào bản nháp.",
+    LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED:
+      "Bản nháp đã đạt số tài liệu tối đa của một phiên bản thư viện. Hãy kích hoạt phiên bản này rồi thêm phần còn lại vào bản nháp tiếp theo.",
+    SOURCE_RESPONSE_INVALID:
+      "Cơ sở dữ liệu quốc gia trả lời theo cách không mong đợi.",
+    BACKFILL_TOO_MANY_FAILURES:
+      "Cơ sở dữ liệu quốc gia liên tục lỗi nên việc nạp đã dừng.",
+    BACKFILL_CURSOR_INVALID: "Không đọc được vị trí đã lưu của việc nạp.",
+    SITEMAP_SHAPE_CHANGED:
+      "Cơ sở dữ liệu quốc gia đã đổi cách liệt kê văn bản.",
     API_REJECTED: "Hệ thống từ chối dữ liệu mà lần tìm kiếm gửi lên nên lần chạy đã dừng.",
     API_UNAVAILABLE: "Không kết nối được hệ thống để lưu kết quả; lần chạy tiếp theo sẽ thử lại.",
     RSS_SHAPE_CHANGED: "Nguồn tin đã đổi bố cục nên không thể đọc được.",
@@ -82,6 +116,7 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     openSource: "Mở nguồn",
     addedToDraft: "Đã thêm vào bản nháp của thư viện.",
     failureLabel: "Lý do thất bại",
+    showMore: "Hiển thị thêm",
     importInProgress: "Việc nhập đang chạy. Bạn có thể quyết định lại nếu nó không hoàn tất.",
     importStalled: "Việc nhập chưa hoàn tất. Bạn có thể thử lại hoặc bỏ qua.",
   },

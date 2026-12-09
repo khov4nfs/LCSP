@@ -25,6 +25,17 @@ export const LEGAL_DISCOVERY_TABS = {
   alerts: "ALERTS",
 } as const;
 
+/** Sources an administrator can filter the candidate list by, in display order. */
+export const LEGAL_DISCOVERY_FILTER_SOURCES: readonly LegalDiscoverySource[] = [
+  LEGAL_DISCOVERY_SOURCES.congBao,
+  LEGAL_DISCOVERY_SOURCES.vbpl,
+];
+
+/** A backfill that is RUNNING with no recorded progress for this long has lost its worker or command. */
+export const BACKFILL_STALL_AFTER_MS = 30 * 60_000;
+/** Number of VBPL sitemap files the backfill reads, for the "part N of M" line. */
+export const BACKFILL_FILE_COUNT = 4;
+
 /** Review statuses an administrator can filter by, in display order. */
 export const LEGAL_DISCOVERY_FILTER_STATUSES: readonly LegalDiscoveryCandidateStatus[] = [
   STATUS.pendingReview,
@@ -130,6 +141,11 @@ export const FAILURE_CODE_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> = {
   VBPL_RESPONSE_INVALID: "pages.legalDiscovery.failureCodes.VBPL_RESPONSE_INVALID",
   VBPL_EFFECT_STATUS_MISSING: "pages.legalDiscovery.failureCodes.VBPL_EFFECT_STATUS_MISSING",
   IMPORT_FAILED: "pages.legalDiscovery.failureCodes.IMPORT_FAILED",
+  LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED: "pages.legalDiscovery.failureCodes.LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED",
+  SOURCE_RESPONSE_INVALID: "pages.legalDiscovery.failureCodes.SOURCE_RESPONSE_INVALID",
+  BACKFILL_TOO_MANY_FAILURES: "pages.legalDiscovery.failureCodes.BACKFILL_TOO_MANY_FAILURES",
+  BACKFILL_CURSOR_INVALID: "pages.legalDiscovery.failureCodes.BACKFILL_CURSOR_INVALID",
+  SITEMAP_SHAPE_CHANGED: "pages.legalDiscovery.failureCodes.SITEMAP_SHAPE_CHANGED",
   API_REJECTED: "pages.legalDiscovery.failureCodes.API_REJECTED",
   API_UNAVAILABLE: "pages.legalDiscovery.failureCodes.API_UNAVAILABLE",
   RSS_SHAPE_CHANGED: "pages.legalDiscovery.failureCodes.RSS_SHAPE_CHANGED",

@@ -1,14 +1,22 @@
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
+  LEGAL_DISCOVERY_RUN_STATES as RUN,
   type CandidateView,
+  type JobState,
 } from "@lcsp/contracts/legal-discovery";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 
-import { CANDIDATE_ACTIONS_KINDS, type CandidateActionKind } from "../types/legal-discovery.types";
 import {
+  BACKFILL_PANEL_MODES,
+  CANDIDATE_ACTIONS_KINDS,
+  type BackfillPanelMode,
+  type CandidateActionKind,
+} from "../types/legal-discovery.types";
+import {
+  BACKFILL_STALL_AFTER_MS,
   CANDIDATE_ACTIONS,
   EFFECT_STATE_MESSAGE_KEYS,
   FAILURE_CODE_FALLBACK_KEY,
@@ -193,4 +201,51 @@ export function candidateActionsFor(
 export function effectStateLabel(value: unknown): string | null {
   const key = typeof value === "string" ? (EFFECT_STATE_MESSAGE_KEYS as Record<string, MessageKey>)[value] : undefined;
   return key ? resolveAppMessage(key) : null;
+}
+
+/**
+ * Business purpose: Decide how to present the VBPL backfill so an administrator knows whether it is running,
+ * waiting for them, finished or stuck.
+ *
+ * Business rules:
+ * - No state, or a state that never ran, is "not started".
+ * - A RUNNING run with no progress for 30 minutes is "stalled": its worker or command was lost and the
+ *   administrator must resume it.
+ *
+ * Execution flow:
+ * 1. Read the run state and, for RUNNING, compare the last progress time with the clock.
+ *
+ * Failure cases:
+ * - None thrown; an unreadable progress time counts as stalled.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network; the clock comes in as a parameter.
+ */
+export function backfillPanelMode(state: JobState | undefined, now: number = Date.now()): BackfillPanelMode {
+  if (!state || state.runState === null) return BACKFILL_PANEL_MODES.notStarted;
+  if (state.runState === RUN.finished) return BACKFILL_PANEL_MODES.finished;
+  if (state.runState === RUN.stopped) return BACKFILL_PANEL_MODES.stopped;
+  const last = state.progressAt ? Date.parse(state.progressAt) : Number.NaN;
+  return Number.isNaN(last) || now - last > BACKFILL_STALL_AFTER_MS
+    ? BACKFILL_PANEL_MODES.stalled
+    : BACKFILL_PANEL_MODES.running;
+}
+
+/**
+ * Business purpose: Show a count as a number grouped for the administrator's language.
+ *
+ * Business rules:
+ * - Uses the active app locale.
+ *
+ * Execution flow:
+ * 1. Format with Intl.NumberFormat.
+ *
+ * Failure cases:
+ * - None thrown; zero and large counts format like any other number.
+ *
+ * Side effects:
+ * - Pure; reads the active locale only.
+ */
+export function formatDiscoveryCount(value: number): string {
+  return new Intl.NumberFormat(appLocale).format(value);
 }

@@ -123,7 +123,7 @@ type Handler = (url: URL, init: RequestInit | undefined) => { status?: number; b
 
 let activeRoot: Root | null = null;
 let activeContainer: HTMLDivElement | null = null;
-const calls: Array<{ method: string; path: string }> = [];
+const calls: Array<{ method: string; path: string; search: string }> = [];
 
 function stubFetch(handler: Handler) {
   calls.length = 0;
@@ -132,7 +132,7 @@ function stubFetch(handler: Handler) {
     writable: true,
     value: async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost");
-      calls.push({ method: init?.method ?? "GET", path: url.pathname });
+      calls.push({ method: init?.method ?? "GET", path: url.pathname, search: url.search });
       const { status = 200, body } = handler(url, init);
       return { ok: status >= 200 && status < 300, status, json: async () => body };
     },
@@ -485,6 +485,183 @@ describe("LegalDiscoveryPage", () => {
     assert.ok(text().includes(copy.failureCodes.RSS_PARSE_FAILED));
     assert.ok(!text().includes("RSS_PARSE_FAILED"));
     assert.ok(text().includes(copy.sourceStatus.neverRun));
+  });
+
+  describe("VBPL backfill", () => {
+    const backfillState = (over: Record<string, unknown> = {}) => ({
+      source: "VBPL",
+      jobKind: "BACKFILL",
+      cursor: null,
+      lastSuccessAt: null,
+      lastFailureAt: null,
+      lastFailureCode: null,
+      runState: null,
+      progress: null,
+      progressAt: null,
+      ...over,
+    });
+    const progress = {
+      scannedUrls: 2500,
+      gatewayReads: 40,
+      candidatesFound: 12,
+      skippedDocuments: 3,
+      fileIndex: 2,
+    };
+    const statusWith = (state: Record<string, unknown> | null, enabled = true) =>
+      envelope({ items: state ? [state] : [], backfillEnabled: enabled });
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const backfillRoutes = (status: () => unknown, extra: Parameters<typeof route>[0] = {}) =>
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: status() }),
+        ...extra,
+      });
+
+    it("shows nothing about the backfill when the deployment has not enabled it", async () => {
+      stubFetch(backfillRoutes(() => statusWith(null, false)));
+      await renderPage();
+      assert.ok(!text().includes(copy.backfill.title));
+    });
+
+    it("offers to start a backfill that never ran, and starts it", async () => {
+      let state: unknown = statusWith(null);
+      stubFetch(
+        backfillRoutes(() => state, {
+          "POST /api/admin/legal-discovery/backfill/start": () => {
+            state = statusWith(backfillState({ runState: "RUNNING", progress, progressAt: minutesAgo(0) }));
+            return { body: envelope(backfillState({ runState: "RUNNING" })) };
+          },
+        }),
+      );
+      await renderPage();
+      assert.ok(text().includes(copy.backfill.title));
+      await click(buttonExact(copy.backfill.actions.start));
+      assert.ok(calls.some((c) => c.method === "POST" && c.path.endsWith("/backfill/start")));
+      assert.ok(buttonExact(copy.backfill.actions.stop), "the run now offers Stop");
+    });
+
+    it("shows the progress of a running backfill in plain words and stops it on request", async () => {
+      let state: unknown = statusWith(backfillState({ runState: "RUNNING", progress, progressAt: minutesAgo(1) }));
+      stubFetch(
+        backfillRoutes(() => state, {
+          "POST /api/admin/legal-discovery/backfill/stop": () => {
+            state = statusWith(backfillState({ runState: "STOPPED", progress, progressAt: minutesAgo(1) }));
+            return { body: envelope(backfillState({ runState: "STOPPED" })) };
+          },
+        }),
+      );
+      await renderPage();
+      assert.ok(text().includes(copy.backfill.states.running));
+      assert.ok(text().includes("2"), "the file number is shown");
+      assert.ok(text().includes((2500).toLocaleString(appLocale)) || text().includes("2500"));
+      assert.equal(buttonExact(copy.backfill.actions.start), undefined);
+      await click(buttonExact(copy.backfill.actions.stop));
+      assert.ok(calls.some((c) => c.method === "POST" && c.path.endsWith("/backfill/stop")));
+      assert.ok(buttonExact(copy.backfill.actions.resume));
+    });
+
+    it("offers Resume for a stopped backfill and Start again for a finished one", async () => {
+      stubFetch(backfillRoutes(() => statusWith(backfillState({ runState: "STOPPED", cursor: "2:400", progress, progressAt: minutesAgo(5) }))));
+      await renderPage();
+      assert.ok(buttonExact(copy.backfill.actions.resume));
+      assert.ok(text().includes(copy.backfill.states.stopped));
+      await act(async () => activeRoot?.unmount());
+      activeContainer?.remove();
+      stubFetch(backfillRoutes(() => statusWith(backfillState({ runState: "FINISHED", cursor: "4:5000", progress, progressAt: minutesAgo(5) }))));
+      await renderPage();
+      assert.ok(buttonExact(copy.backfill.actions.startAgain));
+      assert.ok(text().includes(copy.backfill.states.finished));
+    });
+
+    it("says a running backfill looks stalled after 30 minutes without progress and offers Resume", async () => {
+      stubFetch(backfillRoutes(() => statusWith(backfillState({ runState: "RUNNING", cursor: "2:400", progress, progressAt: minutesAgo(45) }))));
+      await renderPage();
+      assert.ok(text().includes(copy.backfill.states.stalled));
+      assert.ok(buttonExact(copy.backfill.actions.resume));
+      assert.equal(buttonExact(copy.backfill.actions.stop), undefined);
+    });
+
+    it("explains why a stopped backfill stopped, in words", async () => {
+      stubFetch(
+        backfillRoutes(() =>
+          statusWith(
+            backfillState({
+              runState: "STOPPED",
+              progress,
+              progressAt: minutesAgo(30),
+              lastFailureAt: minutesAgo(20),
+              lastFailureCode: "SITEMAP_SHAPE_CHANGED",
+            }),
+          ),
+        ),
+      );
+      await renderPage();
+      assert.ok(text().includes(copy.failureCodes.SITEMAP_SHAPE_CHANGED));
+      assert.ok(!text().includes("SITEMAP_SHAPE_CHANGED"));
+    });
+
+    it("never prints raw run states or job codes", async () => {
+      stubFetch(backfillRoutes(() => statusWith(backfillState({ runState: "RUNNING", progress, progressAt: minutesAgo(1) }))));
+      await renderPage();
+      for (const raw of ["RUNNING", "STOPPED", "FINISHED", "BACKFILL"]) {
+        assert.ok(!text().includes(raw), `${raw} must not be shown`);
+      }
+    });
+  });
+
+  describe("candidate list paging and source filter", () => {
+    it("shows more candidates by following the next-page cursor, and stops offering it at the end", async () => {
+      const first = candidate({ id: "11111111-1111-4111-8111-111111111111", title: "Luật thứ nhất" });
+      const second = candidate({ id: "22222222-2222-4222-8222-222222222222", title: "Luật thứ hai" });
+      stubFetch(
+        route({
+          "GET /api/admin/legal-discovery/candidates": (url) => ({
+            body: envelope(
+              url.searchParams.get("cursor") === "next-1"
+                ? { items: [second], nextCursor: null }
+                : { items: [first], nextCursor: "next-1" },
+            ),
+          }),
+          "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        }),
+      );
+      await renderPage();
+      assert.ok(text().includes("Luật thứ nhất"));
+      assert.ok(!text().includes("Luật thứ hai"));
+      await click(buttonExact(copy.candidates.showMore));
+      assert.ok(text().includes("Luật thứ nhất") && text().includes("Luật thứ hai"));
+      assert.ok(calls.some((c) => c.search.includes("cursor=next-1")));
+      assert.equal(buttonExact(copy.candidates.showMore), undefined);
+    });
+
+    it("asks only for the chosen source", async () => {
+      stubFetch(
+        route({
+          "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [], nextCursor: null }) }),
+          "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        }),
+      );
+      await renderPage();
+      await click(buttonExact(copy.sources.VBPL));
+      assert.ok(calls.some((c) => c.path.endsWith("/candidates") && c.search.includes("source=VBPL")));
+      await click(buttonExact(copy.filters.allSources));
+      const last = calls.filter((c) => c.path.endsWith("/candidates")).at(-1);
+      assert.ok(last && !last.search.includes("source="));
+    });
+
+    it("explains in words that the library draft is full", async () => {
+      const full = candidate({ status: STATUS.importFailed, failureCode: "LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED" });
+      stubFetch(
+        route({
+          "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [full], nextCursor: null }) }),
+          "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        }),
+      );
+      await renderPage();
+      await click(buttonExact(copy.statuses.IMPORT_FAILED));
+      assert.ok(text().includes(copy.failureCodes.LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED));
+      assert.ok(!text().includes("LEGAL_SOURCE_DOCUMENT_LIMIT_REACHED"));
+    });
   });
 
   it("keeps English and Vietnamese legal discovery copy in step", () => {

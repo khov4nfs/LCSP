@@ -4,9 +4,11 @@ import { useState } from "react";
 import {
   LEGAL_DISCOVERY_ALERT_STATUSES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
+  LEGAL_DISCOVERY_JOB_KINDS,
   type AlertView,
   type CandidateView,
   type LegalDiscoveryCandidateStatus,
+  type LegalDiscoverySource,
 } from "@lcsp/contracts/legal-discovery";
 
 import {
@@ -24,6 +26,8 @@ import {
   useLegalDiscoveryCandidatesQuery,
   useLegalDiscoverySourceStatusQuery,
   usePromoteLegalDiscoveryCandidateMutation,
+  useStartLegalDiscoveryBackfillMutation,
+  useStopLegalDiscoveryBackfillMutation,
 } from "@/lib/api/legal-discovery-queries";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import { resolveAppMessage } from "@/lib/i18n";
@@ -41,7 +45,9 @@ import {
 import { draftVersionLabel } from "../../utils/legal-discovery-display";
 import { AlertRow } from "../molecules/alert-row";
 import { ApproveCandidateDialog } from "../molecules/approve-candidate-dialog";
+import { BackfillPanel } from "../molecules/backfill-panel";
 import { CandidateRow } from "../molecules/candidate-row";
+import { CandidateSourceFilter } from "../molecules/candidate-source-filter";
 import { CandidateStatusFilter } from "../molecules/candidate-status-filter";
 import { SourceStatusStrip } from "../molecules/source-status-strip";
 
@@ -77,12 +83,13 @@ type Tab = (typeof LEGAL_DISCOVERY_TABS)[keyof typeof LEGAL_DISCOVERY_TABS];
 export function LegalDiscoveryPage() {
   const [tab, setTab] = useState<Tab>(LEGAL_DISCOVERY_TABS.candidates);
   const [filter, setFilter] = useState<LegalDiscoveryCandidateStatus>(LEGAL_DISCOVERY_DEFAULT_FILTER);
+  const [source, setSource] = useState<LegalDiscoverySource | null>(null);
   const [approving, setApproving] = useState<CandidateView | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
   const [outcome, setOutcome] = useState<ApprovalOutcome | null>(null);
 
   const sources = useLegalDiscoverySourceStatusQuery();
-  const candidates = useLegalDiscoveryCandidatesQuery(filter);
+  const candidates = useLegalDiscoveryCandidatesQuery(filter, source);
   const alerts = useLegalDiscoveryAlertsQuery(
     LEGAL_DISCOVERY_ALERT_STATUSES.open,
     tab === LEGAL_DISCOVERY_TABS.alerts,
@@ -92,9 +99,17 @@ export function LegalDiscoveryPage() {
   const dismiss = useDismissLegalDiscoveryCandidateMutation();
   const promote = usePromoteLegalDiscoveryCandidateMutation();
   const acknowledge = useAcknowledgeLegalDiscoveryAlertMutation();
+  const startBackfill = useStartLegalDiscoveryBackfillMutation();
+  const stopBackfill = useStopLegalDiscoveryBackfillMutation();
 
   const busy =
     approve.isPending || dismiss.isPending || promote.isPending || acknowledge.isPending;
+  const backfillState = sources.data?.items.find(
+    (item) => item.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill,
+  );
+  const scheduledJobs = (sources.data?.items ?? []).filter(
+    (item) => item.jobKind !== LEGAL_DISCOVERY_JOB_KINDS.backfill,
+  );
   const openDraft = versions.data?.openDraftVersionId
     ? versions.data.items.find((item) => item.id === versions.data?.openDraftVersionId)
     : undefined;
@@ -150,6 +165,22 @@ export function LegalDiscoveryPage() {
   }
 
   /**
+   * Business purpose: Start, resume or stop the VBPL backfill as the administrator chose.
+   * Business rules: The server decides whether the request is allowed; the panel only reports the outcome.
+   * Execution flow: 1. Send the request. 2. Show the failure alert when it is refused.
+   * Failure cases: A refused or failed request shows the localized failure alert and leaves the panel as it was.
+   * Side effects: Sends one backfill control request.
+   */
+  async function controlBackfill(mutation: { mutateAsync: () => Promise<unknown> }) {
+    setActionFailed(false);
+    try {
+      await mutation.mutateAsync();
+    } catch {
+      setActionFailed(true);
+    }
+  }
+
+  /**
    * Business purpose: Mark an update alert as seen.
    * Business rules: Acknowledging only hides the alert; the library is untouched.
    * Execution flow: 1. Send the acknowledgement.
@@ -175,7 +206,16 @@ export function LegalDiscoveryPage() {
         <p className="text-sm text-muted-foreground">{t("pages.legalDiscovery.description")}</p>
       </header>
 
-      <SourceStatusStrip items={sources.data?.items ?? []} />
+      <SourceStatusStrip items={scheduledJobs} />
+
+      {sources.data?.backfillEnabled ? (
+        <BackfillPanel
+          state={backfillState}
+          busy={startBackfill.isPending || stopBackfill.isPending}
+          onStart={() => void controlBackfill(startBackfill)}
+          onStop={() => void controlBackfill(stopBackfill)}
+        />
+      ) : null}
 
       <div role="tablist" className="flex gap-2">
         {[
@@ -196,13 +236,16 @@ export function LegalDiscoveryPage() {
       </div>
 
       {isCandidates ? (
-        <CandidateStatusFilter
-          value={filter}
-          onChange={(status) => {
-            setOutcome(null);
-            setFilter(status);
-          }}
-        />
+        <>
+          <CandidateStatusFilter
+            value={filter}
+            onChange={(status) => {
+              setOutcome(null);
+              setFilter(status);
+            }}
+          />
+          <CandidateSourceFilter value={source} onChange={setSource} />
+        </>
       ) : null}
 
       {outcome ? (
@@ -251,16 +294,30 @@ export function LegalDiscoveryPage() {
           )}
         />
       ) : isCandidates ? (
-        <ul className="flex flex-col gap-3">
-          {(candidates.data?.items ?? []).map((candidate) => (
-            <CandidateRow
-              key={candidate.id}
-              candidate={candidate}
-              busy={busy}
-              onAction={(action, row) => void decide(action, row)}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="flex flex-col gap-3">
+            {(candidates.data?.items ?? []).map((candidate) => (
+              <CandidateRow
+                key={candidate.id}
+                candidate={candidate}
+                busy={busy}
+                onAction={(action, row) => void decide(action, row)}
+              />
+            ))}
+          </ul>
+          {candidates.hasNextPage ? (
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={candidates.isFetchingNextPage}
+                onClick={() => void candidates.fetchNextPage()}
+              >
+                {t("pages.legalDiscovery.candidates.showMore")}
+              </Button>
+            </div>
+          ) : null}
+        </>
       ) : (
         <ul className="flex flex-col gap-3">
           {(alerts.data?.items ?? []).map((alert) => (
