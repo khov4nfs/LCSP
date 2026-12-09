@@ -946,9 +946,11 @@ class OpenHumanRequestArgs(_Args):
 
         Business rules:
         - An option that names its key "id" and has no "value" means that value; labels and wording are unchanged.
+        - A null option list means no options, the natural value for a free-text question.
 
         Execution flow:
-        1. Rename "id" to "value" on each such option.
+        1. Read a null option list as empty.
+        2. Rename "id" to "value" on each such option.
 
         Failure cases:
         - Any other shape is left for schema validation or the API to reject.
@@ -956,6 +958,8 @@ class OpenHumanRequestArgs(_Args):
         Side effects:
         - Pure argument normalization.
         """
+        if choices is None:
+            return []
         if not isinstance(choices, list):
             return choices
         return [
