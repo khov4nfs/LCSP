@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.legal.discovery.adapters.congbao import CongBaoAdapter
+from tools.legal.discovery.adapters.congbao import BASELINE_MANIFEST, CongBaoAdapter
 from tools.legal.discovery.http_client import PoliteHttpClient, SourceRejectedError
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "legal_discovery"
@@ -38,6 +38,28 @@ class FakeClient:
         if isinstance(page, Exception):
             raise page
         return page
+
+
+def test_baseline_checks_manifest_number_against_gazette_properties(monkeypatch, tmp_path) -> None:
+    # The official detail page supplies metadata while the pinned manifest supplies identity.
+    url = "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-428-2026-nd-cp-472057.htm"
+    manifest = tmp_path / BASELINE_MANIFEST.name
+    monkeypatch.setattr("tools.legal.discovery.adapters.congbao.BASELINE_MANIFEST", manifest)
+    manifest.write_text(
+        f'{{"documents":[{{"number":"428-2026-ND-CP","sourcePage":"{url}"}}]}}', encoding="utf-8"
+    )
+    adapter = CongBaoAdapter(FakeClient({url: DETAIL.replace(b"Nguy&#x1EC5;n V&#x10", b"Signer")}))
+    (candidate,) = adapter.discover_baseline()
+    assert candidate.external_id == "472057"
+    assert candidate.title == "Về kinh doanh casino"
+    assert candidate.issued_date == "2026-11-30"
+
+    manifest.write_text(
+        f'{{"documents":[{{"number":"429-2026-ND-CP","sourcePage":"{url}"}}]}}', encoding="utf-8"
+    )
+    with pytest.raises(SourceRejectedError, match="429-2026-ND-CP") as error:
+        adapter.discover_baseline()
+    assert error.value.code == "CONGBAO_BASELINE_NUMBER_MISMATCH"
 
 
 def test_discover_parses_every_item_of_the_recorded_feed() -> None:

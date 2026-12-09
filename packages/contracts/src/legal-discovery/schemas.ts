@@ -60,22 +60,41 @@ export const backfillProgressSchema = backfillBatchProgressSchema.extend({
 });
 export type BackfillProgress = z.infer<typeof backfillProgressSchema>;
 
-export const discoveryPageRequestSchema = z.object({
-  source: sourceSchema,
-  jobKind: jobKindSchema,
-  candidates: z.array(rawCandidateSchema).max(500),
-  nextCursor: z.string().max(500).nullable(),
-  /** Backfill only: totals for this batch. */
-  progress: backfillBatchProgressSchema.optional(),
-  /** Backfill only: true when the last sitemap file has been read to its end. */
-  finished: z.boolean().default(false),
-  /**
-   * Backfill only: the cursor the batch started from (null for the first batch). A page whose starting cursor is
-   * no longer the stored one is stale (a repeat, a late post or an older run): its candidates are kept but the
-   * cursor, totals and the next command are not touched. Omitted by the scheduled jobs.
-   */
-  fromCursor: z.string().max(500).nullable().optional(),
-});
+export const discoveryPageRequestSchema = z
+  .object({
+    source: sourceSchema,
+    jobKind: jobKindSchema,
+    candidates: z.array(rawCandidateSchema).max(500),
+    nextCursor: z.string().max(500).nullable(),
+    /** A verified Gazette baseline page commits its own marker without moving the RSS cursor. */
+    bootstrapCompleted: z.literal(true).optional(),
+    /** Backfill only: totals for this batch. */
+    progress: backfillBatchProgressSchema.optional(),
+    /** Backfill only: true when the last sitemap file has been read to its end. */
+    finished: z.boolean().default(false),
+    /**
+     * Backfill only: the cursor the batch started from (null for the first batch). A page whose starting cursor is
+     * no longer the stored one is stale (a repeat, a late post or an older run): its candidates are kept but the
+     * cursor, totals and the next command are not touched. Omitted by the scheduled jobs.
+     */
+    fromCursor: z.string().max(500).nullable().optional(),
+  })
+  .refine(
+    (page) =>
+      !page.bootstrapCompleted ||
+      (page.source === LEGAL_DISCOVERY_SOURCES.congBao &&
+        page.jobKind === LEGAL_DISCOVERY_JOB_KINDS.discover &&
+        page.nextCursor === null &&
+        page.candidates.length > 0 &&
+        page.candidates.every(
+          (candidate) =>
+            candidate.source === page.source && candidate.passedFilter,
+        )),
+    {
+      path: ["bootstrapCompleted"],
+      message: "Expected a verified Gazette baseline page",
+    },
+  );
 export type DiscoveryPageRequest = z.infer<typeof discoveryPageRequestSchema>;
 
 export const jobFailureRequestSchema = z.object({
@@ -98,6 +117,8 @@ export const jobStateSchema = z.object({
   lastSuccessAt: z.string().nullable(),
   lastFailureAt: z.string().nullable(),
   lastFailureCode: z.string().nullable(),
+  /** Gazette discovery only; absent on older APIs and null while the baseline is pending. */
+  bootstrapCompletedAt: z.string().nullable().optional(),
   /** Backfill only; null for the scheduled jobs. */
   runState: runStateSchema.nullable().default(null),
   progress: backfillProgressSchema.nullable().default(null),

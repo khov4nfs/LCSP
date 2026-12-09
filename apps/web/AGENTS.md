@@ -168,3 +168,11 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - Monitoring verification: baseline the first SSE snapshot and reconnect without replaying packets. Preserve unknown samples and show the source scope for host and container measurements.
 
 - Customer billing verification: wallet available/reserved balances and model usage debits must display credits; VND is reserved for payment orders and transfers. Check both Billing and Usage in the customer browser flow.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

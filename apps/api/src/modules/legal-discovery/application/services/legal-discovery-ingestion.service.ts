@@ -83,6 +83,7 @@ export class LegalDiscoveryIngestionService {
    *   filtered-out candidate becomes reviewable when a later copy passes the relevance filter.
    * - Below-threshold items are stored as FILTERED_OUT so the filter can be tuned and they are not re-scored.
    * - Posting the same page twice changes nothing.
+   * - A Gazette baseline page is persisted once and leaves the RSS date cursor intact.
    * - A backfill page names the cursor its batch started from. The job row is locked first, so two posts of the
    *   same page are handled one after the other, and a page whose starting cursor is no longer the stored one (a
    *   repeat, a late post or a page from an earlier run) is stale: its candidates are kept (saving them is
@@ -108,21 +109,31 @@ export class LegalDiscoveryIngestionService {
     progress?: BackfillBatchProgress;
     finished?: boolean;
     fromCursor?: string | null;
+    bootstrapCompleted?: true;
     correlationId: string;
   }): Promise<{ created: number; merged: number; skipped: number }> {
     return this.prisma.$transaction(async (tx) => {
       const isBackfill = input.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill;
-      if (isBackfill) await lockJobRow(tx, input.source, input.jobKind);
-      const previous = isBackfill
-        ? await tx.legalDiscoveryJobState.findUnique({
-            where: {
-              source_jobKind: {
-                source: toPrismaSource(input.source),
-                jobKind: toPrismaJobKind(input.jobKind),
+      const isGazetteDiscovery =
+        input.source === LEGAL_DISCOVERY_SOURCES.congBao &&
+        input.jobKind === LEGAL_DISCOVERY_JOB_KINDS.discover;
+      const isBootstrap = isGazetteDiscovery && input.bootstrapCompleted;
+      // RSS creates the Gazette job row before bootstrap; the shared row lock serializes its page writers.
+      if (isBackfill || isGazetteDiscovery)
+        await lockJobRow(tx, input.source, input.jobKind);
+      const previous =
+        isBackfill || isBootstrap
+          ? await tx.legalDiscoveryJobState.findUnique({
+              where: {
+                source_jobKind: {
+                  source: toPrismaSource(input.source),
+                  jobKind: toPrismaJobKind(input.jobKind),
+                },
               },
-            },
-          })
-        : null;
+            })
+          : null;
+      if (isBootstrap && previous?.bootstrapCompletedAt)
+        return { created: 0, merged: 0, skipped: input.candidates.length };
       const library = await tx.legalSourceDocument.findMany({
         select: { title: true, documentId: true, sourceUrl: true },
       });
@@ -146,9 +157,15 @@ export class LegalDiscoveryIngestionService {
             jobKind,
             cursor: input.nextCursor,
             lastSuccessAt: now,
+            bootstrapCompletedAt: isBootstrap ? now : undefined,
           },
           // A page that found nothing new keeps the existing cursor.
-          update: { cursor: input.nextCursor ?? undefined, lastSuccessAt: now },
+          // Commit the marker with the reviewed candidates and leave the RSS cursor alone.
+          update: {
+            cursor: isBootstrap ? undefined : (input.nextCursor ?? undefined),
+            lastSuccessAt: now,
+            bootstrapCompletedAt: isBootstrap ? now : undefined,
+          },
         });
       if (isBackfill && !stale)
         await this.backfill.afterPage(tx, {
@@ -384,6 +401,7 @@ export class LegalDiscoveryIngestionService {
    *
    * Business rules:
    * - A job that never ran has an empty state (no cursor), meaning "start from the beginning".
+   * - The Gazette worker receives a separate marker so an existing RSS cursor does not skip baseline discovery.
    *
    * Execution flow:
    * 1. Read the job-state row and map it to the contract shape, defaulting to an empty state.
@@ -407,6 +425,15 @@ export class LegalDiscoveryIngestionService {
       },
     });
     const state = toJobState(source, jobKind, row);
+    if (
+      source === LEGAL_DISCOVERY_SOURCES.congBao &&
+      jobKind === LEGAL_DISCOVERY_JOB_KINDS.discover
+    ) {
+      return {
+        ...state,
+        bootstrapCompletedAt: row?.bootstrapCompletedAt?.toISOString() ?? null,
+      };
+    }
     // A deployment that switched the backfill off must not keep a scan going: the worker sees it as stopped.
     return jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill &&
       state.runState === LEGAL_DISCOVERY_RUN_STATES.running &&

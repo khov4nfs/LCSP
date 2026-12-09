@@ -128,6 +128,12 @@ the outbox idempotency key. The worker is polite: HTTPS only, per-source host al
 two seconds, exponential backoff, bounded response size, no redirects. The written terms of use of both sites
 were not reviewed during implementation and must be checked before enabling discovery in production.
 
+**Initial Gazette baseline.** After the RSS page is saved, the worker checks whether the nine entries from
+`deepagents/evals/corpora/vn-cong-bao-v1/manifest.json` have already been handled. It verifies each number against
+its official detail page and submits the confirmed entries for administrator review regardless of keyword score.
+Candidates and the completion marker are saved together. A failed baseline is retried by a later discovery run,
+while the RSS cursor is preserved. This also runs once on existing installations with a saved RSS cursor.
+
 ### VBPL backfill and import (LCSP-446)
 
 Design: `docs/superpowers/specs/2026-12-09-vbpl-backfill-design.md`. A one-time, administrator-started scan of
