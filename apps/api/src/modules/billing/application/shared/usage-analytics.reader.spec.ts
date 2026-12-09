@@ -295,7 +295,9 @@ it("configures a 15s interactive transaction timeout for remote DB analytics rea
     (action: (value: typeof tx) => unknown, _options?: unknown) =>
       Promise.resolve(action(tx)),
   );
-  await new UsageAnalyticsReader({ $transaction } as unknown as PrismaService).read({
+  await new UsageAnalyticsReader({
+    $transaction,
+  } as unknown as PrismaService).read({
     page: 1,
     pageSize: 20,
   });
