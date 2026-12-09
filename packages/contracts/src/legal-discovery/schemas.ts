@@ -56,6 +56,12 @@ export const jobFailureRequestSchema = z.object({
 });
 export type JobFailureRequest = z.infer<typeof jobFailureRequestSchema>;
 
+export const jobSuccessRequestSchema = z.object({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+});
+export type JobSuccessRequest = z.infer<typeof jobSuccessRequestSchema>;
+
 export const jobStateSchema = z.object({
   source: sourceSchema,
   jobKind: jobKindSchema,

@@ -31,6 +31,7 @@ function build() {
       .fn<AsyncFn>()
       .mockResolvedValue({ created: 1, merged: 0, skipped: 0 }),
     recordFailure: jest.fn<AsyncFn>().mockResolvedValue(undefined),
+    recordSuccess: jest.fn<AsyncFn>().mockResolvedValue(undefined),
     listLibraryDocumentsForCheck: jest
       .fn<AsyncFn>()
       .mockResolvedValue({ items: [] }),
@@ -69,11 +70,12 @@ describe("LegalDiscoveryWorkerController", () => {
         [RequestMethod.GET, "job-state"],
         [RequestMethod.POST, "pages"],
         [RequestMethod.POST, "failures"],
+        [RequestMethod.POST, "successes"],
         [RequestMethod.GET, "library-documents"],
         [RequestMethod.POST, "observations"],
       ]),
     );
-    expect(routes).toHaveLength(5);
+    expect(routes).toHaveLength(6);
   });
 
   it("returns the job state in the success envelope", async () => {
@@ -113,6 +115,16 @@ describe("LegalDiscoveryWorkerController", () => {
     };
     expect(await controller.failure(body)).toEqual({ ok: true, data: {} });
     expect(ingestion.recordFailure).toHaveBeenCalledWith(body);
+  });
+
+  it("records a success and acknowledges with an empty object", async () => {
+    const { controller, ingestion } = build();
+    const body = {
+      source: LEGAL_DISCOVERY_SOURCES.vbpl,
+      jobKind: LEGAL_DISCOVERY_JOB_KINDS.checkLibrary,
+    };
+    expect(await controller.success(body)).toEqual({ ok: true, data: {} });
+    expect(ingestion.recordSuccess).toHaveBeenCalledWith(body);
   });
 
   it("lists library documents for the requested source", async () => {

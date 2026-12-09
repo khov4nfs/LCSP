@@ -270,6 +270,7 @@
   "POST /internal/legal-discovery/failures",
   "POST /internal/legal-discovery/observations",
   "POST /internal/legal-discovery/pages",
+  "POST /internal/legal-discovery/successes",
   "POST /internal/legal-rule-preparation/claim",
   "POST /internal/legal-rule-preparation/complete",
   "POST /internal/legal-rule-preparation/instructions",

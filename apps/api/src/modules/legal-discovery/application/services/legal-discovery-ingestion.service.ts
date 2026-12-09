@@ -293,6 +293,36 @@ export class LegalDiscoveryIngestionService {
   }
 
   /**
+   * Business purpose: Let administrators see that a job ran and found nothing to report (for example a library
+   * check where every document is unchanged), so a quiet healthy source is not mistaken for a stalled one.
+   *
+   * Business rules:
+   * - A success never moves the cursor and never clears the last failure, which stays visible as history.
+   *
+   * Execution flow:
+   * 1. Upsert the job state with the current time as last success.
+   *
+   * Failure cases:
+   * - Database errors propagate to the worker, which logs and ignores them.
+   *
+   * Side effects:
+   * - Writes one job-state row.
+   */
+  async recordSuccess(input: {
+    source: LegalDiscoverySource;
+    jobKind: LegalDiscoveryJobKind;
+  }): Promise<void> {
+    const source = toPrismaSource(input.source);
+    const jobKind = toPrismaJobKind(input.jobKind);
+    const now = new Date();
+    await this.prisma.legalDiscoveryJobState.upsert({
+      where: { source_jobKind: { source, jobKind } },
+      create: { source, jobKind, lastSuccessAt: now },
+      update: { lastSuccessAt: now },
+    });
+  }
+
+  /**
    * Business purpose: Tell the worker where its job should resume, and let the admin page show source health.
    *
    * Business rules:

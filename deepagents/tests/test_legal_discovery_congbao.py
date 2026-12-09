@@ -142,3 +142,22 @@ def test_check_update_is_unsupported_because_the_site_shows_no_effect_status() -
     with pytest.raises(SourceRejectedError) as raised:
         CongBaoAdapter(FakeClient({})).check_update("https://congbao.chinhphu.vn/van-ban/x-1.htm")
     assert raised.value.code == "CONGBAO_CHECK_UNSUPPORTED"
+
+
+def test_discover_raises_rss_shape_changed_when_the_xml_is_not_an_rss_feed() -> None:
+    body = b"<html><body><channel><item><link>x</link></item></channel></body></html>"
+    with pytest.raises(SourceRejectedError) as raised:
+        CongBaoAdapter(FakeClient({RSS_URL: body})).discover(None)
+    assert raised.value.code == "RSS_SHAPE_CHANGED"
+
+
+def test_discover_raises_rss_shape_changed_when_items_exist_but_none_can_be_read() -> None:
+    body = b"<rss><channel><item><title>x</title></item><item><link>https://congbao.chinhphu.vn/other</link></item></channel></rss>"
+    with pytest.raises(SourceRejectedError) as raised:
+        CongBaoAdapter(FakeClient({RSS_URL: body})).discover(None)
+    assert raised.value.code == "RSS_SHAPE_CHANGED"
+
+
+def test_discover_accepts_a_feed_with_no_items_as_a_quiet_day() -> None:
+    page = CongBaoAdapter(FakeClient({RSS_URL: b"<rss><channel></channel></rss>"})).discover("2026-12-01")
+    assert page.candidates == () and page.next_cursor == "2026-12-01"

@@ -65,7 +65,9 @@ class CongBaoAdapter:
         4. Return the candidates and the newest publication date as the next cursor.
 
         Failure cases:
-        - SourceRejectedError RSS_PARSE_FAILED when the body is not valid RSS XML; client errors (host, size,
+        - SourceRejectedError RSS_PARSE_FAILED when the body is not valid RSS XML, and RSS_SHAPE_CHANGED when it is
+          not an RSS document with a channel or when items exist but none can be read (the layout changed and a
+          silent empty result would hide it); an empty channel is a quiet day. Client errors (host, size,
           content type, unavailable source) propagate unchanged and the caller keeps the old cursor.
 
         Side effects:
@@ -77,12 +79,18 @@ class CongBaoAdapter:
         except (ParseError, DefusedXmlException) as exc:
             raise SourceRejectedError("RSS_PARSE_FAILED", "Công báo feed is not valid XML") from exc
 
+        if root.tag != "rss" or root.find("channel") is None:
+            raise SourceRejectedError("RSS_SHAPE_CHANGED", "Công báo feed is not an RSS document with a channel")
+
         candidates: list[RawCandidate] = []
         newest = cursor
-        for item in root.iterfind("./channel/item"):
+        items = root.findall("./channel/item")
+        readable = 0
+        for item in items:
             candidate = self._read_item(item)
             if candidate is None:
                 continue
+            readable += 1
             published = candidate.issued_date
             if cursor and published and published < cursor:
                 continue
@@ -91,6 +99,8 @@ class CongBaoAdapter:
             candidates.append(candidate)
             if published and (newest is None or published > newest):
                 newest = published
+        if items and readable == 0:
+            raise SourceRejectedError("RSS_SHAPE_CHANGED", "No Công báo feed item could be read; the feed layout changed")
         return DiscoveryPage(candidates=tuple(candidates), next_cursor=newest)
 
     def check_update(self, document_ref: str) -> UpdateObservation:

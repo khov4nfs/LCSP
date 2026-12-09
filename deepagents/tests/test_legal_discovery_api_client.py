@@ -53,6 +53,13 @@ def test_post_discovery_failure_and_observation_use_their_own_paths(client) -> N
     ]
 
 
+def test_post_discovery_success_uses_its_own_path(client) -> None:
+    with patch(f"{HTTPX}.post", return_value=ok({})) as post:
+        client.post_discovery_success({"source": "VBPL", "jobKind": "CHECK_LIBRARY"})
+    assert post.call_args.args[0] == "http://testserver/internal/legal-discovery/successes"
+    assert post.call_args.kwargs["json"] == {"source": "VBPL", "jobKind": "CHECK_LIBRARY"}
+
+
 def test_list_library_documents_for_check_unwraps_the_items(client) -> None:
     items = [{"documentId": "doc", "sourceUrl": "https://vbpl.vn/van-ban/chi-tiet/x--1", "sourceEffectStatus": "Còn hiệu lực", "source": "VBPL"}]
     with patch(f"{HTTPX}.get", return_value=ok({"items": items})) as get:

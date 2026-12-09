@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable
 
 from structlog import get_logger
 
 from tools.common.capabilities.agent_runtime.boundary import AgentBoundaryBase, NonRetryableAgentBoundaryError
-from tools.common.capabilities.platform.api_client import WorkerApiClient
+from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.legal.discovery.adapters.base import LegalSourceAdapter
 from tools.legal.discovery.factory import SOURCE_SETTINGS, build_adapter
 from tools.legal.discovery.http_client import SourceError, SourceRejectedError, SourceUnavailableError
@@ -22,6 +23,16 @@ LEGAL_DISCOVERY_BOUNDARY_SOURCE = "lcsp.legal-discovery.v1"
 JOB_DISCOVER = "DISCOVER"
 JOB_CHECK_LIBRARY = "CHECK_LIBRARY"
 RELEVANCE_CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "legal_discovery_relevance.json"
+
+FAILURE_API_REJECTED = "API_REJECTED"
+FAILURE_API_UNAVAILABLE = "API_UNAVAILABLE"
+# Limits the API contract enforces on a posted candidate; anything beyond them would reject the whole page.
+MAX_TITLE = 2000
+MAX_NUMBER = 200
+MAX_EXTERNAL_ID = 200
+MAX_TYPE = 200
+MAX_ISSUER = 300
+MAX_URL = 2048
 
 STATUS_COMPLETED = "COMPLETED"
 STATUS_FAILED = "FAILED"
@@ -59,6 +70,8 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         - A transient source outage records a failure for the job and ends the run; the next scheduled tick
           retries, so an outage does not dead-letter the message. A policy or shape violation records the failure
           and fails loudly, because retrying cannot fix it.
+        - The same split applies when the API refuses the worker's call: a 4xx (API_REJECTED) cannot be fixed by
+          retrying, while an unreachable or failing API (API_UNAVAILABLE) is retried at the next tick.
 
         Execution flow:
         1. Validate the command and build the adapter for its source.
@@ -69,8 +82,9 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         4. On a source failure, post the failure code for the job.
 
         Failure cases:
-        - NonRetryableAgentBoundaryError for an invalid command or a rejected source response (failure recorded
-          first); a transient SourceUnavailableError returns a FAILED result with the failure code.
+        - NonRetryableAgentBoundaryError for an invalid command, a rejected source response or an API 4xx (failure
+          recorded first); a transient SourceUnavailableError or an API outage returns a FAILED result with the
+          failure code.
 
         Side effects:
         - Outbound reads from the official source and authenticated API writes (candidates, cursor, failures,
@@ -89,6 +103,13 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         except SourceRejectedError as exc:
             self._record_failure(source, job_kind, exc.code)
             raise NonRetryableAgentBoundaryError(f"legal discovery rejected {source}/{job_kind}: {exc.code}") from exc
+        except WorkerCallbackError as exc:
+            if exc.status_code is not None and 400 <= exc.status_code < 500:
+                self._record_failure(source, job_kind, FAILURE_API_REJECTED)
+                raise NonRetryableAgentBoundaryError(f"legal discovery API rejected {source}/{job_kind}") from exc
+            self._record_failure(source, job_kind, FAILURE_API_UNAVAILABLE)
+            logger.warning("LEGAL_DISCOVERY_API_UNAVAILABLE", source=source, jobKind=job_kind, correlationId=correlationId)
+            return {"status": STATUS_FAILED, "source": source, "jobKind": job_kind, "failureCode": FAILURE_API_UNAVAILABLE}
 
     def _read_command(self, message: dict[str, Any]) -> tuple[str, str]:
         """Business purpose: Accept only commands for the two supported sources and job kinds.
@@ -137,12 +158,60 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         payload = {
             "source": source,
             "jobKind": JOB_DISCOVER,
-            "candidates": [self._candidate_payload(candidate) for candidate in page.candidates],
+            "candidates": self._postable_candidates(page.candidates, correlation_id),
             "nextCursor": page.next_cursor,
         }
         saved = self._api.post_discovery_page(payload)
-        logger.info("LEGAL_DISCOVERY_PAGE_POSTED", source=source, count=len(page.candidates), correlationId=correlation_id)
-        return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_DISCOVER, "candidates": len(page.candidates), "saved": saved}
+        logger.info("LEGAL_DISCOVERY_PAGE_POSTED", source=source, count=len(payload["candidates"]), correlationId=correlation_id)
+        return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_DISCOVER, "candidates": len(payload["candidates"]), "saved": saved}
+
+    def _postable_candidates(self, candidates: tuple[RawCandidate, ...], correlation_id: str) -> list[dict[str, Any]]:
+        """Business purpose: Make sure one malformed item from an official source can never block the whole page,
+        and with it the cursor, from being saved.
+
+        Business rules:
+        - An over-long title is trimmed and an over-long number, type or issuer is dropped, since they only help
+          matching and display.
+        - An item without an https link, with an over-long link or external id, or without a title cannot be
+          stored or reviewed, so it is skipped and logged instead of rejecting the page.
+
+        Execution flow:
+        1. Normalize each candidate; log and skip those that cannot be stored.
+        2. Score the rest and build their payloads.
+
+        Failure cases:
+        - None raised; unstorable candidates are skipped with a warning.
+
+        Side effects:
+        - Logs one warning per skipped candidate; otherwise pure.
+        """
+        payloads: list[dict[str, Any]] = []
+        for candidate in candidates:
+            title = (candidate.title or "").strip()[:MAX_TITLE]
+            if (
+                not title
+                or not candidate.external_id
+                or len(candidate.external_id) > MAX_EXTERNAL_ID
+                or not candidate.source_url.startswith("https://")
+                or len(candidate.source_url) > MAX_URL
+            ):
+                logger.warning("LEGAL_DISCOVERY_CANDIDATE_SKIPPED", source=candidate.source, externalId=candidate.external_id[:50], correlationId=correlation_id)
+                continue
+            number = candidate.document_number
+            issuer = candidate.issuing_body
+            kind = candidate.document_type
+            payloads.append(
+                self._candidate_payload(
+                    replace(
+                        candidate,
+                        title=title,
+                        document_number=number if number and len(number) <= MAX_NUMBER else None,
+                        document_type=kind if kind and len(kind) <= MAX_TYPE else None,
+                        issuing_body=issuer if issuer and len(issuer) <= MAX_ISSUER else None,
+                    )
+                )
+            )
+        return payloads
 
     def _candidate_payload(self, candidate: RawCandidate) -> dict[str, Any]:
         """Business purpose: Attach the relevance verdict to a candidate in the shape the API contract expects.
@@ -182,11 +251,13 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         Business rules:
         - Only documents of this source are checked; one document failing never blocks the others.
         - If every checked document fails the job is recorded as failed, so a dead source is visible.
+        - A run that checked at least one document, or had nothing to check, is recorded as a success so a quiet
+          healthy source is not mistaken for a stalled one.
 
         Execution flow:
         1. List the source's library documents from the API.
         2. For each, read its current official state and post an observation.
-        3. Count checked and skipped documents; record a failure when nothing could be checked.
+        3. Count checked and skipped documents; record a failure when nothing could be checked, otherwise a success.
 
         Failure cases:
         - Per-document source errors are skipped; a failed listing propagates to `handle`.
@@ -217,7 +288,28 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         if documents and checked == 0:
             self._record_failure(source, JOB_CHECK_LIBRARY, last_code)
             return {"status": STATUS_FAILED, "source": source, "jobKind": JOB_CHECK_LIBRARY, "failureCode": last_code, "checked": 0, "skipped": skipped}
+        self._record_success(source, JOB_CHECK_LIBRARY)
         return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_CHECK_LIBRARY, "checked": checked, "skipped": skipped}
+
+    def _record_success(self, source: str, job_kind: str) -> None:
+        """Business purpose: Let administrators see that a job ran to the end even though it produced no page.
+
+        Business rules:
+        - A success moves only the last-success time; the job cursor is untouched.
+
+        Execution flow:
+        1. Post the source and job kind to the API.
+
+        Failure cases:
+        - An API error is logged and swallowed because the run's real work already finished.
+
+        Side effects:
+        - One authenticated API write.
+        """
+        try:
+            self._api.post_discovery_success({"source": source, "jobKind": job_kind})
+        except Exception:  # noqa: BLE001 - the checks already happened; a missing timestamp must not fail the run
+            logger.exception("LEGAL_DISCOVERY_SUCCESS_NOT_RECORDED", source=source, jobKind=job_kind)
 
     def _record_failure(self, source: str, job_kind: str, failure_code: str) -> None:
         """Business purpose: Let administrators see which source last failed and why, without moving its cursor.

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from tools.common.capabilities.agent_runtime.boundary import NonRetryableAgentBoundaryError
 from tools.common.capabilities.agent_runtime.rabbitmq_consumer import boundary_bindings
 from tools.legal.discovery.boundary import LEGAL_DISCOVERY_RUN_COMMAND, LegalDiscoveryBoundary
@@ -171,3 +172,73 @@ def test_boundary_is_bound_to_the_discovery_command_and_queue() -> None:
     bindings = {binding.boundary_name: binding for binding in boundary_bindings()}
     assert bindings["legal_discovery_requested"].source_event == "cron.legal-discovery.run.v1"
     assert bindings["legal_discovery_requested"].retry_delays_seconds == (60.0, 300.0, 1800.0)
+
+
+VBPL_DOC = {"documentId": "doc-a", "sourceUrl": "https://vbpl.vn/van-ban/chi-tiet/a--111", "sourceEffectStatus": "Còn hiệu lực", "source": "VBPL"}
+CHECK_MESSAGE = {"source": "VBPL", "jobKind": "CHECK_LIBRARY"}
+
+
+def vbpl_adapter(observations: dict) -> FakeAdapter:
+    adapter = FakeAdapter(observations=observations)
+    adapter.source = "VBPL"
+    return adapter
+
+
+def test_check_library_records_a_success_when_documents_were_checked() -> None:
+    api = MagicMock()
+    api.list_library_documents_for_check.return_value = [VBPL_DOC]
+    adapter = vbpl_adapter({VBPL_DOC["sourceUrl"]: UpdateObservation("ignored", "Còn hiệu lực", HEX)})
+    make_boundary(adapter, api).handle(CHECK_MESSAGE, "corr-s1")
+    api.post_discovery_success.assert_called_once_with({"source": "VBPL", "jobKind": "CHECK_LIBRARY"})
+
+
+def test_check_library_records_a_success_when_the_library_has_nothing_to_check() -> None:
+    api = MagicMock()
+    api.list_library_documents_for_check.return_value = []
+    make_boundary(vbpl_adapter({}), api).handle(CHECK_MESSAGE, "corr-s2")
+    api.post_discovery_success.assert_called_once()
+
+
+def test_check_library_records_no_success_when_every_check_failed() -> None:
+    api = MagicMock()
+    api.list_library_documents_for_check.return_value = [VBPL_DOC]
+    adapter = vbpl_adapter({VBPL_DOC["sourceUrl"]: SourceUnavailableError("SOURCE_UNAVAILABLE")})
+    make_boundary(adapter, api).handle(CHECK_MESSAGE, "corr-s3")
+    api.post_discovery_success.assert_not_called()
+
+
+def test_discover_trims_an_overlong_title_and_drops_an_overlong_number() -> None:
+    api = api_with_state()
+    long_candidate = RawCandidate("CONG_BAO", "1", "9" * 201, "Luật " + "x" * 2500, "Luật", None, "2026-12-01", None, "https://congbao.chinhphu.vn/van-ban/a-1.htm")
+    make_boundary(FakeAdapter(DiscoveryPage((long_candidate,), "2026-12-01")), api).handle(discover_message(), "corr-n1")
+    posted = api.post_discovery_page.call_args.args[0]["candidates"][0]
+    assert len(posted["title"]) == 2000
+    assert posted["documentNumber"] is None
+
+
+def test_discover_skips_candidates_the_api_would_reject_and_still_posts_the_rest() -> None:
+    api = api_with_state()
+    good = raw("1", "Luật Trí tuệ nhân tạo", document_type="Luật")
+    http_url = RawCandidate("CONG_BAO", "2", None, "Luật A", "Luật", None, None, None, "http://congbao.chinhphu.vn/van-ban/a-2.htm")
+    long_id = RawCandidate("CONG_BAO", "7" * 201, None, "Luật B", "Luật", None, None, None, "https://congbao.chinhphu.vn/van-ban/b-3.htm")
+    make_boundary(FakeAdapter(DiscoveryPage((good, http_url, long_id), "2026-12-01")), api).handle(discover_message(), "corr-n2")
+    posted = api.post_discovery_page.call_args.args[0]["candidates"]
+    assert [item["externalId"] for item in posted] == ["1"]
+
+
+def test_a_rejected_api_callback_records_api_rejected_and_fails_loudly() -> None:
+    api = api_with_state()
+    api.post_discovery_page.side_effect = WorkerCallbackError("rejected", status_code=422)
+    adapter = FakeAdapter(DiscoveryPage((raw("1", "Luật Trí tuệ nhân tạo", document_type="Luật"),), "2026-12-01"))
+    with pytest.raises(NonRetryableAgentBoundaryError):
+        make_boundary(adapter, api).handle(discover_message(), "corr-c1")
+    api.post_discovery_failure.assert_called_once_with({"source": "CONG_BAO", "jobKind": "DISCOVER", "failureCode": "API_REJECTED"})
+
+
+def test_an_unavailable_api_records_api_unavailable_and_retries_on_the_next_tick() -> None:
+    api = api_with_state()
+    api.post_discovery_page.side_effect = WorkerCallbackError("down")
+    adapter = FakeAdapter(DiscoveryPage((raw("1", "Luật Trí tuệ nhân tạo", document_type="Luật"),), "2026-12-01"))
+    result = make_boundary(adapter, api).handle(discover_message(), "corr-c2")
+    assert result["status"] == "FAILED" and result["failureCode"] == "API_UNAVAILABLE"
+    api.post_discovery_failure.assert_called_once_with({"source": "CONG_BAO", "jobKind": "DISCOVER", "failureCode": "API_UNAVAILABLE"})

@@ -311,6 +311,36 @@ const keyOf = (number: string) =>
       expect(after.lastFailureAt).not.toBeNull();
     });
 
+    it("recordSuccess stamps the last success without moving the cursor", async () => {
+      await page([candidate()], "2026-12-01");
+      const before = await service.getJobState(SOURCE, DISCOVER);
+      await service.recordFailure({
+        source: SOURCE,
+        jobKind: DISCOVER,
+        failureCode: "SOURCE_UNAVAILABLE",
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await service.recordSuccess({ source: SOURCE, jobKind: DISCOVER });
+      const after = await service.getJobState(SOURCE, DISCOVER);
+      expect(after.cursor).toBe(before.cursor);
+      expect(Date.parse(after.lastSuccessAt ?? "")).toBeGreaterThan(
+        Date.parse(before.lastSuccessAt ?? ""),
+      );
+    });
+
+    it("recordSuccess creates the state for a job that never ran", async () => {
+      await service.recordSuccess({
+        source: LEGAL_DISCOVERY_SOURCES.vbpl,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.checkLibrary,
+      });
+      const state = await service.getJobState(
+        LEGAL_DISCOVERY_SOURCES.vbpl,
+        LEGAL_DISCOVERY_JOB_KINDS.checkLibrary,
+      );
+      expect(state.cursor).toBeNull();
+      expect(state.lastSuccessAt).not.toBeNull();
+    });
+
     it("getJobState returns an empty state for a job that never ran", async () => {
       expect(
         await service.getJobState(

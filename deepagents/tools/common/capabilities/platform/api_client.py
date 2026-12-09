@@ -791,6 +791,29 @@ class WorkerApiClient:
             raise WorkerCallbackError("Legal discovery failure response was invalid.")
         return data
 
+    def post_discovery_success(self, payload: dict) -> dict:
+        """Record that a discovery job finished, even when it had nothing to report.
+
+        Business purpose: Show administrators that a quiet source is healthy rather than stalled.
+
+        Business rules:
+        - A success moves only the last-success time; it never changes the job cursor or clears the failure.
+
+        Execution flow:
+        1. Post the source and job kind.
+        2. Return the acknowledgement.
+
+        Failure cases:
+        - Raises WorkerCallbackError on permanent failure or a malformed response.
+
+        Side effects:
+        - One authenticated internal API write updating the job's last-success time.
+        """
+        data = self._post_with_retry("/internal/legal-discovery/successes", payload, redact=False)
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Legal discovery success response was invalid.")
+        return data
+
     def list_library_documents_for_check(self, source: str) -> list[dict]:
         """List active-library documents that cite the given official source.
 

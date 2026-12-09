@@ -16,11 +16,13 @@ import {
   discoveryPageRequestSchema,
   jobFailureRequestSchema,
   jobStateQuerySchema,
+  jobSuccessRequestSchema,
   libraryDocumentsQuerySchema,
   observationRequestSchema,
   type DiscoveryPageRequest,
   type JobFailureRequest,
   type JobStateQuery,
+  type JobSuccessRequest,
   type LibraryDocumentsQuery,
   type ObservationRequest,
 } from "@lcsp/contracts/legal-discovery";
@@ -82,6 +84,16 @@ export class LegalDiscoveryWorkerController {
     @Body(validated(jobFailureRequestSchema)) body: JobFailureRequest,
   ) {
     await this.ingestion.recordFailure(body);
+    return resultEnvelope({});
+  }
+
+  /** The worker reports that a job finished without anything to record; the cursor does not move. */
+  @Post("successes")
+  @HttpCode(HttpStatus.OK)
+  async success(
+    @Body(validated(jobSuccessRequestSchema)) body: JobSuccessRequest,
+  ) {
+    await this.ingestion.recordSuccess(body);
     return resultEnvelope({});
   }
 
