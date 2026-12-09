@@ -1167,7 +1167,7 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
 
     Execution flow:
     1. Parse reported validation failure codes and items from the error metadata.
-    2. Construct specific hints for known domain validator rejections or default to context reload.
+    2. Construct specific hints for known domain validator rejections or default to correcting the named arguments.
     3. Return the standard structured failure envelope.
 
     Failure cases:
@@ -1179,7 +1179,7 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
     failures = [
         item for item in str(error.meta.get("failures", "")).split(",") if item
     ]
-    hint = "Call get_assessment_context to reload server state, then correct and resubmit."
+    hint = "Read the error code and requiredAction, correct the arguments it names and resubmit; fetch context again only when the error reports a stale snapshot, revision or pin."
     if any("SEARCH_COVERAGE_INCOMPLETE" in f for f in failures):
         hint = (
             "Evidence is rejected with SEARCH_COVERAGE_INCOMPLETE because knownGaps was not empty or queries were truncated. "
@@ -2222,10 +2222,10 @@ def build_root_tools(
 
     def get_assessment_context() -> dict[str, Any]:
         """Business purpose:
-        Reload the accepted assessment state and source-view limits before continuing an investigation.
+        Load the accepted assessment state and source-view limits once at the start; call again only when a tool reports a stale snapshot or the newest customer answer is needed.
 
         Business rules:
-        - Case pins, coverage, facts and evidence come from the API, not the model's memory.
+        - Case pins, coverage, facts and evidence come from the API; once loaded, the IDs in it are the auditor's working context and the harness validates every one it submits.
         - Preserve each fact's authority so evidence-derived claims remain distinguishable from human-provided context.
         - Runtime source metadata must match those pins; incomplete visibility cannot establish absence.
         - Repository discovery is a bounded non-authoritative priority view; absence or gaps never prove that behavior is absent.

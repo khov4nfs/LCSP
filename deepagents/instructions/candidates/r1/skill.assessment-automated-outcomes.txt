@@ -10,7 +10,7 @@ Selected rules implicate observed automatic decisions or consequential results.
 - Inspect alternate configurations, disabled feature flags, bypasses, dead branches, test-only stubs and error handling.
 - Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.
 - Report causal paths, source ranges, contradicting evidence and external unknowns.
-- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates and contradictions with pointers to pinned sources; never promote summary notes into evidence.
+- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates, stated assumptions and contradictions with pointers to pinned sources; never promote summary notes into evidence.
 
 ## Non-authority
 Automated behavior or non-authoritative search hints do not themselves establish regulated status or noncompliance.
@@ -20,4 +20,4 @@ Use reachable behavior, affected data/rights, potential consequences and verifie
 
 
 ## Autonomous Evidence-First Rule
-- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository or to confirm evidence-backed conclusions.
+- Exhaust repository code, configuration, accepted facts, and counterevidence before considering HITL. Never ask the user for technical controls observable in the repository, to confirm evidence-backed conclusions, or to classify the system, judge impact or decide applicability: infer these from indicators and state the assumption.

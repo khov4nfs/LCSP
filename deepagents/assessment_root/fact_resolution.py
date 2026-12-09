@@ -734,6 +734,34 @@ _AUDIT_JUDGMENT_QUESTION = re.compile(
     re.IGNORECASE,
 )
 
+# shortcut: catches opinion-seeking, role/scope-classifying and confirm-my-conclusion phrasings; extend with reviewed false negatives.
+_JUDGMENT_ELICITING_QUESTION = re.compile(
+    r"\bdo you (?:consider|believe|think|regard|deem|classify|categori[sz]e)\b"
+    r"|\bin your (?:opinion|view|judg(?:e)?ment|assessment|estimation)\b"
+    r"|\bwould you (?:classify|consider|categori[sz]e|rate|deem)\b"
+    r"|\bdo you agree\b"
+    r"|\bplease confirm (?:that )?(?:the |this |your )?(?:ai )?"
+    r"(?:system|rule|obligation|conclusion|assessment|finding|classification|risk)\b"
+    r"|\b(?:is|are) (?:this|the|your) (?:ai )?(?:system|use case|use|deployment|application|service|activity) "
+    r"(?:considered|regarded|deemed|classified|categori[sz]ed|designated|treated) (?:as|to be)\b"
+    r"|\bdoes (?:this|the|your) (?:ai )?(?:system|use case|application|service) "
+    r"(?:qualify|fall (?:within|under)|count as|constitute)\b"
+    r"|\b(?:is|are) (?:this|the|your) (?:ai )?(?:system|use|deployment|application|service|activity) "
+    r"(?:subject to|covered by|regulated by|governed by|within the scope of)\b"
+    r"|\b(?:are|is) (?:you|your (?:organi[sz]ation|company|team|business|entity))(?: an?| the)? "
+    r"[^?.]{0,60}\b(?:under|within(?: the (?:meaning|definition|scope) of)?|according to|pursuant to|as defined (?:by|in)) (?:the )?"
+    r"(?:law|act|regulation|decree|decision|statute|legislation)\b"
+    r"|\b(?:high|medium|low|unacceptable)[- ]risk (?:ai )?(?:system|category|class|tier|level)\b"
+    r"|\btheo (?:bạn|quý (?:vị|công ty)|anh|chị)\b"
+    r"|\b(?:bạn|công ty|tổ chức) có (?:cho rằng|cho là|coi|xem|nhận định|đánh giá|phân loại)\b"
+    r"|\bbạn có đồng ý\b"
+    r"|\bxác nhận (?:rằng )?(?:kết luận|đánh giá|phân loại|mức rủi ro)\b"
+    r"|\b(?:hệ thống|ứng dụng|dịch vụ) (?:này |của bạn )?(?:có |được )?(?:thuộc|nằm trong|rơi vào) (?:phạm vi|diện|nhóm)\b"
+    r"|\b(?:bạn|công ty|tổ chức) (?:có phải là|là) [^?.]{0,60}\b"
+    r"(?:theo|căn cứ|trong phạm vi|được định nghĩa (?:bởi|trong)) (?:luật|nghị định|quy định|thông tư|pháp luật)\b",
+    re.IGNORECASE,
+)
+
 # shortcut: counts copied words, so a fully paraphrased legal test passes; add the reviewed example above.
 _RESTATED_LAW_WORDS = 8
 
@@ -819,8 +847,11 @@ def evaluate_hitl_necessity(
         )
 
     # Check the customer question alone: the legal anchor may legitimately name a risk class.
-    if _AUDIT_JUDGMENT_QUESTION.search(" ".join(question.split())) or _restates_legal_text(
-        question, authoritative_anchors
+    normalized_question = " ".join(question.split())
+    if (
+        _AUDIT_JUDGMENT_QUESTION.search(normalized_question)
+        or _JUDGMENT_ELICITING_QUESTION.search(normalized_question)
+        or _restates_legal_text(question, authoritative_anchors)
     ):
         return HITLNecessityResult(
             allow_hitl=False,

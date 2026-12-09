@@ -33,7 +33,7 @@
   "OpenHumanRequestArgs.condition_ref": "The source-stated element of this rule the fact bears on. A request needs this or criterion_ids: ask for a fact that settles that element, never for a legal verdict.",
   "OpenHumanRequestArgs.control_type": "Prefer BOOLEAN for a binary fact, SINGLE_SELECT for one alternative, MULTI_SELECT for coexisting alternatives. Use FREE_TEXT for open facts.",
   "OpenHumanRequestArgs.dependencies": "Other rule/criterion dependencies on this same material fact. Do not broaden the selected scope.",
-  "OpenHumanRequestArgs.question": "Customer-safe wording; no file paths, hashes or internal IDs.",
+  "OpenHumanRequestArgs.question": "Everyday customer-safe wording for one plain business fact (who uses it, for what work, what happens with the output); never a classification, a rating, a confirmation of your conclusion or words copied from the legal text; no file paths, hashes or internal IDs.",
   "OpenHumanRequestArgs.resolution_attempts": "How you already tried to settle it from sources.",
   "OpenHumanRequestArgs.source_request_id": "Explicit existing request identity for server-validated sharing of the exact same fact.",
   "OpenHumanRequestsBatchArgs.requests": "Batch of 1 to 20 material missing-fact questions to open atomically.",

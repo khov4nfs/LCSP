@@ -1,1 +1,1 @@
-KHI DÙNG: accepted evidence chứng minh fact vĩnh viễn không thể có. ĐỌC: fact cụ thể và rào cản không thể khắc phục. TIẾP: ghi nhận lý do có nguồn. LỖI: chưa trả lời hoặc timeout không phải không thể thu thập.
+KHI DÙNG: accepted evidence chứng minh fact vĩnh viễn không thể có. ĐỌC: fact cụ thể và rào cản không thể khắc phục. TIẾP: ghi nhận lý do có nguồn. LỖI: chưa trả lời hoặc timeout không phải không thể thu thập. LƯU Ý: thao tác này chặn assessment; khi dấu hiệu hoặc suy định áp dụng đủ để ra quyết định có căn cứ, hãy quyết định thay vì báo cáo.
