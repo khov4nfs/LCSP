@@ -128,7 +128,7 @@ export class LegalDiscoveryBackfillService {
           eventType: LEGAL_DISCOVERY_RUN_COMMAND,
           correlationId: input.correlationId,
           idempotencyKey: runKey(now, claimed.cursor),
-          payload: { source: SOURCE, jobKind: JOB_KIND },
+          payload: commandPayload(now, claimed.cursor),
         },
         tx,
       );
@@ -238,6 +238,18 @@ export class LegalDiscoveryBackfillService {
         ...(finished ? { runState: toPrismaRunState(RUN.finished) } : {}),
       },
     });
+    // A deployment that switched the backfill off stops the scan here instead of queueing another batch.
+    if (
+      !finished &&
+      !this.isEnabled() &&
+      row.runState === toPrismaRunState(RUN.running)
+    ) {
+      await tx.legalDiscoveryJobState.update({
+        where: JOB_KEY,
+        data: { runState: toPrismaRunState(RUN.stopped) },
+      });
+      return;
+    }
     if (!finished && row.runState === toPrismaRunState(RUN.running)) {
       await this.outbox.enqueue(
         {
@@ -246,7 +258,7 @@ export class LegalDiscoveryBackfillService {
           eventType: LEGAL_DISCOVERY_RUN_COMMAND,
           correlationId: input.correlationId,
           idempotencyKey: runKey(row.runStartedAt, input.nextCursor),
-          payload: { source: SOURCE, jobKind: JOB_KIND },
+          payload: commandPayload(row.runStartedAt, input.nextCursor),
         },
         tx,
       );
@@ -391,6 +403,32 @@ function runKey(runStartedAt: Date | null, cursor: string | null): string {
 }
 
 /**
+ * Business purpose: Tell the worker which run a queued batch belongs to and which position it continues from, so
+ * a command left over from an earlier run or an earlier position can be recognized and dropped.
+ *
+ * Business rules:
+ * - The command carries the run start and the cursor the batch must start from; the worker does nothing when
+ *   either no longer matches the job state.
+ *
+ * Execution flow:
+ * 1. Build the payload from the run start time and the cursor.
+ *
+ * Failure cases:
+ * - None thrown; a missing run start reads as the epoch.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function commandPayload(runStartedAt: Date | null, cursor: string | null) {
+  return {
+    source: SOURCE,
+    jobKind: JOB_KIND,
+    runStartedAt: (runStartedAt ?? new Date(0)).toISOString(),
+    fromCursor: cursor,
+  };
+}
+
+/**
  * Business purpose: Address the one backfill job row in conditional writes, so a state change happens only if the
  * row is still in the state the caller expects.
  *
@@ -495,5 +533,6 @@ function toBackfillState(row: JobRow | null): JobState {
     runState: row?.runState ? fromPrismaRunState(row.runState) : null,
     progress: row?.progress ? parseProgress(row.progress) : null,
     progressAt: row?.progressAt?.toISOString() ?? null,
+    runStartedAt: row?.runStartedAt?.toISOString() ?? null,
   };
 }

@@ -450,6 +450,7 @@ const keyOf = (number: string) =>
         runState: null,
         progress: null,
         progressAt: null,
+        runStartedAt: null,
       });
     });
 

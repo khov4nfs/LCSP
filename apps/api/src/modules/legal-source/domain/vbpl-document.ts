@@ -92,6 +92,8 @@ export function parseVbplPortalUrl(
  * - The library title is the VBPL title, with the number appended only when the title does not already contain
  *   it, capped at the library's title limit; the effect status is capped at its limit; the effective date is
  *   the gateway's date-only form, or none when absent or unreadable.
+ * - Active content in the gateway's HTML (scripts, frames, plug-ins, event handlers, javascript links) is removed,
+ *   because the stored page is later shown to library users; text and formatting stay.
  * - A document without text is an empty response; JSON that does not have the expected shape is an invalid
  *   source response. Nothing is truncated or guessed.
  *
@@ -119,7 +121,7 @@ export function buildVbplSnapshot(
   if (!parsed.success)
     throw new VbplDocumentError(Reasons.SOURCE_RESPONSE_INVALID);
   const { data } = parsed.data;
-  const text = bodyOf(data.documentContent.content);
+  const text = neutralizeMarkup(bodyOf(data.documentContent.content));
   if (text.trim() === "") throw new VbplDocumentError(Reasons.RESPONSE_EMPTY);
 
   const number = data.docNum?.trim() || null;
@@ -159,6 +161,39 @@ ${text}
 </html>
 `;
   return { html, title, effectStatus, effectiveDate };
+}
+
+/**
+ * Business purpose: Remove anything in a third party's HTML that could run code when a library user opens the
+ * stored page, while keeping the legal text and its formatting.
+ *
+ * Business rules:
+ * - Script blocks (even unterminated ones), frames, objects, embeds and applets are removed; event-handler
+ *   attributes (`on...=`) are dropped and `javascript:` addresses are defused. Matching ignores case and spacing.
+ * - This is defence in depth: the original is also delivered under a sandbox policy.
+ *
+ * Execution flow:
+ * 1. Remove the active elements, then the handler attributes, then defuse script addresses.
+ *
+ * Failure cases:
+ * - None thrown; markup without active content is returned unchanged.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function neutralizeMarkup(markup: string): string {
+  return markup
+    .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/giu, "")
+    .replace(
+      /<(iframe|object|applet|frameset|frame)\b[\s\S]*?(?:<\/\1\s*>|$)/giu,
+      "",
+    )
+    .replace(
+      /<\/?(?:embed|iframe|object|applet|frameset|frame|base)\b[^>]*>/giu,
+      "",
+    )
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/giu, "")
+    .replace(/(?:java|vb)script\s*:/giu, "blocked:");
 }
 
 /**

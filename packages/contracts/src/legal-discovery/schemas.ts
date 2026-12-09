@@ -69,6 +69,12 @@ export const discoveryPageRequestSchema = z.object({
   progress: backfillBatchProgressSchema.optional(),
   /** Backfill only: true when the last sitemap file has been read to its end. */
   finished: z.boolean().default(false),
+  /**
+   * Backfill only: the cursor the batch started from (null for the first batch). A page whose starting cursor is
+   * no longer the stored one is stale (a repeat, a late post or an older run): its candidates are kept but the
+   * cursor, totals and the next command are not touched. Omitted by the scheduled jobs.
+   */
+  fromCursor: z.string().max(500).nullable().optional(),
 });
 export type DiscoveryPageRequest = z.infer<typeof discoveryPageRequestSchema>;
 
@@ -96,6 +102,8 @@ export const jobStateSchema = z.object({
   runState: runStateSchema.nullable().default(null),
   progress: backfillProgressSchema.nullable().default(null),
   progressAt: z.string().nullable().default(null),
+  /** Backfill only: when the current run began; a queued command from an earlier run is stale. */
+  runStartedAt: z.string().nullable().default(null),
 });
 export type JobState = z.infer<typeof jobStateSchema>;
 
@@ -128,6 +136,9 @@ export type ObservationRequest = z.infer<typeof observationRequestSchema>;
 export const runCommandPayloadSchema = z.object({
   source: sourceSchema,
   jobKind: jobKindSchema,
+  /** Backfill only: the run this command belongs to and the cursor it continues from; the worker drops a stale one. */
+  runStartedAt: z.string().optional(),
+  fromCursor: z.string().nullable().optional(),
 });
 export type RunCommandPayload = z.infer<typeof runCommandPayloadSchema>;
 

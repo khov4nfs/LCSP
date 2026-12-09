@@ -142,3 +142,45 @@ describe("buildVbplSnapshot", () => {
     );
   });
 });
+
+describe("buildVbplSnapshot stored markup", () => {
+  const hostileText = [
+    "<p>Điều 1. Nội dung</p>",
+    '<script>alert("x")</script>',
+    '<img src="x" onerror="alert(1)">',
+    '<a href="javascript:alert(2)" onclick="alert(3)">liên kết</a>',
+    '<iframe src="https://evil.example/"></iframe>',
+    '<object data="x"></object><embed src="y">',
+    '<p style="text-align: justify">Giữ định dạng</p>',
+  ].join("\n");
+
+  const snapshotOf = (content: string) => {
+    const body = structuredClone(gatewayJson) as {
+      data: { documentContent: { content: string } };
+    };
+    body.data.documentContent.content = `<html><body>${content}</body></html>`;
+    return buildVbplSnapshot(body, PORTAL).html;
+  };
+
+  it("removes scripts, frames, plug-ins, event handlers and javascript links but keeps the text and formatting", () => {
+    const html = snapshotOf(hostileText);
+    expect(html).not.toMatch(/<script/iu);
+    expect(html).not.toMatch(/<iframe/iu);
+    expect(html).not.toMatch(/<object/iu);
+    expect(html).not.toMatch(/<embed/iu);
+    expect(html).not.toMatch(/\son[a-z]+\s*=/iu);
+    expect(html).not.toMatch(/javascript:/iu);
+    expect(html).toContain("Điều 1. Nội dung");
+    expect(html).toContain("liên kết");
+    expect(html).toContain('style="text-align: justify"');
+  });
+
+  it("is not fooled by upper case, odd spacing or an unterminated script", () => {
+    const html = snapshotOf(
+      '<SCRIPT >alert(1)</SCRIPT ><p ONCLICK = "x()">a</p><script>never closed',
+    );
+    expect(html).not.toMatch(/<script/iu);
+    expect(html).not.toMatch(/onclick/iu);
+    expect(html).toContain(">a</p>");
+  });
+});

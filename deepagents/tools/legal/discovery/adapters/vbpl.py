@@ -73,6 +73,8 @@ class VbplAdapter:
           cost no request. Local-authority documents (configured number suffixes), documents the gateway answers
           badly (not JSON, no title, no effect status, no text) and documents that fail to read are skipped and
           counted; every other document becomes a candidate whose real metadata the caller scores.
+        - A file that now holds fewer URLs than the saved offset has nothing left to scan: the batch moves on to the
+          next file (or finishes) with zero scanned, never a negative count.
         - Consecutive read failures beyond the configured limit stop the batch, because the source is down or
           blocking; a read that returns any answer resets the run.
 
@@ -124,8 +126,9 @@ class VbplAdapter:
                 candidates.append(candidate)
             position += 1
         finished = file_index == LAST_SITEMAP_FILE
-        next_cursor = f"{file_index}:{len(urls)}" if finished else f"{file_index + 1}:0"
-        return BackfillBatch(tuple(candidates), next_cursor, finished, len(urls) - offset, gateway_reads, skipped)
+        next_cursor = f"{file_index}:{max(offset, len(urls))}" if finished else f"{file_index + 1}:0"
+        # A file that shrank below the saved offset has nothing left; counts never go negative.
+        return BackfillBatch(tuple(candidates), next_cursor, finished, max(0, len(urls) - offset), gateway_reads, skipped)
 
     def check_update(self, document_ref: str) -> UpdateObservation:
         """Business purpose: Learn the current legal-effect status and content fingerprint of a library document

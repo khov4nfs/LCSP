@@ -363,3 +363,60 @@ def test_a_candidate_the_api_would_reject_is_skipped_without_blocking_the_batch(
     batch = BackfillBatch((vbpl_candidate("7001"), bad), "1:300", False, 10, 2, 0)
     make_boundary(FakeBackfillAdapter(batch), api).handle(BACKFILL_MESSAGE, "corr-b7")
     assert [item["externalId"] for item in api.post_discovery_page.call_args.args[0]["candidates"]] == ["7001"]
+
+
+RUN_STARTED = "2026-12-09T08:00:00.000Z"
+
+
+def running_api(cursor: str | None = "1:100", run_started: str | None = RUN_STARTED) -> MagicMock:
+    api = backfill_api("RUNNING", cursor)
+    api.get_discovery_job_state.return_value = {"cursor": cursor, "runState": "RUNNING", "runStartedAt": run_started}
+    return api
+
+
+def test_the_posted_page_names_the_cursor_its_batch_started_from() -> None:
+    api = running_api("1:100")
+    make_boundary(FakeBackfillAdapter(one_batch()), api).handle(BACKFILL_MESSAGE, "corr-s1")
+    assert api.post_discovery_page.call_args.args[0]["fromCursor"] == "1:100"
+
+
+def test_the_first_batch_posts_a_null_starting_cursor() -> None:
+    api = running_api(None)
+    make_boundary(FakeBackfillAdapter(one_batch()), api).handle(BACKFILL_MESSAGE, "corr-s2")
+    assert "fromCursor" in api.post_discovery_page.call_args.args[0]
+    assert api.post_discovery_page.call_args.args[0]["fromCursor"] is None
+
+
+def test_a_command_for_a_position_that_has_moved_on_does_nothing() -> None:
+    api = running_api("1:300")
+    adapter = FakeBackfillAdapter(one_batch())
+    message = {**BACKFILL_MESSAGE, "runStartedAt": RUN_STARTED, "fromCursor": "1:100"}
+    result = make_boundary(adapter, api).handle(message, "corr-s3")
+    assert adapter.calls == []
+    api.post_discovery_page.assert_not_called()
+    assert result["status"] == "STALE"
+
+
+def test_a_command_from_an_earlier_run_does_nothing() -> None:
+    api = running_api("1:100", run_started="2026-12-09T09:00:00.000Z")
+    adapter = FakeBackfillAdapter(one_batch())
+    message = {**BACKFILL_MESSAGE, "runStartedAt": RUN_STARTED, "fromCursor": "1:100"}
+    result = make_boundary(adapter, api).handle(message, "corr-s4")
+    assert adapter.calls == []
+    assert result["status"] == "STALE"
+
+
+def test_a_command_that_matches_the_run_and_position_runs_the_batch() -> None:
+    api = running_api("1:100")
+    adapter = FakeBackfillAdapter(one_batch())
+    message = {**BACKFILL_MESSAGE, "runStartedAt": RUN_STARTED, "fromCursor": "1:100"}
+    result = make_boundary(adapter, api).handle(message, "corr-s5")
+    assert adapter.calls == [("1:100", 100)]
+    assert result["status"] == "COMPLETED"
+
+
+def test_a_first_command_with_a_null_cursor_matches_a_job_that_has_not_moved() -> None:
+    api = running_api(None)
+    adapter = FakeBackfillAdapter(one_batch())
+    message = {**BACKFILL_MESSAGE, "runStartedAt": RUN_STARTED, "fromCursor": None}
+    assert make_boundary(adapter, api).handle(message, "corr-s6")["status"] == "COMPLETED"

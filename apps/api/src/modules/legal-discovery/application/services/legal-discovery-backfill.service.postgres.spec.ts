@@ -62,7 +62,7 @@ async function problemOf(promise: Promise<unknown>) {
     const actorId = randomUUID();
     const correlationIds: string[] = [];
 
-    const build = (enabled = true) => {
+    const build = (enabled = true, sharedPrisma = prisma) => {
       const outbox = {
         enqueue: jest.fn<(input: unknown, tx?: unknown) => Promise<string>>(
           () => Promise.resolve(randomUUID()),
@@ -72,7 +72,7 @@ async function problemOf(promise: Promise<unknown>) {
         get: () => ({ vbplBackfillEnabled: enabled }),
       };
       const backfill = new LegalDiscoveryBackfillService(
-        prisma,
+        sharedPrisma,
         audit,
         outbox as never,
         config as never,
@@ -106,6 +106,7 @@ async function problemOf(promise: Promise<unknown>) {
       ingestion: LegalDiscoveryIngestionService,
       over: Partial<{
         nextCursor: string | null;
+        fromCursor: string | null;
         finished: boolean;
         progress: {
           scannedUrls: number;
@@ -119,6 +120,7 @@ async function problemOf(promise: Promise<unknown>) {
         jobKind: BACKFILL,
         candidates: [],
         nextCursor: "1:100",
+        fromCursor: undefined,
         finished: false,
         progress: { scannedUrls: 100, gatewayReads: 4, skippedDocuments: 1 },
         correlationId: randomUUID(),
@@ -347,6 +349,67 @@ async function problemOf(promise: Promise<unknown>) {
       expect(state.runState).toBe(RUN.stopped);
       expect(state.cursor).toBe("1:100");
       expect(state.lastFailureCode).toBe("SITEMAP_SHAPE_CHANGED");
+    });
+
+    it("puts the run start and the cursor it continues from into every command", async () => {
+      const { backfill, ingestion, outbox } = build();
+      const started = await backfill.start(input());
+      const payloadOf = (index: number) =>
+        (outbox.enqueue.mock.calls[index]?.[0] as { payload: unknown }).payload;
+      expect(payloadOf(0)).toEqual({
+        source: SOURCE,
+        jobKind: BACKFILL,
+        runStartedAt: started.runStartedAt,
+        fromCursor: null,
+      });
+      await page(ingestion, { fromCursor: null });
+      expect(payloadOf(1)).toEqual({
+        source: SOURCE,
+        jobKind: BACKFILL,
+        runStartedAt: started.runStartedAt,
+        fromCursor: "1:100",
+      });
+    });
+
+    it("keeps the candidates of a page from a stale position but moves nothing", async () => {
+      const { backfill, ingestion, outbox } = build();
+      await backfill.start(input());
+      await page(ingestion, { nextCursor: "1:100", fromCursor: null });
+      outbox.enqueue.mockClear();
+      const before = await ingestion.getJobState(SOURCE, BACKFILL);
+      // A batch that started from the old position arrives late.
+      await page(ingestion, { nextCursor: "1:50", fromCursor: null });
+      const after = await ingestion.getJobState(SOURCE, BACKFILL);
+      expect(after.cursor).toBe("1:100");
+      expect(after.progress).toEqual(before.progress);
+      expect(outbox.enqueue).not.toHaveBeenCalled();
+    });
+
+    it("counts a page once when the same page is posted twice at the same moment", async () => {
+      const { backfill, ingestion, outbox } = build();
+      await backfill.start(input());
+      outbox.enqueue.mockClear();
+      const results = await Promise.allSettled([
+        page(ingestion, { fromCursor: null }),
+        page(ingestion, { fromCursor: null }),
+      ]);
+      expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(
+        (await ingestion.getJobState(SOURCE, BACKFILL)).progress?.scannedUrls,
+      ).toBe(100);
+      expect(outbox.enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops a running scan at the next batch when the deployment switches the backfill off", async () => {
+      const on = build(true);
+      await on.backfill.start(input());
+      const off = build(false);
+      expect((await off.ingestion.getJobState(SOURCE, BACKFILL)).runState).toBe(
+        RUN.stopped,
+      );
+      await page(off.ingestion, { fromCursor: null });
+      expect(off.outbox.enqueue).not.toHaveBeenCalled();
+      expect((await row())?.runState).toBe(toPrismaRunState(RUN.stopped));
     });
 
     it("lists the backfill job for status only when it is switched on or has a row", async () => {

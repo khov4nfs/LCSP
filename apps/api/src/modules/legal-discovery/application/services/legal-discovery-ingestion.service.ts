@@ -8,6 +8,7 @@ import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_RUN_STATES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   backfillProgressSchema,
@@ -82,11 +83,15 @@ export class LegalDiscoveryIngestionService {
    *   filtered-out candidate becomes reviewable when a later copy passes the relevance filter.
    * - Below-threshold items are stored as FILTERED_OUT so the filter can be tuned and they are not re-scored.
    * - Posting the same page twice changes nothing.
+   * - A backfill page names the cursor its batch started from. The job row is locked first, so two posts of the
+   *   same page are handled one after the other, and a page whose starting cursor is no longer the stored one (a
+   *   repeat, a late post or a page from an earlier run) is stale: its candidates are kept (saving them is
+   *   idempotent) but the cursor, totals and the next command are left alone.
    *
    * Execution flow:
-   * 1. In one transaction read the library documents once.
+   * 1. In one transaction (locking the backfill job row first) read the library documents once.
    * 2. For each candidate: merge into an existing row, skip if already in the library, otherwise create it.
-   * 3. Advance the job cursor and last-success time, and write one audit event with the counts.
+   * 3. Unless the page is stale, advance the job cursor and last-success time; write one audit event with the counts.
    *
    * Failure cases:
    * - Any failure (including the audit write) rolls back candidates and cursor together, so the worker re-posts
@@ -102,10 +107,12 @@ export class LegalDiscoveryIngestionService {
     nextCursor: string | null;
     progress?: BackfillBatchProgress;
     finished?: boolean;
+    fromCursor?: string | null;
     correlationId: string;
   }): Promise<{ created: number; merged: number; skipped: number }> {
     return this.prisma.$transaction(async (tx) => {
       const isBackfill = input.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill;
+      if (isBackfill) await lockJobRow(tx, input.source, input.jobKind);
       const previous = isBackfill
         ? await tx.legalDiscoveryJobState.findUnique({
             where: {
@@ -124,21 +131,26 @@ export class LegalDiscoveryIngestionService {
         const outcome = await this.recordCandidate(tx, item, library);
         counts[outcome] += 1;
       }
+      const stale =
+        isBackfill &&
+        input.fromCursor !== undefined &&
+        (previous?.cursor ?? null) !== input.fromCursor;
       const now = new Date();
       const source = toPrismaSource(input.source);
       const jobKind = toPrismaJobKind(input.jobKind);
-      await tx.legalDiscoveryJobState.upsert({
-        where: { source_jobKind: { source, jobKind } },
-        create: {
-          source,
-          jobKind,
-          cursor: input.nextCursor,
-          lastSuccessAt: now,
-        },
-        // A page that found nothing new keeps the existing cursor.
-        update: { cursor: input.nextCursor ?? undefined, lastSuccessAt: now },
-      });
-      if (isBackfill)
+      if (!stale)
+        await tx.legalDiscoveryJobState.upsert({
+          where: { source_jobKind: { source, jobKind } },
+          create: {
+            source,
+            jobKind,
+            cursor: input.nextCursor,
+            lastSuccessAt: now,
+          },
+          // A page that found nothing new keeps the existing cursor.
+          update: { cursor: input.nextCursor ?? undefined, lastSuccessAt: now },
+        });
+      if (isBackfill && !stale)
         await this.backfill.afterPage(tx, {
           previousCursor: previous?.cursor ?? null,
           nextCursor: input.nextCursor,
@@ -153,7 +165,12 @@ export class LegalDiscoveryIngestionService {
           actorId: LEGAL_DISCOVERY_SYSTEM_ACTOR,
           decision: AUDIT_DECISIONS.allow,
           correlationId: input.correlationId,
-          payload: { source: input.source, jobKind: input.jobKind, ...counts },
+          payload: {
+            source: input.source,
+            jobKind: input.jobKind,
+            ...counts,
+            ...(stale ? { stale: true } : {}),
+          },
         },
         tx,
       );
@@ -389,7 +406,13 @@ export class LegalDiscoveryIngestionService {
         },
       },
     });
-    return toJobState(source, jobKind, row);
+    const state = toJobState(source, jobKind, row);
+    // A deployment that switched the backfill off must not keep a scan going: the worker sees it as stopped.
+    return jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill &&
+      state.runState === LEGAL_DISCOVERY_RUN_STATES.running &&
+      !this.backfill.isEnabled()
+      ? { ...state, runState: LEGAL_DISCOVERY_RUN_STATES.stopped }
+      : state;
   }
 
   /**
@@ -514,6 +537,7 @@ function toJobState(
     lastFailureAt: Date | null;
     lastFailureCode: string | null;
     runState?: PrismaRunState | null;
+    runStartedAt?: Date | null;
     progress?: Prisma.JsonValue | null;
     progressAt?: Date | null;
   } | null,
@@ -531,6 +555,7 @@ function toJobState(
       .catch(null)
       .parse(row?.progress ?? null),
     progressAt: row?.progressAt?.toISOString() ?? null,
+    runStartedAt: row?.runStartedAt?.toISOString() ?? null,
   };
 }
 
@@ -590,4 +615,28 @@ function preferredImportUrl(
   return item.source === LEGAL_DISCOVERY_SOURCES.congBao
     ? item.sourceUrl
     : current;
+}
+
+/**
+ * Business purpose: Make concurrent posts for the same backfill handled one after the other, so two copies of a
+ * page can never both count their totals or both queue the next batch.
+ *
+ * Business rules:
+ * - The job row is locked until the surrounding transaction ends; a job that has no row needs no lock.
+ *
+ * Execution flow:
+ * 1. Select the job-state row for update by its source and job kind.
+ *
+ * Failure cases:
+ * - Database errors propagate and roll the page back.
+ *
+ * Side effects:
+ * - Takes a row lock for the rest of the caller's transaction.
+ */
+async function lockJobRow(
+  tx: Prisma.TransactionClient,
+  source: LegalDiscoverySource,
+  jobKind: LegalDiscoveryJobKind,
+): Promise<void> {
+  await tx.$queryRaw`SELECT "id" FROM "LegalDiscoveryJobState" WHERE "source" = ${toPrismaSource(source)}::"LegalDiscoverySource" AND "jobKind" = ${toPrismaJobKind(jobKind)}::"LegalDiscoveryJobKind" FOR UPDATE`;
 }

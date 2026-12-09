@@ -39,6 +39,7 @@ MAX_URL = 2048
 STATUS_COMPLETED = "COMPLETED"
 STATUS_FAILED = "FAILED"
 STATUS_STOPPED = "STOPPED"
+STATUS_STALE = "STALE"
 
 
 class LegalDiscoveryBoundary(AgentBoundaryBase):
@@ -100,7 +101,7 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
             if job_kind == JOB_DISCOVER:
                 return self._discover(adapter, source, correlationId)
             if job_kind == JOB_BACKFILL:
-                return self._backfill(adapter, source, correlationId)
+                return self._backfill(adapter, source, correlationId, message)
             return self._check_library(adapter, source, correlationId)
         except SourceUnavailableError as exc:
             self._record_failure(source, job_kind, exc.code)
@@ -253,7 +254,7 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
             "passedFilter": verdict.passed,
         }
 
-    def _backfill(self, adapter: LegalSourceAdapter, source: str, correlation_id: str) -> dict[str, Any]:
+    def _backfill(self, adapter: LegalSourceAdapter, source: str, correlation_id: str, message: dict[str, Any]) -> dict[str, Any]:
         """Business purpose: Run one batch of the administrator-started scan of VBPL's document list and hand the
         API what it found together with the place to resume from.
 
@@ -262,11 +263,14 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
           started) a queued command does nothing and posts nothing, so Stop takes effect at the next batch.
         - Candidates, the next cursor, this batch's totals and the finished flag travel in one request, so the
           cursor cannot move past unsaved work; the API decides whether to queue another batch.
+        - A command carries the run it belongs to and the cursor it continues from; one whose run or cursor no
+          longer matches the job state (left over from an earlier run, a redelivery, or a batch another command
+          already took) does nothing, so two chains can never run side by side.
         - Candidates the API would reject are skipped individually; the scan's batch size and give-up limits come
           from the relevance configuration.
 
         Execution flow:
-        1. Read the job state; stop quietly unless it is RUNNING.
+        1. Read the job state; stop quietly unless it is RUNNING and the command is current.
         2. Ask the adapter for one batch from the stored cursor.
         3. Post the batch and return its counts.
 
@@ -282,6 +286,12 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         if state.get("runState") != RUN_STATE_RUNNING:
             logger.info("LEGAL_DISCOVERY_BACKFILL_NOT_RUNNING", runState=state.get("runState"), correlationId=correlation_id)
             return {"status": STATUS_STOPPED, "source": source, "jobKind": JOB_BACKFILL}
+        stale = ("runStartedAt" in message and message["runStartedAt"] != state.get("runStartedAt")) or (
+            "fromCursor" in message and message["fromCursor"] != state.get("cursor")
+        )
+        if stale:
+            logger.info("LEGAL_DISCOVERY_BACKFILL_COMMAND_STALE", cursor=state.get("cursor"), correlationId=correlation_id)
+            return {"status": STATUS_STALE, "source": source, "jobKind": JOB_BACKFILL}
         settings = self._relevance.backfill
         batch = adapter.backfill_batch(  # type: ignore[attr-defined]
             state.get("cursor"), max_gateway_reads=settings.max_gateway_reads, relevance=self._relevance
@@ -291,6 +301,7 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
             "jobKind": JOB_BACKFILL,
             "candidates": self._postable_candidates(batch.candidates, correlation_id),
             "nextCursor": batch.next_cursor,
+            "fromCursor": state.get("cursor"),
             "finished": batch.finished,
             "progress": {
                 "scannedUrls": batch.scanned_urls,

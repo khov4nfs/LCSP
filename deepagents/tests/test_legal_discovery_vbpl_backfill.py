@@ -243,3 +243,19 @@ def test_the_relevance_config_carries_the_backfill_settings() -> None:
 
 def test_vbpl_may_read_the_portal_sitemaps_and_the_gateway_only() -> None:
     assert SOURCE_SETTINGS["VBPL"].allowed_hosts == frozenset({"vbpl.vn", "vbpl-bientap-gateway.moj.gov.vn"})
+
+
+def test_a_cursor_past_the_end_of_a_file_that_shrank_moves_on_without_negative_counts() -> None:
+    client = FakeClient(default_pages())
+    batch = run(client, "1:99999")
+    assert batch.scanned_urls == 0
+    assert batch.gateway_reads == 0
+    assert batch.next_cursor == "2:0"
+    assert not batch.finished
+
+
+def test_a_shrunk_last_file_still_finishes_the_backfill() -> None:
+    client = FakeClient({sitemap_url(4): SITEMAP_1, **default_pages()})
+    batch = run(client, "4:99999")
+    assert batch.finished
+    assert batch.scanned_urls == 0

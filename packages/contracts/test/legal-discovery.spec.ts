@@ -193,6 +193,40 @@ describe("legal discovery contract", () => {
     ).toBe(true);
   });
 
+  it("lets a page say which cursor its batch started from, and a job state carry the run start", () => {
+    const base = {
+      source: LEGAL_DISCOVERY_SOURCES.vbpl,
+      jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+      candidates: [],
+      nextCursor: "1:100",
+    };
+    expect(discoveryPageRequestSchema.parse(base).fromCursor).toBeUndefined();
+    expect(
+      discoveryPageRequestSchema.parse({ ...base, fromCursor: null }).fromCursor,
+    ).toBeNull();
+    expect(
+      discoveryPageRequestSchema.parse({ ...base, fromCursor: "1:0" }).fromCursor,
+    ).toBe("1:0");
+    expect(
+      jobStateSchema.parse({
+        source: LEGAL_DISCOVERY_SOURCES.vbpl,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+        cursor: null,
+        lastSuccessAt: null,
+        lastFailureAt: null,
+        lastFailureCode: null,
+      }).runStartedAt,
+    ).toBeNull();
+    expect(
+      runCommandPayloadSchema.safeParse({
+        source: LEGAL_DISCOVERY_SOURCES.vbpl,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.backfill,
+        runStartedAt: "2026-12-09T00:00:00.000Z",
+        fromCursor: null,
+      }).success,
+    ).toBe(true);
+  });
+
   it("filters the candidate list by source", () => {
     expect(
       candidateListQuerySchema.parse({ source: LEGAL_DISCOVERY_SOURCES.vbpl })
