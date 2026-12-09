@@ -77,6 +77,59 @@ type are bounded. The rejection reason is returned as a problem `meta.reason`.
 - Dependencies: the agent runtime needs `pypdf` (PDF text layer; scanned PDFs report
   `NO_EXTRACTABLE_TEXT`, there is no OCR on this path).
 
+## Discovery (LCSP-446)
+
+Design: `docs/superpowers/specs/2026-12-09-legal-discovery-design.md`. Source findings:
+`docs/superpowers/research/2026-12-09-legal-discovery-source-recon.md`.
+
+Discovery watches two official sources and surfaces what it finds to an administrator. **It never changes the
+library on its own**: a found law becomes a *candidate*, approving it reuses the document import into the open
+DRAFT, and activation stays a separate manual step. No LLM is involved.
+
+```text
+API scheduler (timer + outbox) -> cron.legal-discovery.run.v1 {source, jobKind}
+   -> Python LegalDiscoveryBoundary (deepagents/tools/legal/discovery)
+        DISCOVER      Cong bao RSS adapter -> relevance filter -> POST internal/legal-discovery/pages
+        CHECK_LIBRARY VBPL adapter.check_update (read-only) -> POST .../observations
+   -> API: candidates (dedup by normalized number), job state, alerts
+   -> Admin page /admin/legal-discovery (new laws, needs update, source health)
+```
+
+- **Sources.** Công báo RSS drives discovery. VBPL has no stable, polite listing endpoint, so it is used only to
+  re-check the legal effect of library documents. Công báo shows no legal-effect status, so it is not re-checked.
+- **Candidates.** Identity is the normalized document number (`428/2026/NĐ-CP` and the slug `428-2026-nd-cp` are
+  the same key; a number without a year gets the issue year). A law already in any library version (matched by
+  title number, source URL, or the number inside the `documentId`/URL slug) is not proposed. Statuses:
+  `PENDING_REVIEW`, `FILTERED_OUT`, `APPROVED` (transient), `IMPORTED`, `IMPORT_FAILED` (retryable), `DISMISSED`.
+- **Relevance.** Deterministic, accent-insensitive keyword groups, allowed document types and issuer hints in
+  `deepagents/config/legal_discovery_relevance.json` (edited at deploy time). Consolidated texts are excluded.
+- **Alerts.** A library document whose effect status at VBPL differs from the stored one, or whose text hash
+  changed since the previous observation, gets one alert per distinct change. Alerts are informational.
+- **Approve.** `POST /admin/legal-discovery/candidates/:id/approve` claims the candidate with a conditional
+  update, gets or creates the open DRAFT under the library draft lock, imports the candidate URL and records the
+  administrator. An import failure returns the candidate as `IMPORT_FAILED` with the reason; nothing is activated.
+- **Worker API.** `internal/legal-discovery/{job-state,pages,failures,library-documents,observations}`, guarded by
+  the worker API key; writes use the audit actor `legal-discovery`. A page's candidates and next cursor are saved
+  in one transaction, so a failure never moves the cursor past unsaved work.
+
+Configuration (all optional; discovery is **off** until `LEGAL_DISCOVERY_ENABLED=true`):
+
+| Variable | Default |
+|---|---|
+| `LEGAL_DISCOVERY_ENABLED` | `false` |
+| `LEGAL_DISCOVERY_CONG_BAO_DISCOVER_ENABLED` / `_INTERVAL_MS` | `true` / 6 h |
+| `LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `true` / 24 h |
+| `LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
+| `LEGAL_DISCOVERY_VBPL_DISCOVER_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
+
+Each enabled job also runs once at API start; repeated enqueues in the same interval bucket are deduplicated by
+the outbox idempotency key. The worker is polite: HTTPS only, per-source host allowlist, at most one request per
+two seconds, exponential backoff, bounded response size, no redirects. The written terms of use of both sites
+were not reviewed during implementation and must be checked before enabling discovery in production.
+
+Deferred: weekly full reconciliation, unresolved-reference checks, effective-date reminders, outbound
+notifications, a VBPL sitemap-diff discovery source.
+
 ## Known limits
 
 - The legacy official-source builders under `deepagents/tools/legal/sources/scripts` still contain the
