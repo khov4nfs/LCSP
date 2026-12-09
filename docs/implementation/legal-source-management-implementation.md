@@ -77,6 +77,92 @@ type are bounded. The rejection reason is returned as a problem `meta.reason`.
 - Dependencies: the agent runtime needs `pypdf` (PDF text layer; scanned PDFs report
   `NO_EXTRACTABLE_TEXT`, there is no OCR on this path).
 
+## Discovery (LCSP-446)
+
+Design: `docs/superpowers/specs/2026-12-09-legal-discovery-design.md`. Source findings:
+`docs/superpowers/research/2026-12-09-legal-discovery-source-recon.md`.
+
+Discovery watches two official sources and surfaces what it finds to an administrator. **It never changes the
+library on its own**: a found law becomes a *candidate*, approving it reuses the document import into the open
+DRAFT, and activation stays a separate manual step. No LLM is involved.
+
+```text
+API scheduler (timer + outbox) -> cron.legal-discovery.run.v1 {source, jobKind}
+   -> Python LegalDiscoveryBoundary (deepagents/tools/legal/discovery)
+        DISCOVER      Cong bao RSS adapter -> relevance filter -> POST internal/legal-discovery/pages
+        CHECK_LIBRARY VBPL adapter.check_update (read-only) -> POST .../observations
+   -> API: candidates (dedup by normalized number), job state, alerts
+   -> Admin page /admin/legal-discovery (new laws, needs update, source health)
+```
+
+- **Sources.** Công báo RSS drives discovery. VBPL has no stable, polite listing endpoint, so it is used only to
+  re-check the legal effect of library documents. Công báo shows no legal-effect status, so it is not re-checked.
+- **Candidates.** Identity is the normalized document number (`428/2026/NĐ-CP` and the slug `428-2026-nd-cp` are
+  the same key; a number without a year gets the issue year). A law already in any library version (matched by
+  title number, source URL, or the number inside the `documentId`/URL slug) is not proposed. Statuses:
+  `PENDING_REVIEW`, `FILTERED_OUT`, `APPROVED` (transient), `IMPORTED`, `IMPORT_FAILED` (retryable), `DISMISSED`.
+- **Relevance.** Deterministic, accent-insensitive keyword groups, allowed document types and issuer hints in
+  `deepagents/config/legal_discovery_relevance.json` (edited at deploy time). Consolidated texts are excluded.
+- **Alerts.** A library document whose effect status at VBPL differs from the stored one, or whose text hash
+  changed since the previous observation, gets one alert per distinct change. Alerts are informational.
+- **Approve.** `POST /admin/legal-discovery/candidates/:id/approve` claims the candidate with a conditional
+  update, gets or creates the open DRAFT under the library draft lock, imports the candidate URL and records the
+  administrator. An import failure returns the candidate as `IMPORT_FAILED` with the reason; nothing is activated.
+- **Worker API.** `internal/legal-discovery/{job-state,pages,failures,library-documents,observations}`, guarded by
+  the worker API key; writes use the audit actor `legal-discovery`. A page's candidates and next cursor are saved
+  in one transaction, so a failure never moves the cursor past unsaved work.
+
+Configuration (all optional; discovery is **off** until `LEGAL_DISCOVERY_ENABLED=true`):
+
+| Variable | Default |
+|---|---|
+| `LEGAL_DISCOVERY_ENABLED` | `false` |
+| `LEGAL_DISCOVERY_CONG_BAO_DISCOVER_ENABLED` / `_INTERVAL_MS` | `true` / 6 h |
+| `LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `true` / 24 h |
+| `LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
+| `LEGAL_DISCOVERY_VBPL_DISCOVER_ENABLED` / `_INTERVAL_MS` | `false` / 24 h (unsupported) |
+| `LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED` | `false` (administrator-started scan, see below) |
+
+Each enabled job also runs once at API start; repeated enqueues in the same interval bucket are deduplicated by
+the outbox idempotency key. The worker is polite: HTTPS only, per-source host allowlist, at most one request per
+two seconds, exponential backoff, bounded response size, no redirects. The written terms of use of both sites
+were not reviewed during implementation and must be checked before enabling discovery in production.
+
+### VBPL backfill and import (LCSP-446)
+
+Design: `docs/superpowers/specs/2026-12-09-vbpl-backfill-design.md`. A one-time, administrator-started scan of
+VBPL's document list that offers the existing laws on the tracked subjects as candidates, and an import path that
+takes an approved VBPL law straight from VBPL, so no PDF has to be uploaded (PDF upload stays as the fallback).
+
+- **Off by default.** `LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED=true` switches it on for a deployment (independent of
+  the scheduled jobs). VBPL's written terms of use were not reviewed; a person must check them first. The scan
+  takes hours at the polite limit of one request per two seconds.
+- **Run control.** The Legal discovery page shows a "Load existing laws" panel (Start / Resume / Start again /
+  Stop, progress, the reason it stopped). `POST /admin/legal-discovery/backfill/start|stop`. State lives on the
+  `VBPL/BACKFILL` job-state row (`runState` RUNNING, STOPPED or FINISHED, `cursor`, `progress`, `progressAt`).
+  Each worker command processes one batch; recording a batch queues the next while the run is RUNNING, so there
+  is no long-running process to lose. A run with no progress for 30 minutes counts as stalled and Start re-queues
+  it from its cursor; a finished run starts over from the first file. A worker failure stops the run (its reason
+  stays visible) and the cursor is kept.
+- **A batch** reads one `https://vbpl.vn/sitemap/{1..4}.xml` file (file 0 holds only site pages), matches each
+  document URL's slug (the title without accents) against the relevance keyword groups, reads the VBPL gateway
+  only for the matches (at most 100 per batch, cursor `<file>:<offset>`), skips local-authority documents
+  (`UBND`, `HĐND` number suffixes), malformed documents and failed reads, and posts the candidates, cursor,
+  totals and a finished flag in one call. The API stores only in-force, partly expired and not-yet-in-force laws
+  (the same effect classifier as the library re-check); relevance rejects are kept as `FILTERED_OUT`.
+- **Approve.** A candidate whose import address is a VBPL page is imported from the gateway JSON as one fixed HTML
+  snapshot (title, facts, text) whose source address stays the portal URL, with VBPL's effect status and
+  effective date, so the library re-check recognizes it. A law found by both sources imports from VBPL.
+- **Library limit.** A library version holds at most 100 documents (`LEGAL_SOURCE_LIMITS.maxDocumentsPerVersion`),
+  so a backfill offering more can only be imported 100 at a time: further approvals fail as `IMPORT_FAILED`
+  ("the draft is full") until the version is activated and the rest go into the next draft.
+- **Configuration** (`deepagents/config/legal_discovery_relevance.json`, section `backfill`): excluded number
+  suffixes, gateway reads per batch (100) and the consecutive-failure limit (10).
+
+Deferred: weekly full reconciliation, unresolved-reference checks, effective-date reminders, outbound
+notifications, a recurring VBPL sitemap comparison for new laws (the backfill keeps only a cursor, not the URLs
+it has seen).
+
 ## Known limits
 
 - The legacy official-source builders under `deepagents/tools/legal/sources/scripts` still contain the

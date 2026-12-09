@@ -12,6 +12,7 @@ import {
 } from "@lcsp/contracts/legal-source";
 
 import { problemJson, resultJson } from "@/lib/server/problem-json";
+import { originalSecurityHeaders } from "@/lib/server/original-security-headers";
 import { requireSessionToken } from "@/lib/server/session-token";
 import {
   upstreamBinaryRequest,
@@ -193,6 +194,7 @@ export async function proxyLegalSourceDelete(
  *   wrapper.
  * - Disable shared caching, apply nosniff, and preserve content type/ETag; inline preview
  *   overrides disposition only when explicitly requested.
+ * - An HTML original is sandboxed (no script in the application's origin).
  *
  * Execution flow:
  * 1. Request the original binary body with session authority.
@@ -226,6 +228,9 @@ export async function proxyLegalSourceOriginal(
     "x-content-type-options": "nosniff",
   });
   if (upstream.contentType) headers.set("content-type", upstream.contentType);
+  for (const [name, value] of Object.entries(originalSecurityHeaders(upstream.contentType))) {
+    headers.set(name, value);
+  }
   if (upstream.contentDisposition && !inline) {
     headers.set("content-disposition", upstream.contentDisposition);
   } else if (inline) {

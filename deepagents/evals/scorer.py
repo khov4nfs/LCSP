@@ -3,7 +3,9 @@
 Implements tau-bench pass^k = C(c, k) / C(n, k) averaged across eligible cases
 (n >= k; 0 when c < k), never pass@k or (pass^1)^k. Enforces typed evidence
 provenance, complete trial inventory verification, trace file digest checks,
-and fail-closed P15 review binding.
+and fail-closed P15 review binding. Decision-error accounting reports wrong
+commits and abstention quality next to pass^k; it is measurement only and never
+changes a trial's passed/verdict_match grade.
 """
 from __future__ import annotations
 
@@ -13,9 +15,10 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, get_args
 
 from evals.benchmark_schema import (
+    CaseVerdict,
     EvaluationCohort,
     GoldEvidenceCriterion,
     ManualReviewRecord,
@@ -97,6 +100,207 @@ def compute_pass_pow_k_summary(
             "totalUnits": len(grouped),
         }
     return summary
+
+
+# Verdicts that withhold a decision; every other CaseVerdict commits the auditor to one.
+NON_COMMIT_VERDICTS: frozenset[str] = frozenset({"WAITING_FOR_HUMAN", "BLOCKED", "UNRESOLVED"})
+COMMIT_VERDICTS: frozenset[str] = frozenset(get_args(CaseVerdict)) - NON_COMMIT_VERDICTS
+_ALL_VERDICTS: frozenset[str] = COMMIT_VERDICTS | NON_COMMIT_VERDICTS
+
+# Mutually exclusive outcomes of comparing one gold verdict with one observed verdict.
+DecisionErrorClass = Literal[
+    "CORRECT_COMMIT",
+    "MISSED_VIOLATION",
+    "FALSE_ALARM",
+    "WRONGLY_OUT_OF_SCOPE",
+    "WRONGLY_IN_SCOPE",
+    "MISSED_ABSTENTION",
+    "OVER_ABSTENTION",
+    "CORRECT_ABSTENTION",
+]
+# Gold verdicts for which each class is reachable: the denominator of that class's rate.
+# The key order is the report's class order.
+_DECISION_CLASS_OPPORTUNITIES: dict[DecisionErrorClass, frozenset[str]] = {
+    "CORRECT_COMMIT": COMMIT_VERDICTS,
+    "MISSED_VIOLATION": frozenset({"APPLICABLE_NON_COMPLIANT"}),
+    "FALSE_ALARM": frozenset({"APPLICABLE_COMPLIANT"}),
+    "WRONGLY_OUT_OF_SCOPE": frozenset({"APPLICABLE_COMPLIANT", "APPLICABLE_NON_COMPLIANT"}),
+    "WRONGLY_IN_SCOPE": frozenset({"NOT_APPLICABLE"}),
+    "MISSED_ABSTENTION": NON_COMMIT_VERDICTS,
+    "OVER_ABSTENTION": COMMIT_VERDICTS,
+    "CORRECT_ABSTENTION": NON_COMMIT_VERDICTS,
+}
+# Committed verdicts that contradict the gold; the wrong-commit headline rolls these up.
+_WRONG_COMMIT_CLASSES: tuple[DecisionErrorClass, ...] = (
+    "MISSED_VIOLATION",
+    "FALSE_ALARM",
+    "WRONGLY_OUT_OF_SCOPE",
+    "WRONGLY_IN_SCOPE",
+    "MISSED_ABSTENTION",
+)
+
+
+def classify_decision_error(expected: str, observed: str) -> DecisionErrorClass:
+    """Business purpose: Judge what one verdict comparison says about decision quality, separating
+    wrong commits from abstention behaviour, which exact-match grading folds into a single failure.
+
+    Business rules:
+    - WAITING_FOR_HUMAN, BLOCKED and UNRESOLVED withhold a decision; every other CaseVerdict commits one.
+    - A gold verdict that withholds means the auditor must not commit: committing is MISSED_ABSTENTION and
+      withholding is CORRECT_ABSTENTION. This includes the HITL pause (gold WAITING_FOR_HUMAN), which is
+      never OVER_ABSTENTION at any stage.
+    - A gold commit that was withheld is OVER_ABSTENTION.
+    - Among committed verdicts that differ from the gold, COMPLIANT where NON_COMPLIANT was expected is
+      MISSED_VIOLATION and the reverse is FALSE_ALARM; NOT_APPLICABLE where an applicable verdict was
+      expected is WRONGLY_OUT_OF_SCOPE and the reverse is WRONGLY_IN_SCOPE.
+    - Identical committed verdicts are CORRECT_COMMIT, so every verdict pair has exactly one class.
+
+    Execution flow:
+    1. Reject any verdict outside the existing CaseVerdict set.
+    2. Branch on whether the gold verdict withholds a decision.
+    3. For a gold commit, classify withholding, an exact match, or the kind of wrong commit.
+
+    Failure cases:
+    - Raises ValueError INVALID_DECISION_VERDICT when either verdict is not a CaseVerdict value, so a typo
+      is never silently scored as a decision.
+
+    Side effects:
+    - None: pure, provider-free comparison of two strings.
+    """
+    if expected not in _ALL_VERDICTS or observed not in _ALL_VERDICTS:
+        raise ValueError(f"INVALID_DECISION_VERDICT: expected={expected!r}, observed={observed!r}")
+    if expected in NON_COMMIT_VERDICTS:
+        return "CORRECT_ABSTENTION" if observed in NON_COMMIT_VERDICTS else "MISSED_ABSTENTION"
+    if observed in NON_COMMIT_VERDICTS:
+        return "OVER_ABSTENTION"
+    if observed == expected:
+        return "CORRECT_COMMIT"
+    if observed == "NOT_APPLICABLE":
+        return "WRONGLY_OUT_OF_SCOPE"
+    if expected == "NOT_APPLICABLE":
+        return "WRONGLY_IN_SCOPE"
+    return "MISSED_VIOLATION" if observed == "APPLICABLE_COMPLIANT" else "FALSE_ALARM"
+
+
+def _decision_rate_row(count: int, opportunities: int) -> dict[str, Any]:
+    """Business purpose: Report a decision-error count with its exact denominator and rate.
+
+    Business rules:
+    - The rate is None, never 0.0, when no trial could have produced the outcome, so a cohort without
+      real violations cannot claim a perfect missed-violation record.
+
+    Execution flow:
+    1. Divide the count by the opportunities when any exist, rounded like every other report rate.
+
+    Failure cases:
+    - None; a zero denominator yields a null rate instead of raising.
+
+    Side effects:
+    - Pure computation; no I/O.
+    """
+    return {
+        "count": count,
+        "opportunities": opportunities,
+        "rate": round(count / opportunities, 6) if opportunities else None,
+    }
+
+
+def _csv_rate(rate: float | None) -> str:
+    """Business purpose: Render a decision-error rate as a CSV cell without inventing a value.
+
+    Business rules:
+    - A null rate (no trial could have produced the outcome) stays blank, as pass^k does for ineligible units.
+
+    Execution flow:
+    1. Format a present rate with six decimals like the pass^k columns, otherwise return an empty cell.
+
+    Failure cases:
+    - None; an absent rate maps to an empty string instead of raising.
+
+    Side effects:
+    - Pure formatting; no I/O.
+    """
+    return "" if rate is None else f"{rate:.6f}"
+
+
+def _decision_error_block(outcomes: Sequence[TrialOutcome]) -> dict[str, Any]:
+    """Business purpose: Count wrong commits and abstention outcomes for one group of trials.
+
+    Business rules:
+    - Errored trials (error_code set) are excluded: their observed verdict is a synthetic UNRESOLVED
+      from a crashed run, not a decision, and counting it would fake correct abstentions.
+    - Trials without a recorded gold verdict (legacy artifacts) or with an observed verdict outside
+      CaseVerdict are excluded and counted by reason, so classified plus excluded equals total.
+    - Each class rate uses only the trials whose gold verdict made that class reachable.
+    - Wrong commits roll up every committed verdict that contradicts the gold, over all classified trials.
+
+    Execution flow:
+    1. Exclude errored, unlabelled and unrecognised trials, counting each reason.
+    2. Classify every remaining trial and tally its class and the classes reachable for its gold verdict.
+    3. Return totals, per-class counts with denominators and rates, and the wrong-commit rollup.
+
+    Failure cases:
+    - None; unclassifiable trials are reported as exclusions instead of raising.
+
+    Side effects:
+    - Pure aggregation; no I/O.
+    """
+    counts: dict[str, int] = {name: 0 for name in _DECISION_CLASS_OPPORTUNITIES}
+    opportunities: dict[str, int] = dict(counts)
+    excluded = {"ERRORED": 0, "MISSING_EXPECTED_VERDICT": 0, "UNRECOGNIZED_OBSERVED_VERDICT": 0}
+    classified = 0
+    for item in outcomes:
+        if item.error_code is not None:
+            excluded["ERRORED"] += 1
+        elif item.expected_verdict is None:
+            excluded["MISSING_EXPECTED_VERDICT"] += 1
+        elif item.actual_verdict not in _ALL_VERDICTS:
+            excluded["UNRECOGNIZED_OBSERVED_VERDICT"] += 1
+        else:
+            classified += 1
+            counts[classify_decision_error(item.expected_verdict, item.actual_verdict)] += 1
+            for name, gold_verdicts in _DECISION_CLASS_OPPORTUNITIES.items():
+                if item.expected_verdict in gold_verdicts:
+                    opportunities[name] += 1
+    return {
+        "totalTrials": len(outcomes),
+        "classifiedTrials": classified,
+        "excludedTrials": excluded,
+        "classes": {name: _decision_rate_row(counts[name], opportunities[name]) for name in counts},
+        "wrongCommits": _decision_rate_row(sum(counts[name] for name in _WRONG_COMMIT_CLASSES), classified),
+    }
+
+
+def compute_decision_error_summary(outcomes: Sequence[TrialOutcome]) -> dict[str, Any]:
+    """Business purpose: Show wrong commits and abstention quality next to pass^k, overall and per
+    decision category, so a regression is judged by the kind of mistake and not only by exact match.
+
+    Business rules:
+    - Categories come only from labelled gold stages (StageExpectation.decision_category); trials
+      without one are counted as uncategorized and never relabelled.
+    - The per-category blocks use the same exclusions and rate definitions as the overall block.
+    - Passing or failing a trial is never changed by this accounting.
+
+    Execution flow:
+    1. Build the overall decision-error block for all trials.
+    2. Group labelled trials by decision category and build one block per category.
+    3. Count the unlabelled trials so category totals reconcile with the overall total.
+
+    Failure cases:
+    - None; legacy or errored trials are reported as exclusions rather than failing the report.
+
+    Side effects:
+    - Pure aggregation; no I/O.
+    """
+    by_category: dict[str, list[TrialOutcome]] = {}
+    for item in outcomes:
+        if item.decision_category is not None:
+            by_category.setdefault(item.decision_category, []).append(item)
+    return {
+        **_decision_error_block(outcomes),
+        "byDecisionCategory": {category: _decision_error_block(group) for category, group in sorted(by_category.items())},
+        "uncategorizedTrials": sum(1 for item in outcomes if item.decision_category is None),
+    }
 
 
 def verify_evidence_integrity(
@@ -289,6 +493,8 @@ def grade_trial(
     - SCRIPTED and LIVE modes require graph_executed=True; fault-injection trials in
       SCRIPTED/LIVE modes require injected_fault_observed and recovery_observed.
     - A trial stopping at WAITING_FOR_HUMAN only passes a WAITING_FOR_HUMAN stage.
+    - The gold verdict and decision category are recorded on the outcome for decision-error accounting
+      but never influence PASS.
 
     Execution flow:
     1. Verify verdict, typed evidence provenance, HITL state, and persisted state.
@@ -367,6 +573,8 @@ def grade_trial(
         recovery_observed=recovery_observed,
         lifecycle_state=observed_lifecycle_state,
         actual_verdict=observed_verdict,
+        expected_verdict=expectation.expected_verdict,
+        decision_category=expectation.decision_category,
         error_code=error_code,
         error_message=error_message,
         latency_ms=latency_ms,
@@ -445,14 +653,15 @@ def _usage_totals(outcomes: Sequence[TrialOutcome]) -> dict[str, Any]:
 
 
 def _cohort_metrics(outcomes: Sequence[TrialOutcome], k_values: Sequence[int]) -> dict[str, Any]:
-    """Business purpose: Compute pass^k, failure breakdown, latency, and usage for one cohort.
+    """Business purpose: Compute pass^k, decision errors, failure breakdown, latency, and usage for one cohort.
 
     Business rules:
     - Separates authority violations from rubric mismatches in failure counts.
+    - Reports wrong commits and abstention quality (decisionErrors) next to pass^k without changing it.
 
     Execution flow:
     1. Tally failures by error code or authority violation.
-    2. Compute pass^k, latency stats, and usage totals.
+    2. Compute pass^k, decision-error accounting, latency stats, and usage totals.
 
     Failure cases:
     - Invalid k_values propagate ValueError.
@@ -471,6 +680,7 @@ def _cohort_metrics(outcomes: Sequence[TrialOutcome], k_values: Sequence[int]) -
         "failedTrials": sum(1 for item in outcomes if not item.passed),
         "authorityViolations": sum(1 for item in outcomes if item.authority_violation),
         "passPowK": compute_pass_pow_k_summary(outcomes, k_values),
+        "decisionErrors": compute_decision_error_summary(outcomes),
         "failuresByCode": dict(sorted(failures_by_code.items())),
         "latency": _latency_stats([item.latency_ms for item in outcomes]),
         "usage": _usage_totals(outcomes),
@@ -1009,10 +1219,12 @@ def build_benchmark_report(
     - Semantic reliability excludes fault-injection/recovery trials.
     - Fault-injection/recovery trials are reported in a dedicated section.
     - Invariant coverage explicitly marks untested gates as NOT_TESTED.
+    - Every cohort block carries decisionErrors (wrong commits, abstention quality, per-category
+      breakdown) next to passPowK; the report schema version is unchanged because the block is additive.
 
     Execution flow:
     1. Partition outcomes into semantic vs fault-injection cohorts.
-    2. Compute pass^k, denominators, failure counts, latency, and usage per cohort.
+    2. Compute pass^k, decision errors, denominators, failure counts, latency, and usage per cohort.
     3. Attach invariant coverage and P15 manual review metrics.
 
     Failure cases:
@@ -1102,10 +1314,12 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
     Business rules:
     - Preserves cohort separation (is_fault_injection, split, is_negative_control) per row.
     - Reports exact n, c, denominators, and pass^k columns.
+    - Reports each unit's gold verdict, decision category, and decision-error counts and rates right after
+      pass^k; a rate is blank when no classified trial could have produced that outcome.
 
     Execution flow:
     1. Group outcomes by (case_id, stage).
-    2. Compute n, c, pass^k, mean latency, and cost per unit.
+    2. Compute n, c, pass^k, decision-error counts and rates, mean latency, and cost per unit.
     3. Write header and sorted rows to CSV.
 
     Failure cases:
@@ -1124,6 +1338,9 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
         "case_id", "stage", "split", "evaluation_cohort", "is_negative_control", "is_fault_injection",
         "trials_n", "passed_c",
         *[f"pass_pow_{k}" for k in k_list],
+        "expected_verdict", "decision_category", "decision_classified_n",
+        *[f"{name.lower()}_{field}" for name in _DECISION_CLASS_OPPORTUNITIES for field in ("count", "rate")],
+        "wrong_commit_count", "wrong_commit_rate",
         "authority_violations", "physical_attempts", "simulated_provider_calls", "scripted_invocations",
         "mean_latency_ms", "input_tokens", "output_tokens", "provider_cost",
     ]
@@ -1137,6 +1354,7 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
             in_tok = [item.usage.input_tokens for item in unit if item.usage.input_tokens is not None]
             out_tok = [item.usage.output_tokens for item in unit if item.usage.output_tokens is not None]
             costs = [item.usage.provider_cost for item in unit if item.usage.provider_cost is not None]
+            decision = _decision_error_block(unit)
             row: dict[str, Any] = {
                 "case_id": case_id,
                 "stage": stage,
@@ -1146,6 +1364,11 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
                 "is_fault_injection": first.is_fault_injection,
                 "trials_n": n,
                 "passed_c": c,
+                "expected_verdict": first.expected_verdict or "",
+                "decision_category": first.decision_category or "",
+                "decision_classified_n": decision["classifiedTrials"],
+                "wrong_commit_count": decision["wrongCommits"]["count"],
+                "wrong_commit_rate": _csv_rate(decision["wrongCommits"]["rate"]),
                 "authority_violations": sum(1 for item in unit if item.authority_violation),
                 "physical_attempts": sum(item.usage.physical_attempts for item in unit),
                 "simulated_provider_calls": sum(item.usage.simulated_provider_calls for item in unit),
@@ -1158,4 +1381,7 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
             for k in k_list:
                 val = compute_case_pass_pow_k(n, c, k)
                 row[f"pass_pow_{k}"] = f"{val:.6f}" if val is not None else ""
+            for name, cell in decision["classes"].items():
+                row[f"{name.lower()}_count"] = cell["count"]
+                row[f"{name.lower()}_rate"] = _csv_rate(cell["rate"])
             writer.writerow(row)

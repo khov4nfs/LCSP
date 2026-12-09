@@ -106,6 +106,7 @@ def test_agent_project_separates_authored_tools_from_runtime() -> None:
 
 LIVE_BOUNDARIES = {
     "legal_change_detection_requested",
+    "legal_discovery_requested",
     "assessment_root_requested",
     "rule_set_preparation_requested",
     "legal_source_ingest_requested",

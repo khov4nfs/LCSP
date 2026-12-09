@@ -460,6 +460,7 @@ export class SafeUrlFetcherService {
    * - Every DNS answer must be public, and transport connects only to an address already validated for that hostname.
    * - At most three redirects are followed; successful responses must be HTTP 200, nonempty, and declare a supported or undeclared content type.
    * - Request time and body size use the shared legal-source limits; content type is returned for downstream byte-level verification.
+   * - Besides the supported document types, a caller may allow extra content types (the VBPL gateway answers JSON); every other check is unchanged.
    *
    * Execution flow:
    * 1. Parse and validate the requested URL before DNS resolution.
@@ -474,7 +475,10 @@ export class SafeUrlFetcherService {
    * Side effects:
    * - Performs DNS lookups and outbound HTTPS requests and allocates a bounded response buffer; persistence is left to the importing workflow.
    */
-  async fetch(rawUrl: string): Promise<FetchedDocument> {
+  async fetch(
+    rawUrl: string,
+    options: { additionalContentTypes?: readonly string[] } = {},
+  ): Promise<FetchedDocument> {
     const requestedUrl = parseImportUrl(rawUrl);
     let current = requestedUrl;
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
@@ -530,7 +534,8 @@ export class SafeUrlFetcherService {
         !UNDECLARED_CONTENT_TYPES.has(contentType) &&
         !(LEGAL_SOURCE_SUPPORTED_MEDIA_TYPES as readonly string[]).includes(
           contentType,
-        )
+        ) &&
+        !(options.additionalContentTypes ?? []).includes(contentType)
       )
         return reject(Reasons.CONTENT_TYPE_NOT_ALLOWED);
       if (response.body.length === 0) return reject(Reasons.RESPONSE_EMPTY);

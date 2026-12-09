@@ -87,7 +87,14 @@ database("Legal Source management on PostgreSQL", () => {
   let prisma: PrismaClient;
   let management: LegalSourceManagementService;
   let documents: LegalSourceDocumentService;
-  let fetcher: { fetch: jest.Mock<(url: string) => Promise<FetchedDocument>> };
+  let fetcher: {
+    fetch: jest.Mock<
+      (
+        url: string,
+        options?: { additionalContentTypes?: readonly string[] },
+      ) => Promise<FetchedDocument>
+    >;
+  };
 
   const correlation = () => `corr-${randomUUID()}`;
 
@@ -355,6 +362,133 @@ database("Legal Source management on PostgreSQL", () => {
         correlationId: correlation(),
       });
       expect(fetcher.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    describe("VBPL documents", () => {
+      const UUID = "5469b4b0-e98a-4b3c-9f3d-0a1b2c3d4e5f";
+      const PORTAL = `https://vbpl.vn/van-ban/chi-tiet/thong-tu-quy-dinh-ve-quan-trac--${UUID}`;
+      const GATEWAY = `https://vbpl-bientap-gateway.moj.gov.vn/api/qtdc/public/doc/${UUID}`;
+      const gatewayDocument = () =>
+        JSON.parse(
+          readFileSync(
+            new URL(
+              "../../../../../test/fixtures/vbpl-document.json",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+        ) as { data: { documentContent: { content: string } } };
+      const gatewayResponse = (body: unknown): FetchedDocument => ({
+        bytes: text(JSON.stringify(body)),
+        contentType: "application/json",
+        requestedUrl: GATEWAY,
+        finalUrl: GATEWAY,
+        status: 200,
+        redirects: 0,
+        etag: null,
+        lastModified: null,
+        fileName: UUID,
+        retrievedAt: new Date("2026-12-09T01:00:00.000Z"),
+      });
+      const importVbpl = (versionId: string) =>
+        documents.importFromUrl({
+          versionId,
+          actorId: ADMIN,
+          correlationId: correlation(),
+          request: { url: PORTAL, structureProfile: Profiles.AUTO },
+        });
+
+      it("imports the gateway text as an HTML snapshot that keeps the portal address and VBPL's effect status", async () => {
+        const draft = await newDraft();
+        fetcher.fetch.mockResolvedValue(gatewayResponse(gatewayDocument()));
+        const document = await importVbpl(draft.id);
+        expect(fetcher.fetch).toHaveBeenCalledWith(GATEWAY, {
+          additionalContentTypes: ["application/json"],
+        });
+        expect(document.origin).toBe("URL_IMPORT");
+        expect(document.mediaType).toBe("text/html");
+        expect(document.sourceUrl).toBe(PORTAL);
+        expect(document.effectiveDate).toContain("2027-01-01");
+        expect(document.provenance).toMatchObject({
+          requestedUrl: PORTAL,
+          finalUrl: GATEWAY,
+          retrievedAt: "2026-12-09T01:00:00.000Z",
+          httpStatus: 200,
+        });
+        const stored = await prisma.legalSourceDocument.findUniqueOrThrow({
+          where: { id: document.id },
+        });
+        expect(stored.sourceEffectStatus).toBe("Còn hiệu lực");
+        expect(stored.title).toContain("70/2026/TT-BKHCN");
+      });
+
+      it.each([
+        [
+          "text that is not JSON",
+          () => ({ ...gatewayResponse({}), bytes: text("<html>") }),
+          Reasons.SOURCE_RESPONSE_INVALID,
+        ],
+        [
+          "JSON without the expected shape",
+          () => gatewayResponse({ data: {} }),
+          Reasons.SOURCE_RESPONSE_INVALID,
+        ],
+        [
+          "a document without text",
+          () => {
+            const body = gatewayDocument();
+            body.data.documentContent.content = "";
+            return gatewayResponse(body);
+          },
+          Reasons.RESPONSE_EMPTY,
+        ],
+      ])(
+        "turns %s into a rejected import and keeps nothing",
+        async (_label, response, reason) => {
+          const draft = await newDraft();
+          fetcher.fetch.mockResolvedValue(response());
+          await expect(importVbpl(draft.id)).rejects.toMatchObject({
+            response: {
+              problem: { code: Errors.importUrlRejected, meta: { reason } },
+            },
+          });
+          expect(
+            (await management.getVersion(draft.id, correlation())).documents,
+          ).toEqual([]);
+        },
+      );
+
+      it("fails an oversized snapshot as too large instead of cutting it", async () => {
+        const draft = await newDraft();
+        const body = gatewayDocument();
+        body.data.documentContent.content = `<p>${"a".repeat(25 * 1024 * 1024)}</p>`;
+        fetcher.fetch.mockResolvedValue(gatewayResponse(body));
+        await expect(importVbpl(draft.id)).rejects.toMatchObject({
+          response: { problem: { code: Errors.documentTooLarge } },
+        });
+      });
+
+      it("does not take the VBPL path for another host", async () => {
+        const draft = await newDraft();
+        fetcher.fetch.mockResolvedValue({
+          ...gatewayResponse({}),
+          bytes: text("<!doctype html><html><body>x</body></html>"),
+          contentType: "text/html",
+          finalUrl: "https://example.org/x.html",
+        });
+        await documents.importFromUrl({
+          versionId: draft.id,
+          actorId: ADMIN,
+          correlationId: correlation(),
+          request: {
+            url: "https://example.org/x.html",
+            structureProfile: Profiles.AUTO,
+          },
+        });
+        expect(fetcher.fetch).toHaveBeenCalledWith(
+          "https://example.org/x.html",
+        );
+      });
     });
 
     it("imports the owner-approved official page as its pinned original PDF", async () => {
