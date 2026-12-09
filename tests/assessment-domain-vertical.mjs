@@ -233,7 +233,14 @@ const twentyRulePacket = () => {
         graphQueries: [],
         keywords: [],
         commonApis: [],
-        commonLibraries: [],
+        // ER-RET stays larger than the Root's inline rule bound so the scripted Root pages it.
+        commonLibraries:
+          ordinal === 3
+            ? Array.from(
+                { length: 40 },
+                (_, entry) => `library-${entry}-${"x".repeat(480)}`,
+              )
+            : [],
         patterns: [],
         requiredEvidence: ["control implementation"],
         supportingEvidence: [],
