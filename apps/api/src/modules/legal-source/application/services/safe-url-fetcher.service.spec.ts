@@ -170,6 +170,34 @@ describe("SafeUrlFetcherService", () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects a JSON response unless the caller allows that type", async () => {
+    const { fetcher } = fetcherWith([
+      { response: ok("application/json", '{"data":{}}') },
+    ]);
+    expect(await reasonOf(fetcher.fetch("https://example.com/api/doc/1"))).toBe(
+      Reasons.CONTENT_TYPE_NOT_ALLOWED,
+    );
+  });
+
+  it("accepts a JSON response when the caller allows application/json, keeping the usual checks", async () => {
+    const { fetcher } = fetcherWith([
+      { response: ok("application/json; charset=utf-8", '{"data":{}}') },
+    ]);
+    const result = await fetcher.fetch("https://example.com/api/doc/1", {
+      additionalContentTypes: ["application/json"],
+    });
+    expect(result.contentType).toBe("application/json");
+    expect(result.bytes.toString()).toBe('{"data":{}}');
+    const second = fetcherWith([{ response: ok("application/xml", "<a/>") }]);
+    expect(
+      await reasonOf(
+        second.fetcher.fetch("https://example.com/api/doc/1", {
+          additionalContentTypes: ["application/json"],
+        }),
+      ),
+    ).toBe(Reasons.CONTENT_TYPE_NOT_ALLOWED);
+  });
+
   it("derives the file name from the URL path when the server names none", async () => {
     const { fetcher } = fetcherWith([
       { response: ok("text/html", "<html></html>") },
