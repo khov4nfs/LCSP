@@ -15,8 +15,12 @@ import {
   type CandidateView,
   type LegalDiscoveryCandidateStatus,
 } from "@lcsp/contracts/legal-discovery";
-import { importLegalSourceDocumentRequestSchema } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_SOURCE_LIFECYCLE_STATUSES,
+  importLegalSourceDocumentRequestSchema,
+} from "@lcsp/contracts/legal-source";
 
+import { toPrismaLegalSourceLifecycleStatus } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
@@ -275,9 +279,12 @@ export class LegalDiscoveryReviewService {
       take: query.limit + 1,
     });
     const page = rows.slice(0, query.limit);
+    const titles = await this.documentTitles(page.map((row) => row.documentId));
     const last = page[page.length - 1];
     return {
-      items: page.map(toAlertView),
+      items: page.map((row) =>
+        toAlertView(row, titles.get(row.documentId) ?? null),
+      ),
       nextCursor:
         rows.length > query.limit && last
           ? encodeCursor(last.createdAt, last.id)
@@ -334,7 +341,42 @@ export class LegalDiscoveryReviewService {
         { documentId: row.documentId },
       );
     }
-    return toAlertView(row);
+    const titles = await this.documentTitles([row.documentId]);
+    return toAlertView(row, titles.get(row.documentId) ?? null);
+  }
+
+  /**
+   * Business purpose: Let an alert show the library document by its title, never by its technical id.
+   *
+   * Business rules:
+   * - Only documents of the ACTIVE library version are looked up, because alerts concern that corpus; a
+   *   document that left it has no title (the UI then shows a generic label).
+   *
+   * Execution flow:
+   * 1. Query the ACTIVE version's documents for the given document ids and index them by id.
+   *
+   * Failure cases:
+   * - Database errors propagate.
+   *
+   * Side effects:
+   * - Read-only database query.
+   */
+  private async documentTitles(
+    documentIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    if (documentIds.length === 0) return new Map();
+    const documents = await this.prisma.legalSourceDocument.findMany({
+      where: {
+        documentId: { in: [...documentIds] },
+        legalSourceVersion: {
+          status: toPrismaLegalSourceLifecycleStatus(
+            LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
+          ),
+        },
+      },
+      select: { documentId: true, title: true },
+    });
+    return new Map(documents.map((doc) => [doc.documentId, doc.title]));
   }
 
   /**
@@ -581,10 +623,11 @@ function toCandidateView(row: CandidateRow): CandidateView {
  * Side effects:
  * - Pure: no I/O, persistence or network.
  */
-function toAlertView(row: AlertRow): AlertView {
+function toAlertView(row: AlertRow, documentTitle: string | null): AlertView {
   return {
     id: row.id,
     documentId: row.documentId,
+    documentTitle,
     reason: fromPrismaAlertReason(row.reason),
     status: fromPrismaAlertStatus(row.status),
     detail: row.detail as Record<string, unknown>,

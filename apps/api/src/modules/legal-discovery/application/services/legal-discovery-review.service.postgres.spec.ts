@@ -337,6 +337,55 @@ async function problemOf(promise: Promise<unknown>) {
       });
     });
 
+    it("alert views carry the title of the active library document, or null when it is gone", async () => {
+      const { service } = build();
+      const version = await prisma.legalSourceVersion.create({
+        data: {
+          version: `test-${randomUUID()}`,
+          status: toPrismaLegalSourceLifecycleStatus(
+            LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
+          ),
+          sourceManifest: {},
+        },
+      });
+      draftIds.push(version.id);
+      const documentId = `doc-${randomUUID()}`;
+      await prisma.legalSourceDocument.create({
+        data: {
+          legalSourceVersionId: version.id,
+          documentId,
+          title: "Thông tư quy định về quan trắc",
+          sourceUrl: "https://vbpl.vn/van-ban/chi-tiet/x--1",
+          sourceSha256: `sha256:${"a".repeat(64)}`,
+          sourceEffectStatus: "Còn hiệu lực",
+        },
+      });
+      const known = await prisma.legalDocumentUpdateAlert.create({
+        data: {
+          documentId,
+          fingerprint: randomUUID(),
+          reason: toPrismaAlertReason(
+            LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged,
+          ),
+          detail: {},
+        },
+      });
+      alertIds.push(known.id);
+      const orphan = await seedAlert();
+      const items = (
+        await service.listAlerts({
+          status: LEGAL_DISCOVERY_ALERT_STATUSES.open,
+          limit: 50,
+        })
+      ).items;
+      expect(items.find((item) => item.id === known.id)?.documentTitle).toBe(
+        "Thông tư quy định về quan trắc",
+      );
+      expect(
+        items.find((item) => item.id === orphan.id)?.documentTitle,
+      ).toBeNull();
+    });
+
     it("listAlerts filters by status", async () => {
       const { service } = build();
       const open = await seedAlert(LEGAL_DISCOVERY_ALERT_STATUSES.open);

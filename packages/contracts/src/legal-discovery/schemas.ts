@@ -133,6 +133,8 @@ export type CandidateList = z.infer<typeof candidateListSchema>;
 export const alertViewSchema = z.object({
   id: z.uuid(),
   documentId: z.string(),
+  /** Title of the library document, so the UI never shows its technical id; null when it left the library. */
+  documentTitle: z.string().nullable(),
   reason: alertReasonSchema,
   status: alertStatusSchema,
   detail: z.record(z.string(), z.unknown()),
