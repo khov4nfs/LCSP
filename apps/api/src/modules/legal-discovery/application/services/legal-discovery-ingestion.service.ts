@@ -3,7 +3,6 @@ import type { Prisma } from "@prisma/client";
 import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
-  LEGAL_DISCOVERY_JOB_KINDS,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   type JobState,
@@ -21,6 +20,7 @@ import {
   candidateKeyFor,
   isCandidatePresentInLibrary,
 } from "../../domain/legal-document-number.js";
+import { LEGAL_DISCOVERY_JOB_DEFINITIONS } from "../../config/legal-discovery-jobs.config.js";
 import {
   fromPrismaJobKind,
   fromPrismaSource,
@@ -326,10 +326,13 @@ export class LegalDiscoveryIngestionService {
    * Business purpose: Show the health of every discovery job on the admin page.
    *
    * Business rules:
-   * - Every source and job kind appears, with an empty state when it never ran.
+   * - Every job the source can perform appears, with an empty state when it never ran; a job the source cannot
+   *   perform (see the job definitions) appears only once it has recorded a run or a failure, so the page never
+   *   shows a job that cannot work as "not run yet".
    *
    * Execution flow:
-   * 1. Read all job-state rows and fill the missing combinations with empty states.
+   * 1. Read all job-state rows and keep each supported job plus every job that has a row, with empty states for
+   *    supported jobs that never ran.
    *
    * Failure cases:
    * - Database errors propagate.
@@ -340,15 +343,16 @@ export class LegalDiscoveryIngestionService {
   async listJobStates(): Promise<{ items: JobState[] }> {
     const rows = await this.prisma.legalDiscoveryJobState.findMany();
     const items: JobState[] = [];
-    for (const source of Object.values(LEGAL_DISCOVERY_SOURCES)) {
-      for (const jobKind of Object.values(LEGAL_DISCOVERY_JOB_KINDS)) {
-        const row = rows.find(
-          (r) =>
-            fromPrismaSource(r.source) === source &&
-            fromPrismaJobKind(r.jobKind) === jobKind,
-        );
-        items.push(toJobState(source, jobKind, row ?? null));
-      }
+    for (const definition of LEGAL_DISCOVERY_JOB_DEFINITIONS) {
+      const row = rows.find(
+        (r) =>
+          fromPrismaSource(r.source) === definition.source &&
+          fromPrismaJobKind(r.jobKind) === definition.jobKind,
+      );
+      if (!definition.supported && !row) continue;
+      items.push(
+        toJobState(definition.source, definition.jobKind, row ?? null),
+      );
     }
     return { items };
   }

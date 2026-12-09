@@ -327,6 +327,23 @@ const keyOf = (number: string) =>
       });
     });
 
+    it("listJobStates reports the supported jobs before they run and hides unsupported ones until they have", async () => {
+      const keys = (items: Array<{ source: string; jobKind: string }>) =>
+        items.map((item) => `${item.source}/${item.jobKind}`).sort();
+      expect(keys((await service.listJobStates()).items)).toEqual([
+        "CONG_BAO/DISCOVER",
+        "VBPL/CHECK_LIBRARY",
+      ]);
+      await service.recordFailure({
+        source: LEGAL_DISCOVERY_SOURCES.vbpl,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
+        failureCode: "VBPL_DISCOVERY_UNSUPPORTED",
+      });
+      expect(keys((await service.listJobStates()).items)).toContain(
+        "VBPL/DISCOVER",
+      );
+    });
+
     it("lists only active-library documents that cite the source", async () => {
       const active = await seedVersion(LEGAL_SOURCE_LIFECYCLE_STATUSES.active);
       await seedDocument(active, {

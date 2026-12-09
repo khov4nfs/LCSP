@@ -1,3 +1,4 @@
+import type { LegalDiscoveryMessages } from "./locales/en/legal-discovery.ts";
 import type { LegalRuleCatalogMessages } from "./locales/en/legal-rule-catalog.ts";
 export type AuthMessages = {
   errors: {
@@ -63,6 +64,7 @@ export type PagesMessages = {
     ]: string;
   };
   legalRuleCatalog: LegalRuleCatalogMessages;
+  legalDiscovery: LegalDiscoveryMessages;
   preparationOps: {
     persistedCoverage: string;
 
@@ -4683,6 +4685,7 @@ export type PagesMessages = {
       navUserAccounts: string;
       navComplianceRuleSets: string;
       navLegalSources: string;
+      navLegalDiscovery: string;
       navUsage: string;
       navBilling: string;
       navPricing: string;
