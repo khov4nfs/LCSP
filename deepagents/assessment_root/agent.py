@@ -370,8 +370,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                     "code": "REPEATED_NO_PROGRESS_LOOP",
                     "hint": (
                         "You are repeating the exact same tool call without state progress. "
-                        "Inspect a genuinely different source/rule or open a necessary native HITL request "
-                        "if material evidence remains unavailable."
+                        "Inspect a genuinely different source/rule, or decide with a stated assumption when the evidence stays silent; "
+                        "open a native HITL request only for a plain business fact no indicator suggests."
                     ),
                 })
                 return {
@@ -433,8 +433,8 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                 "DEVELOPMENT_ONLY scope across the valid canonical outcomes: COMPLIANT (if source/facts establish the control), "
                 "NON_COMPLIANT (only if source/facts prove a violation), or NOT_APPLICABLE (if applicability is refuted). "
                 "If material evidence remains insufficient, recover via accepted fact reuse, bounded investigation, "
-                "or necessary native HITL and keep the rule unresolved until verified — never fabricate a verdict and "
-                "do not fall back to HITL for repo-observable code."
+                "or a decision with a stated assumption (presumption of applicability) — never fabricate a verdict and "
+                "do not fall back to HITL for repo-observable code or for any judgment you can make yourself."
             )
         return {
             "messages": [HumanMessage(content=base_msg)],

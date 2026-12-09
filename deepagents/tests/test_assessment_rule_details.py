@@ -642,3 +642,14 @@ def test_bound_selected_request_cannot_disappear_during_a_fragment_read(tmp_path
 
     assert run.audit_request == original
     assert [name for name, _ in client.calls] == ["context"]
+
+
+def test_a_mid_sized_rule_is_returned_whole_instead_of_paged(tmp_path):
+    client = RuleDetailClient(large=False)
+    client.rule_set_override["legalRequirements"][0]["proposition"] = "Keep the record. " * 500
+    tools = _tools(_run(tmp_path, client))
+
+    raw = tools["get_assessment_rule"].invoke({"assessment_rule_id": "ER-1"})
+
+    assert 4096 < len(raw.encode("utf-8")) <= 16_384
+    assert json.loads(raw) == client.expected_payload()

@@ -21,7 +21,7 @@ from typing import Any, Callable, Literal
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
@@ -77,10 +77,13 @@ _CONTEXT_MAX_PAGE_SIZE = 10
 _CONTEXT_DETAIL_MAX_BYTES = 4096
 _DISCOVERY_DEFAULT_PAGE_SIZE = 25
 _DISCOVERY_MAX_PAGE_SIZE = 100
+_DISCOVERY_ID_PREVIEW = 20
 _HITL_RESUME_MAX_BYTES = 4096
 _HITL_RESUME_DEFAULT_PAGE_SIZE = 10
 _HITL_RESUME_MAX_PAGE_SIZE = 50
 _RULE_DETAIL_MAX_BYTES = 4096
+# A whole rule up to this size is returned in one reply; paging smaller rules cost one production run a third of its calls.
+_RULE_INLINE_MAX_BYTES = 16_384
 _RULE_CATALOG_MAX_BYTES = 4096
 _RULE_DETAIL_MAX_POINTER = 512
 
@@ -917,7 +920,16 @@ class OpenHumanRequestArgs(_Args):
     )
     choices: list[dict[str, str | bool]] = Field(
         default_factory=list,
-        description="Supply customer-language {value, label} options. BOOLEAN uses true and false values. Set recommended=true on at most one evidence-supported option; never pre-answer.",
+        description="Supply customer-language {value, label} options. BOOLEAN takes exactly two options with value \"true\" and \"false\". Set recommended=true on at most one evidence-supported option; never pre-answer.",
+        # A free-form object let the model name the key "id", which the API refuses.
+        json_schema_extra={"items": {
+            "type": "object",
+            "properties": {
+                "value": {"type": "string"}, "label": {"type": "string"}, "recommended": {"type": "boolean"},
+            },
+            "required": ["value", "label"],
+            "additionalProperties": False,
+        }},
     )
     condition_ref: ConditionRefArgs | None = Field(
         default=None,
@@ -926,6 +938,35 @@ class OpenHumanRequestArgs(_Args):
             "ask for a fact that settles that element, never for a legal verdict."
         ),
     )
+
+    @field_validator("choices", mode="before")
+    @classmethod
+    def _choice_value(cls, choices: Any) -> Any:
+        """Business purpose: Keep an otherwise valid question from being refused over the option key name.
+
+        Business rules:
+        - An option that names its key "id" and has no "value" means that value; labels and wording are unchanged.
+        - A null option list means no options, the natural value for a free-text question.
+
+        Execution flow:
+        1. Read a null option list as empty.
+        2. Rename "id" to "value" on each such option.
+
+        Failure cases:
+        - Any other shape is left for schema validation or the API to reject.
+
+        Side effects:
+        - Pure argument normalization.
+        """
+        if choices is None:
+            return []
+        if not isinstance(choices, list):
+            return choices
+        return [
+            {("value" if key == "id" else key): value for key, value in choice.items()}
+            if isinstance(choice, dict) and "value" not in choice else choice
+            for choice in choices
+        ]
 
     @model_validator(mode="before")
     @classmethod
@@ -1130,7 +1171,7 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
 
     Execution flow:
     1. Parse reported validation failure codes and items from the error metadata.
-    2. Construct specific hints for known domain validator rejections or default to context reload.
+    2. Construct specific hints for known domain validator rejections or default to correcting the named arguments.
     3. Return the standard structured failure envelope.
 
     Failure cases:
@@ -1142,7 +1183,7 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
     failures = [
         item for item in str(error.meta.get("failures", "")).split(",") if item
     ]
-    hint = "Call get_assessment_context to reload server state, then correct and resubmit."
+    hint = "Read the error code and requiredAction, correct the arguments it names and resubmit; fetch context again only when the error reports a stale snapshot, revision or pin."
     if any("SEARCH_COVERAGE_INCOMPLETE" in f for f in failures):
         hint = (
             "Evidence is rejected with SEARCH_COVERAGE_INCOMPLETE because knownGaps was not empty or queries were truncated. "
@@ -1150,6 +1191,26 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
         )
     elif error.retryable:
         hint = "Transient server error; retry the same call."
+    elif any("SUFFICIENCY_COUNTEREVIDENCE" in f for f in failures):
+        hint = (
+            "The decision must reference an accepted SEARCH_COVERAGE with no known gaps and no truncated queries. "
+            "Search for counterexamples and bypasses, call record_search_coverage with known_gaps=[], "
+            "then include its evidenceId in the decision references."
+        )
+    elif error.code == "ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH":
+        hint = (
+            "An identifier or digest you sent does not match the stored record; reloading context does not repair it. "
+            "Copy each one exactly from the tool reply that returned it. In fact_need, "
+            "investigation_discovery_refs and investigated_range_ids may both be left empty."
+        )
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
+        hint = (
+            "Correct the question arguments; reloading context does not help. Each choice is {value, label}. "
+            "Without fact_need any control_type is allowed. With fact_need, value_schema.kind ENUM needs "
+            "SINGLE_SELECT whose choice values equal allowed_values, BOOLEAN needs BOOLEAN, and every other "
+            "kind needs FREE_TEXT with no choices. A BOOLEAN control always takes exactly two choices whose "
+            "values are the strings \"true\" and \"false\"; the label carries the wording."
+        )
     return {
         "ok": False,
         "code": error.code,
@@ -2165,10 +2226,10 @@ def build_root_tools(
 
     def get_assessment_context() -> dict[str, Any]:
         """Business purpose:
-        Reload the accepted assessment state and source-view limits before continuing an investigation.
+        Load the accepted assessment state and source-view limits once at the start; call again only when a tool reports a stale snapshot or the newest customer answer is needed.
 
         Business rules:
-        - Case pins, coverage, facts and evidence come from the API, not the model's memory.
+        - Case pins, coverage, facts and evidence come from the API; once loaded, the IDs in it are the auditor's working context and the harness validates every one it submits.
         - Preserve each fact's authority so evidence-derived claims remain distinguishable from human-provided context.
         - Runtime source metadata must match those pins; incomplete visibility cannot establish absence.
         - Repository discovery is a bounded non-authoritative priority view; absence or gaps never prove that behavior is absent.
@@ -2238,7 +2299,8 @@ def build_root_tools(
 
         Execution flow:
         1. Request one bounded range page from the governed discovery artifact.
-        2. Return its immutable content digest, priorities, coverage gaps and continuation offset unchanged.
+        2. Return its immutable content digest, priorities, coverage gaps and continuation offset, naming only the
+           relevant rule IDs per range (the repeated rationale text is available through the rule detail tools).
 
         Failure cases:
         - Foreign/stale record IDs, invalid offsets, integrity failures and transport errors remain API rejection feedback.
@@ -2246,10 +2308,13 @@ def build_root_tools(
         Side effects:
         - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.
         """
-        return {
-            "ok": True,
-            **client.repository_discovery_ranges(record_id, offset=offset, limit=limit),
-        }
+        page = client.repository_discovery_ranges(record_id, offset=offset, limit=limit)
+        ranges = [
+            {**item, "ruleRelevance": [entry["assessmentRuleId"] for entry in item["ruleRelevance"]]}
+            if item.get("ruleRelevance") else item
+            for item in page.get("ranges") or []
+        ]
+        return {"ok": True, **page, "ranges": ranges}
 
     def get_repository_discovery_details(
         record_id: str,
@@ -2266,7 +2331,8 @@ def build_root_tools(
 
         Execution flow:
         1. Request one bounded page for the selected discovery collection.
-        2. Return the API-verified page and continuation offset without interpreting candidate state.
+        2. Return the API-verified page and continuation offset without interpreting candidate state, listing only
+           the first IDs of each long ID list with its total so one page cannot flood the model context.
 
         Failure cases:
         - Unsupported collections, stale/foreign records, excessive offsets, integrity failures and transport errors remain visible rejection feedback.
@@ -2274,12 +2340,19 @@ def build_root_tools(
         Side effects:
         - Read-only API access; no recommendation, evidence, fact, decision or audit authorization is persisted.
         """
-        return {
-            "ok": True,
-            **client.repository_discovery_details(
-                record_id, collection, offset=offset, limit=limit,
-            ),
-        }
+        page = client.repository_discovery_details(record_id, collection, offset=offset, limit=limit)
+        items = []
+        for item in page.get("items") or []:
+            long = {
+                key: value for key, value in item.items()
+                if key.endswith("Ids") and isinstance(value, list) and len(value) > _DISCOVERY_ID_PREVIEW
+            }
+            items.append({
+                **item,
+                **{key: value[:_DISCOVERY_ID_PREVIEW] for key, value in long.items()},
+                **{f"{key}Total": len(value) for key, value in long.items()},
+            })
+        return {"ok": True, **page, "items": items}
 
     def record_repository_discovery_expansion(
         record_id: str,
@@ -2697,7 +2770,7 @@ def build_root_tools(
         - Read-only API access and in-memory applicability caches; no domain or filesystem writes.
         """
         payload = _read_assessment_rule(assessment_rule_id)
-        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_DETAIL_MAX_BYTES:
+        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_INLINE_MAX_BYTES:
             return payload
         return _rule_detail_response(run, payload)
 

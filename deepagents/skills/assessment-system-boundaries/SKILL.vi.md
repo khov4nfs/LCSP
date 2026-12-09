@@ -11,7 +11,7 @@ Khi khảo sát một repository mới hoặc rule được chọn phụ thuộc
 - Trả source range chính xác, phản chứng, lỗi công cụ/fallback và giới hạn `record_search_coverage` thay vì lặp truy vấn rỗng hoặc cắt bớt.
 
 - Phân biệt giai đoạn phát sinh nghĩa vụ với thời điểm quan sát chứng cứ. Giữ chứng cứ phát hành, cấu hình production và tích hợp có ý nghĩa với tiêu chí phát triển; xác định dữ kiện ngoài repo cho Root mà không suy đoán vận hành thực tế.
-- Qua compaction hoặc resume, bảo toàn rule ID, căn cứ/ngoại lệ pháp lý, `evidenceId` đã xác minh, fact HITL đã xác nhận, phần tử chưa rõ và mâu thuẫn kèm con trỏ về nguồn đã pin; không tự nâng summary thành evidence.
+- Qua compaction hoặc resume, bảo toàn rule ID, căn cứ/ngoại lệ pháp lý, `evidenceId` đã xác minh, fact HITL đã xác nhận, phần tử chưa rõ, giả định đã nêu và mâu thuẫn kèm con trỏ về nguồn đã pin; không tự nâng summary thành evidence.
 
 ## Không có thẩm quyền
 Không suy đoán tổ chức vận hành, triển khai production hoặc nghĩa vụ luật. Không sửa source.
@@ -21,7 +21,7 @@ Dùng hành vi reachable, dữ liệu/quyền bị ảnh hưởng, hậu quả t
 
 
 ## Quy tắc Tự chủ Ưu tiên Bằng chứng
-- Kiểm tra triệt để mã nguồn, cấu hình, accepted facts và phản chứng trước khi cân nhắc HITL. Không hỏi người dùng thông tin kỹ thuật có thể quan sát trong repository hoặc yêu cầu xác nhận kết luận đã đủ bằng chứng.
+- Kiểm tra triệt để mã nguồn, cấu hình, accepted facts và phản chứng trước khi cân nhắc HITL. Không hỏi người dùng thông tin kỹ thuật có thể quan sát trong repository, không yêu cầu xác nhận kết luận đã đủ bằng chứng và không yêu cầu họ phân loại hệ thống, đánh giá tác động hay quyết định áp dụng: tự suy luận từ các dấu hiệu và ghi rõ giả định.
 
 Khi điều kiện áp dụng phụ thuộc phân loại AI theo luật, đối chiếu mục đích, nhóm bị ảnh hưởng và tác động thực tế với điều kiện và ngoại lệ đã pin ngay lúc xét quy tắc. Trả căn cứ và lỗ hổng cho Root. Nếu cần HITL, chỉ đề xuất một dữ kiện có thể quan sát và làm đổi kết quả, khi dữ kiện nằm ngoài repo. Root tự kết luận áp dụng, tuân thủ và rủi ro.
 
@@ -40,5 +40,5 @@ messages, prompt hay đầu vào suy luận, phần đọc response và đườn
 chiếu worker, callback và bước duyệt. Phân biệt model chỉ gợi ý, model tạo kết quả được mã áp dụng,
 API cung cấp dữ liệu, dịch vụ xử lý theo quy tắc và bên ngoài tự quyết định. Trích đoạn nguồn cho
 từng vai trò. Tên host, điểm số hoặc thiếu SDK chưa đủ để nhận diện quyền quyết định. Nếu backend
-ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, giữ tác nhân
-bên trong ở trạng thái chưa xác định và chỉ hỏi chi tiết cần thiết như backend gateway đang trỏ tới.
+ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, nêu tác nhân
+bên trong như một giả định và chỉ hỏi nếu chi tiết triển khai cụ thể như backend gateway đang trỏ tới làm thay đổi kết quả.

@@ -560,61 +560,84 @@ def test_submit_decision_binds_pins_versions_and_idempotency_from_server_state(t
     assert decision["rationale"] == "The duty applies."
 
 
-def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
-    coverage = "55555555-5555-4555-8555-555555555555"
+_ACCEPTED_FACT = "77777777-7777-4777-8777-777777777777"
+_ACCEPTED_COVERAGE = "55555555-5555-4555-8555-555555555555"
 
-    class RejectingClient(FakeClient):
-        def context(self) -> dict[str, Any]:
-            out = super().context()
-            # Seed valid fact + bounded search coverage so the proposal clears local semantic verification and reaches client.post_decision.
-            out["facts"] = [
-                {
-                    "factId": "77777777-7777-4777-8777-777777777777",
-                    "caseRevision": 0,
-                    "kind": "FACT",
-                    "state": "ACCEPTED",
-                    "authority": "HUMAN_PROVIDED",
-                    "statement": "System is out of scope.",
-                    "evidenceIds": [],
-                }
-            ]
-            out["evidence"] = [
-                {
-                    "evidenceId": coverage,
-                    "type": "SEARCH_COVERAGE",
-                    "state": "ACCEPTED",
-                    "repositoryCommit": COMMIT,
-                    "payload": {
-                        "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 0, "truncated": False}],
-                        "inspectedPaths": ["README.md"],
-                        "knownGaps": [],
-                    },
-                }
-            ]
-            return out
 
-    client = RejectingClient()
-    client.reject_decision = AssessmentApiError(
-        422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
-    )
-    tools = _tools(_run(tmp_path, client))
-    out = json.loads(
+class _ClearsLocalVerificationClient(FakeClient):
+    """Seeds a valid accepted fact and bounded search coverage so a proposal clears local semantic verification."""
+
+    def context(self) -> dict[str, Any]:
+        out = super().context()
+        out["facts"] = [
+            {
+                "factId": _ACCEPTED_FACT,
+                "caseRevision": 0,
+                "kind": "FACT",
+                "state": "ACCEPTED",
+                "authority": "HUMAN_PROVIDED",
+                "statement": "System is out of scope.",
+                "evidenceIds": [],
+            }
+        ]
+        out["evidence"] = [
+            {
+                "evidenceId": _ACCEPTED_COVERAGE,
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryCommit": COMMIT,
+                "payload": {
+                    "queries": [{"tool": "glob", "pattern": "**/*", "scope": ".", "result_count": 0, "truncated": False}],
+                    "inspectedPaths": ["README.md"],
+                    "knownGaps": [],
+                },
+            }
+        ]
+        return out
+
+
+def _submit_out_of_scope(tools: dict[str, Any], legal_context_id: str, fact_id: str = _ACCEPTED_FACT) -> dict[str, Any]:
+    return json.loads(
         tools["submit_rule_decision"].invoke(
             {
                 "assessment_rule_id": "ER-1",
                 "applicability": "NOT_APPLICABLE",
                 "rationale": "Out of scope.",
-                "legal_context_ids": ["LR-9"],
+                "legal_context_ids": [legal_context_id],
                 "references": [
-                    {"type": "CONFIRMED_FACT", "id": "77777777-7777-4777-8777-777777777777"},
-                    {"type": "ASSESSMENT_EVIDENCE", "id": coverage},
+                    {"type": "CONFIRMED_FACT", "id": fact_id},
+                    {"type": "ASSESSMENT_EVIDENCE", "id": _ACCEPTED_COVERAGE},
                 ],
             }
         )
     )
+
+
+def test_rejected_decision_is_returned_as_structured_feedback_not_raised(tmp_path) -> None:
+    client = _ClearsLocalVerificationClient()
+    client.reject_decision = AssessmentApiError(
+        422, "ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "CRITERIA_INCOMPLETE:C-1,UNKNOWN_LEGAL_CONTEXT:LR-9"}
+    )
+    out = _submit_out_of_scope(_tools(_run(tmp_path, client)), "LR-1")
     assert out["ok"] is False and out["code"] == "ASSESSMENT_DECISION_VALIDATION_FAILED"
     assert out["failures"] == ["CRITERIA_INCOMPLETE:C-1", "UNKNOWN_LEGAL_CONTEXT:LR-9"]
     assert out["retryable"] is False
+
+
+def test_mistyped_fact_or_unlinked_legal_context_is_answered_locally_with_the_valid_ids(tmp_path) -> None:
+    """A copy slip must be corrected from the reply: neither a server round trip nor a model judge is spent on it."""
+    client = _ClearsLocalVerificationClient()
+    tools = _tools(_run(tmp_path, client))
+
+    provision_locator = _submit_out_of_scope(tools, "doc-1::art-3::cl-1::pt-c")
+    mistyped_fact = _submit_out_of_scope(tools, "LR-1", fact_id=_ACCEPTED_FACT.replace("7777-4777", "777-4777"))
+
+    assert provision_locator["code"] == "SEMANTIC_VERIFICATION_FAILED"
+    assert provision_locator["issues"] == ["UNKNOWN_LEGAL_CONTEXT:doc-1::art-3::cl-1::pt-c"]
+    assert "Valid IDs: LR-1." in " ".join(provision_locator["repairHints"])
+    assert mistyped_fact["issues"] == [f"UNKNOWN_FACT_REFS:{_ACCEPTED_FACT.replace('7777-4777', '777-4777')}"]
+    assert f"closest accepted fact ID is {_ACCEPTED_FACT}" in " ".join(mistyped_fact["repairHints"])
+    assert not any(kind == "decision" for kind, _ in client.calls)
 
 
 def test_fact_tool_advances_the_local_case_revision_from_the_server_answer(tmp_path) -> None:
@@ -736,6 +759,65 @@ def test_repository_discovery_pages_are_reused_as_non_authoritative_priorities(t
         "discovery_details",
         ("7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "KNOWN_GAPS", 0, 5),
     ) in client.calls
+
+
+def test_discovery_ranges_name_relevant_rules_without_repeating_their_rationale(tmp_path) -> None:
+    client = FakeClient()
+    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
+        "rangeId": "r1",
+        "ruleRelevance": [{"assessmentRuleId": "rule-1", "evidenceNeed": "need", "rationale": "long text"}],
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
+    ))
+
+    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"]}]
+
+
+def test_discovery_details_bound_long_id_lists_and_keep_their_totals(tmp_path) -> None:
+    client = FakeClient()
+    ids = [f"range-{index}" for index in range(1000)]
+    client.repository_discovery_details = lambda record_id, collection, *, offset, limit: {"items": [{
+        "assessmentRuleId": "rule-1", "supportingRangeIds": ids, "supportingFactIds": ["fact-1"],
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_details"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5", "collection": "RULE_CANDIDATES"}
+    ))
+
+    assert page["items"] == [{
+        "assessmentRuleId": "rule-1", "supportingRangeIds": ids[:20],
+        "supportingRangeIdsTotal": 1000, "supportingFactIds": ["fact-1"],
+    }]
+
+
+def test_a_question_option_keyed_by_id_is_sent_as_value_and_the_schema_names_the_keys() -> None:
+    from assessment_root.tools import OpenHumanRequestArgs
+
+    args = OpenHumanRequestArgs.model_validate({
+        "assessment_rule_id": "rule-1", "question": "q", "unresolved_fact": "f", "decision_impact": ["d"],
+        "resolution_attempts": ["a"], "control_type": "SINGLE_SELECT",
+        "choices": [{"id": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}],
+    })
+
+    assert args.choices == [{"value": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}]
+    items = OpenHumanRequestArgs.model_json_schema()["properties"]["choices"]["items"]
+    assert items["required"] == ["value", "label"]
+
+
+def test_a_free_text_question_with_null_choices_is_not_refused() -> None:
+    """The Root sent choices=null for a free-text question in production and lost a model turn to the refusal."""
+    from assessment_root.tools import OpenHumanRequestArgs
+
+    args = OpenHumanRequestArgs.model_validate({
+        "assessment_rule_id": "rule-1", "question": "q", "unresolved_fact": "f", "decision_impact": ["d"],
+        "resolution_attempts": ["a"], "control_type": "FREE_TEXT", "choices": None,
+    })
+
+    assert args.choices == []
 
 
 def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
@@ -3695,3 +3777,17 @@ def test_cited_source_returns_its_excerpt_only_within_the_reply_bound(tmp_path) 
     (tmp_path / "repo" / "src" / "wide.py").write_text("x" * 5000 + "\n", encoding="utf-8")
     wide = json.loads(tools["cite_repository_source"].invoke({"path": "src/wide.py", "start_line": 1, "end_line": 1}))
     assert wide["ok"] is True and "excerpt" not in wide
+
+
+@pytest.mark.parametrize(
+    ("code", "meta", "expected"),
+    [
+        ("ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "SUFFICIENCY_COUNTEREVIDENCE"}, "record_search_coverage"),
+        ("ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH", {}, "left empty"),
+        ("ASSESSMENT_HUMAN_REQUEST_INVALID", {}, '"true" and "false"'),
+    ],
+)
+def test_rejection_hint_names_the_repair(code, meta, expected):
+    from assessment_root.tools import _failure
+
+    assert expected in _failure(AssessmentApiError(422, code, meta))["hint"]

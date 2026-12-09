@@ -8,7 +8,9 @@ without ever falsely deduplicating opposite-polarity facts or blocking operation
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from typing import Any
 
 from assessment_root.evidence_policy import FACT_CATEGORIES
@@ -725,9 +727,70 @@ _AUDIT_JUDGMENT_QUESTION = re.compile(
     r"|\bwhat risk level (?:would|do) you (?:assign|give|choose)\b"
     r"|\b(?:quy định|nghĩa vụ|điều khoản) này có áp dụng\b"
     r"|\bhệ thống (?:này |của bạn )?có tuân thủ (?:quy định|nghĩa vụ|điều khoản)\b"
-    r"|\bbạn (?:đánh giá|xếp|chọn) (?:mức độ |mức )?rủi ro\b",
+    r"|\bbạn (?:đánh giá|xếp|chọn) (?:mức độ |mức )?rủi ro\b"
+    # Asking how serious an effect could be is the impact judgment itself.
+    r"|\b(?:thiệt hại|tổn hại|ảnh hưởng|rủi ro) (?:đáng kể|nghiêm trọng)\b"
+    r"|\bsignificant(?:ly)? (?:harm|damage|impact|risk|affect)",
     re.IGNORECASE,
 )
+
+# shortcut: catches opinion-seeking, role/scope-classifying and confirm-my-conclusion phrasings; extend with reviewed false negatives.
+_JUDGMENT_ELICITING_QUESTION = re.compile(
+    r"\bdo you (?:consider|believe|think|regard|deem|classify|categori[sz]e)\b"
+    r"|\bin your (?:opinion|view|judg(?:e)?ment|assessment|estimation)\b"
+    r"|\bwould you (?:classify|consider|categori[sz]e|rate|deem)\b"
+    r"|\bdo you agree\b"
+    r"|\bplease confirm (?:that )?(?:the |this |your )?(?:ai )?"
+    r"(?:system|rule|obligation|conclusion|assessment|finding|classification|risk)\b"
+    r"|\b(?:is|are) (?:this|the|your) (?:ai )?(?:system|use case|use|deployment|application|service|activity) "
+    r"(?:considered|regarded|deemed|classified|categori[sz]ed|designated|treated) (?:as|to be)\b"
+    r"|\bdoes (?:this|the|your) (?:ai )?(?:system|use case|application|service) "
+    r"(?:qualify|fall (?:within|under)|count as|constitute)\b"
+    r"|\b(?:is|are) (?:this|the|your) (?:ai )?(?:system|use|deployment|application|service|activity) "
+    r"(?:subject to|covered by|regulated by|governed by|within the scope of)\b"
+    r"|\b(?:are|is) (?:you|your (?:organi[sz]ation|company|team|business|entity))(?: an?| the)? "
+    r"[^?.]{0,60}\b(?:under|within(?: the (?:meaning|definition|scope) of)?|according to|pursuant to|as defined (?:by|in)) (?:the )?"
+    r"(?:law|act|regulation|decree|decision|statute|legislation)\b"
+    r"|\b(?:high|medium|low|unacceptable)[- ]risk (?:ai )?(?:system|category|class|tier|level)\b"
+    r"|\btheo (?:bạn|quý (?:vị|công ty)|anh|chị)\b"
+    r"|\b(?:bạn|công ty|tổ chức) có (?:cho rằng|cho là|coi|xem|nhận định|đánh giá|phân loại)\b"
+    r"|\bbạn có đồng ý\b"
+    r"|\bxác nhận (?:rằng )?(?:kết luận|đánh giá|phân loại|mức rủi ro)\b"
+    r"|\b(?:hệ thống|ứng dụng|dịch vụ) (?:này |của bạn )?(?:có |được )?(?:thuộc|nằm trong|rơi vào) (?:phạm vi|diện|nhóm)\b"
+    r"|\b(?:bạn|công ty|tổ chức) (?:có phải là|là) [^?.]{0,60}\b"
+    r"(?:theo|căn cứ|trong phạm vi|được định nghĩa (?:bởi|trong)) (?:luật|nghị định|quy định|thông tư|pháp luật)\b",
+    re.IGNORECASE,
+)
+
+# shortcut: counts copied words, so a fully paraphrased legal test passes; add the reviewed example above.
+_RESTATED_LAW_WORDS = 8
+
+
+def _restates_legal_text(question: str, legal_texts: tuple[str, ...]) -> bool:
+    """Business purpose: Detect a customer question that only repeats the legal test back to the customer.
+
+    Business rules:
+    - A run of _RESTATED_LAW_WORDS consecutive words copied from an anchored condition or criterion
+      asks the customer to decide that element, which is the assessor's job.
+
+    Execution flow:
+    1. Normalize both texts to case-folded words.
+    2. Find the longest run of consecutive words each anchor shares with the question.
+
+    Failure cases:
+    - Without anchor text nothing matches; short shared terms remain allowed.
+
+    Side effects:
+    - None: pure text comparison.
+    """
+
+    asked, *anchors = (
+        _TOKEN_RE.findall(unicodedata.normalize("NFC", text).casefold()) for text in (question, *legal_texts)
+    )
+    return any(
+        SequenceMatcher(None, asked, anchor, autojunk=False).find_longest_match().size >= _RESTATED_LAW_WORDS
+        for anchor in anchors
+    )
 
 
 def evaluate_hitl_necessity(
@@ -760,7 +823,8 @@ def evaluate_hitl_necessity(
 
     Execution flow:
     1. Check materiality (must anchor to a criterion/condition with non-trivial decision_impact).
-    2. Reject explicit questions that delegate an audit judgment to the customer.
+    2. Reject questions that delegate an audit judgment to the customer, including ones that copy the
+       anchored legal condition or criterion back to them.
     3. Check repository observability (semantic category + structural source citations in attempts/evidence).
     4. Check already-established facts via canonical proposition identity + lexical overlap.
     5. Otherwise allow native HITL.
@@ -783,15 +847,24 @@ def evaluate_hitl_necessity(
         )
 
     # Check the customer question alone: the legal anchor may legitimately name a risk class.
-    if _AUDIT_JUDGMENT_QUESTION.search(" ".join(question.split())):
+    normalized_question = " ".join(question.split())
+    if (
+        _AUDIT_JUDGMENT_QUESTION.search(normalized_question)
+        or _JUDGMENT_ELICITING_QUESTION.search(normalized_question)
+        or _restates_legal_text(question, authoritative_anchors)
+    ):
         return HITLNecessityResult(
             allow_hitl=False,
             disposition="INVESTIGATE_FURTHER",
             code="AUDIT_JUDGMENT_REQUIRES_ROOT",
             reason=(
-                "Root must determine applicability, compliance and risk from pinned law and evidence. "
-                "Evaluate the legal predicate now. Ask only for a concrete external fact that could "
-                "change the outcome, or retain the unresolved condition if no such question is available."
+                "Root must determine applicability, compliance and risk from pinned law and evidence; the "
+                "customer is never asked to judge their own system and rewording this question does not help. "
+                "Decide the element yourself from what the system does in the repository (product purpose, users, "
+                "inputs, outputs, downstream actions, deployment) and accepted business facts, then record "
+                "ESTABLISHED or REFUTED with that evidence. Ask only for a plain business fact the repository "
+                "cannot show, in everyday words; if nothing settles an applicability condition, presume it holds "
+                "and start that rationale with 'Assumption:'."
             ),
         )
 

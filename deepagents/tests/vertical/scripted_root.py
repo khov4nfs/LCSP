@@ -22,10 +22,14 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.checkpoint.postgres import PostgresSaver
 
 import assessment_root.runner as assessment_root_runner
+import assessment_root.tools as assessment_root_tools
 from assessment_root.client import AssessmentRuntimeClient
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
 from test_native_researcher_task_preparation import ScriptedModel
+
+# The fixture rules are small; this vertical still has to exercise paged rule detail reads end to end.
+assessment_root_tools._RULE_INLINE_MAX_BYTES = 4096
 
 Step = Callable[[list[Any]], AIMessage | None]
 

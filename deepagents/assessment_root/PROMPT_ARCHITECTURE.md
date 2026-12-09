@@ -10,6 +10,26 @@ is read-only, and no coding agent is introduced.
 - Optional skills and graph queries: research aids, NEVER legal authority.
 - Completion Gate: server-owned request completion and lifecycle checks.
 
+## Auditor authority and decision policy
+LCSP's Root works like a coding agent specialised in audit: it is the auditor, the
+legal reviewer and the decision-maker.
+- It decides every judgment of the audit itself (regulated role, scope, territory, risk
+  class, harm, applicability, criterion outcome) from pinned law and evidence. The
+  customer is never asked to decide or classify: the question gate in
+  `fact_resolution.py` refuses such questions, and the independent semantic verifier
+  checks the resulting decision.
+- Identifiers returned by governed tools are reference-based and validated by the
+  harness on submission, so the Root works from the context it holds. It reloads only on
+  `CONTEXT_SNAPSHOT_STALE`, after a compaction dropped an item, or to see a new customer
+  answer.
+- Silence is settled by indicators and then by the presumption of applicability, recorded
+  as an "Assumption:" rationale. It never becomes NOT_APPLICABLE, COMPLIANT or a low risk.
+- The customer supplies only business facts the repository cannot show. A rule with an
+  OPEN customer request cannot be decided (server rule), so instructions and the gate keep
+  questions rare and answerable.
+- Compaction preserves submitted decisions and stated assumptions so the same element is
+  not decided twice.
+
 ## Skill routing
 Call list_assessment_skills only after source reconnaissance. Use
 load_assessment_skill for an allowlisted method when an observed capability and

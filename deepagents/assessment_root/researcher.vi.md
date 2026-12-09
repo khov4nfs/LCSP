@@ -40,8 +40,8 @@ messages, prompt hay đầu vào suy luận, phần đọc response và đườn
 chiếu worker, callback và bước duyệt. Phân biệt model chỉ gợi ý, model tạo kết quả được mã áp dụng,
 API cung cấp dữ liệu, dịch vụ xử lý theo quy tắc và bên ngoài tự quyết định. Trích đoạn nguồn cho
 từng vai trò. Tên host, điểm số hoặc thiếu SDK chưa đủ để nhận diện quyền quyết định. Nếu backend
-ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, giữ tác nhân
-bên trong ở trạng thái chưa xác định và chỉ hỏi chi tiết cần thiết như backend gateway đang trỏ tới.
+ngoài repo không quan sát được, ghi chủ thể kích hoạt và nơi ghi mà mã đã chứng minh, báo tác nhân
+bên trong là chưa xác định cho Root, kèm chi tiết triển khai cụ thể (như backend gateway đang trỏ tới) có thể giải quyết điều đó.
 
 ## Giao việc tiếp
 

@@ -17,8 +17,8 @@ CONTRACTS: dict[str, str] = {
     "cite_repository_source": "Mint verified evidence only for exact pinned lines read; code cannot prove operator identity or real-world operations.",
     "record_search_coverage": "Authenticate bounded searches; missing hits and truncated results cannot prove global absence.",
     "accept_case_fact": "Record narrowly supported source claims, not assumed customer practices or deployment facts.",
-    "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); unresolved decisive/material facts require investigation/HITL.",
-    "open_human_request": "Ask only an indispensable unresolved fact that could change the decision, after reusing accepted evidence and FactNeeds; never ask for risk approval. A material selected-rule anchor, attempts and impact are required; native interrupt.",
+    "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); resolve decisive/material unknowns by investigation, inference or a stated assumption; HITL only for a plain business fact.",
+    "open_human_request": "Ask only an indispensable unresolved fact that could change the decision, after reusing accepted evidence and FactNeeds; never ask for risk approval and never ask the customer to classify, judge or confirm: decide those yourself and state the assumption. A material selected-rule anchor, attempts and impact are required; native interrupt.",
     "report_human_fact_unresolvable": "Require affirmative accepted evidence of permanent unavailability, not merely an unanswered question.",
     "request_finalization": "Only when selected decisions are current; API gate controls lifecycle, selected audit is not a full final report.",
     "submit_final_report": "FULL_RULE_SET only after FINALIZING; use frozen accepted decisions and per-finding risk_basis, or null if unsupported. Server computes severity; no customer approval.",
@@ -47,8 +47,8 @@ CONTRACTS_VI: dict[str, str] = {
     "cite_repository_source": "Cấp evidence cho đúng dòng source đã đọc; code không tự xác minh pháp nhân hay hoạt động bên ngoài repository.",
     "record_search_coverage": "Ghi tìm kiếm có giới hạn; zero hit hoặc truncated không chứng minh không tồn tại toàn bộ.",
     "accept_case_fact": "Chỉ ghi fact hẹp có nguồn hỗ trợ, không suy ra thực tế vận hành hay chính sách khách hàng.",
-    "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu còn thiếu phải điều tra/HITL.",
-    "open_human_request": "Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả sau khi tái sử dụng evidence/FactNeed; không yêu cầu duyệt rủi ro. Gắn criterion/condition, các lần xác minh và tác động; native interrupt.",
+    "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu chưa rõ được giải quyết bằng điều tra, suy luận hoặc giả định nêu rõ; chỉ dùng HITL cho dữ kiện nghiệp vụ thông thường.",
+    "open_human_request": "Chỉ hỏi fact thật sự còn thiếu có thể đổi kết quả sau khi tái sử dụng evidence/FactNeed; không yêu cầu duyệt rủi ro, không yêu cầu khách hàng phân loại, đánh giá hay xác nhận: tự quyết định và ghi rõ giả định. Gắn criterion/condition, các lần xác minh và tác động; native interrupt.",
     "report_human_fact_unresolvable": "Chỉ dùng khi evidence được chấp nhận chứng minh fact vĩnh viễn không thể thu thập, không phải chỉ vì chưa trả lời.",
     "request_finalization": "Chỉ gọi khi selected decisions hiện hành đầy đủ; API điều khiển lifecycle; selected audit không tự tạo full report.",
     "submit_final_report": "Chỉ FULL_RULE_SET ở FINALIZING; dùng decision đã chấp nhận và risk_basis theo finding hoặc null nếu thiếu căn cứ. API tự tính severity, không yêu cầu duyệt.",
@@ -67,10 +67,10 @@ GRAPH_CONTRACTS_VI: dict[str, str] = {
 # locales. These are *usage* playbooks, not new legal norms or tool permissions.
 TOOL_PLAYBOOKS_EN = {
     "get_assessment_context": (
-        "WHEN: First call and every resume, or after accepted case change. "
+        "WHEN: first call when you hold no context, or when a tool reports a stale snapshot; not on every resume. "
         "READ: server pins, selected rules, accepted facts, open human blockers and decision revisions. "
-        "NEXT: reload rule before making any evidence claim. "
-        "FAILURE: stale/missing context stops decisions; never substitute checkpoint memory."
+        "NEXT: use the IDs it returns directly; fetch a rule only when you do not hold it. "
+        "FAILURE: a stale snapshot is fetched again and the server rejects any wrong ID; never substitute checkpoint memory for API state."
     ),
     "get_assessment_rule": (
         "WHEN: Before investigating the selected rule. READ: criterion/condition IDs and inherited legal predicates. "
@@ -98,13 +98,13 @@ TOOL_PLAYBOOKS_EN = {
         "complete predicate refutation (decisively refuted ALL or all ANY alternatives refuted), or a covering established exception — with empty criteria ([]). "
         "READ: API-accepted facts, actual legal predicate, materialConditionIndices, source references and contrary evidence. "
         "NEXT: submit typed applicability/criterion results, preserve references. "
-        "FAILURE: unknown decisive/material fact requires investigation/HITL, not a forced verdict; an unestablished materialConditionIndices entry blocks APPLICABLE."
+        "FAILURE: an unknown decisive applicability fact is inferred from indicators or presumed to hold, with a rationale starting 'Assumption:' (HITL only for a plain business fact no indicator suggests); an unestablished materialConditionIndices entry blocks APPLICABLE."
     ),
     "open_human_request": (
         "WHEN: an unresolved decisive/material off-repository fact remains after evaluating the complete predicate (ALL/ANY, scope, qualifiers, materialConditionIndices, exceptions) and could change applicability or a required criterion; skip irrelevant branches. "
         "READ: related selected rule, why code could not answer, exact fact, owner and decision impact. "
         "NEXT: invoke native interrupt; resume on same pinned case revision. "
-        "FAILURE: do not ask the human to make the legal verdict or repeat an answered question."
+        "FAILURE: do not ask the human to make the legal verdict, classify the system or repeat an answered question; a rule with an OPEN request cannot be decided, so ask only what the customer can plausibly answer."
     ),
     "request_finalization": (
         "WHEN: accepted decisions cover the authorized scope with no unresolved material blockers. "
@@ -114,10 +114,10 @@ TOOL_PLAYBOOKS_EN = {
 }
 TOOL_PLAYBOOKS_VI = {
     "get_assessment_context": (
-        "KHI DÙNG: lần gọi đầu tiên, resume, hoặc sau khi case thay đổi. "
+        "KHI DÙNG: lần gọi đầu tiên khi chưa có context, hoặc khi tool báo snapshot cũ; không gọi lại ở mỗi lần resume. "
         "ĐỌC: pin từ server, các rule được chọn, fact đã chấp nhận, blocker và revision. "
-        "TIẾP: nạp lại rule trước khi kết luận. "
-        "LỖI: thiếu/stale context phải dừng, không lấy checkpoint memory thay API."
+        "TIẾP: dùng trực tiếp các ID trả về; chỉ lấy rule khi chưa có. "
+        "LỖI: snapshot cũ thì lấy lại, server từ chối ID sai; không lấy checkpoint memory thay API."
     ),
     "get_assessment_rule": (
         "KHI DÙNG: trước khi điều tra rule được chọn. ĐỌC: ID criterion/condition và phạm vi pháp lý kế thừa. "
@@ -143,13 +143,13 @@ TOOL_PLAYBOOKS_VI = {
         "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
         "ĐỌC: accepted facts, phạm vi luật, materialConditionIndices, citation và phản chứng. "
         "TIẾP: submit trạng thái typed và nguồn tham chiếu. "
-        "LỖI: fact quyết định/trọng yếu chưa rõ phải điều tra/HITL, không ép verdict; chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE."
+        "LỖI: fact quyết định chưa rõ được suy luận từ dấu hiệu hoặc áp dụng suy định áp dụng với rationale mở đầu 'Giả định:' (HITL chỉ cho dữ kiện nghiệp vụ thông thường không dấu hiệu nào gợi ý); chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE."
     ),
     "open_human_request": (
         "KHI DÙNG: fact ngoài repository vẫn là dữ kiện quyết định/trọng yếu sau khi đánh giá toàn bộ biểu thức (ALL/ANY, scope, qualifier, materialConditionIndices, ngoại lệ) và có thể làm đổi applicability hoặc criterion; bỏ qua nhánh không ảnh hưởng. "
         "ĐỌC: selected rule, lý do code không trả lời, câu hỏi fact, owner và tác động. "
         "TIẾP: native interrupt, resume cùng case pin. "
-        "LỖI: không hỏi người dùng phán quyết pháp lý hoặc lặp câu đã được trả lời."
+        "LỖI: không hỏi người dùng phán quyết pháp lý, không yêu cầu họ phân loại hệ thống hoặc lặp câu đã được trả lời; rule còn request OPEN thì chưa thể ra quyết định."
     ),
     "request_finalization": (
         "KHI DÙNG: các decision trong phạm vi đã chấp nhận đủ, không còn blocker trọng yếu. "
@@ -168,7 +168,7 @@ TOOL_PLAYBOOKS_EN.update({
     "search_legal_source": "WHEN: A source term, exception or cross-reference needs resolution. READ: pinned results and effect metadata. NEXT: read_legal_source exact provision, not search snippet. FAILURE: empty search cannot establish absence of a legal condition.",
     "start_rule_investigation": "WHEN: Selected rule is pending/invalidated and requires evidence. READ: current state and original decision if any. NEXT: bounded source inspection with counterevidence. FAILURE: do not restart still-current accepted work.",
     "accept_case_fact": "WHEN: A narrow fact is directly supported. READ: authentic customer/source reference and exact claim extent. NEXT: bind it to affected rule predicates. FAILURE: README, code or speculation cannot establish deployment/legal identity.",
-    "report_human_fact_unresolvable": "WHEN: Authenticated accepted evidence proves the fact can NEVER be obtained. READ: specific unresolved fact and permanent barrier. NEXT: submit supported unresolvable report. FAILURE: timeout/unanswered request is not permanent impossibility.",
+    "report_human_fact_unresolvable": "WHEN: Authenticated accepted evidence proves the fact can NEVER be obtained. READ: specific unresolved fact and permanent barrier. NEXT: submit supported unresolvable report. FAILURE: timeout/unanswered request is not permanent impossibility. NOTE: this blocks the assessment; decide by assumption when indicators allow.",
     "submit_final_report": "WHEN: FULL_RULE_SET is FINALIZING and all rules have current accepted decisions. READ: frozen accepted IDs, rule coverage and evidence. NEXT: submit exactly supported findings. FAILURE: SELECTED_RULES cannot publish a full report.",
     "list_assessment_skills": "WHEN: Reconnaissance identifies a bounded investigation problem. READ: methodology catalog only. NEXT: choose minimal relevant skill or none. FAILURE: listing a skill never proves a technology or duty.",
     "load_assessment_skill": "WHEN: Selected source evidence justifies one catalog skill. READ: allowed method and non-authority marker. NEXT: apply as investigation technique only. FAILURE: bad locale/name or unavailable skill means no fallback to fabricated instructions."
@@ -182,7 +182,7 @@ TOOL_PLAYBOOKS_VI.update({
     "search_legal_source": "KHI DÙNG: cần làm rõ định nghĩa, ngoại lệ, dẫn chiếu. ĐỌC: kết quả có pin và hiệu lực. TIẾP: read_legal_source vào điều khoản chính xác. LỖI: không tìm thấy không chứng minh điều kiện pháp lý vắng mặt.",
     "start_rule_investigation": "KHI DÙNG: rule được chọn còn PENDING hoặc INVALIDATED. ĐỌC: trạng thái và decision trước đó. TIẾP: đọc source theo phạm vi, tìm phản chứng. LỖI: không khởi động lại decision còn hiệu lực.",
     "accept_case_fact": "KHI DÙNG: có fact hẹp được chứng cứ thật hỗ trợ. ĐỌC: nguồn và giới hạn của fact. TIẾP: gắn vào predicate của từng rule liên quan. LỖI: README, code hay giả định không xác minh deployment hoặc pháp nhân.",
-    "report_human_fact_unresolvable": "KHI DÙNG: accepted evidence chứng minh fact vĩnh viễn không thể có. ĐỌC: fact cụ thể và rào cản không thể khắc phục. TIẾP: ghi nhận lý do có nguồn. LỖI: chưa trả lời hoặc timeout không phải không thể thu thập.",
+    "report_human_fact_unresolvable": "KHI DÙNG: accepted evidence chứng minh fact vĩnh viễn không thể có. ĐỌC: fact cụ thể và rào cản không thể khắc phục. TIẾP: ghi nhận lý do có nguồn. LỖI: chưa trả lời hoặc timeout không phải không thể thu thập. LƯU Ý: thao tác này chặn assessment; khi dấu hiệu đủ thì quyết định bằng giả định.",
     "submit_final_report": "KHI DÙNG: FULL_RULE_SET đang FINALIZING và quyết định đủ. ĐỌC: decision ID đã chấp nhận, coverage và evidence. TIẾP: chỉ báo cáo finding có chứng cứ. LỖI: SELECTED_RULES không được tạo full report.",
     "list_assessment_skills": "KHI DÙNG: đã khảo sát hệ thống và có bài toán điều tra cụ thể. ĐỌC: catalog phương pháp, không phải luật. TIẾP: chọn tối thiểu skill phù hợp hoặc không chọn. LỖI: skill tồn tại không chứng minh repo có công nghệ đó.",
     "load_assessment_skill": "KHI DÙNG: nguồn đã đọc xác nhận một phương pháp phù hợp. ĐỌC: skill được phép và ranh giới non-authoritative. TIẾP: áp dụng cho điều tra, không tạo duty. LỖI: tên/locale sai hay skill lỗi không cho phép tự bịa fallback."

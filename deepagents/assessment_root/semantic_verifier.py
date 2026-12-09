@@ -202,12 +202,12 @@ def verify_rule_decision_proposal(
     - Never returns AUTO_ACCEPT disposition when verification issues remain.
 
     Execution flow:
-    1. Validate evidence and confirmed-fact references, freshness, and excerpt hashes.
+    1. Validate evidence and confirmed-fact references, legal-context IDs against the rule's linked requirements, freshness, and excerpt hashes.
     2. Check criterion-level entailment, rationale consistency, and DEVELOPMENT_ONLY reachability rules.
     3. Verify bound SEARCH_COVERAGE and evaluate overall evidence sufficiency.
 
     Failure cases:
-    - Missing references, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
+    - Missing or mistyped references (a near-miss ID is answered with the closest accepted one), legal-context IDs outside the rule's linked requirements, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
 
     Side effects:
     - Read-only validation against supplied snapshots; the injected governed judge may perform a metered model call.
@@ -253,6 +253,31 @@ def verify_rule_decision_proposal(
     if missing_facts:
         issues.append(f"UNKNOWN_FACT_REFS:{','.join(missing_facts)}")
         repair_hints.append("Reference only accepted fact IDs from get_assessment_context_page or accept_case_fact.")
+        repair_hints.extend(
+            f"{fid} does not exist; the closest accepted fact ID is {close[0]}. "
+            "Copy it exactly as get_assessment_context_page returned it, in every reference that cites it."
+            for fid in missing_facts
+            if (close := get_close_matches(fid, list(fact_by_id), n=1, cutoff=0.8))
+        )
+
+    # legal_context_ids name the LegalRequirements linked to the rule (the IDs applicability_basis already uses), never
+    # provision locators. Checked here, before any judge call, so a wrong ID costs no metered call and no server round trip.
+    linked_requirement_ids = [
+        str(lr["legalRequirementId"])
+        for lr in (authoritative_rule_context or {}).get("legalRequirements") or []
+        if isinstance(lr, dict) and lr.get("legalRequirementId")
+    ]
+    unknown_legal_context = list(dict.fromkeys(
+        str(ref.get("legalContextId")) for ref in decision.get("legalContextRefs") or []
+        if linked_requirement_ids and ref.get("legalContextId") not in linked_requirement_ids
+    ))
+    if unknown_legal_context:
+        issues.append(f"UNKNOWN_LEGAL_CONTEXT:{','.join(unknown_legal_context)}")
+        repair_hints.append(
+            "legal_context_ids must be LegalRequirement IDs linked to this rule: the legalRequirementId values returned by "
+            "get_assessment_rule (the same IDs applicability_basis uses), never provision locators or article references. "
+            f"Valid IDs: {', '.join(linked_requirement_ids[:12])}."
+        )
 
     # Reused facts must remain accepted at this case revision, including facts
     # cited only by applicability conditions. Older accepted facts remain valid
@@ -464,7 +489,7 @@ def verify_rule_decision_proposal(
                     repair_hints.append(
                         "Absence of a caller or entrypoint in a DEVELOPMENT_ONLY repository does not prove NON_COMPLIANT. "
                         "If source code implements the technical control required by the criterion, mark MET/COMPLIANT; "
-                        "if reachability is genuinely uncertain and material, investigate further or open a necessary native HITL request and keep the rule unresolved until verified; only mark NON_COMPLIANT with concrete violating code."
+                        "if reachability is genuinely uncertain, trace the callers and entry points further, decide from what the source shows, and mark NON_COMPLIANT only with concrete violating code."
                     )
                     break
             # Multi-source reachability check: if NON_COMPLIANT cites a disabled-flag path while another
@@ -503,7 +528,7 @@ def verify_rule_decision_proposal(
         )
         if has_not_established and not has_decisive_refutation:
             issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
-            repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
+            repair_hints.append("Investigate indicators for NOT_ESTABLISHED applicability elements; if they stay silent, presume the condition holds, decide APPLICABLE and state the assumption. Never force NOT_APPLICABLE.")
 
     # Bind counterevidence verification to SEARCH_COVERAGE referenced by THIS decision/criteria,
     # matching current pinned commit. COMPLIANT and NOT_APPLICABLE require zero knownGaps and
@@ -607,7 +632,7 @@ def verify_rule_decision_proposal(
                 "the server requires complete cited investigation. Do NOT put '0 hits / absent README / complete search' "
                 "prose inside known_gaps, and do NOT keep citing old incomplete coverage IDs once a complete "
                 "record_search_coverage(known_gaps=[]) is recorded. If the missing criterion depends on unobservable "
-                "external organizational conduct (such as filings or approvals outside code), call open_human_request "
+                "external organizational conduct (such as filings or approvals outside code), infer it from indicators and state the assumption, or ask one plain business fact via open_human_request "
                 "instead of repeating submit_rule_decision."
             )
         else:
@@ -735,7 +760,7 @@ def verify_rule_decision_proposal(
             "COMPLIANT: when cited source/facts support the actual criterion obligation under DEVELOPMENT_ONLY scope.",
             "NON_COMPLIANT: only when cited source/facts prove a concrete violation of the obligation.",
             "NOT_APPLICABLE: when operative scope or applicability conditions are refuted (criteria=[]).",
-            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or open necessary native HITL while keeping the rule unresolved.",
+            "RECOVER_EVIDENCE: if material evidence or reachability remains insufficient after bounded investigation, reuse accepted facts, investigate missing scope/callers, or decide with a stated assumption; open native HITL only for a plain business fact no indicator suggests.",
         ])
     return SemanticVerificationResult(
         verified=verified,

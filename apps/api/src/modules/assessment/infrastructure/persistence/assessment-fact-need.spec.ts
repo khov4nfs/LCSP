@@ -5,9 +5,13 @@ import {
   FACT_NEED_SUBJECT_KINDS,
   FACT_NEED_TIMEFRAME_KINDS,
   FACT_NEED_VALUE_KINDS,
+  HUMAN_RESOLUTION_CONTROL_TYPES,
   type FactNeedInput,
 } from "@lcsp/contracts/assessment-domain";
-import { computeFactNeedIdentityDigest } from "./assessment-fact-need.js";
+import {
+  assertFactNeedControlCompatibility,
+  computeFactNeedIdentityDigest,
+} from "./assessment-fact-need.js";
 
 function factNeed(
   deploymentKey = "prod.eu.1",
@@ -93,5 +97,33 @@ describe("FactNeed canonical identity", () => {
     ).not.toBe(baseline);
     expect(identity({ assessmentId: randomUUID() })).not.toBe(baseline);
     expect(identity({ tenantOwnerId: randomUUID() })).not.toBe(baseline);
+  });
+});
+
+describe("FactNeed answer control", () => {
+  const check = (controlType: string, values: string[]) => () =>
+    assertFactNeedControlCompatibility({
+      factNeed: {
+        ...factNeed(),
+        valueSchema: {
+          kind: FACT_NEED_VALUE_KINDS.boolean,
+          schemaVersion: "flag.v1",
+          allowedValues: [],
+        },
+      },
+      controlType,
+      choices: values.map((value) => ({ value })),
+      correlationId: randomUUID(),
+    });
+
+  it("accepts a yes/no control for a boolean need, with only true and false", () => {
+    expect(
+      check(HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, ["true", "false"]),
+    ).not.toThrow();
+    expect(check(HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, [])).not.toThrow();
+    expect(check(HUMAN_RESOLUTION_CONTROL_TYPES.BOOLEAN, ["maybe"])).toThrow();
+    expect(
+      check(HUMAN_RESOLUTION_CONTROL_TYPES.MULTI_SELECT, ["true"]),
+    ).toThrow();
   });
 });
