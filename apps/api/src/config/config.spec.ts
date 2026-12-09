@@ -312,6 +312,37 @@ describe("configValidationSchema", () => {
     }
   });
 
+  it("reads legal discovery switches and intervals from the environment", () => {
+    const previous = process.env;
+    process.env = {
+      ...VALID_ENV,
+      LEGAL_DISCOVERY_ENABLED: "true",
+      LEGAL_DISCOVERY_CONG_BAO_DISCOVER_INTERVAL_MS: "3600000",
+      LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED: "false",
+    };
+    try {
+      const { legalDiscovery } = config();
+      expect(legalDiscovery.enabled).toBe(true);
+      expect(legalDiscovery.jobs.congBaoDiscover).toEqual({
+        enabled: true,
+        intervalMs: 3_600_000,
+      });
+      expect(legalDiscovery.jobs.vbplCheckLibrary.enabled).toBe(false);
+    } finally {
+      process.env = previous;
+    }
+  });
+
+  it("rejects a legal discovery interval below one minute", () => {
+    const result = validate({
+      ...VALID_ENV,
+      LEGAL_DISCOVERY_CONG_BAO_DISCOVER_INTERVAL_MS: "1000",
+    });
+    expect(result.error?.message).toContain(
+      "LEGAL_DISCOVERY_CONG_BAO_DISCOVER_INTERVAL_MS",
+    );
+  });
+
   it("allows SMTP_FROM to be blank or whitespace when SMTP is disabled", () => {
     const blank = validate({ ...VALID_ENV, SMTP_FROM: "" });
     const whitespace = validate({ ...VALID_ENV, SMTP_FROM: "   " });
@@ -486,6 +517,15 @@ describe("config()", () => {
         sePayAccountHolder: "LCSP TEST",
         sePayQrUrlTemplate:
           "https://payments.test/qr?amount={amountVnd}&content={paymentCode}",
+      },
+      legalDiscovery: {
+        enabled: false,
+        jobs: {
+          congBaoDiscover: { enabled: true, intervalMs: 21_600_000 },
+          congBaoCheckLibrary: { enabled: false, intervalMs: 86_400_000 },
+          vbplDiscover: { enabled: false, intervalMs: 86_400_000 },
+          vbplCheckLibrary: { enabled: true, intervalMs: 86_400_000 },
+        },
       },
       mfa: {
         secretEncryptionKey: VALID_ENV.MFA_SECRET_ENCRYPTION_KEY,

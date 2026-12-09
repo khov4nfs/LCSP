@@ -80,6 +80,23 @@ export interface BillingReconciliationSweeperConfig {
   intervalMs: number;
 }
 
+/** One scheduled discovery job: whether the API enqueues it, and how often. */
+export interface LegalDiscoveryJobConfig {
+  enabled: boolean;
+  intervalMs: number;
+}
+
+/** Automated legal discovery schedule. Off by default; each job has its own switch and interval. */
+export interface LegalDiscoveryConfig {
+  enabled: boolean;
+  jobs: {
+    congBaoDiscover: LegalDiscoveryJobConfig;
+    congBaoCheckLibrary: LegalDiscoveryJobConfig;
+    vbplDiscover: LegalDiscoveryJobConfig;
+    vbplCheckLibrary: LegalDiscoveryJobConfig;
+  };
+}
+
 export interface BillingConfig {
   sePayBankName: string;
   sePayBankAccountNumber: string;
@@ -150,6 +167,7 @@ export interface AppConfig {
   email: EmailConfig;
   orchestration: OrchestrationConfig;
   billing: BillingConfig;
+  legalDiscovery: LegalDiscoveryConfig;
   modelUsageDebit: ModelUsageDebitConfig;
   mfa: MfaConfig;
   storage: StorageConfig;
