@@ -62,6 +62,9 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     VBPL_RESPONSE_INVALID: "Cơ sở dữ liệu quốc gia trả lời theo cách không mong đợi.",
     VBPL_EFFECT_STATUS_MISSING: "Cơ sở dữ liệu quốc gia không nêu hiệu lực pháp lý.",
     IMPORT_FAILED: "Không thể thêm văn bản vào bản nháp.",
+    API_REJECTED: "Hệ thống từ chối dữ liệu mà lần tìm kiếm gửi lên nên lần chạy đã dừng.",
+    API_UNAVAILABLE: "Không kết nối được hệ thống để lưu kết quả; lần chạy tiếp theo sẽ thử lại.",
+    RSS_SHAPE_CHANGED: "Nguồn tin đã đổi bố cục nên không thể đọc được.",
     other: "Lần chạy gần nhất chưa hoàn tất.",
   },
   candidates: {
@@ -78,6 +81,20 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     openSource: "Mở nguồn",
     addedToDraft: "Đã thêm vào bản nháp của thư viện.",
     failureLabel: "Lý do thất bại",
+    importInProgress: "Việc nhập đang chạy. Bạn có thể quyết định lại nếu nó không hoàn tất.",
+    importStalled: "Việc nhập chưa hoàn tất. Bạn có thể thử lại hoặc bỏ qua.",
+  },
+  effectStates: {
+    IN_FORCE: "Còn hiệu lực",
+    PARTLY_EXPIRED: "Hết hiệu lực một phần",
+    NOT_YET_IN_FORCE: "Chưa có hiệu lực",
+    SUSPENDED: "Ngưng hiệu lực",
+    EXPIRED: "Hết hiệu lực",
+    NO_LONGER_APPLICABLE: "Không còn phù hợp",
+  },
+  outcomes: {
+    imported: "Văn bản đã được thêm vào bản nháp của thư viện.",
+    importFailed: "Không thể thêm văn bản vào bản nháp. Lý do hiển thị bên dưới; bạn có thể thử lại.",
   },
   alerts: {
     emptyTitle: "Không có văn bản nào trong thư viện cần cập nhật",

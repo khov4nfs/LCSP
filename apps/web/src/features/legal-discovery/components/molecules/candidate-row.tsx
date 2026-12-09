@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 
 import {
-  CANDIDATE_ACTIONS,
   CANDIDATE_STATUS_MESSAGE_KEYS,
   CANDIDATE_STATUS_TONES,
   SOURCE_MESSAGE_KEYS,
@@ -21,9 +20,11 @@ import {
   type CandidateActionKind,
 } from "../../types/legal-discovery.types";
 import {
+  candidateActionsFor,
   failureCodeLabel,
   formatDiscoveryTimestamp,
   formatRelevance,
+  isImportStalled,
   matchedReasonLabel,
 } from "../../utils/legal-discovery-display";
 
@@ -50,7 +51,8 @@ type CandidateRowProps = {
  * - Shows the law's title, number, type, where it was found, why it matched and how relevant it looks, in plain
  *   language; identifiers, enum values and web addresses are never printed.
  * - Offers only the decisions that apply to the candidate's status: an undecided one can be added or dismissed,
- *   a filtered-out one sent to review, a failed one retried; a decided one has none.
+ *   a filtered-out one sent to review, a failed or stalled import retried or dismissed; a decided or running
+ *   one has none.
  *
  * Execution flow:
  * 1. Render the title, status badge and the labelled facts.
@@ -64,7 +66,7 @@ type CandidateRowProps = {
  */
 export function CandidateRow({ candidate, busy, onAction }: CandidateRowProps) {
   const sources = [...new Set(candidate.sourceRefs.map((ref) => ref.source))];
-  const actions = CANDIDATE_ACTIONS[candidate.status];
+  const actions = candidateActionsFor(candidate);
   return (
     <li
       className="flex flex-col gap-3 rounded-lg border bg-card p-4"
@@ -118,6 +120,15 @@ export function CandidateRow({ candidate, busy, onAction }: CandidateRowProps) {
       {candidate.status === STATUS.importFailed ? (
         <p className="text-sm text-status-danger">
           {t("pages.legalDiscovery.candidates.failureLabel")}: {failureCodeLabel(candidate.failureCode)}
+        </p>
+      ) : null}
+      {candidate.status === STATUS.approved ? (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            isImportStalled(candidate)
+              ? "pages.legalDiscovery.candidates.importStalled"
+              : "pages.legalDiscovery.candidates.importInProgress",
+          )}
         </p>
       ) : null}
       {candidate.status === STATUS.imported ? (

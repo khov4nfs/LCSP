@@ -60,6 +60,9 @@ export const enLegalDiscovery = {
     VBPL_RESPONSE_INVALID: "The national legal database answered in an unexpected way.",
     VBPL_EFFECT_STATUS_MISSING: "The national legal database did not state the legal effect.",
     IMPORT_FAILED: "The document could not be added to the draft.",
+    API_REJECTED: "The system refused the data the search sent, so the run was stopped.",
+    API_UNAVAILABLE: "The system could not be reached to save the results; the next run will try again.",
+    RSS_SHAPE_CHANGED: "The source feed changed its layout and could not be understood.",
     other: "The last run did not finish.",
   },
   candidates: {
@@ -76,6 +79,20 @@ export const enLegalDiscovery = {
     openSource: "Open the source",
     addedToDraft: "Added to the library draft.",
     failureLabel: "Why it failed",
+    importInProgress: "The import is running. You can decide again if it does not finish.",
+    importStalled: "The import did not finish. You can try it again or dismiss it.",
+  },
+  effectStates: {
+    IN_FORCE: "In force",
+    PARTLY_EXPIRED: "Partly expired",
+    NOT_YET_IN_FORCE: "Not yet in force",
+    SUSPENDED: "Suspended",
+    EXPIRED: "Expired",
+    NO_LONGER_APPLICABLE: "No longer applicable",
+  },
+  outcomes: {
+    imported: "The law was added to the library draft.",
+    importFailed: "The law could not be added to the draft. The reason is shown below; you can retry it.",
   },
   alerts: {
     emptyTitle: "No library documents need an update",

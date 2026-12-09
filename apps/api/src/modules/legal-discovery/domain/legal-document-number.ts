@@ -108,14 +108,31 @@ const OWN_TITLE_NUMBER = new RegExp(
   "u",
 );
 
-const foldText = (value: string): string =>
-  value
+/**
+ * Business purpose: Compare Vietnamese titles regardless of accents, case and spacing, so a title typed with or
+ * without diacritics still reveals the number it opens with.
+ *
+ * Business rules:
+ * - Diacritics and the letter đ are folded to ASCII, case is lowered and whitespace collapsed.
+ *
+ * Execution flow:
+ * 1. Decompose accents and drop them, map đ to d, lowercase, collapse whitespace.
+ *
+ * Failure cases:
+ * - None thrown; an empty string folds to an empty string.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function foldText(value: string): string {
+  return value
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")
     .replace(/[đĐ]/gu, "d")
     .toLowerCase()
     .replace(/\s+/gu, " ")
     .trim();
+}
 
 /**
  * Business purpose: Read the number a library document's title announces as its own, so a title that merely
@@ -216,7 +233,7 @@ function urlSlug(url: string): string {
  * - None thrown; a miss means the candidate is proposed and an administrator can dismiss a duplicate.
  *
  * Side effects:
- * - None: pure.
+ * - Pure: no I/O, persistence or network.
  */
 export function isCandidatePresentInLibrary(
   candidate: { candidateKey: string; urls: readonly string[] },

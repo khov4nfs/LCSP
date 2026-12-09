@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   LEGAL_DISCOVERY_ALERT_STATUSES,
+  LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
   type AlertView,
   type CandidateView,
   type LegalDiscoveryCandidateStatus,
@@ -32,7 +33,9 @@ import {
   LEGAL_DISCOVERY_TABS,
 } from "../../config/legal-discovery.config";
 import {
+  APPROVAL_OUTCOME_KINDS,
   CANDIDATE_ACTIONS_KINDS,
+  type ApprovalOutcome,
   type CandidateActionKind,
 } from "../../types/legal-discovery.types";
 import { draftVersionLabel } from "../../utils/legal-discovery-display";
@@ -76,6 +79,7 @@ export function LegalDiscoveryPage() {
   const [filter, setFilter] = useState<LegalDiscoveryCandidateStatus>(LEGAL_DISCOVERY_DEFAULT_FILTER);
   const [approving, setApproving] = useState<CandidateView | null>(null);
   const [actionFailed, setActionFailed] = useState(false);
+  const [outcome, setOutcome] = useState<ApprovalOutcome | null>(null);
 
   const sources = useLegalDiscoverySourceStatusQuery();
   const candidates = useLegalDiscoveryCandidatesQuery(filter);
@@ -104,6 +108,7 @@ export function LegalDiscoveryPage() {
    */
   async function decide(action: CandidateActionKind, candidate: CandidateView) {
     setActionFailed(false);
+    setOutcome(null);
     if (action === CANDIDATE_ACTIONS_KINDS.approve || action === CANDIDATE_ACTIONS_KINDS.retry) {
       setApproving(candidate);
       return;
@@ -118,14 +123,25 @@ export function LegalDiscoveryPage() {
 
   /**
    * Business purpose: Add the confirmed law to the library draft.
-   * Business rules: The server decides the draft and the outcome; the dialog closes when the request ends.
-   * Execution flow: 1. Send the approval. 2. Close the dialog either way.
-   * Failure cases: A rejected approval shows the localized failure alert; an import failure arrives as a failed candidate in the list.
+   * Business rules: The server decides the draft and the outcome; the dialog closes when the request ends. The
+   * administrator is always told the outcome: a failed import moves the view to the failed list, where the
+   * reason and a retry are shown, so a failure never just disappears from the review queue.
+   * Execution flow: 1. Send the approval. 2. Report success, or switch to the failed list with a failure notice. 3. Close the dialog either way.
+   * Failure cases: A rejected approval shows the localized failure alert; an import failure is reported as the failure notice.
    * Side effects: Sends one approval request.
    */
   async function confirmApprove(candidate: CandidateView) {
+    setActionFailed(false);
+    setOutcome(null);
     try {
-      await approve.mutateAsync(candidate.id);
+      const result = await approve.mutateAsync(candidate.id);
+      if (result.status === STATUS.importFailed) {
+        setTab(LEGAL_DISCOVERY_TABS.candidates);
+        setFilter(STATUS.importFailed);
+        setOutcome({ kind: APPROVAL_OUTCOME_KINDS.failed });
+      } else if (result.status === STATUS.imported) {
+        setOutcome({ kind: APPROVAL_OUTCOME_KINDS.imported });
+      }
     } catch {
       setActionFailed(true);
     } finally {
@@ -179,7 +195,27 @@ export function LegalDiscoveryPage() {
         ))}
       </div>
 
-      {isCandidates ? <CandidateStatusFilter value={filter} onChange={setFilter} /> : null}
+      {isCandidates ? (
+        <CandidateStatusFilter
+          value={filter}
+          onChange={(status) => {
+            setOutcome(null);
+            setFilter(status);
+          }}
+        />
+      ) : null}
+
+      {outcome ? (
+        <Alert variant={outcome.kind === APPROVAL_OUTCOME_KINDS.failed ? "destructive" : "default"}>
+          <AlertDescription>
+            {t(
+              outcome.kind === APPROVAL_OUTCOME_KINDS.failed
+                ? "pages.legalDiscovery.outcomes.importFailed"
+                : "pages.legalDiscovery.outcomes.imported",
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {actionFailed ? (
         <Alert variant="destructive">

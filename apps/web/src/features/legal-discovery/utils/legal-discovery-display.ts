@@ -1,13 +1,21 @@
+import {
+  LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
+  type CandidateView,
+} from "@lcsp/contracts/legal-discovery";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 
+import { CANDIDATE_ACTIONS_KINDS, type CandidateActionKind } from "../types/legal-discovery.types";
 import {
+  CANDIDATE_ACTIONS,
+  EFFECT_STATE_MESSAGE_KEYS,
   FAILURE_CODE_FALLBACK_KEY,
   FAILURE_CODE_MESSAGE_KEYS,
   MATCHED_REASON_FALLBACK_KEY,
   MATCHED_REASON_MESSAGE_KEYS,
+  STALE_IMPORT_AFTER_MS,
 } from "../config/legal-discovery.config";
 
 /**
@@ -116,4 +124,73 @@ export function draftVersionLabel(version: string): string {
   return number
     ? formatAppMessage("common.ui.numberedVersion" as MessageKey, { version: number })
     : version;
+}
+
+/**
+ * Business purpose: Tell whether an approved law's import has run so long that it must have died, so the
+ * administrator is not left with a candidate that can never be decided.
+ *
+ * Business rules:
+ * - Only an APPROVED (import in flight) candidate can be stalled, and only after 15 minutes; a candidate with
+ *   no recorded decision time is treated as stalled because nothing can show it is still running.
+ *
+ * Execution flow:
+ * 1. Check the status, then compare the decision time with the clock.
+ *
+ * Failure cases:
+ * - None: an unparseable time counts as stalled.
+ *
+ * Side effects:
+ * - Pure; reads the clock only through its parameter.
+ */
+export function isImportStalled(candidate: CandidateView, now: number = Date.now()): boolean {
+  if (candidate.status !== STATUS.approved) return false;
+  const decidedAt = candidate.decidedAt ? Date.parse(candidate.decidedAt) : Number.NaN;
+  return Number.isNaN(decidedAt) || now - decidedAt > STALE_IMPORT_AFTER_MS;
+}
+
+/**
+ * Business purpose: Decide which actions to offer on a candidate so an administrator is never shown a
+ * decision the server would refuse.
+ *
+ * Business rules:
+ * - The decisions follow the candidate's status; a stalled import additionally offers retry and dismiss, a
+ *   running one offers nothing.
+ *
+ * Execution flow:
+ * 1. Use the stalled-import actions when the import is stalled, else the status's configured actions.
+ *
+ * Failure cases:
+ * - None thrown; an unknown status offers no action.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+export function candidateActionsFor(
+  candidate: CandidateView,
+  now: number = Date.now(),
+): readonly CandidateActionKind[] {
+  return isImportStalled(candidate, now)
+    ? [CANDIDATE_ACTIONS_KINDS.retry, CANDIDATE_ACTIONS_KINDS.dismiss]
+    : CANDIDATE_ACTIONS[candidate.status];
+}
+
+/**
+ * Business purpose: Show the legal effect an alert names in plain words instead of an internal state.
+ *
+ * Business rules:
+ * - Only the known effect states are shown; anything else yields nothing, so a raw value never reaches the screen.
+ *
+ * Execution flow:
+ * 1. Look the value up in the configured map and resolve it for the active locale.
+ *
+ * Failure cases:
+ * - Returns null for a missing or unknown value.
+ *
+ * Side effects:
+ * - Pure; reads the active locale only.
+ */
+export function effectStateLabel(value: unknown): string | null {
+  const key = typeof value === "string" ? (EFFECT_STATE_MESSAGE_KEYS as Record<string, MessageKey>)[value] : undefined;
+  return key ? resolveAppMessage(key) : null;
 }

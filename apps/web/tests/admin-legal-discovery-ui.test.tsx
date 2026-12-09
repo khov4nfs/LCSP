@@ -94,7 +94,7 @@ function alert(over: Partial<AlertView> = {}): AlertView {
     documentTitle: "Thông tư quy định về quan trắc",
     reason: LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged,
     status: LEGAL_DISCOVERY_ALERT_STATUSES.open,
-    detail: { libraryStatus: "Còn hiệu lực", observedStatus: "Hết hiệu lực toàn bộ" },
+    detail: { libraryState: "IN_FORCE", observedState: "EXPIRED" },
     createdAt: "2026-12-02T00:00:00.000Z",
     acknowledgedAt: null,
     ...over,
@@ -189,12 +189,12 @@ afterEach(async () => {
   activeContainer = null;
 });
 
-function route(table: Record<string, () => { status?: number; body: unknown }>): Handler {
+function route(table: Record<string, (url: URL) => { status?: number; body: unknown }>): Handler {
   return (url, init) => {
     const key = `${init?.method ?? "GET"} ${url.pathname}`;
     const hit = table[key];
     if (!hit) throw new Error(`unexpected request ${key}`);
-    return hit();
+    return hit(url);
   };
 }
 
@@ -350,6 +350,121 @@ describe("LegalDiscoveryPage", () => {
     await click(buttonWith(copy.actions.acknowledge));
     assert.ok(!text().includes("Thông tư quy định về quan trắc"));
     assert.ok(text().includes(copy.alerts.emptyTitle));
+  });
+
+  it("shows the library and source legal effect as localized words, never raw states", async () => {
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        "GET /api/admin/legal-discovery/alerts": () => ({ body: envelope({ items: [alert()], nextCursor: null }) }),
+      }),
+    );
+    await renderPage();
+    await click(buttonWith(copy.tabs.alerts));
+    assert.ok(text().includes(copy.effectStates.IN_FORCE));
+    assert.ok(text().includes(copy.effectStates.EXPIRED));
+    assert.ok(!text().includes("IN_FORCE"));
+    assert.ok(!text().includes("EXPIRED"));
+  });
+
+  it("shows why an approved import failed and moves to the failed list", async () => {
+    const pending = candidate();
+    const failed = candidate({ status: STATUS.importFailed, failureCode: "HOST_IS_ADDRESS" });
+    let current = pending;
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": (url) => ({
+          body: envelope({
+            items: url.searchParams.get("status") === STATUS.importFailed ? [failed] : [current],
+            nextCursor: null,
+          }),
+        }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        "GET /api/admin/legal-source-versions": () => ({ body: envelope(versionList(null)) }),
+        [`POST /api/admin/legal-discovery/candidates/${pending.id}/approve`]: () => {
+          current = failed;
+          return { body: envelope(failed) };
+        },
+      }),
+    );
+    await renderPage();
+    await click(buttonWith(copy.actions.approve));
+    await click(buttonExact(copy.actions.confirmApprove));
+    assert.ok(text().includes(copy.outcomes.importFailed));
+    assert.ok(text().includes(copy.failureCodes.HOST_IS_ADDRESS));
+    assert.ok(buttonWith(copy.actions.retry), "the failed list with its retry is now showing");
+    assert.ok(!text().includes("HOST_IS_ADDRESS"));
+  });
+
+  it("confirms to the administrator that an approved law was added to the draft", async () => {
+    const pending = candidate();
+    const imported = candidate({ status: STATUS.imported });
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [pending], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+        "GET /api/admin/legal-source-versions": () => ({ body: envelope(versionList(null)) }),
+        [`POST /api/admin/legal-discovery/candidates/${pending.id}/approve`]: () => ({ body: envelope(imported) }),
+      }),
+    );
+    await renderPage();
+    await click(buttonWith(copy.actions.approve));
+    await click(buttonExact(copy.actions.confirmApprove));
+    assert.ok(text().includes(copy.outcomes.imported));
+  });
+
+  it("offers retry and dismiss for an import that has been running for over 15 minutes", async () => {
+    const stalled = candidate({
+      status: STATUS.approved,
+      decidedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+    });
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [stalled], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+      }),
+    );
+    await renderPage();
+    await click(buttonExact(copy.statuses.APPROVED));
+    assert.ok(text().includes(copy.candidates.importStalled));
+    assert.ok(buttonWith(copy.actions.retry));
+    assert.ok(buttonWith(copy.actions.dismiss));
+  });
+
+  it("offers no decision for an import that only just started", async () => {
+    const running = candidate({ status: STATUS.approved, decidedAt: new Date().toISOString() });
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [running], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({ body: sources }),
+      }),
+    );
+    await renderPage();
+    await click(buttonExact(copy.statuses.APPROVED));
+    assert.ok(text().includes(copy.candidates.importInProgress));
+    assert.equal(buttonWith(copy.actions.retry), undefined);
+    assert.equal(buttonWith(copy.actions.dismiss), undefined);
+  });
+
+  it("explains the new worker failure codes in plain words", async () => {
+    stubFetch(
+      route({
+        "GET /api/admin/legal-discovery/candidates": () => ({ body: envelope({ items: [], nextCursor: null }) }),
+        "GET /api/admin/legal-discovery/sources/status": () => ({
+          body: envelope({
+            items: [
+              { source: "CONG_BAO", jobKind: "DISCOVER", cursor: null, lastSuccessAt: null, lastFailureAt: "2026-12-02T07:00:00.000Z", lastFailureCode: "RSS_SHAPE_CHANGED" },
+              { source: "VBPL", jobKind: "CHECK_LIBRARY", cursor: null, lastSuccessAt: null, lastFailureAt: "2026-12-02T07:00:00.000Z", lastFailureCode: "API_UNAVAILABLE" },
+            ],
+          }),
+        }),
+      }),
+    );
+    await renderPage();
+    assert.ok(text().includes(copy.failureCodes.RSS_SHAPE_CHANGED));
+    assert.ok(text().includes(copy.failureCodes.API_UNAVAILABLE));
+    assert.ok(!text().includes("RSS_SHAPE_CHANGED"));
   });
 
   it("shows each source's last successful run and last failure", async () => {

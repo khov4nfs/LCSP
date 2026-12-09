@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 
 import { ALERT_REASON_MESSAGE_KEYS } from "../../config/legal-discovery.config";
-import { formatDiscoveryTimestamp } from "../../utils/legal-discovery-display";
+import { effectStateLabel, formatDiscoveryTimestamp } from "../../utils/legal-discovery-display";
 
 const t = resolveAppMessage;
 
@@ -27,8 +27,8 @@ type AlertRowProps = {
  * Business rules:
  * - The document is named by its title, never by its technical id; a document that left the library shows a
  *   generic label.
- * - A legal-effect change shows what the library holds and what the source says now; a text change says so in
- *   words. The row states that nothing in the library was changed.
+ * - A legal-effect change shows what the library holds and what the source says now as plain words (never an
+ *   internal state); a text change says so in words. The row states that nothing in the library was changed.
  *
  * Execution flow:
  * 1. Render the document title, the reason badge and the detail for the reason.
@@ -41,7 +41,9 @@ type AlertRowProps = {
  * - None; acknowledging is delegated to the `onAcknowledge` callback.
  */
 export function AlertRow({ alert, busy, onAcknowledge }: AlertRowProps) {
-  const detail = alert.detail as { libraryStatus?: unknown; observedStatus?: unknown };
+  const detail = alert.detail as { libraryState?: unknown; observedState?: unknown };
+  const libraryLabel = effectStateLabel(detail.libraryState);
+  const observedLabel = effectStateLabel(detail.observedState);
   const isEffect = alert.reason === LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged;
   return (
     <li
@@ -56,16 +58,16 @@ export function AlertRow({ alert, busy, onAcknowledge }: AlertRowProps) {
       </div>
       {isEffect ? (
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          {typeof detail.libraryStatus === "string" ? (
+          {libraryLabel ? (
             <div className="flex gap-2">
               <dt className="text-muted-foreground">{t("pages.legalDiscovery.alerts.effectFrom")}</dt>
-              <dd>{detail.libraryStatus}</dd>
+              <dd>{libraryLabel}</dd>
             </div>
           ) : null}
-          {typeof detail.observedStatus === "string" ? (
+          {observedLabel ? (
             <div className="flex gap-2">
               <dt className="text-muted-foreground">{t("pages.legalDiscovery.alerts.effectTo")}</dt>
-              <dd>{detail.observedStatus}</dd>
+              <dd>{observedLabel}</dd>
             </div>
           ) : null}
         </dl>

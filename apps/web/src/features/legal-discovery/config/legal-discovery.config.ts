@@ -1,10 +1,12 @@
 import {
   LEGAL_DISCOVERY_ALERT_REASONS,
+  LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
   LEGAL_DISCOVERY_JOB_KINDS,
   LEGAL_DISCOVERY_SOURCES,
   type LegalDiscoveryAlertReason,
   type LegalDiscoveryCandidateStatus,
+  type LegalDiscoveryEffectState,
   type LegalDiscoveryJobKind,
   type LegalDiscoverySource,
 } from "@lcsp/contracts/legal-discovery";
@@ -27,10 +29,14 @@ export const LEGAL_DISCOVERY_TABS = {
 export const LEGAL_DISCOVERY_FILTER_STATUSES: readonly LegalDiscoveryCandidateStatus[] = [
   STATUS.pendingReview,
   STATUS.filteredOut,
+  STATUS.approved,
   STATUS.importFailed,
   STATUS.imported,
   STATUS.dismissed,
 ];
+
+/** An import still marked in progress after this long has died; the administrator may retry or dismiss it. */
+export const STALE_IMPORT_AFTER_MS = 15 * 60_000;
 
 export const LEGAL_DISCOVERY_DEFAULT_FILTER = STATUS.pendingReview;
 
@@ -65,6 +71,16 @@ export const CANDIDATE_ACTIONS: Record<LegalDiscoveryCandidateStatus, readonly C
 export const ALERT_REASON_MESSAGE_KEYS: Record<LegalDiscoveryAlertReason, MessageKey> = {
   [LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged]: "pages.legalDiscovery.alertReasons.EFFECT_STATUS_CHANGED",
   [LEGAL_DISCOVERY_ALERT_REASONS.contentChanged]: "pages.legalDiscovery.alertReasons.CONTENT_CHANGED",
+};
+
+/** Legal-effect states an alert can name, mapped to plain-language labels. */
+export const EFFECT_STATE_MESSAGE_KEYS: Record<LegalDiscoveryEffectState, MessageKey> = {
+  [LEGAL_DISCOVERY_EFFECT_STATES.inForce]: "pages.legalDiscovery.effectStates.IN_FORCE",
+  [LEGAL_DISCOVERY_EFFECT_STATES.partlyExpired]: "pages.legalDiscovery.effectStates.PARTLY_EXPIRED",
+  [LEGAL_DISCOVERY_EFFECT_STATES.notYetInForce]: "pages.legalDiscovery.effectStates.NOT_YET_IN_FORCE",
+  [LEGAL_DISCOVERY_EFFECT_STATES.suspended]: "pages.legalDiscovery.effectStates.SUSPENDED",
+  [LEGAL_DISCOVERY_EFFECT_STATES.expired]: "pages.legalDiscovery.effectStates.EXPIRED",
+  [LEGAL_DISCOVERY_EFFECT_STATES.noLongerApplicable]: "pages.legalDiscovery.effectStates.NO_LONGER_APPLICABLE",
 };
 
 export const SOURCE_MESSAGE_KEYS: Record<LegalDiscoverySource, MessageKey> = {
@@ -113,5 +129,8 @@ export const FAILURE_CODE_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> = {
   VBPL_RESPONSE_INVALID: "pages.legalDiscovery.failureCodes.VBPL_RESPONSE_INVALID",
   VBPL_EFFECT_STATUS_MISSING: "pages.legalDiscovery.failureCodes.VBPL_EFFECT_STATUS_MISSING",
   IMPORT_FAILED: "pages.legalDiscovery.failureCodes.IMPORT_FAILED",
+  API_REJECTED: "pages.legalDiscovery.failureCodes.API_REJECTED",
+  API_UNAVAILABLE: "pages.legalDiscovery.failureCodes.API_UNAVAILABLE",
+  RSS_SHAPE_CHANGED: "pages.legalDiscovery.failureCodes.RSS_SHAPE_CHANGED",
 };
 export const FAILURE_CODE_FALLBACK_KEY: MessageKey = "pages.legalDiscovery.failureCodes.other";

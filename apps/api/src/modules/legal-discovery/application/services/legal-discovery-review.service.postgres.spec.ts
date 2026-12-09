@@ -296,10 +296,12 @@ async function problemOf(promise: Promise<unknown>) {
     });
 
     it("two concurrent approvals with no open draft end in one shared draft", async () => {
+      // Other suites leave a base version behind, so creating a draft also asks the document service to index
+      // the copied documents; a no-op stand-in keeps this test independent of the shared database's history.
       const management = new LegalSourceManagementService(
         prisma,
         audit,
-        {} as never,
+        { ensureStructuralIndex: jest.fn() } as never,
         {} as never,
       );
       const { service, documents } = build({ management });
