@@ -54,6 +54,7 @@ const Handlers = [GetActiveLegalSourceHandler];
     LegalDocumentGraphService,
     LegalSourceAuthorityService,
     LegalSourceDocumentService,
+    LegalSourceManagementService,
   ],
 })
 export class LegalSourceModule {}
