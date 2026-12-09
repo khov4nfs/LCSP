@@ -2238,7 +2238,8 @@ def build_root_tools(
 
         Execution flow:
         1. Request one bounded range page from the governed discovery artifact.
-        2. Return its immutable content digest, priorities, coverage gaps and continuation offset unchanged.
+        2. Return its immutable content digest, priorities, coverage gaps and continuation offset, naming only the
+           relevant rule IDs per range (the repeated rationale text is available through the rule detail tools).
 
         Failure cases:
         - Foreign/stale record IDs, invalid offsets, integrity failures and transport errors remain API rejection feedback.
@@ -2246,10 +2247,13 @@ def build_root_tools(
         Side effects:
         - Read-only API access; no repository bytes, evidence, facts, decisions or audit scope are changed.
         """
-        return {
-            "ok": True,
-            **client.repository_discovery_ranges(record_id, offset=offset, limit=limit),
-        }
+        page = client.repository_discovery_ranges(record_id, offset=offset, limit=limit)
+        ranges = [
+            {**item, "ruleRelevance": [entry["assessmentRuleId"] for entry in item["ruleRelevance"]]}
+            if item.get("ruleRelevance") else item
+            for item in page.get("ranges") or []
+        ]
+        return {"ok": True, **page, "ranges": ranges}
 
     def get_repository_discovery_details(
         record_id: str,

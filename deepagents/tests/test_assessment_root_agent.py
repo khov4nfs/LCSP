@@ -738,6 +738,21 @@ def test_repository_discovery_pages_are_reused_as_non_authoritative_priorities(t
     ) in client.calls
 
 
+def test_discovery_ranges_name_relevant_rules_without_repeating_their_rationale(tmp_path) -> None:
+    client = FakeClient()
+    client.repository_discovery_ranges = lambda record_id, *, offset, limit: {"ranges": [{
+        "rangeId": "r1",
+        "ruleRelevance": [{"assessmentRuleId": "rule-1", "evidenceNeed": "need", "rationale": "long text"}],
+    }]}
+    tools = _tools(_run(tmp_path, client))
+
+    page = json.loads(tools["get_repository_discovery_ranges"].invoke(
+        {"record_id": "7bf9ef1d-5666-4f44-b340-4d7e5b597ed5"}
+    ))
+
+    assert page["ranges"] == [{"rangeId": "r1", "ruleRelevance": ["rule-1"]}]
+
+
 def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
     tmp_path,
 ) -> None:
