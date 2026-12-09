@@ -1781,7 +1781,7 @@ export class LegalSourceDocumentService {
    *
    * Business rules:
    * - Only a DRAFT version is touched, and only when it holds at least two documents or a relation-set chunk.
-   * - Repeals, replacements and amendments are auto-confirmed unless an administrator rejected them.
+   * - Repeals and replacements are auto-confirmed unless an administrator rejected them; an amendment acts only after an administrator confirms it.
    * - Effect is evaluated at the moment of the change, using the transaction's own uncommitted rows.
    *
    * Execution flow:

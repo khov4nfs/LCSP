@@ -263,11 +263,17 @@ describe("planRelationEffects", () => {
 });
 
 describe("resolveRelationReviewState", () => {
-  it("auto-confirms every reviewable kind that has no administrator decision", () => {
-    // Invariant: Reviewable relations act by default; an administrator opts out by rejecting.
-    for (const kind of [K.AMENDS, K.REPEALS, K.REPLACES]) {
+  it("auto-confirms repeals and replacements that have no administrator decision", () => {
+    // Invariant: Status-changing relations act by default; an administrator opts out by rejecting.
+    for (const kind of [K.REPEALS, K.REPLACES]) {
       expect(resolveRelationReviewState(kind, null)).toBe(S.CONFIRMED);
     }
+  });
+
+  it("keeps an amendment suggested until an administrator confirms it, because it rewrites wording", () => {
+    expect(resolveRelationReviewState(K.AMENDS, null)).toBe(S.SUGGESTED);
+    expect(resolveRelationReviewState(K.AMENDS, S.CONFIRMED)).toBe(S.CONFIRMED);
+    expect(resolveRelationReviewState(K.AMENDS, S.REJECTED)).toBe(S.REJECTED);
   });
 
   it("keeps informational kinds suggested because they need no review", () => {

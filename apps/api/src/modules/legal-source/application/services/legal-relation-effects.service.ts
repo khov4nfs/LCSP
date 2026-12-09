@@ -64,8 +64,8 @@ export class LegalRelationEffectsService {
    *
    * Business rules:
    * - A relation's review state comes from the administrator's decision with the same match key; with no decision,
-   *   AMENDS, REPEALS and REPLACES count as CONFIRMED (auto-confirmed, rejecting is the opt-out) and informational
-   *   kinds stay SUGGESTED.
+   *   REPEALS and REPLACES count as CONFIRMED (auto-confirmed, rejecting is the opt-out); AMENDS and informational
+   *   kinds stay SUGGESTED until an administrator confirms an amendment.
    * - With no exact decision, a prior rejection at the same loose key is informational only.
    * - The acting document is the citing document; its effective date decides whether the relation already acts.
    * - Planning follows the pure effect planner; nothing is persisted here.
@@ -166,7 +166,7 @@ export class LegalRelationEffectsService {
         granularity: row.granularity
           ? fromPrismaLegalRelationGranularity(row.granularity)
           : null,
-        // Without an administrator decision, reviewable kinds are auto-confirmed; rejecting is the opt-out.
+        // Without an administrator decision, repeals and replacements are auto-confirmed; an amendment waits.
         reviewState: resolveRelationReviewState(
           kind,
           decision ? fromPrismaLegalRelationReviewState(decision) : null,

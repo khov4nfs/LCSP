@@ -26,7 +26,7 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 /**
  * Business purpose: Let an Administrator see how the documents of a Legal Source Version repeal, amend,
- * implement and cite each other, and reject any auto-confirmed repeal or amendment that is wrong.
+ * implement and cite each other, and reject any auto-confirmed repeal that is wrong and confirm the amendments that are right.
  * Business rules:
  * - Relations, review state and legal-effect consequences are server decisions; this panel never edits them
  *   locally and only offers decisions while the version is a draft.
