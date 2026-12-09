@@ -3441,3 +3441,104 @@ model NotificationPreference {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
 }
+
+// ---------------------------------------------------------------------------
+// Legal discovery (LCSP-446): official-source watching, candidates and alerts.
+// Discovery never writes the legal library; an admin approval reuses document import.
+// ---------------------------------------------------------------------------
+
+enum LegalDiscoverySource {
+  CONG_BAO
+  VBPL
+}
+
+enum LegalDiscoveryJobKind {
+  DISCOVER
+  CHECK_LIBRARY
+}
+
+enum LegalDiscoveryCandidateStatus {
+  PENDING_REVIEW
+  FILTERED_OUT
+  APPROVED
+  IMPORTED
+  IMPORT_FAILED
+  DISMISSED
+}
+
+enum LegalDiscoveryAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+}
+
+enum LegalDiscoveryAlertReason {
+  EFFECT_STATUS_CHANGED
+  CONTENT_CHANGED
+}
+
+/// A document an official source published that an administrator may import. `candidateKey` is the
+/// normalized document number (with the issue year appended when the number has none), or
+/// `<SOURCE>:<externalId>` when no number could be read; one row holds every source reference.
+model LegalDiscoveryCandidate {
+  id                    String                        @id @default(uuid())
+  candidateKey          String                        @unique
+  status                LegalDiscoveryCandidateStatus
+  title                 String
+  documentNumber        String?
+  documentType          String?
+  issuingBody           String?
+  issuedDate            String?
+  effectiveDate         String?
+  importUrl             String
+  sourceRefs            Json
+  relevanceScore        Float
+  matchedReasons        Json
+  failureCode           String?
+  decidedBy             String?
+  decidedAt             DateTime?
+  importedDocumentRowId String?
+  targetDraftVersionId  String?
+  discoveredAt          DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+
+  @@index([status, discoveredAt])
+}
+
+/// Cursor and health of one scheduled job. The cursor moves only in the transaction that saves its page.
+model LegalDiscoveryJobState {
+  id              String                @id @default(uuid())
+  source          LegalDiscoverySource
+  jobKind         LegalDiscoveryJobKind
+  cursor          String?
+  lastSuccessAt   DateTime?
+  lastFailureAt   DateTime?
+  lastFailureCode String?
+  updatedAt       DateTime              @updatedAt
+
+  @@unique([source, jobKind])
+}
+
+/// Last state observed at the official source for a library document, used to detect a change.
+model LegalDocumentObservation {
+  documentId    String               @id
+  source        LegalDiscoverySource
+  effectStatus  String
+  contentSha256 String
+  observedAt    DateTime             @default(now())
+}
+
+/// Informational "needs update" notice for a library document. Never changes the document.
+model LegalDocumentUpdateAlert {
+  id             String                    @id @default(uuid())
+  documentId     String
+  fingerprint    String
+  reason         LegalDiscoveryAlertReason
+  status         LegalDiscoveryAlertStatus @default(OPEN)
+  detail         Json
+  acknowledgedBy String?
+  acknowledgedAt DateTime?
+  createdAt      DateTime                  @default(now())
+
+  @@unique([documentId, fingerprint])
+  @@index([status, createdAt])
+}
