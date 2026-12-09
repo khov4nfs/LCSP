@@ -212,7 +212,7 @@ describe("Legal discovery (e2e)", () => {
     assert.equal(mine.length, 1);
 
     const approved = await httpRequest(app)
-      .post(`/admin/legal-discovery/candidates/${mine[0]!.id}/approve`)
+      .post(`/admin/legal-discovery/candidates/${mine[0].id}/approve`)
       .set(admin());
     assert.equal(approved.status, 200, JSON.stringify(approved.body));
     const view = successBody<{
@@ -292,7 +292,7 @@ describe("Legal discovery (e2e)", () => {
     assert.equal(alerts[0]?.documentTitle, "Thông tư quy định về quan trắc");
 
     const ack = await httpRequest(app)
-      .post(`/admin/legal-discovery/alerts/${alerts[0]!.id}/acknowledge`)
+      .post(`/admin/legal-discovery/alerts/${alerts[0].id}/acknowledge`)
       .set(admin());
     assert.equal(ack.status, 200, JSON.stringify(ack.body));
     const after = await httpRequest(app)
