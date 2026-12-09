@@ -197,7 +197,7 @@ function neutralizeMarkup(markup: string): string {
         /<\/?(?:embed|iframe|object|applet|frameset|frame|base)\b[^>]*>/giu,
         "",
       )
-      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/giu, "")
+      .replace(/(^|[\s<])on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gimu, "$1")
       .replace(/(?:java|vb)script\s*:/giu, "blocked:");
   } while (current !== previous);
 
