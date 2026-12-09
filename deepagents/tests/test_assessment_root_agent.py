@@ -771,6 +771,20 @@ def test_discovery_details_bound_long_id_lists_and_keep_their_totals(tmp_path) -
     }]
 
 
+def test_a_question_option_keyed_by_id_is_sent_as_value_and_the_schema_names_the_keys() -> None:
+    from assessment_root.tools import OpenHumanRequestArgs
+
+    args = OpenHumanRequestArgs.model_validate({
+        "assessment_rule_id": "rule-1", "question": "q", "unresolved_fact": "f", "decision_impact": ["d"],
+        "resolution_attempts": ["a"], "control_type": "SINGLE_SELECT",
+        "choices": [{"id": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}],
+    })
+
+    assert args.choices == [{"value": "a", "label": "A"}, {"value": "b", "label": "B", "recommended": True}]
+    items = OpenHumanRequestArgs.model_json_schema()["properties"]["choices"]["items"]
+    assert items["required"] == ["value", "label"]
+
+
 def test_repository_discovery_expansion_is_runtime_traced_redacted_and_non_consuming(
     tmp_path,
 ) -> None:

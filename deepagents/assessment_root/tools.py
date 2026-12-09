@@ -21,7 +21,7 @@ from typing import Any, Callable, Literal
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.fact_resolution import (
@@ -921,6 +921,15 @@ class OpenHumanRequestArgs(_Args):
     choices: list[dict[str, str | bool]] = Field(
         default_factory=list,
         description="Supply customer-language {value, label} options. BOOLEAN uses true and false values. Set recommended=true on at most one evidence-supported option; never pre-answer.",
+        # A free-form object let the model name the key "id", which the API refuses.
+        json_schema_extra={"items": {
+            "type": "object",
+            "properties": {
+                "value": {"type": "string"}, "label": {"type": "string"}, "recommended": {"type": "boolean"},
+            },
+            "required": ["value", "label"],
+            "additionalProperties": False,
+        }},
     )
     condition_ref: ConditionRefArgs | None = Field(
         default=None,
@@ -929,6 +938,31 @@ class OpenHumanRequestArgs(_Args):
             "ask for a fact that settles that element, never for a legal verdict."
         ),
     )
+
+    @field_validator("choices", mode="before")
+    @classmethod
+    def _choice_value(cls, choices: Any) -> Any:
+        """Business purpose: Keep an otherwise valid question from being refused over the option key name.
+
+        Business rules:
+        - An option that names its key "id" and has no "value" means that value; labels and wording are unchanged.
+
+        Execution flow:
+        1. Rename "id" to "value" on each such option.
+
+        Failure cases:
+        - Any other shape is left for schema validation or the API to reject.
+
+        Side effects:
+        - Pure argument normalization.
+        """
+        if not isinstance(choices, list):
+            return choices
+        return [
+            {("value" if key == "id" else key): value for key, value in choice.items()}
+            if isinstance(choice, dict) and "value" not in choice else choice
+            for choice in choices
+        ]
 
     @model_validator(mode="before")
     @classmethod
@@ -1153,6 +1187,13 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
         )
     elif error.retryable:
         hint = "Transient server error; retry the same call."
+    elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
+        hint = (
+            "Correct the question arguments; reloading context does not help. Each choice is {value, label}. "
+            "Without fact_need any control_type is allowed. With fact_need, value_schema.kind ENUM needs "
+            "SINGLE_SELECT whose choice values equal allowed_values, BOOLEAN needs BOOLEAN, and every other "
+            "kind needs FREE_TEXT with no choices."
+        )
     return {
         "ok": False,
         "code": error.code,
