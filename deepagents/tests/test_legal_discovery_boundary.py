@@ -242,3 +242,124 @@ def test_an_unavailable_api_records_api_unavailable_and_retries_on_the_next_tick
     result = make_boundary(adapter, api).handle(discover_message(), "corr-c2")
     assert result["status"] == "FAILED" and result["failureCode"] == "API_UNAVAILABLE"
     api.post_discovery_failure.assert_called_once_with({"source": "CONG_BAO", "jobKind": "DISCOVER", "failureCode": "API_UNAVAILABLE"})
+
+
+# --- VBPL backfill --------------------------------------------------------------------------------------------
+
+from tools.legal.discovery.models import BackfillBatch  # noqa: E402
+
+BACKFILL_MESSAGE = {"source": "VBPL", "jobKind": "BACKFILL"}
+
+
+def vbpl_candidate(external_id: str, title: str = "Luật Trí tuệ nhân tạo", status: str = "Còn hiệu lực") -> RawCandidate:
+    return RawCandidate(
+        source="VBPL",
+        external_id=external_id,
+        document_number="134/2025/QH15",
+        title=title,
+        document_type="Luật",
+        issuing_body="Quốc hội",
+        issued_date="2025-06-01",
+        effective_date="2026-01-01",
+        source_url=f"https://vbpl.vn/van-ban/chi-tiet/luat-tri-tue-nhan-tao--{external_id}",
+        effect_status=status,
+    )
+
+
+class FakeBackfillAdapter:
+    source = "VBPL"
+
+    def __init__(self, result: BackfillBatch | Exception) -> None:
+        self._result = result
+        self.calls: list[tuple[str | None, int]] = []
+
+    def backfill_batch(self, cursor, *, max_gateway_reads, relevance):
+        self.calls.append((cursor, max_gateway_reads))
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+def backfill_api(run_state: str | None = "RUNNING", cursor: str | None = "1:100") -> MagicMock:
+    api = MagicMock()
+    api.get_discovery_job_state.return_value = {"cursor": cursor, "runState": run_state}
+    api.post_discovery_page.return_value = {"created": 1, "merged": 0, "skipped": 0}
+    return api
+
+
+def one_batch() -> BackfillBatch:
+    return BackfillBatch((vbpl_candidate("7001"),), "1:300", False, 200, 3, 1)
+
+
+def test_backfill_is_only_accepted_for_vbpl() -> None:
+    with pytest.raises(NonRetryableAgentBoundaryError):
+        make_boundary(FakeAdapter(), MagicMock()).handle({"source": "CONG_BAO", "jobKind": "BACKFILL"}, "corr-b0")
+
+
+def test_a_running_backfill_posts_the_batch_the_cursor_progress_and_the_finished_flag_in_one_call() -> None:
+    api = backfill_api()
+    adapter = FakeBackfillAdapter(one_batch())
+    result = make_boundary(adapter, api).handle(BACKFILL_MESSAGE, "corr-b1")
+    assert adapter.calls == [("1:100", 100)]
+    api.post_discovery_page.assert_called_once()
+    payload = api.post_discovery_page.call_args.args[0]
+    assert payload["source"] == "VBPL" and payload["jobKind"] == "BACKFILL"
+    assert payload["nextCursor"] == "1:300"
+    assert payload["finished"] is False
+    assert payload["progress"] == {"scannedUrls": 200, "gatewayReads": 3, "skippedDocuments": 1}
+    assert [item["externalId"] for item in payload["candidates"]] == ["7001"]
+    assert result["status"] == "COMPLETED"
+
+
+def test_a_candidate_payload_carries_the_effect_status() -> None:
+    api = backfill_api()
+    make_boundary(FakeBackfillAdapter(one_batch()), api).handle(BACKFILL_MESSAGE, "corr-b2")
+    assert api.post_discovery_page.call_args.args[0]["candidates"][0]["effectStatus"] == "Còn hiệu lực"
+
+
+def test_the_last_batch_posts_finished_true() -> None:
+    api = backfill_api()
+    batch = BackfillBatch((), "4:5000", True, 5000, 0, 0)
+    make_boundary(FakeBackfillAdapter(batch), api).handle(BACKFILL_MESSAGE, "corr-b3")
+    assert api.post_discovery_page.call_args.args[0]["finished"] is True
+
+
+@pytest.mark.parametrize("run_state", ["STOPPED", "FINISHED", None])
+def test_a_backfill_that_is_not_running_does_no_work(run_state) -> None:
+    api = backfill_api(run_state)
+    adapter = FakeBackfillAdapter(one_batch())
+    result = make_boundary(adapter, api).handle(BACKFILL_MESSAGE, "corr-b4")
+    assert adapter.calls == []
+    api.post_discovery_page.assert_not_called()
+    api.post_discovery_failure.assert_not_called()
+    assert result["status"] == "STOPPED"
+
+
+def test_too_many_gateway_failures_record_the_failure_and_return_failed() -> None:
+    api = backfill_api()
+    adapter = FakeBackfillAdapter(SourceUnavailableError("BACKFILL_TOO_MANY_FAILURES"))
+    result = make_boundary(adapter, api).handle(BACKFILL_MESSAGE, "corr-b5")
+    assert result["status"] == "FAILED"
+    api.post_discovery_failure.assert_called_once_with(
+        {"source": "VBPL", "jobKind": "BACKFILL", "failureCode": "BACKFILL_TOO_MANY_FAILURES"}
+    )
+    api.post_discovery_page.assert_not_called()
+
+
+def test_a_changed_sitemap_records_its_failure_and_fails_loudly() -> None:
+    api = backfill_api()
+    adapter = FakeBackfillAdapter(SourceRejectedError("SITEMAP_SHAPE_CHANGED"))
+    with pytest.raises(NonRetryableAgentBoundaryError):
+        make_boundary(adapter, api).handle(BACKFILL_MESSAGE, "corr-b6")
+    api.post_discovery_failure.assert_called_once_with(
+        {"source": "VBPL", "jobKind": "BACKFILL", "failureCode": "SITEMAP_SHAPE_CHANGED"}
+    )
+
+
+def test_a_candidate_the_api_would_reject_is_skipped_without_blocking_the_batch() -> None:
+    api = backfill_api()
+    bad = vbpl_candidate("7002")
+    bad = RawCandidate(**{**bad.__dict__, "source_url": "http://vbpl.vn/insecure"})
+    batch = BackfillBatch((vbpl_candidate("7001"), bad), "1:300", False, 10, 2, 0)
+    make_boundary(FakeBackfillAdapter(batch), api).handle(BACKFILL_MESSAGE, "corr-b7")
+    assert [item["externalId"] for item in api.post_discovery_page.call_args.args[0]["candidates"]] == ["7001"]

@@ -11,7 +11,7 @@ from structlog import get_logger
 from tools.common.capabilities.agent_runtime.boundary import AgentBoundaryBase, NonRetryableAgentBoundaryError
 from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.legal.discovery.adapters.base import LegalSourceAdapter
-from tools.legal.discovery.factory import SOURCE_SETTINGS, build_adapter
+from tools.legal.discovery.factory import SOURCE_SETTINGS, SOURCE_VBPL, build_adapter
 from tools.legal.discovery.http_client import SourceError, SourceRejectedError, SourceUnavailableError
 from tools.legal.discovery.models import RawCandidate
 from tools.legal.discovery.relevance import RelevanceFilter
@@ -22,6 +22,8 @@ LEGAL_DISCOVERY_RUN_COMMAND = "cron.legal-discovery.run.v1"
 LEGAL_DISCOVERY_BOUNDARY_SOURCE = "lcsp.legal-discovery.v1"
 JOB_DISCOVER = "DISCOVER"
 JOB_CHECK_LIBRARY = "CHECK_LIBRARY"
+JOB_BACKFILL = "BACKFILL"
+RUN_STATE_RUNNING = "RUNNING"
 RELEVANCE_CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "legal_discovery_relevance.json"
 
 FAILURE_API_REJECTED = "API_REJECTED"
@@ -36,6 +38,7 @@ MAX_URL = 2048
 
 STATUS_COMPLETED = "COMPLETED"
 STATUS_FAILED = "FAILED"
+STATUS_STOPPED = "STOPPED"
 
 
 class LegalDiscoveryBoundary(AgentBoundaryBase):
@@ -64,7 +67,8 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         and library documents whose legal effect changed are flagged, without touching the legal library.
 
         Business rules:
-        - A command names one source and one job kind (DISCOVER or CHECK_LIBRARY); anything else is rejected.
+        - A command names one source and one job kind (DISCOVER or CHECK_LIBRARY; BACKFILL only for VBPL);
+          anything else is rejected.
         - Discovery only reads official sources and posts candidates, cursors, failures and observations to the
           API; it never imports, activates or edits a library document.
         - A transient source outage records a failure for the job and ends the run; the next scheduled tick
@@ -95,6 +99,8 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
             adapter = self._adapter_factory(source)
             if job_kind == JOB_DISCOVER:
                 return self._discover(adapter, source, correlationId)
+            if job_kind == JOB_BACKFILL:
+                return self._backfill(adapter, source, correlationId)
             return self._check_library(adapter, source, correlationId)
         except SourceUnavailableError as exc:
             self._record_failure(source, job_kind, exc.code)
@@ -129,7 +135,8 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         """
         source = str(message.get("source") or "")
         job_kind = str(message.get("jobKind") or "")
-        if source not in SOURCE_SETTINGS or job_kind not in (JOB_DISCOVER, JOB_CHECK_LIBRARY):
+        valid_job = job_kind in (JOB_DISCOVER, JOB_CHECK_LIBRARY) or (job_kind == JOB_BACKFILL and source == SOURCE_VBPL)
+        if source not in SOURCE_SETTINGS or not valid_job:
             raise NonRetryableAgentBoundaryError(f"invalid legal discovery command: source={source!r} jobKind={job_kind!r}")
         return source, job_kind
 
@@ -240,10 +247,66 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
             "issuedDate": candidate.issued_date,
             "effectiveDate": candidate.effective_date,
             "sourceUrl": candidate.source_url,
+            "effectStatus": candidate.effect_status,
             "relevanceScore": verdict.score,
             "matchedReasons": list(verdict.reasons),
             "passedFilter": verdict.passed,
         }
+
+    def _backfill(self, adapter: LegalSourceAdapter, source: str, correlation_id: str) -> dict[str, Any]:
+        """Business purpose: Run one batch of the administrator-started scan of VBPL's document list and hand the
+        API what it found together with the place to resume from.
+
+        Business rules:
+        - The batch runs only while the API says the backfill is RUNNING; after a stop (or when it finished or never
+          started) a queued command does nothing and posts nothing, so Stop takes effect at the next batch.
+        - Candidates, the next cursor, this batch's totals and the finished flag travel in one request, so the
+          cursor cannot move past unsaved work; the API decides whether to queue another batch.
+        - Candidates the API would reject are skipped individually; the scan's batch size and give-up limits come
+          from the relevance configuration.
+
+        Execution flow:
+        1. Read the job state; stop quietly unless it is RUNNING.
+        2. Ask the adapter for one batch from the stored cursor.
+        3. Post the batch and return its counts.
+
+        Failure cases:
+        - Source errors propagate to `handle`, which records the failure (the API then stops the run) and returns
+          FAILED or raises non-retryable; the cursor does not move.
+
+        Side effects:
+        - One API read, at most one API write, and the adapter's read-only requests to VBPL.
+        """
+        state = self._api.get_discovery_job_state(source, JOB_BACKFILL)
+        state = state if isinstance(state, dict) else {}
+        if state.get("runState") != RUN_STATE_RUNNING:
+            logger.info("LEGAL_DISCOVERY_BACKFILL_NOT_RUNNING", runState=state.get("runState"), correlationId=correlation_id)
+            return {"status": STATUS_STOPPED, "source": source, "jobKind": JOB_BACKFILL}
+        settings = self._relevance.backfill
+        batch = adapter.backfill_batch(  # type: ignore[attr-defined]
+            state.get("cursor"), max_gateway_reads=settings.max_gateway_reads, relevance=self._relevance
+        )
+        payload = {
+            "source": source,
+            "jobKind": JOB_BACKFILL,
+            "candidates": self._postable_candidates(batch.candidates, correlation_id),
+            "nextCursor": batch.next_cursor,
+            "finished": batch.finished,
+            "progress": {
+                "scannedUrls": batch.scanned_urls,
+                "gatewayReads": batch.gateway_reads,
+                "skippedDocuments": batch.skipped_documents,
+            },
+        }
+        saved = self._api.post_discovery_page(payload)
+        logger.info(
+            "LEGAL_DISCOVERY_BACKFILL_BATCH_POSTED",
+            count=len(payload["candidates"]),
+            cursor=batch.next_cursor,
+            finished=batch.finished,
+            correlationId=correlation_id,
+        )
+        return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_BACKFILL, "candidates": len(payload["candidates"]), "saved": saved}
 
     def _check_library(self, adapter: LegalSourceAdapter, source: str, correlation_id: str) -> dict[str, Any]:
         """Business purpose: Find out whether documents already in the library changed legal effect at the source.
