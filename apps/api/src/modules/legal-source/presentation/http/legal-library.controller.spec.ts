@@ -1,5 +1,4 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import type { StreamableFile } from "@nestjs/common";
 
 import { LegalLibraryController } from "./legal-library.controller.js";
 
@@ -29,7 +28,7 @@ function serve(mediaType: string) {
         "11111111-1111-4111-8111-111111111111",
         { correlationId: "corr-1" } as never,
         response as never,
-      ) as Promise<StreamableFile>,
+      ),
   };
 }
 
