@@ -27,6 +27,8 @@ import { apiQueryKeys } from "./query-keys";
 export function useAdminUsageQuery(query: AdminUsageQuery) {
   return useQuery({
     queryKey: apiQueryKeys.admin.usage(query),
+    // Why: Avoid redundant 6-8s remote DB analytics refetches when switching tabs or remounting within 1 minute.
+    staleTime: 60_000,
     /**
      * Business purpose: Load Admin usage without accepting malformed filters or analytics.
      *

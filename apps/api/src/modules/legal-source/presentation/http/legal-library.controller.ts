@@ -86,6 +86,9 @@ export class LegalLibraryController {
     response.setHeader("Cache-Control", "private, no-store");
     response.setHeader("ETag", `"${original.sha256}"`);
     response.setHeader("X-Content-Type-Options", "nosniff");
+    // An HTML original is shown inline, so it is sandboxed: nothing in it may run in the application's origin.
+    if (original.mediaType === "text/html")
+      response.setHeader("Content-Security-Policy", "sandbox");
     return new StreamableFile(original.bytes, {
       type: original.mediaType,
       disposition: `inline; filename*=UTF-8''${encodeURIComponent(original.fileName)}`,

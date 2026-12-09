@@ -18,6 +18,7 @@ import {
   LEGAL_SOURCE_STRUCTURE_PROFILES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
   LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
+  LEGAL_SOURCE_IMPORT_REJECTION_REASONS as Reasons,
   LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkPage,
@@ -45,6 +46,11 @@ import {
   verifiedOfficialPublicationMetadata,
 } from "../../domain/official-legal-authority.js";
 import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
+import {
+  VbplDocumentError,
+  buildVbplSnapshot,
+  parseVbplPortalUrl,
+} from "../../domain/vbpl-document.js";
 import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
 import {
   dateBasedDocumentEffectStatus,
@@ -204,9 +210,12 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Precheck draft eligibility before network fetch and recheck under the add-document transaction lock.
    * - Use SafeUrlFetcher and preserve redirect/retrieval provenance without treating the URL as immutable source content.
+   * - A national legal database (VBPL) document page is imported from its gateway data instead of the page: the text
+   *   becomes one fixed HTML snapshot that keeps the portal address as the document's source and VBPL's own effect
+   *   status and effective date, so the library re-check recognizes it; a caller-supplied status or date wins.
    *
    * Execution flow:
-   * 1. Verify draft status and fetch through the public-URL safety boundary.
+   * 1. Verify draft status and fetch through the public-URL safety boundary (VBPL: the gateway JSON, then build the snapshot).
    * 2. Normalize imported metadata and persist the returned byte snapshot through addDocument.
    *
    * Failure cases:
@@ -222,6 +231,8 @@ export class LegalSourceDocumentService {
     request: ImportLegalSourceDocumentRequest;
   }): Promise<LegalSourceDocumentView> {
     await this.requireDraft(input.versionId, input.correlationId);
+    const vbpl = parseVbplPortalUrl(input.request.url);
+    if (vbpl) return this.importVbplDocument(input, vbpl);
     // A known publication page resolves directly to the pinned original PDF.
     // The generic fetcher retains its network and redirect safety checks.
     const official = resolveOfficialLegalDocument(input.request.url);
@@ -273,6 +284,95 @@ export class LegalSourceDocumentService {
       structureProfile: input.request.structureProfile,
       sourceEffectStatus: input.request.sourceEffectStatus,
       effectiveDate: input.request.effectiveDate,
+    });
+  }
+
+  /**
+   * Business purpose: Import a law from the national legal database without a PDF, so the library holds exactly
+   * the text and effect status VBPL showed at the time of import.
+   *
+   * Business rules:
+   * - The data comes from the VBPL gateway through the same public-URL safety boundary as any import; only that
+   *   fetch may return JSON.
+   * - The stored document is one fixed HTML snapshot; its source address is the portal page so duplicate detection
+   *   and the library re-check find it; the provenance records the portal address, the gateway address and the
+   *   retrieval time.
+   * - VBPL's effect status and effective date are kept unless the caller supplied its own; a snapshot over the
+   *   library's size limit fails as too large and is never cut.
+   *
+   * Execution flow:
+   * 1. Fetch the gateway JSON and parse it.
+   * 2. Build the snapshot; map a bad or empty answer to an import rejection.
+   * 3. Add the snapshot as a URL-import document of the draft.
+   *
+   * Failure cases:
+   * - A rejected fetch, invalid JSON, an unexpected shape or empty text become importUrlRejected (422) with the
+   *   safe reason; size, duplicate and limit failures are the usual document errors.
+   *
+   * Side effects:
+   * - Fetches one public URL and may persist the snapshot, its ingestion outbox command and an audit record.
+   */
+  private async importVbplDocument(
+    input: {
+      versionId: string;
+      actorId: string;
+      correlationId: string;
+      request: ImportLegalSourceDocumentRequest;
+    },
+    vbpl: { gatewayId: string; gatewayUrl: string; slug: string },
+  ): Promise<LegalSourceDocumentView> {
+    let fetched: FetchedDocument;
+    let snapshot: ReturnType<typeof buildVbplSnapshot>;
+    try {
+      fetched = await this.fetcher.fetch(vbpl.gatewayUrl, {
+        additionalContentTypes: ["application/json"],
+      });
+      let body: unknown;
+      try {
+        body = JSON.parse(fetched.bytes.toString("utf8"));
+      } catch {
+        throw new VbplDocumentError(Reasons.SOURCE_RESPONSE_INVALID);
+      }
+      snapshot = buildVbplSnapshot(body, input.request.url);
+    } catch (error) {
+      const reason =
+        error instanceof ImportRejectedError ||
+        error instanceof VbplDocumentError
+          ? error.reason
+          : null;
+      if (reason === null) throw error;
+      throw problemException(Errors.importUrlRejected, input.correlationId, {
+        status: HttpStatus.UNPROCESSABLE_ENTITY,
+        meta: { reason },
+      });
+    }
+    return this.addDocument({
+      versionId: input.versionId,
+      actorId: input.actorId,
+      correlationId: input.correlationId,
+      bytes: Buffer.from(snapshot.html, "utf8"),
+      fileName: cleanFileName(`${vbpl.slug}.html`),
+      declaredType: "text/html",
+      origin: Origins.URL_IMPORT,
+      sourceUrl: input.request.url,
+      provenance: {
+        requestedUrl: input.request.url,
+        finalUrl: fetched.finalUrl,
+        retrievedAt: fetched.retrievedAt.toISOString(),
+        httpStatus: fetched.status,
+        redirects: fetched.redirects,
+        etag: fetched.etag,
+        lastModified: fetched.lastModified,
+        declaredContentType: fetched.contentType,
+        provisionStatuses: input.request.provisionStatuses ?? {},
+      },
+      corpusRole: input.request.corpusRole,
+      title: input.request.title ?? snapshot.title,
+      structureProfile: input.request.structureProfile,
+      sourceEffectStatus:
+        input.request.sourceEffectStatus ?? snapshot.effectStatus ?? undefined,
+      effectiveDate:
+        input.request.effectiveDate ?? snapshot.effectiveDate ?? undefined,
     });
   }
 

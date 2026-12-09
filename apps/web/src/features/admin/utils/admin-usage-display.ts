@@ -44,8 +44,12 @@ export function formatUsageErrorRate(
   failed: number,
   locale: string,
 ) {
-  // Admin failure percentages round to whole percent integers via the shared percent helper.
-  return calls ? formatAdminPercent(failed / calls, locale) : "—";
+  if (!calls) return "—";
+  // Why: Sub-percent failure rates (e.g. 8/2014 = 0.4%) must remain visible instead of rounding to 0%.
+  return new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(failed / calls);
 }
 
 /**

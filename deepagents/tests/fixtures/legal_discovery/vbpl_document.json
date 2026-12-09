@@ -1,0 +1,93 @@
+{
+ "success": true,
+ "statusCode": 200,
+ "message": "OK",
+ "messageCode": "ok",
+ "debugMessage": "",
+ "data": {
+  "id": "5469b4b0-e982-11f1-a8a2-ef59769cc750",
+  "docType": {
+   "id": "178c63a9-73ff-4fd4-9d91-18d690520090",
+   "name": "Thông tư",
+   "code": "TT",
+   "parentCode": "VBQPPL"
+  },
+  "docGroup": "VBQPPL",
+  "docNum": "70/2026/TT-BKHCN",
+  "title": "Thông tư Quy định về quan trắc và cảnh báo phóng xạ môi trường",
+  "issueDate": "2026-11-12T00:00:00",
+  "effFrom": "2027-01-01T00:00:00",
+  "effStatus": {
+   "id": "1419f6be-4a15-44a7-97ac-ea042770a514",
+   "name": "Còn hiệu lực",
+   "code": "CHL"
+  },
+  "status": "Publish",
+  "defaultLanguage": "VN",
+  "updatedBy": "bkhcn_bientap",
+  "updatedDate": "2026-12-08T22:31:17",
+  "agencyName": "Bộ Khoa học và Công nghệ",
+  "organization": {
+   "id": "94e7dd4f-5655-4249-b6d2-f58d1a0d6cb4",
+   "code": "BKHVCN",
+   "name": "Bộ Khoa học và Công nghệ",
+   "nameEn": "Minister of Science and Technology",
+   "shortName": "BKHVCN",
+   "orgType": "0"
+  },
+  "isLw": true,
+  "documentContent": {
+   "id": "5469b4b0-e982-11f1-a8a2-ef59769cc750",
+   "content": "<html>\n <head></head>\n <body>\n  <table border=\"0\" class=\"prov-table\" style=\"border-collapse: collapse; width: 100%; margin: 15px 0;\">\n   <tbody>\n    <tr>\n     <td style=\"padding: 8px;\">\n      <p style=\"margin: 0pt 0 0pt;\"><span style=\"font-size: 12.0pt;\"><strong>BỘ</strong> <strong>KHOA</strong> <strong>HỌC</strong> <strong>VÀ CÔNG</strong> <strong>NGHỆ</strong></span></p>\n      <p>&nbsp;</p>\n      <p>&nbsp;</p>\n      <p style=\"text-align: center; margin: 0pt 0 0pt;\"><span style=\"font-size: 13.0pt;\">Số: 70/2026/TT-BKHCN</span></p></td>\n     <td style=\"padding: 8px;\">\n      <p style=\"margin: 0pt 0px; text-align: center;\"><span style=\"font-size: 12.0pt;\"><strong>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</strong></span></p>\n      <p style=\"text-align: center; margin: 0pt 0 0pt;\"><span style=\"font-size: 13.0pt;\"><strong>Độc lập - Tự do - Hạnh phúc</strong></span></p>\n      <p>&nbsp;</p>\n      <p style=\"text-align: center; margin: 0pt 0 0pt;\"><span style=\"font-size: 14.0pt;\"><em>Hà Nội, ngày 12 </em><em>tháng 11&nbsp;</em> <em>năm 2026</em></span></p></td>\n    </tr>\n   </tbody>\n  </table>\n  <p>&nbsp;</p>\n  <p style=\"text-align: center; margin: 0pt 0 0pt;\"><span style=\"font-size: 14.0pt;\"><strong>THÔNG TƯ</strong></span></p>\n  <p style=\"text-align: center; margin: 0pt 0 0pt;\"><span style=\"font-size: 14.0pt;\"><strong>Quy định về quan trắc và cảnh báo phóng xạ môi trường</strong></span></p>\n  <p>&nbsp;</p>\n  <p>&nbsp;</p>\n  <p style=\"text-align: justify; margin: 5.0pt 0 5.0pt; line-height: 18.0pt;\"><span style=\"font-size: 14.0pt;\"><em>Căn cứ Luật Năng lượng nguyên tử số <a href=\"/van-ban/chi-tiet/179271\" target=\"_blank\" rel=\"noopener noreferrer\">94/2025/QH15</a>;</em></span></p>\n  <p style=\"text-align: justify; margin: 5.0pt 0 5.0pt; line-height: 18.0pt;\"><span style=\"font-size: 14.0pt;\"><em>Căn cứ Nghị định số <a href=\"/van-ban/chi-tiet/6443a570-b0da-11f1-9cab-2bd0c44f9032\" target=\"_blank\" rel=\"noopener noreferrer\">225/2026/NĐ-CP</a> ngày 24 tháng 6 năm 2026 của Chính phủ quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Khoa học và Công nghệ;</em></span></p>\n  <p style=\"text-align: justify; margin: 5.0pt 0 5.0pt; line-height: 18.0pt;\"><span style=\"font-size: 14.0pt;\"><em>Căn cứ Nghị định số <a href=\"/van-ban/chi-tiet/186217\" target=\"_blank\" rel=\"noopener noreferrer\">332/2025/NĐ-CP</a> ngày 18 tháng 12 năm 2025 của Chính phủ quy định chi tiết và biện pháp thi hành một số điều của Luật Năng lượng nguyên tử về bảo đảm an toàn bức xạ, an toàn, an ninh, thanh sát hạt nhân, thông báo, khai báo, cấp phép, thanh tra, kiểm tra về an toàn bức xạ và hạt nhân, ứng phó sự cố bức xạ, sự cố hạt nhân và bồi thường thiệt hại hạt nhân;</em></span></p>\n  <p style=\"text-align: justify; margin: 5.0pt 0 5.0pt; line-height: 18.0pt;\"><span style=\"font-size: 14.0pt;\"><em>Theo đề nghị của Cục trưởng Cục An toàn bức xạ và hạt nhân;</em></span></p>"
+  },
+  "documentContentFileName": "Thông tư số 70_ban phat hanh.pdf",
+  "documentContentFileDocName": "2. Du thao Thong tu final.docx",
+  "documentIssues": [
+   {
+    "id": "6049f710-f31c-11f1-bf79-4d9d1a19f3c1",
+    "agencyId": "14",
+    "agencyName": "Bộ Khoa học và Công nghệ",
+    "agencyNameEn": "The Ministry of Science and Technology",
+    "agencyCode": "BKHCN",
+    "personId": "3548",
+    "personName": "Lê Xuân Định",
+    "jobTitleId": "63ddff76-7a56-49d8-9458-6eda5e1a4df6",
+    "jobTitleCode": "TT3",
+    "jobTitleName": "Thứ trưởng",
+    "orderIndex": 1
+   }
+  ],
+  "documentMajors": [
+   {
+    "id": "54",
+    "name": "Khoa học và công nghệ"
+   }
+  ],
+  "documentFields": [
+   {
+    "id": "ba2261c8-bedb-4834-87cd-69cbaaa0083a",
+    "name": "Năng lượng nguyên tử"
+   }
+  ],
+  "documentRelatedList": [],
+  "isEffectAllDocument": false,
+  "isOld": false,
+  "reviewed": false,
+  "isTranslationDoc": false,
+  "isConsolidatedDocument": false,
+  "isConstitutionDocument": false,
+  "isAdministrativeDocument": false,
+  "viewCount": 29,
+  "showViewCount": true,
+  "hasContent": true,
+  "hasAIProcessed": false,
+  "hasClauseRelation": true,
+  "aiResults": [
+   "OCR_CONTENT_SUCCESS",
+   "PROVISION_PROCESS_SUCCESS",
+   "METADATA_PROCESS_SUCCESS",
+   "REFERENCE_ARTICLE_PROCESS_SUCCESS"
+  ]
+ },
+ "total": 1
+}

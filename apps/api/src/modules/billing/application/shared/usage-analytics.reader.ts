@@ -277,7 +277,12 @@ export class UsageAnalyticsReader {
           : [];
         return { aggregates, items, settlements, users, evidence };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        // Why: RepeatableRead analytics aggregates + pagination + enrichment run multiple round-trips
+        // that exceed Prisma's default 5s interactive transaction timeout against remote PostgreSQL.
+        timeout: 15_000,
+      },
     );
     /**
      * Business purpose: Expose a known usage-cost subtotal without representing an incomplete

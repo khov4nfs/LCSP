@@ -281,6 +281,34 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .integer()
       .min(1000)
       .default(60_000),
+    // Why: Automated legal discovery watches official sources on a schedule and is opt-in per environment.
+    // How: A master switch (default off) plus an enabled flag and interval (minimum one minute) per job.
+    // Invariants: Công báo discovery and VBPL checks default on; unsupported jobs (Công báo check, VBPL discovery) default off.
+    LEGAL_DISCOVERY_ENABLED: Joi.boolean().default(false),
+    LEGAL_DISCOVERY_CONG_BAO_DISCOVER_ENABLED: Joi.boolean().default(true),
+    LEGAL_DISCOVERY_CONG_BAO_DISCOVER_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(60_000)
+      .default(21_600_000),
+    LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_ENABLED:
+      Joi.boolean().default(false),
+    LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(60_000)
+      .default(86_400_000),
+    LEGAL_DISCOVERY_VBPL_DISCOVER_ENABLED: Joi.boolean().default(false),
+    LEGAL_DISCOVERY_VBPL_DISCOVER_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(60_000)
+      .default(86_400_000),
+    // Why/How/Invariants: the administrator-started VBPL backfill scans a third-party site for hours, so it is off
+    // unless a person has reviewed the source's terms and switched it on for the deployment.
+    LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED: Joi.boolean().default(false),
+    LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED: Joi.boolean().default(true),
+    LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_INTERVAL_MS: Joi.number()
+      .integer()
+      .min(60_000)
+      .default(86_400_000),
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
     // Local debit trials require ON; the object validator below also checks the
@@ -735,6 +763,55 @@ export function config(): AppConfig {
             String(env.BILLING_RECONCILIATION_SWEEPER_INTERVAL_MS ?? "60000"),
             10,
           ) || 60_000,
+      },
+    },
+    legalDiscovery: {
+      enabled: parseBoolean(env.LEGAL_DISCOVERY_ENABLED, false),
+      vbplBackfillEnabled: parseBoolean(
+        env.LEGAL_DISCOVERY_VBPL_BACKFILL_ENABLED,
+        false,
+      ),
+      jobs: {
+        congBaoDiscover: {
+          enabled: parseBoolean(
+            env.LEGAL_DISCOVERY_CONG_BAO_DISCOVER_ENABLED,
+            true,
+          ),
+          intervalMs: parsePositiveInteger(
+            env.LEGAL_DISCOVERY_CONG_BAO_DISCOVER_INTERVAL_MS,
+            21_600_000,
+          ),
+        },
+        congBaoCheckLibrary: {
+          enabled: parseBoolean(
+            env.LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_ENABLED,
+            false,
+          ),
+          intervalMs: parsePositiveInteger(
+            env.LEGAL_DISCOVERY_CONG_BAO_CHECK_LIBRARY_INTERVAL_MS,
+            86_400_000,
+          ),
+        },
+        vbplDiscover: {
+          enabled: parseBoolean(
+            env.LEGAL_DISCOVERY_VBPL_DISCOVER_ENABLED,
+            false,
+          ),
+          intervalMs: parsePositiveInteger(
+            env.LEGAL_DISCOVERY_VBPL_DISCOVER_INTERVAL_MS,
+            86_400_000,
+          ),
+        },
+        vbplCheckLibrary: {
+          enabled: parseBoolean(
+            env.LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_ENABLED,
+            true,
+          ),
+          intervalMs: parsePositiveInteger(
+            env.LEGAL_DISCOVERY_VBPL_CHECK_LIBRARY_INTERVAL_MS,
+            86_400_000,
+          ),
+        },
       },
     },
     modelUsageDebit: {

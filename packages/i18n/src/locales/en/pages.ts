@@ -1,9 +1,11 @@
 import type { PagesMessages } from "../../types.ts";
+import { enLegalDiscovery } from "./legal-discovery.ts";
 import { enLegalLifecycle } from "./legal-lifecycle.ts";
 import { enLegalRuleCatalog } from "./legal-rule-catalog.ts";
 export const enPages = {
   legalLifecycle: enLegalLifecycle,
   legalRuleCatalog: enLegalRuleCatalog,
+  legalDiscovery: enLegalDiscovery,
   preparationOps: {
     persistedCoverage: "Persisted source coverage",
 
@@ -5295,6 +5297,7 @@ export const enPages = {
       navUserAccounts: "User accounts",
       navComplianceRuleSets: "Compliance rule sets",
       navLegalSources: "Legal Sources",
+      navLegalDiscovery: "Legal discovery",
       navUsage: "AI token usage",
       navBilling: "Billing & Revenue",
       navPricing: "Model pricing",

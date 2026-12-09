@@ -1,10 +1,14 @@
 import type { MessageKey } from "@lcsp/i18n";
 import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "./legal-library-version.config";
+
+/** Route of the legal discovery review page (new laws and library update alerts). */
+const LEGAL_DISCOVERY_HREF = "/admin/legal-discovery";
 import {
   ActivityIcon,
   MonitorIcon,
   BookOpenIcon,
   LayoutDashboardIcon,
+  RadarIcon,
   ScaleIcon,
   UsersIcon,
   WalletCardsIcon,
@@ -37,6 +41,11 @@ export const ADMIN_NAV_ITEMS = [
     href: LEGAL_LIBRARY_VERSION_LIST_HREF,
     labelKey: "pages.admin.sidebar.navLegalSources",
     icon: BookOpenIcon,
+  },
+  {
+    href: LEGAL_DISCOVERY_HREF,
+    labelKey: "pages.admin.sidebar.navLegalDiscovery",
+    icon: RadarIcon,
   },
   {
     href: "/admin/tracking",

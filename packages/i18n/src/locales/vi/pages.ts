@@ -1,9 +1,11 @@
 import type { PagesMessages } from "../../types.ts";
+import { viLegalDiscovery } from "./legal-discovery.ts";
 import { viLegalLifecycle } from "./legal-lifecycle.ts";
 import { viLegalRuleCatalog } from "./legal-rule-catalog.ts";
 export const viPages = {
   legalLifecycle: viLegalLifecycle,
   legalRuleCatalog: viLegalRuleCatalog,
+  legalDiscovery: viLegalDiscovery,
   preparationOps: {
     persistedCoverage: "Tiến độ coverage đã lưu",
     title: "Preparation đã chọn — run canonical",
@@ -5319,6 +5321,7 @@ export const viPages = {
       navUserAccounts: "Tài khoản người dùng",
       navComplianceRuleSets: "Bộ quy tắc tuân thủ",
       navLegalSources: "Nguồn pháp lý",
+      navLegalDiscovery: "Phát hiện văn bản",
       navUsage: "Sử dụng token AI",
       navBilling: "Thanh toán & Doanh thu",
       navPricing: "Bảng giá mô hình",
