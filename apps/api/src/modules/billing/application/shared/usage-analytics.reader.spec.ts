@@ -280,3 +280,29 @@ it("projects operational warnings from immutable admission and exact financial r
   expect(report.items[0].calculatedMicrocredits).toBe("200");
   expect(report.items[0].debitedMicrocredits).toBe("200");
 });
+
+it("configures a 15s interactive transaction timeout for remote DB analytics reads", async () => {
+  const tx = {
+    $queryRaw: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    modelUsageReceipt: {
+      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    },
+    user: {
+      findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+    },
+  };
+  const $transaction = jest.fn(
+    (action: (value: typeof tx) => unknown, _options?: unknown) =>
+      Promise.resolve(action(tx)),
+  );
+  await new UsageAnalyticsReader({
+    $transaction,
+  } as unknown as PrismaService).read({
+    page: 1,
+    pageSize: 20,
+  });
+  expect($transaction).toHaveBeenCalledWith(
+    expect.any(Function),
+    expect.objectContaining({ timeout: 15_000 }),
+  );
+});
