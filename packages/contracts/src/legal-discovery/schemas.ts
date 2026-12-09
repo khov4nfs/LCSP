@@ -1,0 +1,162 @@
+import { z } from "zod";
+
+import {
+  LEGAL_DISCOVERY_ALERT_REASONS,
+  LEGAL_DISCOVERY_ALERT_STATUSES,
+  LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+  LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_SOURCES,
+} from "./constants.ts";
+
+const sourceSchema = z.enum(LEGAL_DISCOVERY_SOURCES);
+const jobKindSchema = z.enum(LEGAL_DISCOVERY_JOB_KINDS);
+const candidateStatusSchema = z.enum(LEGAL_DISCOVERY_CANDIDATE_STATUSES);
+const alertStatusSchema = z.enum(LEGAL_DISCOVERY_ALERT_STATUSES);
+const alertReasonSchema = z.enum(LEGAL_DISCOVERY_ALERT_REASONS);
+
+const httpsUrlSchema = z
+  .url()
+  .max(2048)
+  .refine((value) => value.startsWith("https://"), {
+    message: "Only https URLs are accepted",
+  });
+const isoDateSchema = z.string().min(1).max(40);
+const sha256Schema = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+
+/** One document a source adapter found, after the relevance filter has scored it. */
+export const rawCandidateSchema = z.object({
+  source: sourceSchema,
+  externalId: z.string().min(1).max(200),
+  documentNumber: z.string().min(1).max(200).nullable(),
+  title: z.string().min(1).max(2000),
+  documentType: z.string().max(200).nullable(),
+  issuingBody: z.string().max(300).nullable(),
+  issuedDate: isoDateSchema.nullable(),
+  effectiveDate: isoDateSchema.nullable(),
+  sourceUrl: httpsUrlSchema,
+  relevanceScore: z.number().min(0).max(1),
+  matchedReasons: z.array(z.string().max(100)).max(50),
+  passedFilter: z.boolean(),
+});
+export type RawCandidate = z.infer<typeof rawCandidateSchema>;
+
+/** Candidates and the next cursor travel together so the cursor never advances past unsaved work. */
+export const discoveryPageRequestSchema = z.object({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+  candidates: z.array(rawCandidateSchema).max(500),
+  nextCursor: z.string().max(500).nullable(),
+});
+export type DiscoveryPageRequest = z.infer<typeof discoveryPageRequestSchema>;
+
+export const jobFailureRequestSchema = z.object({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+  failureCode: z.string().min(1).max(100),
+});
+export type JobFailureRequest = z.infer<typeof jobFailureRequestSchema>;
+
+export const jobStateSchema = z.object({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+  cursor: z.string().nullable(),
+  lastSuccessAt: z.string().nullable(),
+  lastFailureAt: z.string().nullable(),
+  lastFailureCode: z.string().nullable(),
+});
+export type JobState = z.infer<typeof jobStateSchema>;
+
+export const sourceStatusListSchema = z.object({
+  items: z.array(jobStateSchema),
+});
+export type SourceStatusList = z.infer<typeof sourceStatusListSchema>;
+
+/** A library document the worker should re-check against its official source. */
+export const libraryDocumentForCheckSchema = z.object({
+  documentId: z.string().min(1),
+  sourceUrl: httpsUrlSchema,
+  sourceEffectStatus: z.string().min(1),
+  source: sourceSchema,
+});
+export type LibraryDocumentForCheck = z.infer<
+  typeof libraryDocumentForCheckSchema
+>;
+
+export const observationRequestSchema = z.object({
+  documentId: z.string().min(1),
+  source: sourceSchema,
+  effectStatus: z.string().min(1).max(200),
+  contentSha256: sha256Schema,
+});
+export type ObservationRequest = z.infer<typeof observationRequestSchema>;
+
+export const runCommandPayloadSchema = z.object({
+  source: sourceSchema,
+  jobKind: jobKindSchema,
+});
+export type RunCommandPayload = z.infer<typeof runCommandPayloadSchema>;
+
+const sourceRefSchema = z.object({
+  source: sourceSchema,
+  externalId: z.string(),
+  url: httpsUrlSchema,
+});
+
+export const candidateViewSchema = z.object({
+  id: z.uuid(),
+  candidateKey: z.string(),
+  status: candidateStatusSchema,
+  title: z.string(),
+  documentNumber: z.string().nullable(),
+  documentType: z.string().nullable(),
+  issuingBody: z.string().nullable(),
+  issuedDate: z.string().nullable(),
+  effectiveDate: z.string().nullable(),
+  importUrl: httpsUrlSchema,
+  sourceRefs: z.array(sourceRefSchema),
+  relevanceScore: z.number(),
+  matchedReasons: z.array(z.string()),
+  failureCode: z.string().nullable(),
+  discoveredAt: z.string(),
+  decidedAt: z.string().nullable(),
+  importedDocumentRowId: z.string().nullable(),
+  targetDraftVersionId: z.string().nullable(),
+});
+export type CandidateView = z.infer<typeof candidateViewSchema>;
+
+export const candidateListSchema = z.object({
+  items: z.array(candidateViewSchema),
+  nextCursor: z.string().nullable(),
+});
+export type CandidateList = z.infer<typeof candidateListSchema>;
+
+export const alertViewSchema = z.object({
+  id: z.uuid(),
+  documentId: z.string(),
+  reason: alertReasonSchema,
+  status: alertStatusSchema,
+  detail: z.record(z.string(), z.unknown()),
+  createdAt: z.string(),
+  acknowledgedAt: z.string().nullable(),
+});
+export type AlertView = z.infer<typeof alertViewSchema>;
+
+export const alertListSchema = z.object({
+  items: z.array(alertViewSchema),
+  nextCursor: z.string().nullable(),
+});
+export type AlertList = z.infer<typeof alertListSchema>;
+
+export const candidateListQuerySchema = z.object({
+  status: candidateStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.string().max(500).optional(),
+});
+export type CandidateListQuery = z.infer<typeof candidateListQuerySchema>;
+
+export const alertListQuerySchema = z.object({
+  status: alertStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.string().max(500).optional(),
+});
+export type AlertListQuery = z.infer<typeof alertListQuerySchema>;

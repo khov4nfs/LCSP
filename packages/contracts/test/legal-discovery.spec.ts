@@ -1,0 +1,128 @@
+import { describe, expect, it } from "@jest/globals";
+import {
+  LEGAL_DISCOVERY_ALERT_REASONS,
+  LEGAL_DISCOVERY_ALERT_STATUSES,
+  LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+  LEGAL_DISCOVERY_ERROR_CODES,
+  LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_RUN_COMMAND,
+  LEGAL_DISCOVERY_SOURCES,
+  LEGAL_DISCOVERY_SYSTEM_ACTOR,
+  discoveryPageRequestSchema,
+  observationRequestSchema,
+  rawCandidateSchema,
+  runCommandPayloadSchema,
+} from "../src/legal-discovery/index.ts";
+
+const candidate = {
+  source: LEGAL_DISCOVERY_SOURCES.congBao,
+  externalId: "472057",
+  documentNumber: "428/2026/NĐ-CP",
+  title: "Về kinh doanh casino",
+  documentType: "Nghị định",
+  issuingBody: null,
+  issuedDate: "2026-11-30",
+  effectiveDate: null,
+  sourceUrl:
+    "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-428-2026-nd-cp-472057.htm",
+  relevanceScore: 0.5,
+  matchedReasons: ["technology"],
+  passedFilter: true,
+};
+
+const SCREAMING_SNAKE = /^[A-Z][A-Z0-9_]*$/;
+
+describe("legal discovery contract", () => {
+  it("accepts a candidate with a null documentNumber", () => {
+    expect(
+      rawCandidateSchema.safeParse({ ...candidate, documentNumber: null })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects a non-https sourceUrl", () => {
+    expect(
+      rawCandidateSchema.safeParse({
+        ...candidate,
+        sourceUrl: "http://congbao.chinhphu.vn/van-ban/x-1.htm",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an unknown source in a discovery page", () => {
+    expect(
+      discoveryPageRequestSchema.safeParse({
+        source: "EUR_LEX",
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
+        candidates: [],
+        nextCursor: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a discovery page for a known source with a null cursor", () => {
+    expect(
+      discoveryPageRequestSchema.safeParse({
+        source: LEGAL_DISCOVERY_SOURCES.congBao,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
+        candidates: [candidate],
+        nextCursor: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a relevance score outside 0..1", () => {
+    expect(
+      rawCandidateSchema.safeParse({ ...candidate, relevanceScore: 1.5 })
+        .success,
+    ).toBe(false);
+  });
+
+  it("requires a sha256-shaped content hash on an observation", () => {
+    const base = {
+      documentId: "nghi-dinh-428",
+      source: LEGAL_DISCOVERY_SOURCES.vbpl,
+      effectStatus: "Còn hiệu lực",
+    };
+    expect(
+      observationRequestSchema.safeParse({ ...base, contentSha256: "abc" })
+        .success,
+    ).toBe(false);
+    expect(
+      observationRequestSchema.safeParse({
+        ...base,
+        contentSha256: `sha256:${"a".repeat(64)}`,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("parses the scheduler command payload", () => {
+    expect(
+      runCommandPayloadSchema.parse({
+        source: LEGAL_DISCOVERY_SOURCES.congBao,
+        jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
+      }),
+    ).toEqual({ source: "CONG_BAO", jobKind: "DISCOVER" });
+  });
+
+  it("names the command and system actor from the spec", () => {
+    expect(LEGAL_DISCOVERY_RUN_COMMAND).toBe("cron.legal-discovery.run.v1");
+    expect(LEGAL_DISCOVERY_SYSTEM_ACTOR).toBe("legal-discovery");
+  });
+
+  it("keeps every value set SCREAMING_SNAKE_CASE", () => {
+    const sets = [
+      LEGAL_DISCOVERY_SOURCES,
+      LEGAL_DISCOVERY_JOB_KINDS,
+      LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+      LEGAL_DISCOVERY_ALERT_STATUSES,
+      LEGAL_DISCOVERY_ALERT_REASONS,
+      LEGAL_DISCOVERY_ERROR_CODES,
+    ];
+    for (const set of sets) {
+      for (const value of Object.values(set)) {
+        expect(value).toMatch(SCREAMING_SNAKE);
+      }
+    }
+  });
+});
