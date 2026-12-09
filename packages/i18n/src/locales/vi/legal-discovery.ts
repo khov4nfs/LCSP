@@ -64,6 +64,7 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     cybersecurity: "An ninh mạng",
     electronic_transactions: "Giao dịch điện tử",
     "issuing-body": "Do cơ quan được quan tâm ban hành",
+    "referenced-by-library": "Được một văn bản trong thư viện dẫn chiếu",
     other: "Chủ đề khác",
   },
   failureCodes: {

@@ -3,6 +3,7 @@ import {
   LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_CANDIDATE_STATUSES as STATUS,
   LEGAL_DISCOVERY_JOB_KINDS,
+  LEGAL_DISCOVERY_REFERENCE_REASON,
   LEGAL_DISCOVERY_SOURCES,
   type LegalDiscoveryAlertReason,
   type LegalDiscoveryCandidateStatus,
@@ -113,6 +114,7 @@ export const MATCHED_REASON_MESSAGE_KEYS: Readonly<Record<string, MessageKey>> =
   cybersecurity: "pages.legalDiscovery.matchedReasons.cybersecurity",
   electronic_transactions: "pages.legalDiscovery.matchedReasons.electronic_transactions",
   "issuing-body": "pages.legalDiscovery.matchedReasons.issuing-body",
+  [LEGAL_DISCOVERY_REFERENCE_REASON]: "pages.legalDiscovery.matchedReasons.referenced-by-library",
 };
 export const MATCHED_REASON_FALLBACK_KEY: MessageKey = "pages.legalDiscovery.matchedReasons.other";
 
