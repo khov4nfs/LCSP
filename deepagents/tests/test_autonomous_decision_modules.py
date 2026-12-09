@@ -757,3 +757,64 @@ def test_hitl_keeps_audit_judgments_with_root() -> None:
         )
         assert result.allow_hitl is allowed, question
         assert result.code == case["expected_code"], question
+
+
+_RULE_CONTEXT = {"legalRequirements": [{"legalRequirementId": "LR-1"}, {"legalRequirementId": "LR-2"}]}
+
+
+def _decision_citing(fact_id: str, legal_context_id: str) -> dict:
+    return {
+        "applicability": "NOT_APPLICABLE",
+        "rationale": "The customer confirmed the stated workflow.",
+        "legalContextRefs": [{"legalContextId": legal_context_id}],
+        "references": [{"type": "CONFIRMED_FACT", "factId": fact_id}],
+        "criteria": [],
+    }
+
+
+def test_mistyped_fact_and_provision_locator_get_actionable_hints_before_any_judge_call() -> None:
+    """A copy slip in a UUID or a provision locator used as a legal context must be answered with the right IDs."""
+    fact_id = "e9ffebb3-0dc0-4301-9c2f-73fa32191952"
+    mistyped = "e9ffebb3-0dc-4301-9c2f-73fa32191952"
+    judge_calls: list[dict] = []
+
+    def _judge(payload: dict) -> dict:
+        judge_calls.append(payload)
+        return {"status": "ENTAILS"}
+
+    result = verify_rule_decision_proposal(
+        _decision_citing(mistyped, "doc-1::art-3::cl-1::pt-c"),
+        evidence_by_id={},
+        fact_by_id={fact_id: {"factId": fact_id, "evidenceIds": []}},
+        authoritative_rule_context=_RULE_CONTEXT,
+        semantic_judge=_judge,
+    )
+
+    assert result.verified is False
+    assert judge_calls == []
+    assert f"UNKNOWN_FACT_REFS:{mistyped}" in result.issues
+    assert "UNKNOWN_LEGAL_CONTEXT:doc-1::art-3::cl-1::pt-c" in result.issues
+    hints = " ".join(result.repair_hints)
+    assert f"closest accepted fact ID is {fact_id}" in hints
+    assert "Valid IDs: LR-1, LR-2." in hints
+
+
+def test_linked_legal_context_passes_and_unknown_rule_scope_is_not_guessed() -> None:
+    fact_id = "fact-1"
+    fact_by_id = {fact_id: {"factId": fact_id, "evidenceIds": []}}
+
+    linked = verify_rule_decision_proposal(
+        _decision_citing(fact_id, "LR-2"), evidence_by_id={}, fact_by_id=fact_by_id,
+        authoritative_rule_context=_RULE_CONTEXT,
+    )
+    unscoped = verify_rule_decision_proposal(
+        _decision_citing(fact_id, "anything"), evidence_by_id={}, fact_by_id=fact_by_id,
+        authoritative_rule_context=None,
+    )
+    no_linked_requirements = verify_rule_decision_proposal(
+        _decision_citing(fact_id, "anything"), evidence_by_id={}, fact_by_id=fact_by_id,
+        authoritative_rule_context={"legalRequirements": []},
+    )
+
+    for result in (linked, unscoped, no_linked_requirements):
+        assert not any(issue.startswith(("UNKNOWN_LEGAL_CONTEXT", "UNKNOWN_FACT_REFS")) for issue in result.issues)
