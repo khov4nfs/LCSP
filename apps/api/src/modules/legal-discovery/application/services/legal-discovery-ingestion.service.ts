@@ -6,10 +6,12 @@ import type {
 import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
+  LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   backfillProgressSchema,
   type JobState,
+  type LegalDiscoveryEffectState,
   type LegalDiscoveryJobKind,
   type LegalDiscoverySource,
   type LibraryDocumentForCheck,
@@ -24,6 +26,7 @@ import {
   candidateKeyFor,
   isCandidatePresentInLibrary,
 } from "../../domain/legal-document-number.js";
+import { classifyEffectStatus } from "../../domain/effect-state.js";
 import { LEGAL_DISCOVERY_JOB_DEFINITIONS } from "../../config/legal-discovery-jobs.config.js";
 import {
   fromPrismaJobKind,
@@ -65,7 +68,11 @@ export class LegalDiscoveryIngestionService {
    *
    * Business rules:
    * - A candidate's identity is its normalized document number (see `candidateKeyFor`); the same law arriving
-   *   from the second source merges into that candidate and keeps Công báo as the import URL.
+   *   from the second source merges into that candidate, and the VBPL address becomes its import URL because
+   *   only a VBPL import carries the official effect status and the link the library re-check needs.
+   * - A VBPL backfill item that states its effect status is proposed only when the law is in force, partly
+   *   expired or not yet in force; expired, suspended, no-longer-applicable and unrecognized statuses are
+   *   skipped and never stored. An item that states no status (Công báo) is never filtered this way.
    * - A law already in the legal library (any version) is not proposed again.
    * - A decided candidate (dismissed, approved, imported, import-failed) is never reopened by discovery; a
    *   filtered-out candidate becomes reviewable when a later copy passes the relevance filter.
@@ -155,6 +162,8 @@ export class LegalDiscoveryIngestionService {
       sourceUrl: string;
     }>,
   ): Promise<"created" | "merged" | "skipped"> {
+    if (item.effectStatus !== null && !isProposableEffect(item.effectStatus))
+      return "skipped";
     const candidateKey = candidateKeyFor(item);
     const ref: SourceRef = {
       source: item.source,
@@ -197,7 +206,8 @@ export class LegalDiscoveryIngestionService {
    * Business purpose: Fold a second sighting of the same law into its candidate without reopening decisions.
    *
    * Business rules:
-   * - Only a new source reference changes the row: it is added, Công báo becomes the import URL, missing
+   * - Only a new source reference changes the row: it is added, the VBPL address becomes (and stays) the import
+   *   URL, a Công báo address is used only while no VBPL reference exists, missing
    *   metadata is filled, the higher relevance score is kept, and a FILTERED_OUT candidate that now passes the
    *   filter becomes PENDING_REVIEW.
    * - Candidates already decided keep their status; an identical sighting is a no-op.
@@ -243,10 +253,7 @@ export class LegalDiscoveryIngestionService {
       where: { candidateKey: existing.candidateKey },
       data: {
         sourceRefs: [...refs, ref],
-        importUrl:
-          item.source === LEGAL_DISCOVERY_SOURCES.congBao
-            ? item.sourceUrl
-            : existing.importUrl,
+        importUrl: preferredImportUrl(existing.importUrl, refs, item),
         relevanceScore: Math.max(existing.relevanceScore, item.relevanceScore),
         documentNumber: existing.documentNumber ?? item.documentNumber,
         documentType: existing.documentType ?? item.documentType,
@@ -481,4 +488,62 @@ function toJobState(
       .parse(row?.progress ?? null),
     progressAt: row?.progressAt?.toISOString() ?? null,
   };
+}
+
+/** The effect states a backfilled VBPL law may be proposed in; the rest are of no use as a starting library. */
+const PROPOSABLE_EFFECT_STATES: readonly LegalDiscoveryEffectState[] = [
+  LEGAL_DISCOVERY_EFFECT_STATES.inForce,
+  LEGAL_DISCOVERY_EFFECT_STATES.partlyExpired,
+  LEGAL_DISCOVERY_EFFECT_STATES.notYetInForce,
+];
+
+/**
+ * Business purpose: Decide whether a law a source calls by a given effect status is worth proposing to administrators.
+ *
+ * Business rules:
+ * - In force, partly expired and not yet in force are proposed; every other state, and any status text the
+ *   classifier does not recognize, is not.
+ *
+ * Execution flow:
+ * 1. Classify the source's status text and test it against the proposable states.
+ *
+ * Failure cases:
+ * - None thrown; an unrecognized status is simply not proposable.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function isProposableEffect(effectStatus: string): boolean {
+  const state = classifyEffectStatus(effectStatus);
+  return state !== null && PROPOSABLE_EFFECT_STATES.includes(state);
+}
+
+/**
+ * Business purpose: Choose the address a candidate is imported from when the same law is seen in a second place.
+ *
+ * Business rules:
+ * - A VBPL address always wins and then stays; a Công báo address replaces the current one only while the
+ *   candidate has no VBPL reference.
+ *
+ * Execution flow:
+ * 1. Return the new address for a VBPL item, keep the current one when a VBPL reference exists, else take the
+ *   new Công báo address.
+ *
+ * Failure cases:
+ * - None thrown; a source other than VBPL or Công báo leaves the current address unchanged.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function preferredImportUrl(
+  current: string,
+  refs: readonly SourceRef[],
+  item: RawCandidate,
+): string {
+  if (item.source === LEGAL_DISCOVERY_SOURCES.vbpl) return item.sourceUrl;
+  if (refs.some((ref) => ref.source === LEGAL_DISCOVERY_SOURCES.vbpl))
+    return current;
+  return item.source === LEGAL_DISCOVERY_SOURCES.congBao
+    ? item.sourceUrl
+    : current;
 }

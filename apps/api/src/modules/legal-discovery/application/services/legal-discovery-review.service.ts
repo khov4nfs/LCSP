@@ -67,7 +67,8 @@ export class LegalDiscoveryReviewService {
    * Business purpose: Show administrators the candidates found by discovery, newest first, so they can decide.
    *
    * Business rules:
-   * - Optional status filter; the default review queue is chosen by the caller (the UI asks for PENDING_REVIEW).
+   * - Optional status and source filters (a candidate matches a source when any of its references is from it);
+   *   the default review queue is chosen by the caller (the UI asks for PENDING_REVIEW).
    * - Paging is keyset-based on discovery time so new candidates never shift an open page.
    *
    * Execution flow:
@@ -81,13 +82,16 @@ export class LegalDiscoveryReviewService {
    * - Read-only database query.
    */
   async listCandidates(
-    query: Pick<CandidateListQuery, "status" | "limit" | "cursor">,
+    query: Pick<CandidateListQuery, "status" | "source" | "limit" | "cursor">,
   ): Promise<CandidateList> {
     const cursor = decodeCursor(query.cursor);
     const rows = await this.prisma.legalDiscoveryCandidate.findMany({
       where: {
         ...(query.status
           ? { status: toPrismaCandidateStatus(query.status) }
+          : {}),
+        ...(query.source
+          ? { sourceRefs: { array_contains: [{ source: query.source }] } }
           : {}),
         ...(cursor ? keysetWhere("discoveredAt", cursor) : {}),
       },

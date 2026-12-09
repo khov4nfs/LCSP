@@ -154,7 +154,82 @@ const keyOf = (number: string) =>
       });
       expect(rows).toHaveLength(1);
       expect(rows[0]?.sourceRefs).toHaveLength(2);
-      expect(rows[0]?.importUrl).toBe(congBao.sourceUrl);
+      // The VBPL address wins: only a VBPL import carries the official effect status and the re-check link.
+      expect(rows[0]?.importUrl).toBe(vbpl.sourceUrl);
+    });
+
+    it("keeps the VBPL import address when a Công báo sighting of the same law arrives later", async () => {
+      const number = uniqueNumber();
+      const key = track(number);
+      const vbpl = candidate({
+        source: LEGAL_DISCOVERY_SOURCES.vbpl,
+        documentNumber: number,
+        sourceUrl:
+          "https://vbpl.vn/van-ban/chi-tiet/y--11111111-2222-3333-4444-666666666666",
+      });
+      const congBao = candidate({ documentNumber: number });
+      await page([vbpl]);
+      expect(await page([congBao])).toEqual({
+        created: 0,
+        merged: 1,
+        skipped: 0,
+      });
+      const row = await prisma.legalDiscoveryCandidate.findUnique({
+        where: { candidateKey: key },
+      });
+      expect(row?.importUrl).toBe(vbpl.sourceUrl);
+      expect(row?.sourceRefs).toHaveLength(2);
+    });
+
+    describe("backfill effect status", () => {
+      const vbplItem = (effectStatus: string | null) => {
+        const number = uniqueNumber();
+        track(number);
+        return candidate({
+          source: LEGAL_DISCOVERY_SOURCES.vbpl,
+          documentNumber: number,
+          effectStatus,
+          sourceUrl: `https://vbpl.vn/van-ban/chi-tiet/z-${randomUUID()}--${randomUUID()}`,
+        });
+      };
+
+      it.each([
+        "Hết hiệu lực toàn bộ",
+        "Ngưng hiệu lực",
+        "Không còn phù hợp",
+        "Trạng thái lạ",
+      ])("skips and does not store a document that is %s", async (status) => {
+        const item = vbplItem(status);
+        expect(await page([item])).toEqual({
+          created: 0,
+          merged: 0,
+          skipped: 1,
+        });
+        expect(
+          await prisma.legalDiscoveryCandidate.count({
+            where: { candidateKey: keyOf(item.documentNumber ?? "") },
+          }),
+        ).toBe(0);
+      });
+
+      it.each(["Còn hiệu lực", "Hết hiệu lực một phần", "Chưa có hiệu lực"])(
+        "stores a document that is %s",
+        async (status) => {
+          expect(await page([vbplItem(status)])).toEqual({
+            created: 1,
+            merged: 0,
+            skipped: 0,
+          });
+        },
+      );
+
+      it("never filters an item whose source states no effect status", async () => {
+        expect(await page([vbplItem(null)])).toEqual({
+          created: 1,
+          merged: 0,
+          skipped: 0,
+        });
+      });
     });
 
     it("keeps a candidate without a number under SOURCE:externalId", async () => {

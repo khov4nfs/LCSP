@@ -92,6 +92,11 @@ async function problemOf(promise: Promise<unknown>) {
     const seedCandidate = async (
       status: string = STATUS.pendingReview,
       decidedAt: Date | null = null,
+      sourceRefs: Array<{
+        source: string;
+        externalId: string;
+        url: string;
+      }> = [],
     ) => {
       const row = await prisma.legalDiscoveryCandidate.create({
         data: {
@@ -100,7 +105,7 @@ async function problemOf(promise: Promise<unknown>) {
           status: toPrismaCandidateStatus(status as never),
           title: "Về kinh doanh casino",
           importUrl: `https://congbao.chinhphu.vn/van-ban/test-${randomUUID()}.htm`,
-          sourceRefs: [],
+          sourceRefs,
           relevanceScore: 0.5,
           matchedReasons: [],
         },
@@ -353,6 +358,41 @@ async function problemOf(promise: Promise<unknown>) {
       const seen = [...page1.items, ...page2.items].map((item) => item.id);
       expect(seen).toEqual(expect.arrayContaining([older.id, first.id]));
       expect(seen).not.toContain(other.id);
+    });
+
+    it("listCandidates filters by source through any of a candidate's references", async () => {
+      const { service } = build();
+      const ref = (source: string) => ({
+        source,
+        externalId: randomUUID(),
+        url: `https://example.org/${randomUUID()}`,
+      });
+      const vbplOnly = await seedCandidate(STATUS.dismissed, null, [
+        ref("VBPL"),
+      ]);
+      const both = await seedCandidate(STATUS.dismissed, null, [
+        ref("CONG_BAO"),
+        ref("VBPL"),
+      ]);
+      const congBaoOnly = await seedCandidate(STATUS.dismissed, null, [
+        ref("CONG_BAO"),
+      ]);
+      const vbplIds = (
+        await service.listCandidates({
+          status: STATUS.dismissed,
+          source: "VBPL",
+          limit: 50,
+        })
+      ).items.map((item) => item.id);
+      expect(vbplIds).toEqual(expect.arrayContaining([vbplOnly.id, both.id]));
+      expect(vbplIds).not.toContain(congBaoOnly.id);
+      const paged = await service.listCandidates({
+        status: STATUS.dismissed,
+        source: "CONG_BAO",
+        limit: 1,
+      });
+      expect(paged.items).toHaveLength(1);
+      expect(paged.nextCursor).not.toBeNull();
     });
 
     it("acknowledgeAlert is idempotent and an unknown alert is ALERT_NOT_FOUND", async () => {
