@@ -534,7 +534,7 @@ def test_organizational_records_cannot_be_inferred_absent_without_bounded_covera
 
 
 def test_model_compaction_preserves_legal_actor_distinctions(tmp_path, monkeypatch):
-    """Pattern 9: Context compaction keeps separation of product purpose and operator identity."""
+    """Pattern 9: Context compaction keeps the auditor judgment rules in the system prompt."""
     import deepagents.middleware.summarization as native_summary
     monkeypatch.setattr(native_summary, "compute_summarization_defaults", lambda _: {
         "trigger": ("messages", 8), "keep": ("messages", 1), "truncate_args_settings": None,
@@ -565,7 +565,8 @@ def test_model_compaction_preserves_legal_actor_distinctions(tmp_path, monkeypat
     assert summary_calls
     from runtime_instruction_bundle import runtime_instruction
     assert summary_calls[0].system_message.content == runtime_instruction("assessment-root.system")
-    assert "Strict Separation of Product Identity from Operator Legal Identity" in summary_calls[0].system_message.content
+    assert "Auditor Judgment over Legal Characterisations" in summary_calls[0].system_message.content
+    assert "Presumption of Applicability, never of Non-Applicability" in summary_calls[0].system_message.content
 
 
 def test_researcher_findings_cannot_be_promoted_into_accepted_facts_without_root_verification(tmp_path):

@@ -3742,3 +3742,17 @@ def test_cited_source_returns_its_excerpt_only_within_the_reply_bound(tmp_path) 
     (tmp_path / "repo" / "src" / "wide.py").write_text("x" * 5000 + "\n", encoding="utf-8")
     wide = json.loads(tools["cite_repository_source"].invoke({"path": "src/wide.py", "start_line": 1, "end_line": 1}))
     assert wide["ok"] is True and "excerpt" not in wide
+
+
+@pytest.mark.parametrize(
+    ("code", "meta", "expected"),
+    [
+        ("ASSESSMENT_DECISION_VALIDATION_FAILED", {"failures": "SUFFICIENCY_COUNTEREVIDENCE"}, "record_search_coverage"),
+        ("ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH", {}, "left empty"),
+        ("ASSESSMENT_HUMAN_REQUEST_INVALID", {}, '"true" and "false"'),
+    ],
+)
+def test_rejection_hint_names_the_repair(code, meta, expected):
+    from assessment_root.tools import _failure
+
+    assert expected in _failure(AssessmentApiError(422, code, meta))["hint"]

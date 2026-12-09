@@ -920,7 +920,7 @@ class OpenHumanRequestArgs(_Args):
     )
     choices: list[dict[str, str | bool]] = Field(
         default_factory=list,
-        description="Supply customer-language {value, label} options. BOOLEAN uses true and false values. Set recommended=true on at most one evidence-supported option; never pre-answer.",
+        description="Supply customer-language {value, label} options. BOOLEAN takes exactly two options with value \"true\" and \"false\". Set recommended=true on at most one evidence-supported option; never pre-answer.",
         # A free-form object let the model name the key "id", which the API refuses.
         json_schema_extra={"items": {
             "type": "object",
@@ -1187,12 +1187,25 @@ def _failure(error: AssessmentApiError) -> dict[str, Any]:
         )
     elif error.retryable:
         hint = "Transient server error; retry the same call."
+    elif any("SUFFICIENCY_COUNTEREVIDENCE" in f for f in failures):
+        hint = (
+            "The decision must reference an accepted SEARCH_COVERAGE with no known gaps and no truncated queries. "
+            "Search for counterexamples and bypasses, call record_search_coverage with known_gaps=[], "
+            "then include its evidenceId in the decision references."
+        )
+    elif error.code == "ASSESSMENT_PROVENANCE_INTEGRITY_MISMATCH":
+        hint = (
+            "An identifier or digest you sent does not match the stored record; reloading context does not repair it. "
+            "Copy each one exactly from the tool reply that returned it. In fact_need, "
+            "investigation_discovery_refs and investigated_range_ids may both be left empty."
+        )
     elif error.code == "ASSESSMENT_HUMAN_REQUEST_INVALID":
         hint = (
             "Correct the question arguments; reloading context does not help. Each choice is {value, label}. "
             "Without fact_need any control_type is allowed. With fact_need, value_schema.kind ENUM needs "
             "SINGLE_SELECT whose choice values equal allowed_values, BOOLEAN needs BOOLEAN, and every other "
-            "kind needs FREE_TEXT with no choices."
+            "kind needs FREE_TEXT with no choices. A BOOLEAN control always takes exactly two choices whose "
+            "values are the strings \"true\" and \"false\"; the label carries the wording."
         )
     return {
         "ok": False,

@@ -74,7 +74,7 @@ CATALOG = MappingProxyType({
     ),
     Component.MEMORY: (
         Append("framework.injected-policy",
-               " Preserve exact references for accepted facts and evidence, unresolved material predicates, legal exceptions and contradictions. Keep summarized leads distinct from authority; re-read current pinned context before deciding.", "summary_prompt"),
+               " Preserve exact references for accepted facts and evidence, unresolved material predicates, legal exceptions and contradictions. Keep summarized leads distinct from authority; use the preserved IDs directly and fetch only an item the summary lacks.", "summary_prompt"),
         Append("assessment-root.resume",
                "Before asking again, reconcile accepted fact references and current revisions; retain impact/exposure reasoning and contrary evidence; ask only a factual predicate that could change risk. Keep unresolved predicates distinct from remembered investigation hints."),
         Append("assessment-root.continuation",
