@@ -39,6 +39,12 @@ AGENT_INVOCATION_BOUNDARIES: tuple[AgentInvocationBoundary, ...] = (
         "cron.legal-source.check-updates.v1",
     ),
     AgentInvocationBoundary(
+        "legal_discovery_requested",
+        "tools.legal.discovery.boundary:LegalDiscoveryBoundary",
+        "legal.legal-discovery",
+        "cron.legal-discovery.run.v1",
+    ),
+    AgentInvocationBoundary(
         "assessment_discovery_requested",
         "assessment_root.discovery_boundary:AssessmentDiscoveryBoundary",
         "assessment.repository-discovery",

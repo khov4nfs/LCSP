@@ -1,0 +1,240 @@
+"""Worker boundary for scheduled legal discovery: one job (source + kind) per command."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Callable
+
+from structlog import get_logger
+
+from tools.common.capabilities.agent_runtime.boundary import AgentBoundaryBase, NonRetryableAgentBoundaryError
+from tools.common.capabilities.platform.api_client import WorkerApiClient
+from tools.legal.discovery.adapters.base import LegalSourceAdapter
+from tools.legal.discovery.factory import SOURCE_SETTINGS, build_adapter
+from tools.legal.discovery.http_client import SourceError, SourceRejectedError, SourceUnavailableError
+from tools.legal.discovery.models import RawCandidate
+from tools.legal.discovery.relevance import RelevanceFilter
+
+logger = get_logger(__name__)
+
+LEGAL_DISCOVERY_RUN_COMMAND = "cron.legal-discovery.run.v1"
+LEGAL_DISCOVERY_BOUNDARY_SOURCE = "lcsp.legal-discovery.v1"
+JOB_DISCOVER = "DISCOVER"
+JOB_CHECK_LIBRARY = "CHECK_LIBRARY"
+RELEVANCE_CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "legal_discovery_relevance.json"
+
+STATUS_COMPLETED = "COMPLETED"
+STATUS_FAILED = "FAILED"
+
+
+class LegalDiscoveryBoundary(AgentBoundaryBase):
+    """Runs one discovery job: finds candidates or re-checks library documents; never writes the library."""
+
+    boundary_source = LEGAL_DISCOVERY_BOUNDARY_SOURCE
+    source_event = LEGAL_DISCOVERY_RUN_COMMAND
+    requires_rbac = False
+    retry_delays_seconds = (60, 300, 1800)
+
+    def __init__(
+        self,
+        config: Any,
+        rbac_client: Any | None = None,
+        api_client: WorkerApiClient | None = None,
+        adapter_factory: Callable[[str], LegalSourceAdapter] = build_adapter,
+        relevance: RelevanceFilter | None = None,
+    ) -> None:
+        super().__init__(config, rbac_client)
+        self._api = api_client or WorkerApiClient(config.nestjs_api_base_url, config.worker_api_key)
+        self._adapter_factory = adapter_factory
+        self._relevance = relevance or RelevanceFilter.from_file(RELEVANCE_CONFIG_PATH)
+
+    def handle(self, message: dict[str, Any], correlationId: str) -> dict[str, Any]:
+        """Business purpose: Run one scheduled discovery job so new official documents reach administrator review
+        and library documents whose legal effect changed are flagged, without touching the legal library.
+
+        Business rules:
+        - A command names one source and one job kind (DISCOVER or CHECK_LIBRARY); anything else is rejected.
+        - Discovery only reads official sources and posts candidates, cursors, failures and observations to the
+          API; it never imports, activates or edits a library document.
+        - A transient source outage records a failure for the job and ends the run; the next scheduled tick
+          retries, so an outage does not dead-letter the message. A policy or shape violation records the failure
+          and fails loudly, because retrying cannot fix it.
+
+        Execution flow:
+        1. Validate the command and build the adapter for its source.
+        2. DISCOVER: read the job cursor, ask the adapter for newer documents, score each with the relevance
+           filter and post them with the next cursor in one call.
+        3. CHECK_LIBRARY: list the library documents of this source, ask the adapter for each current state and
+           post an observation per document, skipping documents that cannot be checked.
+        4. On a source failure, post the failure code for the job.
+
+        Failure cases:
+        - NonRetryableAgentBoundaryError for an invalid command or a rejected source response (failure recorded
+          first); a transient SourceUnavailableError returns a FAILED result with the failure code.
+
+        Side effects:
+        - Outbound reads from the official source and authenticated API writes (candidates, cursor, failures,
+          observations); no library mutation, no LLM call.
+        """
+        source, job_kind = self._read_command(message)
+        try:
+            adapter = self._adapter_factory(source)
+            if job_kind == JOB_DISCOVER:
+                return self._discover(adapter, source, correlationId)
+            return self._check_library(adapter, source, correlationId)
+        except SourceUnavailableError as exc:
+            self._record_failure(source, job_kind, exc.code)
+            logger.warning("LEGAL_DISCOVERY_SOURCE_UNAVAILABLE", source=source, jobKind=job_kind, code=exc.code, correlationId=correlationId)
+            return {"status": STATUS_FAILED, "source": source, "jobKind": job_kind, "failureCode": exc.code}
+        except SourceRejectedError as exc:
+            self._record_failure(source, job_kind, exc.code)
+            raise NonRetryableAgentBoundaryError(f"legal discovery rejected {source}/{job_kind}: {exc.code}") from exc
+
+    def _read_command(self, message: dict[str, Any]) -> tuple[str, str]:
+        """Business purpose: Accept only commands for the two supported sources and job kinds.
+
+        Business rules:
+        - Source must have discovery settings and the job kind must be DISCOVER or CHECK_LIBRARY.
+
+        Execution flow:
+        1. Read source and jobKind from the command.
+        2. Reject unknown values.
+
+        Failure cases:
+        - Raises NonRetryableAgentBoundaryError for a missing or unsupported source or job kind.
+
+        Side effects:
+        - Pure: no I/O, persistence or network.
+        """
+        source = str(message.get("source") or "")
+        job_kind = str(message.get("jobKind") or "")
+        if source not in SOURCE_SETTINGS or job_kind not in (JOB_DISCOVER, JOB_CHECK_LIBRARY):
+            raise NonRetryableAgentBoundaryError(f"invalid legal discovery command: source={source!r} jobKind={job_kind!r}")
+        return source, job_kind
+
+    def _discover(self, adapter: LegalSourceAdapter, source: str, correlation_id: str) -> dict[str, Any]:
+        """Business purpose: Turn newly published documents into scored candidates and advance the job cursor only
+        together with their persistence.
+
+        Business rules:
+        - Every candidate is scored; those below the threshold are still posted (flagged) so tuning is possible.
+        - Candidates and the next cursor travel in one request so the cursor cannot move past unsaved work.
+
+        Execution flow:
+        1. Read the stored cursor for the job.
+        2. Ask the adapter for newer documents and score them.
+        3. Post the page and return its counts.
+
+        Failure cases:
+        - Source errors propagate to `handle`, which records the failure and leaves the cursor unchanged.
+
+        Side effects:
+        - One API read and one API write; read-only requests to the source.
+        """
+        state = self._api.get_discovery_job_state(source, JOB_DISCOVER)
+        cursor = state.get("cursor") if isinstance(state, dict) else None
+        page = adapter.discover(cursor)
+        payload = {
+            "source": source,
+            "jobKind": JOB_DISCOVER,
+            "candidates": [self._candidate_payload(candidate) for candidate in page.candidates],
+            "nextCursor": page.next_cursor,
+        }
+        saved = self._api.post_discovery_page(payload)
+        logger.info("LEGAL_DISCOVERY_PAGE_POSTED", source=source, count=len(page.candidates), correlationId=correlation_id)
+        return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_DISCOVER, "candidates": len(page.candidates), "saved": saved}
+
+    def _candidate_payload(self, candidate: RawCandidate) -> dict[str, Any]:
+        """Business purpose: Attach the relevance verdict to a candidate in the shape the API contract expects.
+
+        Business rules:
+        - The payload carries the filter's score, reasons and pass/fail so the API can store filtered-out items.
+
+        Execution flow:
+        1. Score the candidate.
+        2. Map the fields to the camelCase contract.
+
+        Failure cases:
+        - None raised; a candidate that fails the filter is returned with passedFilter False.
+
+        Side effects:
+        - Pure: no I/O, persistence or network.
+        """
+        verdict = self._relevance.evaluate(candidate)
+        return {
+            "source": candidate.source,
+            "externalId": candidate.external_id,
+            "documentNumber": candidate.document_number,
+            "title": candidate.title,
+            "documentType": candidate.document_type,
+            "issuingBody": candidate.issuing_body,
+            "issuedDate": candidate.issued_date,
+            "effectiveDate": candidate.effective_date,
+            "sourceUrl": candidate.source_url,
+            "relevanceScore": verdict.score,
+            "matchedReasons": list(verdict.reasons),
+            "passedFilter": verdict.passed,
+        }
+
+    def _check_library(self, adapter: LegalSourceAdapter, source: str, correlation_id: str) -> dict[str, Any]:
+        """Business purpose: Find out whether documents already in the library changed legal effect at the source.
+
+        Business rules:
+        - Only documents of this source are checked; one document failing never blocks the others.
+        - If every checked document fails the job is recorded as failed, so a dead source is visible.
+
+        Execution flow:
+        1. List the source's library documents from the API.
+        2. For each, read its current official state and post an observation.
+        3. Count checked and skipped documents; record a failure when nothing could be checked.
+
+        Failure cases:
+        - Per-document source errors are skipped; a failed listing propagates to `handle`.
+
+        Side effects:
+        - One API read, one API write per checked document, one read request per document to the source.
+        """
+        documents = self._api.list_library_documents_for_check(source)
+        checked = skipped = 0
+        last_code = ""
+        for document in documents:
+            try:
+                observation = adapter.check_update(document["sourceUrl"])
+            except SourceError as exc:
+                skipped += 1
+                last_code = exc.code
+                logger.warning("LEGAL_DISCOVERY_CHECK_SKIPPED", documentId=document.get("documentId"), code=exc.code, correlationId=correlation_id)
+                continue
+            self._api.post_document_observation(
+                {
+                    "documentId": document["documentId"],
+                    "source": source,
+                    "effectStatus": observation.effect_status,
+                    "contentSha256": observation.content_sha256,
+                }
+            )
+            checked += 1
+        if documents and checked == 0:
+            self._record_failure(source, JOB_CHECK_LIBRARY, last_code)
+            return {"status": STATUS_FAILED, "source": source, "jobKind": JOB_CHECK_LIBRARY, "failureCode": last_code, "checked": 0, "skipped": skipped}
+        return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_CHECK_LIBRARY, "checked": checked, "skipped": skipped}
+
+    def _record_failure(self, source: str, job_kind: str, failure_code: str) -> None:
+        """Business purpose: Let administrators see which source last failed and why, without moving its cursor.
+
+        Business rules:
+        - A failure never advances the cursor or the last-success time.
+
+        Execution flow:
+        1. Post the source, job kind and failure code to the API.
+
+        Failure cases:
+        - An API error is logged and swallowed so it cannot hide the original source failure.
+
+        Side effects:
+        - One authenticated API write.
+        """
+        try:
+            self._api.post_discovery_failure({"source": source, "jobKind": job_kind, "failureCode": failure_code})
+        except Exception:  # noqa: BLE001 - recording the failure must not mask the source error
+            logger.exception("LEGAL_DISCOVERY_FAILURE_NOT_RECORDED", source=source, jobKind=job_kind, code=failure_code)

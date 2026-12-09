@@ -718,6 +718,126 @@ class WorkerApiClient:
             raise WorkerCallbackError("Legal legal_source ingest response was invalid.")
         return data
 
+    def get_discovery_job_state(self, source: str, job_kind: str) -> dict:
+        """Read the cursor and health of one legal discovery job.
+
+        Business purpose: Let a discovery run resume exactly after the last page the API saved.
+
+        Business rules:
+        - The cursor is owned by the API; the worker only reads it and never invents one.
+
+        Execution flow:
+        1. Request the job state for the source and job kind.
+        2. Return the state object.
+
+        Failure cases:
+        - Raises WorkerCallbackError when the API call fails permanently or the response is not an object.
+
+        Side effects:
+        - One authenticated internal API read; no writes.
+        """
+        data = self._get_with_retry(
+            "/internal/legal-discovery/job-state",
+            params={"source": source, "jobKind": job_kind},
+        )
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Legal discovery job state response was invalid.")
+        return data
+
+    def post_discovery_page(self, payload: dict) -> dict:
+        """Persist one page of scored candidates together with the job's next cursor.
+
+        Business purpose: Hand newly found official documents to the API for review without losing or skipping any.
+
+        Business rules:
+        - Candidates and the next cursor are sent in one request so the cursor cannot advance past unsaved work.
+        - The payload is sent exactly as built; legal titles are not redacted.
+
+        Execution flow:
+        1. Post the page to the discovery endpoint.
+        2. Return the created/merged/skipped counts.
+
+        Failure cases:
+        - Raises WorkerCallbackError on permanent failure or a malformed response; the cursor then stays where it was.
+
+        Side effects:
+        - One authenticated internal API write that creates or updates candidates and the job state.
+        """
+        data = self._post_with_retry("/internal/legal-discovery/pages", payload, redact=False)
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Legal discovery page response was invalid.")
+        return data
+
+    def post_discovery_failure(self, payload: dict) -> dict:
+        """Record that a discovery job failed, without moving its cursor.
+
+        Business purpose: Show administrators which source last failed and why.
+
+        Business rules:
+        - A failure never advances the cursor or the last-success time.
+
+        Execution flow:
+        1. Post the source, job kind and failure code.
+        2. Return the acknowledgement.
+
+        Failure cases:
+        - Raises WorkerCallbackError on permanent failure or a malformed response.
+
+        Side effects:
+        - One authenticated internal API write updating the job's failure fields.
+        """
+        data = self._post_with_retry("/internal/legal-discovery/failures", payload, redact=False)
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Legal discovery failure response was invalid.")
+        return data
+
+    def list_library_documents_for_check(self, source: str) -> list[dict]:
+        """List active-library documents that cite the given official source.
+
+        Business purpose: Tell the worker which library documents to re-check for a change of legal effect.
+
+        Business rules:
+        - Only documents of the ACTIVE library version whose source URL belongs to the source are returned.
+
+        Execution flow:
+        1. Request the list for the source.
+        2. Return the items from the response.
+
+        Failure cases:
+        - Raises WorkerCallbackError on permanent failure or when the response has no item list.
+
+        Side effects:
+        - One authenticated internal API read; no writes.
+        """
+        data = self._get_with_retry("/internal/legal-discovery/library-documents", params={"source": source})
+        items = data.get("items") if isinstance(data, dict) else data
+        if not isinstance(items, list):
+            raise WorkerCallbackError("Legal discovery library document list was invalid.")
+        return items
+
+    def post_document_observation(self, payload: dict) -> dict:
+        """Record the current official state of one library document.
+
+        Business purpose: Let the API compare the observed legal effect and content with what it stored and raise an alert on change.
+
+        Business rules:
+        - The API decides whether a change warrants an alert; the worker only reports what it observed.
+
+        Execution flow:
+        1. Post the observation for the document.
+        2. Return the API's answer (whether an alert was created).
+
+        Failure cases:
+        - Raises WorkerCallbackError on permanent failure or a malformed response.
+
+        Side effects:
+        - One authenticated internal API write that stores the observation and may create an alert.
+        """
+        data = self._post_with_retry("/internal/legal-discovery/observations", payload, redact=False)
+        if not isinstance(data, dict):
+            raise WorkerCallbackError("Legal discovery observation response was invalid.")
+        return data
+
     def register_validated_retrieval_index(
         self, legal_source_version_id: str, payload: dict
     ) -> dict:
