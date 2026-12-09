@@ -22,6 +22,8 @@ export function useUsageAlertOverview() {
   return useQuery({
     queryKey: key,
     refetchInterval: 60000,
+    // Why: Keep alert settings fresh for 60s across tab switches without triggering extra remote DB reads.
+    staleTime: 60_000,
     /**
      * Business purpose: Fetch the validated daily warning overview.
      * Business rules:
