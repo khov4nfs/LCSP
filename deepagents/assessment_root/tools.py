@@ -77,6 +77,7 @@ _CONTEXT_MAX_PAGE_SIZE = 10
 _CONTEXT_DETAIL_MAX_BYTES = 4096
 _DISCOVERY_DEFAULT_PAGE_SIZE = 25
 _DISCOVERY_MAX_PAGE_SIZE = 100
+_DISCOVERY_ID_PREVIEW = 20
 _HITL_RESUME_MAX_BYTES = 4096
 _HITL_RESUME_DEFAULT_PAGE_SIZE = 10
 _HITL_RESUME_MAX_PAGE_SIZE = 50
@@ -2270,7 +2271,8 @@ def build_root_tools(
 
         Execution flow:
         1. Request one bounded page for the selected discovery collection.
-        2. Return the API-verified page and continuation offset without interpreting candidate state.
+        2. Return the API-verified page and continuation offset without interpreting candidate state, listing only
+           the first IDs of each long ID list with its total so one page cannot flood the model context.
 
         Failure cases:
         - Unsupported collections, stale/foreign records, excessive offsets, integrity failures and transport errors remain visible rejection feedback.
@@ -2278,12 +2280,19 @@ def build_root_tools(
         Side effects:
         - Read-only API access; no recommendation, evidence, fact, decision or audit authorization is persisted.
         """
-        return {
-            "ok": True,
-            **client.repository_discovery_details(
-                record_id, collection, offset=offset, limit=limit,
-            ),
-        }
+        page = client.repository_discovery_details(record_id, collection, offset=offset, limit=limit)
+        items = []
+        for item in page.get("items") or []:
+            long = {
+                key: value for key, value in item.items()
+                if key.endswith("Ids") and isinstance(value, list) and len(value) > _DISCOVERY_ID_PREVIEW
+            }
+            items.append({
+                **item,
+                **{key: value[:_DISCOVERY_ID_PREVIEW] for key, value in long.items()},
+                **{f"{key}Total": len(value) for key, value in long.items()},
+            })
+        return {"ok": True, **page, "items": items}
 
     def record_repository_discovery_expansion(
         record_id: str,
