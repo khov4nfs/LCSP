@@ -145,6 +145,13 @@ describe("Legal discovery (e2e)", () => {
     customerToken = await session(AUTH_USER_ROLES.customer);
   });
 
+  // Leave the shared test database without the library versions this suite created.
+  afterEach(async () => {
+    await prisma.legalSourceVersion.deleteMany({
+      where: { status: { in: ["ACTIVE", "DRAFT"] } },
+    });
+  });
+
   afterAll(async () => {
     await app?.close();
     await prisma?.$disconnect();

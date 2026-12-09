@@ -40,6 +40,18 @@ export const LEGAL_DISCOVERY_ALERT_REASONS = {
 export type LegalDiscoveryAlertReason =
   (typeof LEGAL_DISCOVERY_ALERT_REASONS)[keyof typeof LEGAL_DISCOVERY_ALERT_REASONS];
 
+/** Legal effect of a document as the discovery alerts compare it, whichever vocabulary the source or the library uses. */
+export const LEGAL_DISCOVERY_EFFECT_STATES = {
+  inForce: "IN_FORCE",
+  partlyExpired: "PARTLY_EXPIRED",
+  notYetInForce: "NOT_YET_IN_FORCE",
+  suspended: "SUSPENDED",
+  expired: "EXPIRED",
+  noLongerApplicable: "NO_LONGER_APPLICABLE",
+} as const;
+export type LegalDiscoveryEffectState =
+  (typeof LEGAL_DISCOVERY_EFFECT_STATES)[keyof typeof LEGAL_DISCOVERY_EFFECT_STATES];
+
 /** Scheduler command published through the outbox and consumed by the Python discovery boundary. */
 export const LEGAL_DISCOVERY_RUN_COMMAND = "cron.legal-discovery.run.v1";
 

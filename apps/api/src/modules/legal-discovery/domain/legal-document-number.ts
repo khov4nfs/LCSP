@@ -1,7 +1,5 @@
 import type { LegalDiscoverySource } from "@lcsp/contracts/legal-discovery";
 
-import { legalDocumentIdentifiers } from "../../legal-source/domain/document-graph.js";
-
 /** `<number>[-<year>]-<ISSUER-SUFFIX>` once normalized; the year is absent for decisions such as QĐ-TTg. */
 const NORMALIZED_NUMBER = /^\d+-(?:\d{4}-)?[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/u;
 const HAS_YEAR = /^\d+-\d{4}-/u;
@@ -100,27 +98,125 @@ export function candidateMatchKey(candidateKey: string): string | null {
   return candidateKey.split(YEAR_SEPARATOR)[0] ?? null;
 }
 
+/** Words that may precede a document's own number in its title or slug (diacritics folded, lower case). */
+const TYPE_WORDS =
+  "(?:van ban hop nhat )?(?:luat|bo luat|nghi dinh|thong tu lien tich|thong tu|quyet dinh|nghi quyet|phap lenh|chi thi)";
+const TYPE_SLUG =
+  "(?:van-ban-hop-nhat-)?(?:luat|bo-luat|nghi-dinh|thong-tu-lien-tich|thong-tu|quyet-dinh|nghi-quyet|phap-lenh|chi-thi)";
+const OWN_TITLE_NUMBER = new RegExp(
+  String.raw`^(?:${TYPE_WORDS}\s+)?(?:so\s+)?(\d+\s*/\s*(?:\d{4}\s*/\s*)?[a-z][a-z0-9]*(?:\s*-\s*[a-z0-9]+)*)`,
+  "u",
+);
+
+const foldText = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/[đĐ]/gu, "d")
+    .toLowerCase()
+    .replace(/\s+/gu, " ")
+    .trim();
+
 /**
- * Business purpose: Avoid proposing a law the library already holds, so administrators do not review and
- * import duplicates.
+ * Business purpose: Read the number a library document's title announces as its own, so a title that merely
+ * cites another law ("Thông tư hướng dẫn Nghị định số 428/2026/NĐ-CP") is not mistaken for that law.
  *
  * Business rules:
- * - A library document counts as the candidate when it was imported from one of the candidate's URLs, when its
- *   title states the same number, or when the number appears as whole dash-separated tokens in its documentId
- *   or source URL (a documentId is a slug of the title, not a number, so it cannot be compared directly).
- * - A longer number that merely contains the digits (`1428` vs `428`) is not a match.
- * - A candidate without a readable number is matched by URL only.
+ * - Only a number that opens the title (optionally after the document type and "số") counts as the document's
+ *   own number.
+ *
+ * Execution flow:
+ * 1. Fold the title and match the leading "<type> số <number>" shape.
+ * 2. Normalize the captured number.
+ *
+ * Failure cases:
+ * - Returns null when the title does not open with a number.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function ownTitleNumber(title: string): string | null {
+  const captured = OWN_TITLE_NUMBER.exec(foldText(title))?.[1];
+  return captured ? normalizeLegalDocumentNumber(captured) : null;
+}
+
+/**
+ * Business purpose: Tell whether a slug (a documentId, or the last part of a source URL) begins with the given
+ * number as its own, so a slug that merely mentions another law's number does not count.
+ *
+ * Business rules:
+ * - The number must open the slug, optionally after the document type and "so"; leading zeros are ignored and
+ *   the number must end at a dash so `428` never matches inside `1428`.
+ *
+ * Execution flow:
+ * 1. Build an anchored pattern from the number and test the slug.
+ *
+ * Failure cases:
+ * - None thrown; a miss returns false.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function slugOpensWithNumber(slug: string, matchKey: string): boolean {
+  const number = matchKey.toLowerCase().replace(/^0+(?=\d)/u, "");
+  const escaped = number.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return new RegExp(
+    `^(?:${TYPE_SLUG}-)?(?:so-)?0*${escaped}(?![a-z0-9])`,
+    "u",
+  ).test(slug.toLowerCase());
+}
+
+/**
+ * Business purpose: Reduce a source URL to the slug that names the document, for matching against numbers.
+ *
+ * Business rules:
+ * - Only the last path segment, without extension or query, is the slug.
+ *
+ * Execution flow:
+ * 1. Parse the URL, take the last non-empty path segment and strip its extension.
+ *
+ * Failure cases:
+ * - Returns an empty slug for an unparseable URL.
+ *
+ * Side effects:
+ * - Pure: no I/O, persistence or network.
+ */
+function urlSlug(url: string): string {
+  try {
+    const segment =
+      new URL(url).pathname.split("/").filter(Boolean).pop() ?? "";
+    return decodeURIComponent(segment).replace(/\.[a-z0-9]{1,5}$/iu, "");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Business purpose: Avoid proposing a law the library already holds, without ever hiding a different law that
+ * only shares a number or is merely cited by a library document.
+ *
+ * Business rules:
+ * - A library document counts as the candidate when it was imported from one of the candidate's URLs, or when
+ *   its own number (the number its title opens with, or the number its documentId or source URL slug opens
+ *   with) equals the candidate's. A documentId is a slug of the title, not a number, so it cannot be compared
+ *   directly.
+ * - A number that merely appears later in a title or slug (a cited law) never counts, and `428` does not match
+ *   inside `1428`.
+ * - A number without a year (Prime Minister decisions restart every year) proves nothing on its own and is
+ *   matched by URL only; a candidate without a readable number is matched by URL only.
+ * - A wrongly proposed duplicate costs an administrator one click; a wrongly hidden law is never seen, so every
+ *   uncertain case proposes the candidate.
  *
  * Execution flow:
  * 1. Match any candidate URL against library source URLs.
- * 2. Derive the number key; for each library document compare its title numbers, then the slug tokens of its
- *    documentId and source URL.
+ * 2. Derive the number key; stop unless it carries a year.
+ * 3. Compare the library document's own title number, then the slugs of its documentId and source URL.
  *
  * Failure cases:
  * - None thrown; a miss means the candidate is proposed and an administrator can dismiss a duplicate.
  *
  * Side effects:
- * - Pure: no I/O, persistence or network; the result depends only on the inputs.
+ * - None: pure.
  */
 export function isCandidatePresentInLibrary(
   candidate: { candidateKey: string; urls: readonly string[] },
@@ -133,16 +229,11 @@ export function isCandidatePresentInLibrary(
   const urls = new Set(candidate.urls);
   if (library.some((doc) => urls.has(doc.sourceUrl))) return true;
   const matchKey = candidateMatchKey(candidate.candidateKey);
-  if (matchKey === null) return false;
-  const slugPattern = new RegExp(
-    `(?<![a-z0-9])${matchKey.toLowerCase().replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?![a-z0-9])`,
-    "u",
+  if (matchKey === null || !HAS_YEAR.test(matchKey)) return false;
+  return library.some(
+    (doc) =>
+      ownTitleNumber(doc.title) === matchKey ||
+      slugOpensWithNumber(doc.documentId, matchKey) ||
+      slugOpensWithNumber(urlSlug(doc.sourceUrl), matchKey),
   );
-  return library.some((doc) => {
-    const titleNumbers = legalDocumentIdentifiers(doc.title)
-      .map(normalizeLegalDocumentNumber)
-      .filter((value): value is string => value !== null);
-    if (titleNumbers.includes(matchKey)) return true;
-    return slugPattern.test(`${doc.documentId} ${doc.sourceUrl}`.toLowerCase());
-  });
 }

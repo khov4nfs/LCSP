@@ -167,11 +167,73 @@ describe("isCandidatePresentInLibrary", () => {
     ).toBe(false);
   });
 
-  it("matches a yearless number key ignoring the issue year", () => {
+  it("does not hide a yearless number behind a library document of the same number from another year", () => {
+    // Prime Minister decision numbers restart every year, so the number alone proves nothing.
     expect(
       isCandidatePresentInLibrary(
-        { candidateKey: "2335-QD-TTG@2026", urls: [] },
-        [doc({ title: "Quyết định số 2335/QĐ-TTg ban hành chương trình" })],
+        { candidateKey: "127-QD-TTG@2026", urls: [] },
+        [doc({ title: "Quyết định số 127/QĐ-TTg ban hành chương trình" })],
+      ),
+    ).toBe(false);
+    expect(
+      isCandidatePresentInLibrary(
+        { candidateKey: "127-QD-TTG@2026", urls: [] },
+        [doc({ documentId: "quyet-dinh-so-127-qd-ttg-ban-hanh" })],
+      ),
+    ).toBe(false);
+  });
+
+  it("still finds a yearless law by the exact source URL it was imported from", () => {
+    const url =
+      "https://congbao.chinhphu.vn/van-ban/quyet-dinh-so-127-qd-ttg-1.htm";
+    expect(
+      isCandidatePresentInLibrary(
+        { candidateKey: "127-QD-TTG@2026", urls: [url] },
+        [doc({ sourceUrl: url })],
+      ),
+    ).toBe(true);
+  });
+
+  it("does not count a number a library title merely cites", () => {
+    expect(
+      isCandidatePresentInLibrary(candidate, [
+        doc({
+          title:
+            "Thông tư hướng dẫn Nghị định số 428/2026/NĐ-CP về kinh doanh casino",
+        }),
+        doc({
+          title:
+            "Luật sửa đổi, bổ sung một số điều của Nghị định số 428/2026/NĐ-CP",
+        }),
+      ]),
+    ).toBe(false);
+  });
+
+  it("does not count a number a library slug merely cites", () => {
+    expect(
+      isCandidatePresentInLibrary(candidate, [
+        doc({ documentId: "thong-tu-huong-dan-nghi-dinh-so-428-2026-nd-cp" }),
+        doc({
+          sourceUrl:
+            "https://congbao.chinhphu.vn/van-ban/thong-tu-huong-dan-nghi-dinh-so-428-2026-nd-cp-99.htm",
+        }),
+      ]),
+    ).toBe(false);
+  });
+
+  it("counts a consolidated text of the same law as the law", () => {
+    expect(
+      isCandidatePresentInLibrary(candidate, [
+        doc({ title: "Văn bản hợp nhất Nghị định số 428/2026/NĐ-CP" }),
+      ]),
+    ).toBe(true);
+  });
+
+  it("treats a zero-padded number in a slug as the same number", () => {
+    expect(
+      isCandidatePresentInLibrary(
+        { candidateKey: "5-2026-TT-BKHCN", urls: [] },
+        [doc({ documentId: "thong-tu-so-05-2026-tt-bkhcn-ve-do-luong" })],
       ),
     ).toBe(true);
   });

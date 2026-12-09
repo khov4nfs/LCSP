@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "@jest/globals";
 import {
   LEGAL_DISCOVERY_ALERT_REASONS,
+  LEGAL_DISCOVERY_EFFECT_STATES,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
 } from "@lcsp/contracts/legal-discovery";
@@ -104,8 +105,8 @@ const hash = (char: string) => `sha256:${char.repeat(64)}`;
         toPrismaAlertReason(LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged),
       );
       expect(alerts[0]?.detail).toEqual({
-        libraryStatus: IN_FORCE,
-        observedStatus: EXPIRED,
+        libraryState: LEGAL_DISCOVERY_EFFECT_STATES.inForce,
+        observedState: LEGAL_DISCOVERY_EFFECT_STATES.expired,
       });
     });
 
@@ -162,6 +163,40 @@ const hash = (char: string) => `sha256:${char.repeat(64)}`;
       expect(
         await prisma.legalDocumentUpdateAlert.count({ where: { documentId } }),
       ).toBe(2);
+    });
+
+    it("raises no alert when the library never stated the legal effect", async () => {
+      const documentId = await seedActiveDocument("NOT_STATED");
+      expect(await observe(documentId, IN_FORCE, hash("b"))).toEqual({
+        alertCreated: false,
+      });
+      expect(
+        await prisma.legalDocumentUpdateAlert.count({ where: { documentId } }),
+      ).toBe(0);
+    });
+
+    it("compares the same legal effect written in the library's own vocabulary", async () => {
+      const documentId = await seedActiveDocument("EFFECTIVE");
+      expect(await observe(documentId, IN_FORCE, hash("b"))).toEqual({
+        alertCreated: false,
+      });
+      expect(await observe(documentId, EXPIRED, hash("b"))).toEqual({
+        alertCreated: true,
+      });
+      const alert = await prisma.legalDocumentUpdateAlert.findFirstOrThrow({
+        where: { documentId },
+      });
+      expect(alert.detail).toEqual({
+        libraryState: LEGAL_DISCOVERY_EFFECT_STATES.inForce,
+        observedState: LEGAL_DISCOVERY_EFFECT_STATES.expired,
+      });
+    });
+
+    it("raises no effect alert when the source states a status it does not recognise", async () => {
+      const documentId = await seedActiveDocument(IN_FORCE);
+      expect(await observe(documentId, "Tình trạng lạ", hash("b"))).toEqual({
+        alertCreated: false,
+      });
     });
 
     it("ignores a document that is not in the active library", async () => {

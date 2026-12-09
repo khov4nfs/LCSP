@@ -13,6 +13,7 @@ import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import { toPrismaLegalSourceLifecycleStatus } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import { classifyEffectStatus } from "../../domain/effect-state.js";
 import {
   toPrismaAlertReason,
   toPrismaSource,
@@ -61,8 +62,10 @@ export class LegalDocumentObservationService {
    *
    * Business rules:
    * - Only documents of the ACTIVE library version are watched; an unknown document is ignored.
-   * - A different effect status from the one the library stored raises an alert at once, even on the first
-   *   observation (both use the same status vocabulary).
+   * - A different legal effect from the one the library stored raises an alert at once, even on the first
+   *   observation. The source's wording and the library's own statuses are mapped onto one set of effect
+   *   states first; when the library never stated its effect (NOT_STATED, UNKNOWN) or the source's status is
+   *   not recognised, nothing is compared and no alert is raised.
    * - A content fingerprint different from the previous observation raises an alert; the first fingerprint is
    *   only a baseline, because the library stores a hash of another representation of the text.
    * - The same change raises one alert: alerts are unique per document and observed state.
@@ -105,17 +108,17 @@ export class LegalDocumentObservationService {
       });
 
       const pending: PendingAlert[] = [];
-      if (input.effectStatus !== document.sourceEffectStatus) {
+      const libraryState = classifyEffectStatus(document.sourceEffectStatus);
+      const observedState = classifyEffectStatus(input.effectStatus);
+      // An unstated or unrecognised effect on either side cannot be compared, so it is never a change.
+      if (libraryState && observedState && libraryState !== observedState) {
         pending.push({
           reason: LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged,
           fingerprint: fingerprintOf(
             LEGAL_DISCOVERY_ALERT_REASONS.effectStatusChanged,
-            input.effectStatus,
+            observedState,
           ),
-          detail: {
-            libraryStatus: document.sourceEffectStatus,
-            observedStatus: input.effectStatus,
-          },
+          detail: { libraryState, observedState },
         });
       }
       if (previous && previous.contentSha256 !== input.contentSha256) {
