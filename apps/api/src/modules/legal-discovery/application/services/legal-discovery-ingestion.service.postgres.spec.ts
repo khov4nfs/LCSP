@@ -454,8 +454,12 @@ const keyOf = (number: string) =>
     });
 
     it("listJobStates reports the supported jobs before they run and hides unsupported ones until they have", async () => {
+      // The backfill spec owns BACKFILL rows and runs in parallel, so this test looks at the scheduled jobs only.
       const keys = (items: Array<{ source: string; jobKind: string }>) =>
-        items.map((item) => `${item.source}/${item.jobKind}`).sort();
+        items
+          .filter((item) => item.jobKind !== LEGAL_DISCOVERY_JOB_KINDS.backfill)
+          .map((item) => `${item.source}/${item.jobKind}`)
+          .sort();
       expect(keys((await service.listJobStates()).items)).toEqual([
         "CONG_BAO/DISCOVER",
         "VBPL/CHECK_LIBRARY",

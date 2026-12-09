@@ -174,6 +174,8 @@ describe("Legal discovery (e2e)", () => {
 
   // Leave the shared test database without the library versions this suite created.
   afterEach(async () => {
+    // Leave no backfill run behind for the suites that count job states.
+    await prisma.legalDiscoveryJobState.deleteMany({});
     await prisma.legalSourceVersion.deleteMany({
       where: { status: { in: ["ACTIVE", "DRAFT"] } },
     });
