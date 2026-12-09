@@ -57,6 +57,37 @@ type RunCoordinates = {
   sourcePathPrefix: string | null;
 };
 
+/**
+ * Business purpose: Stop a discovery worker that lost its lease from blocking the assessment forever.
+ * Business rules:
+ * - Only RUNNING runs whose lease has already expired are failed; QUEUED and live runs are untouched.
+ * Execution flow:
+ * 1. Mark each expired run FAILED so it can neither complete nor be reclaimed.
+ * Failure cases:
+ * - Persistence errors abort the caller's transaction.
+ * Side effects:
+ * - Updates discovery run status, lease and error code inside the caller's transaction.
+ */
+export async function failExpiredDiscoveryRuns(
+  tx: Prisma.TransactionClient,
+  assessmentId: string,
+): Promise<void> {
+  const now = new Date();
+  await tx.assessmentDiscoveryRun.updateMany({
+    where: {
+      assessmentId,
+      status: AssessmentDiscoveryRunStatus.RUNNING,
+      leaseExpiresAt: { lte: now },
+    },
+    data: {
+      status: AssessmentDiscoveryRunStatus.FAILED,
+      failedAt: now,
+      leaseExpiresAt: null,
+      errorCode: ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
+    },
+  });
+}
+
 /** Owns deterministic, setup-triggered and owner-retried discovery without creating any audit request or RuleDecision. */
 @Injectable()
 export class AssessmentDiscoveryRunService {
@@ -188,20 +219,7 @@ export class AssessmentDiscoveryRunService {
       );
     }
     // Under the same case lock used by claim, fence expired workers before starting a new batch.
-    const now = new Date();
-    await tx.assessmentDiscoveryRun.updateMany({
-      where: {
-        assessmentId: input.assessmentId,
-        status: AssessmentDiscoveryRunStatus.RUNNING,
-        leaseExpiresAt: { lte: now },
-      },
-      data: {
-        status: AssessmentDiscoveryRunStatus.FAILED,
-        failedAt: now,
-        leaseExpiresAt: null,
-        errorCode: ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
-      },
-    });
+    await failExpiredDiscoveryRuns(tx, input.assessmentId);
     const active = await tx.assessmentDiscoveryRun.findFirst({
       where: {
         assessmentId: input.assessmentId,
