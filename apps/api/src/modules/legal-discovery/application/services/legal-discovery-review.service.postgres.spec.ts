@@ -89,9 +89,13 @@ async function problemOf(promise: Promise<unknown>) {
       return { service, management, documents };
     };
 
-    const seedCandidate = async (status: string = STATUS.pendingReview) => {
+    const seedCandidate = async (
+      status: string = STATUS.pendingReview,
+      decidedAt: Date | null = null,
+    ) => {
       const row = await prisma.legalDiscoveryCandidate.create({
         data: {
+          decidedAt,
           candidateKey: `TEST-${randomUUID()}`,
           status: toPrismaCandidateStatus(status as never),
           title: "Về kinh doanh casino",
@@ -223,6 +227,38 @@ async function problemOf(promise: Promise<unknown>) {
         code: ERRORS.CANDIDATE_STATE_INVALID,
         problemStatus: 409,
       });
+      expect(documents.importFromUrl).not.toHaveBeenCalled();
+    });
+
+    it("approve takes over an APPROVED candidate whose import stalled for over 15 minutes", async () => {
+      const { service, documents } = build();
+      const row = await seedCandidate(
+        STATUS.approved,
+        new Date(Date.now() - 16 * 60_000),
+      );
+      expect((await service.approve(input(row.id))).status).toBe(
+        STATUS.imported,
+      );
+      expect(documents.importFromUrl).toHaveBeenCalledTimes(1);
+    });
+
+    it("dismiss can drop an APPROVED candidate whose import stalled for over 15 minutes", async () => {
+      const { service } = build();
+      const row = await seedCandidate(
+        STATUS.approved,
+        new Date(Date.now() - 16 * 60_000),
+      );
+      expect((await service.dismiss(input(row.id))).status).toBe(
+        STATUS.dismissed,
+      );
+    });
+
+    it("approve of a freshly APPROVED candidate is still refused so a running import is not doubled", async () => {
+      const { service, documents } = build();
+      const row = await seedCandidate(STATUS.approved, new Date());
+      expect((await problemOf(service.approve(input(row.id)))).code).toBe(
+        ERRORS.CANDIDATE_STATE_INVALID,
+      );
       expect(documents.importFromUrl).not.toHaveBeenCalled();
     });
 

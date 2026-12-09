@@ -45,6 +45,12 @@ const DECIDABLE: readonly LegalDiscoveryCandidateStatus[] = [
   STATUS.importFailed,
 ];
 
+/**
+ * An APPROVED candidate is an import in flight. If it has sat that long the worker process died mid-import, and
+ * an administrator may take it over (retry or dismiss) instead of leaving it stuck forever.
+ */
+const STALE_APPROVAL_MS = 15 * 60_000;
+
 /** Administrator decisions on discovered candidates and alerts. Approval reuses the existing document import. */
 @Injectable()
 export class LegalDiscoveryReviewService {
@@ -106,6 +112,8 @@ export class LegalDiscoveryReviewService {
    * Business rules:
    * - Only PENDING_REVIEW, FILTERED_OUT or a previously failed (IMPORT_FAILED) candidate can be approved; the
    *   claim is a conditional update, so a double click or two admins cannot import it twice.
+   * - An APPROVED candidate (import in flight) can be taken over only after 15 minutes, meaning the import
+   *   died; a fresh one is refused so a running import is never doubled.
    * - The target is the library's open DRAFT, created from the default base when none exists; getting or
    *   creating it goes through the library's draft lock, so concurrent approvals share one draft.
    * - The existing document import runs with the candidate's import URL; its URL and size policies apply
@@ -128,11 +136,13 @@ export class LegalDiscoveryReviewService {
   async approve(
     input: Actor & { candidateId: string },
   ): Promise<CandidateView> {
-    const claimed = await this.claim(input, DECIDABLE, STATUS.approved, {
-      decidedBy: input.actorId,
-      decidedAt: new Date(),
-      failureCode: null,
-    });
+    const claimed = await this.claim(
+      input,
+      DECIDABLE,
+      STATUS.approved,
+      { decidedBy: input.actorId, decidedAt: new Date(), failureCode: null },
+      true,
+    );
     let draftId: string | null = null;
     let documentRowId: string | null = null;
     let failureCode: string | null = null;
@@ -186,7 +196,8 @@ export class LegalDiscoveryReviewService {
    * Business purpose: Let an administrator drop a candidate they do not want in the library.
    *
    * Business rules:
-   * - Only an undecided or failed candidate can be dismissed; discovery will not reopen a dismissed candidate.
+   * - Only an undecided or failed candidate can be dismissed (or one whose approval stalled for over 15
+   *   minutes); discovery will not reopen a dismissed candidate.
    * - The decision records who decided and is audited.
    *
    * Execution flow:
@@ -202,10 +213,13 @@ export class LegalDiscoveryReviewService {
   async dismiss(
     input: Actor & { candidateId: string },
   ): Promise<CandidateView> {
-    const row = await this.claim(input, DECIDABLE, STATUS.dismissed, {
-      decidedBy: input.actorId,
-      decidedAt: new Date(),
-    });
+    const row = await this.claim(
+      input,
+      DECIDABLE,
+      STATUS.dismissed,
+      { decidedBy: input.actorId, decidedAt: new Date() },
+      true,
+    );
     await this.auditDecision(
       AUDIT_EVENT_TYPES.legalDiscoveryCandidateDismissed,
       input,
@@ -385,6 +399,8 @@ export class LegalDiscoveryReviewService {
    *
    * Business rules:
    * - The transition happens only from one of the allowed states, enforced by a conditional update.
+   * - When the caller opts in, an APPROVED candidate also counts as allowed once its approval is older than the
+   *   stale window; promotion never opts in.
    *
    * Execution flow:
    * 1. Update the candidate where its status is allowed.
@@ -401,11 +417,22 @@ export class LegalDiscoveryReviewService {
     allowed: readonly LegalDiscoveryCandidateStatus[],
     target: LegalDiscoveryCandidateStatus,
     data: Prisma.LegalDiscoveryCandidateUpdateManyMutationInput,
+    takeOverStaleApproval = false,
   ): Promise<CandidateRow> {
     const changed = await this.prisma.legalDiscoveryCandidate.updateMany({
       where: {
         id: input.candidateId,
-        status: { in: allowed.map(toPrismaCandidateStatus) },
+        OR: [
+          { status: { in: allowed.map(toPrismaCandidateStatus) } },
+          ...(takeOverStaleApproval
+            ? [
+                {
+                  status: toPrismaCandidateStatus(STATUS.approved),
+                  decidedAt: { lt: new Date(Date.now() - STALE_APPROVAL_MS) },
+                },
+              ]
+            : []),
+        ],
       },
       data: { ...data, status: toPrismaCandidateStatus(target) },
     });
