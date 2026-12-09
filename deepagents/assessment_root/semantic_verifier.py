@@ -503,7 +503,7 @@ def verify_rule_decision_proposal(
         )
         if has_not_established and not has_decisive_refutation:
             issues.append("NOT_APPLICABLE_CANNOT_REST_ON_NOT_ESTABLISHED_BASIS")
-            repair_hints.append("Investigate or open HITL for NOT_ESTABLISHED applicability elements instead of forcing NOT_APPLICABLE.")
+            repair_hints.append("Investigate indicators for NOT_ESTABLISHED applicability elements; if they stay silent, presume the condition holds, decide APPLICABLE and state the assumption. Never force NOT_APPLICABLE.")
 
     # Bind counterevidence verification to SEARCH_COVERAGE referenced by THIS decision/criteria,
     # matching current pinned commit. COMPLIANT and NOT_APPLICABLE require zero knownGaps and
