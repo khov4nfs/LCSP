@@ -82,6 +82,8 @@ _HITL_RESUME_MAX_BYTES = 4096
 _HITL_RESUME_DEFAULT_PAGE_SIZE = 10
 _HITL_RESUME_MAX_PAGE_SIZE = 50
 _RULE_DETAIL_MAX_BYTES = 4096
+# A whole rule up to this size is returned in one reply; paging smaller rules cost one production run a third of its calls.
+_RULE_INLINE_MAX_BYTES = 16_384
 _RULE_CATALOG_MAX_BYTES = 4096
 _RULE_DETAIL_MAX_POINTER = 512
 
@@ -2710,7 +2712,7 @@ def build_root_tools(
         - Read-only API access and in-memory applicability caches; no domain or filesystem writes.
         """
         payload = _read_assessment_rule(assessment_rule_id)
-        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_DETAIL_MAX_BYTES:
+        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _RULE_INLINE_MAX_BYTES:
             return payload
         return _rule_detail_response(run, payload)
 
