@@ -10,6 +10,7 @@ import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 
 import { RBAC_METADATA_KEY } from "../../../../platform/rbac/decorators/rbac-metadata.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
+import type { LegalDiscoveryBackfillService } from "../../application/services/legal-discovery-backfill.service.js";
 import type { LegalDiscoveryIngestionService } from "../../application/services/legal-discovery-ingestion.service.js";
 import type { LegalDiscoveryReviewService } from "../../application/services/legal-discovery-review.service.js";
 import { LegalDiscoveryAdminController } from "./legal-discovery-admin.controller.js";
@@ -41,11 +42,17 @@ function build() {
   const ingestion = {
     listJobStates: jest.fn<AsyncFn>().mockResolvedValue({ items: [] }),
   };
+  const backfill = {
+    isEnabled: jest.fn<() => boolean>().mockReturnValue(true),
+    start: jest.fn<AsyncFn>().mockResolvedValue({ runState: "RUNNING" }),
+    stop: jest.fn<AsyncFn>().mockResolvedValue({ runState: "STOPPED" }),
+  };
   const controller = new LegalDiscoveryAdminController(
     review as unknown as LegalDiscoveryReviewService,
     ingestion as unknown as LegalDiscoveryIngestionService,
+    backfill as unknown as LegalDiscoveryBackfillService,
   );
-  return { controller, review, ingestion };
+  return { controller, review, ingestion, backfill };
 }
 
 describe("LegalDiscoveryAdminController", () => {
@@ -82,13 +89,22 @@ describe("LegalDiscoveryAdminController", () => {
         [RequestMethod.GET, "alerts"],
         [RequestMethod.POST, "alerts/:id/acknowledge"],
         [RequestMethod.GET, "sources/status"],
+        [RequestMethod.POST, "backfill/start"],
+        [RequestMethod.POST, "backfill/stop"],
       ]),
     );
-    expect(routes).toHaveLength(7);
+    expect(routes).toHaveLength(9);
   });
 
   it("answers decisions with 200 rather than 201", () => {
-    for (const name of ["approve", "dismiss", "promote", "acknowledge"]) {
+    for (const name of [
+      "approve",
+      "dismiss",
+      "promote",
+      "acknowledge",
+      "startBackfill",
+      "stopBackfill",
+    ]) {
       expect(Reflect.getMetadata(HTTP_CODE_METADATA, route(name))).toBe(
         HttpStatus.OK,
       );
@@ -135,7 +151,7 @@ describe("LegalDiscoveryAdminController", () => {
   });
 
   it("lists alerts and source status in the success envelope", async () => {
-    const { controller, review, ingestion } = build();
+    const { controller, review, ingestion, backfill } = build();
     const query = { status: undefined, limit: 50, cursor: undefined };
     expect(await controller.alerts(query)).toEqual({
       ok: true,
@@ -144,8 +160,29 @@ describe("LegalDiscoveryAdminController", () => {
     expect(review.listAlerts).toHaveBeenCalledWith(query);
     expect(await controller.sourceStatus()).toEqual({
       ok: true,
-      data: { items: [] },
+      data: { items: [], backfillEnabled: true },
     });
-    expect(ingestion.listJobStates).toHaveBeenCalled();
+    expect(backfill.isEnabled).toHaveBeenCalled();
+    expect(ingestion.listJobStates).toHaveBeenCalledWith({
+      includeBackfill: true,
+    });
   });
+
+  it.each([
+    ["startBackfill", "start", "RUNNING"],
+    ["stopBackfill", "stop", "STOPPED"],
+  ] as const)(
+    "%s passes the admin and correlation id and returns the job state",
+    async (method, serviceMethod, runState) => {
+      const { controller, backfill } = build();
+      expect(await controller[method](req)).toEqual({
+        ok: true,
+        data: { runState },
+      });
+      expect(backfill[serviceMethod]).toHaveBeenCalledWith({
+        actorId: "admin-1",
+        correlationId: "corr-1",
+      });
+    },
+  );
 });

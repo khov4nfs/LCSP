@@ -27,6 +27,7 @@ import { ZodValidationPipe } from "../../../../platform/http/pipes/zod-validatio
 import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles.decorator.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
+import { LegalDiscoveryBackfillService } from "../../application/services/legal-discovery-backfill.service.js";
 import { LegalDiscoveryIngestionService } from "../../application/services/legal-discovery-ingestion.service.js";
 import { LegalDiscoveryReviewService } from "../../application/services/legal-discovery-review.service.js";
 
@@ -51,6 +52,7 @@ export class LegalDiscoveryAdminController {
   constructor(
     private readonly review: LegalDiscoveryReviewService,
     private readonly ingestion: LegalDiscoveryIngestionService,
+    private readonly backfill: LegalDiscoveryBackfillService,
   ) {}
 
   /** Candidates found by discovery, newest first, optionally by status. */
@@ -126,6 +128,36 @@ export class LegalDiscoveryAdminController {
   /** Cursor and health of each discovery job per source. */
   @Get("sources/status")
   async sourceStatus() {
-    return resultEnvelope(await this.ingestion.listJobStates());
+    const backfillEnabled = this.backfill.isEnabled();
+    return resultEnvelope({
+      ...(await this.ingestion.listJobStates({
+        includeBackfill: backfillEnabled,
+      })),
+      backfillEnabled,
+    });
+  }
+
+  /** Start, resume or restart the one-time VBPL backfill scan (only when the deployment enables it). */
+  @Post("backfill/start")
+  @HttpCode(HttpStatus.OK)
+  async startBackfill(@Req() req: AuthenticatedRequest) {
+    return resultEnvelope(
+      await this.backfill.start({
+        actorId: req.rbacContext.userId,
+        correlationId: req.correlationId || randomUUID(),
+      }),
+    );
+  }
+
+  /** Stop the VBPL backfill scan; its place is kept. */
+  @Post("backfill/stop")
+  @HttpCode(HttpStatus.OK)
+  async stopBackfill(@Req() req: AuthenticatedRequest) {
+    return resultEnvelope(
+      await this.backfill.stop({
+        actorId: req.rbacContext.userId,
+        correlationId: req.correlationId || randomUUID(),
+      }),
+    );
   }
 }

@@ -16,6 +16,7 @@ import {
   type LegalSourceLifecycleStatus,
 } from "@lcsp/contracts/legal-source";
 import { toPrismaCandidateStatus } from "../../infrastructure/discovery-status.mapper.js";
+import { LegalDiscoveryBackfillService } from "./legal-discovery-backfill.service.js";
 import { LegalDiscoveryIngestionService } from "./legal-discovery-ingestion.service.js";
 
 const databaseUrl = new URL(
@@ -58,7 +59,16 @@ const keyOf = (number: string) =>
   () => {
     const prisma = new PrismaService();
     const audit = new AuditWriterService(prisma);
-    const service = new LegalDiscoveryIngestionService(prisma, audit);
+    const service = new LegalDiscoveryIngestionService(
+      prisma,
+      audit,
+      new LegalDiscoveryBackfillService(
+        prisma,
+        audit,
+        { enqueue: () => Promise.resolve("unused") } as never,
+        { get: () => ({ vbplBackfillEnabled: false }) } as never,
+      ),
+    );
     const createdKeys: string[] = [];
     const versionIds: string[] = [];
 
@@ -86,7 +96,10 @@ const keyOf = (number: string) =>
         where: { id: { in: versionIds } },
       });
       versionIds.length = 0;
-      await prisma.legalDiscoveryJobState.deleteMany({});
+      // The backfill spec owns its BACKFILL rows and runs in parallel with this one.
+      await prisma.legalDiscoveryJobState.deleteMany({
+        where: { jobKind: { not: "BACKFILL" } },
+      });
     });
 
     const track = (number: string) => {
@@ -335,9 +348,13 @@ const keyOf = (number: string) =>
     });
 
     it("rolls back candidates and cursor when the audit write fails", async () => {
-      const failing = new LegalDiscoveryIngestionService(prisma, {
-        writeInTx: () => Promise.reject(new Error("audit unavailable")),
-      } as unknown as AuditWriterService);
+      const failing = new LegalDiscoveryIngestionService(
+        prisma,
+        {
+          writeInTx: () => Promise.reject(new Error("audit unavailable")),
+        } as unknown as AuditWriterService,
+        {} as never,
+      );
       const number = uniqueNumber();
       const key = track(number);
       await expect(

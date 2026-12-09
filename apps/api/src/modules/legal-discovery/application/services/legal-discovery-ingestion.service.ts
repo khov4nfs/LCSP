@@ -7,9 +7,11 @@ import { AUDIT_DECISIONS, AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
 import {
   LEGAL_DISCOVERY_CANDIDATE_STATUSES,
   LEGAL_DISCOVERY_EFFECT_STATES,
+  LEGAL_DISCOVERY_JOB_KINDS,
   LEGAL_DISCOVERY_SOURCES,
   LEGAL_DISCOVERY_SYSTEM_ACTOR,
   backfillProgressSchema,
+  type BackfillBatchProgress,
   type JobState,
   type LegalDiscoveryEffectState,
   type LegalDiscoveryJobKind,
@@ -27,6 +29,7 @@ import {
   isCandidatePresentInLibrary,
 } from "../../domain/legal-document-number.js";
 import { classifyEffectStatus } from "../../domain/effect-state.js";
+import { LegalDiscoveryBackfillService } from "./legal-discovery-backfill.service.js";
 import { LEGAL_DISCOVERY_JOB_DEFINITIONS } from "../../config/legal-discovery-jobs.config.js";
 import {
   fromPrismaJobKind,
@@ -60,6 +63,7 @@ export class LegalDiscoveryIngestionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditWriterService,
+    private readonly backfill: LegalDiscoveryBackfillService,
   ) {}
 
   /**
@@ -96,9 +100,22 @@ export class LegalDiscoveryIngestionService {
     jobKind: LegalDiscoveryJobKind;
     candidates: readonly RawCandidate[];
     nextCursor: string | null;
+    progress?: BackfillBatchProgress;
+    finished?: boolean;
     correlationId: string;
   }): Promise<{ created: number; merged: number; skipped: number }> {
     return this.prisma.$transaction(async (tx) => {
+      const isBackfill = input.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill;
+      const previous = isBackfill
+        ? await tx.legalDiscoveryJobState.findUnique({
+            where: {
+              source_jobKind: {
+                source: toPrismaSource(input.source),
+                jobKind: toPrismaJobKind(input.jobKind),
+              },
+            },
+          })
+        : null;
       const library = await tx.legalSourceDocument.findMany({
         select: { title: true, documentId: true, sourceUrl: true },
       });
@@ -121,6 +138,15 @@ export class LegalDiscoveryIngestionService {
         // A page that found nothing new keeps the existing cursor.
         update: { cursor: input.nextCursor ?? undefined, lastSuccessAt: now },
       });
+      if (isBackfill)
+        await this.backfill.afterPage(tx, {
+          previousCursor: previous?.cursor ?? null,
+          nextCursor: input.nextCursor,
+          finished: input.finished ?? false,
+          progress: input.progress,
+          created: counts.created,
+          correlationId: input.correlationId,
+        });
       await this.audit.writeInTx(
         {
           eventType: AUDIT_EVENT_TYPES.legalDiscoveryPageRecorded,
@@ -302,6 +328,8 @@ export class LegalDiscoveryIngestionService {
       },
       update: { lastFailureAt: now, lastFailureCode: input.failureCode },
     });
+    if (input.jobKind === LEGAL_DISCOVERY_JOB_KINDS.backfill)
+      await this.backfill.haltAfterFailure();
   }
 
   /**
@@ -371,6 +399,8 @@ export class LegalDiscoveryIngestionService {
    * - Every job the source can perform appears, with an empty state when it never ran; a job the source cannot
    *   perform (see the job definitions) appears only once it has recorded a run or a failure, so the page never
    *   shows a job that cannot work as "not run yet".
+   * - The VBPL backfill (never scheduled, so not in the job definitions) is listed when the deployment enables it
+   *   or once it has a row.
    *
    * Execution flow:
    * 1. Read all job-state rows and keep each supported job plus every job that has a row, with empty states for
@@ -382,7 +412,9 @@ export class LegalDiscoveryIngestionService {
    * Side effects:
    * - Read-only: database reads only, no writes and no audit event.
    */
-  async listJobStates(): Promise<{ items: JobState[] }> {
+  async listJobStates(
+    options: { includeBackfill?: boolean } = {},
+  ): Promise<{ items: JobState[] }> {
     const rows = await this.prisma.legalDiscoveryJobState.findMany();
     const items: JobState[] = [];
     for (const definition of LEGAL_DISCOVERY_JOB_DEFINITIONS) {
@@ -396,6 +428,18 @@ export class LegalDiscoveryIngestionService {
         toJobState(definition.source, definition.jobKind, row ?? null),
       );
     }
+    const backfillRow = rows.find(
+      (r) =>
+        fromPrismaJobKind(r.jobKind) === LEGAL_DISCOVERY_JOB_KINDS.backfill,
+    );
+    if (backfillRow || options.includeBackfill)
+      items.push(
+        toJobState(
+          LEGAL_DISCOVERY_SOURCES.vbpl,
+          LEGAL_DISCOVERY_JOB_KINDS.backfill,
+          backfillRow ?? null,
+        ),
+      );
     return { items };
   }
 

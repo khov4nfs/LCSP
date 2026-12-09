@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { OutboxModule } from "../../platform/outbox/outbox.module.js";
 import { LegalSourceModule } from "../legal-source/legal-source.module.js";
+import { LegalDiscoveryBackfillService } from "./application/services/legal-discovery-backfill.service.js";
 import { LegalDiscoveryIngestionService } from "./application/services/legal-discovery-ingestion.service.js";
 import { LegalDiscoveryReviewService } from "./application/services/legal-discovery-review.service.js";
 import { LegalDocumentObservationService } from "./application/services/legal-document-observation.service.js";
@@ -14,6 +15,7 @@ import { LegalDiscoveryWorkerController } from "./presentation/http/legal-discov
   imports: [LegalSourceModule, OutboxModule],
   controllers: [LegalDiscoveryWorkerController, LegalDiscoveryAdminController],
   providers: [
+    LegalDiscoveryBackfillService,
     LegalDiscoveryIngestionService,
     LegalDiscoveryReviewService,
     LegalDocumentObservationService,

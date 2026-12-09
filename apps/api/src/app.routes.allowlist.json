@@ -166,6 +166,8 @@
   "POST /admin/compliance-rule-sets/preparations/:preparationRunId/retries",
   "POST /admin/compliance-rule-sets/prepare",
   "POST /admin/legal-discovery/alerts/:id/acknowledge",
+  "POST /admin/legal-discovery/backfill/start",
+  "POST /admin/legal-discovery/backfill/stop",
   "POST /admin/legal-discovery/candidates/:id/approve",
   "POST /admin/legal-discovery/candidates/:id/dismiss",
   "POST /admin/legal-discovery/candidates/:id/promote",
