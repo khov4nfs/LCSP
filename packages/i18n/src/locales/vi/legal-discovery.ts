@@ -9,9 +9,11 @@ export const viLegalDiscovery: LegalDiscoveryMessages = {
     "Các văn bản mới trên Công báo đang chờ bạn quyết định. Không có gì được thêm vào thư viện cho đến khi bạn duyệt, và việc duyệt không bao giờ kích hoạt một phiên bản.",
   tabs: { candidates: "Văn bản mới", alerts: "Cần cập nhật" },
   filters: {
-    statusLabel: "Hiển thị",
+    // Visible labels distinguish the two selectors and name the reset action.
+    statusLabel: "Trạng thái",
     sourceLabel: "Nguồn",
     allSources: "Tất cả nguồn",
+    reset: "Đặt lại bộ lọc",
   },
   backfill: {
     title: "Nạp các luật hiện có từ cơ sở dữ liệu quốc gia",

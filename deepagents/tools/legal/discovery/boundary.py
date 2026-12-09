@@ -11,6 +11,7 @@ from structlog import get_logger
 from tools.common.capabilities.agent_runtime.boundary import AgentBoundaryBase, NonRetryableAgentBoundaryError
 from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.legal.discovery.adapters.base import LegalSourceAdapter
+from tools.legal.discovery.adapters.congbao import CongBaoAdapter
 from tools.legal.discovery.factory import SOURCE_SETTINGS, SOURCE_VBPL, build_adapter
 from tools.legal.discovery.http_client import SourceError, SourceRejectedError, SourceUnavailableError
 from tools.legal.discovery.models import RawCandidate
@@ -148,17 +149,18 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         Business rules:
         - Every candidate is scored; those below the threshold are still posted (flagged) so tuning is possible.
         - Candidates and the next cursor travel in one request so the cursor cannot move past unsaved work.
+        - The selected Gazette baseline runs until its own completion is recorded, even when RSS already has a cursor.
 
         Execution flow:
         1. Read the stored cursor for the job.
         2. Ask the adapter for newer documents and score them.
-        3. Post the page and return its counts.
+        3. Save the RSS page, then verify and submit the baseline if the API reports it is pending.
 
         Failure cases:
-        - Source errors propagate to `handle`, which records the failure and leaves the cursor unchanged.
+        - RSS errors leave its cursor unchanged. Baseline errors leave its marker pending and retain the saved RSS page.
 
         Side effects:
-        - One API read and one API write; read-only requests to the source.
+        - Updates RSS state and, when needed, submits a second page with the baseline and its completion marker.
         """
         state = self._api.get_discovery_job_state(source, JOB_DISCOVER)
         cursor = state.get("cursor") if isinstance(state, dict) else None
@@ -171,6 +173,19 @@ class LegalDiscoveryBoundary(AgentBoundaryBase):
         }
         saved = self._api.post_discovery_page(payload)
         logger.info("LEGAL_DISCOVERY_PAGE_POSTED", source=source, count=len(payload["candidates"]), correlationId=correlation_id)
+        # Only an API that exposes the marker can acknowledge the baseline durably during rolling upgrades.
+        if isinstance(adapter, CongBaoAdapter) and isinstance(state, dict) and "bootstrapCompletedAt" in state and state["bootstrapCompletedAt"] is None:
+            baseline = adapter.discover_baseline()
+            candidates = self._postable_candidates(baseline, correlation_id)
+            if not candidates or len(candidates) != len(baseline):
+                raise SourceRejectedError("CONGBAO_BASELINE_CANDIDATE_INVALID")
+            self._api.post_discovery_page({
+                "source": source,
+                "jobKind": JOB_DISCOVER,
+                "candidates": [{**candidate, "passedFilter": True} for candidate in candidates],
+                "nextCursor": None,
+                "bootstrapCompleted": True,
+            })
         return {"status": STATUS_COMPLETED, "source": source, "jobKind": JOB_DISCOVER, "candidates": len(payload["candidates"]), "saved": saved}
 
     def _postable_candidates(self, candidates: tuple[RawCandidate, ...], correlation_id: str) -> list[dict[str, Any]]:

@@ -1,3 +1,8 @@
+import type {
+  LegalDiscoveryCandidateStatus,
+  LegalDiscoverySource,
+} from "@lcsp/contracts/legal-discovery";
+
 /** The decisions an administrator can take on a candidate; which ones apply depends on its status. */
 export const CANDIDATE_ACTIONS_KINDS = {
   approve: "APPROVE",
@@ -30,3 +35,12 @@ export type ApprovalOutcome =
 
 export type CandidateActionKind =
   (typeof CANDIDATE_ACTIONS_KINDS)[keyof typeof CANDIDATE_ACTIONS_KINDS];
+
+/** The page owns the query and the filter bar reports only selection changes. */
+export type CandidateFiltersProps = {
+  status: LegalDiscoveryCandidateStatus;
+  source: LegalDiscoverySource | null;
+  onStatusChange: (status: LegalDiscoveryCandidateStatus) => void;
+  onSourceChange: (source: LegalDiscoverySource | null) => void;
+  onReset: () => void;
+};

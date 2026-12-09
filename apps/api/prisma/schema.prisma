@@ -3520,6 +3520,8 @@ model LegalDiscoveryJobState {
   lastSuccessAt   DateTime?
   lastFailureAt   DateTime?
   lastFailureCode String?
+  /// Gazette baseline progress is independent of the rolling RSS date cursor.
+  bootstrapCompletedAt DateTime?
   /// Backfill only: whether the run is being chained, and when the current run began and last made progress.
   runState        LegalDiscoveryRunState?
   runStartedAt    DateTime?

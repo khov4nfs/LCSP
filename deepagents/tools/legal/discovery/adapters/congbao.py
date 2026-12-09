@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import html
+import json
 import re
+from datetime import datetime
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from xml.etree.ElementTree import ParseError
 
 from defusedxml import ElementTree
@@ -13,12 +16,15 @@ from structlog import get_logger
 
 from tools.legal.discovery.http_client import PoliteHttpClient, SourceError, SourceRejectedError
 from tools.legal.discovery.models import DiscoveryPage, RawCandidate, UpdateObservation
+from tools.legal.discovery.relevance import normalize_text
 
 logger = get_logger(__name__)
 
 CONGBAO_HOST = "congbao.chinhphu.vn"
 RSS_URL = f"https://{CONGBAO_HOST}/cac-van-ban-moi-ban-hanh.rss"
 SOURCE = "CONG_BAO"
+# Use the same pinned references as the checked-in PDFs to avoid a second list drifting.
+BASELINE_MANIFEST = Path(__file__).resolve().parents[4] / "evals" / "corpora" / "vn-cong-bao-v1" / "manifest.json"
 
 _ITEM_URL = re.compile(r"/van-ban/(?P<slug>.+)-(?P<id>\d+)(?:/\d+)?\.htm$")
 _TYPED_SLUG = re.compile(r"^(?P<type>[a-z-]+?)-so-(?P<number>.+)$")
@@ -45,6 +51,74 @@ class CongBaoAdapter:
     def __init__(self, client: PoliteHttpClient, *, rss_url: str = RSS_URL) -> None:
         self._client = client
         self._rss_url = rss_url
+
+    def discover_baseline(self) -> tuple[RawCandidate, ...]:
+        """Business purpose: Recover the selected baseline laws even after they leave the Gazette feed.
+
+        Business rules:
+        - The pinned manifest selects the documents; the Gazette confirms the number and supplies review metadata.
+        - A different number or missing official title fails the batch so an incomplete baseline is never marked done.
+
+        Execution flow:
+        1. Read the baseline references from the corpus manifest.
+        2. Read and verify each reference using the same bounded Gazette client as RSS.
+
+        Failure cases:
+        - Reject an invalid manifest or mismatched detail page; propagate source outages for a later retry.
+
+        Side effects:
+        - Reads the local manifest and the official detail pages; does not download PDFs or change the library.
+        """
+        try:
+            documents = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))["documents"]
+            references = tuple((doc["number"], doc["sourcePage"]) for doc in documents)
+            if not references or any(not isinstance(number, str) or not isinstance(url, str) for number, url in references):
+                raise ValueError("missing or invalid Gazette references")
+        except (OSError, KeyError, TypeError, ValueError) as exc:
+            raise SourceRejectedError("CONGBAO_BASELINE_MANIFEST_INVALID") from exc
+
+        return tuple(self._verify_baseline_document(number, url) for number, url in references)
+
+    def _verify_baseline_document(self, expected_number: str, url: str) -> RawCandidate:
+        """Business purpose: Use the Gazette's own metadata for a selected document in the review queue.
+
+        Business rules:
+        - The detail page must assert the selected number. Diacritics and number separators may differ.
+        - The Gazette document ID also identifies the same document when it arrives through RSS.
+
+        Execution flow:
+        1. Validate the document URL and load its Gazette properties.
+        2. Compare its number to the manifest and map the type, title, issuer and dates.
+
+        Failure cases:
+        - Reject an invalid URL, missing properties, invalid dates or a number mismatch.
+
+        Side effects:
+        - One bounded HTTPS read from the Gazette; no writes.
+        """
+        link = _ITEM_URL.search(url)
+        if link is None:
+            raise SourceRejectedError("CONGBAO_BASELINE_URL_INVALID", expected_number)
+        page = self._client.get(url, expected_content_types=("html",))
+        text = _page_text(page.decode("utf-8", errors="replace"))
+        properties = re.search(
+            r"Loại văn bản (.+?) Số, ký hiệu (\S+) Cơ quan ban hành (.+?) "
+            r"Ngày ban hành (\S+) Trích yếu (.+?) Người ký ",
+            text,
+        )
+        if properties is None:
+            raise SourceRejectedError("CONGBAO_BASELINE_DETAIL_INVALID", expected_number)
+        kind, number, issuer, issued, title = properties.groups()
+        # The manifest uses hyphens and the page uses the signed document's slash-separated number.
+        if re.sub(r"[^a-z0-9]", "", normalize_text(number)) != re.sub(r"[^a-z0-9]", "", normalize_text(expected_number)):
+            raise SourceRejectedError("CONGBAO_BASELINE_NUMBER_MISMATCH", expected_number)
+        effective = re.search(r"Ngày hiệu lực (\d{2}/\d{2}/\d{4})", text[properties.end():])
+        try:
+            issued_date = datetime.strptime(issued, "%d/%m/%Y").date().isoformat()
+            effective_date = datetime.strptime(effective.group(1), "%d/%m/%Y").date().isoformat() if effective else None
+        except ValueError as exc:
+            raise SourceRejectedError("CONGBAO_BASELINE_DETAIL_INVALID", expected_number) from exc
+        return RawCandidate(SOURCE, link.group("id"), number, title, kind, issuer, issued_date, effective_date, url)
 
     def discover(self, cursor: str | None) -> DiscoveryPage:
         """Business purpose: Find documents the Công báo has newly published so an administrator can consider

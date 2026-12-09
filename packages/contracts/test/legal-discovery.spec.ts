@@ -38,6 +38,34 @@ const candidate = {
 const SCREAMING_SNAKE = /^[A-Z][A-Z0-9_]*$/;
 
 describe("legal discovery contract", () => {
+  it("only acknowledges a nonempty Gazette baseline page without an RSS cursor", () => {
+    // The completion flag and review candidates must travel together.
+    const baseline = {
+      source: LEGAL_DISCOVERY_SOURCES.congBao,
+      jobKind: LEGAL_DISCOVERY_JOB_KINDS.discover,
+      candidates: [candidate],
+      nextCursor: null,
+      bootstrapCompleted: true,
+    };
+    expect(discoveryPageRequestSchema.safeParse(baseline).success).toBe(true);
+    expect(
+      discoveryPageRequestSchema.safeParse({ ...baseline, candidates: [] })
+        .success,
+    ).toBe(false);
+    expect(
+      discoveryPageRequestSchema.safeParse({
+        ...baseline,
+        nextCursor: "2026-12-01",
+      }).success,
+    ).toBe(false);
+    expect(
+      discoveryPageRequestSchema.safeParse({
+        ...baseline,
+        candidates: [{ ...candidate, passedFilter: false }],
+      }).success,
+    ).toBe(false);
+  });
+
   it("accepts a candidate with a null documentNumber", () => {
     expect(
       rawCandidateSchema.safeParse({ ...candidate, documentNumber: null })
@@ -202,10 +230,12 @@ describe("legal discovery contract", () => {
     };
     expect(discoveryPageRequestSchema.parse(base).fromCursor).toBeUndefined();
     expect(
-      discoveryPageRequestSchema.parse({ ...base, fromCursor: null }).fromCursor,
+      discoveryPageRequestSchema.parse({ ...base, fromCursor: null })
+        .fromCursor,
     ).toBeNull();
     expect(
-      discoveryPageRequestSchema.parse({ ...base, fromCursor: "1:0" }).fromCursor,
+      discoveryPageRequestSchema.parse({ ...base, fromCursor: "1:0" })
+        .fromCursor,
     ).toBe("1:0");
     expect(
       jobStateSchema.parse({
