@@ -11,9 +11,7 @@ import {
   type AmendmentRelationShape,
 } from "./amendment-operation-extractor.js";
 
-const phraseAmendment = (
-  evidenceText: string,
-): AmendmentRelationShape => ({
+const phraseAmendment = (evidenceText: string): AmendmentRelationShape => ({
   kind: K.AMENDS,
   granularity: G.PHRASE,
   targetIsDocument: false,

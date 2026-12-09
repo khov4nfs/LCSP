@@ -76,7 +76,8 @@ export class LegalDiscoveryReferenceService {
       select: { title: true, documentId: true, sourceUrl: true },
     });
     const wanted = [...ranked].filter(
-      ([key]) => !isCandidatePresentInLibrary({ candidateKey: key, urls: [] }, library),
+      ([key]) =>
+        !isCandidatePresentInLibrary({ candidateKey: key, urls: [] }, library),
     );
     const result: ReferenceSurfaceResult = {
       referenced: wanted.length,
@@ -87,7 +88,12 @@ export class LegalDiscoveryReferenceService {
     if (wanted.length === 0) return result;
     const candidates = await this.prisma.legalDiscoveryCandidate.findMany({
       where: { candidateKey: { in: wanted.map(([key]) => key) } },
-      select: { id: true, candidateKey: true, status: true, matchedReasons: true },
+      select: {
+        id: true,
+        candidateKey: true,
+        status: true,
+        matchedReasons: true,
+      },
     });
     const byKey = new Map(candidates.map((row) => [row.candidateKey, row]));
     for (const [key, priority] of wanted) {
@@ -120,7 +126,10 @@ export class LegalDiscoveryReferenceService {
           resourceId: row.id,
           decision: AUDIT_DECISIONS.allow,
           correlationId,
-          payload: { candidateKey: key, reason: LEGAL_DISCOVERY_REFERENCE_REASON },
+          payload: {
+            candidateKey: key,
+            reason: LEGAL_DISCOVERY_REFERENCE_REASON,
+          },
         });
       } else {
         result.annotated += 1;
@@ -155,17 +164,21 @@ export class LegalDiscoveryReferenceService {
   private async rankUnresolvedReferences(): Promise<
     Map<string, LegalDiscoveryReferencePriority>
   > {
-    const materializations = await this.prisma.legalDocumentMaterialization.findMany({
-      where: {
-        legalSourceVersion: {
-          status: {
-            in: [LegalSourceLifecycleStatus.DRAFT, LegalSourceLifecycleStatus.ACTIVE],
+    const materializations =
+      await this.prisma.legalDocumentMaterialization.findMany({
+        where: {
+          legalSourceVersion: {
+            status: {
+              in: [
+                LegalSourceLifecycleStatus.DRAFT,
+                LegalSourceLifecycleStatus.ACTIVE,
+              ],
+            },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, legalSourceVersionId: true },
-    });
+        orderBy: { createdAt: "desc" },
+        select: { id: true, legalSourceVersionId: true },
+      });
     const newest = new Map<string, string>();
     for (const row of materializations)
       if (!newest.has(row.legalSourceVersionId))
@@ -173,11 +186,16 @@ export class LegalDiscoveryReferenceService {
     const ranked = new Map<string, LegalDiscoveryReferencePriority>();
     if (newest.size === 0) return ranked;
     const relations = await this.prisma.legalDocumentRelation.findMany({
-      where: { materializationId: { in: [...newest.values()] }, toDocumentId: null },
+      where: {
+        materializationId: { in: [...newest.values()] },
+        toDocumentId: null,
+      },
       select: { kind: true, targetText: true },
     });
     for (const relation of relations) {
-      const priority = referencePriorityOf(fromPrismaLegalRelationKind(relation.kind));
+      const priority = referencePriorityOf(
+        fromPrismaLegalRelationKind(relation.kind),
+      );
       if (priority === P.NONE) continue;
       for (const key of referencedCandidateKeys(relation.targetText))
         if (ranked.get(key) !== P.HIGH) ranked.set(key, priority);

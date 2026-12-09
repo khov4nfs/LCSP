@@ -6,7 +6,10 @@ const build = (enabled: boolean, surface: () => Promise<unknown>) => {
   const references = { surfaceReferencedCandidates: jest.fn(surface) };
   const config = { get: jest.fn(() => ({ enabled })) };
   return {
-    runner: new LegalDiscoveryReferenceRunner(references as never, config as never),
+    runner: new LegalDiscoveryReferenceRunner(
+      references as never,
+      config as never,
+    ),
     references,
   };
 };

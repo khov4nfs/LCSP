@@ -55,7 +55,11 @@ describe("resolveEffectiveProvisions", () => {
         effectiveContent: "Nghĩa vụ lưu trữ nhật ký trong 60 ngày.",
         removed: false,
         provenance: [
-          { relationId: "rel-1", sourceNodeId: "lawB-a1", operation: O.REPLACE_TEXT },
+          {
+            relationId: "rel-1",
+            sourceNodeId: "lawB-a1",
+            operation: O.REPLACE_TEXT,
+          },
         ],
       },
     ]);
@@ -156,19 +160,43 @@ describe("resolveEffectiveProvisions", () => {
   it("finds the old wording across a PDF line break and treats regex characters literally", () => {
     const result = resolveEffectiveProvisions(
       [
-        { nodeId: "x", documentId: "law-a", content: "Lưu trữ trong 30\nngày (tối đa)." },
+        {
+          nodeId: "x",
+          documentId: "law-a",
+          content: "Lưu trữ trong 30\nngày (tối đa).",
+        },
       ],
-      [op({ targetNodeId: "x", oldText: "30 ngày (tối đa)", newText: "60 ngày" })],
+      [
+        op({
+          targetNodeId: "x",
+          oldText: "30 ngày (tối đa)",
+          newText: "60 ngày",
+        }),
+      ],
       NOW,
     );
 
-    expect(result.provisions[0].effectiveContent).toBe("Lưu trữ trong 60 ngày.");
+    expect(result.provisions[0].effectiveContent).toBe(
+      "Lưu trữ trong 60 ngày.",
+    );
   });
 
   it("deleting a phrase leaves single spacing", () => {
     const result = resolveEffectiveProvisions(
-      [{ nodeId: "x", documentId: "law-a", content: "Bảo vệ an toàn thông tin mạng, an ninh mạng." }],
-      [op({ targetNodeId: "x", oldText: "an toàn thông tin mạng,", newText: "" })],
+      [
+        {
+          nodeId: "x",
+          documentId: "law-a",
+          content: "Bảo vệ an toàn thông tin mạng, an ninh mạng.",
+        },
+      ],
+      [
+        op({
+          targetNodeId: "x",
+          oldText: "an toàn thông tin mạng,",
+          newText: "",
+        }),
+      ],
       NOW,
     );
 
@@ -212,14 +240,41 @@ describe("resolveEffectiveProvisions", () => {
 
   it("removing a provision also removes the provisions beneath it", () => {
     const tree: ProvisionSource[] = [
-      { nodeId: "art", documentId: "law-a", parentNodeId: null, content: "Điều 10" },
-      { nodeId: "k1", documentId: "law-a", parentNodeId: "art", content: "Khoản 1" },
-      { nodeId: "p1", documentId: "law-a", parentNodeId: "k1", content: "Điểm a" },
-      { nodeId: "other", documentId: "law-a", parentNodeId: null, content: "Điều 11" },
+      {
+        nodeId: "art",
+        documentId: "law-a",
+        parentNodeId: null,
+        content: "Điều 10",
+      },
+      {
+        nodeId: "k1",
+        documentId: "law-a",
+        parentNodeId: "art",
+        content: "Khoản 1",
+      },
+      {
+        nodeId: "p1",
+        documentId: "law-a",
+        parentNodeId: "k1",
+        content: "Điểm a",
+      },
+      {
+        nodeId: "other",
+        documentId: "law-a",
+        parentNodeId: null,
+        content: "Điều 11",
+      },
     ];
     const result = resolveEffectiveProvisions(
       tree,
-      [op({ operation: O.REMOVE_PROVISION, targetNodeId: "art", oldText: null, newText: null })],
+      [
+        op({
+          operation: O.REMOVE_PROVISION,
+          targetNodeId: "art",
+          oldText: null,
+          newText: null,
+        }),
+      ],
       NOW,
     );
 

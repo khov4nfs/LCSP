@@ -33,14 +33,22 @@ function build(input: {
     legalSourceDocument: { findMany: jest.fn(async () => input.library ?? []) },
     legalDiscoveryCandidate: {
       findMany: jest.fn(async () => input.candidates),
-      updateMany: jest.fn(async (args: { where: { id: string }; data: Record<string, unknown> }) => {
-        updates.push({ id: args.where.id, data: args.data });
-        return { count: 1 };
-      }),
+      updateMany: jest.fn(
+        async (args: {
+          where: { id: string };
+          data: Record<string, unknown>;
+        }) => {
+          updates.push({ id: args.where.id, data: args.data });
+          return { count: 1 };
+        },
+      ),
     },
   };
   const audit = { write: jest.fn(async () => undefined) };
-  const service = new LegalDiscoveryReferenceService(prisma as never, audit as never);
+  const service = new LegalDiscoveryReferenceService(
+    prisma as never,
+    audit as never,
+  );
   return { service, prisma, audit, updates };
 }
 
@@ -55,7 +63,10 @@ const amends = { kind: K.AMENDS, targetText: "Nghị định số 134/2025/NĐ-C
 
 describe("LegalDiscoveryReferenceService", () => {
   it("brings a filtered-out candidate into review when a library document amends it", async () => {
-    const { service, updates, audit } = build({ relations: [amends], candidates: [candidate()] });
+    const { service, updates, audit } = build({
+      relations: [amends],
+      candidates: [candidate()],
+    });
 
     const result = await service.surfaceReferencedCandidates("corr-1");
 
@@ -75,7 +86,9 @@ describe("LegalDiscoveryReferenceService", () => {
   it("only labels a candidate that is already waiting for review", async () => {
     const { service, updates } = build({
       relations: [amends],
-      candidates: [candidate({ status: toPrismaCandidateStatus(STATUS.pendingReview) })],
+      candidates: [
+        candidate({ status: toPrismaCandidateStatus(STATUS.pendingReview) }),
+      ],
     });
 
     const result = await service.surfaceReferencedCandidates("corr-1");
@@ -98,7 +111,9 @@ describe("LegalDiscoveryReferenceService", () => {
 
   it("ignores a legal basis reference entirely", async () => {
     const { service, updates, prisma } = build({
-      relations: [{ kind: K.LEGAL_BASIS, targetText: "Nghị định số 134/2025/NĐ-CP" }],
+      relations: [
+        { kind: K.LEGAL_BASIS, targetText: "Nghị định số 134/2025/NĐ-CP" },
+      ],
       candidates: [candidate()],
     });
 
@@ -109,7 +124,12 @@ describe("LegalDiscoveryReferenceService", () => {
   });
 
   it("never reopens a dismissed, imported or failed candidate", async () => {
-    for (const status of [STATUS.dismissed, STATUS.imported, STATUS.importFailed, STATUS.approved]) {
+    for (const status of [
+      STATUS.dismissed,
+      STATUS.imported,
+      STATUS.importFailed,
+      STATUS.approved,
+    ]) {
       const { service, updates } = build({
         relations: [amends],
         candidates: [candidate({ status: toPrismaCandidateStatus(status) })],
@@ -126,7 +146,11 @@ describe("LegalDiscoveryReferenceService", () => {
       relations: [amends],
       candidates: [candidate()],
       library: [
-        { title: "Nghị định số 134/2025/NĐ-CP về dữ liệu", documentId: "nd-134", sourceUrl: "https://x/1" },
+        {
+          title: "Nghị định số 134/2025/NĐ-CP về dữ liệu",
+          documentId: "nd-134",
+          sourceUrl: "https://x/1",
+        },
       ],
     });
 
@@ -139,7 +163,10 @@ describe("LegalDiscoveryReferenceService", () => {
     const { service, updates } = build({
       relations: [amends],
       candidates: [
-        candidate({ status: toPrismaCandidateStatus(STATUS.pendingReview), matchedReasons: [REASON] }),
+        candidate({
+          status: toPrismaCandidateStatus(STATUS.pendingReview),
+          matchedReasons: [REASON],
+        }),
       ],
     });
 

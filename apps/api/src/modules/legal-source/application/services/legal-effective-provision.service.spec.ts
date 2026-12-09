@@ -13,8 +13,20 @@ import type { LegalRelationEffectsService } from "./legal-relation-effects.servi
 const NOW = new Date("2026-12-10T00:00:00.000Z");
 
 const NODES = [
-  { nodeId: "docA", documentId: "law-a", parentNodeId: null, nodeType: LegalDocumentNodeType.DOCUMENT, content: "Luật A" },
-  { nodeId: "a10k2", documentId: "law-a", parentNodeId: "docA", nodeType: LegalDocumentNodeType.CLAUSE, content: "Lưu trữ nhật ký trong 30 ngày." },
+  {
+    nodeId: "docA",
+    documentId: "law-a",
+    parentNodeId: null,
+    nodeType: LegalDocumentNodeType.DOCUMENT,
+    content: "Luật A",
+  },
+  {
+    nodeId: "a10k2",
+    documentId: "law-a",
+    parentNodeId: "docA",
+    nodeType: LegalDocumentNodeType.CLAUSE,
+    content: "Lưu trữ nhật ký trong 30 ngày.",
+  },
 ];
 
 function build(reviewState: string) {
@@ -35,7 +47,11 @@ function build(reviewState: string) {
     actingEffectiveDate: new Date("2026-03-01T00:00:00.000Z"),
   };
   const effects = {
-    evaluate: jest.fn(async () => ({ relations: [relation], plan: {}, states: new Map() })),
+    evaluate: jest.fn(async () => ({
+      relations: [relation],
+      plan: {},
+      states: new Map(),
+    })),
   } as unknown as LegalRelationEffectsService;
   const db = { legalDocumentNode: { findMany: jest.fn(async () => NODES) } };
   return {
@@ -44,7 +60,11 @@ function build(reviewState: string) {
   };
 }
 
-const input = { legalSourceVersionId: "v1", materializationId: "m1", evaluatedAt: NOW };
+const input = {
+  legalSourceVersionId: "v1",
+  materializationId: "m1",
+  evaluatedAt: NOW,
+};
 
 describe("LegalEffectiveProvisionService", () => {
   it("derives 60 days once an administrator has confirmed the amendment", async () => {

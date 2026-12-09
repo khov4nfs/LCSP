@@ -51,7 +51,10 @@ export class LegalDiscoveryReferenceRunner
       this.configService.get<LegalDiscoveryConfig>("legalDiscovery");
     if (!settings?.enabled) return;
     void this.tick();
-    this.timer = setInterval(() => void this.tick(), REFERENCE_SCAN_INTERVAL_MS);
+    this.timer = setInterval(
+      () => void this.tick(),
+      REFERENCE_SCAN_INTERVAL_MS,
+    );
     this.timer.unref();
   }
 
