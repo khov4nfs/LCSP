@@ -182,18 +182,26 @@ ${text}
  * - Pure: no I/O, persistence or network.
  */
 function neutralizeMarkup(markup: string): string {
-  return markup
-    .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/giu, "")
-    .replace(
-      /<(iframe|object|applet|frameset|frame)\b[\s\S]*?(?:<\/\1\s*>|$)/giu,
-      "",
-    )
-    .replace(
-      /<\/?(?:embed|iframe|object|applet|frameset|frame|base)\b[^>]*>/giu,
-      "",
-    )
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/giu, "")
-    .replace(/(?:java|vb)script\s*:/giu, "blocked:");
+  let previous: string;
+  let current = markup;
+
+  do {
+    previous = current;
+    current = current
+      .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/giu, "")
+      .replace(
+        /<(iframe|object|applet|frameset|frame)\b[\s\S]*?(?:<\/\1\s*>|$)/giu,
+        "",
+      )
+      .replace(
+        /<\/?(?:embed|iframe|object|applet|frameset|frame|base)\b[^>]*>/giu,
+        "",
+      )
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/giu, "")
+      .replace(/(?:java|vb)script\s*:/giu, "blocked:");
+  } while (current !== previous);
+
+  return current;
 }
 
 /**
