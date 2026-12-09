@@ -202,12 +202,12 @@ def verify_rule_decision_proposal(
     - Never returns AUTO_ACCEPT disposition when verification issues remain.
 
     Execution flow:
-    1. Validate evidence and confirmed-fact references, freshness, and excerpt hashes.
+    1. Validate evidence and confirmed-fact references, legal-context IDs against the rule's linked requirements, freshness, and excerpt hashes.
     2. Check criterion-level entailment, rationale consistency, and DEVELOPMENT_ONLY reachability rules.
     3. Verify bound SEARCH_COVERAGE and evaluate overall evidence sufficiency.
 
     Failure cases:
-    - Missing references, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
+    - Missing or mistyped references (a near-miss ID is answered with the closest accepted one), legal-context IDs outside the rule's linked requirements, stale commits, hash mismatches, or unsupported verdicts record structured issues and recovery_options.
 
     Side effects:
     - Read-only validation against supplied snapshots; the injected governed judge may perform a metered model call.
@@ -253,6 +253,31 @@ def verify_rule_decision_proposal(
     if missing_facts:
         issues.append(f"UNKNOWN_FACT_REFS:{','.join(missing_facts)}")
         repair_hints.append("Reference only accepted fact IDs from get_assessment_context_page or accept_case_fact.")
+        repair_hints.extend(
+            f"{fid} does not exist; the closest accepted fact ID is {close[0]}. "
+            "Copy it exactly as get_assessment_context_page returned it, in every reference that cites it."
+            for fid in missing_facts
+            if (close := get_close_matches(fid, list(fact_by_id), n=1, cutoff=0.8))
+        )
+
+    # legal_context_ids name the LegalRequirements linked to the rule (the IDs applicability_basis already uses), never
+    # provision locators. Checked here, before any judge call, so a wrong ID costs no metered call and no server round trip.
+    linked_requirement_ids = [
+        str(lr["legalRequirementId"])
+        for lr in (authoritative_rule_context or {}).get("legalRequirements") or []
+        if isinstance(lr, dict) and lr.get("legalRequirementId")
+    ]
+    unknown_legal_context = list(dict.fromkeys(
+        str(ref.get("legalContextId")) for ref in decision.get("legalContextRefs") or []
+        if linked_requirement_ids and ref.get("legalContextId") not in linked_requirement_ids
+    ))
+    if unknown_legal_context:
+        issues.append(f"UNKNOWN_LEGAL_CONTEXT:{','.join(unknown_legal_context)}")
+        repair_hints.append(
+            "legal_context_ids must be LegalRequirement IDs linked to this rule: the legalRequirementId values returned by "
+            "get_assessment_rule (the same IDs applicability_basis uses), never provision locators or article references. "
+            f"Valid IDs: {', '.join(linked_requirement_ids[:12])}."
+        )
 
     # Reused facts must remain accepted at this case revision, including facts
     # cited only by applicability conditions. Older accepted facts remain valid
