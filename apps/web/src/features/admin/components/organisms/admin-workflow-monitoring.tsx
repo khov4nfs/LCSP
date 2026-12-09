@@ -188,8 +188,9 @@ export function AdminWorkflowMonitoring({
                           >
                             {roleRunning}
                           </span>
+                          {/* Use canonical WORKFLOW_STATUSES constant so contract-literal audit enforces single source of truth. */}
                           <span className="text-xs text-muted-foreground">
-                            {label("RUNNING")}
+                            {label(WORKFLOW_STATUSES.running)}
                           </span>
                         </div>
                         <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
@@ -203,7 +204,7 @@ export function AdminWorkflowMonitoring({
                           ) : null}
                           {roleFailed > 0 ? (
                             <span className="text-destructive">
-                              · {roleFailed} {label("FAILED")}
+                              · {roleFailed} {label(WORKFLOW_STATUSES.failed)}
                             </span>
                           ) : null}
                         </div>
