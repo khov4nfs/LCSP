@@ -26,7 +26,7 @@ import { LEGAL_LIBRARY_VERSION_QUERY_KEYS } from "./legal-library-version-querie
 const BASE_PATH = "/api/admin/legal-discovery";
 const PAGE_SIZE = 50;
 
-export const LEGAL_DISCOVERY_QUERY_KEYS = {
+const LEGAL_DISCOVERY_QUERY_KEYS = {
   candidates: ["admin", "legal-discovery", "candidates"] as const,
   alerts: ["admin", "legal-discovery", "alerts"] as const,
   sources: ["admin", "legal-discovery", "sources"] as const,

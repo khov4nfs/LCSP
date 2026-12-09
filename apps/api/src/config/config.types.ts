@@ -81,7 +81,7 @@ export interface BillingReconciliationSweeperConfig {
 }
 
 /** One scheduled discovery job: whether the API enqueues it, and how often. */
-export interface LegalDiscoveryJobConfig {
+interface LegalDiscoveryJobConfig {
   enabled: boolean;
   intervalMs: number;
 }
