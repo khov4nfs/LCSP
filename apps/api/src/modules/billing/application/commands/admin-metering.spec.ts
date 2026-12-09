@@ -311,6 +311,7 @@ function settlementFixture(priced: boolean) {
     id: "admission",
     invocationId: "invocation",
     logicalOperationId: "operation",
+    attemptOrdinal: 3,
     userId: "owner",
     walletId: null,
     capabilityDigest: deriveAdmissionCapabilityDigest(capability),
@@ -498,6 +499,14 @@ describe("Admin settlement authority", () => {
       ).rejects.toMatchObject({ status: 409 });
     },
   );
+
+  it("pins the admission's server-issued attempt ordinal on the settled receipt", async () => {
+    const { tx, handler, payload } = settlementFixture(true);
+    await handler.execute(new SettleBillableInvocationUsageCommand(payload));
+    expect(tx.modelUsageReceipt.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ attemptOrdinal: 3 }),
+    });
+  });
 
   it("releases completed admin usage pending evidence without a receipt", async () => {
     const { handler, payload, tx } = settlementFixture(false);
